@@ -19,6 +19,9 @@ export type Fallen = {
   readonly crown: number;
   /** The arm with what it carries, down from where it holds it. */
   readonly arm: number;
+  /** For one with knees and elbows: his shins bent back from there, and his arms hanging from the shoulder. */
+  readonly shins?: number;
+  readonly arms?: number;
 };
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
@@ -60,6 +63,25 @@ export const FALLS = {
         chest: 0.3 * sags - (aside ? 0 : 0.36) * down,
         crown: 0.55 * sags - (aside ? 0.1 : 0.6) * down,
         arm: (aside ? 0.4 : -0.8) * down,
+      };
+    },
+  },
+  /** For one with knees: they give under him, he sinks on them, and all that is over them comes down forward in a heap, his arms out before him. */
+  folds: {
+    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.5 }],
+    at(ms, own) {
+      const knees = part(ms, 0, 140 + 20 * own) ** 1.5, down = part(ms, 120 + 20 * own, LIES) ** 1.7, jars = jar(ms, LIES, 160), sags = soft(part(ms, 0, 160));
+      return {
+        over: 0,
+        round: -(0.1 + 0.25 * own) * down,
+        pitch: 0.22 * sags + 1.12 * down - 0.05 * jars,
+        knees: -0.55 * knees * (1 - down) - (0.5 + 0.2 * own) * down,
+        shins: 1.35 * knees + 0.45 * down,
+        close: 0.5 * sags,
+        chest: 0.2 * sags + 0.12 * down,
+        crown: 0.45 * sags - 0.5 * down + 0.12 * jars,
+        arm: -1.18 * down,
+        arms: 0.3 * sags - 1.1 * down,
       };
     },
   },

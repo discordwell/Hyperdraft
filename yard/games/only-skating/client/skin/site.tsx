@@ -13,7 +13,7 @@ import { unavailable } from "../../../../packages/shell/src/cinema/available.ts"
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import type { BodyId } from "../bodies.ts";
-import { bodiesAt, bodiesInAct } from "../bodies.ts";
+import { bodiesAt, bodiesInAct, whoseBody } from "../bodies.ts";
 import type { SpotId } from "../spots.ts";
 import { spotOfPlate } from "../spots.ts";
 
@@ -70,14 +70,15 @@ const BODIES_MS = 4000;
 const PLACES = new Map<SpotId, Later<unknown>>();
 /**
  * What the fight at a spot waits for: its set. One whose set is not here as it begins (a run gone on with) says it is
- * loading in any case, so it waits there for its foes' bodies too, as no map was there to fetch them from.
+ * loading in any case, so it waits there for its foes' bodies too, as no map was there to fetch them from; `standing`: those
+ * of whoever stands there now, for one may have come in from elsewhere.
  */
-function placeOf(id: SpotId): Later<unknown> {
+function placeOf(id: SpotId, standing: readonly BodyId[]): Later<unknown> {
   const known = PLACES.get(id), set = setOf(id);
   if (known !== undefined) return known;
   if (settled(set)) return set;
   const place = later<unknown>(async () => {
-    const bodies = Promise.all(bodiesAt(id).map((b) => bodyOf(b).want()));
+    const bodies = Promise.all([...new Set([...bodiesAt(id), ...standing])].map((b) => bodyOf(b).want()));
     if (!(await set.want())) throw new Error("its set did not come");
     await Promise.race([bodies, new Promise((r) => setTimeout(r, BODIES_MS))]);
     return set.now().it;
@@ -119,7 +120,7 @@ const Coming = laterTheatre(NEVER, (m) => m.Theatre);
 
 function Standing(props: StageProps) {
   const spot = spotOfPlate(props.scene.backdrop);
-  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : placeOf(spot);
+  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : placeOf(spot, props.scene.figures.flatMap((f) => whoseBody(f.art)?.body ?? []));
   useLater(set ?? NEVER);
   // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).
   useLayoutEffect(() => standIn(set), [set]);

@@ -38,6 +38,8 @@ export type Blow = {
   readonly ends?: "head" | "hands" | "foot" | "nothing";
   /** The other hand lets go of what he carries for it. */
   readonly frees?: true;
+  /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
+  readonly slides?: number;
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
@@ -94,6 +96,13 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.07, down: 0.02, faces: 40 }, trunk: { bent: -12, turned: -34 }, head: { faces: 22, down: 0 }, front: foot(0.14), back: foot(-0.15), hand: hand(100, 1), holds: 110, other: hand(12, 0.85) },
     lands: { hips: { ahead: 0.05, down: 0.1, faces: 32 }, trunk: { bent: 33, turned: 34 }, head: { faces: 16, down: -4 }, front: foot(0.18), back: foot(0, 28), hand: hand(16, 1.05), holds: -14, other: hand(-4, 0.9) },
     hangs: { hips: { ahead: -0.12, down: 0.05 }, trunk: { bent: -34, turned: -20 }, hand: { at: -14, out: -0.35 }, holds: 8, other: { at: -20, out: -0.2 } },
+  },
+  /** A pole as long as he is, with a hook to it, from where it lies on his shoulder once over his head and down on her, and hauled in: it is drawn back as he stands, so he only rises under it. */
+  crook: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(2, 0.85) },
+    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-120, 0.7, 0.08) },
+    hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
+    slides: 0.138,
   },
   /** Low and wide, all of him turning with it. */
   sweep: {

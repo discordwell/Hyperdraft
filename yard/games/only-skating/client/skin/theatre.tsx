@@ -5,7 +5,7 @@ import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { LEAVES } from './below/names.ts';
-import { byItself, goes, onLegs, wayOf } from './goes.ts';
+import { PAID_GOES, byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
@@ -54,8 +54,8 @@ function fightCast(key: string, mode: Step, rank: number) {
   return { ...rig, root, plays, ...skating(rig, scale, front) };
 }
 
-/** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
-const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
+/** How a Bailiff who is paid goes, and how he rocks over each foot. */
+const GOES = { ...PAID_GOES, up: .022, rock: .035 };
 
 /** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
 function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {

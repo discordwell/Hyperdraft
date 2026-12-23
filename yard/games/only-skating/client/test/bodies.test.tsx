@@ -4,19 +4,36 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Vector3 } from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../packages/shell/node/figures.ts";
+import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
+import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
+import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
+import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn } from "../bodies.ts";
+import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[];
 /** The names of a file's nodes. */
 const namesIn = (glb: Buffer): readonly string[] => (JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))) as { nodes: { name?: string }[] }).nodes.map((n) => n.name ?? "");
+
+/** A file's figure without its pictures, which only a browser reads. */
+function read(id: BodyId): Promise<Figure> {
+  const glb = readFileSync(fileOf(id)), long = glb.readUInt32LE(12), has = JSON.parse(glb.toString("utf8", 20, 20 + long)) as { materials: object[]; images?: unknown; textures?: unknown };
+  delete has.images;
+  delete has.textures;
+  has.materials = has.materials.map(() => ({}));
+  glb.write(JSON.stringify(has).padEnd(long), 20);
+  return new Promise((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(new Uint8Array(glb).buffer, "", ({ scene, animations }) => ok(figureOf(scene, animations)), no));
+}
 
 describe("the bodies out of files", () => {
   it("each has its file, with the clips a fight asks for, inside what one may cost", () => {
@@ -48,6 +65,36 @@ describe("the bodies out of files", () => {
     }
   });
 
+  it("has every joint a figure goes, strikes and falls by in a file that names them", () => {
+    const limbs = ["sleeve", "fore", "fist", "leg", "shin", "shoe"].flatMap((j) => [`${j}1`, `${j}-1`]);
+    for (const id of IDS.filter((i) => costsOf(readFileSync(fileOf(i))).joints)) expect(namesIn(readFileSync(fileOf(id))), id).toEqual(expect.arrayContaining(["hips", "body", "crown", ...limbs]));
+  });
+
+  it("stands every Bailiff there is in the one body, each with his own god's sign on the hook and the rails' own with none", () => {
+    const signs = namesIn(readFileSync(fileOf("bailiff"))).filter((n) => n.startsWith("sign-")), all = Object.keys(game.content.enemies).filter((f) => f.includes("bailiff"));
+    expect(all).toHaveLength(5);
+    for (const foe of all) {
+      const wears = whoseBody(`enemy/${foe}`), god = Object.entries(BAILIFF_OF).find(([, f]) => f === foe)?.[0];
+      expect(wears?.body, foe).toBe("bailiff");
+      expect(signs.filter((sign) => !wears!.without!.includes(sign)), foe).toEqual(god === undefined ? [] : [`sign-${god}`]);
+    }
+  });
+
+  it("lands every blow of a body that goes by its joints ahead of it, at a height where she is", async () => {
+    for (const id of IDS) {
+      const body: Body = BODIES[id];
+      if (body.posed || !costsOf(readFileSync(fileOf(id))).joints) continue;
+      const strikes: Strikes = { ...STRIKES, ...body.strikes }, cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes });
+      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.5);
+      cast.animate(0, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", held: 0, went: 0.14, gone: 0 } });
+      settle(cast.root);
+      const ends = meshesOf(cast.root).filter(isWeapon).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
+      // She is half as high as he is.
+      expect(ends.y, id).toBeGreaterThan(0.15);
+      expect(ends.y, id).toBeLessThan(0.75);
+    }
+  });
+
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
     expect(bodiesIn("a1_first_boots")).toEqual(["trooper"]);
     expect(bodiesIn("a2_larder")).toEqual(["brute"]);
@@ -55,8 +102,9 @@ describe("the bodies out of files", () => {
     const larder = (game.content.cases as Readonly<Record<string, { readonly name: string }>>)["a2_larder"]!.name;
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2)[0]).toBe("brute");
     expect(bodiesAt("larder")).toEqual(["brute"]);
-    // From Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["trooper", "brute"]);
+    // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
+    expect(bodiesAhead([], {}, 1)).toEqual(["bailiff", "trooper", "brute"]);
+    expect(bodiesIn("a3_early")).toEqual(["bailiff"]);
   });
 
   it("has a foe on legs of its own only where his body was here as the fight began", () => {

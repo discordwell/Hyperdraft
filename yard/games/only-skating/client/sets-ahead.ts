@@ -7,7 +7,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
 import type { BodyId } from "./bodies.ts";
-import { bodiesIn, bodiesInAct } from "./bodies.ts";
+import { COMES_IN, bodiesIn, bodiesInAct } from "./bodies.ts";
 import { fetchBodies, fetchSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { spotOfFight } from "./spots.ts";
@@ -36,7 +36,7 @@ export function spotsAhead(stops: readonly Stop[], open: Open, act: number): rea
 }
 
 /** The bodies their foes stand in, and then those of whoever comes after, each once. */
-export const bodiesAhead = (stops: readonly Stop[], open: Open, act: number): readonly BodyId[] => [...new Set([...fightsAhead(stops, open, act).flatMap(bodiesIn), ...bodiesInAct(act), ...bodiesInAct(act + 1)])];
+export const bodiesAhead = (stops: readonly Stop[], open: Open, act: number): readonly BodyId[] => [...new Set([...fightsAhead(stops, open, act).flatMap(bodiesIn), ...COMES_IN, ...bodiesInAct(act), ...bodiesInAct(act + 1)])];
 
 /** Fetches them, behind whatever the page still waits for. */
 export function useSetsAhead(stops: readonly Stop[], open: Open, act: number): void {

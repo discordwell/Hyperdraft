@@ -1,10 +1,12 @@
 // Reads a figure out of a file (.glb: its shapes with bones, one or two surfaces, and the clips `idle`, `attack`, `hit`
-// and, where it has one, `walk`), and gets it ready to be stood on a stage as often as it is asked for (cast.ts). Only a
+// and `walk`, of those it has), and gets it ready to be stood on a stage as often as it is asked for (cast.ts). Only a
 // game that has such files loads this (scene.tsx `Cinema.makeCast` is the game's own).
 
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { Hangs } from "./joints.ts";
+import { hangsIn, joined } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -22,12 +24,15 @@ export type Figure = {
   readonly legs: Legs;
   /** Points of its body by which it is laid on the floor, however it lies. */
   readonly points: readonly Point[];
+  /** What swings on it, by its joint's name (hangs.ts). */
+  readonly hangs: Readonly<Record<string, Hangs>>;
 };
 export type Point = { readonly mesh: string; readonly at: number; readonly leg: boolean };
 
 const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
-/** What it carries is named so, and is no part of its height. */
-export const isWeapon = (node: THREE.Object3D | null): boolean => node !== null && (/^weapon/i.test(node.name) || isWeapon(node.parent));
+/** What it carries is named so, and is no part of its height; nor is what swings on that, which is no part of what it strikes with either. */
+export const isHung = (node: THREE.Object3D | null): boolean => node !== null && (/^hang/i.test(node.name) || isHung(node.parent));
+export const isWeapon = (node: THREE.Object3D | null): boolean => node !== null && !isHung(node) && (/^weapon/i.test(node.name) || isWeapon(node.parent));
 
 export const meshesOf = (root: THREE.Object3D): readonly THREE.Mesh[] => {
   const all: THREE.Mesh[] = [];
@@ -51,7 +56,7 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
 }
 
 /** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs. */
-const HANGS = /^(sleeve|fore|fist|weapon|root)/;
+const HANGS = /^(sleeve|fore|fist|weapon|root|skirt)/;
 const LEG = /^(leg|shin|shoe)/;
 /** The bone that holds most of a corner. */
 export function holderOf(mesh: THREE.Mesh, at: number): string {
@@ -72,6 +77,7 @@ export async function readFigure(url: string): Promise<Figure> {
 
 /** What a file held, made ready. */
 export function figureOf(scene: THREE.Group, animations: readonly THREE.AnimationClip[]): Figure {
+  joined(scene);
   const clips: Clips = Object.fromEntries(CLIPS.flatMap((name) => {
     const clip = animations.find((c) => nameOf(c) === name);
     return clip === undefined ? [] : [[name, clip]];
@@ -89,7 +95,7 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   for (const mesh of meshes) {
     // Its bones carry it past the box its shape was measured in.
     mesh.frustumCulled = false;
-    if (isWeapon(mesh)) continue;
+    if (isWeapon(mesh) || isHung(mesh)) continue;
     const { count } = mesh.geometry.getAttribute("position");
     corners += count;
     for (let i = 0; i < count; i++) {
@@ -99,6 +105,6 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     }
   }
   const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
-  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
-  return { scene, clips, tall: high - low, low, legs, points };
+  const points = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
+  return { scene, clips, tall: high - low, low, legs, points, hangs: hangsIn(scene) };
 }
