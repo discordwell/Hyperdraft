@@ -58,10 +58,11 @@ export const ram = foe({
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
   act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 14, graze: 2 },
-  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and burns us for {graze}.",
+  text: "Caught or not, it lets one hand near it a turn, to take hold or to throw, and burns us for {graze}. Once only Champions are left, they leave a turn later, caught or not.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: {
+    turn: (c, f) => { if (c.s.foes.every((g) => g.kind === f.kind)) c.setActs(f, [...f.acts, { t: "leave", always: true }]); },
     canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
   },

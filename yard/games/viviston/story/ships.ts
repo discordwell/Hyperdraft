@@ -177,7 +177,7 @@ export const SHIPS = {
   duellist: {
     name: "Champion", act: 3,
     looks: "A narrow keep with one long lance, held level.",
-    does: "Lets one hand near it a turn, to take hold or to throw, caught or not.",
+    does: "Lets one hand near it a turn, to take hold or to throw, caught or not. Once only Champions are left, they leave a turn later.",
     asks: "How much can one hand do?",
     parts: ["niceGun", "sundayBest", "goodSilver"],
   },

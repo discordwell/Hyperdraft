@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i,
+  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -196,6 +196,26 @@ describe("the Successor takes the wreck of another ship that breaks", () => {
     expect(held.foes[0]?.has.length).toBe(1);
     const worn = { ...held, foes: held.foes.map((f) => (f.id === "f1" ? { ...f, hull: 1 } : f)) };
     expect([...wrecks(end(worn))].sort()).toEqual(["picket", "relief"]);
+  });
+});
+describe("Champions that are left alone leave a turn later", () => {
+  const leaves = (s: State): readonly boolean[] => s.foes.filter((f) => f.kind === "duellist").map((f) => f.acts.some((a) => a.t === "leave"));
+  it("shows it for a whole turn, is gone as that turn ends, caught or not, and the fight is won", () => {
+    for (const on of [{}, { a1: "f1" }]) {
+      const s = end(board({ hand: ["palm:20", "palm:20"], foes: ["duellist", { kind: "picket", hull: 5 }], on: { a0: "f2", ...on } as Readonly<Record<string, string>>, turn: 2 }));
+      expect([s.over, s.foes.map((f) => f.kind), leaves(s)]).toEqual([null, ["duellist"], [true]]);
+      const gone = end(s);
+      expect([gone.over, gone.things.filter((x) => x.of === "duellist").length]).toEqual(["won", 0]);
+    }
+  });
+  it("two of them are alone, too, and one beside any other ship is not", () => {
+    expect(leaves(end(board({ hand: ["palm"], foes: ["duellist", "duellist"] })))).toEqual([true, true]);
+    for (const other of ["cutter", "relief", "blockship"]) expect([other, ...leaves(end(board({ hand: ["palm"], foes: ["duellist", other] })))]).toEqual([other, false]);
+  });
+  it("the Successor that has its job does not", () => {
+    const s = board({ hand: ["palm"], foes: ["relief"] });
+    for (const f of s.foes) f.memo = { ...f.memo, job: "duellist" };
+    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot", "graze"]);
   });
 });
 it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
