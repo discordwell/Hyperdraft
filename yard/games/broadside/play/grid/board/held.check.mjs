@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cell, W } from '../shadow/core.mjs'
@@ -11,7 +12,9 @@ import { shipIn } from '../shadow/ships.mjs'
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
-const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const launch = () => chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+/** Each case has a browser of its own, and all it has opened ends with it: a page left open goes on drawing, and with twenty of them the last cases got no page at all (23 December). */
+const own = new AsyncLocalStorage(), browser = { newPage: (...how) => own.getStore().newPage(...how) }
 
 /** In the page: a road that sails into a fight with its next key, and that fight one End away from won. */
 const helpers = () => {
@@ -410,6 +413,17 @@ const CASES = {
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForFunction(() => window.table.busy); await page.waitForFunction(() => !window.table.busy); const n = await page.evaluate(() => window.asked); return made < 20 ? `only ${made} were made` : !n || `${n} of ${made} were asked in it`
   },
   // (The harness plays runs in a browser, 23 December, and asks the page where a hand goes: `table.hand`, reach.js.)
+  // (The harness's hand, 23 December: a ship was sent with a quick press, the ×2 came up under the pointer, and the same press took it: an order was gone that nobody had given.)
+  'a press that sends a ship does not press the ×2 that comes up under it': async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); let n = 0
+    for (const s of [...played, ...full]) for (const { key, ship } of duel.legal(s).filter((k) => k.kind === 'send')) {
+      const then = duel.step(s, key).state; if (n > 2 || !duel.see(then).ships.find((q) => q.id === ship)?.canTwice) continue
+      const at = await page.evaluate(([s, then, ship]) => { const t = window.table; t.begin(then); const r = document.querySelector(`[data-key="twice:${ship}"]`)?.getBoundingClientRect(); t.begin(s); return r && [r.x + r.width / 2, r.y + r.height / 2] }, [s, then, ship]); if (!at) continue
+      const does = await page.evaluate((k) => window.table.hand(k), key); if (!does?.press) continue; await page.mouse.click(...does.press); await page.waitForTimeout(60); if (await page.evaluate(([x, y]) => window.table.under(x, y)?.key, at) !== key) continue
+      await page.mouse.click(...at); await page.waitForTimeout(60); n++; if (await page.evaluate(() => JSON.stringify(window.table.state)) !== JSON.stringify(then)) return `${key}: the press gave more than that`
+    }
+    return n > 0 || 'no board has one'
+  },
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
     /** The hand until something is given: what then stands there, or null. */
@@ -422,6 +436,12 @@ const CASES = {
     const road = () => JSON.stringify(window.table.road.state); await page.evaluate(() => { const r = window.table.road; r.state = r.rules.start(4, 'hard') }) // and the pages of a run: a stop on the map, a card at the berth, the map again
     for (const what of ['next', 'card', 'after', 'sail']) { const [key, was, then] = await page.evaluate((what) => { const { rules: R, state: s } = window.table.road, key = R.legal(s).find((k) => k.key.startsWith(what))?.key; return [key, JSON.stringify(s), key && JSON.stringify(R.step(s, key).state)] }, what); if (!key || await gives(key, road, was) !== then) wrong.push(`${what} of the run: ${key}`) }
     return !wrong.length || wrong.join('; ')
+  },
+  // (Act 1 by hand, 23 December: the button said "Boarding Pod is in the way" and refused, where three guns would have gone off and worn his flight out.)
+  'where his Guard Flight stops the shot Fire says so, and it can be ordered': async (page) => {
+    const s = duel.now(duel.step(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state); Object.assign(s, { rubble: [], torps: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 5); Object.assign(s.him, { face: s.face, hand: [], still: 1 }); s.bays[4] = { card: 'gun', what: 'gun', hull: 1 }; shipIn(s, 'guard', cell(s, 2, 7)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him' })]
+    await page.evaluate((s) => window.table.begin(s), s); await stands(page); const says = await page.evaluate(() => document.querySelector('[data-key=fire] small').innerText); await page.keyboard.press('f'); await page.waitForTimeout(300); const on = await page.evaluate(() => !!window.table.seen.me.fires)
+    return (/Guard Flight/.test(says) && on) || `it says "${says}" and is ${on ? '' : 'not '}ordered`
   },
   // (The lead, 23 December, letter 44: the space three out that one had just chosen was bare until End turn.)
   'a mine that is laid stands on the space one chose until End turn, and so when one looks back': async (page) => {
@@ -438,7 +458,14 @@ const CASES = {
   },
 }
 const does = async ([name, go]) => {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
-  try { page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); const r = await go(page); return [name, r === true && errors.length ? errors[0] : r] } catch (e) { return [name, e.message.split('\n')[0]] } finally { await page.close() }
+  const mine = await launch(), t = Date.now()
+  const r = await own.run(mine, async () => {
+    try {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
+      page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); const r = await go(page); return r === true && errors.length ? errors[0] : r
+    } catch (e) { return e.message.split('\n')[0] } finally { await mine.close() }
+  })
+  console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`, `(${Math.round((Date.now() - t) / 1000)} s)`); return r === true
 }
-try { const all = [], left = Object.entries(CASES).filter(([name]) => name.includes(process.argv[3] ?? '')); await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) all.push(await does(left.shift())) })); for (const [name, r] of all) console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`); process.exitCode = all.every(([, r]) => r === true) ? 0 : 1 } finally { await browser.close() }
+const held = [], left = Object.entries(CASES).filter(([name]) => name.includes(process.argv[3] ?? ''))
+await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) held.push(await does(left.shift())) })); process.exitCode = held.every(Boolean) ? 0 : 1

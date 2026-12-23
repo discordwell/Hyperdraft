@@ -18,9 +18,9 @@ const LEVEL = {
   laid: 14.6, taken: 16.2, dead: 10.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
   'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 7, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 5.2, 'leaves torpedo': 1.2, home: 9.5, mends: 5.3,
-  aims: 6.7, trains: -2, locks: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
-  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.9, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
-  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -3.4, board: 8.6, holds: -2.1, ram: -6, won: -2.2, slides: 4, goesOff: 4, fails: 4, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
+  aims: 6.7, trains: -2, locks: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -4.1,
+  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -4.6, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -6,
+  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -3.4, board: 8.6, holds: -2.1, ram: -6.3, won: -1.8, slides: 4, goesOff: 4, fails: 4, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
   'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, fetches: 0, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
 }
 const whose = (mine) => (mine ? 'hers' : 'his')
@@ -300,8 +300,8 @@ export const voice = {
   nears(sec) { if (!on) return; const t = due(), a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.06); for (const s of a.live) s.stop(t + 0.6); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); falls(sec + 1.4); hush = due(sec) + 0.25 / pace },
   /** A bow goes into a side, or into a bow. mine: hers is the one that goes in; p: where it meets her */
   ram(mine, p) {
-    if (!on) return; hush = -9; falls(1.4); play('split', { k: 0.8, p: p * 0.6, rate: mine ? 0.9 : 0.8, wet: 0.5 }); play('buckles', { at: 0.09, k: 0.6, p, rate: mine ? 0.92 : 0.8, wet: 0.7 })
-    play('slam', { k: 0.75, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 1.05, high: 110, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.75, rate: 0.95, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
+    if (!on) return; hush = -9; falls(1.4); play('split', { k: 0.72, p: p * 0.6, rate: mine ? 0.9 : 0.8, wet: 0.5 }); play('buckles', { at: 0.09, k: 0.52, p, rate: mine ? 0.92 : 0.8, wet: 0.7 })
+    play('slam', { k: 0.86, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 0.92, high: 110, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.64, rate: 0.95, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
     play('slam', { at: 0.42, k: 0.34, rate: 1.2, p, wet: 0.7 }); play('groan', { at: 0.5, k: 0.28, rate: 0.74, wet: 0.9 }); play('loose', { at: 0.8, k: 0.14, p, wet: 0.6 })
   },
   /** She goes over it. k: how large it is, 0 to 1 */
