@@ -77,6 +77,12 @@ function saidInAList(e: El): boolean {
   return false;
 }
 
+/** A card of the hand that can be played comes up whole under the pointer and says its words on its own face (2026-12-23): no tooltip over it, and its name in its button for a reader. */
+function saidByItsFace(e: El): boolean {
+  for (let x: El | null = e; x !== null; x = x.parent) if (x.attrs["data-fan"] === "hand") return `${e.attrs["aria-label"] ?? ""}${e.text}`.trim() !== "";
+  return false;
+}
+
 /** How a sentence names a control. */
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
 
@@ -127,7 +133,7 @@ describe("the tips test's reading of markup", () => {
 describe("every control this client draws", () => {
   const frames = script().frames;
 
-  it("anchors a tooltip with words or stands in a list that says them, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words, or is a card that says them on its face, in a list or in the hand, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];
     let read = 0;
     for (const f of frames) {
@@ -135,7 +141,7 @@ describe("every control this client draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
-          if (!anchorsTip(e) && !saidInAList(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+          if (!anchorsTip(e) && !saidInAList(e) && !saidByItsFace(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }
     }
