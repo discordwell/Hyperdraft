@@ -90,14 +90,14 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, style
   // One number: the points this place brings whoever of the two takes the trick there, yours on your side and theirs on theirs; and where it brings none, how much better the couch gets.
   const tells = ({ points: by, better: more }: Change) => (by[1] ? <Ticket by={by} who={who}>{usually(by)}</Ticket> : more[1] ? <Ticket by={more} who={who} kind="better">{usually(more)}</Ticket> : null);
   return (
-    <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, ...style } as CSSProperties}>
+    <span className="cats-sign" data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, ...style } as CSSProperties}>
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" aria-label={`couch: ${signed(house.couch_better)}`}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
         </span>
       )}
       {(!couch || house.points.couch !== 0) && (
-        <span ref={told ? undefined : bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+        <span ref={told ? undefined : bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} data-above={couch ? '' : undefined} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
           <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
         </span>
       )}

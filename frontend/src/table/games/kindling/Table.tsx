@@ -14,7 +14,7 @@ import { keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, underLights, usePlan, usePlanOfWindow } from './layout';
 import { Candles, PlaceOnWall, Room } from './Room';
-import { Bell, Match, Spool } from './signs';
+import { Bell, Candle, Flame, Match, Spool, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
@@ -123,7 +123,7 @@ function On({ board }: { board: KinBoard }) {
       <Piles who="you" />
       {SIDES.map((who) => <Matches key={who} who={who} board={board} />)}
       <Hand className="kin-hand" fan={9} />
-      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><Bell /></i></div>
+      <div className="kin-tools" style={{ top: underLights(plan) }}><Controls /><i className="kin-tool-pictures" aria-hidden><Spool /><span className="kin-rings" title="The bell ends your turn, once you have answered what you are asked."><Bell /></span></i></div>
       <Asked board={board} />
       <Fx />
       <Chooses />
@@ -152,10 +152,23 @@ function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} onPoint={onPoint} />)}
-      {!side.front && table.yours && board.deciding === 'main' && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
+      {!side.front && table.yours && board.deciding === 'main' && !front.length && <Bare who={who} />}
       <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
     </>
+  );
+}
+
+/** Nobody stands in front: a candle that gutters, as those on the table do that a move would put out, and how many go. One always, whoever
+ * strikes (`_attack` in the engine). A sign and its number and no sentence, desk and phone (owner, 2026-12-23): the words are under the pointer. */
+function Bare({ who }: { who: Who }) {
+  const plan = usePlan();
+  const [w, h] = plan.wide ? [15, 78] : [8, 42];
+  return (
+    <span className="kin-bare" style={at(plan, plan.half[who].front)} role="img" aria-label="Nobody in front" title={`While nobody stands here, an attack puts out one of ${who === 'you' ? 'your' : 'their'} candles.`}>
+      <span className="kin-candle" data-state="goes" style={{ width: u(w * 2), height: u(h + w) }}><Candle h={h} w={w} i={1} cold={who === 'foe'} /><Flame /><Wisp /></span>
+      <b>−1</b>
+    </span>
   );
 }
 
@@ -208,15 +221,15 @@ const FALLS_MS = 300;
 
 /** A match for each card a side may still feed this turn: yours beside your hand, theirs beside their creature. */
 function Matches({ who, board }: { who: Who; board: KinBoard }) {
-  const { preview, table } = usePlay<KinBoard>();
-  const own = useRef<HTMLDivElement>(null), had = useRef(0);
+  const { preview, table, bind, el } = usePlay<KinBoard>(), lie = `kin:matches:${who}`;
+  const had = useRef(0);
   const n = board[who].cards_to_feed ?? 0;
   const then = (who === 'you' && known((preview?.board as KinBoard | undefined)?.you.cards_to_feed)) || n;
   const most = Math.max(n, board.whose === 'you' ? then : n);
   const card = table.step?.kind === 'play';
   // Theirs fall on the cloth beside it, out of the card that brought them.
   useLayoutEffect(() => {
-    const came = [...(own.current?.children ?? [])].slice(had.current, n);
+    const came = [...(el(lie)?.children ?? [])].slice(had.current, n);
     had.current = n;
     if (who === 'you') return;
     came.forEach((e, i) => {
@@ -228,7 +241,7 @@ function Matches({ who, board }: { who: Who; board: KinBoard }) {
   }, [n]);
   const [says, may] = who === 'you' ? ['Cards you may still feed', 'You may'] : ['Cards they may still feed', 'They may'];
   return (
-    <div className="kin-matches" data-who={who} ref={own} title={n ? `${may} feed ${n === 1 ? 'one more card' : `${n} more cards`} this turn` : undefined} aria-label={`${says}: ${n}`}>
+    <div className="kin-matches" data-who={who} ref={bind(lie)} title={n ? `${may} feed ${n === 1 ? 'one more card' : `${n} more cards`} this turn` : undefined} aria-label={`${says}: ${n}`}>
       {Array.from({ length: most }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} data-comes={i >= n ? '' : undefined} style={{ '--i': i } as CSSProperties}><Match /></span>)}
     </div>
   );

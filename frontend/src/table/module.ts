@@ -153,8 +153,6 @@ export interface GameModule<B extends Board = Board> {
   emptyDeck?: string;
   /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
   calmDeck?: boolean;
-  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
-  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
@@ -194,6 +192,10 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
+   * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
+  dealsItself?: boolean;
+
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
@@ -228,6 +230,12 @@ export interface GameModule<B extends Board = Board> {
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
    * press more does it, on a phone too. Default: as every way, which a finger points out first. */
   lone?: (move: Move, board: B) => ReactNode | undefined;
+  /** A thing on the board whose one use is drawn on it, as a hero's power is: touched, it shows what it does, and touched again it does it.
+   * No menu with one line comes up; touched anywhere else, it is put back. */
+  again?: (id: string, board: B) => boolean;
+  /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
+   * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
+  refusal?: (own: readonly Move[]) => string;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 

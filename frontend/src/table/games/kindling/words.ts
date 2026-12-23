@@ -8,6 +8,7 @@ import { MARKS, type Card, type KinBoard, type Need, type Told } from './types';
 export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
+  candle: 'Each side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.',
   haunt: 'What a ghost leaves for good with the creature that eats it.',
   asleep: 'It cannot attack, step back or use a power on its next turn, unless it grows.',
   held: 'It cannot step back on its next turn.',

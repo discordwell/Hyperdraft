@@ -56,6 +56,21 @@ export function Bits({ of, lack }: { of: Mats; lack?: Mats }) {
   );
 }
 
+/** What a card costs. As large as on a desk it is thing by thing, like all that is shown here; on a phone each kind once with its number (`SMALL`). */
+export function Price({ of, lack = {} }: { of: Mats; lack?: Mats }) {
+  const kinds = STUFFS.filter((s) => of[s]);
+  return (
+    <span className="mc-price" data-kinds={kinds.length}>
+      {kinds.map((s) => (
+        <span key={s} className="mc-kind" data-short={lack[s] ? '' : undefined}>
+          {Array.from({ length: of[s]! }, (_, i) => <Bit key={i} of={s} className={i >= of[s]! - (lack[s] ?? 0) ? 'mc-lack' : ''} />)}
+          <b>{of[s]}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Signs on a grid of small squares, like everything else here. */
 const SIGNS: Record<string, string[]> = {
   sword: ['.......##', '......###', '.....###.', '....###..', '#..###...', '.####....', '..##.....', '.#.##....', '##..#....'],

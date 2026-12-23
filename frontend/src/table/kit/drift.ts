@@ -21,7 +21,7 @@ export const goesFar = (wide: number, ms: number): number => (SPEED * wide * (ms
 
 const STEP = 3;
 /** Off the straight way, in degrees, where something lies in it. */
-const BENDS = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100];
+const BENDS = [0, 20, -20, 40, -40, 60, -60, 80, -80, 90, -90, 100, -100];
 const CLOSE = 4;
 
 export const middleOf = (b: Box): Point => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
@@ -48,6 +48,14 @@ export function wayOf(home: Box, goal: Point, about: readonly Box[], room: Box, 
   }
   const x = Math.cos(best.angle), y = Math.sin(best.angle);
   return { from: { x: -x * best.back, y: -y * best.back }, to: { x: x * best.on, y: y * best.on } };
+}
+
+const INTO = 0.4;
+/** Where a card goes in the end that was on its way to `goal`: into that, small, or on its `pile` where it was going there all the time. */
+export function endOf(card: Box, goal: Point | null, pile: Box | undefined): Box | undefined {
+  if (!goal || (pile && goal.x >= pile.left && goal.x <= pile.left + pile.width && goal.y >= pile.top && goal.y <= pile.top + pile.height)) return pile;
+  const [width, height] = [card.width * INTO, card.height * INTO];
+  return { left: goal.x - width / 2, top: goal.y - height / 2, width, height };
 }
 
 /** The easing of what follows, over `far` px in `ms`: it begins as fast as the card was going, and ends like a thing let fall. */

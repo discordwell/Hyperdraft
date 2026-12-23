@@ -117,12 +117,12 @@ export default defineGame<DuelBoard>({
   },
   drifts: 'heavy', // slabs of stone
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: Court,
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
   wiki: true,
@@ -142,7 +142,7 @@ export default defineGame<DuelBoard>({
   Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
-  yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),
+  yourMove: (board) => (board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),
