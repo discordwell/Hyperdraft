@@ -142,8 +142,8 @@ export type Outcome = {
 
 /**
  * A strike the hunt shows this turn and what becomes of it; a hunter that strikes twice shows two (`h`, `h2`). `amount`:
- * as it shows now. `comes`: false where its foe is dead or held by then, or it misses. `lands`: as it comes, before any
- * guard.
+ * as it shows now. `comes`: false where its foe is dead or held by then, or it misses; one behind the strike that kills
+ * Maren comes. `lands`: as it comes, before any guard.
  */
 export type StrikeAhead = {
   readonly ref: StrikeRef;
