@@ -424,7 +424,7 @@ class Hearthstone(TableGame):
         for who, s, by in (("you", you, "They"), ("their hero", foe, "You")):
             if isinstance(s.get("threat"), int) and s["threat"] > 0:
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
-                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play.")
+                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play{' and the hero power' if s.get('threat_by_power') else ''}.")
         if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
             out.append(f"  They can deal {fire}{' more' if you.get('threat') else ''} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth.")
         if board.get("answers"):
