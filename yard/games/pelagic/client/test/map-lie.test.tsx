@@ -15,6 +15,8 @@ const mapOf = (n: number, act: 1 | 2 | 3): MapFacts => {
   return mapView(game, { ...run, map: makeMap(game, run, act) }) as MapFacts;
 };
 const maps = [1, 2, 3, 4, 5, 6].flatMap((n) => ([1, 2, 3] as const).map((act) => ({ act, map: mapOf(n, act) })));
+/** As many as are ever asked about, each with as much to say as they have. */
+const FOUR = ["Nip", "Scraps", "Rockfish", "Wreckfish"].map((name) => ({ card: { name, text: "2 damage to a foe. If that sinks it, drop 1 more food." }, n: 3 }));
 const DESK = { w: 1728, h: 890 };
 
 describe("the map on its slope", () => {
@@ -41,7 +43,7 @@ describe("the map on its slope", () => {
   it.each([[1728, 934], [1440, 900], [1280, 720], [1024, 768]])("has no stop under the sand of who stays home, in a window of %i by %i", (w, h) => {
     const made = boxFor({ w, h }, "desk");
     if (!made.ok) throw new Error("no box");
-    const { bank } = placeOfRow(made.box, "board", 4);
+    const { bank } = placeOfRow(made.box, "board", FOUR);
     for (const { act, map } of maps) {
       const c = chartOf(map, act, made.box.size, "desk");
       for (const { id, kind } of map.stops.filter((s) => s.kind !== "last")) {
