@@ -231,3 +231,21 @@ it("shows the place of the card the dark has taken from the first hand, until a 
   const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
   expect([dark, play(dark, "play:1")].map((state) => drawn(state).includes('data-region="lost-to-dark"'))).toEqual([true, false]);
 });
+
+// Regression (750 by 340, 2026-12-23): it lay under the last card of a hand that is a fan, and read "st to the dark".
+it("lays the place the dark has taken over the last card, as each card lies over the one before it", () => {
+  const dark = fight(Array.from({ length: 12 }, () => "fold"), { room: "2_pier", lit: 0 });
+  const html = drawn(dark, phoneBox(750, 340)), layers = [...html.matchAll(/z-index:(\d+)[^>]*>(?=<button[^>]*data-fan="hand")/g)].map((x) => Number(x[1]));
+  expect(layers.length).toBeGreaterThan(2);
+  expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
+});
+
+// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+it("heads the lanterns in the strip on a phone too low to stand them under it", () => {
+  const first = client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
+  for (const [w, h] of [[750, 340], ...PHONES] as const) {
+    const html = drawn(first, phoneBox(w, h));
+    expect.soft(html, `${w} by ${h}`).toContain("Choose your lantern");
+    expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
+  }
+});

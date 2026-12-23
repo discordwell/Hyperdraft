@@ -14,6 +14,7 @@
 // takes as ink). It is shaded, it lifts, and it goes to those places alone: let go over the open table it goes back and
 // says why (ask pelagic2, 2026-12-22).
 
+import type { ReactNode } from "react";
 import type { ActionKey, CardFace, Rect } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import type { TipWords } from "../Tip.tsx";
@@ -88,6 +89,8 @@ export type HandCard = {
   readonly tip?: TipWords;
   /** What its cost mark claims playing it takes (page.ts `Says`). */
   readonly says?: Says | null;
+  /** The game's own mark over the card (a lock on it), told how much of the card's width is in sight beside its neighbour. It says why the card can't be played, so its cost keeps no slash. */
+  readonly over?: (inSight: number) => ReactNode;
 };
 
 type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why" | "answer">;
