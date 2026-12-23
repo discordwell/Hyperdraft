@@ -146,8 +146,8 @@ describe("a keepsake that does nothing for the deck at hand", () => {
     const g = { ...game, content: { ...game.content, relics } } as typeof game;
     for (const n of SEEDS) {
       const s = newRun(game, { seed: seed(n), difficulty: "regular" });
-      for (const c of Object.values(s.run.deck)) if (["wall", "lamp"].some((k) => (c.card as string) === kindId(k))) (c as { card: string }).card = kindId("brace");
-      const r = step(g, { ...s, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [keepsakeId("vest") as never] }], later: [{ choice: "eliteRelic", key: rngKeys.relic(rngKeys.bossRelics(2)) }], followUps: [], bossClosed: false } } as GameState, { t: "takeRelic", relic: keepsakeId("vest") as never });
+      for (const c of Object.values(s.run.deck)) if ((["wall", "lamp"] as const).some((k) => c.card === kindId(k))) (c as { card: string }).card = kindId("brace");
+      const r = step(g, { ...s, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: [keepsakeId("vest") as never] }], later: [{ choice: "eliteRelic", key: rngKeys.relic(rngKeys.bossRelics(2) as never) }], followUps: [], bossClosed: false } } as GameState, { t: "takeRelic", relic: keepsakeId("vest") as never });
       const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
       if (open?.choice !== "eliteRelic") throw new Error("no hard fight's choice");
       expect([n, open.options.length, open.options.includes(keepsakeId("hobnails") as never)]).toEqual([n, 2, true]);
