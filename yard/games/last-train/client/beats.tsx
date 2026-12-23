@@ -531,6 +531,12 @@ function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent>
   const ms = GOES_BY[kind ?? ""];
   return ms === undefined ? null : { pose: "hit", ms: kind === "hangman" && after.some(flees) ? RUN_INTO_MS : ms };
 }
+/** With the motion off he lies there at once, and is looked at this long before the page goes on; a horse that ran off is not. */
+const LIES_STILL_MS = 600;
+function liesStill(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] {
+  const more = beside(e, parent).after.some((x) => x.e === "defeated");
+  return at.level !== "off" || more || String(foeAt(e.enemy as number, at)?.enemy) === "devil" ? [] : [{ beat: "hold", ms: LIES_STILL_MS, press: "over" }];
+}
 /** How long she is watched when she is lost, 1200 ms of it her coming to a stand (rail/travel.ts); and with the motion off, where she stands at once. */
 const DIES_MS = { seen: 2000, still: 700 } as const;
 /** How long after the fall that wins a fight Daisy whistles, ms: he is off the line, and her hand is down. */
@@ -620,7 +626,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
       const by = goesBy(g, within.at(-1), at);
-      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }];
+      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }, ...(by === null ? [] : liesStill(g, within.at(-1), at))];
     }
     case "cardMoved": {
       const from = PILE[g.from];
