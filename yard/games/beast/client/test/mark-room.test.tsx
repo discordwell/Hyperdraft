@@ -1,6 +1,6 @@
 // A card's noise is said by the mark over its picture (skin.tsx `readsAt`, `loudOver`), and its words leave that sentence
-// out. Where the words leave the picture no room for the mark, the face says it in words again: no card is silent about its
-// noise. Drawn by React with its effects on a small document, its lines counted as a page would lay them.
+// out. Where the words leave the picture no room for the mark, the face says it in words again: no loud card is silent about
+// its noise. A quiet card has no mark and never says the word (as asked, 2026-12-23). Drawn by React with its effects on a small document, its lines counted as a page would lay them.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/mark-room.test.tsx
 
 import { act, createElement } from "react";
@@ -49,18 +49,25 @@ describe("a card whose words leave its picture no room for the mark", () => {
     };
   });
 
-  it("says its noise in words, and the others by the mark", async () => {
-    const seen = { mark: 0, words: 0, cut: 0 };
+  it("says its noise in words, the others by the mark, and a quiet card not at all", async () => {
+    const seen = { mark: 0, words: 0, cut: 0, quiet: 0 };
     for (const id of Object.keys(game.content.cards))
       for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
         if (face.loud === null && face.quiet !== true) continue;
         const { marks, words } = await draw(face);
+        if (face.quiet === true) {
+          expect(marks, face.title).toBe(0);
+          expect(words, face.title).toBe(face.text.replace(/\s*Quiet\.$/, "") || face.text);
+          seen.quiet += 1;
+          continue;
+        }
         if (marks === 0) expect(words, face.title).toBe(face.text);
         seen[marks === 0 ? "words" : "mark"] += 1;
         seen.cut += words === face.text ? 0 : 1;
       }
-    expect(seen.mark).toBeGreaterThan(100);
-    expect(seen.cut).toBeGreaterThan(100);
-    expect(seen.words).toBeGreaterThan(5);
+    expect(seen.mark).toBeGreaterThan(80);
+    expect(seen.cut).toBeGreaterThan(80);
+    expect(seen.words).toBeGreaterThan(0);
+    expect(seen.quiet).toBeGreaterThan(20);
   });
 });

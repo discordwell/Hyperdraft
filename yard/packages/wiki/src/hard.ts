@@ -122,6 +122,16 @@ function foes(game: Game, fights: readonly CaseId[], own: Pick<WikiOwn, "enemyPa
   return said.length === 0 ? [] : [...said, "A foe's own page says what it has and does on Hard."];
 }
 
+/** Whether Hard starts on some of the first act's first fights alone (core `ActDef.coldOpensHard`): they then come as often as Hard has it, and no other chance moves. */
+const startsApart = ({ content: { acts: [first] } }: Game): boolean => first.coldOpensHard !== undefined && first.coldOpensHard.length < first.coldOpens.length;
+
+/** What Hard makes of how often a first fight comes, beside its chance on Regular; undefined for any fight whose chance is the same. */
+export function firstOnHard(game: Game, id: CaseId): string | undefined {
+  const [first] = game.content.acts;
+  if (!startsApart(game) || !first.coldOpens.includes(id)) return undefined;
+  return first.coldOpensHard!.includes(id) ? "On Hard it comes more often." : "On Hard it never comes.";
+}
+
 /**
  * What Hard changes of a run, a line each, after what stays: the plan's numbers are Regular's. `fights`: those a run may
  * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard. `joins`: its own
@@ -131,7 +141,7 @@ export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn
   const junk = hardJunkName(game);
   const { waveEarlier } = game.content.economy.hard;
   return [
-    game.content.map === undefined ? "What a stop gives, and how often, is as on Regular. What comes to the board is not, and the map here is Regular's." : "The map and every chance on this page are the same as on Regular.",
+    game.content.map === undefined ? "What a stop gives, and how often, is as on Regular. What comes to the board is not, and the map here is Regular's." : `The map and every chance on this page are the same as on Regular${startsApart(game) ? `, except for Act ${game.content.acts[0].act}'s first fights: Hard has its own` : ""}.`,
     ...board(game),
     ...(junk === undefined ? [] : [`Your deck also holds ${junk}.`]),
     ...heals(game),

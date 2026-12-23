@@ -136,7 +136,7 @@ describe("looker-screen S27; looker-first-timer F9 (c): a Work says what does no
     const s = edit(fightOf("wolf", ["drive", "pick", "pick", "pick", "pick", "pick"]), (es) => void (es.enc.enemies[0]!.hp = 3));
     const [a, b] = inHand(s, "pick");
     const { state, events } = work(s, `${a}@0,${b}@1`);
-    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("The fight is over, so the card to the right does not fire.");
+    expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("The fight is over, so the card to the right does not activate.");
   });
 });
 
@@ -171,9 +171,9 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const s = fightOf("tor", ["cairn", "pick", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
-    expect(lines).toContain("Block 1: Cairn fires.");
-    expect(lines).toContain("Block 2: Pick fires a tier up, at bluesilver.");
-    expect(renderObservation(observe(fixture, s))).toMatch(/Tiers, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
+    expect(lines).toContain("Block 1: Cairn activates.");
+    expect(lines).toContain("Block 2: Pick activates, a level higher, at bluesilver.");
+    expect(renderObservation(observe(fixture, s))).toMatch(/Levels, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
   });
 
   // Regression (R7, S29, F3): "Noise: o..; the next mark wakes Starving Wolf at noise level 1", "its tell".
@@ -203,18 +203,18 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   });
 
   // Regression (S30, S31, R8, F6): card words a person would not say.
-  // A3 r1 (2026-12-12; the pool's synthesis 11, the true-text judge's T2): "edge" is a keyword now, worn on every edge's
+  // A3 r1 (2026-12-12; the pool's synthesis 11, the true-text judge's T2): "edge" (since 2026-12-23 "tool") is a keyword now, worn on every edge's
   // face with its glyph and taught on Temper's first showing, so it is no longer a term the screen has not shown; and
   // Temper (B1) lifts the edges to its right, naming none and Drive Home least of all.
   it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises, Drive Home no longer among them", () => {
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
     const temper = cardText(game, game.content.cards[kindId("temper")]!, 1);
-    expect(temper).toMatch(/[Ee]dges? to its right/);
+    expect(temper).toMatch(/[Tt]ools? to its right/);
     expect(temper).not.toMatch(/Drive Home/);
-    // The pool's words (synthesis 11, T1): a wall's kind rule is its keyword, "Wall N, +M each fire", with its sentence in
+    // The pool's words (synthesis 11, T1): a wall's kind rule is its keyword, "Wall N, +M each turn", with its sentence in
     // the rules and the keyword's tooltip; its numbers and what it does at 0 health stay on its face.
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each fire\.$/);
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each turn\.$/);
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".
