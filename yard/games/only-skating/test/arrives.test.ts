@@ -45,6 +45,12 @@ it("The Forewarned: has seen her next trick, so the first of her next turn score
   expect([viewOf(one).points.tricks, viewOf(two).points.tricks > 0]).toEqual([0, true]);
 });
 
+// Regression (2026-12-23, a test player's F12): the ring never lit there, four tricks up or not.
+it("The Forewarned: a turn's second trick has bad news under it, and its fourth is good", () => {
+  const trick = (n: number) => { const t = viewOf(edit(game, unhurt(spotFight("a3-masks")), (es) => void (lineIn(game, es.state).spot.trick!.n = n))).spot.trick!; return [t.good, t.noteBad]; };
+  expect([1, 2, 3, 4, 5].map(trick)).toEqual([[false, false], [false, true], [false, false], [true, false], [true, false]]);
+});
+
 describe("First Night", () => {
   const S = unhurt(spotFight("a3-review"));
   it("cuts a card out of her next hand for each star of her first landing, whatever Block she has", () => {
@@ -54,10 +60,13 @@ describe("First Night", () => {
     const next = clear(three);
     expect([next.run.hp, piles(next).hand.length]).toEqual([999, piles(S).hand.length - 3]);
   });
-  it("and the Critic after him goes by the first landing too", () => {
-    const second = lineFor(clear(lineFor(S, 600)), 9000);
-    expect(does(second)).toEqual(["lift", 2]);
-    expect(piles(clear(second)).hand).toHaveLength(piles(S).hand.length - 2);
+  it("whichever landing lets him in, by the first; the Critic after him only hits", () => {
+    const small = clear(lineFor(S, 600));
+    const [critic] = uids(small) as [number];
+    expect(standing(small)).toHaveLength(1);
+    expect(viewOf(lineFor(small, 9000)).nextDoes).toBeNull();
+    expect(viewOf(small).nextSwing).toBeGreaterThan(0);
+    expect(piles(endTurn(game, lineFor(small, 9000), `land:${critic}`).state).hand).toHaveLength(piles(S).hand.length);
   });
 });
 
@@ -111,6 +120,17 @@ it("The Ditch: a landing goes no further than the one she lands on", () => {
   const [a, b] = uids(s) as [number, number];
   expect(viewOf(s).lands.find((l) => l.foe === a)!.landing.fells).toEqual([a]);
   expect(uids(clear(s))).toEqual([b]);
+});
+
+it("nobody who steps in in Acts 2 and 3 has less health than the least of those who stand in his act's rooms from the start", () => {
+  const cases = Object.entries(FIGHTS).flatMap(([key, { act }]) => { const c = game.content.cases[fight(key)]; return c === undefined ? [] : [{ key, act, c }]; });
+  const health = (slot: { readonly enemy: string; readonly hp?: number }): number => slot.hp ?? Number(game.content.enemies[slot.enemy as never]!.hp);
+  // Act 1's numbers are the ones a kind is written with.
+  for (const { key, act, c } of cases.filter((x) => x.act > 1)) {
+    const least = Math.min(...cases.filter((x) => x.act === act).flatMap((x) => x.c.enemies.map(health)));
+    for (const slot of c.waves.flatMap((w) => w.enemies)) expect(health(slot), `${key}: ${slot.enemy}`).toBeGreaterThanOrEqual(least);
+  }
+  expect(standing(clear(lineFor(unhurt(spotFight("a3-early")), 9000))).map((e) => e.hp), "the Bailiff who comes last, as he comes").toEqual([160]);
 });
 
 it("The Bailiffs: the one who has come about spins takes 2 health for each she lands to let him in", () => {

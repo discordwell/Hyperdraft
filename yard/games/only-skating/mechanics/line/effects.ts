@@ -122,14 +122,20 @@ export const onlyAsked = (): boolean => asking;
 /**
  * What the foes' turn will hit her for if she ends hers now, before Block and without the closing-in hit: core's own
  * forecast, the figure over each foe, with the card that asks (`by`) not yet in the line. A hidden move counts nothing.
+ * `line` is the line it's asked in: a card in hand asks with its own symbols on the bar already, since a place may read
+ * the bar as her turn ends (Two Licences), and it adds what it finds with them there.
  */
-export function comingAt(es: EncSim, by: By): number {
+export function comingAt(es: EncSim, line: LineState, by: By): number {
   if (asking) return 0;
   asking = true;
   try {
     const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
     const s = lineOf(at);
-    if (s !== null) s.cards = s.cards.filter((c) => c.uid !== (by as number));
+    if (s !== null) {
+      s.cards = s.cards.filter((c) => c.uid !== (by as number));
+      s.bar = { ...line.bar };
+      s.tricksThisTurn = line.tricksThisTurn;
+    }
     return forecastTurn(at).hits;
   } finally {
     asking = false;
@@ -171,7 +177,7 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   moreFoes: { said: "for each foe past the first", scale: "foes standing past the first", usual: 0.8, terms: [], read: (at) => Math.max(0, foesStanding(at.es) - 1) },
   felled: { said: "the health it started with", noun: true, scale: "health the foe it fells started with", usual: 40, terms: [], read: (at) => at.lost },
   linePoints: { said: "the points in your line", noun: true, scale: "points in the line", usual: 30, terms: ["line"], read: (at) => at.s.trickPoints + at.s.plainPoints },
-  coming: { said: "what is coming at you this turn", noun: true, scale: "what is coming at her this turn", usual: 10, terms: [], read: (at) => comingAt(at.es, at.by) },
+  coming: { said: "what is coming at you this turn", noun: true, scale: "what is coming at her this turn", usual: 10, terms: [], read: (at) => comingAt(at.es, at.s, at.by) },
 };
 
 /** A count's words. */

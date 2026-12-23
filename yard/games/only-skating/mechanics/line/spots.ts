@@ -331,6 +331,12 @@ export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | nul
   return at?.row.rises?.(at, enemy) ?? null;
 };
 
+/** The health of those the place has still to bring in. */
+export const spotBrings = (es: EncSim, s: LineState): number => {
+  const at = openAt(es, s);
+  return at?.row.brings?.(at) ?? 0;
+};
+
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */
 export function bossHere(es: EncSim, s: LineState): number | null {
   const k = openAt(es, s)?.row.boss;
@@ -415,14 +421,18 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   const at: SpotAt = { es, s, now };
   const open = now.state === "open";
   const still = now.state === "gone" && row.still !== undefined;
+  const note = open ? (row.note?.(at) ?? null) : null;
   const own = open ? row.now?.(at) : still ? { says: said(row.still, isHard(es)), rule: said(row.still, isHard(es)) } : undefined;
   return {
     key: now.key,
+    here: row.foes === true ? "foes" : row.place === true && row.does === undefined && row.good === undefined ? "place" : "trick",
     state: now.state,
     n: now.n,
     on: [...now.on],
     things: { [row.thing]: now.state === "done" ? restsAt(row, at) : (row.at?.(at) ?? 0), ...row.things?.(at) },
-    note: open ? (row.note?.(at) ?? null) : null,
+    note: note === null || typeof note === "string" ? note : note.bad,
+    noteBad: note !== null && typeof note !== "string",
+    good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
     still,
