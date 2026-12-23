@@ -27,6 +27,7 @@ import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
 import { presentedHand } from "../table.tsx";
+import { hurryShows } from "../taught.tsx";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -91,6 +92,19 @@ function stamps(laid: readonly Laid<Shape>[]): { readonly i: number; readonly ev
 }
 
 const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
+
+describe("that a press hurries a turn on", () => {
+  // Regression (2026-12-23): the lever said it only in turns of five seconds and more, and as turns got shorter none was.
+  it("stands on the lever through the middle of a turn with one carriage, for more than half a second", () => {
+    const from = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 })]).state;
+    const { laid } = stepLaid(from, "endTurn:");
+    const total = Math.max(...laid.map((c) => c.at + c.dur));
+    const shows = Array.from({ length: Math.ceil(total) }, (_, t) => hurryShows({ t, total })).filter((on) => on).length;
+    expect(shows).toBeGreaterThan(500);
+    expect(hurryShows({ t: 0, total })).toBe(false);
+    expect(hurryShows({ t: total, total })).toBe(false);
+  });
+});
 
 describe("the Cinders of the ash pan", () => {
   // Regression (a player's run, 2026-12-23): nothing was seen of them as they went, and a hand was full of Cinders.
@@ -316,6 +330,19 @@ describe("the new hand and the train's run", () => {
     expect(train).toBeGreaterThanOrEqual(lies);
     // The wait is no longer than what the quicker deal saves, and a little.
     expect(train - dealt[0]!.at).toBeLessThanOrEqual(270);
+  });
+});
+
+describe("the new hand with Motion off", () => {
+  // Regression (a film, 2026-12-23): the hand, the chuff, the shot and its number were all there in one frame.
+  it("is there for the eye to see before the train does anything", () => {
+    const { state } = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: BR[0], flatcar: 2 }), layKey({ card: BR[1], flatcar: 3 }), "endTurn:"]);
+    const { laid } = stepLaid(state, "endTurn:", "off");
+    const dealt = laid.filter((c) => c.beats.some((b) => b.beat === "card" && b.to === "hand"));
+    const then = laid.slice(laid.indexOf(dealt.at(-1)!));
+    const train = then[first(then, (b) => b.beat === "scenery" && b.cue === "pass").i]!.at;
+    expect(dealt).toHaveLength(5);
+    expect(train - dealt.at(-1)!.at).toBeGreaterThanOrEqual(150);
   });
 });
 

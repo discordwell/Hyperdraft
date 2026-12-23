@@ -84,7 +84,7 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
-import { pullsByKey } from "./touch.ts";
+import { pullsByKey, takesNone } from "./touch.ts";
 import type { SignName } from "./foe-signs.ts";
 import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, PAN_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken, troubleOf } from "./shape.tsx";
@@ -1465,12 +1465,16 @@ function PhoneParts(props: {
   );
 }
 
-/** Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, W goes wide open. A key held down pulls once. */
+/** Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, W goes wide open. A key held down pulls once, and one pressed before the arm is home is knocked back (lever.tsx). */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || encounterOf(pageObs(m)) === null) return false;
   const ends = endsOf(m.legal);
   const key = { e: ends.endTurn, h: ends.highball, w: ends.wide }[e.key.toLowerCase()] ?? null;
   if (key === null) return false;
+  if (m.shell.inert) {
+    takesNone();
+    return true;
+  }
   pullsByKey();
   send({ kind: "act", key });
   return true;

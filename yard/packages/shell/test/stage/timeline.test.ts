@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Beat, Delivered, Log, Pressed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { APART_MS, PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -68,14 +68,14 @@ describe("the layout", () => {
     expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
   });
 
-  it("begins what follows over a cue that says so, its block over with it and its striker on his way home; not with motion off", () => {
+  it("begins what follows over a cue that says so, its block over with it and its striker on his way home; with motion off no sooner than the eye tells two apart", () => {
     const log = [...act("e1", "hero", { amount: 6 }), ...act("e2", "hero", { amount: 6 })];
     const told: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => fixtureCues.beats(cue, at).flatMap((b): readonly Beat[] => (b.beat === "hit" ? [b, { beat: "under", ms: 120 }] : [b])) };
     for (const level of ["light", "off"] as const) {
       const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: told, obs: V, timing: { level, reach: () => 0 } }, "normal");
       const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
       const next = cues.findLast((c) => c.beats.some((b) => b.beat === "turn"))!;
-      expect([level, next.at - hit.at, hit.dur]).toEqual(level === "off" ? ["off", READ_MS, READ_MS] : ["light", 120, 120]);
+      expect([level, next.at - hit.at, hit.dur]).toEqual(level === "off" ? ["off", APART_MS, APART_MS] : ["light", 120, 120]);
     }
   });
 
