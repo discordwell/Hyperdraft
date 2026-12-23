@@ -11,7 +11,7 @@ import type { CardUid, GameEvent, UnitRef, Zone } from "../../../packages/core/s
 import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
-import type { Cause, FallEv, StrikeRef, ToldOf } from "../mechanics/types.ts";
+import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
@@ -28,6 +28,7 @@ type Hit = Extract<GameEvent, { readonly e: "hit" }>;
 const isBlock = (x: Kid): x is Block<GameEvent> => "children" in x;
 const mechOf = (x: Kid | undefined): Mech | null => (x !== undefined && !isBlock(x) && x.e === "mech" && x.by === FALL ? x : null);
 const isEv = (x: Kid | undefined, ...evs: readonly FallEv[]): boolean => (evs as readonly string[]).includes(mechOf(x)?.ev ?? "");
+const isFoe = (who: Who | undefined, uid: number): boolean => who !== undefined && "e" in who && who.e === uid;
 /** The whole of a fall event, with its cause (types.ts `ToldOf`). */
 const ownOf = (e: Mech): Partial<ToldOf> => (e.about?.own ?? {}) as Partial<ToldOf>;
 
@@ -93,6 +94,8 @@ const MS = {
   crowds: { on: 640, off: 120 },
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
+  lamps: { on: 260, off: 80 },
+  fattens: { on: 460, off: 120 },
   unfound: { on: 760, off: 160 },
   air: { on: 2100, off: 300 },
   fed: { on: 820, off: 160 },
@@ -220,6 +223,12 @@ function zoneOf(z: Zone, uid: CardUid, at: At): string | null {
     default:
       return null;
   }
+}
+
+/** The cards of the look the step answers. */
+function lookedAt(at: At): readonly CardUid[] {
+  const p = at.before?.screen.view === "encounter" ? at.before.screen.pending : null;
+  return p?.choice === "scryPlace" ? p.revealed.map((c) => c.uid) : [];
 }
 
 /** What a hit takes of whoever it lands on, past what the guards, the ink and Block took of it. */
@@ -435,6 +444,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.away) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "away", who)];
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.air) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "air", who)];
         if (e.how === "fled") return [{ beat: "defeat", who, how: "flee", weight: foeWeight(e.enemy as number, at) }];
+        // One of its own that its hunter eats goes into its mouth.
+        if (kids.slice(i).some((x) => isEv(x, FALL_EV.cannibal) && isFoe(ownOf(mechOf(x)!).who, e.enemy as number))) return [own(lv, "fed", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
         if (hunterOf(at) !== e.enemy) return [own(lv, "die", who)];
         const goes = goesOf(foeKey(e.enemy as number, at) ?? "");
         const weight = foeWeight(e.enemy as number, at);
@@ -442,6 +453,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return [{ beat: "own", move: "fell", who, ms: Math.round(ms) }, ...heardAs(goes, weight, ms).map((x): Beat => ({ beat: "sound", ...x }))];
       }
       case "cardMoved": {
+        // What a look showed goes from where it stands in the water, and the page has it go (looking.tsx).
+        if (lookedAt(at).includes(e.card)) return [];
         // A play goes through `resolving`: it flies once, from the hand to where it settles. A follower or a source
         // waiting there on a choice its join asks (Whisk's look) settles a step later, on Maren's side: it flies there now.
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
@@ -568,6 +581,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "smells", FIG.foe(foe), { n: e.n })];
       case FALL_EV.arms:
         return foe === undefined ? [] : [own(lv, "arms", FIG.foe(foe), { n: e.n })];
+      // A lamp more for each cloud she inked; the sleeper is the fatter for its night.
+      case FALL_EV.lamps:
+        return foe === undefined ? [] : [own(lv, "lamps", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.fattens:
+        return foe === undefined ? [] : [own(lv, "fattens", FIG.foe(foe), { n: e.n })];
       // It gathers itself to strike as hard as there are many of them.
       case FALL_EV.crowds:
         return foe === undefined ? [] : [own(lv, "crowds", FIG.foe(foe), { n: e.n })];
