@@ -55,7 +55,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   );
 }
 
-const LANDS = 300; // ms: one that comes without having been laid down by a hand stands on its weight by then
+const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid down by a hand and one that nobody carries
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before. */
 function useComing(id: string, ghost: boolean, cost: number, u: number, stood: MutableRefObject<Map<string, Stood>>) {
@@ -65,11 +65,12 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
     if (ghost || !it || !street || stood.current.has(id) || street.dataset.open === undefined || table.lookingBack) return;
     const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, ms = 430 + 60 * Math.min(7, cost), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
+    const first = table.beat?.kind === 'come' ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
     const waits = moves ? [
-      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: LANDS, fill: 'forwards' }),
-      body?.animate([{ translate: `0 ${20 * u}px` }, { translate: `0 ${26 * u}px` }], { duration: LANDS, fill: 'forwards' }),
-      shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: LANDS, fill: 'forwards' }),
+      air?.animate([{ scale: '.62 .5', rotate: '-7deg' }, { scale: '.66 .46', rotate: '6deg' }], { duration: first, fill: 'forwards' }),
+      body?.animate([{ translate: `0 ${low * 0.75}px` }, { translate: `0 ${low}px` }], { duration: first, fill: 'forwards' }),
+      shade.animate([{ scale: '.3', opacity: 0 }, { scale: '.5', opacity: 0.6 }], { duration: first, fill: 'forwards' }),
     ] : [];
     const lands = () => {
       it.removeEventListener('t-lands', lands);
@@ -81,7 +82,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
         { scale: '.68 .42', rotate: '5deg', easing: 'cubic-bezier(.3,.2,.4,1)' }, { scale: '1.12 1.02', rotate: '-2deg', offset: 0.62, easing: 'ease-in-out' },
         { scale: '.965 1.04', rotate: '1deg', offset: 0.82, easing: 'ease-in-out' }, { scale: '1', rotate: '0deg' },
       ], { duration: ms });
-      body?.animate([{ translate: `0 ${26 * u}px`, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: 0.68, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: ms });
+      body?.animate([{ translate: `0 ${low}px`, easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: `0 ${-(8 + 5 * heavy) * u}px`, offset: 0.68, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: ms });
       shade.animate([{ scale: '.5', opacity: 0.6 }, { scale: '1', opacity: 1 }], { duration: ms });
       const box = street.querySelector<HTMLElement>('.fi-coins'), foot = { x: it.offsetLeft + it.offsetWidth / 2, y: it.offsetTop + it.offsetHeight - 10 * u };
       for (const side of [-1, 1]) spray(box, 'dust', { ...foot, dx: side, dy: -0.15, spread: 0.35, n: 2 + heavy * 2, size: (26 + heavy * 12) * u, speed: (190 + heavy * 110) * u, ms: 460 });
@@ -92,7 +93,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     const timer = setTimeout(() => {
       say('down', { gain: heavy * 3 - 3, pan, theirs });
       lands();
-    }, moves ? LANDS : 0);
+    }, moves ? first : 0);
     it.addEventListener('t-lands', lands);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ghost]);
