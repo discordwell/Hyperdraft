@@ -1,10 +1,10 @@
-# SLOW AHEAD (the battleship): the build of 23 December 2026 with Act 1's last captain mended (cb08a70ab), read by 13:36 UTC
+# SLOW AHEAD (the battleship): the build of 23 December 2026 with Act 1's captains grown in Act 2 (55b51f309), read by 15:04 UTC
 
-- **A strong human should win about seven runs in ten on Hard.** Our strongest test player won 29 of 40, so 57 to 84 in 100. Two builds before it was 30 of the same 40.
-- **The Carrier, last captain of Act 1, is a real fight now:** 2.5 of the 12 hull she starts with, and one run of 37 ended. For a player who does not look ahead he is a wall: 7.0 hull, 10 runs of 28 ended.
-- **Lost runs are spread over the acts:** 4, 4 and 3. The last captain of Act 3 ends runs again, 3 of 32.
-- **Act 2 is the easy stretch.** Its captains on the way take 1.1 hull each, less than Act 1's 2.2. Four of Act 1's captains met again there take 0.6 or less.
-- **A player who takes every card and thinks one turn ahead hardly ever wins on Hard:** 4 of 40.
-- **What to take:** Torpedo+ finds buyers at last, 21 of 96 times shown. Bombers+ fell from 19 of 50 to 4 of 49. Of the parts the Throttle is wanted (13 of 14) and the Launch Rail is passed over (1 of 47).
-- **What to change first:** the captains on the way in Act 2, then Bombers+ and the Launch Rail.
-- How: 80 runs on Hard from the same starts on each build, by a player that looks three turns ahead and a simple one. Between fights both choose by a fixed list, so what is taken or passed over says how that list ranks it.
+- **A strong human should win about two runs in three on Hard,** as before. Our strongest test player won 23 of 36, so 48 to 78 in 100. On the build read before (cb08a70ab) it won 25 of the same 36.
+- **Act 2 is no longer the easy stretch.** Its captains on the way take 1.8 of 12 hull each where they took 1.1, and end 6 runs in 100 meetings. Act 1's captains met again there have grown: 2.6 hull where they took 0.4. Full Side is the hardest of them (4.5), Headlong the lightest (1.4).
+- **Bombers+ has not made Act 3's captains too heavy.** Twice Over takes 1.8 hull and Blind Side 0.6, about as before. Blind Side is the lightest captain of the act and could have more.
+- **The captains that end an act stand as they were:** The Salvo takes 3.5 hull, The Other One 4.1.
+- **A player who takes every card and thinks one turn ahead hardly ever wins on Hard:** 5 of 40, and 18 of the 40 end in Act 1.
+- **What to take:** the Throttle, a Magazine and Bulkheads are wanted almost whenever they are shown. The Launch Rail finds buyers at last, 7 of 39 times shown where it was 1 of 39. Repair Crew, Deck Guard and Bow Thrusters are passed over (1 of 36).
+- **What to change first:** give Blind Side something more. Then mend the captain who gives no orders for a turn when he is near the rim of the board and far from her; it happened once in 80 runs.
+- How: 80 runs on Hard from the same starts on each build, by a player that looks three turns ahead and a simple one. They were played twice, with the new list by which they choose parts and with the old one; the new list wins no more. What is taken or passed over says how that list ranks it.

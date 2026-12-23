@@ -446,7 +446,9 @@ const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance
 function opText(tc: TextCtx, op: Op): string {
   const mod = tc.game.rules.ops[op.op] as { readonly text: (op: Op, tc: TextCtx) => string };
   const text = mod.text(op, tc);
-  return KEYWORD_OPS.includes(op.op) ? capitalize(text) : text;
+  // Where a Rewrite is said as a person says it (Words.rewriteBy "name"), no keyword of the rules is in it.
+  const keyword = KEYWORD_OPS.includes(op.op) && !(op.op === "rewriteStep" && wordsOf(tc.game).rewriteBy === "name");
+  return keyword ? capitalize(text) : text;
 }
 
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */

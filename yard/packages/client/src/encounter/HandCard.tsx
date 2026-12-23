@@ -93,7 +93,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
+export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** It hangs on a chain with the card beside it, which says that it is Paired. */ readonly tied?: boolean; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -250,7 +250,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           }
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired && props.tied !== true} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && (
           <span className="enc-slot-no keycap" aria-hidden="true">

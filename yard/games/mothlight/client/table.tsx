@@ -2,12 +2,11 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf as givesOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
+import { marksOf as givesOf } from "./phone/marks.ts";
 
 export const HERO: FigureId = "hero";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -15,62 +14,60 @@ export const enemyId = (uid: number): FigureId => `e${uid}`;
 export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point };
 
 export type Layout = {
-  readonly bar: Rect;
-
   readonly window: Rect;
   readonly stage: Rect;
 
   readonly bandTop: number;
   readonly hand: Rect;
-  /** Everywhere over the sea a card may be let go: from the bar down to the hand's band, the plates among it. */
+  /** Everywhere over the sea a card may be let go: from the line of lights down to the hand's band, the plates among it. */
   readonly ground: Rect;
   /** Where the Powers in play stand (the shell's ui/InPlay.tsx): over the hero, left of every foe and its intent. */
   readonly inPlay: { readonly x: number; readonly y: number; readonly w: number };
   readonly figures: readonly Placed[];
 };
 
-export const HAND_X = 96;
-export const END_COLUMN = 255;
-export const END_W = END_COLUMN - 40;
+/** What stands at the two ends of the hand: Pip's boat (berth.ts) with the energy over it, and the end of the turn. */
+export const HAND_X = 198;
+export const END_COLUMN = 262;
+export const END_W = 232;
 
-/** A whole card of the hand reads at 14 px from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
-export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
-
-const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
-/** What a card gives, as its words say it, for a hand too large for the words. */
-const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: to all enemies)?(, plus[^.]*?)?(?: (\d+) times| (twice))?(?=[.,])/i, glyph: "hit", text: times },
-  { find: /gain (\d+) Block(, plus)?/i, glyph: "guard", text: times },
-  { find: /draw (\d+) card/i, glyph: "draw" },
-  { find: /gain (\d+) energy/i, glyph: "energy" },
-  { find: /(\d+) Flame/, glyph: "grit" },
-  { find: /(\d+) Exposed/, glyph: "exposed" },
-  { find: /(\d+) Shaken/, glyph: "shaken" },
-  { find: /(\d+) Bleeding/, glyph: "bleeding" },
-  { find: /Hesitate/, glyph: "hesitate" },
-];
+/** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
+export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
+/** `n` cards of the hand in a window this high. Whole one reads from 140 px wide; narrower, it is its name and its marks (phone/marks.ts). */
+export const handLay = (h: number, n = 1): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: n > 7 ? 10 : 14 });
+/** What of the hand's foot lies in the water, over the window's own foot. */
+const HAND_FOOT = 10;
+/** The hand lies on the swell: how much lower than the highest each card's place is, by its place in the row. */
+const SWELL = [5, 0, 7, 2, 9, 3, 8, 1, 6, 4] as const;
+export const onSwell = <T extends { readonly y: number }>(spots: readonly T[]): readonly T[] => spots.map((s, i) => ({ ...s, y: s.y + SWELL[i % SWELL.length]! }));
 
 const PLATE_W = 230;
 
 const GAP = 12;
 const EDGE = 16;
 
-export const BAR_H = 36;
-/** The run bar's height: on a phone, a thumb's. */
-export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
+/**
+ * How far down the string of lights hangs over every page of a run (string.tsx): 70 px of a desk's 934, 40 of a phone's
+ * 390. A page's picture runs up under it to the top of the window; nothing that is read or pressed stands over this.
+ */
+export const topOf = (box: Pick<DesignBox, "form">): number => (box.form === "phone" ? 40 : 66);
+/** The least side of anything pressed: on a phone 44 px of the glass, more of a box drawn smaller than it is laid out. */
+export const pressOf = (box: Pick<DesignBox, "form" | "scale">): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : 36);
 
 /** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. Nothing is as large as the Whale, but what is inside it. */
 const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25, moth_3_whale: 1.5, moth_3_rib: 2.3, moth_3_heart: 2.1 };
 const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
 
-export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: Rect | null = null): Layout {
   const { w: W, h: H } = box.size;
-  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
-  const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
+  const win: Rect = framed ?? { x: 0, y: 0, w: W, h: H };
   const { w } = win;
-  const bandTop = win.y + win.h - 214;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
+  const card = handLay(win.h), row = win.y + win.h - HAND_FOOT - card.h - 9, bandTop = row - 6;
+  const top = win.y + topOf(box);
+  const stage: Rect = { x: win.x, y: top, w, h: bandTop - top - 84 };
   const ground = stage.y + stage.h - 8;
+  /** From the water up to what a foe means to do, which stands over its head and under the line of lights. */
+  const tall = ground - top - 52;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -83,16 +80,15 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const spacing = (to - from) / n;
-  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, stage.h * Math.min(0.8, 0.72 * k), spacing * 0.67 * k); };
+  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, tall * Math.min(0.955, 0.86 * k), spacing * 0.67 * k); };
   return {
-    bar,
     window: win,
     stage,
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    hand: { x: win.x + HAND_X, y: row, w: w - HAND_X - END_COLUMN, h: card.h + 9 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
+    inPlay: { x: win.x + EDGE, y: top + EDGE / 2, w: from - win.x - 2 * EDGE },
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, tall * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
   };
 }
 
@@ -123,7 +119,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   // What can be played is the newest turn's to say, once the page has come to it. Until then (the blow that won the fight,
   // the turn just ended) a card stands as it stood: every card left was struck out with the winning blow (filmed 2026-12-23).
-  const waits = newest === null || v?.turn !== newest.turn;
+  // Nor does a card go under for the moment between a play and the choice it asks for: it can be chosen (filmed 2026-12-23).
+  const asks = newest?.pending != null && newest.pending.choice !== "scryPlace" && page.pending === null;
+  const waits = newest === null || v?.turn !== newest.turn || asks;
   const playable = new Map((waits ? page : newest).hand.map((h) => [h.uid as unknown as number, h.playable]));
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
@@ -255,7 +253,7 @@ export function upgradesOf(face: CardFace): readonly CardFace[] | null {
 }
 
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
-  const { word, plus } = c.tierMark;
+  const { word, plus } = c.tierMark, gives = givesOf(c.text).slice(0, 3).map(({ glyph, n }) => ({ glyph, text: n }));
   const face: CardFace = {
     id: c.card,
     tier: c.tier,
@@ -268,7 +266,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : c.type === "habit" ? "habit" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
-    marks: c.type === "habit" ? [[{ glyph: "habit" }], ...givesOf(c.text, MARKS, 2)] : givesOf(c.text, MARKS),
+    marks: [...(c.type === "habit" ? [[{ glyph: "habit" }]] : []), ...(gives.length === 0 ? [] : [gives])],
   };
   if (c.upgrade !== null) upgrades.set(face, c.upgrade);
   return face;

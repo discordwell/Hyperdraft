@@ -9,7 +9,7 @@ import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
 import { BOSS, CLOSED_AT, HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
-import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
+import { BOSS_LANDS_MS, FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
 import type { Doer } from "./sounds/blows.ts";
@@ -78,6 +78,8 @@ export type SoundCtx = {
   readonly standing: number;
   /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
   readonly nth: number;
+  /** Whether anything of yours goes by pairs. */
+  readonly pairs: boolean;
   /** What he stands on. */
   readonly floor: "wood" | "stone";
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
@@ -87,7 +89,7 @@ export type SoundCtx = {
 };
 
 /** An event with nothing known about it but its content: what a test asks with. */
-export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, floor: "stone", screen: "encounter" });
+export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, pairs: true, floor: "stone", screen: "encounter" });
 
 type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly Sound[];
 
@@ -129,7 +131,7 @@ function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
   if (e.how === "fled") return one("step.away");
   const w = weightOf(c.kind(e.enemy) ?? "", roleOf(c, e.enemy)), detune = w === "small" ? 500 : w === "heavy" ? -260 : 0;
   const go: Sound = { id: "fall.go", detune, db: w === "small" ? -6 : 0 }, last = c.blow?.fells === "last" || c.standing === 0;
-  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: FALL_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
+  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: BOSS_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
   // One who will get up again is not the last of them.
   if (last && e.up === undefined) return [{ ...go, duck: GONE }, { id: "fall.last", detune, delay: FALL_LANDS_MS }];
   return [go, { id: `fall.${c.floor}`, detune, db: w === "small" ? -7 : w === "heavy" ? 2 : 0, delay: FALL_LANDS_MS }];
@@ -153,7 +155,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     return one("card.discard", { delay: EACH * c.nth });
   },
   shuffled: () => one("card.shuffle"),
-  paired: () => one("card.pair"),
+  paired: (_, c) => (c.pairs ? one("card.pair") : none),
   // Rules 166-168 (game2-drink, 2026-12-04): a card's drinking marks; silent until the redraw gives them a cue.
   marked: "silent",
   handFull: () => one("ui.thud"),

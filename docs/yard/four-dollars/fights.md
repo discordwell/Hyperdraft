@@ -50,7 +50,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
 12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
 
-13. **A hard case gets ready while you leave it.** The four that Act 1 deals have 30% of their health up to day 3 (Victor 50%) and all of it from day 9, and the men they send for come only from day 9. The lead says how many are in there today, how hard their first turn hits, and what its man has today and will have tomorrow. So early is a small man for a small deck, and late is a whole one for a grown deck, and which is a choice you read off the board. Before it, on Hard, days 2 and 3 cost the owner's habits 65 health and nine runs in ten at three of the four. After it (20 fights a cell, the four averaged): days 2 and 3 cost him 23, days 4 to 7 23, days 8 to 11 18; careful play 10, 10 and 9. A case says it with `grows: { days: [from, to], healthBps: [least, most] }`.
+13. **A hard case gets ready while you leave it.** The four that Act 1 deals have 30% of their health up to day 3 (Victor 50%) and all of it from day 9, and the men they send for come only from day 9. The lead says how many are in there today, how hard their first turn hits, and what its man has today and will have tomorrow. So early is a small man for a small deck, and late is a whole one for a grown deck, and which is a choice you read off the board. Before it, on Hard, days 2 and 3 cost a person's habits 65 health and nine runs in ten at three of the four. After it (20 fights a cell, the four averaged): days 2 and 3 cost him 23, days 4 to 7 23, days 8 to 11 18; careful play 10, 10 and 9. A case says it with `grows: { days: [from, to], healthBps: [least, most] }`.
 
 **How to read an entry.** Every number of Act 1 is what a player on Hard reads. Write its data so that Hard comes out as printed: an elite's or boss's health divided by 1.1; a wave with a turn one turn later (never before turn 2). In Acts 2 and 3 an entry's health, hits and symbols are where the fight starts: on Hard the act's table raises all three (`packages/content-noir/src/level.ts`), and a number that a rule says in its line is the rule's own, with Hard's beside it in the fight's file (`saysOnHard`, `onHard`). On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. *T3* means in the room on your turn 3, and swinging as it ends. *9 twice* is two hits of 9. *Answer: lips* beside a swing means: pitch a lips at that man and not at the case, and he does not do it. *Just in* is how arrivals come: they do nothing on the turn they appear. *Lens or book 4* is a step that asks four symbols, each a lens or a book; a pitched card gives every symbol it shows. People already in the game (Goon, Mugger, Torpedo and the rest) fight as they do now unless a number is given. *Cost* is what I expect a strong player to lose. *Comes as* names the kinds of lead it suits (section 7). *Needs* names parts from section 11; "own rule" is a rule only that fight has.
 
@@ -94,7 +94,7 @@ Dot hid here nine days as Number Thirty-One. Her partner is still dancing, with 
 - **Breaks:** pitching whatever is left over.
 - **Best:** holding is free on T1, so keep the two cards the next tune wants and play the rest. **Wrong:** sit on the big hit for later, at 3 a turn.
 - **Cost** 10 · Built
-- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 8 played blind, 3 with the owner's habits, 3 to 4 played carefully, in four to five turns; one blind player in forty lost. (The Jungle with the same decks: 5 and 1.) A ruler that only counted cards cost nothing to anybody who could pitch two, so it starts at 8. The balcony sends nobody who leaves you Exposed: the ruler hit for half as much again, and the line on the screen says 3.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 8 played blind, 3 with a person's habits, 3 to 4 played carefully, in four to five turns; one blind player in forty lost. (The Jungle with the same decks: 5 and 1.) A ruler that only counted cards cost nothing to anybody who could pitch two, so it starts at 8. The balcony sends nobody who leaves you Exposed: the ruler hit for half as much again, and the line on the screen says 3.
 
 ### Boss
 
@@ -113,7 +113,7 @@ Royce is the captain Augie testified against three years ago, and he walked, out
 - **Breaks:** calling a junk card free.
 - **Best:** the drawer first, and sign once, on the turn 20 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
 - **Cost** 10 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss
-- **Built** 2026-12-22. On Hard, day 12's decks (30 a row): 14 health and 1.2 papers played blind, 13 and 2.2 with the owner's habits, 6 and 0.7 played carefully, in six to eight turns; one blind player in ten was lost, and nobody else. (The Ledger Cage with the same decks: 25 blind, 8 careful.) The blackjack's Exposed went: 24 that reads 36 on the turn you are asked to weigh it said the wrong price. Since Sign It is used up as it is played a paper no longer stops the blackjack too, and he cost 29 played carefully and 23 with the owner's habits (5 each); at 8, 20 and 187 health it is 11 and 10 (10 each).
+- **Built** 2026-12-22. On Hard, day 12's decks (30 a row): 14 health and 1.2 papers played blind, 13 and 2.2 with a person's habits, 6 and 0.7 played carefully, in six to eight turns; one blind player in ten was lost, and nobody else. (The Ledger Cage with the same decks: 25 blind, 8 careful.) The blackjack's Exposed went: 24 that reads 36 on the turn you are asked to weigh it said the wrong price. Since Sign It is used up as it is played a paper no longer stops the blackjack too, and he cost 29 played carefully and 23 with a person's habits (5 each); at 8, 20 and 187 health it is 11 and 10 (10 each).
 
 ### Elites
 
@@ -129,7 +129,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 - **Breaks:** swinging every turn.
 - **Best:** put Francis down before he trips you, pitch and Block at supper, hit on the even turns. Or spoil one supper on purpose, when three of them have 8 to mend. **Wrong:** a small hit every supper: at 6 Grit Little Pat is 22 a swing.
 - **Cost** 12 · Built
-- **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. A person's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
 The trolley barn · a room of its own, `case/fingers_farrow`
@@ -157,7 +157,7 @@ The cutting floor, Harrow Packing House · a room of its own, `case/the_dolan_br
 - **Breaks:** one man at a time.
 - **Best:** two good lines, and the second is the one to tell people about. Bring them down level and drop both on one turn. Or hit Ray alone on purpose, let Roy work himself up, and then turn him loose on his brother. **Wrong:** Roy down on T2, and Ray at 6 Grit: 15, twice a turn.
 - **Cost** 14 · Built
-- **Built** 2026-12-22. On Hard (45 a row), by days 2 to 3, 4 to 7 and 8 to 11: 20, 14 and 7 played blind, 18, 12 and 5 played carefully, in three to four turns; nobody lost. The owner's habits printed the careful row again. With no way to close it by beating them a careful player paid 13, 10 and 7 and took two turns more, and a brawler ended in an empty room. At 6 a swing it cost 4.
+- **Built** 2026-12-22. On Hard (45 a row), by days 2 to 3, 4 to 7 and 8 to 11: 20, 14 and 7 played blind, 18, 12 and 5 played carefully, in three to four turns; nobody lost. A person's habits printed the careful row again. With no way to close it by beating them a careful player paid 13, 10 and 7 and took two turns more, and a brawler ended in an empty room. At 6 a swing it cost 4.
 
 #### 7. Three Minutes with Victor
 The carnival's winter quarters · a room of its own, `case/three_minutes_with_victor`
@@ -171,7 +171,7 @@ The carnival's winter quarters · a room of its own, `case/three_minutes_with_vi
 - **Breaks:** all the Block you can get, every turn.
 - **Best:** Block the paw, drop your guard for the hug, hit him while he is open. **Wrong:** 30 Block into a hug. It comes for 66, and 36 gets through.
 - **Cost** 14 · Built
-- **Built** 2026-12-22. On Hard, days 2 to 11 (20 fights a cell): 8 to 13 played carefully, 15 to 24 with the owner's habits, one of his sixty lost, in about five turns. Beaten with his straw unread he gets up again, or the last turns were an empty room and a hand of symbols.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (20 fights a cell): 8 to 13 played carefully, 15 to 24 with a person's habits, one of his sixty lost, in about five turns. Beaten with his straw unread he gets up again, or the last turns were an empty room and a hand of symbols.
 
 ### Ordinary cases
 
@@ -187,7 +187,7 @@ The Kessler yards, gray light · plate `case/chalk_on_the_water_tower`
 - **Breaks:** a little on the case every turn.
 - **Best:** pitch on T1, which is free. Then talk to her, or save it up and pitch big on a turn you can Block, and leave the bulls to her while they reach. **Wrong:** pitch one card a turn at 9 a time. Or put the dog down: she was doing half your work.
 - **Cost** 5 · Built
-- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 6 played blind, 3 with the owner's habits, 3 played carefully, in four to five turns; nobody lost, and two in three closed it by the steps. With one step of 6 it cost nothing at all: one good T1 and one bite did it.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 6 played blind, 3 with a person's habits, 3 played carefully, in four to five turns; nobody lost, and two in three closed it by the steps. With one step of 6 it cost nothing at all: one good T1 and one bite did it.
 
 #### 9. The Back Room at Dunphy's
 Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
@@ -215,7 +215,7 @@ The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
 - **Breaks:** the biggest number wins.
 - **Best:** Haymaker, then Rough Up and a Jab, and stop: he is on 7, and his pal is in the doorway. The pal next, with nothing that hits them both. **Wrong:** one more hit, or Haymaker with 3 Grit.
 - **Cost** 6 · Comes as Walk-in, Crook's Errand · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 16/3/3, careful 5/1/1; the owner's habits, with the Mugger a turn sooner than he comes now, 8/6/2. Nobody lost, in three to five turns, always by its steps. With his pal there to hear it (the 40 boards of the table in section 6): 7.8 blind, 3.6 careful, 2.8 the owner's cards; it was 5.5, 2.6 and 0.4, and five in eight were over on turn 2.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 16/3/3, careful 5/1/1; a person's habits, with the Mugger a turn sooner than he comes now, 8/6/2. Nobody lost, in three to five turns, always by its steps. With his pal there to hear it (the 40 boards of the table in section 6): 7.8 blind, 3.6 careful, 2.8 the owner's cards; it was 5.5, 2.6 and 0.4, and five in eight were over on turn 2.
 
 #### 11. Four Pieces of a Letter
 The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
@@ -229,7 +229,7 @@ The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
 - **Rewards:** draw. A page on top of the pile is a page you can still save: draw it before he gets it.
 - **Best:** two pages in one hand, 4 in a turn, and a draw card kept for the turn a page lies on top. **Wrong:** go for Haskett and watch the letter burn.
 - **Cost** 4 · Comes as Lesson, Evidence · Built (rule `burns`, `CaseDef.shuffledIn`, `faceUp`)
-- **Built** 2026-12-22. He burned the top of your discard pile at first, and nobody could see it coming or do anything about it. Off the draw pile, face up, he is a man with your letter in his hand. On Hard, days 2 to 11 (42 a row): blind 6.2, careful 3.7, the owner's habits 3.3, by its steps in 95, 67 and 79 of 100.
+- **Built** 2026-12-22. He burned the top of your discard pile at first, and nobody could see it coming or do anything about it. Off the draw pile, face up, he is a man with your letter in his hand. On Hard, days 2 to 11 (42 a row): blind 6.2, careful 3.7, a person's habits 3.3, by its steps in 95, 67 and 79 of 100.
 
 #### 12. Mrs. Toth's Furniture
 An eviction on Tar Street · her own flat, `case/mrs_toths_furniture`
@@ -244,7 +244,7 @@ An eviction on Tar Street · her own flat, `case/mrs_toths_furniture`
 - **Breaks:** dealing first with the man who has a number over his head. The two without one are taking your pay.
 - **Best:** a small hit on each cousin, two 10s into your Block, everything saved. **Wrong:** beat the movers. They were never against you, and the marshal gets free swings.
 - **Cost** 2 to 5, as you choose · Comes as Neighbor's Trouble · Built (rule `the_movers`, an answer that is a hit, pay that counts)
-- **Built** 2026-12-22. At 15 gold a symbol the owner's hands paid their way out on T2 with everything in the flat, so it is 20. On Hard, days 2 to 11: blind 4.7 (42), out with 11 gold and what was left; careful 0.4 (9), more than half by the order; the owner's habits 0.7 (25), who still buys his way out on T2, 30 gold down, for a card, 4 max health and an upgrade: a fair price, and his to pay.
+- **Built** 2026-12-22. At 15 gold a symbol the owner's hands paid their way out on T2 with everything in the flat, so it is 20. On Hard, days 2 to 11: blind 4.7 (42), out with 11 gold and what was left; careful 0.4 (9), more than half by the order; a person's habits 0.7 (25), who still buys his way out on T2, 30 gold down, for a card, 4 max health and an upgrade: a fair price, and his to pay.
 
 #### 13. Five on the Stairs
 The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch`, turned round
@@ -258,7 +258,7 @@ The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch
 - **Breaks:** picking off the weak one. Rewards one huge hit.
 - **Best:** the big hit on a man with 5 health left, and two go down the stairs together. **Wrong:** a turn of small hits at a man who only gets replaced.
 - **Cost** 5 · Comes as Walk-in, Cash Up Front, Rush Job · Built (rule `the_stairs`; `afterFoeHit` hands on what is left of a hit)
-- **Built** 2026-12-22. On Hard, days 2 to 11 (42 a row): blind 5.5, careful 5.0, the owner's habits 4.6, four turns, nearly always by its steps, nobody lost.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (42 a row): blind 5.5, careful 5.0, a person's habits 4.6, four turns, nearly always by its steps, nobody lost.
 
 #### 14. Ring the Bell
 Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`
@@ -300,7 +300,7 @@ The back door of the morgue · plate `case/a_clean_pair_of_hands`
 - **Rewards:** Shaken and Exposed, aimed. Each is a vote: Exposed on Osgood and Plumb's cane does the work.
 - **Best:** pick your man on turn 1 and let the other one do half the work. **Wrong:** hit them both.
 - **Cost** 5 · its own pay · Works today, less the favor
-- **Built** 2026-12-22. As first written both argued on T1 and quarrelled on T2, and it closed before either touched you: it cost nothing. Now it costs 2.0 played carefully, 3.3 with the owner's habits and 4.4 blind; a fifth of the time by fists.
+- **Built** 2026-12-22. As first written both argued on T1 and quarrelled on T2, and it closed before either touched you: it cost nothing. Now it costs 2.0 played carefully, 3.3 with a person's habits and 4.4 blind; a fifth of the time by fists.
 
 #### 17. Visiting Hours
 St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`, mirrored
@@ -358,7 +358,7 @@ A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`, turned
 - **Breaks:** every card you spend goes at the case. Here one a turn is worth more as somebody else's trouble.
 - **Best:** hand the glass to the doorman twice: she puts him down for you. **Wrong:** hit the old lady. She comes at you whoever has the glass, and that is 22 a turn with Regan's.
 - **Cost** 3 · Comes as Walk-in, Crook's Errand · Built (rule `the_glass`, an answer any card can be)
-- **Built** 2026-12-22. With only the two asks, passing the glass was free and the fight cost half a point: so the doorman is in the way now, and a man with a glass in his hand still swings. On Hard, days 2 to 11: blind 4.9 (42, 1 lost), careful 3.4 (42), the owner's habits 2.0 (23), 39, 48 and 35 of 100 by the steps, three to four turns.
+- **Built** 2026-12-22. With only the two asks, passing the glass was free and the fight cost half a point: so the doorman is in the way now, and a man with a glass in his hand still swings. On Hard, days 2 to 11: blind 4.9 (42, 1 lost), careful 3.4 (42), a person's habits 2.0 (23), 39, 48 and 35 of 100 by the steps, three to four turns.
 
 #### 21. The Ice House
 Front Street, among the blocks · a room of its own, `case/the_ice_house`
@@ -374,7 +374,7 @@ A man is frozen in block nineteen. His watch says ten past three.
 - **Breaks:** keeping Block for the turn they swing. Here a Duck on turn 1 is still there on turn 4.
 - **Best:** two turns of Block, then everything you have at the case from behind your wall. **Wrong:** fists on T4, through three coats of ice.
 - **Cost** 4 · Comes as Evidence, Quiet Job, Old File · Built (rule `block_stays`)
-- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 5.1 played carefully, 6.3 with the owner's habits, 8.9 blind; nobody died, about three and a half turns, four in five by its steps. Skog's ice goes on himself too.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 5.1 played carefully, 6.3 with a person's habits, 8.9 blind; nobody died, about three and a half turns, four in five by its steps. Skog's ice goes on himself too.
 
 #### 22. Taken for a Ride
 The back seat of a Packard · plate `district/narrows`, with the open car drawn on the stage before everybody in it
@@ -402,7 +402,7 @@ The back stairs of the county jail, going down · a room of its own, `case/cuffe
 - **Breaks:** playing the hand in any old order. A one-card turn pitches one card, and the last card in the row drags nothing.
 - **Best:** look along the row first, and play the card to the left of the one you want to throw. **Wrong:** play the good hit and drag your Block away with it.
 - **Cost** 5 · Comes as Evidence, Rush Job · Built (rule `cuffed`)
-- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 3.3 played carefully, 6.6 with the owner's habits (one of his forty lost), 8.4 blind, in under three turns, nearly always by its steps. The cards are linked in the hand, and the one that goes along lights up while you hold the one before it.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 3.3 played carefully, 6.6 with a person's habits (one of his forty lost), 8.4 blind, in under three turns, nearly always by its steps. The cards are linked in the hand, and the one that goes along lights up while you hold the one before it.
 
 #### 24. The Tin Derby
 A stall at Lakeside Park · plate `case/ninth_street_shakedown`
@@ -464,7 +464,7 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 
 A strong turn is about 50 damage or 20 Block, and still 2 or 3 symbols. Everybody's swings together come to 14 to 20 a turn from T2.
 
-What the built ones cost, measured 2026-12-22 on Hard, on decks a careful player brought here (17 to 31 fights a cell): health lost, played carefully, with the owner's habits, and blind. The people's health rose to 175% by day 9 then; it is twice now (rule 8), because days 8 to 11 cost a careful player 1.5 a case. They cost him 7 since (28 fights).
+What the built ones cost, measured 2026-12-22 on Hard, on decks a careful player brought here (17 to 31 fights a cell): health lost, played carefully, with a person's habits, and blind. The people's health rose to 175% by day 9 then; it is twice now (rule 8), because days 8 to 11 cost a careful player 1.5 a case. They cost him 7 since (28 fights).
 
 | Fight | Careful | His habits | Blind | Closed by its steps (careful) |
 |---|---|---|---|---|
@@ -1061,8 +1061,8 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 - **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: 8."
 - **He goes first:** as T1 ends he takes the best cover left in your draw pile, and stands behind its Block through your T2. The card lies over his plate until he is put down, and then it is back in your hand, free. Beside End Turn all of T1: "First he takes your Run For It".
-- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T3, and every third turn after, he signs your name: he plays one card, and everything comes off *Which of us signed it* (*answer: book*). With that step filled he signs nothing more.
-- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Beat him.
+- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2, and every third turn after, he signs your name: he plays two cards, and everything comes off *Which of us signed it* (*answer: book*). With that step filled he shuts the drawer: two cards, and everything comes off *The open drawer* (*answer: key*).
+- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Then *Throw him out*: beat him, or 8 of any symbol.
 - **Pays:** an elite's prize.
 - **Breaks:** a deck of nothing but big attacks.
 - **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
@@ -1133,8 +1133,8 @@ The department store, the street windows · plate `district/lantern_row`
 
 *The mannequins only move when you're not looking.*
 
-- **Says:** "They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all."
-- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T1, and every other turn after it: the open step asks 2 more (*answer: lens*); between that he hits for 16. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Says:** "They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all, the one in the doorway too."
+- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
@@ -1354,21 +1354,21 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Bookkeeper, *Cook the Books* | a step asks 1 more, or beat him | 8, *answer: book* |
 | Butler, *Turn Down the Lamps* | a step asks 1 more | he reaches for the bell, *answer: key*, or a Goon comes, one at a time |
 
-- **A man who goes for the case and not for you** (built 2026-12-23). A deck that wins by the steps had nobody to mind. Now, in some rooms of Acts 2 and 3, one man has a move that is about the steps, every third turn, and a card with his symbol pitched at him stops it. So a pitch is wanted in two places. Three rules for the next one: what he does is what that room is about; the symbol he takes is one the open step wants too, or one you would rather play; and if his move is a blow the rest of the time, it comes on turn 1, where nobody swings (`atIt`), so the fight keeps all its blows. And it is seen a turn ahead (`onTheCase`): his next move small and grey behind this turn's, a grey tag on the step, and on both the symbol that stops him. A card with that symbol, aimed at nobody, stops him wherever it is let go on him.
+- **A man who goes for the case and not for you** (built 2026-12-23). A deck that wins by the steps had nobody to mind. Now, in some rooms of Acts 2 and 3, one man has a move that is about the steps, every third turn, and a card with his symbol pitched at him stops it. So a pitch is wanted in two places. Three rules for the next one: what he does is what that room is about; the symbol he takes is one the open step wants too, or one you would rather play; and if he hits the rest of the time, either his move is a blow as well (12 with it and less between, so that a card stops both and is worth it on a step with little on it), or it comes on turn 1, where nobody swings (`atIt`). And it is seen a turn ahead (`onTheCase`): his next move small and grey behind this turn's, a grey tag on the step, and on both the symbol that stops him. A card with that symbol, aimed at nobody, stops him wherever it is let go on him.
 
 | Room | Who | What he does | His symbol |
 |---|---|---|---|
 | Crates Off the Molly B. | the Dock Boss, from turn 1 | stacks crates on it: the open step asks 2 more, and he has 8 Block behind them | boot |
 | The Raid Wagon | the Dry Squad Sergeant | strikes 2 out of Rosa's story; with that settled he cuffs her to the wagon, 2 more | lips; key |
-| Glass Plates | the Man at the Switch | puts the light on, and all that stood on the plate is gone; then on the bearings | boot |
-| Benny's Envelope | Benny | pays you to go slow: 20 gold, and next turn 1 less energy and 1 card fewer to spend | lips |
+| Glass Plates | the Man at the Switch | puts the light on: 12, and all that stood on the plate is gone; then on the bearings. Between those he shoves for 4 | boot |
+| Benny's Envelope | Benny | pours you a drink the first time and pays you 20 gold every time after, to go slow: next turn 1 less energy and only 1 card to spend, and he has 2 Grit more | lips |
 | The Wire Chief | Cyril Voss | pulls your plug as he rings: 3 off *Your own line* | key |
 | The Mayor's Special | Mayor Hale | strikes it from the record: 20, and 3 off the book; with that read he waves the engineer on: 20, and 3 off *Stop the train* | book; key |
 | Coffee in the Jungle | the New Man, from turn 1 | answers for Tuesday: 2 more | lips |
-| After Hours at Lindauer's | the One in the Doorway, from turn 1 | stands in the doorway: 2 more on the open step | lens |
+| After Hours at Lindauer's | the One in the Doorway | stands in the doorway: 12, and 2 more on the open step; every other turn an arm out, 5 | lens |
 | The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not | lens |
 | The Undertaker | Amos Crale, from turn 1 | nails the box shut: 2 more | key |
-| The Other Mr. Sloane | the other one, on turn 3 and every third after | signs your name: plays one card of yours in place of three, and all that stood on *Which of us signed it* is his | book |
+| The Other Mr. Sloane | the other one, on turn 2 and every third after | signs your name: plays two cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way | book; key |
 | The Ashworth House | Ashworth | shuts a window: 10, and 3 off *Open the windows* | lips |
 
 **Cut, 11.** Each was an Act 1 scene with a later act's people in it. Act 2: Rye Under the Bread, Rye on the Trolley, The Wake at the Anchor, The Raid Wagon, The Pit Mouth. Act 3: The Shell Game, Rats in the Coal Cellar, A Truck Off Pier Nine, Two Drunks Swinging, The Paddy Wagon, Coffee in the Jungle. The Act 1 originals stay, and no story flag hangs on any of the 11. Act 3's six are out of the deal (2026-12-22): they are what you walk into on the beat with the board empty, and at no other time. The Dead Cart and The Last Car Up the Hill came into the act's pool in their place.
@@ -1578,12 +1578,12 @@ An event is a caller, not a day. On the mornings of days 3 and 8, before you pic
 
 **Built** 2026-12-22 (core run/callers.ts; an act's own in `actN/callers.ts`, listed in the pack as `callers`). He stands in your office with his three answers, each with what it costs, what it brings and what comes of it another day; one you can't pay for stands there shut. What an answer brings back is a caller too: `on` gives his act and day, and `answered` the answer that sends him. A caller with `on` and no `answered` comes on that day whatever you did, as the morning after a boss does. Prices and gifts are a short list (core `CallerPrice`, `CallerGift`): add to it only what a second caller will use.
 
-How often each is worth it is for the owner's runs to say. Act 1 on Hard with the callers in, health a case costs:
+How often each is worth it is for play to say. Act 1 on Hard with the callers in, health a case costs:
 
 | Player | Runs | Through Act 1 | Ordinary | Hard case | Boss |
 |---|---|---|---|---|---|
 | Blind | 100 | 53 (53 without callers) | 6.6 (7.7 without) | 21.2 | 23.0 |
-| Careful hands on the owner's habits | 1 whole, 38 fights | 1 | 3.9 | 5.1 | 9 (1 fight) |
+| Careful hands on a person's habits | 1 whole, 38 fights | 1 | 3.9 | 5.1 | 9 (1 fight) |
 | Careful | 6 | 6 | 3.7 | 3.9 | 6.7 |
 
 The last two rows are short: too few fights to set a number by. Of four blind runs that borrowed 120 from Big Sal and reached day 6 of Act 2, none had the 170.

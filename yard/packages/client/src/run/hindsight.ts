@@ -40,7 +40,7 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   if (view.enemies.some((e) => e.intent === null)) return null;
   const ended = parseSpendPayload(last.action.payload);
   if (ended === null) return null;
-  const { spend, optionalFirst } = ended;
+  const { spend, optionalFirst, sent } = ended;
   const nameOf = (uid: number): string => view.hand.find((c) => c.uid === uid)?.name ?? "";
   const plays = legalActions(game, last.state).map((l) => l.action).filter((a) => a.t === "play");
   let stands: string | null = null;
@@ -50,12 +50,12 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   };
   for (const c of view.hand) {
     const others = spend.filter((u) => u !== c.uid);
-    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst))?.fate)) return { card: c.name, closes: true };
+    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst, sent))?.fate)) return { card: c.name, closes: true };
     for (const p of plays) {
       if (p.card !== c.uid) continue;
       const played = after(game, last.state, p);
       if (played === null || toldHim(played.events)) continue;
-      const fate = played.fate === "stands" ? after(game, played.state, spendAction(others, optionalFirst))?.fate : played.fate;
+      const fate = played.fate === "stands" ? after(game, played.state, spendAction(others, optionalFirst, sent))?.fate : played.fate;
       if (consider(c.uid, fate)) return { card: c.name, closes: true };
     }
   }

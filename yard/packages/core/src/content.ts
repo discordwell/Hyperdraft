@@ -638,6 +638,13 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** On Hard, a move of his kind he is at as you walk in: he makes it once on turn 1, where nobody swings (Tuning.firstInWait), and then begins his order. For a move that is no swing. The first wave's only. */
+  readonly hardAtIt?: ActionId;
+  /**
+   * On Hard, what he does as he comes in with a wave, the first time it comes and after what the wave itself does
+   * (WaveDef.onIn), whose tell and preview say it too. One a wave: the first of those who come who has something.
+   */
+  readonly hardOnIn?: Effect;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";

@@ -161,6 +161,8 @@ button.enc-block { --tick: 1.05; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
 @media (hover: none) { .enc-cuff-link { pointer-events: none; } }
+/* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
+.enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -203,7 +205,7 @@ button.enc-block { --tick: 1.05; }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 /* While symbols are on their way to it a step stands up, and each ring closes on its own. */
 .enc-tile { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-tile[data-takes="true"] { translate: 0 -4px; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
+.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { translate: 0 -4px; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */

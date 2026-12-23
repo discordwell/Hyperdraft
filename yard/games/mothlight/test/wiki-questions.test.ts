@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { WICK_TUNING, flameOf, lanternOf } from "../mechanics/wick.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Setup } from "./table.ts";
-import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, withEnergy } from "./table.ts";
+import { AFTER, begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, withEnergy } from "./table.ts";
 
 type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; readonly run: () => void };
 
@@ -118,7 +118,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       s.run.hp = 40;
       const over = play(s, "play:1:e1").run;
       expect(lanternOf(over)).toMatchObject({ lit: 0, last: "out", healed: 6 });
-      expect(over.hp).toBe(46);
+      expect(over.hp).toBe(46 + AFTER);
     },
   },
   "beacon-takes": {

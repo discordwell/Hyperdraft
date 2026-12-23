@@ -98,10 +98,25 @@ export class Actor {
   readonly played: Running[] = [];
   private hurt: { readonly t: number; readonly hard: boolean } | null = null;
   private count = 0;
+  private won = false;
+  /** Until when a number stands on the stage. */
+  private numbers = -Infinity;
   ground: Ground;
   constructor(ground: Ground) { this.ground = ground; }
 
-  clear() { this.played.length = 0; this.hurt = null; }
+  clear() { this.played.length = 0; this.hurt = null; this.won = false; }
+
+  /** The blow that is landing wins the fight: she goes home from it only once no number hangs over the stage (2026-12-23, as asked: "gone before she takes the first step"). */
+  wins() { this.won = true; }
+
+  /** A number came at `t` and hangs there until `till`. */
+  said(t: number, till: number) {
+    this.numbers = Math.max(this.numbers, till);
+    const r = this.last(), way = r?.ways.at(-1);
+    if (!this.won || r?.left !== "home" || way === undefined || t >= way.t0 || way.t0 >= this.numbers) return;
+    r.ways.pop();
+    this.go(r, this.numbers, this.ground.home, true);
+  }
 
   private last(): Running | undefined { return this.played.at(-1); }
 
@@ -129,6 +144,7 @@ export class Actor {
 
   /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. `due`: when the replay lands each of them. */
   begin(name: string, plan: Plan, t: number, blow: number | null, due: readonly number[] = []) {
+    this.won = false;
     const g = this.ground, c = g.cell;
     const sets = plan.sets === true, move = moveOf(name, plan.digs > 0, sets);
     const first = plan.on[0] ?? null;
@@ -208,7 +224,7 @@ export class Actor {
 
   /** The way on, once the act's last blow has landed at `t`. */
   private leave(r: Running, t: number) {
-    if (r.plan.then === null) this.go(r, t+STAY.home, this.ground.home, true);
+    if (r.plan.then === null) this.go(r, Math.max(t+STAY.home, this.won ? this.numbers : t), this.ground.home, true);
     else this.onward(r, t+STAY.on);
   }
   /** To her next card's place, from `t0`. */

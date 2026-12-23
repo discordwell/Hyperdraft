@@ -56,6 +56,8 @@ export type Tile = {
    * Serve the papers); empty when nothing did.
    */
   readonly startedBy: readonly string[];
+  /** The relic of yours that began it; its picture stands on the step through the first turn. */
+  readonly startRelic: string | null;
   /** What the step told him, once it is filled (story/found.ts); null before, and for one that asks nothing. */
   readonly found: string | null;
   /** It would tell him something, and has not yet. */
@@ -258,6 +260,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
+        startRelic: s.startRelic ?? null,
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
         tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
@@ -292,6 +295,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             over: false,
             piece: null,
             startedBy: [],
+            startRelic: null,
             found,
             // Nobody is told of an optional step left alone (session/found.ts).
             asks: false,
