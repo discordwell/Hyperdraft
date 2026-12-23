@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { lanternOf, shortHand, wickOf } from "../mechanics/wick.ts";
-import type { ActNo } from "../../../packages/core/src/index.ts";
+import type { ActNo, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, endTurnPlan, legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { mechOfferWeight } from "../../../packages/core/src/mechanic.ts";
 import { cardKey } from "../content/cards.ts";
