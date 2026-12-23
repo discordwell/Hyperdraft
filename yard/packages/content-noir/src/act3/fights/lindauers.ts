@@ -28,7 +28,7 @@ const people: readonly EnemyDef[] = [
 export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
-    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one still, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
+    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
     place: { plate: "bg/case/after_hours_at_lindauers", mirror: true, ways: [] },
     opening: null,
     people: [],
@@ -46,7 +46,7 @@ export const lindauers: Fight = {
   leads: [
     {
       def: { id: leadId("a3_63_after_hours_at_lindauers"), act: 3, kind: "pool", title: "After Hours at Lindauer's", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Lindauer's has been shut since spring. Somebody keeps changing the window. Yesterday one of them had my coat on.",
+      says: "Somebody keeps moving the dummies in Lindauer's window. Yesterday one of them had my coat on.",
       by: "bust/nightbird",
       story: { channel: "phone", circles: ["lantern"] },
     },
@@ -54,8 +54,7 @@ export const lindauers: Fight = {
   spot: { district: "lantern_row", spot: [0.5, 0.42] },
   story: {
     speaker: "bust/nightbird", knows: ["lantern"],
-    cracked: ["I got my coat back. The sleeves are still bent."],
-    passed: ["They swept the window out this morning. Hands, mostly."],
+    cracked: [],
     hands: {},
   },
 };

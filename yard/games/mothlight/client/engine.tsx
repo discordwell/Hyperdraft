@@ -26,9 +26,9 @@ export type Paid = { readonly gold: number; readonly health: number };
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
  * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
- * of them.
+ * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx).
  */
-export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks };
+export type Local = { readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
@@ -44,6 +44,7 @@ export type Model = {
   readonly chart: boolean;
   readonly paid: Paid | null;
   readonly fired: Fired | null;
+  readonly burnt: readonly number[];
   readonly locks: Locks;
 
   readonly scene: number;

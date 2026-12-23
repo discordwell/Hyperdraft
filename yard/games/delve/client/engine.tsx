@@ -363,7 +363,9 @@ function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
 function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
-  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, boss: bossName(g, state.run), foe: bossFoe(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  const s = state.screen;
+  const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, boss: bossName(g, state.run), foe: bossFoe(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
@@ -722,7 +724,7 @@ export const engine: Engine<Shape> = {
   pack: {
     state: (s) => s.inner,
     // A state of the pack's as this engine holds it: no row laid yet (LN114; the generated sweep,
-    // harness/checks/page/sweep.tsx, draws every card kind from the pack's own fights and rewards).
+    // packages/shell/node/sweep.tsx, draws every card kind from the pack's own fights and rewards).
     enter: (pack) => ({ inner: pack as GameState, row: [] }),
     route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {

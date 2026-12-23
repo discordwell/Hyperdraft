@@ -185,6 +185,8 @@ importers:
         specifier: workspace:*
         version: link:../mechanics
 
+  packages/run: {}
+
   packages/shell:
     dependencies:
       '@yard/protocol':

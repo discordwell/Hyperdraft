@@ -214,10 +214,10 @@ const UNIT_SHARE: Readonly<Partial<Record<BlessingId, Readonly<Record<string, nu
   // The Kick's.
   more: { cards: 0.15 },
   again: { base: 0.1 },
-  afterglow: { saves: 0.05, energy: 0.05 },
+  afterglow: { saves: 0.05, energy: 0.12 },
   // The Catch's.
-  foresight: { grip: 0.12 },
-  loophole: { late: 0.05 },
+  foresight: { grip: 0.12, block: 0.05 },
+  loophole: { late: 0.05, bailiffs: 0.1 },
   upTheSleeve: { less: 0.2 },
 };
 

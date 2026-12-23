@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { gameForRun } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
@@ -337,6 +337,22 @@ describe("the pages on a phone", () => {
               }
             }
           }
+  });
+
+  // Regression (a fresh player, 2026-12-23, on the desk): the forge stood at another height after each fight, by what the
+  // fight gave, and a press where it had been did nothing.
+  it("stands the forge and dig on in one place after every fight, whatever it gave", () => {
+    for (const s of SIZES) {
+      const places = [0, 1, 3, 4, 5].flatMap((gains) =>
+        [{ cards: 3, relics: 0 }, { cards: 0, relics: 1 }].map((offer) => {
+          const r = phoneRewardLayout(s, { kind: "fight", ...offer, gains, digOn: true, next: false, skip: true, tiles: 10, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r;
+          return JSON.stringify([rect("forge")?.y, rect("dig on")?.y, rect("skip")?.y]);
+        }),
+      );
+      // A phone too short for all of them gives a second row of gains the room of the forge.
+      expect(new Set(places.filter((p) => !p.startsWith("[null"))).size, `${at(s)}: ${places.join(" ")}`).toBe(1);
+    }
   });
 
   // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.

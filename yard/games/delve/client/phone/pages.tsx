@@ -340,7 +340,7 @@ function phonePair(w: number, h: number): PairBox {
   };
 }
 
-/** The reward's heading's width beside the next fight's line ("Take a card." at 18 px, and room). */
+/** The reward's heading's width beside the next fight's line ("You won the fight." at 15 px, and "Take a card." under it). */
 export const REWARD_HEAD_W = 170;
 
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
@@ -364,7 +364,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), ...(need.skip ? ["skip"] : [])]);
   const parts: Part[] = [...ways.parts];
-  let top = col.y;
+  let top = col.y, foot = ways.top - (ways.parts.length > 0 ? GAP : 0);
   if (need.kind === "opening") {
     // The opening's two lines (views.tsx `OPENING_STORY`, `OPENING_RULE`) at 13 px in the column, over the forge if any.
     // The opening's lines take the column down to the ways on, less the forge's head where it holds raises; on a short
@@ -373,22 +373,27 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     // A finger presses a tile in the forge's window, so it keeps a tile's room under the head (delve-merge, 2026-12-20, the
     // phone checks: at 800 and 750 the head alone stood in a 44 px window, each tile scrolled through it 40 px high).
     const forge = need.tiles > 0 ? FORGE_LEAST + TILE.h + 4 + GAP : 0;
-    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, ways.top - (ways.parts.length > 0 ? GAP : 0) - top - forge);
+    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, foot - top - forge);
     parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
     top += h + GAP;
   } else {
+    // From the foot up: Skip, dig on, what the fight gave; and the forge from the top, so a second row of what the fight
+    // gave takes its lower tiles and moves none (the desk's `forgeStart`; 2026-12-23).
     const rows = Math.ceil(need.gains / 3);
-    for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: top + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
-    top += rows * (GAIN.h + 2) + (rows > 0 ? GAP : 0);
+    const gains = rows * (GAIN.h + 2) - 2;
     if (need.digOn === true) {
-      const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, ways.top - top - (ways.parts.length > 0 ? GAP : 0)));
-      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h }, { px: 14 }));
-      top += h + GAP;
+      const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, foot - top - (rows > 0 ? GAP + gains : 0)));
+      foot -= h;
+      parts.push(part("dig on", "control", { x: col.x, y: foot, w: col.w, h }, { px: 14 }));
+      foot -= GAP;
     }
+    if (rows > 0) foot -= gains;
+    for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: foot + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
+    if (rows > 0) foot -= GAP;
   }
   let forgeScrolls = false;
   if (need.kind !== "opening" || need.tiles > 0) {
-    const f = forgeParts(over(col, ways, top), need.tiles);
+    const f = forgeParts({ x: col.x, y: top, w: col.w, h: foot - top }, need.tiles);
     parts.push(...f.parts);
     forgeScrolls = f.scrolls;
   }

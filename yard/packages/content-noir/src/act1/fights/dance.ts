@@ -30,7 +30,7 @@ export const dance: Fight = {
     grows: GROWS,
     mech: says(`The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you ${EACH} harder for each one.`, `${EACH} harder for each card you hold`, { rule: { id: "the_tune" } }),
     place: { plate: "bg/case/the_eleventh_day_of_the_dance", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: FARRELL }, says: "Knees off the floor, Thirty-One's friend. The band's still playing." },
+    opening: null,
     people: [{ who: EDDIE, at: 0.5 }],
     enemies: [slot(FARRELL)],
     // Nobody here leaves you Exposed: the ruler would then hit harder than the screen says a card costs.
@@ -50,12 +50,11 @@ export const dance: Fight = {
     id: leadId("a1_midpoint_the_eleventh_day_of_the_dance"), act: 1, kind: "midpoint", title: "The Eleventh Day of the Dance",
     lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [FIRE_UNANSWERED],
   },
-  card: { says: "Your redhead danced nine days at the Starlight, as Number Thirty-One. Her partner's still on the floor, with her coat over his arm.", by: "bust/nightbird" },
+  card: { says: "Your redhead danced nine days at the Starlight. Her partner's still on the floor.", by: "bust/nightbird" },
   where: { district: "lantern_row", spot: [0.49, 0.54] },
   close: {
     speaker: "bust/eddie_marsh", head: "bust/major_farrell", knows: ["lantern", "street"],
-    cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],
-    passed: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],
+    cracked: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\""],
     hands: {},
   },
   comes: { channel: "phone" },

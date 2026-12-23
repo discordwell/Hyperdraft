@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.minecraft.port import label
 from src.cards.minecraft.world import DECKS
 from src.engine import minecraft_core as C
 
@@ -166,3 +167,34 @@ def test_fog_opens_a_base_full_of_torches_by_day():
     assert not any(p.startswith("foe") for p in places(w, monster))
     C.apply(w, ("play", fog, None))
     assert "foe1" in places(w, monster)
+
+
+def test_armor_keeps_the_oil_off_as_well_as_the_blow():
+    """Oil is as much as reaches the player. A Crusader's strike of 2 at a player in Diamond Armor left 2 oil and took no health."""
+    w = world(NIGHT)
+    crusader = put(w, 0, "Phyrexian Crusader", "foe4")
+    w.names = {**w.names, "armor": "Diamond Armor"}
+    w.seats[1].gear[C.SLOTS.index(C.ARMOR)] = "armor"
+    C.apply(w, ("strike", crusader.id, "you"))
+    assert (w.seats[1].hp, w.seats[1].oil) == (C.HEALTH, 0)
+
+
+@pytest.mark.parametrize("turn, name, aimed", [(NIGHT, "The Man from the Fog", False), (DAY, "The Man from the Fog", True),
+                                               (DAY, "Phyrexian Crusader", False), (DAY, "Zombie", True)])
+def test_events_cannot_be_aimed_at_what_says_so(turn, name, aimed):
+    """The Man from the Fog says that nothing can aim at it in the dark. Strikes kept to it, events did not."""
+    w = world(turn)
+    m = put(w, 1, name, "lane0")
+    putrefy = hold(w, "Putrefy")
+    w.seats[0].mats[:] = [9] * 5
+    assert (("play", putrefy, m.id) in C.legal(w)) == aimed
+
+
+def test_the_sword_says_what_it_will_strike_for():
+    """Beside a Crafting Table an Iron Sword strikes for 5; the line said 3."""
+    w = world()
+    put(w, 0, "Crafting Table", "sq6")
+    w.seats[0].mats[:] = [1, 0, 1, 0, 0]
+    after = w.copy()
+    C.apply(after, ("craft", "sword", None))
+    assert label(w, ("craft", "sword", None), after).endswith("for 1 wood, 1 iron: your strike deals 5")

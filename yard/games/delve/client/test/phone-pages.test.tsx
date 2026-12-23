@@ -502,10 +502,11 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const from = markup.indexOf(`data-night-done="${work}"`);
       expect(from, work).toBeGreaterThan(0);
       const done = innerDiv(markup, from);
-      const card = spentCard(model, model.obs!)!.card;
+      const { card, n } = spentCard(model, model.obs!)!;
+      expect(n, work).toBe(work === "burn" ? pick!.alike : undefined);
       expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
       expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
-      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card));
+      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card, n));
     }
   });
 
