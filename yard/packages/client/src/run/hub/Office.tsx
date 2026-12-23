@@ -409,7 +409,7 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
  */
 function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly act: number }) {
   const store = useStore();
-  const words = useCardWords(props.lead as LeadId, props.act);
+  const words = useCardWords(props.lead as LeadId);
   const tip = useTip({ title: props.title, line: words.says.join(" "), story: true, page: "t:lead" });
   return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={() => store.goHub({ at: "map", lead: props.lead })} />;
 }

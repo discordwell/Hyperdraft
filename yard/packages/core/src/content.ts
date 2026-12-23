@@ -1555,8 +1555,6 @@ export type FavorDef = {
   readonly name: string;
   /** The card it is thrown as, act by act, the last for every act after it. */
   readonly cards: NonEmpty<CardId>;
-  /** What he says as he does it. */
-  readonly says: string;
 };
 
 /**
@@ -1622,7 +1620,10 @@ export type CallerDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Where you go to him: the place's painting, by the client's art key. Absent when he comes to you. */
+  readonly at?: string;
+  /** Absent where his name and his answers say it. */
+  readonly says?: string;
   /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
   readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
@@ -1643,7 +1644,8 @@ export type DoorDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Absent where his name and what he sells say it. */
+  readonly says?: string;
   /** What he sells as a picture on his price tag (the client's art key) with the sign on its corner (its symbol's name), where it is not a card or a relic, which show themselves. */
   readonly shows?: { readonly pic: string; readonly sign?: string };
   /** The acts he comes in; absent, any. */
