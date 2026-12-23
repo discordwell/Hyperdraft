@@ -41,11 +41,13 @@ type Place = At & { readonly own: { readonly stands: Stands; readonly x: number;
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = {
   readonly key: string; readonly control: string; readonly who: string; readonly price: number; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** A part: so far it goes to both sides of the wrist, for its height. */ readonly reach?: Reach; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** So far what is held out goes to both sides of the wrist, for its height. */ readonly reach?: Reach; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
   /** Its words as they are measured, and as they are written. */ readonly says: readonly string[]; readonly words: ReactNode;
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
 
+/** How far the hands go that hold no part, as they are drawn (`station.tsx`): the drop lay on the fingers of the hand beside it (asked for so, 2026-12-23). */
+const BARE = { blood: { left: 0.42, right: 0.3 }, surgery: { left: 0.35, right: 0.21 }, home: { left: 0.38, right: 0.17 } } as const;
 function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean): Offer {
   const { goods } = d, paid: Will = { containers: obs.containers - d.price }, own = { key: d.key, control: d.key, who: nameOf(d.who), price: d.price, can: d, done: PORT.done };
   switch (goods.kind) {
@@ -57,14 +59,14 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
       const { gives, asks } = linesOf(goods.id);
       return { ...own, name: nameOf(goods.id), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
-    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, thing: (of) => <Drop {...of} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
-    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, thing: (of) => <Grows {...of} />, over: { will: paid } };
+    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, reach: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
+    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, reach: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
   }
 }
 /** A part of hers that may stay here for good. */
 function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip>): Offer {
   const price = h.why === 'done' ? 0 : h.price;
-  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, thing: (of) => <Asks {...of} />, over: { tip, ...(price > 0 ? { will: { containers: obs.containers - price } } : {}) } };
+  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, reach: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, ...(price > 0 ? { will: { containers: obs.containers - price } } : {}) } };
 }
 
 /** What it costs: the very containers it takes, the last of hers. What she has not got is only an outline. */
