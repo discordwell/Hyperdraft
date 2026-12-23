@@ -18,17 +18,21 @@ import { brief, cardFace, counted, spread } from './card.js'
 import { dealer, lifter } from './hand.js'
 import { title } from './title.js'
 import { presses } from './press.js'
+import { foot, plate } from '../pieces/plate.js'
 
 const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
 
+/** Who is a plate; what color it is stands with the rest of it in the css. Labels on the board are small ones: only their corners are cut. */
+const PLATES = plate(':where(.tb button,.box:not(.ends,.spreads),.tb-info,.tb-guide,.tb-say:not(.opens),.tb-way,.tb-him,.piles,.beside>p)') + foot(':where(.box:not(.ends,.spreads)>.last)') + '.tag:is(.hit,.dealt,.when,.on,.brings,.short,.shut,.takes,.does,.chip,.armor,.armorword,.soon,.runs,.ram,.burns,.stopsit,.sinkable,.part,.waits),.tag.own strong,.tag.own em.rests,.tag.fly.why span,.tb-him :is(q,u),.tb-ghost::before,.tb-orders button::after{corner-shape:bevel}'
+
 export function mountTable(root, toy, words = {}, given = {}) {
   const options = { ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
-  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
+  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''; document.head.append(Object.assign(document.createElement('style'), { textContent: PLATES }))
   const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   const canvas = el('canvas', '', '', root), shade = el('div', 'tb-shade', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), calls = el('div', 'tb-info wants', '', root) /* what he asks of whoever meets him */, right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), first = el('p', 'tb-first', '', root), panel = el('div', 'tb-panel', '', root)
