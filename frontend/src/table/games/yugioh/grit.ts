@@ -60,6 +60,17 @@ export function chips(x: number, y: number, [dx, dy]: Way, much: number, colours
   }
 }
 
+/** Light that goes up from where a stone stood. */
+export function rays(at: { x: number; y: number; w: number; h: number } | null) {
+  const into = layer('chips');
+  if (!into || !at) return;
+  for (let i = 0; i < 9; i++) {
+    const long = at.h * (0.7 + Math.random() * 0.9), wide = 4 + Math.random() * 7, x = at.x + (Math.random() - 0.5) * at.w * 0.9, y = at.y + (Math.random() - 0.3) * at.h * 0.7, bit = put(into, 'yg-ray', x, y - long / 2, long);
+    Object.assign(bit.style, { left: `${x - wide / 2}px`, width: `${wide}px` });
+    run(bit, [{ transform: 'translateY(30%) scaleY(.1)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.4 }, { transform: `translateY(${-80 - Math.random() * 60}%) scaleY(.5)`, opacity: 0 }], { duration: 420 + Math.random() * 260, delay: 60 + i * 26, easing: 'ease-out' });
+  }
+}
+
 /** Splinters of light from where the blow fell to the life it takes; they are there after `ms`. */
 export function streak(from: { x: number; y: number }, to: { x: number; y: number }, colour: string, ms: number, much: number) {
   const into = layer('chips');

@@ -121,6 +121,33 @@ function inAir(body: HTMLElement, s: number): [Element, string][] {
   return high.filter((h): h is [Element, string] => h[0] !== null);
 }
 
+const TURNS = 210;
+
+/** It is turned: a face-down stone over its edge, one that stands to the other stance half round; and it comes down as it is. */
+function useTurned(own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean) {
+  const { s } = useCourt(), stands = ghost ? undefined : card?.stands, was = useRef(stands);
+  useLayoutEffect(() => {
+    const from = was.current, body = own.current;
+    was.current = stands;
+    if (!from || !stands || from === stands || !body || still() || typeof body.animate !== 'function') return;
+    const over = from === 'set' || stands === 'set', air = `0 ${(-24 * s).toFixed(1)}px`, weight = heavy(card);
+    body.animate(over ? [
+      { scale: '1 1', translate: '0 0', easing: 'cubic-bezier(.3, .4, .6, 1)' }, { scale: '.05 1.04', translate: air, offset: 0.45, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { scale: '1 1', translate: '0 0' },
+    ] : [{ rotate: '-32deg', translate: '0 0', scale: '.94', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { rotate: '-8deg', translate: air, scale: '1.02', offset: 0.55, easing: 'cubic-bezier(.4, 0, .9, .6)' }, { rotate: '0deg', translate: '0 0', scale: '1' }], { duration: TURNS });
+    if (over && stands !== 'set') { // until it stands on its edge its back is seen
+      const back = document.createElement('i');
+      back.className = 'yg-over';
+      body.querySelector('.yg-top')?.append(back);
+      const goes = back.animate([{ opacity: 1 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], { duration: TURNS });
+      goes.onfinish = goes.oncancel = () => back.remove();
+    }
+    setTimeout(() => {
+      dust(footOf(body.parentElement), weight * 0.8);
+      jolt([0, 1], weight * 5);
+    }, TURNS - 8);
+  }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** Yours hangs over its hollow while it is held there and falls when you let it go; any other is brought down by the frame, which
  *  says when it is there. Gives whether it goes its own way: one that you hold does, there and back (`useCarry`). */
 function useLanding(id: string, own: RefObject<HTMLElement>, card: Card | undefined, ghost: boolean): boolean {
@@ -176,6 +203,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
   const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost), ownWay = useLanding(id, own, card, ghost);
+  useTurned(own, card, ghost);
   if (!card) return null;
   const down = card.stands === 'set';
   const done = side === board.active && board.phase !== 'after' && card.stands === 'atk' && card.ready === false;

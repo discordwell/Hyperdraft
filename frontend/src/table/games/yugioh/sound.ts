@@ -87,8 +87,8 @@ const voices = {
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
   turnup: voice(330, -9, (s) => {
-    drag(s, 0, 0.12, 620, 1200, 0.7);
-    clack(s, 0.14, 330, 1, 140);
+    drag(s, 0, 0.17, 620, 1200, 0.7);
+    clack(s, 0.2, 330, 1, 140);
   }),
   give: voice(700, -9, (s) => { // it goes up in light
     for (const [i, name] of (['D4', 'A4', 'E5'] as const).entries()) glass(s, i * 0.07, note(name), 0.4, 0.5);

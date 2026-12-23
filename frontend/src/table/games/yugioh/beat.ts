@@ -24,6 +24,8 @@ interface Happened {
 
 /** How long the two parts of a blow are told: until what is struck gives way, and then until what it takes reaches a life. */
 const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15;
+/** The blow that ends the match has longer for both. */
+const LAST = 1.65;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 type Changes = Record<string, unknown>;
@@ -100,7 +102,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
   switch (b.what) {
-    case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' });
+    case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
     case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after));
     case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after));
     case 'play': case 'answer': {
@@ -118,7 +120,8 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
       const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
       // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
-      const lasts = b.what === 'attack' ? (step.by === 'you' && next === 'clash' ? OWN : 1) : next === 'destroy' ? STRIKES : 1;
+      const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
+      const lasts = b.what === 'attack' ? (step.by === 'you' && next === 'clash' ? OWN : 1) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {
@@ -126,7 +129,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
           clash: c ? { attack: c.attack!, against: b.target && b.what === 'attack' && board.cards[b.target]?.hidden ? null : c.against!, attacker_falls: falls(id), target_falls: falls(b.target), to_attacker: c.to_attacker, to_target: c.to_target }
             : after.moment?.clash ?? board.clashes[id!]?.[b.target ?? 'face'],
         },
-      }, { lasts });
+      }, { lasts, ...(last ? { last } : {}) });
     }
     case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!) });
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
