@@ -1188,6 +1188,13 @@ export class Stage {
     const u = this.u, row = v.arms.flatMap((a) => { const side = this.side(a), foot = this.footOn(side, this.roomOf(a.id), this.among), y = foot === null ? NaN : (at.y - foot.y) / u; return foot === null || a.on !== null || but.includes(a.id) || !(side === "under" ? y > -12 && y < 170 : y > -140 && y < 12) ? [] : [{ id: a.id, off: side === "under" && this.rooms.has(a.id) ? Math.max(0, this.rooms.get(a.id)!.from - at.x, at.x - this.rooms.get(a.id)!.to) : Math.max(0, Math.abs(foot.x + 0.6 * restOf(side, 1).x * LONG * u - at.x) - 40 * u) }]; }), near = row.reduce<(typeof row)[number] | null>((best, q) => (best === null || q.off < best.off ? q : best), null);
     return near !== null && near.off < 12 * u ? near.id : null;
   }
+  /** Whose icon or blow is pointed at. It is asked before all else, for it is small and stands before the arms; a press there still takes what lies under it (asked for so, 2026-12-23). */
+  private signAt(v: Fight, at: Spot): string | null {
+    if (!this.iconic) return null;
+    const q = this.iconAt(at); if (q !== undefined && (foeOf(v, q.id) ?? thingOf(v, q.id) ?? (q.id === "d" || q.id === "o" ? q : undefined)) !== undefined) return q.id;
+    for (const [id, { px }] of this.columns) { const p = this.incoming.get(id); if (p !== undefined && at.x > p.x - (MARKED + 0.6) * px && at.x < p.x + 0.9 * px && Math.abs(at.y - p.y) < 0.75 * px) return id; }
+    return null;
+  }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot, ...but: readonly (string | null)[]): string | null {
     const v = this.view;
@@ -1195,8 +1202,6 @@ export class Stage {
     let top: string | null = null, near = 1;
     const test = (id: string, r: number, p: Spot | undefined = this.met(id)): void => { if (p === undefined || but.includes(id)) return; const d = Math.hypot(p.x - at.x, p.y - at.y) / r; if (d < near) { near = d; top = id; } };
     for (const a of v.arms) if (a.on !== null || !this.trial) test(a.id, a.on === null ? 62 * this.z : 38 * this.z); /* or its number, beside its wrist */ if (this.trial) for (const a of v.arms) if (a.on !== null) test(a.id, 20 * this.z, this.onWrist(a) ?? undefined);
-    // The mark and the number of a blow on the armour over a rib, before the arm that may be rooted beside them.
-    if (top === null && this.iconic && this.grab === null) for (const [id, { px }] of this.columns) { const p = this.incoming.get(id); if (p !== undefined && !but.includes(id) && at.x > p.x - (MARKED + 0.6) * px && at.x < p.x + 0.9 * px && Math.abs(at.y - p.y) < 0.75 * px) return id; }
     if (top === null && this.trial) top = this.seated(v, at, but);
     if (top === null && !this.trial && this.hot !== null && this.raised.has(this.hot)) test(this.hot, 62 * this.z, this.p(this.hot));
     // And where it is seen, if it is still on its way: her hands move along when one of them goes.
@@ -1206,7 +1211,6 @@ export class Stage {
     // So is a ship with hands along its hull.
     for (const f of v.foes) if (!this.felled.has(f.id) && this.grasped(f.id) !== undefined && handsOn(v, f.id).length > 0) test(f.id, 38 * this.z);
     if (top !== null) return top;
-    if (this.iconic && this.grab === null) { const q = this.iconAt(at); if (q !== undefined && !but.includes(q.id) && (foeOf(v, q.id) ?? thingOf(v, q.id) ?? (q.id === "d" || q.id === "o" ? q : undefined)) !== undefined) return q.id; }
     for (const [id, p] of this.incoming) test(id, 28 * this.z, p);
     for (const q of v.things) if (q.home !== null) { const p = this.trial ? this.o.her.place(this.liesAt(q.id) ?? "") : null; if (p?.wide === undefined || p.high === undefined) test(q.id, 26 * this.k); else if (top === null && !but.includes(q.id) && 2 * Math.abs(p.x - at.x) < p.wide && 2 * Math.abs(p.y - at.y) < p.high) top = q.id; }
     for (const f of v.foes) if (!this.felled.has(f.id)) test(f.id, this.radius(f.id) + 10 * this.z);
@@ -1898,7 +1902,7 @@ export class Stage {
     const o = busy || (this.shown as Shown).see.over !== null ? null : this.look(), then = o?.then ?? v, end = o?.end ?? null;
     this.fate = end === null ? null : { end, held: caughtIn(rules, then) };
     this.rest = this.grab === null || o?.key == null || v.over !== null ? null : rules.ends(v);
-    this.hot = this.grab !== null || busy || this.rested !== null ? null : this.under(this.mouse);
+    this.hot = this.grab !== null || busy || this.rested !== null ? null : (this.signAt(v, this.mouse) ?? this.under(this.mouse));
     this.onto = this.pointed();
     this.sidestep(v);
     this.aimed = o?.key ?? null;
@@ -2925,7 +2929,7 @@ export class Stage {
     [...all.values()].slice(0, 3).forEach(({ q, n }, i) => {
       const { x, y } = this.heldAt(i), im = q.kind !== "wreck" || this.hulls === null ? null : piece(q.of ?? "picket", q.id);
       t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") missile(t, 40 * z, false, 0, this.iron()); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
-      write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, id: q.id, says: "Yours if the fight ends with this turn." });
+      write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: "Yours if the fight ends with this turn." });
     });
   }
   private heldAt(i: number): Spot { const z = this.z; return this.phone ? { x: 34 + 92 * z * i, y: this.h - 118 } : { x: (66 + 104 * i) * z, y: this.h - 250 * z }; }
