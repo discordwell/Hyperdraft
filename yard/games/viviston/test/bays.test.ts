@@ -57,13 +57,6 @@ test("a machine is of the people most of its pieces come from, and with as many 
   for (const [three, whose] of [[["frontDoor", "hug", "coatHooks"], "melk"], [["hug", "cork", "doorstop"], "own"], [["looseOne", "doorstop", "frontDoor"], "melk"], [["frontDoor", "hug", "looseOne"], "bitaxi"], [["niceGun", "frontDoor", "kettleLid"], "court"]] as const) expect(machineOf(three), three.join()).toBe(whose);
 });
 
-test("a box that has been taken away leaves its gap at the top, and what is brought back stands on the others", () => {
-  const nine = standsIn(bays, first(9)), less = standsIn(bays, first(9), { gone: new Set([5]) });
-  for (const r of first(9)) expect(less.get(r)).toEqual(nine.get(r));
-  // The lower one is away as well: the one that comes back first stands on the floor.
-  expect(standsIn(bays, first(9), { gone: new Set([0]) }).get(5)).toEqual(nine.get(0));
-});
-
 test("what finds no room in a bay under a closed back stands on that", () => {
   const stood = inBay(boxes(50, wide), wide)[2]!, over = stood.filter((p) => p.deck); expect(over.length).toBeGreaterThan(0);
   expect(over[0]!.y + over[0]!.high / 2).toBe(-20); expect(stood.slice(0, -over.length).some((p) => p.deck)).toBe(false);

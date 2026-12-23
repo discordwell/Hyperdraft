@@ -61,5 +61,5 @@ export function lift(way: Way, t: number): Posed {
     return { box: { x: p.x, y, turn }, hand: { x: p.x + (high / 2) * Math.sin(turn), y: y - (high / 2) * Math.cos(turn) - gap }, up, on: eased((t - leaves) / takes), sunk: 0, near: 1, stands: false, done: false };
   }
   if (t < free) { const u = (t - lands) / sets, down = deep * eased(u), p = edge(to); return { box: { x: to.x, y: to.y + down, turn: 0 }, hand: { x: p.x, y: p.y + down + 0.6 * GIVES * high * Math.sin(Math.PI * u) }, up: 0, on: 1, sunk: u, near: 1, stands: true, done: false }; }
-  const u = (t - free) / GOES; return { box: still(stood), hand: comes(after, stood, 1 - u), up: 0, on: 1, sunk: 1, near: eased(1 - u), stands: true, done: t >= free + GOES };
+  const u = (t - free) / GOES; return { box: still(stood), hand: comes(after, stood, 1 - u), up: 0, on: 1, sunk: 1, near: eased(1 - u), stands: true, done: /* `lasts` adds the same seconds up in another order */ u >= 1 - 1e-9 };
 }

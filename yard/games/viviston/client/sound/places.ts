@@ -1,5 +1,5 @@
-// What her hands do in the new look where nobody fights (asked for so, 2026-12-23): in the drift, over what was won, and on a ship whose crew sleeps; and the
-// shadow of the last ship of the act. As everywhere it is heard because it is felt: she touches it, eats it, or it lies on her.
+// What her hands do in the new look where nobody fights (asked for so, 2026-12-23): in the drift, over what was won, and on a ship whose crew sleeps.
+// As everywhere it is heard because it is felt: she touches it, eats it, or it lies on her.
 
 import { finger, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
@@ -62,19 +62,6 @@ export const PLACES = {
       }
     },
   },
-  /** A part of a ship is set against a rib: iron on bone, it turns until it sits, and skin closes round it. That it then grows in is `grow`. */
-  "fits.look": {
-    bus: "effects", takes: 2, ms: 1000, level: -4,
-    draw: (b, take, out) => {
-      const g = near(b, 0.25, out);
-      thud(b, 0.006, 124 - take * 7, 58, 0.18, 0.8, g);
-      slab(b, 0.007, 176 + take * 12, 0.45, g, 0.1);
-      rubs(b, [[0.1, 0], [0.16, 0.5], [0.34, 0.4], [0.4, 0]], [[0.1, 300], [0.4, 430]], g, 20);
-      thud(b, 0.41, 98, 46, 0.26, 0.9, g);
-      slab(b, 0.411, 121 + take * 8, 0.4, g, 0.09);
-      wet(b, 0.44, 0.86, 230, 700, 0.55, g);
-    },
-  },
   /** She strips a ship for what is still good of it: plate after plate comes off in her fingers. The container is then set on its rack (`rack`). */
   "strips.look": {
     bus: "effects", takes: 2, ms: 1000, level: -4,
@@ -119,16 +106,6 @@ export const PLACES = {
       thud(b, 0.012, 76 - take * 4, 47, 0.34, 0.8, g);
       stretch(b, 0.05, 0.3, [[0, 150], [0.3, 120]], [[0, 30], [0.3, 6]], 0.25, g);
       trembles(b, [[0.04, 0], [0.2, 0.35], [0.7, 0]], 58, g);
-    },
-  },
-  /** The shadow of the Harrow falls on her. There is nothing to hear: there is one tone under everything, so low that it is felt, and it grows until he is there (asked for so, 2026-12-23). */
-  "shadow.look": {
-    bus: "effects", takes: 1, ms: 3600, level: -7,
-    draw: (b, _take, out) => {
-      const g = b.gain(0, out);
-      line(g.gain, [[0, 0], [0.6, 0.6], [1.25, 1], [1.7, 0.85], [2.6, 0.3], [3.5, 0]]);
-      // Two that are not quite the same: it leans on her, and leans again. What lies over them is for whoever hears nothing so low.
-      for (const [f, l] of [[41, 1], [41.7, 0.8], [82, 0.3], [123.5, 0.09]] as const) b.osc("sine", f, 0, 3.6, b.gain(l, g));
     },
   },
 } as const satisfies Record<string, Drawn>;

@@ -21,6 +21,7 @@
     "test/hold.test.ts",
     "test/pieces.test.ts",
     "test/gaze.test.ts",
+    "test/strip.test.ts",
     "test/calls.test.ts",
     "test/pace.test.ts",
     "test/stage.test.ts",
