@@ -9,8 +9,9 @@
 //   that goes off the lever has lost its hold: the arm falls home, and letting go out there pulls nothing (`handAt`).
 // - A notch that can't be paid stands dim with its price, a steel strap bolted across the arm's way before it; its hover
 //   says why, a press knocks the arm on the strap, and an arm pulled there stops at the strap, says why, and pulls nothing.
-// - No press moves it while the turn plays, nor until the arm lies home, so a second press in one place only hurries the
-//   turn on (app/App.tsx `mouseGoesOn`): the buttons take no pointer then, and the press lands on the page.
+// - No press moves it while the turn plays: the buttons take no pointer then, and a press there lands on the page and
+//   hurries the turn on. Once the turn is the player's it takes one, while the arm still falls; the second of two that were
+//   to hurry the turn never comes to it (app/App.tsx `Presses`).
 // - By finger a tap pulls and a hold only reads: the page shows the notch's turn while the finger stays on it, its words
 //   in the bar's place (`onRead`, phone/band.tsx `PhoneNotch`), and lifting it pulls nothing. The tooltip of every other
 //   thing held would stand over the carriages and the plates whose numbers the notch changes.
@@ -256,7 +257,6 @@ const LIFTS: Move = [[0, 0], [110, 11, out], [330, 0, inn], [390, 1.5, out], [44
 const BREAKS_OUT = 640;
 /** Home by its own weight, as shares of where it stood. */
 const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, inn]];
-export const HOME_MS = 420;
 /** A press on a notch behind the strap: up against it, and back. */
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
 
@@ -557,8 +557,6 @@ export function Lever(props: LeverProps) {
   const [left] = useState(() => (pulled === null && !still && drawn > 0 ? stood : 0));
   const angle = useRef(pulled === null ? left : STOP[pulled]);
   const run = useRef(0);
-  /** The arm lies home, and a press may pull it. */
-  const [home, setHome] = useState(pulled === null);
   const [rests, setRests] = useState(props.rest === true);
   useEffect(() => {
     if (props.rest !== true) return setRests(false);
@@ -593,7 +591,7 @@ export function Lever(props: LeverProps) {
   }, [stopped]);
   // The strap stands before the first notch that can't be paid.
   const strapped = one ? null : (NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && notches[n].why !== null) ?? null);
-  const live = home && pulled === null;
+  const live = pulled === null;
   const lit = live && props.lit !== null && notches[props.lit].key !== null ? props.lit : null;
 
   /** The arm stands at `a`; what it has passed on the way of a pull lies lemon behind it. */
@@ -628,20 +626,17 @@ export function Lever(props: LeverProps) {
     run.current = requestAnimationFrame(step);
   };
 
-  // Pulled, it goes over to its notch and stands there; the turn over, it falls home, and only then takes a press.
+  // Pulled, it goes over to its notch and stands there; the turn over, it falls home.
   const was = useRef(pulled);
   useLayoutEffect(() => {
     if (was.current === pulled) return;
     was.current = pulled;
     if (pulled !== null) {
-      setHome(false);
       const a = angle.current;
       play((a >= TAKES.end - 1 ? PULLED : PULL)[pulled].map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), pulled);
       return;
     }
     fallsHome();
-    const lies = setTimeout(() => setHome(true), HOME_MS);
-    return () => clearTimeout(lies);
   }, [pulled]);
   useLayoutEffect(() => {
     drawn++;
@@ -653,11 +648,11 @@ export function Lever(props: LeverProps) {
     if (left > 0) fallsHome();
     return () => cancelAnimationFrame(run.current);
   }, []);
-  // It leans toward the notch rested on.
+  // It leans toward the notch rested on. Not each time it may be pulled again: it is falling home then.
   const toward = live && props.lit !== null ? (notches[props.lit].key === null ? LEAN_NOT : LEAN[props.lit]) : 0;
   useEffect(() => {
     if (live && hand.current === null) play([[0, angle.current], [110, toward, out]], null);
-  }, [toward, live]);
+  }, [toward]);
 
   // Its words give way to the page's numbers while it is pulled.
   const [held, setHeld] = useState(false);
