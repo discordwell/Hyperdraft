@@ -79,14 +79,14 @@ export { DIES }
 export function bays(p, list, { quiet = false } = {}) {
   list.forEach((q, i) => {
     const b = p.bays[q?.bay ?? i]; if (!b) return; const holds = (q?.holds === undefined ? q?.id && 'gun' : q.holds) || null, name = holds && holds !== 'gun' ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'corvette').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? { torpedo: 'torpedoOurs', mine: 'mineOurs' } : { torpedo: 'theirTorpedo', mine: 'theirMine' })[holds] ?? 'corvette' : null
-    const was = b.gun; b.dead = q?.shut === 'hit' ? 1 : 0; b.shut = q?.shut && !b.dead ? 1 : 0; b.theirs = q?.shut === 'taken' ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s); if (holds && `${name} ${holds}` !== b.has && !quiet) { b.named = b.lit > 0.5; b.lit = 1; voice.lies?.(holds, b.s) } b.rails = /torpedo|mine/.test(holds) ? 1 : 0
+    const was = b.gun; b.dead = q?.shut === 'hit' ? 1 : 0; b.shut = q?.shut && !b.dead ? 1 : 0; b.theirs = q?.shut === 'taken' ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s); if (holds && `${name} ${holds}` !== b.has && !quiet) { b.lit = 1; voice.lies?.(holds, b.s) } b.rails = /torpedo|mine/.test(holds) ? 1 : 0
     if (`${name} ${holds}` !== b.has) { b.what?.removeFromParent(); b.what = name ? load(p, b, name, holds) : null; b.has = `${name} ${holds}`; b.came = quiet ? -9 : clock }
   }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.rise = b.gun; b.bars = b.rails; b.lit = 0; b.out = b.gun * (b.dead ? 0.3 : 1); b.soot = b.dead; b.hot = 0; b.held = -9; b.torn = false }
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
 export const over = (p, at) => { const q = at && own(p, at); p.over = q ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
-/** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that, unless the name stood there while the card was held over it */
-export const until = (p, i) => p?.bays[i]?.named ? 0 : Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
+/** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that. While the card is held over it no name stands there: the card has it */
+export const until = (p, i) => Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** what lay in bay i has left it: from now on it is a ship like any other */
 export function leaves(p, i) { const b = p?.bays?.[i]; if (b?.what) { b.what.removeFromParent(); b.what = null; b.has = 'null null' } }
 /** what lies in a bay, as it is outside: a swarm stands in rows */

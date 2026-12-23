@@ -296,7 +296,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     })
   }
   function lit(t, on) {
-    const up = t.own || t.him != null, k = on ? (t.own ? 0.1 : 0.6) : up ? 0.3 : 0.2 /* what would lie in the bay is seen through it */, p = up ? sc.high : sc.low, y = up ? sc.UP + 0.5 : 0.8
+    const up = t.own || t.him != null, k = on ? (t.own ? 0.1 : 0.6) : up ? 0.3 : 0.2 /* the light in the bay is seen through it */, p = up ? sc.high : sc.low, y = up ? sc.UP + 0.5 : 0.8
     const b = t.of && (on || whom()) && bodies(V).find((q) => q.id === t.of); if (b) { const at = [b.at, t.cells[0]].map(sc.flat); sc.low.line(at, on ? 5 : 2, on ? WHITE : YOU, 0.9); sc.low.tip(at[1], Math.atan2(at[1][1] - at[0][1], at[1][0] - at[0][0]), on ? 22 : 13, on ? WHITE : YOU, 1) }
     if (t.cells) { for (const c of t.cells) p.poly(sc.poly(c, 0.9), YOU, k, y); outline(p, t.cells, on ? WHITE : YOU, 0.95, { w: on ? (t.own ? 4.6 : 3.4) : 2, y: y + 0.3 }) }
     if (t.wheel) { sc.low.line(t.wheel, on ? 12 : 7, on ? WHITE : YOU, 0.9); const [a, b] = t.wheel.slice(-2); sc.low.tip(b, Math.atan2(b[1] - a[1], b[0] - a[0]), on ? 40 : 30, on ? WHITE : YOU, 1) }
@@ -337,10 +337,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if ((peek?.key ?? null) === (key ?? null)) return
     const t = key && D.length > 1 && spots().find((q) => q.key === key && q.deal > 0)
     if (t) { peek = { key }; look3(t.deal); return } if (gaze !== null) look3(null)
-    peek = key ? { key, F: future(rules, rules.step(S, key).state) } : null; cost(); way(); draw(); raise(); bayed()
+    peek = key ? { key, F: future(rules, rules.step(S, key).state) } : null; cost(); way(); draw(); raise()
   }
-  /** A bay that is pointed at with a card shows what would lie in it before the card is let go: the gun rises, the ship stands in the door. (Polish 5, 2026-12-23.) */
-  let laidOut = false; function bayed() { const on = peek && !busy && !guide?.open && /^card:.*:\d$/.test(peek.key) ? peek.F.seen.me : null; if (!on && !laidOut) return; laidOut = !!on; if (!busy) sc.arm(on ?? V.me) }
 
   // ------------------------------------------------ the words around it
   const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
@@ -548,7 +546,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function leans(by, t = null) {
     const set = (k, v) => ghost.style.setProperty(`--${k}`, v), on = !!(t?.key || t?.pick); clearTimeout(upright); set('lean', `${Math.max(-13, Math.min(13, by * 1.1)).toFixed(1)}deg`); upright = setTimeout(() => set('lean', '0deg'), 70); set('small', on ? 0.5 : 1)
     if (!on || !drag) { set('sx', '0px'); set('sy', '0px'); return } const [, y] = t.cells ? sc.px(mid(t.cells), t.own ? sc.UP : 0) : [0, 0], h = ghost.offsetHeight, below = !phone && t.own && y < sc.px(sc.flat(V.me.at), sc.UP)[1] - 4
-    set('sy', `${(below ? drag.dy * 0.5 + 34 : -((h - drag.dy) * 0.5 + 30)).toFixed(0)}px`); set('sx', '0px')
+    set('sy', phone ? '0px' /* it is carried over the finger as it is */ : `${(below ? drag.dy * 0.5 + 34 : -((h - drag.dy) * 0.5 + 30)).toFixed(0)}px`); set('sx', '0px')
   }
   function names(e, t) {
     if (drag.ship) { ghost.innerHTML = ''; ghost.style.width = '0'; ghost.classList.add('on'); ghost.style.transform = `translate(${e.clientX}px,${e.clientY - (phone ? 40 : 26)}px)` }
@@ -565,7 +563,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     else if (t?.pick) return choose(t.pick, d.uid)
     else if (t?.key) { peek = null; gaze = null; press(t.key); return }
     if (gaze !== null) look3(null)
-    peek = null; lifted = d.was || d.moved && !lost && !t?.why ? null : d.uid; if (lost) nowhere(e.clientX, e.clientY); hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); byKey = false; cost(); way(); draw(); raise(); bayed()
+    peek = null; lifted = d.was || d.moved && !lost && !t?.why ? null : d.uid; if (lost) nowhere(e.clientX, e.clientY); hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); byKey = false; cost(); way(); draw(); raise()
   }
   root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop)
   canvas.addEventListener('pointerdown', (e) => {
