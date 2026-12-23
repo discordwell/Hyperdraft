@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Piles, Tools, Energy and signs all say what they are', at: '2026-12-23T23:42:25Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Every sign means one thing, and gold is good', at: '2026-12-23T22:48:03Z' } },
+    news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:37:23Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'On a phone their spell hides nobody in a fight', at: '2026-12-23T21:57:39Z' } },
