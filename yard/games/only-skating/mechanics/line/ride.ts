@@ -67,9 +67,12 @@ export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && e
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
 
 /** The next closing-in hit (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
-export function closingHit(es: EncSim, s: LineState): number {
+export const closingHit = (es: EncSim, s: LineState): number => (ropeUp(es, s) || whistles(es, s, 1) ? 0 : closesFor(es, s));
+
+/** The same with no part of hers in the way. */
+function closesFor(es: EncSim, s: LineState): number {
   const enough = hadEnough(es);
-  if (ropeUp(es, s) || (spotQuiet(es, s) && !enough)) return 0;
+  if (spotQuiet(es, s) && !enough) return 0;
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
   const t = lineTuning(es.game);
@@ -85,6 +88,21 @@ export function closingHit(es: EncSim, s: LineState): number {
 
 /** Whether the Velvet Rope is still up: she hasn't ridden on in this fight. */
 const ropeUp = (es: EncSim, s: LineState): boolean => (s.rides ?? 0) === 0 && holds(es, "velvet_rope");
+
+/**
+ * Whether the Provost's Whistle is blown on the ride she is on, or with `ahead` 1 on the one she would set off on now: on
+ * her first of a fight, and as a line rides on a second time. Whoever loses their turn by it doesn't close in either.
+ */
+export function whistles(es: EncSim, s: LineState, ahead: 0 | 1 = 0): boolean {
+  if (!holds(es, "provosts_whistle")) return false;
+  return (s.rides ?? 0) + ahead === 1 || (s.cards.length > 0 && (s.ridden ?? 0) + ahead === 2);
+}
+
+/** It is blown: every foe loses its turn. One only just in has none to lose. */
+function blowWhistle(es: EncSim): void {
+  for (const e of es.enc.enemies) if (!e.justIn) hesitate(es, e.uid);
+  partDid(es, "provosts_whistle", 1);
+}
 
 /** Deals what Dead Hang held onto her, at once (promise 14). */
 export function payHeld(es: EncSim, s: LineState): void {
@@ -111,7 +129,7 @@ function setOff(es: EncSim, s: LineState, did: ReturnType<typeof would>): void {
   const before = settingOff;
   settingOff = { did };
   try {
-    if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
+    if (whistles(es, s)) blowWhistle(es);
     fire(es, s, "ride");
     fire(es, s, "end");
     // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
@@ -141,7 +159,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
-  const hit = roped(es, s) || quiet ? 0 : closingHit(es, s);
+  const hit = roped(es, s) || whistles(es, s) || quiet ? 0 : closesFor(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   closeIn(es, s, trick, hit, LINE_EV.rode);
   pitPays(es, hit);
@@ -163,7 +181,7 @@ function pitPays(es: EncSim, hit: number): void {
 }
 
 /** The hit they close in with after a landing on this turn that leaves somebody standing: none until they have had enough. */
-export const closesAnyway = (es: EncSim, s: LineState): number => (hadEnough(es) ? closingHit(es, { ...s, closing: 0 }) : 0);
+export const closesAnyway = (es: EncSim, s: LineState): number => (hadEnough(es) ? closesFor(es, { ...s, closing: 0 }) : 0);
 
 /** Her turn has ended on a landing with the fight still on: nobody closes in, until they have had enough. */
 export function closeInAnyway(es: EncSim, s: LineState): void {
@@ -256,7 +274,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   else wipeOut(es, s, "ridingOn");
 }
 
-/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip and the Unbending Plate's Block are hers, the Whistle has blown; then she falls off Loose Trucks. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip and the Unbending Plate's Block are hers; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;
@@ -270,7 +288,6 @@ function fightOpens(es: EncSim, s: LineState): void {
     partDid(es, "slate_tape", grip);
   }
   if (holds(es, "unbending_plate")) partBlock(es, "unbending_plate", lineTuning(es.game).parts.plateBlock);
-  if (holds(es, "provosts_whistle") && es.enc.enemies.filter((e) => hesitate(es, e.uid)).length > 0) partDid(es, "provosts_whistle", 1);
   if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }
 
