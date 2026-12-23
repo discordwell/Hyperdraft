@@ -1,0 +1,32 @@
+{
+ "decks": {
+  "Mage": {
+   "cloud_reader": -1,
+   "smoke_drinker": 1
+  },
+  "Paladin": {
+   "coal_thrower": -1,
+   "oath": -1,
+   "ember_mountain": 1,
+   "temple_guardian": 1
+  },
+  "Priest": {
+   "burning_prayer": -1,
+   "old_river": 1
+  },
+  "Shaman": {
+   "black_storm": -1,
+   "coal_thrower": 1,
+   "frog_song": -1,
+   "ember_mountain": 1,
+   "stone_elder": -1,
+   "mirror_maiden": 1
+  },
+  "Warrior": {
+   "temple_guardian": 2,
+   "iron_wall": -1,
+   "finishing_cut": -1
+  }
+ },
+ "numbers": {}
+}

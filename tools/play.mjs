@@ -4,20 +4,23 @@
 // in the frame's own "Choose one" panel, moves that could not be made at all, whether pressing cards without moving them ever
 // played one (`pressed`, and `wrong` when it did), and how long a preview took. Pictures: ./shots/play-<game>-<size>-*.png.
 import { open } from './browse.mjs'
+import { film, listenIn } from './film.mjs' // FILM=1: a film of the whole match with every sound in it, at the pace a person has; `sheet.py` lays it out
 const [, , game, size = 'desk', port = '8101', count = '60', seed = '7', deck, foe] = process.argv
 const base = /^\d+$/.test(port) ? `http://127.0.0.1:${port}` : port
 const { page, shot, problems, close } = await open({ size, delay: 60 })
 const touch = size === 'phone', wait = (ms) => new Promise((r) => setTimeout(r, ms)), said = new Map(), looks = []
+let reel = null; if (process.env.FILM) await listenIn(page)
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); if (!(await page.locator('.t-start').count())) await page.locator('.t-door-ready .t-button').first().click(); await wait(500); await shot(`play-${game}-${size}-door`)
 for (const p of await problems()) if (!p.startsWith('off the side')) tell(`door: ${p}`) // its decks scroll sideways on a phone
 const id = await page.evaluate(async (m) => {
-  localStorage.setItem('hyperdraft:table:intro', JSON.stringify([m.game])); localStorage.setItem('hyperdraft:table:pace', '"fast"')
-  return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).json()).id
-}, { game, level: 'regular', seed: Number(seed), ...(deck ? { deck } : {}), ...(foe ? { foe_deck: foe } : {}) })
+  localStorage.setItem('hyperdraft:table:intro', JSON.stringify([m.game])); if (!m.film) localStorage.setItem('hyperdraft:table:pace', '"fast"')
+  return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...m, film: undefined }) })).json()).id
+}, { film: !!process.env.FILM, game, level: process.env.LEVEL ?? 'regular', seed: Number(seed), ...(deck ? { deck } : {}), ...(foe ? { foe_deck: foe } : {}) })
 page.on('requestfinished', (r) => { if (r.url().endsWith('/preview')) looks.push(r.timing().responseEnd) })
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 20000 })
 const game_id = id
+if (process.env.FILM) reel = await film(page, `./shots/film-${game}-${size}`)
 const now = () => page.evaluate(async (i) => { const p = await (await fetch(`/api/table/${i}?since=999999`)).json(); return { last: p.last, turn: p.turn, over: p.over, moves: p.moves.filter((m) => !m.why_not) } }, id)
 const mine = async () => { for (let i = 0; i < 400; i++) { const s = await now(); if (s.over) return s; if (s.turn === 'you' && !(await page.evaluate(() => document.querySelector('.t-play').hasAttribute('data-watching')))) return s; await wait(150) } return null }
 const at = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; let r = e.getBoundingClientRect(); if (!r.width) r = e.querySelector('[data-thing]')?.getBoundingClientRect() ?? r; return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width, h: r.height, t: r.top } : null }, sel)
@@ -66,9 +69,9 @@ for (; n < Number(count); n++) {
   await wait(420)
   const rank = (m) => (m.kind === 'attack' ? 0 : /^toss|^stop|^hold|^swap|put_back|mulligan/.test(m.kind) ? 10 : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
   const m = [...s.moves].sort((a, b) => rank(a) - rank(b))[0]; const fresh = !kinds.has(m.kind + m.targets.length); kinds.add(m.kind + m.targets.length)
-  if (fresh || n % 8 === 3) { const ids = [...new Set(s.moves.filter((o) => !/^(toss|mark|stop|swap)$/.test(o.kind)).map((o) => o.source ?? (o.targets.length === 1 && !o.placement ? o.targets[0] : null)).filter(Boolean))].filter((i) => !s.moves.some((o) => o.kind === 'mana' && o.source === i)).slice(0, 12); if (await press(ids, s.last)) continue; if (!touch) await page.mouse.move(4, 400); await wait(250) }
+  if (!reel && (fresh || n % 8 === 3)) { const ids = [...new Set(s.moves.filter((o) => !/^(toss|mark|stop|swap)$/.test(o.kind)).map((o) => o.source ?? (o.targets.length === 1 && !o.placement ? o.targets[0] : null)).filter(Boolean))].filter((i) => !s.moves.some((o) => o.kind === 'mana' && o.source === i)).slice(0, 12); if (await press(ids, s.last)) continue; if (!touch) await page.mouse.move(4, 400); await wait(250) }
   const name = `play-${game}-${size}-${String(n).padStart(2, '0')}-${m.kind}`
-  let way = 'board'
+  let way = 'board'; reel?.mark(`you: ${m.label}`)
   if (m.source) await page.evaluate((id) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id), r = e?.getBoundingClientRect(); if (r?.width && (r.left + r.width / 2 < 0 || r.left + r.width / 2 > innerWidth)) e.scrollIntoView({ inline: 'center', block: 'nearest' }) }, m.source) // a hand that slides is slid, as a person would
   if (m.source && touch) for (let i = 0; i < 4; i++) { // a hand that has no scroll bar of its own (Minecraft) is swiped with the finger
     const c = await page.evaluate((id) => { const e = [...document.querySelectorAll('.t-board .t-hand-card[data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id), r = e?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: innerWidth } : null }, m.source)
@@ -106,7 +109,8 @@ for (; n < Number(count); n++) {
   await wait(120); if (n % 10 === 5) await shot(name + '-after')
   for (const p of await problems()) tell(p)
 }
-s = await now(); if (s.over) { await wait(2600); await shot(`play-${game}-${size}-end`) }
+s = await now(); if (s.over) { reel?.mark('the end'); await wait(reel ? 5000 : 2600); await shot(`play-${game}-${size}-end`) }
+if (reel) console.log('film', JSON.stringify(await reel.end()))
 for (const p of await problems()) tell(p)
 looks.sort((a, b) => a - b)
 console.log(JSON.stringify({ game, size, moves: n, over: s.over, pressed, previews: looks.length, preview_ms: { median: Math.round(looks[looks.length >> 1] ?? 0), worst: Math.round(looks.at(-1) ?? 0) }, wrong: Object.fromEntries(said) }, null, 1))
