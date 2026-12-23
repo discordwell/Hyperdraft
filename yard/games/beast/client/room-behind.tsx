@@ -1,8 +1,8 @@
 // What stands behind a page between fights (the coordinator, 2026-12-23: "Give them a place behind them"). After a
 // fight, the room just won: the fight's own stage stays standing (art.tsx `stage.pages`), and the cage and the cells the
 // fight's page drew over it are drawn here again, where they stood, under a shade that comes up with the page. At every
-// other stop, and on a page opened from a save, a picture of the place: Nan's block for her shop, else the floor's
-// corridor, as the 3D paints its rooms where the fights are drawn in it and as the style's plate where they are not.
+// other stop, at the storeroom after the first fight, and on a page opened from a save, a picture of the place: the
+// floor's corridor, as the 3D paints its rooms where the fights are drawn in it and as the style's plate where they are not.
 //
 // Nothing here is read, pressed or pointed at.
 
@@ -18,7 +18,7 @@ import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
-import { ART, thingFigure } from "./shape.tsx";
+import { thingFigure } from "./shape.tsx";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -38,10 +38,11 @@ const BLUR = 3, COMES = 600;
 /** A room's floor goes over into the page's own ground in the last so many px of its picture, and its shade goes on past the picture's foot by this share of the window. */
 const MELTS = 48, APRON = 0.3;
 
-/** The model as the page drew the last of the fight just won, or null with none behind the page. */
+/** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
 export function wonModel(m: Model): Model | null {
   const { won } = m;
-  return won == null || won.view === null ? null : { ...m, ...won, aim: null, cuts: [] };
+  const at = pageObs(m)?.screen;
+  return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in, where those caught breathe. */
@@ -82,11 +83,8 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
   );
 }
 
-/** The place a stop with no fight behind it stands in: Nan's block for her shop, else its floor's corridor. */
-export function placeOfStop(m: Model): string {
-  const o = pageObs(m);
-  return o?.screen.view === "fence" ? ART.home : look.corridor(o?.run.act ?? 1);
-}
+/** The place a stop with no fight behind it stands in: its floor's corridor. */
+export const placeOfStop = (m: Model): string => look.corridor(pageObs(m)?.run.act ?? 1);
 
 /** A picture of a place, as wide and as high as the window. */
 function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {

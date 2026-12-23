@@ -474,7 +474,7 @@ if (endingUsed.size !== ENDING_LINES.length || ENDING_LINES.some((_, i) => !endi
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
-/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman, Nan and Gus. */
+/** The people the act's rooms and scenes show or give a line, by the bible's role: Ruth, the Doorman and Gus. */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "villain"]);
   for (const l of [...SCENE_SOURCES.flatMap(([, , lines]) => lines), ...OPENING_LINES, ...ENDING_LINES]) roles.add(l.by);

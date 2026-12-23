@@ -60,7 +60,7 @@ export const PROMISES = [
   "The fight is won only when the last thing is shut in.",
   "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
-  "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
+  "Put Up Bars, Duck and Hello, Everybody! are kept: the Shop never takes the last of each out, and its page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
   "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
   // T5 r7 (looker-rules finding 7) named four readers with no floor; A3 r1 (2026-12-17; synthesis 9, the fixer's F2) gives
@@ -161,18 +161,18 @@ export const WAITING = {
  * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (36
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
- * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
+ * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
  * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 84 scalers (2026-12-23: Nightmare Fuel doubles
  * Creeped Out; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
  * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
  * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
- * Hello, Everybody!'s, Plus One's, Knitted for You's and Slam the Door's better faces read the loose, the guests and the
+ * Hello, Everybody!'s, Plus One's, Under Observation's and Slam the Door's better faces read the loose, the guests and the
  * cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic they take off, as Mosh
  * Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
- * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
+ * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
 const DECIDED = { cards: 129, relics: 62, scalers: 84 } as const;

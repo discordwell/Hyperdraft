@@ -528,7 +528,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect })
 }
 
 /**
- * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Jumble Sale; the cards round,
+ * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Down the Chute; the cards round,
  * 2026-12-22): its Loud and the cards it draws, as they would be were he to stop here, so each card given is seen to
  * raise both. `oneRow`: on a phone, whose things' moves stand under the prompt.
  */
@@ -839,11 +839,11 @@ export function bareMarks(marks: readonly FaceMark[], w: number, h: number, name
 /**
  * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), then its Loud
  * chip (`loud`, a face whose title has no room for it), packed in rows at its foot under its name (`bareMarks`), as a
- * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and
+ * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and
  * a crowded Ruth's page drew each card as its name, its glyph and an empty words box, which read as a card whose words
  * failed to draw. Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed place over a
  * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
- * Everybody!" on Nan's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
+ * Everybody!" on the Shop's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
  */
 export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<typeof bareMarks>>; readonly loud: CardFace | null }) {
   const { marks } = props;

@@ -10,10 +10,10 @@ import { game } from "../../content/index.ts";
 import { CARDS } from "../../content/pool/skeleton.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { NAN_KINDS } from "../../mechanics/cage/pool/nan.ts";
+import { MACHINE_KINDS } from "../../mechanics/cage/pool/nan.ts";
 import { shapeFaults } from "./kit.ts";
 
-const OWN = Object.keys(NAN_KINDS) as KindKey[];
+const OWN = Object.keys(MACHINE_KINDS) as KindKey[];
 const ownIds = new Set<string>(OWN.map((k) => kindId(k) as string));
 
 /** A run of the pack at its first hatch of Act 1, its visit count set. */

@@ -13,7 +13,7 @@ import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
-import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
 import { STARSTRUCK, trophyId } from "../../content/keys.ts";
 import { ctxOf, fakeRoom, playFace, playKind } from "../helpers/fake-room.ts";
 import { cageIn, edit, fightOf, fixture, read } from "../helpers/cage-fixture.ts";
@@ -182,8 +182,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
 
   // Synthesis 6 (Nan's opening), A3 r2 (ask A3-nan-draw): three of her ten, drawn by the run.
   it("the opening lists Nan's ten and draws three of them", () => {
-    expect(game.content.firstChoice?.relics).toEqual(NAN_TEN.map((k) => trophyId(k)));
-    expect(game.content.firstChoice?.drawRelics).toBe(NAN_DRAWS);
+    expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map((k) => trophyId(k)));
+    expect(game.content.firstChoice?.drawRelics).toBe(LOCKER_DRAWS);
   });
 
   // The new marks' chips (A3 r1, synthesis 7, TT-0.6): each family's count that stands on a thing is drawn on it in the

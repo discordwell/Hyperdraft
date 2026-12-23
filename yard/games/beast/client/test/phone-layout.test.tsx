@@ -15,7 +15,7 @@ import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { stepOf } from "../../mechanics/cage/steps.ts";
 import { trophyId } from "../../content/keys.ts";
-import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
 import { FIGHT_LINES } from "../dress.tsx";
 import { fallenPlaces } from "../fallen.tsx";
 import type { ThingStand } from "../shape.tsx";
@@ -66,7 +66,7 @@ const TROPHIES = Object.values(played.content.relics)
   .sort((a, b) => b.length - a.length);
 const TROPHY_CHARS = TROPHIES[0]!.length;
 /** Nan's ten, of which the run's opening reward draws three (content `firstChoice`), longest first. */
-const NANS = NAN_TEN.map((k) => played.content.relics[trophyId(k)]!)
+const NANS = LOCKER_TEN.map((k) => played.content.relics[trophyId(k)]!)
   .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
   .sort((a, b) => b.length - a.length);
 
@@ -393,8 +393,8 @@ describe("the pages between fights on a phone", () => {
         expect(wrap("For 16 prize money", 11, words - 16).lines, `${at(s)}: the price`).toBe(1);
       }
       // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
-      for (const trophies of [1, 2, NAN_DRAWS]) {
-        const opening = trophies === NAN_DRAWS;
+      for (const trophies of [1, 2, LOCKER_DRAWS]) {
+        const opening = trophies === LOCKER_DRAWS;
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies: (opening ? NANS : TROPHIES).slice(0, trophies), paid: false, opening, ways: 2 });
         keep(page, `the reward, ${trophies} trophies`);
         expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);

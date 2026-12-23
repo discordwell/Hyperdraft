@@ -11,7 +11,7 @@ import { ONE_MORE } from "./one-more.ts";
 
 export type OneHandRoom = "feeding" | "lost" | "more" | "lift" | "copies";
 
-/** What a thing's purse and the first rung hold: a common card's price at Nan's hatch. */
+/** What a thing's purse and the first rung hold: a common card's price in the Shop. */
 const PURSE = 10;
 
 /**

@@ -10,7 +10,7 @@ import { caseId, economyValue, encSim, createLog, relicText } from "../../../../
 import { PRIOR_RATES, encounterState, relicFeatures } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import { NAN_DRAWS, NAN_TEN, NOISE_CARRIERS, RELICS, TROPHIES as RELIC_TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_TEN, NOISE_CARRIERS, RELICS, TROPHIES as RELIC_TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import { TROPHIES } from "../../content/pool/skeleton.ts";
 import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -92,9 +92,9 @@ describe("P-trophies: the relics", () => {
 
   it("opens the run on three of Nan's ten, drawn by the run (synthesis 6; A3 r2, ask A3-nan-draw)", () => {
     const opening = SKELETON_KEYS.filter((k) => TROPHIES[k].opening);
-    expect([...NAN_TEN].sort()).toEqual([...opening].sort());
-    expect(game.content.firstChoice?.relics).toEqual(NAN_TEN.map(trophyId));
-    expect(game.content.firstChoice?.drawRelics).toBe(NAN_DRAWS);
+    expect([...LOCKER_TEN].sort()).toEqual([...opening].sort());
+    expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map(trophyId));
+    expect(game.content.firstChoice?.drawRelics).toBe(LOCKER_DRAWS);
   });
 
   // Fails until every builder words its trophies from data (TT-0.3): the probe's thirteen P-rules', the families' their own.

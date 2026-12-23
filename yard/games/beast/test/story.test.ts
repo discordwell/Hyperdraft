@@ -102,14 +102,15 @@ describe("the first boss", () => {
 });
 
 // Finding 5 (L14): after the first fight a run read two home scenes back to back before it could choose a door. Now it
-// reads one, and the keeper comes back after the first door.
+// reads none (2026-12-23: the first trophy lies in a storeroom, and nobody speaks there), and the keeper comes back after
+// the first door.
 describe("the stretch between the first fight and the first door", () => {
   const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
   const first = Math.min(...story.scenes.filter((s) => s.slot === "cold-open").map(at));
 
-  it("holds one home scene", () => {
+  it("holds no scene", () => {
     const between = story.scenes.filter((s) => s.slot === "office" && at(s) > first && at(s) < first + 1);
-    expect(between.map((s) => s.key)).toHaveLength(1);
+    expect(between.map((s) => s.key)).toEqual([]);
   });
 
   // A piece can play on any day from its own on, so one dated before her return may meet a run she is not yet in.
@@ -390,7 +391,7 @@ describe("the last boss", () => {
       const named = page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
       expect([c.path, new RegExp(`^${named} by .+, from the SCP Wiki, page ${page}, licensed under CC BY-SA 3\\.0\\. `).test(c.text), c.story]).toEqual([c.path, true, false]);
     }
-    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
+    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     // A4 r3, the act-three author (LN709): Act 3's three elites, and SCP-3125 under There Is No Antimemetics Division too.
     for (const page of ["scp-079", "scp-035", "scp-682", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);

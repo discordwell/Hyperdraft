@@ -391,8 +391,8 @@ function beforeTheFight(s: Scene): StoryLine[] {
 }
 
 /**
- * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
+ * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Shut
+ * Out at row 2, the End Locker at row 6, right after the middle room every path runs through, and
  * Ninety at the Rest row under the stair), and the middle room's and the last guard post's ways in. The call is not
  * among them: the bible tells it once, as the intro's third picture.
  * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
@@ -421,7 +421,7 @@ const CLOSING: readonly EndingSlot[] = panelsOf("a1-close", CLOSING_LINES);
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): Nan, the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
+ * content/map.ts named them): the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
  * his cell and says nothing.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
