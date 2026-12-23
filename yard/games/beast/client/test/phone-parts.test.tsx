@@ -69,7 +69,7 @@ describe("a finger held on a hand card reads it while it is down", () => {
     vi.useFakeTimers();
     const page = new EventTarget();
     const said: string[] = [];
-    const cancel = holdReads(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, over, { show: () => said.push("shown"), done: () => said.push("done") });
+    const cancel = holdReads(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, over, { show: () => said.push("shown"), done: (stood) => said.push(stood ? "done" : "never stood") });
     then(page, cancel);
     vi.advanceTimersByTime(1000);
     return said;
@@ -101,19 +101,35 @@ describe("a finger held on a hand card reads it while it is down", () => {
     const dropped = vi.fn(() => "taken" as const);
     const press = { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() };
     const pick = () => startDrag({ uid: 9, from: "hand", event: { ...press, button: 0, isPrimary: true, pointerType: "touch", target: null }, card: { x: 80, y: 180, w: 84, h: 119 }, blocked: () => false, over: () => "stage", onDrop: dropped });
-    const slide = () => {
-      page.dispatchEvent(pointer("pointermove", 7, 105, 295));
+    const hold = () => holdReads(page, { ...press, timeStamp: performance.now() }, 10, 400, over, { show: () => {}, done: () => {} });
+    const slide = (first: readonly [number, number]) => {
+      page.dispatchEvent(pointer("pointermove", 7, ...first));
       vi.advanceTimersByTime(500);
       page.dispatchEvent(pointer("pointermove", 7, 120, 150));
       page.dispatchEvent(pointer("pointerup", 7, 120, 150));
     };
+    for (const first of [[105, 295], [100, 300]] as const) {
+      dropped.mockClear();
+      pick();
+      slide(first);
+      expect(dropped, "a drag no hold reads is dropped where it is let go").toHaveBeenCalledTimes(1);
+      hold();
+      pick();
+      slide(first);
+      expect(dropped).toHaveBeenCalledTimes(1);
+    }
+    // The same drag begun in time, its first move heard after the hold's timer behind a busy page.
+    dropped.mockClear();
+    hold();
     pick();
-    slide();
-    expect(dropped, "a drag no hold reads is dropped where it is let go").toHaveBeenCalledTimes(1);
-    pick();
-    holdReads(page, { ...press, timeStamp: performance.now() }, 10, 400, over, { show: () => {}, done: () => {} });
-    slide();
-    expect(dropped).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(500);
+    page.dispatchEvent(pointer("pointermove", 7, 110, 250, -400));
+    page.dispatchEvent(pointer("pointerup", 7, 120, 150));
+    expect(dropped, "a quick drag heard late").toHaveBeenCalledTimes(1);
+  });
+
+  it("takes a tap heard after its timer for the tap it was", () => {
+    expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointerup", 7, 100, 300, -400))))).toEqual(["shown", "never stood"]);
   });
 });
 

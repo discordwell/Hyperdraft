@@ -946,26 +946,31 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       )}
     </>
   );
+  const readBy = (e: PointerEvent<HTMLElement>) => {
+    const tab = e.currentTarget;
+    const over = (x: number, y: number) => {
+      const t = tab.getBoundingClientRect();
+      return x >= t.left - READ_STRAY && x <= t.right + READ_STRAY && y >= t.top - READ_STRAY && y <= t.bottom + READ_STRAY;
+    };
+    const { show, done } = props.read;
+    holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, over, {
+      show: () => {
+        held.current = true;
+        show();
+      },
+      done: (stood) => {
+        held.current = stood;
+        done(stood);
+      },
+    });
+  };
   const handlers = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       stop();
       held.current = false;
-      props.drag?.(e);
       finger.current = e.pointerType !== "mouse";
-      if (!finger.current || e.button !== 0) return;
-      const tab = e.currentTarget;
-      const over = (x: number, y: number) => {
-        const t = tab.getBoundingClientRect();
-        return x >= t.left - READ_STRAY && x <= t.right + READ_STRAY && y >= t.top - READ_STRAY && y <= t.bottom + READ_STRAY;
-      };
-      const { show, done } = props.read;
-      holding.current = holdReads(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, over, {
-        show: () => {
-          held.current = true;
-          show();
-        },
-        done,
-      });
+      if (finger.current && e.button === 0) readBy(e);
+      props.drag?.(e);
     },
     onContextMenu: (e: { preventDefault(): void }) => {
       e.preventDefault();

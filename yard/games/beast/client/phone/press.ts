@@ -5,7 +5,7 @@
 // opened its sheet 450 ms after the press, as the tab never heard the finger move or lift.
 
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { cancelDrags } from "../../../../packages/shell/src/ui/drag.ts";
+import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 
 /** The parts of a pointer event the hold reads. */
@@ -47,8 +47,11 @@ export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: numb
   return cancel;
 }
 
-/** What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken away. */
-export type HeldRead = { readonly show: () => void; readonly done: () => void };
+/**
+ * What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken
+ * away; `stood` false where it had gone on before its time and a busy page heard it late, so it was a tap or a drag.
+ */
+export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void };
 
 /**
  * A finger's hold that reads while it is down (as asked, 2026-12-23): `show` once the press has stood `ms` within `slop`
@@ -56,6 +59,9 @@ export type HeldRead = { readonly show: () => void; readonly done: () => void };
  * a tap: there is no finger left to read for. Returns the cancel, which ends a read under way.
  * Regression (2026-12-23): a finger that strayed 7 px as it stood had lifted the card, and the sheet opened over the drag:
  * slid away, the card was played unseen behind the sheet. A finger that stands reads, and its drag is over.
+ * Regression (2026-12-23, a fight played by finger): on a page busy for half a second a quick drag's first move was heard
+ * after the hold's timer, and the card was read and put back. The finger's own stamps say it moved in time: its drag,
+ * which waits for its first move, goes on. So the hold is heard before the drag: call this first.
  */
 export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: number, over: (x: number, y: number) => boolean, read: HeldRead): () => void {
   let lifted = false;
@@ -65,20 +71,28 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
     on.removeEventListener("pointerup", end, { capture: true });
     on.removeEventListener("pointercancel", end, { capture: true });
   };
-  const stop = (): void => {
+  const stop = (stood = true): void => {
     off();
     if (!reading) return;
     reading = false;
-    read.done();
+    read.done(stood);
   };
+  const inTime = (p: PointerAt): boolean => p.timeStamp - at.timeStamp < ms;
   const move = (e: Event): void => {
     const p = e as unknown as PointerAt;
-    if (reading && p.pointerId === at.pointerId && !over(p.clientX, p.clientY)) stop();
+    if (!reading || p.pointerId !== at.pointerId) return;
+    if (inTime(p)) {
+      if (Math.hypot(p.clientX - at.clientX, p.clientY - at.clientY) > slop) stop(false);
+      return;
+    }
+    cancelDrags();
+    if (!over(p.clientX, p.clientY)) stop();
   };
   const end = (e: Event): void => {
-    if ((e as unknown as PointerAt).pointerId !== at.pointerId) return;
+    const p = e as unknown as PointerAt;
+    if (p.pointerId !== at.pointerId) return;
     lifted = true;
-    stop();
+    stop(!inTime(p));
   };
   // Heard before the hold's own, so a late lift is known as one.
   on.addEventListener("pointermove", move, { capture: true });
@@ -87,7 +101,7 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
   const unheld = holdPress(on, at, slop, ms, () => {
     if (lifted) return;
     reading = true;
-    cancelDrags();
+    if (drags.get() !== null) cancelDrags();
     tips.clear();
     read.show();
   });
