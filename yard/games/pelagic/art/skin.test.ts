@@ -130,7 +130,8 @@ describe("the client stage", () => {
   it("keeps each new hunter and Rockfish intact through its poses and returns to its resting shape", () => {
     for (const id of ["rockfish", "jelly", "thread", "siphonophore", "lancetfish", "blue_shark",
       "biggest", "bigfin", "fangtooth", "sea_spider", "dragonfish", "loosejaw", "daggertooth", "hagfish_knot",
-      "giant_isopod", "unfed", "little_light", "lightfish", "long_legs", "pack_leader"] as const) {
+      "giant_isopod", "unfed", "little_light", "lightfish", "long_legs", "pack_leader",
+      "rattails", "mud_lizardfish", "mop_crab", "waver", "carrier_crab", "sponge", "brisinga", "goosebeak", "phantom_jelly"] as const) {
       const actor = figure(id);
       const bounds = () => new T.Box3().setFromObject(actor.root, true);
       const rest = bounds();

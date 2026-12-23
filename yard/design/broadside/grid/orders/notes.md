@@ -10,7 +10,7 @@
 - No line twice in a fight. When an order has used all of its lines, the bell rings and nobody speaks. A run says everything once before it says anything again.
 - No dice: the same orders at the same moments bring the same answers. The memory is plain JSON, so it can go into a saved run.
 - What is said for the first time is said once in a player's life, not once a run: nobody is surprised twice by the same thing.
-- Kit reads the name on her bow, one letter a fight, in order, on through all runs. Eleven letters.
+- Kit reads the name on her bow, one letter a fight, in order, on through all runs. Ten letters.
 - Crowds (the wheelhouse, the fires, the pipes, the ports, all decks) speak with many voices, the four with one.
 - Port is red and starboard is green, as on any ship. Both also stand on their own side of the plan, for anyone who does not see the colors.
 - The plan is a schematic. Her look is being chosen elsewhere: `makeCommand(host, { picture })` takes another picture with the functions size, point, top, show, draw, under, finish and reset.

@@ -1,9 +1,10 @@
 // Knock Three Times (docs/yard/four-dollars/fights.md, 42): the alley door of a blind pig wants three knocks and won't say
 // which. Every symbol you pitch is one knock; a wrong one is crossed off, and the man on the step likes it less each time.
+// His head on the door is a knock as well, so three men down open it as three knocks do.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId } from "@yard/core";
-import { always, attack, inOrder, says, step, symbols, wave } from "../../dsl.ts";
+import { always, attack, inOrder, says, step, symbols } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 
 const KNOCK = caseId("knock_three_times");
@@ -27,7 +28,8 @@ export const knockThreeTimes: Fight = {
     opening: { who: { by: "enemy", enemy: DOORMAN }, says: "Everybody who belongs here knows it, pal." },
     people: [],
     enemies: [slot(DOORMAN)],
-    waves: [wave([slot(DOORMAN)], 8)],
+    // Whoever comes out next is the rule's (mechanics case/rooms/act2/knocks.ts), and only three knocks open the door.
+    waves: [], shut: true,
     scene: { name: "The Owl's Alley", pattern: null },
     beats: inOrder(knock("the_first_knock", "One", 0.34), knock("the_second_knock", "Two", 0.38), knock("the_third_knock", "Three", 0.42)),
     optional: null, rival: null, onClose: [{ op: "heal", amount: 6 }], followUps: [],

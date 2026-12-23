@@ -550,7 +550,7 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
 
 /**
  * A burst's own events just before it in its block (rules.ts `burst`), nearest last: for each thing let out, its nerve
- * given back and then its Cornered (under The Padded Cage too, since A3 r1). A Cornered with no nerve given back just before
+ * given back and then its Cornered. A Cornered with no nerve given back just before
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {
@@ -678,9 +678,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   keyHung: keyOn,
   keyTurned: keyOn,
   allOne: () => [],
-  // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment.
+  // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment, and so does the push of the ones a card has woken.
   back: () => [],
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
+  woken: numberHold(HOLD.cage),
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.

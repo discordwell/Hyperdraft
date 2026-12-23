@@ -127,7 +127,7 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
   });
 
   // Regression: the simulated players stopped with an error on the first turn after they beat the man on the lid.
-  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
+  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true && c.enemies.length > 0).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
     const { final, events } = playLogged(encounterState(noir, setup(id, JABS, 70), 1), attackOnly, 60);
     const beaten = events.findIndex((e) => e.e === "defeated");
     expect(beaten).toBeGreaterThan(-1);

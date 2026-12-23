@@ -226,9 +226,9 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {
-    // Cross-Reference [lens, key, book] and Case File [lens, book]: the mark's 4 of lens or book in one spend.
+    // Cross-Reference [lens, key, book] and Case File [lens, book]: the last 4 of the mark's 5 in one spend.
     let s = yards(["jab", "cross_reference", "case_file", ...ducks(12)]);
-    const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; });
+    const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; progressSteps(enc(c).progress)[0]!.placed = 1; });
     s = play(noir, low, 1, enc(low).enemies[0]!.uid);
     expect(onBoard(s)).toEqual(["ragpicker", "the yard man"]);
     const r = act(noir, s, spendAction([2 as never, 3 as never]));

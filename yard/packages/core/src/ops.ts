@@ -66,7 +66,10 @@ export type Count =
   /** What is coming at you at the end of this turn from those about to attack: their hits one by one, or (`target`) the damage one of them will do, before your Block. */
   | { readonly count: "blows" }
   | { readonly count: "blow"; readonly target: SelOf<"chosen"> }
-  /** The health the attack just made on you took (an `enemyAttacked` trigger). */
+  /**
+   * The health his attack has taken off you in the move he is making (what your Block stopped is not in it): for a part of
+   * a move that needs the blow to get through (`throughBlock`), and for an `enemyAttacked` trigger.
+   */
   | { readonly count: "tookFromYou" }
   /** Enemies the case has shown you: on the board now, beaten, or gone. */
   | { readonly count: "met" }
@@ -186,6 +189,13 @@ export type Condition =
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
+
+/**
+ * A part of an enemy's move that comes only if the blow before it gets through your Block: what it leaves in your deck
+ * can be refused by stopping it. The screen shows such a part as stopped while your Block is enough (IntentView.stopped).
+ */
+export const THROUGH_BLOCK: CompareCondition = { cond: "compare", of: { count: "tookFromYou" }, atLeast: 1 };
+export const isThroughBlock = (c: Condition): boolean => c.cond === "compare" && c.of.count === "tookFromYou" && "atLeast" in c && c.atLeast === 1;
 
 // ---------------------------------------------------------------------------
 // Rewards an operation can grant (section 8 `reward`; rule 43)
@@ -517,8 +527,8 @@ export const OPS_ALLOWED_IN = {
   spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
-  intent: [...INTENT, "call", "heal"],
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). `fill` is somebody who tells you what he knows (the new man at Tuesday's fire). */
+  intent: [...INTENT, "call", "heal", "fill"],
   /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
   /** `mech`: a case's own rule, done by one of its steps (the pot taken, the wheel grabbed). */

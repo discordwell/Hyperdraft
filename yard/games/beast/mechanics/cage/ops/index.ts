@@ -109,6 +109,7 @@ export const at = {
   noisePanic: fold("noisePanic", "rough"),
   push: fold("push", "push"),
   heads: fold("heads", "heads"),
+  headsRead: fold("headsRead", "n"),
   barsLeft: fold("barsLeft", "left"),
   holdPrice: fold("holdPrice", "price"),
   cut: fold("cut", "n"),

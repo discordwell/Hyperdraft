@@ -1,7 +1,7 @@
 // People who get up again (docs/yard/four-dollars/fights.md, rules 5 and 6; EnemyDef.getsUp). Beaten, one leaves the row
 // and lies where he fell (`enc.down`): nothing aims at him, he shows no intent and counts as nobody in the room. His turn
 // come, he stands with part of his health, his statuses gone, at his old place in the row, and swings at the end of the
-// turn after. Three things keep a man down for good: the fight has no more use for him (`staysDown`), his fall is what
+// turn after. Under a deal that says so everybody does (content `DealRules` everybodyGetsUp). Three things keep a man down for good: the fight has no more use for him (`staysDown`), his fall is what
 // ends the case and he has got up from one, or he has fallen FALLS_MOST times, so a fight on fists alone still ends.
 
 import type { EnemyId, EnemyUid } from "../ids.ts";
@@ -10,19 +10,30 @@ import type { DownState, EnemyState } from "../state.ts";
 import { mulBps } from "../math.ts";
 import { endsWith, openBeatIndex, progressSteps } from "../query.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
-import { enemyDef } from "./lookup.ts";
+import { caseDef, enemyDef } from "./lookup.ts";
+import type { DefeatTarget, EnemyDef } from "../content.ts";
+import { dealRule } from "../content.ts";
 import { runPushed } from "./interpreter.ts";
 import { fireHook, hasStatic } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
 export const FALLS_MOST = 12;
 
-/** Whether anybody beaten here gets up at all: his own `getsUp`, unless something you carry keeps them all down. */
-export const mayGetUp = (es: EncSim, enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).getsUp !== undefined && !hasStatic(es, "staysDown");
+/** How this one gets up, if he does: his own way, or everybody's where the run's deal says so in a case with steps to close it (content `DealRules`). */
+export function getsUpOf(es: EncSim, enemy: EnemyId): EnemyDef["getsUp"] {
+  const def = enemyDef(es.game.content, enemy);
+  return def.getsUp ?? (everybodyRises(es) && def.untouchable !== true ? dealRule(es.game, "everybodyGetsUp") : undefined);
+}
+
+/** Whether the run's deal gets everybody up here, so beating them all closes nothing. A case with no steps closes as it always does. */
+export const everybodyRises = (es: EncSim): boolean => dealRule(es.game, "everybodyGetsUp") !== undefined && caseDef(es.game.content, es.enc.caseId).beats.length > 0;
+
+/** Whether anybody beaten here gets up at all: `getsUpOf`, unless something you carry keeps them all down. */
+export const mayGetUp = (es: EncSim, enemy: EnemyId): boolean => getsUpOf(es, enemy) !== undefined && !hasStatic(es, "staysDown");
 
 /** The health he stands up with. */
 export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp">): number {
-  return Math.max(1, mulBps(e.maxHp, enemyDef(es.game.content, e.enemy).getsUp?.healthBps ?? 0));
+  return Math.max(1, mulBps(e.maxHp, getsUpOf(es, e.enemy)?.healthBps ?? 0));
 }
 
 /**
@@ -32,6 +43,8 @@ export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp"
  */
 export function staysDown(es: EncSim, e: Pick<EnemyState, "enemy" | "cast" | "falls">): boolean {
   if (!mayGetUp(es, e.enemy) || (e.falls ?? 0) >= FALLS_MOST) return true;
+  // Under a deal that gets everybody up, his fall fills his step (`beatenHere`) and he gets up all the same.
+  if (everybodyRises(es)) return false;
   const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
   const named = open.some((s) => s.def.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === e.cast : g.enemy === e.enemy)));
   if (!named) return false;
@@ -47,9 +60,15 @@ export function fallEnds(es: EncSim, enemy: EnemyId): boolean {
   return goal?.goal === "defeat" && goal.enemy === enemy;
 }
 
+/** Whether the one a Defeat goal names has been beaten: gone for good, or, where the deal gets everybody up, on the floor. */
+export function beatenHere(es: EncSim, target: DefeatTarget): boolean {
+  const is = (d: { readonly enemy: EnemyId; readonly cast: string | null }): boolean => (typeof target === "object" ? d.cast === target.cast : d.enemy === target);
+  return es.enc.defeated.some(is) || (everybodyRises(es) && lying(es).some((d) => is(d.enemy)));
+}
+
 /** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */
 export function layDown(es: EncSim, e: EnemyState): number {
-  const up = es.enc.turn + 1 + (enemyDef(es.game.content, e.enemy).getsUp?.after ?? 0);
+  const up = es.enc.turn + 1 + (getsUpOf(es, e.enemy)?.after ?? 0);
   (es.enc.down ??= []).push({ enemy: { ...e, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
   return up;
 }

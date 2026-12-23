@@ -1,5 +1,6 @@
 import { actor, cos, define, glow, gradient, ledge, lit, octopus, oval, p, path, PI, round, sequence, sin, stroke, use, water, type Picture } from '../unknowns/kit.ts'
 import { carmine } from './carmine.ts'
+import { SWORD } from '../hunters.ts'
 import { snow } from './end.ts'
 import { dart } from './shelf.ts'
 import { whale } from './whale.ts'
@@ -25,12 +26,18 @@ function last() {
     stroke(top,p.light,8,.7) + stroke('M60 440q50 20 36 70M250 430q-20 46 30 64M430 436q40 22 20 58',edge,5,.35)
 }
 
-/** Broadbill where the fight left him, his bill in the rock above and no way back out of it. */
-const stuck = () => actor('broadbill','sparks',1560,132,360,{ angle: -9 }) + gradient('crag',['#8f86a8','#54477c','#2a2050']) +
+/**
+ * What the fight left of Broadbill: his sword to the hilt in the rock above, and he before it without it, a splintered stump
+ * where it was (the owner, 2026-12-21: he is drawn without it, also in the picture that opens Act 2, where it now sticks in
+ * the rock).
+ */
+const swordless = () => actor('broadbill','sparks',1352,176,300,{ angle: -10, n: 1 }) +
+  path('M1556 128l10 -8 -4 -5 13 -6L1712 88V101L1577 126l-9 -1 4 6Z',SWORD.steel,edge,6) + stroke('M1582 113L1704 93',SWORD.shine,4.5) +
+  path('M1556 128l10 -8 -4 -5 13 -6 4 17 -11 -1 4 6Z',SWORD.bone,edge,3) + gradient('crag',['#8f86a8','#54477c','#2a2050']) +
   path('M1990 -20H1690C1704 20 1676 56 1694 92C1712 128 1700 160 1744 196C1800 240 1860 330 1990 350Z','url(#crag)',edge,6) + stroke('M1696 98l34 -20 26 14M1698 104l40 16 14 30M1700 100l52 6',edge,5,.8)
 
 /**
- * Act 2 begins: behind them Broadbill is still stuck by his bill; below, the dark they took for empty is full of little
+ * Act 2 begins: behind them Broadbill has lost his sword to the rock; below, the dark they took for empty is full of little
  * lights, the pack's red and white going down through it, the whale ahead of them all, and at the very bottom one big
  * yellow light that keeps still. Whose it is, nobody knows yet, and nothing here may show.
  */
@@ -48,7 +55,7 @@ export const act_2: Picture = () => {
   }
   return lit(water('sparks',{ pool: [900,0,900,300], foot: 1, top: .35, shine: .5 }) + glow(1400,330,420,260,'#a99be0',.5) + canyon() +
     glow(X,716,300,190,'#ffb52e',.5) + glow(X,716,96,90,'#ffd75a',.95) + oval(X,716,13,13,'#fff3bd') + lit3 + many + dart + pack + whale(1420,356,.3,-24) +
-    stuck() +
+    swordless() +
     last() + actor('bosun','sparks',196,300,280) + octopus('sparks',456,268,350,{ arms: { 4: { to: [[552,280],[650,300],[740,350],[800,430]] } } }) + actor('whisk','sparks',800,206,190,{ angle: 30 }))
 }
 
