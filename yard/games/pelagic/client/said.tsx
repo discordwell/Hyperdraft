@@ -10,7 +10,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import { story } from "../bible/story.ts";
+import { storyOf } from "../bible/story.ts";
 import { foeId } from "../content/foes.ts";
 import { hunterOf } from "../content/keys.ts";
 import { nameOf } from "./intro.ts";
@@ -31,7 +31,8 @@ export function saidNow(o: PgObs): Said | null {
   const here = map?.stops.find((s) => s.id === map.at);
   if (map === undefined || here?.been !== "taken") return null;
   const { act } = o.run;
-  // The last fight of an act has no name on the map.
+  // The last fight of an act has no name on the map: an act has two bosses, and which it was is the hunt just won.
+  const story = storyOf(o.won === null ? [] : [o.won]);
   const scene = story.scenes.find((s) => s.act === act && s.fight && (here.kind === "last" ? s.slot === "boss" : s.title === here.name));
   const close = scene?.close;
   if (scene === undefined || close === undefined || close.text === "") return null;
@@ -39,7 +40,7 @@ export function saidNow(o: PgObs): Said | null {
   const mate = MATES[close.by];
   if (mate !== undefined && !o.run.deck.some((c) => c.card === mate.card && o.deck?.cards.find((x) => x.uid === c.uid)?.home !== true)) return null;
   const hunter = ART.foe(foeId(hunterOf(o.won ?? scene.key)));
-  return { by: nameOf(close.by), text: close.text, art: close.by === "player" ? ART.hero : (mate?.art ?? hunter) };
+  return { by: nameOf(close.by, story), text: close.text, art: close.by === "player" ? ART.hero : (mate?.art ?? hunter) };
 }
 
 /** Half the widest PASS on a phone ("Heal 4, 15 catch"), and a gap. */

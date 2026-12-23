@@ -57,7 +57,7 @@ const unknown = (key: string, act: number, day: number, title: string, opening: 
 const cast: Bible["cast"] = [
   { id: "player", name: "Maren", role: "detective", want: "her young to hatch with food all round them", fear: "the gang being eaten for following her", voice: ["Then we'll have to move him."] },
   { id: "mate", name: "Bosun", role: "ally", want: "to see Maren safe, and then to go home to the shelf", fear: "the dark", voice: ["Next time, somebody look down."] },
-  // Away: in Glim's mouth from the canyon until her fight closes.
+  // Away: held by the canyon's boss from there until her fight closes.
   { id: "scout", name: "Whisk", role: "ally", want: "to be the first to see everything", fear: "teeth, all of them", voice: ["Is it gone? Tell me it's gone."], away: [{ from: "a2-late", back: "a2-boss" }] },
   { id: "elder", name: "Old Hollis", role: "recurring", want: "to eat, eventually; he is never in a hurry", fear: "nothing he will admit to", voice: ["Don't worry, Bosun, I'm not hungry yet."] },
   { id: "villain", name: "Carmine", role: "villain", want: "the whole whale for his pack, so that it is the biggest in the sea", fear: "being slow in front of his pack", voice: ["It's a big pack."], gone: "a3-end" },
@@ -280,6 +280,7 @@ const act3: Scene[] = [
  */
 const withGoal = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "goal"])] } });
 
+/** The story of a run that meets each act's first boss. */
 export const story: Bible = {
   game: "pelagic",
   spine: {
@@ -370,6 +371,76 @@ export const story: Bible = {
     { path: "page/mark/eye", text: "The giant", story: false },
   ],
 };
+
+// ---- An act's other boss -------------------------------------------------------------------------------------------
+
+/**
+ * What a run dealt an act's other boss has in place of the first one's, by the key of its fight (content/keys.ts `FIGHTS`):
+ * who it is, the facts and the scenes that name it or show it, and nothing else. It stands where the first one does: `boss-1`
+ * and `boss-2` are the parts they play, and every scene before it, and the way it is paid for by Carmine, hold for both.
+ */
+type Second = {
+  readonly boss: string;
+  readonly is: Partial<Bible["cast"][number]>;
+  readonly facts: Readonly<Record<string, string>>;
+  readonly scenes: Readonly<Record<string, Partial<Scene>>>;
+};
+
+const SECONDS: Readonly<Record<string, Second>> = {
+  "boss-1b": {
+    boss: "boss-1",
+    is: { name: "Gloves", want: "a clean meal that is easier than squid", fear: "his own blood in the water with his pack about", voice: ["Boys. Boys! It's me."] },
+    facts: {
+      "boss-1.tie": "Carmine told Gloves the gang is easier to catch than squid.",
+      "boss-1.harm": "Gloves has bitten Bosun's tail.",
+      "boss-1.way": "Gloves is circling across the way down.",
+    },
+    scenes: {
+      "a1-mid": { opening: shown("dusk far above: a storm of small living lights rising past the gang; far below, Carmine flashing red at a shark with long white-tipped fins") },
+      "a1-late": {
+        opening: shown("above, the last thin blue; below, dark. A big slow shark with white-tipped fins circles at the edge of the light, right across the way down, three thin grey ones behind him. Bosun's tail is torn"),
+        close: shown("Gloves turning for another pass"),
+      },
+      // The picture Act 2 begins on leaves him in the red water above them, his own pack round him.
+      "a1-boss": { title: "Gloves", opening: shown("Gloves between the gang and the dark, his pack behind him"), close: say("boss-1", "Boys. Boys! It's me.") },
+    },
+  },
+  "boss-2b": {
+    boss: "boss-2",
+    is: { name: "Mother Holdfast", want: "somebody to hold, and never to let go", fear: "empty arms", voice: ["You left me an arm. I'll hold on to it."] },
+    facts: {
+      "boss-2.way": "The slope narrows to one canyon, the only way down, and something warm and yellow sits in its mouth.",
+      "boss-2.tie": "Carmine promised Mother Holdfast somebody for every arm if she sat in the canyon.",
+      "boss-2.harm": "Mother Holdfast has Whisk in one of her arms.",
+      "cost.arm": "Maren loses an arm getting Whisk out of Mother Holdfast's arms, and has seven for the rest of the run.",
+    },
+    scenes: {
+      "a2-late": {
+        opening: shown("the slope opens into a canyon going down out of sight; in its mouth sits something round, soft and warm yellow"),
+        close: shown("Whisk's tail sticking out of the arms of the octopus the yellow belongs to"),
+      },
+      // The arm Maren leaves is in her grip as she goes down, and what is yellow is a jelly she carries: it drifts off.
+      "a2-boss": { title: "Mother Holdfast", opening: shown("her, the yellow jelly in her arms, and the dark round them"), close: say("boss-2", "You left me an arm. I'll hold on to it.") },
+    },
+  },
+};
+
+/** The fights that are an act's other boss in the story. */
+export const SECOND_BOSSES: readonly string[] = Object.keys(SECONDS);
+
+/** The story of a run that meets these bosses, by their fights' keys. An act none is named of has its first. */
+export function storyOf(bosses: readonly string[]): Bible {
+  const met = bosses.flatMap((b) => SECONDS[b] ?? []);
+  if (met.length === 0) return story;
+  const says = Object.assign({}, ...met.map((m) => m.facts)) as Second["facts"];
+  const differs = Object.assign({}, ...met.map((m) => m.scenes)) as Second["scenes"];
+  return {
+    ...story,
+    cast: cast.map((p) => ({ ...p, ...met.find((m) => m.boss === p.id)?.is })),
+    facts: facts.map((f) => ({ ...f, says: says[f.id] ?? f.says })),
+    scenes: story.scenes.map((s) => ({ ...s, ...differs[s.key] })),
+  };
+}
 
 /**
  * What a pool scene or a cold open is on the page, and for a fight the family its mark shows. `none` is a

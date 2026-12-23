@@ -213,7 +213,7 @@ function Begun(props: Dressed) {
   return (
     <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
       <ScenePage
-        picture={ART.act(act)}
+        picture={ART.act(act, pageObs(props.model)?.won ?? null)}
         region="scene-picture"
         box={props.box}
         level={levelOf(props.model.shell.settings.motion)}

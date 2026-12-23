@@ -46,7 +46,7 @@ export const SAID: readonly (readonly Said[])[] = [
 /**
  * What is said as an act begins, over the one picture it begins on (the owner, 2026-12-07: a scene "to cap off the
  * previous act and to provide motivation for the new act"; 2026-12-20: short, "I kinda skip through it"). The picture
- * says the rest: Broadbill without his sword above them, and that in the rock, the whale and the pack going on down; the whale come to rest, and the
+ * says the rest: Act 1's boss above them, as they left him (Broadbill without his sword, and that in the rock), the whale and the pack going on down; the whale come to rest, and the
  * pack in a ring round her. Whose the yellow light is, nobody may say before she is met.
  */
 export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {
@@ -64,9 +64,9 @@ function closeOf(scene: string): Said {
   return { scene, by: close.by, text: close.text };
 }
 
-/** A speaker's name as the story's cast gives it. */
-export function nameOf(by: string): string {
-  const name = story.cast.find((c) => c.id === by)?.name;
+/** A speaker's name as the cast of a run's story gives it. */
+export function nameOf(by: string, of = story): string {
+  const name = of.cast.find((c) => c.id === by)?.name;
   if (name === undefined) throw new Error(`client/intro.ts: the story's cast has no ${by}`);
   return name;
 }

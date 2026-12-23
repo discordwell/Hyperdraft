@@ -415,9 +415,11 @@ function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly
 /** And at one fight, in an act where some fight has its own. */
 function choiceFrom(r: Reader, id: CaseId): Offer[] {
   const { tier } = r.game.content.cases[id]!;
-  const c = choiceOf(r, tier);
+  const held = r.pools[ofCase(id)]?.holds ?? [];
+  // Where every boss keepsake is some boss's own, the choice is the fight's own alone.
+  const c = choiceOf(r, tier) ?? (tier === "boss" && held.length > 0 ? { pool: POOL.boss, count: Math.min(held.length, r.game.content.economy.offerSize) } : null);
   if (c === null) return [];
-  const own = r.pools[ofCase(id)]?.holds.map((h) => Object.values(r.game.content.relics).find((d) => relicId(d.id) === h.id)!.name) ?? [];
+  const own = held.map((h) => Object.values(r.game.content.relics).find((d) => relicId(d.id) === h.id)!.name);
   return [{ how: howMany(tier, c.count), draws: relicDraws(r, ofCase(id), Infinity, c.pool, c.count), ...(own.length === 0 ? {} : { note: `${andList(own)} ${own.length === 1 ? "is" : "are"} always there, until you have ${own.length === 1 ? "it" : "them"}.` }) }];
 }
 
