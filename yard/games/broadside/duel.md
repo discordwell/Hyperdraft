@@ -205,6 +205,29 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |
 | Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
 
+### Two things together
+
+Nobody wrote down which pairs are meant to be found, so this list is read out of the cards' own words and out of what is held back until act 2 (`from` in `cards.mjs`). Hull saved a match in acts 2 and 3, on decks that runs had there: two of each card, or the part, against four plain Guns in their place (23 December).
+
+| Pair | Saves | Matches |
+|---|---|---|
+| Destroyer+, Slow Torpedo+ or Spread+ with a Magazine | 2.6, 2.2, 1.8 | 13 each, 1.0 either way |
+| Full Burn+ or Grapple+ with the Ram | 1.9, 1.5 | 12 each, 1.0 |
+| Drones+ with Again+ | 1.8 | 39, 0.7 |
+| Corvette+ or Drones+ with a Second Hangar | 1.7, 1.4 | 13 and 38, 0.8 |
+| Lead Flight+ with Drones+, with Spread+ | 1.6, 1.1 | 38 each, 0.9 |
+| Bombers+ with Again+, with a Repair Crew | 1.3, 1.2 | 38 and 13, 0.6 and 1.1 |
+| Fighters+ with the Standing Patrol | 1.3 | 12, 1.0 |
+| Lead Flight+ with Again+ | 0.8 | 38, 0.8 |
+| Spread+, Torpedo+ or Slow Torpedo+ with Run Again+ | 0.7, 0.6, −0.2 | 38 each, 0.7 |
+| Long Gun+ with Hold Fire+ | 0.6 | 38, 0.6 |
+| Bombers+ with Recall+, with a Repair Ship+ | 0.5, 0.1 | 38 each, 0.7 and 0.9 |
+| Mine+ with a Pusher+ | 0.0 | 37, 0.9 |
+| Gun+ with the Gun Deck | −0.2 | 38, 0.6 |
+
+The last six rows are under 1 hull and not yet pairs worth finding. **For four of them it may be the player**: with two of each in the deck the test player laid Again 0.5 times a match, Run Again 0.3, Recall 0.2 and Hold Fire never, for the hand that thinks one turn on for it lays no such card. What a person gets out of them is not counted.
+**No pair plays itself.** All 807 pairs, each in a match of act 2 or 3 on another deck: nobody was held for longer than five turns, and only seven times for four or more; those seven pairs, ten matches more each, held him no longer than two Guns did. 226 pairs with a card that holds or pushes, in the short fights: no foe lay still for more than four turns, and those lie still by themselves. A turn that did two thirds of what the turn before did came at most once or twice in a match (589 matches). `count.mjs pairs decks=` asks it again.
+
 What it says:
 
 - **The best things do two at once**, and each has its price: Frigate and Destroyer cost two orders, Again is nothing without ships, Drones never come back.
