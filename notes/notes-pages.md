@@ -17,3 +17,12 @@
 - F13: THE GANG counts 12 and 14 stand there: what is not counted (Silt, Whale Ribs) stands apart, by Maren. (in the new page)
 - z1 z2 z8: "A GUARD THAT LIVES KEEPS HIS SWORD": say it so the first reading is right (the guard has the sword from then on, as a weapon), no longer than now; the owner's dated comment on OwnRule stays.
 - y7: "+8 most health" -> "+8 maximum health", and say whether it heals where it does. "Full Net ... finds no room on your floor" stays.
+
+## Landed 17:44: cb87b6381e (THE GANG, piles, RULES, CONTINUE and last runs, Kit, Through)
+
+## The phone's line (begun 17:40)
+- How it was: 48 of 390 px on top with eleven signs; k of the water .406. The bubble of advice lies on the food for the whole turn.
+- How it should be: the desk's line, 48 wide at the left, each thing 44 high: net with catch (deeds under it), health between hunts, snail, seahorse, keepsakes (a bunch when they are more than fit), lead with metres (map), at its foot her cards, in a hunt her piles as one thing with both numbers. The water takes the strip's height: k .475, everything in a hunt a sixth larger.
+- MATH between the attack zone and the hunter at the top. The hand's limit is said only when one card or none is left to it.
+- The advice stands at the top of the water, and goes at the first press after 1.2 s.
+- From the lead 17:50: ASK in RULES ends 15 px outside the margin at 1728 (mended in rules.ts, to land with this).
