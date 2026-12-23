@@ -1,7 +1,7 @@
 // Pelagic's slice of the shell's store (packages/shell/src/game.ts `Slice`; the T7 engine unit, round 1, 2026-12-20; the
 // contract is shape.tsx `Local`, `Msg`, `Model`). What a view holds before an action and never sends to the engine:
-// - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c), with
-//   what it names so far. A step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
+// - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c). A step
+//   lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
 // - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last. They stay over the
 //   turn's other steps; `laid`: how many of them were given since the last step, each one press of UNDO;
 // - `act`: the follower whose Act waits for what it names;
@@ -12,6 +12,7 @@
 // - `kept`: why the newest step of this turn that undo cannot take back was kept, said by UNDO while nothing is left to
 //   take back (undo.tsx; 2026-12-21, the owner's undo). A step undo takes back leaves it as it was; a new turn clears it.
 // - `went`: who went home and who came back by themselves, told under the bar until she travels on (deck.tsx).
+// - `brought`: what the newest step between two hunts brought her, seen home as the page after it is drawn (homing.tsx).
 // - `slept`: the newest step was a rest (rest.tsx `Slept`).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // The orders themselves and the spend step are the engine's state, not this (engine.tsx): each change of them is a key the
@@ -21,6 +22,7 @@ import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
 import { wentAfter } from "./deck.tsx";
 import { keptBy } from "./engine.tsx";
+import { broughtBy } from "./homing.tsx";
 import type { ActBegun, Kept, Local, Model, Shape } from "./shape.tsx";
 
 const NONE: Local = { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null };
@@ -46,7 +48,7 @@ export const slice: Slice<Shape> = {
   update: (local, msg) => {
     switch (msg.t) {
       case "hand":
-        return { ...local, ...LET_GO, hand: msg.held };
+        return { ...local, ...LET_GO, hand: msg.card };
       case "drop":
         return { ...local, ...LET_GO };
       case "pick":
@@ -64,12 +66,12 @@ export const slice: Slice<Shape> = {
   // What stands in her arms stays there over the turn's other steps; once the ink is made its cards are gone (`onSettle`).
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
-    return { ...NONE, scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
+    return { ...NONE, scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     const arms = local.arms.filter((x) => held.includes(x.card));
-    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
+    return { ...local, hand: local.hand !== null && held.includes(local.hand) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
   },
   cancel,
   // The card given to her arms last comes back first. Regression (the player of 2026-12-22): UNDO was grey with two cards in them.

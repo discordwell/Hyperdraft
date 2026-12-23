@@ -37,6 +37,8 @@ const STILLS: Readonly<Record<string, Still>> = {
     act: 1, beacons: 0, ground: -1.12, lights: { flame: 3 },
     stands: [stand("hero", "hero", -2.55, 0.22, 2.5)], over: (pen) => ferry(pen, -0.66, 0.31, 0.26),
   },
+  // The title's own water, before Pip has come to it: as high as the window, and wider than most (skin/harbour.ts). Its ground is what theatre.tsx makes of where Pip's feet are there (water.ts).
+  sea: { act: 1, beacons: 0, ground: -1.59, lights: { flame: 5 }, stands: [] },
   // A keeper before its dark beacon, First Light on it, and the last one lit behind.
   choir: {
     act: 2, beacons: 1, ground: -1.12, lights: { flame: 6 }, strikes: true,

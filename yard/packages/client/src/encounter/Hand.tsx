@@ -10,11 +10,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
-import { useStore } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
-import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
-import { handPlaces } from "./hand-places.ts";
+import { asideOf, handPlaces } from "./hand-places.ts";
+import { designPoint, dragOf } from "./drag.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -39,18 +39,28 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const places = handPlaces(store);
   useSyncExternalStore(places.subscribe, places.isOver, places.isOver);
+  const pointed = useSyncExternalStore(places.subscribe, places.pointed, places.pointed);
   // Over the hand: the row and the 60 px above it, where a lifted card and its buttons stand. Read from
   // the pointer itself, since a card that unmounts under the pointer never sends its leave.
   const area = m.layout.hand;
   useEffect(() => {
     const on = (e: PointerEvent) => {
       const p = designPoint(e.clientX, e.clientY);
-      places.setOver(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
+      // Only what lies open to the pointer: a tray or a sheet over the hand keeps it from the cards under it. Between
+      // two cards it is on the stage's canvas.
+      const on = e.target instanceof Element ? e.target : null;
+      const free = e.pointerType === "mouse" && on !== null && (on.closest("[data-hand-uid]") !== null || on.tagName === "CANVAS" || on.matches("[data-region=encounter]"));
+      places.move(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h, free ? p : null);
     };
     window.addEventListener("pointermove", on);
     return () => window.removeEventListener("pointermove", on);
   }, [places, area.x, area.y, area.w, area.h]);
   const rects = places.of(m);
+  // The card that stands up: the one under the pointer, else the one selected; none while a card is carried.
+  const carried = dragOf(store).get() !== null;
+  const chosen = useSnap().selected;
+  const up = carried ? null : (pointed ?? chosen);
+  const aside = asideOf([...rects], up);
   const ties: Rect[] = [];
   for (let i = 0; i + 1 < m.hand.length; i++) {
     const a = m.hand[i]!;
@@ -88,7 +98,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
         // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
         const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
         const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
-        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
+        return <HandCard key={h.uid} up={up === h.uid} aside={aside.get(h.uid) ?? 0} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {links.map((l, i) => (
         <span key={i} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })}>

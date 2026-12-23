@@ -119,6 +119,8 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
+/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first. */
+export const TIP_HAND_MS = 400;
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -668,7 +670,7 @@ export class Tips {
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
         show();
-      }, TIP_HOVER_MS);
+      }, h.el.closest?.("[data-hand-uid]") == null ? TIP_HOVER_MS : TIP_HAND_MS);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
