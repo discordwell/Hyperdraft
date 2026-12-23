@@ -7,6 +7,7 @@ import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl } from "../art.tsx";
 import { INTRO } from "../intro.ts";
 import { nextPictures } from "../next.ts";
+import { STILLS, expects, standing } from "../telling.ts";
 import type { LtObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { backdropOf } from "../scene.tsx";
@@ -42,6 +43,23 @@ describe("the pictures that come next", () => {
     expect(ram).toBeLessThan(at(list, art.picture("card/headbutt")));
     expect(at(list, figureUrl(ART.foe("rail_gang"), "idle"))).toBeLessThan(ram);
     expect(at(list, figureUrl(ART.foe("company_town"), "idle"))).toBeLessThan(at(list, art.picture(backdropOf(1))));
+  });
+
+  // Regression (2026-12-23, filmed on a slow line): START ended the fetching of the opening's paintings, and a toy drawing stood in their frame on three of its four pages.
+  it("fetches the opening's paintings before anything else for as long as the opening stands, and not for a run that has none", () => {
+    const paintings = INTRO.screens!.map((s) => art.picture(s.picture));
+    const first = (o: LtObs | null) => nextPictures(o).slice(0, paintings.length);
+    const left = standing();
+    expect(first(runOn(1, ["ram"]))).toEqual(paintings);
+    left();
+    expect(first(runOn(1, ["ram"]))).not.toEqual(paintings);
+    // Once a run is behind the player the next does not open with it.
+    expects(false);
+    expect(first(null)).not.toEqual(paintings);
+    expects(true);
+    expect(first(null)).toEqual(paintings);
+    // A page turned before its painting is here has a small copy to show.
+    for (const s of INTRO.screens!) expect(Object.keys(STILLS)).toContain(s.picture);
   });
 
   // Regression (2026-12-22, the two lines joined): the land and the wheels were in no list, so on a slow line a fight

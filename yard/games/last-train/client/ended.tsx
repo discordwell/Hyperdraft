@@ -165,7 +165,7 @@ function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly sid
   const E = l.engine.box;
   const roof = E.y - up + 0.13 * E.h;
   const over = roof - (box.form === "phone" ? 13 : 24) - h;
-  return over >= l.bar.h + 6 ? { side: "below", x: l.hero.feet.x, y: over, h } : { side: "left", x: E.x + 0.78 * E.w, y: l.hero.feet.y - up - l.hero.height * 0.75 - h / 2, h };
+  return over >= l.bar.h + 6 ? { side: "below", x: l.hero.feet.x, y: over, h } : { side: "left", x: E.x + 0.71 * E.w, y: l.hero.feet.y - up - l.hero.height * 0.75 - h / 2, h };
 }
 
 function Lost(props: Props & { readonly o: Observation }) {

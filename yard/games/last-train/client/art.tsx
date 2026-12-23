@@ -53,11 +53,11 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
  */
 const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
 
-/** The two pages' own things beside the finals (night.tsx): the car the menu is lettered on, the moon, the land's strips lying still. */
+/** What pages paint of the night themselves, beside the finals: the car the menu is lettered on and the moon (night.tsx), and the strips of the land lying still (there, and on a lost run's ticket). */
 const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
     ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" }),
-    ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/1-*.webp", { eager: true, query: "?url", import: "default" }),
+    ...import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" }),
   }).map(([path, url]) => [path.split("/").slice(-2).join("/").replace(".webp", ""), url]),
 );
 const MENU_CAR = BESIDE["page/menu_car"];

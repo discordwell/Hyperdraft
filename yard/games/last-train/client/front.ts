@@ -118,7 +118,7 @@ export function titleLayout(box: Size, form: Form) {
     px: desk ? { first: at(96), alone: at(112), second: at(54), where: at(21), small: at(25) } : { first: at(42), alone: at(56), second: at(28), where: at(12.5), small: at(14.5) },
     railway: mark(x + 905 * k, rail - 146 * k, 214 * k, LOGO_ASPECT.railway, desk),
     authority: mark(W - at(desk ? 196 : 104), H - at(desk ? 50 : 27), at(desk ? 172 : 94), LOGO_ASPECT.authority, desk),
-    start: { x: at(desk ? 44 : 12), y: H - (desk ? 58 * d : 44), px: desk ? 7.1 + 11.6 * d : 12 },
+    start: { x: at(desk ? 44 : 12), y: H - 44 - (desk ? 14 * d : 0), px: desk ? 7.1 + 11.6 * d : 12 },
   };
 }
 
@@ -153,7 +153,7 @@ export function newRunLayout(box: Size, form: Form, hard: boolean) {
   };
   const rects = desk
     ? { back: { x: at(44), y: H - at(76), w: at(132), h: at(52) }, regular: { x: at(244), y: H - at(146), w: at(290), h: at(108) }, hard: { x: at(566), y: H - at(146), w: at(460), h: at(108) }, start: { x: W - at(432), y: H - at(182), w: at(384), h: at(144) } }
-    : { back: { x: 14 * across, y: H - 58, w: 72 * across, h: 44 }, regular: { x: 116 * across, y: H - 68, w: 136 * across, h: 54 }, hard: { x: 268 * across, y: H - 68, w: 278 * across, h: 54 }, start: { x: W - 204 * across, y: H - 86, w: 184 * across, h: 72 } };
+    : { back: { x: 14 * across, y: H - 58, w: 72 * across, h: 44 }, regular: { x: 116 * across, y: H - 68, w: 136, h: 54 }, hard: { x: 268 + (W - DRAWN.phone.w) / 6, y: H - 68, w: 278 + 0.06 * (W - DRAWN.phone.w), h: 54 }, start: { x: W - 204 * across, y: H - 86, w: 184 * across, h: 72 } };
   return {
     d,
     rail,

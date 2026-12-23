@@ -27,7 +27,7 @@ type Page = { readonly breaks: readonly string[] } & Readonly<Record<Form, Place
 
 const [ANSWERS, HIS]: [readonly string[], readonly string[]] = [["Not down here. Down here you're"], ["Keep the boiler hot, pick up damned souls,"]];
 /** The paintings in the order of `INTRO.screens`. `breaks`: where the telling's lines end. */
-const PAGES: readonly Page[] = [
+export const PAGES: readonly Page[] = [
   { breaks: ["You are a cow and you died"], desk: { keeps: [0.5, 0.5], told: { x: 880 / 1728, y: 62, px: 66 }, said: [] }, phone: { keeps: [0.5, 0.5], told: { x: 424 / 844, y: 22, px: 32 }, said: [] } },
   {
     breaks: ["and then, to add insult to injury,"],

@@ -75,7 +75,7 @@ const IN = 2;
 function Shadow(props: { readonly at: Rect }) {
   const [r, g, b, light] = SHADOW.ink;
   const row = (ink: number) => `${light * 0.2126} ${light * 0.7152} ${light * 0.0722} 0 ${ink}`;
-  const fade = `linear-gradient(#000 ${SHADOW.from * 100}%, transparent ${SHADOW.to * 100}%)`;
+  const fade = `linear-gradient(black ${SHADOW.from * 100}%, transparent ${SHADOW.to * 100}%)`;
   const { x, y, w, h } = props.at;
   return (
     <>

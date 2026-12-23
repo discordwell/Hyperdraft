@@ -221,6 +221,16 @@ describe("a scene between acts", () => {
     expect(a.state.inner.run.hp).toBeGreaterThan(won.run.hp);
     expect(a.state.did?.healed).toBe(a.state.inner.run.hp - won.run.hp);
   });
+
+  it("keeps the stops she took in the act behind her, which the next act's chart no longer has", () => {
+    const at = start(seedsOf("dev", 1)[0]!, "hard").inner;
+    const map = at.run.map!;
+    const way = [map.stops[0]!];
+    for (let next = way[0]!; next.to.length > 0; ) way.push((next = map.stops.find((x) => x.id === next.to[0])!));
+    const won: GameState = { ...at, run: { ...at.run, hp: 40, day: way.at(-1)!.row, map: { ...map, at: way.at(-1)!.id, taken: way.map((x) => x.id) } }, screen: { screen: "reward", queue: [{ choice: "eliteRelic", options: Object.keys(game.content.relics).slice(0, 2) as never }], later: [], followUps: [], bossClosed: true } };
+    const a = act({ inner: won, seam: [] }, "leaveRelic" as ActionKey);
+    expect(a.after.went?.map((stops) => stops.map((x) => x.kind))).toEqual([way.map((x) => x.kind)]);
+  });
 });
 
 // Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
