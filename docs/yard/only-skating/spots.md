@@ -697,13 +697,13 @@ in the drain says nothing about them:
   what each blow costs now, and the sentence says so.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **Land the first three tricks of your last fight again, in order.**
+> **Land only the first three tricks of your last fight again, in order.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
   the back of it, with three kinds' signs in the sky. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
 - **The rule:** once, while both stand. The board has the kinds of the first three tricks she landed in her last fight,
-  each lit as the line has it. A landed line with those kinds in that order, one straight after another; plain cards
-  don't count. Where the landing fells them both, the one still to come doesn't.
+  each lit as the line has it. A landed line with tricks of those kinds in that order, and no other trick with them;
+  plain cards don't count. Where the landing fells them both, the one still to come doesn't.
 - **Why:** they are acting out her last fight, and nobody goes on being somebody who has just turned up and done it
   better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
@@ -712,16 +712,18 @@ in the drain says nothing about them:
   has 225 with the first two signs in it: land it for one of them, or end the turn on those two, ride, and start
   tomorrow with the third.
 - **Clears on turn 1:** 422. It did it in some order last time, too, and has to remember which.
-- **Changed:** the first three of the fight and not of its biggest landing, which nobody could have named afterwards;
-  and a landing that clears the room calls off the next one, or the trick was worth nothing to a deck that does.
+- **Changed:** the first three of the fight and not of its biggest landing, which nobody could have named afterwards.
+  And only those three: with others round them eight of twelve decks did it without meaning to, in whatever they were
+  landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
+  does.
 
 ### 3. The Plaza (`a3-ledges`, ledges)
-> **Land six tricks in one line. Rides count, plain cards don't.**
+> **Land a line of exactly six tricks. Rides count, plain cards don't.**
 - **On the stage:** she rides the nearest of a hundred white `ledges` without a scratch on them. One lights for each
   trick on the line, further and further off, and when an Attendant polishes one off the end it goes out.
-- **The rule:** once, while both stand: a landed line with six tricks on it, whichever turns they were played in. What
-  an Attendant has taken off it doesn't count, and nor do plain cards.
-- **Why:** a hundred ledges and nobody has ever been let near one: six in a line is what they were always for.
+- **The rule:** once, while both stand: a landed line with six tricks on it, no fewer and no more, whichever turns they
+  were played in. What an Attendant has taken off it doesn't count, and nor do plain cards.
+- **Why:** the label says the work is in six parts: five is a fragment and seven is damage, and an Attendant counts.
 - **Pays:** a rare card, one of three.
 - **There:** a Gallery Attendant (211) and a Mummer (211), then an Attendant, as now.
 - **The turn:** *a hands deck* has 442 in seven quick tricks and does it as it goes. *A deck of heavies* has three for
@@ -729,6 +731,8 @@ in the drain says nothing about them:
   polished off the end: three less two and three more is four. So not this deck, or not this turn, and the map said so.
 - **Clears on turn 1:** 422, and most that do it with small tricks have six.
 - **Counted:** 16 hands in 100 have six on turn 1, and all of them land it. For the rest it is a ride.
+- **Changed:** it was six or more, and nine of twelve decks had it for nothing with their biggest line. A long hand has
+  to stop now, and a short one has to ride.
 
 ### 4. More Attendants (`a3-seen`, rail; comes back after the Plaza)
 > **Hit a man and leave him up: he can't hit back, nor be hit next turn.**
@@ -834,13 +838,14 @@ in the drain says nothing about them:
   and a sentence that said so would have needed another line.
 
 ### 10. Next in Line (`a3-next`, bowl)
-> **Only the first in line can hit you. Land on the other, and he's first.**
+> **The first in line hits once for each of them. Land on another: he's first.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine, its
   `number` seven figures long. It turns for each one who comes to the front, and the Bailiff looks at his watch.
-- **The rule:** the place's own, all fight: only the one at the front moves. A landing named on somebody behind him, who
-  is still up after it, puts that one at the front. When the front one falls, the next is there at once, and acts. The
-  Bailiff's hook doubles while he waits.
-- **Why:** it is a queue, and there is nothing they have done for longer or believe in more.
+- **The rule:** the place's own, all fight: only the one at the front moves, and he hits as many times over as there are
+  of them standing. A landing named on somebody behind him, who is still up after it, puts that one at the front. When
+  the front one falls, the next is there at once, and acts. The Bailiff's hook doubles while he waits, and what he would
+  hit for stands over him.
+- **Why:** it is a queue, and whoever is served first is served for everybody.
 - **Pays:** say who hits her.
 - **There:** a Mummer (211), and a Bailiff who has come about grinds, of the room's own size (160 health, first hook 10:
   see *Found on the way*); then a Mummer.
@@ -850,6 +855,8 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 371, and there is no queue.
 - **Tried:** with the Bailiff at that size 4.6 health without the queue and 4.7 with it, and a turn longer. As he is it
   costs 46, and with the first mend 23.
+- **Changed:** with one of them hitting once, the fight cost nothing at all. Now the front of the queue is worth
+  choosing: the clown's 17 twice, or the Bailiff's 10 twice while it is still 10.
 
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
 > **Your first landing: the one you leave up pays what he bids, and goes.**
