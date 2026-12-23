@@ -32,6 +32,7 @@ import { kitchen } from "./kitchen.ts";
 import { lab, lab_last } from "./lab.ts";
 import { lamp_post } from "./lamp_post.ts";
 import { last_van } from "./last_van.ts";
+import { last_wall } from "./last_wall.ts";
 import { laundry } from "./laundry.ts";
 import { lengthwise } from "./lengthwise.ts";
 import { levers } from "./levers.ts";
@@ -80,6 +81,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   brass_lift, curtain, shadow_board, rat_hole,
   copier, night_shift, spare_room,
   no_department, scanner,
+  last_wall,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
