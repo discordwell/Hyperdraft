@@ -74,6 +74,13 @@ test('a side of his says how much of its armor is reached as long as nothing goe
   assert.deepEqual(side, ['1 of 3', '2 of 3', '3 of 3', '−2'])
 })
 
+// "−8 · Bombers ×2: 8 · Armor stops 2" stood at her side: 8 less 2, and it was 8. Three of them had brought 12. (Act 1 by hand, 2026-12-23.)
+test('what a blow brought less what stopped it is the number that stands there, on her and on him, and whoever stopped it is named', () => {
+  const s = step(start(3, 'match.first', 'hard'), 'his:').state, gun = () => Array.from({ length: 6 }, (_, i) => (i === 4 ? { card: 'gun', what: 'gun', hull: 2 } : null)); Object.assign(s, { rubble: [], torps: [], foes: [], hand: [], ships: [], still: 1, bays: gun() }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, parts: [], bays: gun() })
+  const three = (g, on) => { for (const o of [-1, 0, 1]) { shipIn(s, 'bombers', cell(g, o, 2)); Object.assign(s.ships.at(-1), { on }) } return s.ships.splice(0) }, his = three(s, 'him'); s.ships = three(s.him, 'him'); s.him.ships = his
+  const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0), all = taken(future(rules, s, 1)).marks.map((m) => [m.to, m.n, sum(m.brought), Object.fromEntries(m.stops)]); assert.deepEqual(all, [['him', 8, 12, { armor: 2, gun: 2 }], ['me', 8, 12, { armor: 2, gun: 2 }]])
+})
+
 // Held by a Grapple she lost 5 to a ram, and nothing said what could have freed her. (A stranger, 2026-12-23, letters 46 and 47.)
 const gripped = (hull, fuel) => { const s = step(start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state; Object.assign(s, { rubble: [], ships: [], torps: [], hand: [], grip: 2, still: 0, lights: hull, helm: null }); [s.him.x, s.him.y] = cell(s, 10, 0); Object.assign(s.him, { ships: [], hand: [], still: 0, dash: 0, helm: null, face: (s.face + 2) % 4 }); shipIn(s, 'claw', cell(s, 4, 0)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him', keep: [4, 0] })]; shipIn(s, 'fighters', cell(s, 1, -3)); Object.assign(s.ships[0], { fuel, on: 'here' }); return s }
 test('a match that was lost to a ram in the hold of a Grapple is looked back over from the last turn in which that could be broken, and it says by whom', () => {
