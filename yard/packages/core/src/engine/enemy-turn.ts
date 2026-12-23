@@ -9,7 +9,7 @@ import { aboutToAttack, actionDef, patternOf, showIntents } from "./intents.ts";
 import { drive, runEffect } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
-import { runFoeActed, runFoeActs } from "../mechanic.ts";
+import { runFoeActed, runFoeActs, runFoesDone } from "../mechanic.ts";
 import { standUp } from "./down.ts";
 
 /**
@@ -101,6 +101,9 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     enc.outcome = "victory";
     return;
   }
+
+  runFoesDone(es);
+  if (enc.outcome !== null) return;
 
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
   wavesOnTheirTurn(es);
