@@ -443,6 +443,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     draw: () => 0,
     block: () => {},
     hurt: () => {},
+    heal: () => 0,
     health: () => health,
     row: () => 1,
     emit: () => {},

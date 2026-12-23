@@ -213,6 +213,10 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     hurt: (n: number) => {
       hero.health -= n;
     },
+    heal: (n: number) => {
+      hero.health += n;
+      return n;
+    },
     health: () => hero.health,
     row: () => opts.row ?? 0,
     emit: (ev: CageEvent, n: number, foe?: number) => {

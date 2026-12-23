@@ -17,6 +17,7 @@ import { SHOW_KINDS } from "../../mechanics/cage/pool/show.ts";
 import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
+import { PLAIN } from "../../content/relics.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
 import { countRefs, movesOf, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
@@ -347,18 +348,18 @@ describe("Premiere Night: all the Hype on one thing", () => {
 describe("Running Commentary (boss trophy): a card that gave Hype and frightened by itself draws a card; its Hype cards are Loud 2 more", () => {
   const held = ctxOf({}, ["commentary"]);
 
-  it("a Hype card frightens and draws a card after it, Loud 2 more; a card that gives no Hype does neither", () => {
+  it("a Hype card frightens and draws a card after it, Loud 2 more; a card that gives no Hype draws only as the fight's first aimed one", () => {
     const r = room([BIG], { ctx: held });
     const hand = r.hero.hand;
     playKind(r, "hype_man");
     expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud, COMMENTARY.draw]);
     playKind(r, "surprise", 1);
-    expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud + num("surprise", "base", "scare") + loudOf("surprise"), COMMENTARY.draw]);
+    expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud + num("surprise", "base", "scare") + loudOf("surprise"), COMMENTARY.draw + PLAIN.commentary.draw]);
     // Regression (2026-12-22): a Quiet Hype card frightens by the Loud the trophy adds, and drew a card for it, so the
     // trophy's price paid for itself. It frightens still, and draws nothing.
     const before = r.fright(1);
     playKind(r, "reaction_shot");
-    expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw]);
+    expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw + PLAIN.commentary.draw]);
     expect(ownEvents(r)).toEqual(["show:price:2", "show:drew:1", "show:price:2"]);
   });
 
@@ -376,8 +377,8 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
     playKind(r, "turn_it_up");
     const drew = r.hero.hand - hand;
     playKind(r, "shout_out", 1);
-    // Turn It Up draws by its own words alone; Shout-Out's scare counts.
-    expect([ownEvents(r).filter((e) => e.startsWith("show:drew")).length, r.hero.hand - hand - drew]).toEqual([1, COMMENTARY.draw]);
+    // Turn It Up draws by its own words alone; Shout-Out's scare counts, and it is the fight's first aimed card.
+    expect([ownEvents(r).filter((e) => e.startsWith("show:drew")).length, r.hero.hand - hand - drew]).toEqual([1, COMMENTARY.draw + PLAIN.commentary.draw]);
   });
 
   it("a Hype card whose noise reaches nothing draws nothing", () => {
@@ -390,7 +391,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
   it("is worded from its numbers, and worth more than nothing to a run", () => {
     const rule = trophyRule("commentary")!;
     expect(rule.by.part).toBe("P-show");
-    expect(rule.text(game)).toBe("Cards that give Hype and frighten draw a card. Price: all that give Hype get Loud +2, which draws nothing.");
+    expect(rule.text(game)).toBe("The first card you aim each fight draws you 2 cards. Cards that give Hype and frighten draw a card. Price: all that give Hype get Loud +2, which draws nothing.");
     expect(rule.worth(game)).toBeGreaterThan(0);
   });
 });

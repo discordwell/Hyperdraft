@@ -64,9 +64,10 @@ export function makeStage(style:Cinema) {
         const now = quiet?.alive.includes(rig.who) ? slow : held;
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it. One that
+        // comes in by such a move (game.ts `OwnMove`) is built as it is first placed, already in it.
         const move = director.actAt(rig,stamp);
-        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const act = move && (scene.plays(rig.who,move.name) || !scene.built(rig.who)) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
