@@ -18,14 +18,15 @@ import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { ComesTable, SIGHT, comesPlace, countAfter, shownAhead, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, goneRoom, meantAt, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
 import { ART, DROP } from "../shape.tsx";
 import type { FoePlace, LtState, Shape } from "../shape.tsx";
-import { layoutOfModel } from "../table.tsx";
+import { highballLine, wideLine } from "../words.tsx";
+import { heroPlate, layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
 const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
@@ -232,6 +233,22 @@ describe("the turn the page shows", () => {
     expect(over).toEqual([]);
   });
 
+  it("stands what a foe means to do, four things of it, clear of every other plate, and a carriage's THIS TURN short of one", () => {
+    const four = [{ glyph: "hit", n: 11, times: 1 }, { glyph: "burn", n: 1, times: 1 }, { glyph: "daze", n: 1, times: 1 }, { glyph: "block", n: 8, times: 1 }] as unknown as Parameters<typeof meantAt>[1];
+    for (const flatcars of [3, 5, 6]) {
+      const l = trainLayout(box, { flatcars, cars: {}, foes: [{ uid: 1, kind: "tie_burner", place: { at: "ahead" } }, { uid: 2, kind: "coyote", place: { at: "aboard", flatcar: 2 } }] }, aspectOf);
+      const plates = [l.hero.plate, l.foes[1]!.plate];
+      const at = meantAt(l.foes[0]!.intent, four, plates, l.stage.w);
+      const drawnAt = { x: at.x - 90, y: at.y - 28, w: 180, h: 28 };
+      expect(plates.filter((p) => meets(drawnAt, p)), `${flatcars} carriages`).toEqual([]);
+      expect(drawnAt.x >= 0 && drawnAt.x + drawnAt.w <= l.stage.w, `${flatcars} carriages`).toBe(true);
+      const { chip, drop } = l.cars[1]!;
+      const from = chip.x + 16;
+      expect(goneRoom(chip, drop.w, [{ x: from + 70, y: chip.y, w: 120, h: chip.h }])).toBe(66);
+      expect(goneRoom(chip, drop.w, [])).toBe(chip.w / 2 + drop.w / 2 - 16);
+    }
+  });
+
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {
     let s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     const lay = /^lay:(\d+)@1$/.exec(keysOf(s).find((k) => k.endsWith("@1"))!)!;
@@ -249,6 +266,37 @@ describe("the turn the page shows", () => {
     expect(seen()).toEqual({ on: 2, first: 2 });
     s = press(s, legalActions(game, s.inner).find((l) => l.action.t === "mech" && l.action.payload === "aim:1")!.key);
     expect(seen()).toEqual({ on: 1, first: 1 });
+  });
+
+  // Regression (a player's run, 2026-12-23): with Till the Cows Come Home coupled the Highball's words said one more pass, and
+  // it made two.
+  it("says how many passes a Highball makes, and how often a carriage activates Wide open, as the engine makes them", () => {
+    const lays = (s: LtState, card: string): LtState => press(s, keysOf(s).find((k) => k.startsWith("lay:") && String(s.inner.run.deck[Number(/\d+/.exec(k)![0]) as never]?.card) === card)!);
+    for (const [deck, passes] of [[["till_the_cows_come_home", "headbutt", "headbutt"], 2], [["headbutt", "headbutt", "brace"], 1]] as const) {
+      let s = structuredClone(start("a1_heelers", deck)) as LtState;
+      if (s.inner.screen.screen === "encounter") s.inner.screen.enc.player.energy = 9;
+      for (const c of deck.slice(0, 2)) s = lays(s, c);
+      const f = client.engine.observe(s).fight!;
+      const flatcar = f.train.flatcars.find((x) => x.laid?.name === "Headbutt")!.flatcar;
+      const did = (lever: "highball" | "wide"): number => f[lever]!.cars.filter((c) => c.when === "highball" && c.flatcar === flatcar).length;
+      expect([f.makes.passes, did("highball")]).toEqual([passes, passes]);
+      expect(highballLine(f.makes.passes)).toContain(passes === 1 ? "makes one more pass before" : "makes 2 more passes before");
+      expect([f.makes.passes * f.makes.alight, wideLine(f.makes)]).toEqual([did("wide"), expect.stringContaining(passes === 1 ? "activates twice now and twice next turn" : "activates 4 times now and twice next turn")]);
+    }
+  });
+
+  // Regression (a player's run, 2026-12-23): with Fourth Stomach on, 23 damage coming and 10 health, the plate read "10, then
+  // 12" and nothing said why.
+  it("says on Daisy's plate that her health reaches 0 on the way, and what stands her up again", () => {
+    const s = structuredClone(start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], 5, ["fourth_stomach"])) as LtState;
+    (s.inner.run as { hp: number }).hp = 1;
+    const o = client.engine.observe(s);
+    const enc = o.inner.screen.view === "encounter" ? o.inner.screen : null!;
+    const plate = heroPlate(o.inner, enc, null, o.inner.run.hp, o.fight!.end);
+    const then = client.engine.observe(press(s, "endTurn:")).inner.run.hp;
+    expect(then).toBeGreaterThan(1);
+    expect(plate.after).toEqual({ hp: then, mark: then === 25 ? "0, " : "0, 25, " });
+    expect(plate.tip).toContain(`This turn her health reaches 0, and Fourth Stomach makes it 25. After this turn: ${then}.`);
   });
 
   it("says what the turn leaves with a card played from the moment it is played", () => {

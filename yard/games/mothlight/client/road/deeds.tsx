@@ -182,7 +182,9 @@ class Scene {
     el.className = "road-stays";
     el.dataset["is"] = is;
     Object.assign(el.style, { left: `${at.x - r.x - w / 2}px`, top: `${at.y - r.y - w / 2}px`, width: `${w}px`, height: `${w}px` });
-    picture.append(el);
+    // The dark comes over the painting's light around Pip, and he stands in it still; over him too where a hull stands before him, that is one with the painting's.
+    picture.insertBefore(el, is === "dark" ? picture.querySelector(".road-cast:not(:has(canvas))") : null);
+    this.then(from, () => picture.querySelector('.road-figure[data-who="pip"]')?.setAttribute("data-lamp", is === "dark" ? "out" : "full"));
     this.comes(el, from, ms);
   }
   private comes(el: HTMLElement, from: number, ms: number): void {

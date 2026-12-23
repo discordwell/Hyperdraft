@@ -9,7 +9,7 @@ import { LAST_WAVE_TURN, action, also, attack, block, call, cycle, damage, face,
 import { GOON } from "../act1/enemies.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { COFFEE_WAGON, OLD_SANDHOG, ROSA } from "./people.ts";
-import { BOOTLEGGER, BOUNCER, BOURBON, FLATFOOT, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
+import { BOOTLEGGER, BOUNCER, BOURBON, FLATFOOT, PRECINCT_DICK, RAID_SERGEANT, SANDHOG, TORPEDO } from "./enemies.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -133,7 +133,7 @@ export const raidWagon: CaseDef = {
   opening: { who: { by: "person", person: ROSA }, says: "Sloane! Tell him I only pour the stuff!" },
   people: [{ who: ROSA, at: 0.07 }],
   // Lint 8: the dry squad is two Precinct Dicks; a Flatfoot's opening Hesitate left section 8's pair under the floor.
-  enemies: [slot(PRECINCT_DICK), cast(PRECINCT_DICK, "the dry squad dick"), later(SPECIAL_POLICE, FLATFOOT)],
+  enemies: [slot(PRECINCT_DICK), slot(RAID_SERGEANT), later(SPECIAL_POLICE, FLATFOOT)],
   waves: [day9Torpedo, wave([cast(PRECINCT_DICK, "the wagon cop"), slot(TORPEDO), later(SPECIAL_POLICE, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Wagon", pattern: null },
   beats: [

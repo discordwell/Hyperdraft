@@ -133,6 +133,7 @@ function standing(p: Passives): Ways {
     }
     case "endOfTurnKeep": w.save += (m.which === "all" ? 2 : 1) * CARD; break;
     case "energyCarry": w.save += ENERGY; break;
+    case "roomCarry": w.save += PITCH; break;
     case "blockStays": w.save += HALF; break;
     case "hunchBonus": w.save += m.n * aTurn("hunch"); break;
     case "hunchThreshold": if (m.n > 5) { w.pays += aTurn("hunch"); w.notes.push("no Hunch"); } else w.save += 0.4; break;

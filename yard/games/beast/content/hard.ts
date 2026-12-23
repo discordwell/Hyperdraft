@@ -41,10 +41,11 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
  * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
- * cards (mechanics/cage/foes/pole.ts), and stays as it is.
+ * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from the Vents: with half again, and a guard at
+ * its door, it took 52 health from the strongest.
  */
 const HARD_NERVE = {
-  2: { specimen: 50, masked: 50, quiet: 50, white: 50, vents: 50, director: 25 },
+  2: { specimen: 50, masked: 50, quiet: 50, white: 50, director: 25 },
   3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
 } as const;
 

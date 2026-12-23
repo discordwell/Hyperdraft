@@ -55,7 +55,7 @@ export const maMulcahy: Fight = {
   where: { district: "flats", spot: [0.31, 0.52] },
   close: {
     speaker: "bust/landlady", head: "bust/big_pat", knows: ["flats", "laundry", "street"],
-    cracked: ["Dot left by the back stairs, Ma says, with her shoes in her hand."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "tag" },

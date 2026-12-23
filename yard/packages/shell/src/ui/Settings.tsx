@@ -14,13 +14,13 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 import { RULES_TIP } from "./RunBar.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/taught.ts";
-import { playLesson } from "../lesson/play.ts";
+import { LESSON_TIP as PLAYED, playLesson } from "../lesson/play.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
 /** The row that plays the game's first lesson again, for each kind (game.ts `lessonOf`): its tooltip, whose title it bears. */
 const LESSON_TIP = {
-  lesson: { title: "Play the lesson", line: "A few steps on boards of their own. Your run waits." },
+  lesson: PLAYED,
   boards: { title: "The first steps", line: "Small fights. A saved run waits." },
   coached: { title: "Play the lesson", line: "Your run waits where it is." },
 } as const;

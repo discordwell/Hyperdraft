@@ -32,7 +32,7 @@ import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
-import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -185,6 +185,16 @@ describe("the fight's layout on a phone", () => {
     }
   });
 
+  // Regression (2026-12-23, three troopers and three Bailiffs at 844 by 390): the first plates came out 44 wide, their
+  // health ran out of them, and one lay over the next.
+  it("gives each foe of a crowd a plate that holds three figures of health, none over the next", () => {
+    const l = phoneLayoutOf(phoneBox(844, 390), ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy })));
+    for (const [i, f] of l.foes.entries()) {
+      expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(66);
+      if (i > 0) expect(f.plate.x, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(l.foes[i - 1]!.plate.x + l.foes[i - 1]!.plate.w);
+    }
+  });
+
   it("is the same for the same box, foes and place", () => {
     const box = phoneBox(844, 390);
     for (const place of PLACES_FOUGHT) for (const fight of fights) expect(phoneLayoutOf(box, fight.foes, place)).toEqual(phoneLayoutOf(box, fight.foes, place));
@@ -313,6 +323,10 @@ describe("every page of a run on a phone", () => {
             if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
             continue;
           }
+          // A Stash's card and its coin, one of Wheels's first parts, and sleep are looked at before they are hers.
+          if ((a.t === "takeThing" || a.t === "takeRelic" || a.t === "offDuty") && drawn(html, { "data-control": CLOSER.at(l.key as string) })) continue;
+          // The first offer has one way out: Walk on turns the gods down and leaves the parts (sellers.tsx).
+          if (a.t === "leaveRelic" && drawn(html, { "data-control": "walk-on", "data-action-key": HUB.walk })) continue;
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
         }
       }
@@ -425,13 +439,7 @@ describe("the stage on a phone", () => {
         const l: FightLayout = phoneLayoutFor(m, box)!;
         expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
-        // The Bailiffs she has paid stand behind her, on no foe's plate (client/yours.tsx).
-        const hers = new Set((enc!.mech as unknown as FightMech).debt.yours.map((b) => FIG.yours(b.id)));
         for (const fig of scene.figures) {
-          if (hers.has(fig.id)) {
-            expect(fig.feet.x + l.stage.x, `${fig.id} at ${w}x${h}`).toBeLessThan(l.hero.feet.x);
-            continue;
-          }
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
           expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);

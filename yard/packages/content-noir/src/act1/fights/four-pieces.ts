@@ -51,7 +51,7 @@ export const fourPieces: Fight = {
   where: { district: "lantern_row", spot: [0.44, 0.63] },
   close: {
     speaker: "augie", knows: ["lantern", "house"],
-    cracked: ["It was to her mother. \"If a man in gray gloves comes, don't let him in.\""],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "phone", circles: ["lantern", "house"] },

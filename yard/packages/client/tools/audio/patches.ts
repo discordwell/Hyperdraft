@@ -1,14 +1,9 @@
-// Every effect sound as a seeded patch (SPEC §8.7's table). The table is
-// mapped over audio/cues.ts's SoundId, so a cue with no patch fails the
-// typecheck. render-sfx.ts renders each patch's variants; `variants` is 3 for
-// the sounds that repeat most and 1 for the stings, which work as motifs.
-//
-// Nine of them are drawn in packages/shell/src/audio/patches.ts, with the strokes they are made of: every game with no
-// sounds of its own plays those nine, and the shell may import nothing from here. A change there is heard here.
+// The first set of effect sounds, each a seeded patch: Delve and Beast play some of them, and the shell nine
+// (packages/shell/src/audio/patches.ts, where those nine are drawn, with the strokes they are made of). This game's own are
+// drawn in its page now (src/audio/patches.ts); a change here is heard in those others and not in it.
 //
 // owner 2026-12-02, BRIEF §5: sound effects are synthesized; no samples are downloaded.
 
-import type { SoundId } from "../../src/audio/cues.ts";
 import type { Patch } from "../../../shell/src/audio/patches.ts";
 import { SHARED_PATCHES, fx, slap, stamp, swish } from "../../../shell/src/audio/patches.ts";
 import type { Synth } from "./synth.ts";
@@ -51,7 +46,7 @@ function scratch(s: Synth, dur: number, count: number, hi: number, hiss: number)
   if (hiss > 0) s.burst({ at: 0, dur, type: "bandpass", freq: 3000, q: 1.5, attack: dur * 0.3, peak: hiss });
 }
 
-export const PATCHES: { readonly [K in SoundId]: Patch } = {
+export const PATCHES = {
   // Cards
   "card.draw": SHARED_PATCHES["card.draw"],
   "card.play": SHARED_PATCHES["card.play"],
@@ -273,4 +268,4 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     s.brushed(392, 0.02, 0.7, 0.6);
     s.brushed(587.3, 0.02, 0.7, 0.5);
   }, 1),
-};
+} as const satisfies Readonly<Record<string, Patch>>;

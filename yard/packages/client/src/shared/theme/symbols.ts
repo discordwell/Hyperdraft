@@ -529,9 +529,10 @@ export const SYMBOLS = {
     line: "Played and spent cards.",
     key: "X",
   },
+  // The draw pile's own shape with an eye on its top card: a lone eye beside the word said nothing of where they lie.
   eye: {
     family: "table",
-    svg: `<path fill-rule="evenodd" d="M1.6 12C4.4 6.8 8 4.8 12 4.8s7.6 2 10.4 7.2C19.6 17.2 16 19.2 12 19.2S4.4 17.2 1.6 12Zm10.4 4.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Z"/><circle cx="12" cy="12" r="1.9"/>`,
+    svg: `<path d="M7.4 1.6H19.4a2.2 2.2 0 0 1 2.2 2.2V17.6" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M4 5.2H15.6A1.8 1.8 0 0 1 17.4 7V21A1.8 1.8 0 0 1 15.6 22.8H4A1.8 1.8 0 0 1 2.2 21V7A1.8 1.8 0 0 1 4 5.2ZM3.8 14C5.4 11.2 7.4 10 9.8 10S14.2 11.2 15.8 14C14.2 16.8 12.2 18 9.8 18S5.4 16.8 3.8 14Z"/><circle cx="9.8" cy="14" r="2.4"/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
@@ -714,7 +715,7 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
 
 /** The number beside it where that is no gain (`+n`): what somebody else is hit for, one card burned, a thing carried out. */
 export const mechNumber = (ev: string, n: number): string | null => (ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
