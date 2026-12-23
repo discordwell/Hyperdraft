@@ -220,7 +220,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return { id, fresh, glance: about?.glance };
   };
   // The game says that it only goes on with the last step (the spell just read happens): done on the spot, whomever it falls on, and its card is not held up again.
-  const does = n > 1 && theirs && others(last) && game.goesOn?.(step, last) === true;
+  const does = n > 1 && theirs && game.goesOn?.(step, last) === true;
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
@@ -231,8 +231,8 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     return targets.filter((id) => !aimed.includes(id));
   };
   const points = newly(n);
-  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n]) && others(steps[n - 1])
-    && (game.goesOn?.(steps[n], steps[n - 1]) ?? ANSWERS.test(steps[n].kind));
+  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n])
+    && (game.goesOn?.(steps[n], steps[n - 1]) ?? (others(steps[n - 1]) && ANSWERS.test(steps[n].kind)));
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
