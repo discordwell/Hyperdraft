@@ -648,7 +648,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     else {
       for (const i of between) beside.add(i);
       put(left, ...sets);
-      put(first - 1, waits(COMES[how] - FLIES_MS * [left, ...between].filter((i) => i < first - 1 && isMove(i)).length));
+      put(first - 1, waits(COMES[how] - FLIES_MS * [left, ...between].filter((i) => i < first - 1 && isMove(i) && beatsAt(i).length > 0).length));
     }
   }
 
