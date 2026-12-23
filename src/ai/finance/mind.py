@@ -9,6 +9,7 @@ A plan is kept until something is turned up, then it thinks again.
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import replace
 from typing import Callable, Optional
@@ -28,6 +29,8 @@ class Mind:
     def __init__(self, seat: int, level: S.Level, rng: random.Random, judge: Judge = JUDGE, no_debt: bool = False):
         self.seat, self.level, self.rng, self.judge, self.no_debt = seat, level, rng, judge, no_debt
         self.queue: list[Move] = []
+        if level.mood:
+            self.judge = Judge({k: v * math.exp(rng.gauss(0.0, level.mood)) for k, v in judge.weights.items()})
 
     def move(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> Move:
         if self.queue:
@@ -115,10 +118,13 @@ class Mind:
         each = replace(level, nodes=level.nodes // deals)
         found: dict[tuple, S.Line] = {}
         for _ in range(deals):
-            for line in S.plan(self._world(f), self.seat, each, self.judge, self.no_debt, clock)[:max(1, level.lines)]:
+            for line in S.plan(self._world(f), self.seat, each, self.judge, self.no_debt, clock)[:max(1, level.lines, 40 if level.blur else 0)]:
                 kept = line.moves[:line.cut] if line.cut else line.moves + (("end",),)
                 if kept not in found or found[kept].value < line.value:
                     found[kept] = line
+        if level.blur:
+            for line in found.values():
+                line.value += self.rng.gauss(0.0, level.blur)
         lines = sorted(found.values(), key=lambda x: -x.value)
         if level.sure:
             lines = self._standing(f, lines, clock)
@@ -199,6 +205,6 @@ class Mind:
                 if move[0] == "fight" or C.turns_up(g, move):
                     return moves               # something will be shown: think again then
                 C.apply(g, move)
-        if moves and not self.level.tries:
+        if moves and self.level.again:
             return moves                               # it looks a few steps ahead: from there it looks again
         return moves + ([("end",)] if best.floor.winner is None else [])
