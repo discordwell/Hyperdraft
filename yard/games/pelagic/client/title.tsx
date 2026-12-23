@@ -18,6 +18,7 @@ import type { Room, Scene } from "../skin/title.ts";
 import { NAME_BOX, drawnName } from "../skin/name.ts";
 import { p, water } from "../skin/palette.ts";
 import { DEEP, drawing } from "./later.tsx";
+import { useReady } from "./scenes.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -74,6 +75,9 @@ export function Title(props: ViewProps<Shape>) {
   // She comes in the browser alone: the page is also drawn in Node, before the script (packages/shell/node/early.ts).
   const [browser, setBrowser] = useState(false);
   useEffect(() => setBrowser(true), []);
+
+  // START turns to the story, whose first picture is ready by then.
+  useReady(screen === "newRun" ? ART.intro(1) : null);
 
   const [last, setLast] = useState<Pointed | null>(null);
   const [asked, setAsked] = useState(0);

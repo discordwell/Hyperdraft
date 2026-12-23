@@ -17,8 +17,8 @@ import { bump, takeAway } from "./taken.ts";
 export type PageForm = "open" | "covered";
 type Spot = { readonly x: number; readonly y: number };
 
-/** How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a page or going off one, and a night slept through. */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, sleeps: 900 } as const;
+/** How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a page or going off one, a night slept through, and the last page over the last fight. */
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, sleeps: 900, ends: 900 } as const;
 
 const PIECES = ".shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
@@ -122,6 +122,8 @@ function go(under: HTMLElement | null): void {
       }
       // A thing goes, and what was said of it stays behind.
       const words = piece.querySelector(".thing-words"), from = middle(piece.querySelector(".thing-picture") ?? thing!, copy), x = to.x - from.x, y = to.y - from.y;
+      // One card of a pile goes: those under it stay behind with the rest.
+      for (const more of piece.querySelectorAll(".under, .count")) if (moves(more)) ends.push(more.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" }));
       if (moves(words)) ends.push(words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * pace, fill: "both" }));
       piece.style.zIndex = "1";
       const way = fly(piece, x, y, TURNS.flies * pace);
@@ -139,10 +141,11 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const el = page.current;
     if (el === null) return;
     const { form: into, pace: takes } = now.current;
-    if (into === "covered" && takes > 0 && moves(el) && left !== null) {
-      const waits = sleptIn(left.copy) ? TURNS.sleeps : left.form === "open" && left.copy.querySelector("[data-chosen]") !== null ? TURNS.waits : 0;
+    const last = el.dataset["region"] === "ending";
+    if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
+      const waits = left === null ? 0 : sleptIn(left.copy) ? TURNS.sleeps : left.form === "open" && left.copy.querySelector("[data-chosen]") !== null ? TURNS.waits : 0;
       go(el);
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TURNS.comes * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" });
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : TURNS.comes) * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" });
       // A page that is not to be seen yet takes no press: a second one, meant for the last page, sailed on from this one.
       if (waits > 0) {
         el.style.pointerEvents = "none";
@@ -150,6 +153,15 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
         void el.animate([{ visibility: "visible" }, { visibility: "visible" }], { duration: waits * takes }).finished.then(seen, seen);
       }
     }
+    // The pointer lies where the last page left it: what comes up under it is not pointed at until it moves. After a fight
+    // it lay on one prize of three, and the others stood dimmed (filmed 2026-12-23).
+    el.dataset["unmoved"] = "";
+    const moved = (e: PointerEvent) => {
+      if (e.movementX === 0 && e.movementY === 0) return;
+      delete el.dataset["unmoved"];
+      el.removeEventListener("pointermove", moved);
+    };
+    el.addEventListener("pointermove", moved);
     const pressed = (e: Event) => {
       if (!(e.target instanceof Element)) return;
       if (now.current.form === "covered") {
@@ -168,6 +180,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     el.addEventListener("click", pressed, true);
     return () => {
       el.removeEventListener("click", pressed, true);
+      el.removeEventListener("pointermove", moved);
       leave(el, now.current.form, now.current.pace);
     };
   }, []);

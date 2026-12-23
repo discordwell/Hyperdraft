@@ -25,6 +25,7 @@ import { cellPay } from "../mechanics/cage/value.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./acts.ts";
+import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
@@ -234,6 +235,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: GATE_STARTS,
   migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,

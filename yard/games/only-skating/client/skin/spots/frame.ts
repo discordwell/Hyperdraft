@@ -90,7 +90,7 @@ const set: SpotSet = {
       const desk = k.pin(.986, floor, 2.5); plate(desk, P.bark, [[-90, 0], [-90, 210], [-60, 250], [90, 250], [90, 0]], -40, 80, 2); box(desk, P.hide, 0, 128, 44, 130, 170, 4); box(desk, GOLD, 0, 128, 47, 96, 6, 3); box(desk, P.wood, -10, 257, 0, 210, 12, 100);
       rod(desk, P.wood, [-40, 276, 20], [22, 288, 26], 4.5); rod(desk, P.bark, [-52, 262, 20], [-44, 296, 20], 15);
       drape(k.back(.6), wall, across(.985), 460, 0, 330, 420, 8, 15, 8);
-      rod(paddle, P.wood, [0, -60, 0], [0, 78, 0], 6); plate(paddle, P.linen, round(0, 122, 56, 14), -3, 6, 0); plate(paddle, P.scar, round(0, 122, 46, 14), 3, 2, 0); plate(paddle, P.linen, round(0, 122, 40, 14), 5, 2, 0);
+      rod(paddle, P.wood, [0, -60, 0], [0, 78, 0], 6); plate(paddle, plain(0xc9bfa4), round(0, 122, 60, 14), -3, 6, 0); plate(paddle, plain(0x7c2c34), round(0, 122, 50, 14), 3, 2, 0); plate(paddle, plain(0xc9bfa4), round(0, 122, 43, 14), 5, 2, 0);
       for (const [a, b, c2, d] of [[-9, 122, 7, 42], [11, 138, 26, 7], [11, 122, 24, 7], [11, 106, 26, 7], [21, 130, 7, 18], [2, 114, 7, 20]] as const) box(paddle, P.deep, a, b, 8, c2, d, 2);
       paddle.visible = false;
     }
