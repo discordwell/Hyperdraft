@@ -320,7 +320,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       const along = (s, from = 0.1) => { for (const w of a.with ?? []) if (on.has(w.id)) carry(w.id, w.to, s * from, s) }
       const other = big && ['move', 'turn'].includes(a.do) ? both(list, i) : -1; let goes = null; if (other > 0 && !gone.has(list[other])) { gone.add(list[other]); goes = one(other, list[other]) } // both great ships go together, space by space
       if (big && a.do === 'side') { const q = list[i + 1]; if (q?.do === 'side' && q.id !== a.id && ship.has(on.get(q.id)?.kind) && !gone.has(q)) { gone.add(q); goes = one(i + 1, q) } } // the guns of both great ships go off at once
-      const bends = (b, q = on.get(b?.id)) => b?.do === 'turn' && q?.boat && /torpedo/i.test(q.kind)
+      const bends = (b, q = on.get(b?.id)) => b?.do === 'turn' && q?.boat && /torpedo(?!boat)/i.test(q.kind)
+      /** What fires as soon as this is over winds up in the last of it: early, for as long as that. Both great ships do when both fire. */
+      const readies = (over, early) => { const k = list.findIndex((q, k) => k > i && !gone.has(q)), b = list[k]; if (b?.do !== 'side' || !b.pace || b.winds) return; b.winds = true; const all = b.pace.both ? [b, list[k + 1]] : [b], by = Math.min(over, early ?? b.pace.first - 0.12); void wait(over - by).then(() => { if (live()) for (const r of all) { ship.readies(on.get(r.id), r.lines.map((l) => { const [x, z] = flat(l.from), [u, v] = flat(l.cells.at(-1) ?? l.from); return { bay: l.bay, by: [u - x, v - z] } }), r.pace.first); r.ready = clock } }) }
       const spent = p?.boat && (a.do === 'move' ? a.does.find((d) => d.why === 'spent' && d.id === a.id) : a.do === 'gone' && a.why === 'spent' ? a : null), way = p && [Math.cos(p.at0.turn), Math.sin(p.at0.turn)], ice = spent && ridges.next(a.to ? flat(a.to) : [p.at0.x, p.at0.z], way)
       if (ice) { // its way ends in rubble: it goes into it without a stop, and the block breaks the way it went
         const done = new Promise((is) => { go(p, 'bores', { to: [ice[0] - way[0] * 20, ice[1] - way[1] * 20], done: is }, -1); void wait(1.2).then(is) }).then(() => { if (!live()) return; say('gone', spent); ridges.bored(ice, way); if (on.get(a.id) === p) { drop(p); on.delete(a.id) } }); if (small(a, list) || list[i + 1]?.do === 'gone') await wait(0.1); else { await done; await wait(0.12) }
@@ -330,7 +332,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (big) { for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.08, s) } }
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
-        along(s); does(s); there = Math.max(there, clock + s * (a.sent ? 1 : 0.75)); await wait(big ? (B.open && ['new', 'fuel', 'drift'].includes(list.slice(i + 1).find((q) => !gone.has(q))?.do) ? s - 0.25 /* the bays open while it comes to rest */ : s * 0.94) : small(a, list) ? (a.does.length ? 0.1 : 0.05) : there - clock)
+        along(s); does(s); there = Math.max(there, clock + s * (a.sent ? 1 : 0.75)); if (B.open) big ? readies(s * 0.94) : !small(a, list) && readies(there - clock, 0.25); await wait(big ? (B.open && ['new', 'fuel', 'drift'].includes(list.slice(i + 1).find((q) => !gone.has(q))?.do) ? s - 0.55 /* the bays open while it comes to rest */ : s * 0.94) : small(a, list) ? (a.does.length ? 0.1 : 0.05) : there - clock)
       } else if (a.do === 'turn' && p) {
         const s = big ? (B.open ? 2.8 : 3) + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.3, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) + LAG / s }
@@ -338,14 +340,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         if (a.id === 'me' && B.fixed) p.swings = clock + s
         if (a.id === 'me') { const by = turn - p.at0.turn; if (!calm && !B.fixed && (B.open || B.turns)) comes = { from: eye.a, by: wrap(turn - eye.a), t0: clock + LATE, t1: clock + s + AFTER } }
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, big ? LAG : 0, s + (big ? LAG : 0), slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
-        along(s, 0.3); does(s); await wait(s * (big ? 0.82 : small(a, list) ? 0.1 : 0.5))
+        along(s, 0.3); does(s); if (B.open && !big && !small(a, list)) readies(s * 0.5, 0.25); await wait(s * (big ? 0.82 : small(a, list) ? 0.1 : 0.5))
       } else if (a.do === 'side' && p) {
         const { first, span, rest, len, lands, both: two } = a.pace, side = wrap(face(a.face) - p.at0.turn) > 0 ? 'right' : 'left', lines = a.lines.map((l) => [flat(l.from), flat(l.cells.at(-1) ?? l.from), l.side ?? a.side, a.does.some((d) => d.cell && String(d.cell) === String(l.cells.at(-1))), l.bay, onto(a, l)])
         if (a.some) { // only some of her guns fire: one row after the other, each as far as its own shot flies
           const f = p.at0.turn, rows = lines.map(([[x, z]], i) => ({ x: ((x - p.at0.x) * Math.cos(f) + (z - p.at0.z) * Math.sin(f)) / S, cells: a.lines[i].cells.length }))
           go(p, 'fire', { side, rows, lines, power: a.some, first, lands, both: two }, len)
         } else go(p, 'fire', { side, cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines, first, lands, both: two }, len)
-        await wait(first); if (!live()) return
+        await wait(a.ready == null ? first : Math.max(0.02, first - (clock - a.ready))); if (!live()) return
         ridges.shot(a.lines.flatMap((l) => l.cells.map(flat)), [p.at0.x, p.at0.z])
         for (const q of a.sides ?? []) void wait(q.f * span).then(() => live() && say('side', q))
         does(span); await wait(span + rest)
@@ -355,7 +357,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]), hits = a.does.filter((d) => d.t === 'hit' && d.cell), more = list[list.indexOf(a) + 1]?.do === 'shot'
         if (big) boats.send([p.at0.x, p.at0.z], end); else if (a.cells.length || a.at) go(p, p.boat ? 'fire' : FIRE[p.kind] ?? 'fire', { at: end, on: hits.length ? hits.map(goesIn) : [end], deep: !hits.some((d) => d.to === 'me'), last: a.cells.slice(-2).map(flat) }, p.boat ? -1 : null)
-        const winds = p.boat && p.side === 'them' && !calm ? boats.DRAWS : 0; does(winds + boats.FLY); await wait(more ? boats.NEXT : winds + boats.FLY + 0.3)
+        const winds = p.boat && p.side === 'them' && !calm ? boats.DRAWS : 0; does(winds + boats.FLY); await wait(more ? boats.NEXT : B.open && !a.does.length ? winds + 0.2 /* it meets nobody: whoever goes next goes while it flies */ : winds + boats.FLY + 0.3)
       } else if (a.do === 'strike' && p) { const hit = a.does.find((d) => d.t === 'hit'), q = on.get(hit?.to); go(p, 'strike', { at: q && ship.has(q.kind) ? ship.mouth(q, flat(a.at), hit.bay) : flat(a.at) }, -1); does(0.4); await wait(B.open ? next(i) : 0.75) }
       else if (a.do === 'work' && p) { // one after the other, so that each number is seen to add to the last
         if (p.over) return; const q = on.get(a.to), met = q && ship.has(q.kind) && a.does.find((d) => d.cell), end = met ? goesIn(met) : q ? [q.at0.x, q.at0.z] : flat(a.at), dx = end[0] - p.at0.x, dz = end[1] - p.at0.z, more = list[i + 1]?.do === 'work', { x, z } = p.at0, beat = Math.min(0.32, 1.2 / list.filter((o) => o.do === 'work').length), k = a.how === 'hit' ? 0.12 : a.how === 'shove' ? 0.45 : 0.25
