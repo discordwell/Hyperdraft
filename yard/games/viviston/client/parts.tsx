@@ -71,7 +71,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
   useEffect(() => () => point.leave(), [at, model.shell.revision]);
-  useTouch(without === undefined && !model.shell.busy);
+  useTouch(!model.shell.busy && (without === undefined || (at === "fight" && "pieces")));
   if (obs === null) return null;
   const view = stand ?? overhead(box, rest, bare);
   // What is asked at a dock is asked in the dock.

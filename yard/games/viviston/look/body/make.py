@@ -8,7 +8,7 @@
 #   hatch   a rectangle
 #   eyes    { side, watch, arm }: the outlines of her panes, [[x, y], ...] each: the great one, the small ones that keep watch, and those at the roots of arms (`bench/trace.py` finds them).
 #           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
-#   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are
+#   tones   may be left out: her hide where an arm leaves her, her skin, and her strip, 0 to 1 each; then they are read at her roots, above and below, and between her wounds
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -82,7 +82,7 @@ def main():
         return y
     for c in columns: c['belly'] = ends(int(c['low']['x']), int(c['low']['y'] + c['low']['high'] / 2) + 4)
     colour = np.asarray(picture)[..., :3] / 255; mean = lambda spots: [round(float(v), 2) for v in np.median([colour[y, x] for x, y in spots], axis=0)]
-    tones = given.get('tones') or {'dark': mean([(q['x'], q['y'] + 12) for q in above]), 'pale': mean([(int(c['wound']['x']), int(c['wound']['y'])) for c in columns])}
+    tones = given.get('tones') or {'dark': mean([(q['x'] - 10, q['y'] + 52) for q in above]), 'pale': mean([(q['x'], q['y'] - 40) for q in below[1:]] or [(int(c['wound']['x']), int(c['low']['y'])) for c in columns]), 'strip': mean([(int(c['low']['x']), int(c['wound']['y'])) for c in columns])}
     # What does not agree with the picture is said, and written all the same.
     def part(q): x0, y0 = int(q['x'] - q['wide'] / 2), int(q['y'] - q['high'] / 2); return float(solid[max(0, y0):y0 + q['high'], max(0, x0):x0 + q['wide']].mean())
     for i, c in enumerate(columns):

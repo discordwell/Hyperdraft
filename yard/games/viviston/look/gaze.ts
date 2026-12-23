@@ -28,7 +28,7 @@ const BLINK = [0.13, 0.07, 0.3] as const;
 /** So far the pointer has to go to be something new, in widths of the first eye. */
 const STIRS = 0.8;
 /** The light on an iris that looks at nothing that matters: at the first glance the pane is a window. */
-const QUIET = 0.78;
+const QUIET = 0.52;
 /** How much is seen of an eye that gets tired, and of one that hurts. */
 const TIRES = 0.6, NARROW = 0.42;
 /** So many of those that have no ship to watch look at what goes on, the nearest to it: the others are not stirred by it. */
@@ -84,7 +84,7 @@ export class Gaze {
       if (e.aim !== null) { const d = far(e.aim, at) || 1, much = d / (d + 3 * at.wide), goes = still ? 1 : ease(e.rate, dt); e.x += (((e.aim.x - at.x) / d) * much - e.x) * goes; e.y += (((e.aim.y - at.y) / d) * much - e.y) * goes; }
       const tires = this.sleeps(i, TIRED, NEXT * kinds.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
       const shuts = hit || (kind === 'arm' && own === null) || (this.died !== null ? still || t - this.died > this.sleeps(i, 1.2, LAST - 1.2) : !still && (t < e.wakes ? e.open < 0.3 : quiet > tires)), drowsy = !still && this.died === null && quiet > tires - 3;
-      const open = shuts ? 0 : narrow ? NARROW : drowsy ? TIRES : 1; e.light += ((matters ? 1 : QUIET) - e.light) * (still ? 1 : ease(3, dt)); e.open += (open - e.open) * (still ? 1 : ease(hit || narrow ? 16 : open >= e.open ? 3.2 : 1.6, dt)); if (e.open < 0.012 && open === 0) e.open = 0;
+      const open = shuts ? 0 : narrow ? NARROW : drowsy ? TIRES : 1; e.light += ((matters ? 0.9 : QUIET) - e.light) * (still ? 1 : ease(3, dt)); e.open += (open - e.open) * (still ? 1 : ease(hit || narrow ? 16 : open >= e.open ? 3.2 : 1.6, dt)); if (e.open < 0.012 && open === 0) e.open = 0;
     });
     const b = this.blinks; if (b === null) return this.all;
     const age = t - b.at, [goes, stays, comes] = BLINK; if (age >= goes + stays + comes) { this.blinks = null; return this.all; }

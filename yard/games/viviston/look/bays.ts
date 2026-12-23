@@ -3,7 +3,7 @@
 import type { Spot } from "../client/fight/arms-types.ts";
 import { stacking } from "../fight/engine.ts";
 import { BAYS, SEATS } from "../rules/reckon.ts";
-import type { Tones } from "./hide.ts";
+import type { Colour, Tones } from "./hide.ts";
 
 /** What a thing takes up: its middle, how wide and how high. */
 export type Room = Spot & { readonly wide: number; readonly high: number };
@@ -21,7 +21,7 @@ export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly P
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones;
+  readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };
 /** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, in the order they are filled. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
@@ -34,8 +34,8 @@ const LONG = 2.43, SHORT = 1.9;
 const DECK = 6;
 /** Seats at her neck, before the first bay, and on the stem of her tail. */
 const NECK = 1, STEM = 4;
-/** How much of the height of her strip a piece takes, and how much higher than wide it is. */
-const STANDS = 0.88, TALL = 4 / 3;
+/** How much of the height of her strip a piece takes. */
+const STANDS = 0.84;
 /** The line of her back at this place along her. */
 const lineAt = (back: Painted["back"], x: number): number => { const i = Math.max(1, back.findIndex(([at]) => at >= x)), [ax, ay] = back[i - 1]!, [bx, by] = back[i]!; return ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); };
 /** The bays of a body. A container is as large as the smallest storey lets two rows of them be. */
@@ -47,8 +47,8 @@ export function baysOf({ columns, roots, across, back }: Pick<Painted, "columns"
     return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2, false), stack(high.x, high.y + high.high / 2, across * Math.floor(high.high / box.high), false), stack(high.x, closed ? over : top, DECK, true)] };
   });
   // Between the feet of two ribs, where her wounds open, as many seats as fit; nothing ever stands on such a foot.
-  const feet = columns.map((c) => c.wound).toReversed(), [first, next] = feet as [Room, Room], wide = (next.x - first.x - first.wide) / SEATS, tallest = Math.min(STANDS * first.high, wide * TALL);
-  const seat = (left: number, y: number, high: number): Room => ({ x: left + wide / 2, y: y + high / 2 - tallest / 2 - (high - STANDS * high) / 2, wide, high: tallest });
+  const feet = columns.map((c) => c.wound).toReversed(), [first, next] = feet as [Room, Room], wide = (next.x - first.x - first.wide) / SEATS;
+  const seat = (left: number, y: number, high: number): Room => ({ x: left + wide / 2, y, wide, high: STANDS * high });
   const beside = feet.flatMap((f, i) => { const from = f.x + f.wide / 2, to = feet[i + 1] === undefined ? from + SEATS * wide : feet[i + 1]!.x - feet[i + 1]!.wide / 2; return Array.from({ length: SEATS + (feet[i + 1] === undefined ? NECK : 0) }, (_, n) => seat(from + ((to - from) / SEATS) * n, f.y, f.high)); });
   return { at, box, roots, seats: beside, stem: Array.from({ length: STEM }, (_, n) => seat(first.x - first.wide / 2 - (n + 1) * wide, first.y, first.high)) };
 }

@@ -71,7 +71,7 @@ function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open, light }: Loo
   g.save(); g.fillStyle = glass; g.fill(e.edge); g.clip(e.edge);
   if (open > 0) {
     // It is a ball some way behind the glass: far aside it is seen from the side, and the edge of the pane cuts it.
-    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = Math.min(1, (rise < SMALL ? 1.3 : 1) * light) * open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
+    const ix = x * (run - 0.2 * r), iy = y * (rise - 0.15 * r), way = Math.atan2(iy, ix), flat = Math.sqrt(Math.max(0.3, 1 - (ix * ix + iy * iy) / (1.4 * (run * run + rise * rise)))), seen = Math.min(1, (rise < SMALL ? 1.45 : 1) * light) * open * open * (3 - 2 * open), at = (f: () => void): void => { g.save(); g.translate(e.x + ix, e.y + iy); g.rotate(way); g.scale(flat, 1); g.rotate(-way); f(); g.restore(); };
     at(() => { g.globalAlpha = seen; g.imageSmoothingQuality = 'high'; g.drawImage(iris, -r, -r, 2 * r, 2 * r); g.fillStyle = '#060308'; g.beginPath(); g.arc(0, 0, 0.5 * r, 0, 7); g.fill(); });
     // The wall is thick: near its upper edge there is shade on whatever is behind it.
     for (const [w, a] of [[0.5, 0.2], [0.3, 0.25], [0.14, 0.3]] as const) { g.strokeStyle = `rgba(6,3,9,${a})`; g.lineWidth = w * rise; g.stroke(e.edge); }
