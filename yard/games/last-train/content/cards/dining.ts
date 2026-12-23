@@ -77,8 +77,8 @@ export const DINING_CARDS = {
   dine_and_dash: {
     name: "Dine and Dash", rarity: "uncommon", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "energy", n: 2 }, { do: "loseHealth", n: 3 }],
-      [{ do: "energy", n: 3 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
     ],
     coupled: [
       [{ do: "while", what: "oweHealth", n: 2 }],

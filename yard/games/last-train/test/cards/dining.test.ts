@@ -38,7 +38,7 @@ describe("the Dining Car's cards", () => {
       grows: [SCALE_COUNTS.energy],
     },
     ticket_punch: { says: "Play: Deal # damage for each other card in your hand. Couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
-    dine_and_dash: { says: "Play: Gain # energy. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
+    dine_and_dash: { says: "Play: Gain # energy and draw a card. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
     porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw an extra card, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
     greener_grass: {
       says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw a card.",

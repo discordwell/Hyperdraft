@@ -28,8 +28,8 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     blowdown: {
-      says: "Play: Throw # Cinder onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw and gain # energy.",
-      plus: "Play: Throw # Cinder onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw, gain # energy and draw a card.",
+      says: "Play: Gain # energy, draw a card and throw # Cinder onto your next draw. Couple for #: Throw # Cinder onto your next draw and gain # energy.",
+      plus: "Play: Gain # energy, draw a card and throw # Cinder onto your next draw. Couple for #: Throw # Cinder onto your next draw, gain # energy and draw a card.",
     },
     slag_shot: { says: "Play: Deal # damage and throw # Cinder onto your next draw. Couple: Deal # damage and throw # Cinder onto your next draw." },
     hot_hooves: { says: "Play: Deal # damage, and # more for each Cinder in your hand. Couple for #: Deal # damage, and # more for each Cinder that has burned this fight.", grows: [SCALE_COUNTS.cinders] },
