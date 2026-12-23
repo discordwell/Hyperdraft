@@ -481,6 +481,8 @@ export const FALL_EV = {
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
+  throws: "throws", // the hunter throws the guard it hits, which leaves and joins again; n: the how-manieth throw
+  bored: "bored", // it has thrown all it will: from its next turn it bites; n: how many it threw
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
   lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many
   meal: "meal", // he eats a creature, hers or his own: about.foe; n: the power it gives each strike of his this turn; `was` in own. The `sink` follows

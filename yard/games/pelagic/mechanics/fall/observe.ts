@@ -740,6 +740,7 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
     ...(v.enters.length === 0 ? [] : [`${named(v.enters)} ${v.enters.length === 1 ? "goes" : "go"} into her mouth${turns ? "" : ` and ${v.enters.length === 1 ? "stays" : "stay"} there`}.`]),
     ...(turns && then.word === "mouth" ? ["Her light goes out: all she holds swim out, and she frenzies from the next turn."] : []),
     ...(turns && then.holder !== null ? [`${named([then.holder])} lives through his sword and keeps it: he frenzies from the next turn.`] : []),
+    ...(turns && then.word === "throws" ? ["That is her last game: from the next turn she is bored, and bites."] : []),
     ...(turns && then.word === "smallest" ? [`He falls and rises again: from the next turn he eats ${numberWord(then.figure ?? 0)} a turn.`] : []),
     ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: ${more === 0 ? "nothing more on his strikes" : `+${more} on each of his strikes, counted above`}.`]),
   ];

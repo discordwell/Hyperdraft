@@ -259,7 +259,10 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
     thrown: ({ es, s, own }) => {
       s.flags[THROWN] = (s.flags[THROWN] ?? 0) + 1;
-      if (s.flags[THROWN]! >= own.at) turnsHunt(es, s);
+      if (s.flags[THROWN]! >= own.at && s.flags[TURNED] === undefined) {
+        turnsHunt(es, s);
+        tell(es, s, FALL_EV.bored, own.at, { cause: ruleCause("own") });
+      }
     },
   },
   crowd: {
@@ -338,6 +341,7 @@ export function throwsOne(es: EncSim, s: FallState, f: Follower, cause: Cause): 
   const own = ownNow(es, s)!.at.own as Extract<OwnRule, { readonly word: "throws" }>;
   if (own.hand === true) lift(es, s, f, cause);
   else {
+    tell(es, s, FALL_EV.throws, (s.flags[THROWN] ?? 0) + 1, { who: { f: f.id }, cause });
     ownHears(es, s, "thrown");
     oneThing(es, s, () => void rejoin(es, s, f, { cause }));
   }

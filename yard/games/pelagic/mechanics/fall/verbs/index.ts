@@ -224,7 +224,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (b !== null) copy(c.es, c.s, b, c.cause, { growth: true, ...(temp ? { until: c.es.enc.turn + 1 } : {}) });
   }),
   rejoin: v("b dp dt", 1, (c, b, dp = 0, dt = 0) => void (isFollower(b) && comeBack(c.es, c.s, b, c.cause, [Number(dp), Number(dt)]))),
-  rejoin_other: v("b", 1, (c, b) => void (isFollower(b) && rejoin(c.es, c.s, b, { cause: c.cause }))),
+  rejoin_other: v("b grown", 1, (c, b, grown) => void (isFollower(b) && rejoin(c.es, c.s, b, { cause: c.cause, growth: Boolean(grown) }))),
   rejoin_cheap: v("", 0, (c) => {
     for (const f of cheaperThan(c, cost(c, me(c)))) inTurn(c, () => void rejoin(c.es, c.s, f, { cause: c.cause }));
   }),

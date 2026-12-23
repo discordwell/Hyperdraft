@@ -156,6 +156,7 @@ function turnLines(key: FightKey): string[] {
 const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   sword: "From the turn after his sword breaks he frenzies, whatever turn it is",
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
+  throws: "From the turn after her last throw she frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */

@@ -436,6 +436,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.sword:
       return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
+    case FALL_EV.throws:
+      return `${hunterName(es)} throws ${who}, who joins again`;
+    case FALL_EV.bored:
+      return `${hunterName(es)} is bored: from next turn she bites`;
     case FALL_EV.mouth:
       return t.who !== undefined && "c" in t.who ? `${hunterName(es)} has ${cardName(es, t.who.c)} in her mouth` : `${hunterName(es)} closes her mouth on ${who}`;
     case FALL_EV.lightOut:
