@@ -446,6 +446,12 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
 
+/** What is drawn of a thing that comes, without the controls themselves: those stand where they will be from the first frame, so none moves under a pointer and a press on the place counts at once. */
+function drawnOf(el: Element): readonly Element[] {
+  if (el instanceof HTMLButtonElement || el.querySelector("button") !== null) return [...el.children].flatMap(drawnOf);
+  return [el];
+}
+
 /**
  * What a page offers comes in: each thing under `page` marked `data-comes`, one close behind another, a card up from the
  * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well.
@@ -458,7 +464,7 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const after = m.before.inner.screen.view === "encounter" ? GOES.after : 0;
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
       const along = x.dataset["comes"] === "along";
-      x.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+      for (const part of drawnOf(x)) part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
     });
   }, [key]);
 }

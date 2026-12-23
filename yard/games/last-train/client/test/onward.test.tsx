@@ -6,25 +6,29 @@ import { describe, expect, it } from "vitest";
 import type { ActionKey, Committed, ShellState } from "../../../../packages/shell/src/game.ts";
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { GOES, countAt, gaveBy } from "../going.ts";
 import { route } from "../pages.tsx";
+import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
-import { keptDeck, pageObs } from "../shape.tsx";
+import { FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 import { TURNS, turn } from "../turn.tsx";
 
-/** The run played by the sim's player to the step that wins its first fight, and the state after it. */
-function won(): { readonly step: Committed<Shape>; readonly state: LtState } {
+/** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
+function won(): { readonly step: Committed<Shape>; readonly state: LtState; readonly fight: LtState } {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = engine.newRun({ seed: seedsOf("dev", 1)[0]!, difficulty: "regular", variant: null }, engine.profiles.fresh);
+  let fight: LtState | null = null;
   for (let n = 0; n < 500; n++)
     for (const key of player.next(s)) {
       const c = take(s, key);
       s = c.state;
-      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return c;
+      if (c.step.after.inner.screen.view === "encounter") fight ??= s;
+      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return { ...c, fight: fight! };
     }
   throw new Error("no fight was won");
 }
@@ -71,6 +75,29 @@ describe("the last blow", () => {
   it("has the whole offer standing within 500 ms, half of it at Fast", () => {
     expect(GOES.after + 2 * GOES.apart + GOES.rises).toBeLessThanOrEqual(500);
     expect(TURNS.won).toBeLessThanOrEqual(500);
+  });
+});
+
+describe("a run lost", () => {
+  it("ends on the land it was lost on, her train still on its line and nobody beside it", () => {
+    // The first fight, with one health left and every turn ended as it comes.
+    let s = structuredClone(WON.fight);
+    s.inner.run.hp = 1;
+    let c = take(s, "endTurn:" as ActionKey);
+    for (let n = 0; n < 9 && c.step.after.inner.screen.view === "encounter"; n++) {
+      s = c.state;
+      c = take(s, "endTurn:" as ActionKey);
+    }
+    const { step } = c;
+    expect(step.after.inner.screen).toMatchObject({ view: "over", result: "lost" });
+    const fought = engine.present(s);
+    const local = events(step.shown).reduce((l: Local, event) => slice.onCue!({ cue: { t: "event", event } } as Parameters<NonNullable<typeof slice.onCue>>[0], l, fought), slice.onStep!(step, slice.init()));
+    const page = slice.model({ obs: step.after, shown: null, view: null, legal: step.after.legal, local, profile: engine.profiles.fresh, shell: SHELL });
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const ids = stageScene(page, box.box, "ending")!.figures.map((f) => String(f.id));
+    expect(ids).toContain(FIG.engine);
+    expect(ids.filter((id) => fought.inner.encounter!.enemies.some((e) => FIG.foe(e.uid as unknown as number) === id))).toEqual([]);
   });
 });
 
