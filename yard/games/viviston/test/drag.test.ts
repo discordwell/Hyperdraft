@@ -7,6 +7,7 @@ import { asNow, known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
 import type { Ev, Fight, Hand, Move } from "../client/fight/seam.ts";
 import { benched, moveOf } from "../client/fight/seam.ts";
+import { PARTS } from "../content/cards.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
