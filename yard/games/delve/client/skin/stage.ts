@@ -120,9 +120,9 @@ export class FightStage {
   /** The hole behind Wren (2026-12-23): how many of its boards are up, and since when the last to go is falling. */
   private hole: { readonly boards: number; readonly t0: number } | null = null;
   /** The blows out of it: when its arm starts, and when it lands. */
-  /** The last blow on Wren where she stands, and when The King's comes up under her. */
+  /** The last blow on Wren where she stands, and whether the next is The King's, who drove it up through the block at her. */
   private hurt: Struck | null = null;
-  private heaved = -Infinity;
+  private heaved = false;
   private thuds: { readonly x: number; readonly y: number; readonly tall: number; readonly wide: number; readonly t0: number }[] = [];
   private reaches: { readonly from: number; readonly lands: number }[] = [];
   private scene: StageScene;
@@ -223,6 +223,7 @@ export class FightStage {
     this.reaches = [];
     this.thuds = [];
     this.hurt = null;
+    this.heaved = false;
     if (this.hole !== null) this.hole = { ...this.hole, t0: -Infinity };
   }
 
@@ -246,7 +247,8 @@ export class FightStage {
       }
       const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
       if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own.blow, t, own.ms ?? dur/own.held, b.n === undefined || own.home === true ? undefined : this.wayTo(b.who, b.n, own));
-      if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = t+dur;
+      if (b.beat === "attack") this.heaved = false;
+      if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, driver.time.of({ ...d, dur: FALLS.ms }).dur);
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
@@ -273,7 +275,7 @@ export class FightStage {
       else this.foes.struck(rig.who, t, b.beat === "hit" ? takesBlow(blowsOf(rig.art)[0], b.amount, b.blocked) : null);
     }
     for (const b of d.beats) if (b.beat === "hit" && b.who === HERO && !actor.busy(t))
-      this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : b.toward === 1 ? "behind" : Math.abs(t-this.heaved) < STRUCK ? "under" : "front", b.amount, t, driver.time.of({ ...d, dur: 1000 }).dur/1000);
+      this.hurt = throwsHer(b.blocked || b.amount <= 0 ? "held" : b.toward === 1 ? "behind" : this.heaved ? "under" : "front", b.amount, t, driver.time.of({ ...d, dur: 1000 }).dur/1000);
     // What strikes her from behind is no blow of the foes' on the stage.
     if (d.beats.some(b => b.beat === "hit" && b.who === HERO && b.toward === undefined)) this.foes.landed(t);
     actor.ground = this.ground();
