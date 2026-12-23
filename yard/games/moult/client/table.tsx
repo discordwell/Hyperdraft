@@ -404,7 +404,9 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
 }
 
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
-export const laterOf = (traits: EnemyView["traits"]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
+export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
+  // One blow, one sign: the move that draws it back shows it already.
+  if (t.id === "next" && t.n !== undefined && parts.some((p) => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds")) return [];
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" ? null : t.n !== undefined ? "winds" : all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
   return glyph === null ? [] : [{ glyph, n: glyph === "winds" ? t.n! : null, times: 1, tip: `${t.name}: ${t.says}` }];
 });
@@ -431,7 +433,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   // One that was made to stop makes no move, and that too stands over it.
-  const later = laterOf(traits);
+  const later = laterOf(traits, i.parts);
   if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
   // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (stage/waits.ts `worstHurt`).
   const cuts = (p: PartView): boolean => traits?.some((t) => t.id === "worst") === true && p.part === "hit" && p.flags?.includes(PAST) === true;
