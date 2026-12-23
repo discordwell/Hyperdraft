@@ -17,7 +17,7 @@ const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match, // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
-  cards, parts: given.parts,
+  cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },

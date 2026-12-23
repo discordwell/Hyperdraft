@@ -1,6 +1,6 @@
 // The short fights between the matches, act by act: ../../../foes.md. What a run takes from here: ../../run/README.md.
 // foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
-// rubble, drift: the ground, ground.mjs. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
+// rubble, drift, mass: the ground, ground.mjs. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
 // Each lasts five to eight turns. What they cost stands in foes.md; count it with `node grid/shadow/count.mjs fights`.
 import { CAPTAINS } from './captains.mjs'
 import { groundOf, rock } from './ground.mjs'
@@ -50,18 +50,18 @@ const act2 = {
 }
 const act3 = {
   kinds: [{
-    storm: { foes: [[0, F, 9, -6], [0, F, 9, 6], [0, B, 8, -5], [0, B, 8, 5], [0, G, 9, 4], [1, F, -9, 5], [1, G, 9, -5], [2, F, 9, -6], [2, K, 9, 4], [3, G, 9, -5]], rubble: [...rock(5, -5), ...rock(6, 4)] }, // the Boarders need twice as long
+    storm: { foes: [[0, F, 9, -6], [0, F, 9, 6], [0, B, 8, -5], [0, B, 8, 5], [0, G, 9, 4], [1, F, -9, 5], [1, G, 9, -5], [2, F, 9, -6], [2, K, 9, 4], [3, G, 9, -5]], mass: [4, -5] }, // its port side is hers to hide in
   }, {
-    vice: { foes: [[0, K, 9, 4], [0, G, 9, -5], [1, K, 9, -5], [1, C, -8, 3, 0], [2, G, 9, 4], [3, G, 9, -5], [3, C, -8, -3, 0]], rubble: [...rock(6, 4), ...rock(10, -5)] }, // one Breaker first, and then the other
+    vice: { foes: [[0, K, 9, 4], [0, G, 9, -5], [1, K, 9, -5], [1, C, -8, 3, 0], [2, G, 9, 4], [3, G, 9, -5], [3, C, -8, -3, 0]], mass: [5, 5] }, // one Breaker has to come round it
   }, {
-    curtain: { foes: [[0, R, 9, -8], [0, S, 9, -5], [0, G, 9, 4], [0, L, 6, 7], [1, R, 9, 7], [1, G, 9, -5], [2, M, 9, 0], [3, G, 9, 4], [3, L, 6, -7]], rubble: [...rock(3, -6), ...rock(9, 5)] }, // cover from the first Railgun
+    curtain: { foes: [[0, R, 9, -8], [0, S, 9, -5], [0, G, 9, 4], [0, L, 6, 7], [1, R, 9, 7], [1, G, 9, -5], [2, M, 9, 0], [3, G, 9, 4], [3, L, 6, -7]], mass: [4, -5] }, // cover from the first Railgun
   }],
 }
 /** The three kinds of short fight. A short fight has no other name: what the map calls it is what the last page calls it (the lead, 23 December: it was Escorts here and Vanguard there). */
 export const TRADES = ['Small Craft', 'Escorts', 'Ordnance']
 const list = (o = {}, name = null) => Object.entries(o).map(([id, f], i) => ({ id: `road.${id}`, name: name ?? TRADES[i], ...f, ground: groundOf(f) }))
 /** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
-export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], rubble, drift, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift }), captain: { name, great: id, ...captain } })))
+export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], rubble, drift, mass, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, great: id, ...captain } })))
 /** Two matches for the tests: a plain captain with a plain deck. at: ahead of her, to her starboard, face against hers. */
 const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
 const PLAIN = [
