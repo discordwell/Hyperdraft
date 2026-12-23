@@ -47,7 +47,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Polish: what is won flies to the loot box', at: '2026-12-23T08:15:03Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'New: a first lesson on the table; robots land hard', at: '2026-12-23T07:50:00Z' } },
+    news: { said: 'Polish: sparks fly where a program works', at: '2026-12-23T08:25:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Polish: Traders sent home whizz off as balloons do', at: '2026-12-23T08:14:00Z' } },
 ];
