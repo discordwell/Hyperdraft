@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { board } from './lessons.mjs'
-import { refuses, see, start, step } from './rules.mjs'
+import * as rules from './rules.mjs'
+const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
 
 const says = (s) => { const q = see(s), foe = q.foes[0]; return refuses(s, q.ships[0].id).find((r) => r.to.cell && String(r.to.cell) === String(foe.at))?.why }
@@ -21,4 +22,15 @@ test('his last three turns say how he would leave, and nothing says it before, n
   const { of, half } = WORDS.lasts(see(match(1, (all) => all))), says = (turn, n) => WORDS.lasts(see(match(turn, () => n))).soon?.join(', ')
   assert.equal(says(of - 3, half), undefined); assert.equal(says(of - 2, half), 'Breaks off in 3 turns, beaten as he stands'); assert.equal(says(of - 1, half + 1), 'Breaks off in 2 turns, gets away as he stands'); assert.equal(says(of, half), 'Breaks off this turn')
   assert.equal(WORDS.lasts(see(start(5, 'match.carrier', 'hard'))), null)
+})
+
+test('two orders that go together go in either order, and an order that stands there and cannot be given says why', () => { // (a player on the phone, 2026-12-23: "After Full Burn, Faster is grey, and the other way round it is allowed")
+  for (const burn of ['ahead', 'ahead2']) {
+  const s = step(start(3, 'match.first', 'hard'), 'his').state; Object.assign(s, { parts: ['telegraph', 'bowTugs'], helm: null, hand: [burn, 'over', 'hold', 'seal', 'gun'].map((id, i) => ({ uid: `t${i}`, id })), ships: [], torps: [] }); s.bays[1] = { what: 'gun', card: 'gun' }; s.bays[4] = null
+  const own = (q) => rules.legal(q).filter((k) => /^(wheel|tugs|ring|fire|card)/.test(k.key)).map((k) => k.key), can = (q, k) => own(q).includes(k), all = own(s); assert.ok(all.length > 10)
+  for (const a of all) for (const b of all) if (a !== b && !(a.startsWith('card') && b.startsWith(a.slice(0, 8)))) {
+    const [x, y] = [[a, b], [b, a]].map(([p, q]) => can(rules.step(s, p).state, q)); assert.equal(x, y, `${b} after ${a}: ${x}, ${a} after ${b}: ${y}`)
+    if (!x && !b.startsWith('card')) assert.ok(rules.closed(rules.step(s, a).state, b), `${b} after ${a} says why`)
+  }
+  }
 })

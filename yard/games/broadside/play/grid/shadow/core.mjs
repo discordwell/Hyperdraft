@@ -17,7 +17,7 @@ export const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the 
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 1, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 2, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
+  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, strips: 1, lasts: 12, twice: 1, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs. strips: so many plates a bow can lose in one turn. twice: the orders it costs to have one ship work twice
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
@@ -210,7 +210,7 @@ export function marksOf(s, id) {
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
   if (now === 'hold') return !s.aim && (K.fires || !s.fire) ? ['me'] : []
-  if (now === 'ahead') return !s.dash && !s.helm && s.still !== 1 ? ['me'] : []
+  if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || K.wheel && s.helm.in > 1) && s.still !== 1 ? ['me'] : [] // with Swing Now in either order, and drilled with a swing for next turn (the lead, 2026-12-23)
   return []
 }
 /** Card i of the hand on bay b, or at `at`, one of marksOf. */
@@ -222,10 +222,10 @@ export function lay(s, i, b, at) {
   if (!K.order) { load(s, c.id, b); return true }
   if (now === 'grapple' && at[0] === 's') { const q = s.him.ships.find((p) => `s${p.id}` === at); q.held = K.turns; if (K.draws) q.drawn = K.turns; say({ t: 'state', id: at, is: 'held' }) }
   else if (now === 'grapple') { const f = s.foes.find((q) => fid(q) === at); f.held = Math.max(f.held, K.turns); if (K.draws) f.drawn = K.turns; if (f.to) f.to = { ...f.to, x: f.x, y: f.y, face: f.face }; say({ t: 'state', id: at, is: 'held' }) }
-  else if (now === 'over') { s.helm = { by: Number(at.slice(1)), in: 1 }; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1, now: true }) } // they see it, and choose again
+  else if (now === 'over') { s.helm = { by: Number(at.slice(1)), in: 1, card: 1 }; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1, now: true }) } // they see it, and choose again
   else if (now === 'scramble') for (const id of flights(s).slice(0, K.flights)) { const from = s.deck.includes(id) ? s.deck : s.pile; from.splice(from.lastIndexOf(id), 1); s.hand.push({ uid: `${s.turn}.s${s.next++}`, id, free: K.free ?? 0 }) }
   else if (now === 'aboard') { for (const p of s.ships.filter((q) => CARDS[q.card].fly && !CARDS[q.card].stays)) { s.ships = s.ships.filter((q) => q !== p); if (p.bay !== null) s.bays[p.bay] = null; s.hand.push({ uid: `${s.turn}.s${s.next++}`, id: p.card, free: K.free ?? 0 }); say({ t: 'home', id: `s${p.id}`, bay: p.bay, card: p.card }); say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why: 'home' }) } }
-  else if (now === 'again') s.again = 1
+  else if (now === 'again') { s.again = 1; for (const p of s.ships) if (p.twice) { p.twice = 0; s.orders += RULES.twice } } // now all of them do, and none rests: the single orders come back
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'hold') { s.aim = K.fires ? 2 : 1; if (K.fires) s.aimed = 1 } // 2: they can fire now as well, and stay loaded now as well
@@ -239,7 +239,7 @@ export function wheel(s, by) { if (!canWheel(s)) return false; if (quick(s, by))
 /** The wheel answers this turn, once a fight, for all her orders. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= s.crew
 export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.tugged = 1; s.orders = 0; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1, now: true }); return true }
-export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.dash && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
+export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
 
@@ -251,8 +251,8 @@ export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.orders > 0 
 /** A gun that has fired stays in its bay, empty (`guns`). One order loads it again, unless that bay is shut. (The lead, 2026-12-23: when the fleet was out there was nothing left to order.) */
 export const canLoad = (s, b) => !!s.guns[b] && !s.bays[b] && !s.shut[b] && !s.over && s.orders > 0
 export function reload(s, b) { if (!canLoad(s, b)) return false; s.orders--; s.bays[b] = { card: s.guns[b], what: 'gun', hull: 1 }; s.guns[b] = null; say({ t: 'load', id: 'me', bay: b, card: s.bays[b].card }); return true }
-/** One ship that is out works twice this turn. A flight burns two turns of fuel for it. Not where they all do (Again), and only for whom there is something to do. (The lead, 2026-12-23: something that is there in every turn, and grows with what she has out.) */
-export const canTwice = (s, p) => !!p && !p.twice && !s.again && p.bay === null && !s.over && s.orders >= RULES.twice && (p.fuel === null || p.fuel > 1) && busy(s, p)
+/** One ship that is out works twice this turn and rests the next: what it does comes together, past armor and past a size, and is not more. Not where they all do (Again), and only for whom there is something to do. (The lead, 2026-12-23: something that is there in every turn, and grows with what she has out.) */
+export const canTwice = (s, p) => !!p && !p.twice && !p.rests && !s.again && p.bay === null && !s.over && s.orders >= RULES.twice && busy(s, p)
 export function twice(s, id) { const p = s.ships.find((q) => `s${q.id}` === id); if (!canTwice(s, p)) return false; p.twice = 1; s.orders -= RULES.twice; say({ t: 'state', id, is: 'twice' }); return true }
 export function fire(s) { if (!canFire(s)) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 

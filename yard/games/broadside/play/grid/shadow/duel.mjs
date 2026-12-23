@@ -21,6 +21,9 @@ export function swap(s) {
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
   return s
 }
+/** What a fight that an earlier build saved does not know, for her and for him: none of it had happened yet. The same state back when it lacks nothing. Whoever gives SIDE a new name that is read before a turn has ended puts it here. */
+const LATER = { guns: () => Array(6).fill(null), worn: () => 0 }
+export function whole(s) { const lacks = (q) => Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s }
 /** Do this from the other chair. What is told meanwhile is told in the words of this one. */
 export function them(s, fn) { if (!s.him) return undefined; swap(s); chants(); const out = fn(s); chants(); swap(s); return out }
 const both = (s, fn) => { fn(s); them(s, fn) }
@@ -40,9 +43,12 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
 }
 
 // ---------------------------------------------------------------- the end of a turn, for both
+/** Who is lost. When both are, she is not: she holds together with 1 hull. (The keeper and the lead, 2026-12-23: a run had ended on a turn in which both fell.) */
+const captainOf = (s) => (s.chair ? s : s.him)
 function judge(s) {
   if (s.over) return true
-  for (const [id, q] of [['him', s.him], ['me', s]]) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
+  const all = [['him', s.him], ['me', s]]; if (all.every(([, q]) => q.lights <= 0)) { const [id, she] = all[s.chair ? 0 : 1]; she.lights = 1; say({ t: 'holds', id }) }
+  for (const [id, q] of all) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
 /** Whoever lies in wait has waited long enough: from that turn on, or as soon as she is that near, he is another (captains.mjs, `then`). */
@@ -58,7 +64,7 @@ const hunts = (s, his, hers, turn) => (s.captain.last && turn >= RULES.hunts ? M
 export function match(s, weigh) {
   both(s, () => { if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   for (let i = 0, n = Math.max(rounds(s), rounds(s.him)); i <= n; i++) fights(s, i)
-  both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (judge(s)) return s
+  both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (captainOf(s).lights <= 0 && judge(s)) return s // he is lost before his guns go off; she, lost by now, still goes and fires: all of a turn is at once
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); come(s)
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); reloads(s); s.orders = s.crew; if (s.still) s.still-- })
@@ -110,7 +116,7 @@ function go(s) {
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
     if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => costs(s)); s.lights -= mine; s.him.lights -= other; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
-    if (s.lights <= 0 || s.him.lights <= 0) return
+    if (captainOf(s).lights <= 0) return
     fire()
   }
 }

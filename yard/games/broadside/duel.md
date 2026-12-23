@@ -10,6 +10,9 @@ What makes that readable is weight. Where a ship of that mass can be in two turn
 2. **One order of his is sealed: whether he swings, and to which side.** Where he goes this turn is certain, because he ordered it a turn ago, and is drawn like her own way. For the turn after stand three pale outlines: ahead, port, starboard. When the turn has ended the right one is certain. He does not know your swing of this turn either: he ordered before you did.
 3. **Armor.** What reaches one side of a great ship in one turn is added up, and the first of it does nothing: 2 on each long side, 4 on the bow, **0 behind**. The rest hits what lies in the bay it meets, or the hull if that bay is empty. So things have to arrive together, on one side, and whoever gets behind somebody has them. The same for her.
    **A bow wears.** The owner, 2026-12-23: "successive damage to the front should strip armor." In every turn in which the plates of a bow stop something, one of them is gone for the rest of the match: 4, 3, 2, 1, 0, his and hers. One a turn, however much came (`RULES.strips`); it is off from the next turn on. What Seal the Bays stops leaves the plates whole. Before, a captain who kept his bow to her could be shot at for ever.
+   **Both fall in one turn:** she holds together with 1 hull and he is beaten. He is judged before his guns go off; she, lost by then, still goes and fires.
+   **With five ships out** one more can be laid: it waits in its bay, takes a shot there like anything that lies in one, and goes when one of the five is lost or comes home.
+   **What could be brought to a side of his** is there for whoever points at that side (`brings(state)`). On Hard nobody says it unasked: finding it is the game.
 4. **The ram.** A great ship is not crushed. A bow that goes into a side or into the back takes 5 off that hull, past any armor, and costs the one who rams 1. Bow against bow both have rammed, and nothing else comes of it. (At 3 each it was a trade she won against every lighter captain.) Whoever rams has lost all way and lies still the next turn, and no Full Burn helps him (23 December: with it a second ram came before a swing of hers could be done). (At 6, and with nothing after it, he rammed her again the turn after, and a match was over on turn three.) The one that was hit is shoved a space, and the one that rammed stands.
 5. **Great guns** go off as both ships go, each at the first thing past its bay within four spaces. What is loaded can be seen, so nobody lies beside a loaded side of their own will.
 6. **Small ships** of his are the same cards as yours, with the same numbers and the same hull. Flights take out torpedoes and flights, his too. Whoever knows their own deck can read his board.
@@ -26,22 +29,29 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 
 **One knows him by how he moves** (the lead, 23 December). Until that day nearly all of them came down the lane beside hers for three turns and differed by their cards. Now each has three things that show at once, whatever he draws:
 - a **wish** (`wish` in his temper, `play/grid/players/wishes.mjs`): his bow looks at her, he lies across her way, his flights stay home. It is worth so many tenths of a hull to him and is never an order: where a move costs him more than that he leaves it.
-- **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he comes the other way behind it and turns in as she goes by, and gets away in 3 of 16.
+- **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he waits beside her way and comes out, and got away in none of 14.
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
+
+**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her, going her way; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
+
+**Whoever wants to be beside her has to close** (23 December). Full Side and Sealed lay beside her eight to ten spaces off for up to eight turns, out of reach of each other, and were gone after turn twelve: 5 and 6 of 16. With more `pull` in their tempers it is 1 and 3 or 4. A last manner for a captain who has lost half his hull was tried and left out: he lives about one turn longer, and nothing changed.
+
+**A worn bow** (the owner's rule of 23 December; all 21 counted with it and without, 10 to 12 matches each, give or take 1.3). Nobody becomes harmless: all but Interceptor cost within two hulls of what they did, up or down, and all of act 3 a little less. The two that send ships at her bow became dearest, for hers wears too: Interceptor 8.4 for 5.7, Spearhead 6.7 for 4.8, and about twice as much came through her bow. Sealed has an idea of his own from it (`fresh` in wishes.mjs, 16 matches): with four plates on it he shows her his bow in 58 of 58 turns, and once it is worn a long side in 72 of 118, for those do not wear. He is sealed in 79 of 176 turns, and what Seal the Bays stops leaves the plates whole.
+
 They use their Engine Telegraph and Bow Tugs too, which the search had never tried.
 
-**What somebody who knows him does on turn one** (23 December, counted: the same matches with her first swing left out, toward him or away from him, 7 to 10 of each; the numbers are what each cost her of 12, in that order, give or take 1.2). Where the three are alike he does not ask it on turn one.
+**What somebody who knows him does on turn one** (23 December, counted: the same matches with her first swing left out, toward him or away from him, 7 to 10 of each; the numbers are what each cost her of 12, in that order, give or take 1.2). Where the three are alike he does not ask it on turn one. The seven of act 1 were counted again when bows wore and guns could be loaded again, 14 to 16 of each.
 
 | Captain | His first three turns | Turn one against him | straight, toward, away |
 |---|---|---|---|
-| Headlong | Comes with his bow on her and swings into her way on turn three | Straight on. Swing when he has ordered his | 2.1, 2.4, 4.0 |
-| Long Fuse | Keeps off to one side, slow torpedoes first | Swing, either way: they come where she would have been | 3.5, 1.9, 2.0 |
-| Full Side | Loads the side she is on and comes to lie beside her | Swing, either way, so that she is not beside him on turn four | 4.6, 3.3, 3.1 |
-| Interceptor | One patrol is out, all else stays home | Swing and lay guns; send nothing out alone | 7.0, 3.9, 3.3 |
-| Held Fire | Takes his way off and waits with a full side | Swing away: never come past that side | 2.9, 0.8, 0.3 |
-| Sealed | Turns his closed side to her and comes alongside | Swing away, and keep what is strong for the turn after he has sealed | 3.4, 4.1, 2.0 |
-| Ambush | Comes the other way behind his rocks, and turns into her as she goes by | Keep on, and swing toward him in turn three; never away from him | in turn three: 4.5, 3.8, 6.8 |
+| Headlong | Far off, bow toward her, nothing between; swings into her way on turn three | Straight on. Swing toward him on turn three, when he has ordered his, or hit his bow: it has two plates | 4.3, 3.1, 3.2; in turn three 4.6, 2.3, 4.8 |
+| Long Fuse | Before her to one side, going her way, slow torpedoes first | Swing away: they come where she would have been | 3.6, 3.4, 2.4 |
+| Full Side | Beside her from the start, going her way; loads that side and comes closer | Straight on, and be before him or behind him when three guns lie there | 2.3, 4.3, 4.1 |
+| Interceptor | Far off, bow toward her, one patrol out and all else at home | Swing away and lay guns; send nothing out alone | 8.1, 6.9, 5.4 |
+| Held Fire | Goes slowly across her way with a full side | Swing, either way: never come past that side | 2.5, 1.9, 0.9 (he keeps 1.9, 4.9, 8.1 of 10) |
+| Sealed | Straight at her, bow to bow; then beside her, with the side to her that has the most plates | Straight on: bow against bow costs each 1, and his wears. Keep what is strong for the turn after he has sealed | 4.3, 7.4, 5.4 |
+| Ambush | To one side behind three rocks, bow toward her way; comes out from turn five on | Straight on, and no swing in turn three either: he has to come to her | 3.3, 5.0, 1.9 (he keeps 4.4 of 8); in turn three 3.1, 4.5, 4.3 |
 | The Carrier | Two Shield Ships stand before him while his flights go out | Swing toward him: the Shield Ships cannot keep up with a bow | 8.1, 6.3, 8.3 |
 | Mine Belt | Goes before her and drops mines | Swing toward him, out of his wake | 3.4, 1.3, 3.3 |
 | Close Escort | His ships stay around him | Not toward him: let them come out | 1.1, 2.9, 0.7 |
@@ -60,6 +70,32 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
+
+**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts).
+
+| Captain | His hull | First deck | Deck of his act |
+|---|---|---|---|
+| Headlong | 5 | 4.3, 0, 1 |  |
+| Long Fuse | 16 | 3.6, 1, 3 |  |
+| Full Side | 9 | 2.3, 0, 1 |  |
+| Interceptor | 8 | 8.1, 5, 2 |  |
+| Held Fire | 10 | 2.5, 0, 3 |  |
+| Sealed | 8 | 4.9, 1, 4 (of 16) |  |
+| Ambush | 8 | 3.4, 1, 0 |  |
+| The Carrier | 9 | 9.5, 10, 0 |  |
+| Mine Belt | 12 | 8.8, 7, 5 | 2.7, 0, 1 |
+| Close Escort | 16 | 6.1, 2, 3 | 2.1, 0, 0 |
+| Long Range | 11 | 7.8, 6, 1 | 7.9, 6, 0 |
+| Boarder | 9 | 7.8, 5, 0 | 4.4, 1, 0 |
+| In and Out | 10 | 5.0, 2, 4 | 3.9, 1, 0 |
+| Spearhead | 8 | 9.8, 10, 1 | 6.4, 5, 0 |
+| The Salvo | 15 | 10.4, 8, 0 | 6.7, 2, 0 |
+| Twice Over | 10 | 11.7, 13, 1 | 5.6, 3, 0 |
+| Dead Stop | 16 | 7.6, 3, 11 | 3.4, 1, 1 |
+| Blind Side | 16 | 10.4, 9, 2 | 3.6, 0, 0 |
+| One Pass | 16 | 6.6, 2, 3 | 4.3, 1, 0 |
+| Closing In | 13 | 6.8, 4, 8 | 3.5, 1, 0 |
+| The Other One | 16 | 11.5, 13, 0 | 4.9, 1, 0 |
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes. 36 runs of the strong player on 23 December, 06:07 UTC, after the wishes: 33 of 100 won, a match 2.3 of 12, an end 4.4.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
@@ -134,13 +170,28 @@ What it says:
 - **As her deck grew her guns fell silent**, while a Gun brought 2. With the first deck she fired 1.2 times a match, 2.6 guns each, and a full side came in every third match. With the deck of act 3 it was 0.6 times and every twelfth. Longer reach (six and eight for four) changed nothing. Three ships out and not five did, but it takes from the swarm, and the ships are the game: the lead left five.
 - **A Gun brings 3, and three guns on a side 1 more each** (the lead, 23 December). Over the same 90 matches: her side fires 0.7 to 1.1 times a match with the first deck, 1.6 to 2.1 with five guns, 0.2 to 0.5 with the deck of act 3. Of the guns laid 35 of 100 go off, 45 with five guns: he keeps away from her side, and a match ends with guns that wait. A Fire for no order was tried as well (1.3, 2.7, 0.5) and left out, for orders are not scarce as it is.
 - **A gun that has fired stays in its bay, empty, and one order loads it** (the lead, 23 December). Over 36 matches an act it loads 1.0 times a match in act 1, 0.6 in act 2 and 0.1 in act 3; her side fires 1.4 times and not 1.4 (0.9 for 1.1, 0.6 for 0.6); act 1 costs a section more (7.2 hull left for 8.2).
+- **One order: a ship that is out works twice this turn and rests the next** (the lead asked for the first half, 23 December). It is there whenever a ship is out, on every ship, and asks which one and when: over two turns it does no more, but it does it together, and armor and size are only passed together.
+  - It is this and not an order that draws a card: **that one finds no card.** From turn 4 on in act 1 and from turn 7 on in act 2 both piles are empty.
+  - Without the rest it was too much for one order (matches 1 to 1.5 turns shorter) and at two orders too little (late turns with two good orders 42, 48, 53 of 100).
+
+| 36 matches an act, acts 1 / 2 / 3 | before | with it |
+|---|---|---|
+| Of 100 turns from turn 7 on, those with two orders worth giving | 35 / 36 / 51 | 38 / 57 / 55 |
+| The same in turns 4 to 6 | 61 / 72 / 75 | 76 / 77 / 82 |
+| Orders left over a turn | 1.23 / 0.99 / 0.68 | 1.05 / 0.72 / 0.63 |
+| Turns a match | 10.4 / 8.8 / 7.0 | 10.0 / 8.3 / 7.2 |
+| Hull left of 12 | 6.8 / 7.2 / 9.9 | 7.9 / 8.4 / 8.2 |
+| Her side fires, times a match | 1.9 / 0.9 / 0.7 | 1.3 / 0.8 / 0.4 |
+| Taken, of 100 turns in which something else was open too | - | 43 / 49 / 26 |
+
+- **Torpedoes that wait for Fire, as guns do, were tried and left out.** Orders were used up, but on torpedoes that meet nothing: of 100 laid in act 1, 11 hit and not 27.
 
 Orders given by turn, the strongest player, 36 matches an act, after that:
 
 | Turn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Act 1, first deck | 3.0 | 2.9 | 2.3 | 1.9 | 1.4 | 1.4 | 1.2 | 1.0 | 1.1 | 1.0 | 0.7 | 0.3 |
-| Act 2 | 2.9 | 2.8 | 2.8 | 2.0 | 2.1 | 1.9 | 1.6 | 0.9 | 0.9 | 0.9 | 0.9 | 0.3 |
-| Act 3 | 2.9 | 2.4 | 2.3 | 2.3 | 2.6 | 2.2 | 1.9 | 1.5 | 1.4 | 0.8 | - | - |
+| Act 1, first deck | 2.9 | 2.9 | 2.5 | 2.5 | 1.8 | 2.0 | 1.6 | 1.5 | 1.2 | 1.4 | 0.9 | 0.6 |
+| Act 2 | 2.9 | 2.8 | 2.8 | 2.2 | 2.5 | 2.1 | 2.3 | 1.9 | 1.0 | 1.5 | 2.0 | 0.9 |
+| Act 3 | 2.9 | 2.5 | 2.2 | 2.4 | 2.5 | 2.4 | 2.2 | 1.6 | 1.5 | 2.0 | 2.0 | - |
 
-Why one is left over: **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
+Why one is left over (counted before the order to a ship): **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.

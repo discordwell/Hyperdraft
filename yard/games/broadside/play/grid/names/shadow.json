@@ -6,9 +6,10 @@
   "turn": [
     "She goes two spaces ahead every turn. What cannot get out of her way is crushed, whatever its size.",
     "You hold five cards and give three orders. A card costs what stands on it. A swing costs one, and she swings a turn later. Fire costs one.",
-    "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out.",
+    "A ship is laid on an open bay and goes out when the turn ends. Fighters go at once. Five can be out: one more waits in its bay until there is room.",
     "Every ship that is out can be sent once a turn, for nothing.",
     "Sent to a foe, it stays with that foe and works each turn. Sent to a place, it keeps that place beside her and stands in the way. When she swings it stays where it is and steps out of her way.",
+    "One order, and one ship that is out works twice this turn. The next turn it rests.",
     "Sent to an open bay, it comes aboard when the turn ends: whole, with full fuel, and in your hand next turn.",
     "A ship that is lost is out of your deck for the fight.",
     "End turn: your ships work, then torpedoes run. Foes fire where they have aimed, and go. She goes, and her guns fire if you told them to. Then her bays open.",
@@ -27,7 +28,7 @@
     "When two great ships meet: whose bow meets the other's side or back rams it. That takes {ram} hull, past any armor, and costs {cost}. Bow to bow costs both {cost}. Whoever rammed lies still the next turn.",
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
-    "Everything happens to both at once. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. The captain at the end of an act stays until one of you is beaten."
+    "Everything happens to both at once. If both fall in one turn, she holds together with 1 hull, and he is beaten. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. The captain at the end of an act stays until one of you is beaten."
   ],
   "words": [
     {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
@@ -52,7 +53,8 @@
     "nearer": "{} can still come home if you send them toward her now.",
     "stay": "{} cannot come home any more. They can still strike, or stand in the way.",
     "whole": "What does not break this turn is whole again.",
-    "armor": "Armor: takes {} off what hits this side in one turn. None at the stern."
+    "armor": "Armor: takes {} off what hits this side in one turn. None at the stern.",
+    "plate": "A plate that goes is gone for the whole match."
   },
   "cards": {
     "fighters": {"name": "Fighters", "text": "Leave at once. 1 a turn to the foe they are with, or they take out one torpedo or flight. Go 6. Fuel 3.", "drilled": "Leave at once. 1 a turn to the foe they are with, or they take out one torpedo or flight. Go 6. Fuel 5.", "brief": "1 a turn, or they take out a torpedo or flight.", "drilledBrief": "1 a turn, or they take out a torpedo or flight. Fuel 5.", "goes": "On an open bay", "piece": "fighters"},
@@ -78,7 +80,7 @@
     "grapple": {"name": "Grapple", "text": "A foe within three spaces of her cannot move for two turns. It does not hold a great ship.", "drilled": "A foe within three spaces of her cannot move for two turns, and is drawn one space nearer each turn. It does not hold a great ship.", "brief": "A small ship within three cannot move for two turns.", "drilledBrief": "A small ship within three is held two turns, drawn nearer.", "goes": "On a foe within three spaces of her", "piece": null},
     "scramble": {"name": "Scramble", "text": "Two flights from your deck come into your hand.", "drilled": "Two flights from your deck come into your hand. They cost nothing this turn.", "brief": "Two flights from your deck come into your hand.", "drilledBrief": "Two flights from your deck come into your hand, free now.", "goes": "On her", "piece": null},
     "aboard": {"name": "Recall", "text": "Every flight that is out is back in your hand now, from anywhere. Only Drones stay out.", "drilled": "Every flight that is out is back in your hand now, from anywhere. They cost nothing this turn. Only Drones stay out.", "brief": "Every flight but Drones is back in your hand now.", "drilledBrief": "Every flight but Drones is back in your hand now, free.", "goes": "On her", "piece": null},
-    "again": {"name": "Again", "text": "Every ship that is out works twice this turn.", "drilled": "For one order: every ship that is out works twice this turn.", "brief": "Every ship that is out works twice this turn.", "drilledBrief": "For one order: every ship that is out works twice.", "goes": "On her", "piece": null},
+    "again": {"name": "Again", "text": "Every ship that is out works twice this turn, and none rests after it.", "drilled": "For one order: every ship that is out works twice this turn, and none rests after it.", "brief": "Every ship that is out works twice, and none rests.", "drilledBrief": "For one order: every ship that is out works twice.", "goes": "On her", "piece": null},
     "rerun": {"name": "Run Again", "text": "Every torpedo of yours that is out runs twice this turn.", "drilled": "For no order: every torpedo of yours that is out runs twice this turn.", "brief": "Every torpedo of yours runs twice this turn.", "drilledBrief": "For no order: every torpedo of yours runs twice.", "goes": "On her", "piece": null},
     "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn. You can still order a swing.", "brief": "Four spaces this turn, and you order no swing.", "drilledBrief": "Four spaces this turn, and you can order a swing.", "goes": "On her", "piece": null},
     "seal": {"name": "Seal the Bays", "text": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Nothing leaves her bays.", "drilled": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Her bays open as always.", "brief": "3 more armor on every side. Nothing leaves her bays.", "drilledBrief": "3 more armor on every side. Her bays stay open.", "goes": "On her", "piece": null},
