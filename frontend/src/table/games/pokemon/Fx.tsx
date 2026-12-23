@@ -3,11 +3,12 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { pic, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
+import { striker } from './beat';
 import { calm, calmly, lane, linger } from './aside';
 import { dust } from './Lands';
 import { layers, painted } from './pictures';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
-import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
+import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph, WeakSign } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -25,19 +26,19 @@ const FOUND = 1900; // nothing was found: the same, in a few words
 /** Cards laid out in the middle, where the one that is held up stands too. What they take and throw away goes by beside it. */
 const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'mulligan', 'nothing']);
 
-/** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time. */
+/** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time, and of what one of theirs pays or gets back only the last is read. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
-  const { coming, beat, beats, beatMs, shows, step, lookingBack, pace = COMMON_MS } = table;
+  const { coming, beat, beats, beatMs, shows, step, steps, lookingBack, pace = COMMON_MS } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
     if (!coming || !beat) return;
     const key = `${coming.n}.${beats.length}`;
     const one = beatMs / (beat.lasts ?? 1);
-    const seen = beat as unknown as PkBeat;
+    const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;
     const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
-    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !LAID_OUT.has(seen.kind) || !LAID_OUT.has(x.beat.kind)), { key, beat: beat as unknown as PkBeat, ms }]));
+    setOn((was) => (was.some((x) => x.key === key) ? was : [...was.filter((x) => !(LAID_OUT.has(seen.kind) && LAID_OUT.has(x.beat.kind)) && !(seen.aside && seen.on && x.beat.aside && x.beat.on === seen.on)), { key, beat: seen, ms }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
@@ -239,7 +240,7 @@ function Blow({ beat }: { beat: PkBeat }) {
   return (
     <>
       {yours && n > 50 && !still() && <i className="pk-ow" style={{ '--hard': hard } as CSSProperties} />}
-      <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} note={beat.weak && n ? '×2' : undefined} />
+      <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} weak={beat.weak} />
     </>
   );
 }
@@ -256,7 +257,7 @@ function Guarded({ at, type, side }: { at: { x: number; y: number; w: number; h:
   );
 }
 
-function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; note?: string; hard?: number; late?: number }) {
+function Burst({ at, type, words, weak, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; weak?: boolean; hard?: number; late?: number }) {
   const own = `pk${useId().replace(/\W/g, '')}`;
   const parts = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const a = (i / 14) * Math.PI * 2 + (i % 3) * 0.2;
@@ -276,7 +277,7 @@ function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: numbe
         <path d={star(12, 98, 50)} fill={`url(#${own}far)`} /><path d={star(12, 74, 34)} fill={`url(#${own}near)`} />
       </svg>
       {parts.map((p, i) => <i key={i} style={{ '--dx': p.dx, '--dy': p.dy, '--s': p.s, '--r': `${p.r}deg` } as CSSProperties}><Glyph type={type} /></i>)}
-      <b>{words}{note && <em>{note}</em>}</b>
+      <b>{words}{weak && <WeakSign />}</b>
     </div>
   );
 }
@@ -402,7 +403,8 @@ function Passes({ beat, ms }: { beat: PkBeat; ms: number }) {
   useLayoutEffect(() => {
     const from = el(way[0])?.getBoundingClientRect(), to = el(way[1])?.getBoundingClientRect(), all = [...box.current?.children ?? []] as HTMLElement[];
     if (!from?.width || !to?.width || !all.length) return;
-    const w = all[0].offsetWidth, front = document.querySelector('.pk-front[data-who=foe]')?.getBoundingClientRect(), goes = lane(mid(from), mid(to), front, w / 2);
+    const w = all[0].offsetWidth, front = document.querySelector('.pk-front[data-who=foe]')?.getBoundingClientRect(), top = el('zone:board')?.getBoundingClientRect().top ?? 0;
+    const goes = lane(mid(from), mid(to), front, w / 2, top + all[0].offsetHeight / 2 + 4);
     const lasts = open ? Math.max(420, Math.min(PASSES_MS, ms * 1.9)) : 400, apart = Math.min(open ? 120 : 60, (LASTS - lasts) / all.length), hand = way[0] === 'pk:hand:foe';
     all.forEach((card, i) => {
       const lies = goes(0.5), put = (x: number, y: number) => `translate(${x}px, ${y}px) translate(-50%, -50%)`;

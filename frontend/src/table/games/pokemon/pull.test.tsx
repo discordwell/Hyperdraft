@@ -7,8 +7,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
+import type { Move } from '../../types';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/pokemon.json';
+import { pickWord } from './Asked';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
 const css = process.getBuiltinModule('fs').readFileSync('src/table/games/pokemon/pokemon.css', 'utf8');
@@ -20,7 +22,9 @@ let sent: string[];
 let then: object[]; // the steps a move brings
 let foreseen: object | null; // the board a move is said to lead to
 let lies: Element | null; // under the pointer
+let waits: boolean; // the server has not answered yet
 beforeEach(() => {
+  waits = false;
   sent = [];
   then = [];
   foreseen = null;
@@ -35,8 +39,8 @@ afterEach(() => vi.unstubAllGlobals());
 const WHERE = { mine: [100, 300], theirs: [700, 300], bench: [100, 700] } as const;
 const boxOf = ([x, y]: readonly [number, number]) => new DOMRect(x - 90, y - 90, 180, 180);
 
-async function sit(name: Name) {
-  const { board, moves } = recorded[name];
+async function sit(name: Name, change: { board?: object; moves?: object[] } = {}) {
+  const board = { ...recorded[name].board, ...change.board }, moves = change.moves ?? recorded[name].moves;
   const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null };
   const page = {
     id: 'm1', game: 'pokemon', level: 'hard', decks: { you: { id: 'Miraidon', name: 'Miraidon' }, foe: { id: 'Gardevoir', name: 'Gardevoir' } }, last: 0,
@@ -44,10 +48,11 @@ async function sit(name: Name) {
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
+    if (url.endsWith('/move') && waits) return new Promise(() => {});
     return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen ?? board } : url.endsWith('/move') && then.length ? { ...page, steps: then, last: then.length } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
-  await waitFor(() => expect(document.querySelector('.pk [data-can=use], .pk [data-can=spot]')).toBeTruthy(), { timeout: 5000 });
+  await waitFor(() => expect(document.querySelector('.pk [data-can=use], .pk [data-can=spot], .pk-asked button')).toBeTruthy(), { timeout: 5000 });
   const at = (sel: string, spot: readonly [number, number]) => {
     const e = document.querySelector<HTMLElement>(sel);
     if (e) e.getBoundingClientRect = () => boxOf(spot);
@@ -76,7 +81,7 @@ const press = (on: Element, by: string) => {
 };
 const later = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-const PARTS = { 'the picture': '.pk-scan', 'the Ability': '.pk-power', 'the name of the Ability': '.pk-power b', 'the words of the Ability': '.pk-power p', 'the attack': '.pk-strike' };
+const PARTS = { 'the picture': '.pk-scan', 'the Ability': '.pk-power', 'the name of the Ability': '.pk-power b', 'the attack': '.pk-strike' };
 describe.each(['mouse', 'touch'])('with a %s, the Active is pulled by', (by) => {
   it.each(Object.entries(PARTS))('%s at theirs, and attacks', async (_, sel) => {
     const { mine, theirs } = await sit('fight');
@@ -166,7 +171,7 @@ it.each(['mouse', 'touch'])('an attack that was pressed strikes whom is pressed 
 it('an attack that does nothing says 0 and why, and nobody is sent into it', async () => {
   const { mine } = await sit('wall');
   expect(mine.querySelector('.pk-force')!.textContent).toBe('0');
-  expect(mine.querySelector('.pk-why')!.textContent).toMatch(/^Safeguard/);
+  expect(mine.querySelector<HTMLElement>('.pk-strike')!.dataset.say).toMatch(/^0 damage: Safeguard lets no damage from a Pokémon ex through\./);
   expect(screen.queryByText(/ttack to end your turn|then attack/)).toBeNull();
 });
 
@@ -238,4 +243,66 @@ it('what their attack will do after yours stays foreseen until it hits', async (
   clearInterval(watch);
   expect(sent).toEqual(['attack|0']);
   expect(said).toEqual(['60', '90']);
+});
+
+// On a phone a first tap on the attack unfolded its words in it and pushed the Ability up: the second tap hit what the first had not seen (2026-12-23).
+it.each(['mouse', 'touch'])('what a plate says stands in no box among them, and why it cannot be used stands over it (%s)', async (by) => {
+  const why = 'Needs 2 Lightning';
+  const { mine } = await sit('fight', { moves: recorded.fight.moves.map((m) => (m.kind === 'attack' ? { ...m, why_not: why } : m.kind === 'retreat' ? { ...m, why_not: 'Not now' } : m)) });
+  expect([...mine.querySelector('.pk-plates')!.children].every((e) => e.matches('.pk-power, .pk-strike'))).toBe(true);
+  const attack = mine.querySelector<HTMLElement>('.pk-strike')!;
+  attack.getBoundingClientRect = () => new DOMRect(20, 200, 150, 40);
+  press(attack, by);
+  expect((await screen.findByText(why)).style.top).toBe('190px');
+  expect(sent).toEqual([]);
+  press(mine.querySelector('.pk-power')!, by); // on to the one beside it: only that one speaks
+  await screen.findByText('Use Tandem Unit');
+  expect(screen.queryByText(why)).toBeNull();
+});
+
+it('every plate says itself, on both sides, and not while its Pokémon is what a touch means', async () => {
+  const { mine, theirs } = await sit('fight');
+  const says = (mon: Element, sel: string) => { const e = mon.querySelector<HTMLElement>(sel)!; return [e.getAttribute('aria-label'), 'ownTouch' in e.dataset ? e.dataset.say!.replace(/\u00a0/g, ' ') : undefined]; };
+  expect(says(mine, '.pk-strike')).toEqual(['Photon Blaster', expect.stringMatching(/^220 damage to Munkidori, which has 110 HP: Knocked Out\.\n/)]);
+  expect(says(mine, '.pk-power')).toEqual(['Tandem Unit', expect.stringMatching(/Basic Lightning Pokémon/)]);
+  expect(says(theirs, '.pk-strike')).toEqual(['Mind Bend', expect.stringMatching(/^Needs .*Then 60 damage to Miraidon ex: 220 → 160 HP\./)]);
+  press(mine.querySelector('.pk-strike')!, 'mouse');
+  await waitFor(() => expect(says(theirs, '.pk-strike')[1]).toBeUndefined());
+});
+
+// Answered, "Who goes first?" shrank into the small box over the Active Spot and stood there until the hands were dealt (2026-12-23).
+it('a question that is answered stands as it was, the answer lit in it', async () => {
+  waits = true;
+  const ask = { words: 'You won the coin flip.', where: 'words', options: ['first', 'second'], picked: [], source: null, option_words: ['Go first', 'Go second'], may_stop: null, lay: null, looked_at: [] };
+  const move = (to: string) => ({ ...recorded.fallen.moves[0], id: `pick|${to}`, kind: 'pick', label: `You choose: ${to}`, source: null, targets: [], placement: null, why_not: null });
+  await sit('fallen', { board: { ask, turn: 0, whose_turn: null, phase: 'setup' }, moves: [move('first'), move('second')] });
+  await later(400); // a button that has just come up is not pressed
+  fireEvent.click(screen.getByText('Go second'));
+  await waitFor(() => expect(sent).toEqual(['pick|second']));
+  await later(100);
+  const box = document.querySelector<HTMLElement>('.pk-asked')!;
+  expect([box.dataset.big, box.dataset.place]).toEqual(['', undefined]);
+  expect([...box.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Go first', 'Go second']);
+});
+
+it('what is lit in the pile or in the hand need not be named on the button', () => {
+  const word = (label: string) => pickWord({ label } as Move);
+  expect(['Put Fezandipiti ex on the Bench', 'Take Basic Lightning Energy', 'Take back Iono', 'Shuffle back Raikou', 'Discard Nest Ball', 'Move Lightning Energy from Raikou (Bench 1)'].map(word)).toEqual(['Bench it', 'Take it', 'Take it back', 'Shuffle it back', 'Discard it', 'Move it']);
+  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take from Ralts', 'To Raikou', 'Discard it: +60']);
+});
+
+it('the sign for the Energy of a turn has the rim of what can be done until it is attached', async () => {
+  const sign = () => document.querySelector<HTMLElement>('.pk-once > span')!;
+  await sit('fight');
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual(['', undefined, expect.stringMatching(/^One Energy a turn.*You still can\.$/)]);
+  document.body.innerHTML = '';
+  await sit('fight', { board: { you: { ...recorded.fight.board.you, energy_attached_this_turn: true } } });
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual([undefined, '', expect.stringMatching(/Done for this turn\.$/)]);
+});
+
+// It lay over "End turn" until one had taken a first Prize card: still there in turn 8 (2026-12-23).
+it.each([[2, true], [5, false]])('what wins is said to a newcomer until the first own turn is over (turn %i: %s)', async (turn, said) => {
+  localStorage.clear();
+  await sit('fight', { board: { turn, you: { ...recorded.fight.board.you, prizes_left: 6 } } });
+  expect(!!screen.queryByText(/and six win/)).toBe(said);
 });

@@ -10,6 +10,16 @@ const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
 const FALLS_ON_YOU = 1.4;
 
+/** The step's own line names whom it Knocks Out (`tell` in index.tsx). */
+export const TELLS_OUT = /^(attack|ability|play|pick|part|stop)$/;
+/** Its line in the record of the match, in the words of the cards. */
+function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string | null | undefined {
+  const on = b.on ? board.cards[b.on] : undefined;
+  if (on && b.kind === 'ko') return step && TELLS_OUT.test(step.kind) ? null : `${on.name} is Knocked Out`;
+  if (on && b.left !== undefined && on.hp_left !== undefined) return b.left === on.hp_left ? null : `${on.name}: ${on.hp_left} → ${b.left} HP`;
+  if (b.kind === 'prize' && b.seat && b.n) return `${b.n} Prize card${b.n > 1 ? 's' : ''} taken, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`;
+}
+
 const HAND: Partial<Record<PkBeat['kind'], 1 | -1>> = { draw: 1, find: 1, recover: 1, prize: 1, discard: -1 };
 
 export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: Pick<Step, 'kind' | 'beats'> & { by?: Step['by'] }): Beat | null {
@@ -31,7 +41,16 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
       : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined;
   return {
-    ...raw, kind: b.kind, set, ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
+    ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),
   };
+}
+
+/** Who strikes in `step`, where it answers what an Ability asked: the one that used it. A second Munkidori used its own, and the counters flew from the first (2026-12-23). */
+export function striker(steps: readonly Pick<Step, 'n' | 'kind' | 'beats'>[], step: Pick<Step, 'n' | 'kind'>, b: PkBeat): string | undefined {
+  for (let i = step.n; b.name && i > 0 && /^(pick|part)$/.test(steps[i]?.kind ?? ''); i--) {
+    const used = (steps[i - 1].beats as unknown as PkBeat[]).find((one) => one.kind === 'strike' && one.name === b.name && !/^(pick|part)$/.test(steps[i - 1].kind));
+    if (used) return used.by;
+  }
+  return b.by;
 }

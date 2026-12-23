@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
-import { beat, tell } from './beats';
-import { STUFFS, type Kind, type McBoard } from './board';
+import { beat, goesOn, tell } from './beats';
+import { MOBS, STUFFS, bare, type Kind, type McBoard, type McCard } from './board';
 import { Ending } from './Ending';
 import { Face } from './Face';
-import { isPhone } from './scene/places';
+import { isPhone, isSmall } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
 import { World } from './World';
@@ -18,6 +18,12 @@ import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
+
+/** What the plate under a card in the world says, and first of all of it: the sign in the blade's place, and its numbers. */
+const plateOf = (card: McCard): (string | null)[] => [
+  card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
+  bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
+];
 
 /** Who stands behind the figure on a deck's picture. */
 const COMPANY: Record<string, [string, string]> = {
@@ -96,33 +102,35 @@ export default defineGame<McBoard>({
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
   },
+  drifts: 'heavy', // a block
   Board: World,
   Face,
   Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
-  terms: words.keywords,
-  says: (_, where) => (where === 'hand' ? ['name'] : []),
+  terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
+  says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,
+  plain: ['Bed', 'Folk', 'Monster', 'Mob', 'Guard', 'Dark', 'Block', 'Building', 'Gear', 'Graveyard'],
   wiki: true,
   about: (card) => ({
-    text: card.says,
+    text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
     line: [
-      KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
+      ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
-    terms: card.keywords,
+    terms: [...(card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []), ...card.keywords.filter((k) => k !== 'Bed')],
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
-  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
+  goesOn,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),

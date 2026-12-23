@@ -35,6 +35,7 @@
 .clk-live { display: inline-block; line-height: 0; }
 /* What moves for ever moves in jerks, as a machine does: the hall is drawn anew a few times a second and not at every picture. */
 .clk-sign[data-turns] .clk-saw { animation: clk-turn 14s steps(42) infinite; }
+.clk-live[data-runs] .clk-saw { animation: clk-runs-down .7s cubic-bezier(.1, .6, .4, 1); } /* a bonus runs out, and the blade with it */
 .clk-will.t-then { position: absolute; inset: 0; bottom: auto; margin: 0; padding: 0; min-width: 0; width: auto; height: 100%; border-radius: 0; background: none !important; box-shadow: none; translate: none; transform: translate(1.44em, -1.14em) scale(.76); filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
 .clk-will[data-side='-1'].t-then { transform: translate(-1.44em, -1.14em) scale(.76); }
 .clk-will[data-gone].t-then { scale: 1.2; }
@@ -43,6 +44,20 @@
 .clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
+.clk-does { display: block; flex: none; overflow: visible; margin: .05em -.1em 0 0; filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
+.clk-does[data-idle] { filter: grayscale(1) brightness(.78) drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); } /* used this turn, or not outermost */
+:is(.clk-item, .clk-sheet-in, .clk-lying) .clk-does { position: absolute; right: 0; bottom: 100%; margin: 0 0 .06em; } /* where there is no room beside the numbers */
+:is(.t-read-text, .clk-plate[data-order] > p) .clk-does { display: inline-block; vertical-align: -.24em; margin: .3em .35em 0 0; font-size: .58em; filter: none; }
+/* In a sentence, on a sheet and in the wiki: the sign and the word after it on one line. */
+.clk-inline { white-space: nowrap; }
+.clk-mark { display: inline-flex; vertical-align: middle; margin-right: .3em; line-height: 0; font-size: 13px; }
+.clk-mark .clk-pips { position: static; transform: none; width: 1.5em; height: 1.5em; }
+.clk-mark[data-mark=slot] { margin-right: .15em; }
+.clk-mark[data-mark=ring] { margin: .75em 2.6em .45em 0; }
+.clk-mark .clk-lock { width: 1.3em; }
+.clk-mark :is(.clk-papers, .clk-crate) { font-size: .95em; }
+.wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
+.wiki-rule:has(.clk-inline) p { line-height: 2; }
 
 /* ---- robots. The figure stands in the row of its feet; every number lies over every figure. */
 .clk .t-thing { border-radius: 0; }
@@ -66,10 +81,11 @@
 @media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(0 0 1px #fffdf4) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); opacity: .82; }
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
-.clk-tags { z-index: var(--row); }
+.clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
 .clk-tags[data-quiet] { opacity: 0; }
+.clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
 .clk-robot:is([data-aimed], [data-held]) .clk-tags { opacity: 1; }
-@media (hover: hover) { .clk-robot:has(.clk-whole:hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
+@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
 .clk-sums > .clk-live:first-child { left: calc(-1 * var(--spread) - 1.2em); }
@@ -81,8 +97,12 @@
 .clk-pips [data-state=comes] path { fill: #fffdf4; stroke: #235a87; }
 .clk-pips [data-state=comes][data-arm] path { stroke: #c93a1c; }
 .clk-pips .clk-slash { stroke: #fffdf4 !important; stroke-width: .5; }
-.clk-lock { position: absolute; width: 1em; left: -.5em; bottom: .9em; }
+.clk-lock { width: 2em; flex: none; }
+/* What a chassis does, over its mounts; and the lock of one that is held. */
+.clk-chassis { position: absolute; left: 0; bottom: 1em; translate: -50% 0; display: flex; align-items: flex-end; gap: .3em; }
+.clk-chassis > .clk-does { margin: 0; }
 .clk-dear { position: absolute !important; font-size: .78em; left: -1.2em; top: -3.6em; }
+.clk-sums:has(.clk-dear) > .clk-chassis { visibility: hidden; }
 
 .clk-robot[data-tired] .clk-whole { filter: brightness(.84) saturate(.42); transform: scaleY(.95); } /* tired, and not burnt: it sits down, and its colour goes */
 /* It is over, and the current of this side is off. */
@@ -165,11 +185,11 @@
 .t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-50px, -2.9vw, -34px); }
 /* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
 .t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
-.clk-if { position: absolute; bottom: 2.72em; right: -2.8em; z-index: 2; line-height: 1; } /* over the ring it speaks of, and as far out */
-.clk-core[data-side=foe] .clk-if { right: auto; left: -2.8em; }
+.clk-if { position: absolute; bottom: 2.6em; right: -1.44em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
+.clk-core[data-side=foe] .clk-if { right: auto; left: -1.44em; translate: -50% 0; }
+.clk-if .clk-does { margin: 0; font-size: max(10px, .32em); }
 .clk-core .clk-will[data-gone].t-then { scale: 1.08; } /* whole, at the edge of the hall */
 .clk[data-beat] :is(.clk-if, .clk-core .clk-will) { opacity: 0; transition: opacity .12s; } /* once blows fall, nothing is an if */
-.clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
 .clk-store { z-index: 1880; display: flex; gap: .5em; transform: translate(0, -50%); line-height: 0; }
@@ -248,6 +268,9 @@
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
 .clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; }
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.clk-guards .clk-does { margin: 0; font-size: 1.15em; filter: none; } /* who blocks, asked */
+.clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
+.clk-hours { position: relative; display: block; } .clk-hours > svg { position: absolute; inset: -.3em; width: 3em; height: 3em; }
 .clk-clock { z-index: 1880; display: grid; justify-items: center; gap: .2em; translate: -50% -50%; }
 .clk-clock small { white-space: nowrap; padding: .1em .5em .16em; border-radius: .3em; background: #2a2624; color: #fff6e2; font: 700 max(12px, .55em)/1.1 var(--t-display); }
 .clk-clock[data-on] small { background: #b3300f; }
@@ -283,7 +306,6 @@
 .clk-box-of-buttons .t-end[data-quiet] { background: linear-gradient(#cfcabb, #b5b0a1 60%, #8b8778); color: #2b2a22; }
 .clk-box-of-buttons .t-undo { grid-column: 1; padding: 0 calc(var(--s) * 10px); font-size: max(13px, calc(var(--s) * 15px)); flex-direction: column; gap: 0; }
 .clk-box-of-buttons .t-undo > span { font-size: 1.5em; line-height: .8; }
-.clk-box-of-buttons .t-undo small { display: none; }
 .clk-box-of-buttons .clk-all { grid-column: 1 / -1; grid-row: 1; height: calc(var(--s) * 40px); font-size: max(14px, calc(var(--s) * 17px)); }
 .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: calc(var(--s) * 62px); }
 
@@ -365,24 +387,26 @@
 .clk-deck { width: 100%; height: 100%; display: grid; place-items: center; padding: 7%; background: linear-gradient(#efe9d8 0 66%, var(--wash) 66% 68%, var(--deep) 68%); }
 
 @keyframes clk-turn { to { rotate: 1turn; } }
+@keyframes clk-runs-down { from { rotate: -1turn; } }
 @keyframes clk-ring { from { transform: scale(1.5); opacity: 0; } }
 @keyframes clk-dash { to { stroke-dashoffset: -35; } }
 @keyframes clk-swing { 0% { rotate: -3deg; } 50% { rotate: 2deg; } }
 
-@media (max-width: 700px) {
+@media (max-width: 700px) and (min-height: 501px) {
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
-  .clk-core[data-side=foe] .clk-if { left: -.2em; }
+  .clk-core[data-side=foe] .clk-if { left: -1.16em; }
   .clk-plate[data-order] { min-width: 0; max-width: calc(var(--s) * 236px); margin-top: calc(var(--s) * 20px); padding: .35em .7em .45em; font-size: 15px; line-height: 1.2; }
-  .clk-plate[data-order] > b { font-size: 1.35em; }
+  .clk-plate[data-order] > b { font-size: 1.35em; } .clk-plate[data-order] > b > .clk-sign { font-size: .7em; }
   .clk-plate[data-order] > p { -webkit-line-clamp: 4; }
-  .clk-core[data-side=you] .clk-if { right: -.2em; }
+  .clk-core[data-side=you] .clk-if { right: -1.16em; }
   .clk-core .clk-will.t-then { transform: translate(1.16em, -1.34em) scale(.76); } /* whole, at the edge of the screen */
   .clk-core .clk-will[data-gone].t-then { scale: 1; }
   .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.16em, -1.34em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
+  .clk-item .clk-does { right: auto; left: 0; }
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
   .clk-gauge { right: auto; left: calc(var(--s) * 10px); top: auto; bottom: calc(var(--s) * 24px); }
   .clk-gauge small { font-size: calc(var(--s) * 13px); }
@@ -394,7 +418,16 @@
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 62px; height: 100%; font-size: 14px; order: 1; }
   .clk-box-of-buttons .t-end { order: 2; }
 }
+/* A phone on its side: the hall of the desk, a third as large. What a finger presses and what one reads keep a size of their own. */
+@media (max-height: 500px) {
+  .clk-bench .clk-hand { right: 336px; }
+  .clk-bench .t-hand-card { bottom: 8px; }
+  .clk-gauge { right: 284px; top: 3px; } .clk-gauge small { font-size: 11px; top: calc(100% - 1px); }
+  .clk-left { right: 244px; bottom: 12px; }
+  .clk-bench .clk-box-of-buttons { top: 4px; right: 6px; width: 230px; height: calc(100% - 12px); max-height: 62px; padding: 7px; display: flex; flex-direction: row; gap: 6px; border-radius: 12px; }
+  .clk-box-of-buttons .t-button, .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: 100%; padding: 0 6px; border-radius: 8px; }
+  .clk-box-of-buttons .t-button.t-end { flex: 1; order: 2; font-size: 16px; }
+  .clk-box-of-buttons .t-button.t-undo { flex: 0 0 44px; font-size: 12px; }
+  .clk-box-of-buttons .t-button.clk-all { flex: 0 0 52px; order: 1; height: 100%; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
-.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 9px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; font-size: 15px; white-space: nowrap; }
-@media (min-width: 701px) { .clk-bench .clk-box-of-buttons:has(.t-reminder) { padding-bottom: calc(var(--s) * 26px); } }
-@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: calc(100% + 3px); padding: 0 7px; background: var(--t-panel); font-size: 13px; line-height: 1.25; } /* a tab on the edge of the panel, clear of the button and of the numbers above */ }

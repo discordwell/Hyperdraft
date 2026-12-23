@@ -5,6 +5,7 @@ import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
+import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -148,12 +149,12 @@ export interface GameModule<B extends Board = Board> {
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
+  /** What a card does, in the signs that stand on it in place of its text: the wiki shows them over the sentence. */
+  uses?: (card: { name: string; text: string }) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
   /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
   calmDeck?: boolean;
-  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
-  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
@@ -176,6 +177,8 @@ export interface GameModule<B extends Board = Board> {
    * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
    * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
   goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
+  /** How their card goes while it is read, from where it is held up toward what it is for, in the hand of this table (`kit/drift.ts`). Default: `slides`. */
+  drifts?: Drifts;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
@@ -190,6 +193,10 @@ export interface GameModule<B extends Board = Board> {
   ends?: (steps: readonly Step<B>[]) => number;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
+
+  /** It deals the first hand itself, for the eye and for the ear (`deal`, which the frame lets be heard 0.45 s after the match has begun). Default: the
+   * frame deals it out of `zone:you.library` or `zone:you.deck`, a card at a time, each heard as it lies down (`dealt`). */
+  dealsItself?: boolean;
 
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
@@ -225,6 +232,12 @@ export interface GameModule<B extends Board = Board> {
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
    * press more does it, on a phone too. Default: as every way, which a finger points out first. */
   lone?: (move: Move, board: B) => ReactNode | undefined;
+  /** A thing on the board whose one use is drawn on it, as a hero's power is: touched, it shows what it does, and touched again it does it.
+   * No menu with one line comes up; touched anywhere else, it is put back. */
+  again?: (id: string, board: B) => boolean;
+  /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
+   * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
+  refusal?: (own: readonly Move[]) => string;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 
@@ -232,6 +245,9 @@ export interface GameModule<B extends Board = Board> {
    * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
    * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: Dies;
+  /** Out of what a thing comes that is new on the board and was neither held up nor seen anywhere: a pile (`zone:foe.graveyard`) or a thing
+   * (`thing:<id>`, who made it), and it flies from there and comes down. Null, and by default: it shows where it stands. */
+  outOf?: (id: string, step: Step<B>, before: B, now: B) => string | null;
   /** How heavily a card goes down on the table, 0 to 1. Default: by its cost, level or strength (`kit/carry.ts`). */
   heavy?: (card: CardOf<B> | undefined, id: string, board: B) => number;
   /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */

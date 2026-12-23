@@ -17,6 +17,7 @@ export interface Preview {
 export type Grip = 'drag' | 'click' | 'tap';
 
 export interface Look {
+  /** The card's; a sign, which is no card, has none (''), and says of itself what it means (`kit/signs.ts`). */
   id: string;
   /** It stays until sent away, and its words can be hovered. */
   pinned: boolean;
@@ -81,8 +82,8 @@ export interface Play<B extends Board = Board> {
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
   pressedAt: MutableRefObject<{ x: number; y: number }>;
-  /** Where the held card was when the board changed, for it to land from. */
-  landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
+  /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
+  landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 
   /** The cards of a zone ("you.minions"), with ghosts of the ones the previewed move would bring. */
   zone: (path: string) => Shown[];

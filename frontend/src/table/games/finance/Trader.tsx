@@ -10,12 +10,14 @@ import { spray } from './bits';
 import { comesMs, fillsMs } from './blow';
 import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
-import { slipWidth } from './layout';
+import { plate } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
 import type { Stood } from './Sky';
 import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
+
+const placesOf = (card: Card, debt: number): number => Math.max(card.credit ?? 0, card.debt ?? 0, debt);
 
 /** Its places for Debt. A red slip pays back one; one with a lock on it was taken this turn and says why it stays. An open
  *  place takes as much as fills it. But where a slip has been paid back this turn no touch borrows again: the next touch on
@@ -27,10 +29,10 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   const moves = table.yours ? table.moves : [];
   const borrow = paid ? [] : mine(moves, id, 'borrow').filter((m) => m.why_not === null), repay = mine(moves, id, 'repay');
   const has = card.debt ?? 0, locked = card.debt_taken_this_turn ?? 0, old = has - locked;
-  const places = Math.max(card.credit ?? 0, debt, has);
+  const places = placesOf(card, debt);
   if (!places) return null;
   const back = old ? repay.find((m) => m.x === 1) : undefined, not = locked ? repay.find((m) => m.x === old + 1) : undefined;
-  const width = slipWidth(lay, room, places);
+  const { slip: width, more } = plate(lay, room, places, debt);
   const box = { '--slip': `${width || (lay.phone ? 17 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
     move ? <MoveButton key={key} move={move} className="fi-slip-button">{slip}</MoveButton> : <span key={key}>{slip}</span>;
@@ -39,7 +41,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
     return (
       <span className="fi-credit" style={box}>
         {debt > 0 && put(back ?? not, 'debt', <Slip locked={will > 0 && will === debt}>{debt}</Slip>)}
-        {put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : debt ? 'fi-full' : ''} />)}
+        {more && put(borrow[0], 'more', <Slip open className={borrow.length ? 'fi-now' : debt ? 'fi-full' : ''} />)}
       </span>
     );
   }
@@ -70,8 +72,9 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
   useLayoutEffect(() => {
     const it = own.current?.closest<HTMLElement>('.fi-trader'), street = it?.closest<HTMLElement>('.fi');
     if (ghost || !it || !street || (stood.current.has(id) && !stood.current.get(id)!.gone) || street.dataset.open === undefined || table.lookingBack) return;
+    const nth = Math.max(0, list(table.beat?.comes).indexOf(id)); // several who come at once come down one after another
     const heavy = cost >= 5 ? 2 : cost >= 3 ? 1 : 0, come = table.beat?.kind === 'come' ? table.beatMs : Infinity, ms = fillsMs(cost) * Math.max(0.5, Math.min(1, come / comesMs(cost) + 0.12)), pan = it.offsetLeft / (street.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe';
-    const first = table.beat?.kind === 'come' && table.coming?.source !== id ? COMES : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
+    const first = table.beat?.kind === 'come' && table.coming?.source !== id ? COMES + nth * 80 : LANDS, low = Math.min(26 * u, it.offsetHeight * 0.13); // a small one would sink behind its numbers
     const air = it.querySelector<HTMLElement>('.fi-air'), body = it.querySelector<HTMLElement>('.fi-body'), shade = own.current!, moves = !still() && typeof it.animate === 'function';
     // It goes on from the balloon the pointer carried, as large as that was: `.62` of it, over its foot.
     const carried = landed.current?.id === id ? document.querySelector('.t-held .fi-waiting-air')?.getBoundingClientRect() : undefined, to = it.getBoundingClientRect();
@@ -168,11 +171,13 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const step = (spot.fights ?? (!lined ? 0 : who === 'you' ? -1 : 1)) * (phone ? 16 : 24) * u;
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
+  const { scale: fits } = plate(lay, spot.room, placesOf(card, debt), debt);
   const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-fights={comes === null ? undefined : comes === who ? 'attacks' : 'blocks'} data-turned={turned ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
+      data-goes={table.beat?.kind === 'hurt' && list(table.beat.goes).includes(id) ? '' : undefined}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
       style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
@@ -187,12 +192,12 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
         ))}
       </span>
       {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} />)}</span>}
-      <span className="fi-row">
+      <span className="fi-row" style={{ scale: fits < 1 ? String(fits) : undefined }}>
         {go ? <MoveButton move={go} className="fi-pin">{pin}</MoveButton> : <span className="fi-pin">{pin}</span>}
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
         <span className="fi-patch"><Stat of={`${id}.health`} label="Health" /></span>
       </span>
-      {doomed && <Star className="fi-doomed" />}
+      {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>
     </Thing>
   );

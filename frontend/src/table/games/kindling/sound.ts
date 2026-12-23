@@ -82,12 +82,11 @@ const voices: Record<string, Voice> = {
   }),
   /** Heard more often than anything else, and so the softest of what the cards do. */
   draw: v(110, -20, (s) => paper(s, 0, 0.08, s.vary(2100, 0.12), s.vary(1000, 0.1))),
-  deal: v(740, -10, (s) => {
-    for (let i = 0; i < 5; i++) {
-      paper(s, i * 0.11, 0.07, 2600, 1100, 0.6);
-      cloth(s, i * 0.11 + 0.055, 0.5);
-    }
-  }, 1),
+  /** One of the first hand lies down on the cloth. */
+  dealt: v(200, -12, (s) => {
+    paper(s, 0, 0.07, 2600, 1100, 0.6);
+    cloth(s, 0.05, 0.6);
+  }),
   /** It touches the cloth, and the creature stands up out of it. */
   lay: v(480, -7, (s) => {
     slap(s, 0, 118, 0.8);

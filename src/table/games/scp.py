@@ -46,11 +46,30 @@ def face(s: Any, c: int) -> dict[str, Any]:
            "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
     if card.kind == MONSTER:
         out.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
-    if card.door:
-        out.update(door=card.door, strength=card.strength, bite=card.bite)
+    if card.door:  # closing it is all it is ever paid for, and the leader has a say in that
+        out.update(door=card.door, strength=card.strength, bite=card.bite, cost=s.price(c, -1), printed=card.cost, cost_by=priced(s, c))
     if card.kind == C.CREW:
         out.update(breaks=list(card.breaks), power=card.power)
     return out
+
+
+def priced(s: Any, door: int, place: int = -1) -> list[str]:
+    """Who makes this door cheaper or dearer to close now."""
+    return [s.cards[c].name for c in s.table[GUARDS] if (hook := s.cards[c].on.get("price")) and hook(s, c, door, place)]
+
+
+def staked(s: Any, heat: int, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Whose doing it is that a lie at this heat takes something else than one card and one for each heat: how many cards
+    more or less, or what it pays for each card it saves."""
+    out, n = [], C.LIE_BURNS + heat
+    for c in s.table[GUARDS] + s.table[THIEVES]:
+        if hook := s.cards[c].on.get("stake"):
+            by = max(-n, hook(s, c))
+            n += by
+            out.append({"name": s.cards[c].name, "cards": by})
+        elif "bail" in s.cards[c].on and any(x["money"] for x in found):
+            out.append({"name": s.cards[c].name, "pays": C.BAIL})
+    return [x for x in out if x.get("cards") != 0]
 
 
 def left(s: Any) -> list[int]:
@@ -239,7 +258,7 @@ class SCP(TableGame):
             if not shut and card_id(s, d, me).startswith("door"):
                 return show(d, shut=False)
             ways = [s.toll(d, x, place) for x in s.breakers(d)]
-            return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=s.price(d, place),
+            return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=s.price(d, place), cost_by=priced(s, d, place),
                         holds=s.holds(d), break_for=min(ways) if ways else None)
 
         def cell(p: int) -> dict[str, Any]:
@@ -256,6 +275,7 @@ class SCP(TableGame):
                 out["changed"] = at.moved >= s.turn - 1 and at.moved >= 0
                 out["lies"] = [] if mine_or_known and real else lies(s, at.heat, at.card if mine_or_known else -1)
                 out["lie_burns"] = worst(out["lies"])
+                out["lies_by"] = staked(s, at.heat, out["lies"]) if out["lies"] else []
             return out
 
         def side(who: int) -> dict[str, Any]:
@@ -291,7 +311,7 @@ class SCP(TableGame):
                "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
-               "lies": found, "lie_burns": worst(found)}
+               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else []}
         return out
 
     @staticmethod

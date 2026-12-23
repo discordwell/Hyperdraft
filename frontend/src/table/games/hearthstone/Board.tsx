@@ -17,7 +17,7 @@ import { Lit, Pane, Scale, useScale } from './Pane';
 import { Effects, Mark } from './signs';
 import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
-import { known, type Answer, type Hearthstone } from './types';
+import { known, type Answer, type Hearthstone, type Side } from './types';
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id, nth }: { id: string; nth?: number }) {
@@ -95,7 +95,7 @@ function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
       {answers.map(({ name, art, text, does, hero }) => (
         <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
           <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
-          {does === null && !hero && <em data-else=""><Effects text={text.replace(/\bsummon /, 'Summon ')} most={1} /></em>}
+          {does === null && !hero && <em data-else=""><Effects text={text} most={1} /></em>}
           {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
           <small>{name}</small>
         </span>
@@ -110,6 +110,14 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
       <Lit job={disc(l, useScale())} />
     </span>
   );
+}
+
+/** What the large diamond of a side means: what is left of this turn's mana, or what its next turn will bring. */
+export function manaSays(side: Side, who: 'you' | 'foe', now: boolean): string {
+  const their = who === 'you' ? 'your' : 'their';
+  if (now) return 'It pays for cards and the hero power. What is left when the turn ends is lost.';
+  const but = side.dim_next > 0 ? ' Dimmed stones give none.' : side.next_turn_draw_takes > 0 ? ` The draw takes ${side.next_turn_draw_takes === 1 ? 'one stone' : `${side.next_turn_draw_takes} stones`} back first.` : '';
+  return `1 for each stone in ${their} hearth, and 1 for its own fire.${but}`;
 }
 
 const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
@@ -146,24 +154,26 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
+  const row = (who: 'you' | 'foe') => `${board[who].minions.length} of ${board[who].minions_max} minions`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
     <Now.Provider value={doing}><Scale.Provider value={k}>
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
-      <Place name="table" exact asks className="hs-window" style={at(w)} label="The window">
-        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />{board.active === 'foe' && <Motes />}
+      <Place name="table" exact asks className="hs-window" style={at(w)} label="The table: play a card here">
+        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label={`Their side: ${row('foe')}`} data-say="Point one of your minions at one of these, or at their hero, and it attacks."><Lit className="hs-field" job={field(l, 'foe', k)} />{board.active === 'foe' && <Motes />}
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
-        <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
+        <div className="hs-half" data-who="you" style={inner('you')} aria-label={`Your side: ${row('you')}`} data-say="Drag a card here to play it."><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
           <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" data-seam="" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
       </Place>
       {(['foe', 'you'] as const).map((who) => <Stones key={who} who={who} side={board[who]} layout={l} />)}
       {(['foe', 'you'] as const).map((who) => (
-        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} title={board.active === who ? 'Mana left' : 'Mana next turn'}>
-          <Gem kind="mana" of={mana(who)} floats={false} label={board.active === who ? 'Mana left' : 'Mana next turn'} />
+        <span key={who} className="hs-mana" data-who={who} style={at(l.mana[who])} data-next={board.active === who ? undefined : ''} data-say={manaSays(board[who], who, board.active === who)}
+          aria-label={`${who === 'you' ? 'Your' : 'Their'} mana ${board.active === who ? `left: ${board[who].mana}` : `next turn: ${board[who].mana_next_turn}`}`}>
+          <Gem kind="mana" of={mana(who)} floats={false} />
         </span>
       ))}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
@@ -183,7 +193,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
 }
 
 export function Table({ board, table }: BoardProps<Hearthstone>) {
-  const { hold, aim } = usePlay<Hearthstone>();
+  const { hold, aim, by, points, pointer } = usePlay<Hearthstone>();
   const own = useRef<HTMLDivElement>(null);
   const [l, setLayout] = useState<Layout | null>(null), [stands, setStands] = useState(false);
   useLayoutEffect(() => {
@@ -216,7 +226,8 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (
-    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}
+      data-finger={points && by === 'drag' && pointer.current.touch ? '' : undefined}>
       {l && <Stage board={board} table={table} l={l} />}
     </div>
   );

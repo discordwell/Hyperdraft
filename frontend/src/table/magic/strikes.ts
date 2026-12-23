@@ -46,12 +46,19 @@ export function goes(way: Way, x: number, y: number, { wind, lands, felt, over }
 
 export type Hit = [from: string, to: string, amount: number];
 
+/** Whom it is aimed at leaves the table and comes back at once, as new: it is the same one to the table, which would show nothing of it. */
+export const blinks = (item: Item | undefined, card: Card | undefined): boolean => !!item?.targets.length && /\bexile\b.*\bthen return (it|that card|those cards)\b/is.test(`${item.text}\n${card?.text ?? ''}`.replace(/\([^)]*\)/g, ''));
+const GONE = 0.38; // of a beat: until it has gone, once it is reached
+
 const LIES = 0.4; // of a beat: who fell in the last blow is down before everybody goes home
 
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat {
   // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
-  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: board.stack[0]?.by === 'you' ? 0.8 : 1.05 };
+  if (raw.kind === 'falls') {
+    const top = board.stack[0], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, board.cards[top?.card ?? '']) ? GONE : 0);
+    return { ...(raw as Beat), targets: [], lasts, there: there / lasts };
+  }
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');

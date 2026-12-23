@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { coreAt } from './Floor';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, type Homes, type Spot } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
@@ -122,6 +123,30 @@ it('a crowd that attacks goes straight ahead from where it stands, and those tha
   }
 });
 
+// Nine came, one was stopped, and one of the others walked 650 units across the hall for the place that was left (2026-12-23).
+it('when one of a crowd is stopped, the others move up a little, and nobody crosses the hall', () => {
+  const at = hallFor(1728, 894), zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots;
+  for (const [sent, waits] of [[6, 0], [6, 2], [9, 0], [9, 2], [11, 0], [11, 2]]) {
+    const all = hall(sent + waits, 3, 'foe', sent, 0), homes = homesOf(at, all, zone(all)), stood = placesOf(at, all, zone(all), homes);
+    for (let stopped = 0; stopped < sent; stopped++) {
+      const board = { ...all, attack: { by: 'foe', lanes: all.attack!.lanes.map((lane, i) => (i === stopped ? { ...lane, blocker: 'you0' } : lane)) } } as Clankers, then = placesOf(at, board, zone(board), homes);
+      const ways = all.foe.robots.filter((id) => id !== `foe${stopped}`).map((id) => Math.hypot(then.get(id)!.x - stood.get(id)!.x, then.get(id)!.y - stood.get(id)!.y));
+      expect(Math.max(...ways), `${sent} of ${sent + waits} come, the ${stopped + 1}th is stopped`).toBeLessThan(380);
+    }
+  }
+});
+
+// The uppermost of three or four stood before the number of its own workshop on a phone, its gun's "3 2" beside its life (the critic, 2026-12-23).
+it('on a phone none of up to four robots stands before the number of its own workshop', () => {
+  for (const [w, h] of [[390, 800], [360, 596]]) for (let n = 1; n <= 4; n++) for (const who of ['you', 'foe'] as const) {
+    const at = hallFor(w, h), board = hall(who === 'foe' ? n : 2, who === 'you' ? n : 2, 'you', 0, 0), places = placesOf(at, board, (side) => board[side].robots), number = coreAt(at, who);
+    for (const id of board[who].robots) {
+      const spot = places.get(id)!, { w: wide, h: tall } = sizeOf(board.cards[id], spot), beside = Math.abs(spot.x - number.x) - wide / 2 > 19, below = spot.y - tall > number.y + 19;
+      expect(beside || below, `${w}: ${id} of ${n}`).toBe(true);
+    }
+  }
+});
+
 it('after a fight those who struck go home first, one after another, then those in their way, then the rest', () => {
   for (const [w, h] of [[1728, 894], [390, 800]]) for (const quick of [1, 0.6]) {
     const at = hallFor(w, h), all = hall(5, 6, 'you', 4, 2), zone = (who: 'you' | 'foe') => all[who].robots, ways = homeward(at, placesOf(at, all, zone), placesOf(at, { ...all, attack: null }, zone), all.attack!, quick);
@@ -153,5 +178,18 @@ it('whoever strikes is as large while it strikes as one that stands in front, an
       expect(Math.min(...crowd)).toBeGreaterThan(few * 0.6);
       expect(Math.min(...crowd) * at.s).toBeGreaterThan(at.phone ? 60 : 130);
     }
+  }
+});
+
+// Three pairs were six robots shoulder to shoulder, and on a phone the one in the way was smaller than those beside it (the critic, 2026-12-23).
+it('of two that fight nobody stands between them, round every pair there is floor, and who stops one is no smaller than those who stand by', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800], [360, 596]]) for (const by of ['you', 'foe'] as const) for (const sent of [1, 2, 3, 4, 5, 9]) for (let pairs = 1; pairs <= Math.min(sent, 4); pairs++) {
+    const at = hallFor(w, h), n = Math.max(3, pairs), board = by === 'foe' ? hall(sent, n, by, sent, pairs) : hall(n, sent, by, sent, pairs), places = placesOf(at, board, (who) => board[who].robots), what = `${w}: ${by} sends ${sent}, ${pairs} stopped`;
+    const box = (id: string) => { const s = places.get(id)!, z = sizeOf(board.cards[id], s); return { l: s.x - z.w / 2, r: s.x + z.w / 2, t: s.y - z.h, b: s.y + s.r, large: Math.sqrt(z.w * z.h) }; };
+    const apart = (a: string, b: string) => { const [p, q] = [box(a), box(b)]; return Math.max(p.l - q.r, q.l - p.r, p.t - q.b, q.t - p.b); };
+    const met = board.attack!.lanes.filter((lane) => lane.blocker).map((lane) => [lane.attacker, lane.blocker!]), fights = met.flat();
+    for (const [a, b] of met) expect(Math.abs(Math.max(box(a).l, box(b).l) - Math.min(box(a).r, box(b).r)), what).toBeLessThan(at.phone ? 32 : 40);
+    met.forEach((pair, i) => met.slice(i + 1).forEach((next) => pair.forEach((a) => next.forEach((b) => expect(apart(a, b), `${what}: ${a} and ${b}`).toBeGreaterThan(at.phone ? 2 : 24)))));
+    for (const id of board[by === 'you' ? 'foe' : 'you'].robots) if (!fights.includes(id)) for (const [, b] of met) expect(box(b).large, `${what}: ${b} beside ${id}`).toBeGreaterThan(box(id).large * 0.85);
   }
 });

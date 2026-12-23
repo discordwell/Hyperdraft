@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { fromOffice } from './sent';
+import { outOf, sentOf } from './sent';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -134,6 +134,10 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 138, 0.12, 0.6);
     knock(s, 0, 900, 0.6, 0.02);
   }),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the desk under the lamp
+    paper(s, 0, 0.07, 2400, 1000, 0.7);
+    slap(s, 0.05, 165, 0.6);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
     thud(s, 0, 112, 0.2, 1.2);
@@ -153,6 +157,14 @@ const voices: Record<string, Voice> = {
   fuse: v(420, -15, (s) => { // it runs along the floor to where the lamps are
     s.burst({ at: 0, dur: 0.38, type: 'bandpass', freq: 420, to: 1700, q: 1.2, attack: 0.3 });
     embers(s, 0.02, 0.34, 12, 0.7);
+  }),
+  wades: v(620, -21, (s) => { // somebody shifts their feet in the water
+    splash(s, 0, 0.36, 820, 360, 0.5, 1);
+    splash(s, 0.24, 0.2, 640, 380, 0.25, 1);
+  }),
+  desk: v(340, -20, (s) => { // the guards' desk goes down, and comes up again
+    s.burst({ at: 0, dur: 0.28, type: 'lowpass', freq: 460, to: 210, q: 0.7, attack: 0.06, peak: 0.8 });
+    thud(s, 0.24, 98, 0.1, 0.5);
   }),
   confers: v(560, -21, (s) => { // cards that are gone through, behind a window
     for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
@@ -184,6 +196,10 @@ const voices: Record<string, Voice> = {
     struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
     boot(s, 0.01, 0.4);
   }),
+  listens: v(900, -19, (s) => s.hall(0.7, 1500, -10, () => { // a hand on iron, and a drop falls below them
+    struck(s, { at: 0, f: s.vary(640, 0.08), peak: 0.3, ring: 0.09, dull: 0.5 });
+    bubble(s, s.between(0.3, 0.5), s.between(700, 1150), 0.5);
+  })),
   step: v(170, -13, (s) => boot(s, 0, 0.9)),
   tries: v(260, -11, (s) => { // it is shaken, and holds
     for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {
@@ -342,9 +358,11 @@ const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 
 
 function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const card = step.source ? after.cards[step.source] ?? before.cards[step.source] : undefined;
-  if (fromOffice(step)) { // what comes out of the office says itself on its way (`Sent.tsx`)
+  const from = outOf(step);
+  if (from) { // what comes out of the office or the water says itself on its way (`Sent.tsx`, `Water.tsx`)
     if (step.kind === 'end_turn') return usual.filter((cue) => cue.voice !== 'draw');
-    if (step.source === null) return [];
+    if (step.source === null && (from === 'office' || sentOf(before, after).length)) return [];
+    if (step.source !== null && step.kind === 'play' && from === 'water') return [{ voice: 'play' }]; // and whoever that is comes up later (`useHired`)
   }
   switch (step.kind) {
     case 'gain': return purse(before, after, theirs ? 'foe' : 'you');
@@ -361,12 +379,13 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
 
 /** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
 const bared = (before: Scp, after: Scp): Cue[] => {
-  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]) && (after.you.side === 'thieves' || !!cards[id].known); // the guards know it, and hear that the thieves do now
   return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
 };
 
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
-  const drawn = usual.filter((cue) => cue.voice === 'draw');
+  const seen = outOf(step) && sentOf(before, after).some((one) => one.what === 'draw'); // it is heard on its way
+  const drawn = seen ? [] : usual.filter((cue) => cue.voice === 'draw');
   if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
   if (SELF.has(String(beat.kind)) || beat.sent) return [];
   switch (beat.kind) {

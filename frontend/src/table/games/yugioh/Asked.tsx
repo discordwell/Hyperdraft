@@ -49,7 +49,8 @@ export function Question({ answers }: { answers: string[] }) {
     if (pass && !aimed && !hold) rest(pass);
   }, [pass, aimed, hold, rest]);
   useEffect(() => () => rest(null), [rest]);
-  const touched = [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
+  // Its own words stand here under a pointer. A finger holds it to read it, as it does any card, and one tap leaves what happens here.
+  const touched = court.phone || court.short ? undefined : [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
   return (
     <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
       <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
@@ -79,6 +80,16 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
   lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
 };
 
+/** One row of cards with the question over it, px; and one of the small ones, where there are more than six. */
+const TRAY_HIGH = 350, SMALL_HIGH = 290;
+/** What a phone needs under the line with the buttons to hold them out there, px. */
+const OVER_HAND = 200;
+/** What their monsters can take hangs so far under your life there, px. */
+const CHIP = 14;
+
+/** Answers that no card stands for: none of them, or one of two things said in words. */
+export const inWords = (moves: readonly Move[]): Move[] => moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null);
+
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
 export function Tray() {
   const { board, table, asked, hold, sent, card, ways } = usePlay<DuelBoard>();
@@ -92,29 +103,33 @@ export function Tray() {
   const key = wanted.join();
   useEffect(() => setAside(false), [key]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
-  // Answers that no card stands for: none of them, or one of two things said in words.
-  const plain = asks ? moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : [];
+  const plain = asks ? inWords(moves) : [];
   const [question = '', does, none = 'None'] = (asks && ASKS[asks.what.replace(/ \d+$/, '')]) ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
   const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
-  // Some of what may be picked stands on the table: the panel keeps off those rows, and on a phone off the line with the buttons.
-  const spans = asks ? (['you', 'foe'] as const).flatMap((s): Point[] => {
-    const { monsters, backs, hand } = board[s], has = (row: readonly (string | null)[]) => row.flatMap((id, i) => (id !== null && picks.includes(id) ? [i] : []));
+  // It keeps off the rows of what may be picked on the table too, and on a phone off the line with the buttons: under that, over your
+  // hand, it hides nobody. At a desk it also keeps off whoever stands there and off your hand, or, where they leave it no strip high
+  // enough, stands beside them over the piles.
+  const rows = (counts: (id: string) => boolean) => (['you', 'foe'] as const).flatMap((s): Point[] => {
+    const { monsters, backs, hand } = board[s], has = (row: readonly (string | null)[]) => row.flatMap((id, i) => (id !== null && counts(id) ? [i] : []));
     return [
       ...has(monsters).map((i) => spanOf(court, court.monster(s, i, monsters, board.cards[monsters[i]!].stands ?? 'atk', board.cards[monsters[i]!].atk ?? 0))),
       ...has(backs).map((i) => spanOf(court, court.back(s, i, backs, true))),
       ...(s === 'you' && has(hand).length ? [[court.hand.top, court.hand.top + court.hand.height] as Point] : []),
     ];
-  }) : [];
-  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, court.controls.top + court.controls.height]] : spans) : null;
+  });
+  const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && wanted.length > 6;
+  const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
+  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= (court.phone ? OVER_HAND : small ? SMALL_HIGH : TRAY_HIGH) ? free : null;
+  const few = !court.phone && !hold?.source;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
-        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined}
+        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined} data-few={few ? '' : undefined} data-small={small ? '' : undefined} data-beside={few && free && !clear ? '' : undefined}
           style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
         >
           <div className="yg-tray-head">
@@ -134,7 +149,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {question}{answers}</p>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
     </>
   );
 }

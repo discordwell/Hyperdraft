@@ -1,10 +1,13 @@
 import type { Step } from '../../types';
+import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
+import { fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
-import { Face, wordsOf } from './Face';
+import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
+import { withSigns } from './manual';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
 import type { Hearthstone } from './types';
@@ -44,32 +47,39 @@ export default defineGame<Hearthstone>({
     '--t-display': "'Nine Fires', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
     '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
+  drifts: 'floats', // a pane held to the light turns in it; in step with the fire (Face.tsx)
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,
   terms: TERMS,
+  signs: withSigns,
   wiki: true,
   about: (card, id, board) => ({
     text: wordsOf(card),
-    announced: board?.foe?.hearth.includes(id) ? card.ember ?? '' : undefined, // what burns is not answered: only what its fire does is told
+    now: signsOf(card, id, board),
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
   }),
-  reminder: (board) => (board.you.burns_left <= 0 ? null : board.you.stones && !board.you.tended ? 'You can still burn or take back' : 'You can still burn a card'),
   intro: [
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
-    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
+    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: fire stands round every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
   ],
   lesson,
   tell,
+  // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
+  leaves: (step, before, next) => (next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) / PACES[readPace()] : 0),
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
+  again: (id, board) => id === board.you.power,
+  refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire
   stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
   emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',

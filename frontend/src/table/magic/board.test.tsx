@@ -35,7 +35,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => setTimeout(() => f(performance.now()), 16));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn'] = 'you', known = true) {
   localStorage.clear();
@@ -53,6 +53,14 @@ describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => 
   });
 });
 
+describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
+  it('a creature carries its strength and toughness beside its picture, where the next card does not lie over them', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], hand: ['titan', 'blade'], hand_size: 2 }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), blade: card('Doom Blade', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) } }));
+    const told = () => [...document.querySelectorAll('.t-hand-card')].map((c) => c.querySelector(game === 'mtg' ? '.ty-pt' : '.mx-face-pt')?.textContent);
+    await waitFor(() => expect(told()).toEqual(['6/6', undefined]), { timeout: 8000 });
+  });
+});
+
 describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   it('your life stands where it was until the blow is felt, and then goes down', async () => {
     const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
@@ -64,6 +72,43 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
     await waitFor(() => expect(life()).toBe('14'), { timeout: 4000 });
     clearInterval(look);
     expect(seen).toContainEqual([true, '20']);
+  });
+});
+
+// The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
+describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
+  const lanes = [{ attacker: 'seer', at: 'p2', blockers: ['titan'], dies: true, kills: [], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
+  const blocked = board({ active: 'you', stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards, combat: { by: 'you', stage: 'blocked', lanes, result: { you: 20, foe: 20, dies: ['seer'] }, could: [] } });
+  const doomed = () => document.querySelector(game === 'mtg' ? '.ty-plate[data-of=seer][data-doom]' : '[data-thing=seer][data-doom]') !== null;
+
+  it('who falls is not told before the blow while nobody asks you, and is told as soon as you are asked, until the end', async () => {
+    await sit(game, blocked, [], 'foe');
+    expect(doomed()).toBe(false);
+    now = { ...page(game, { ...blocked, ask: { kind: 'respond', prompt: '', source: null, options: [], picked: [] } }, [PASS]), last: 1 };
+    now.steps = [{ ...now.steps[0], n: 1, by: 'foe', kind: 'still' }];
+    await waitFor(() => expect(doomed()).toBe(true), { timeout: 4000 });
+    now = { ...page(game, blocked, []), turn: 'foe', last: 2 };
+    now.steps = [{ ...now.steps[0], n: 2, by: 'you', kind: 'pass' }];
+    await new Promise((done) => { setTimeout(done, 300); });
+    expect(doomed()).toBe(true);
+  });
+});
+
+// The critic, 2026-12-23: the shot flew to the tree, for the land that had got up to fight was a blossom again before it left.
+describe('Magic', () => {
+  it('a land that fights and is shot is struck where it stood, and only then lies in its tree again', async () => {
+    const at = (left: number, width: number) => ({ left, top: 100, width, height: 150, right: left + width, bottom: 250, x: left, y: 100, toJSON() {} }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return this.matches('.ty-fig') ? at(300, 120) : at(900, 20); });
+    const wood = card('Forest', { types: ['Creature', 'Land'], line: 'Land Creature' }), shock: Item = { ...shot, card: null, name: 'Shock', by: 'you', kind: 'spell', text: 'Shock deals 2 damage to any target.', targets: ['wood'] };
+    const before = board({ active: 'you', ask: null, stack: [shock], foe: side('p2', { creatures: ['wood'] }), cards: { ...board().cards, wood } });
+    await sit('mtg', before, [], 'foe');
+    expect(document.querySelector('.ty-fig[aria-label^=Forest]')).not.toBeNull();
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Shock', source: null, targets: ['wood'], placement: null, undoes: null, beats: [], board: board({ active: 'you', ask: null, stack: [], foe: side('p2', { lands: ['wood'] }), cards: { ...before.cards, wood: { ...wood, types: ['Land'], line: 'Basic Land', power: undefined, toughness: undefined, base: undefined } } }) }] };
+    await waitFor(() => expect(document.querySelector('.ty-land[aria-label^=Forest]')).not.toBeNull(), { timeout: 4000 });
+    const body = document.querySelector<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]');
+    expect(body?.style.left).toBe('300px');
+    await waitFor(() => expect(body).toHaveAttribute('data-unravels'), { timeout: 2000 }); // like everybody's
+    await waitFor(() => expect(body!.isConnected).toBe(false), { timeout: 4000 });
   });
 });
 
@@ -82,6 +127,20 @@ describe('the draft', () => {
     await waitFor(() => expect(seen).toContain('gone'), { timeout: 6000 });
     clearInterval(look);
     expect(seen).toEqual(['whole in its lane', 'down in its lane', 'gone']);
+  });
+
+  // The critic, 2026-12-23: with Ephemerate the creature only slid to the end of its row.
+  it('who leaves and comes back at once comes down on the table again, once', async () => {
+    const down: string[] = [], lands = (e: HTMLElementEventMap['t-lands']) => void down.push(e.detail.id);
+    document.body.addEventListener('t-lands', lands);
+    const flash: Item = { id: 'eph', card: 'eph', name: 'Ephemerate', by: 'you', kind: 'spell', text: '', targets: ['seer'], x: null };
+    const cards = { ...board().cards, eph: card('Ephemerate', { types: ['Instant'], line: 'Instant', text: 'Exile target creature you control, then return it to the battlefield under its owner\'s control.', power: undefined, toughness: undefined, base: undefined }) };
+    await sit('draft', board({ active: 'you', ask: null, stack: [flash], cards }), [], 'foe');
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Ephemerate happens', source: 'eph', targets: [], placement: null, undoes: null, beats: [{ kind: 'falls', source: 'eph', targets: ['seer'] }], board: board({ active: 'you', ask: null, stack: [], cards }) }] };
+    await waitFor(() => expect(down).toEqual(['seer']), { timeout: 6000 });
+    await new Promise((done) => { setTimeout(done, 500); });
+    expect(down).toEqual(['seer']);
+    document.body.removeEventListener('t-lands', lands);
   });
 
   it('shows at your creature what their ability will do to it, for as long as you are asked', async () => {

@@ -33,17 +33,55 @@ it('has the same time for each of them, whatever it is, and no pause between two
   expect(goesOn(all[0], step('end_turn', was, { by: 'you' }))).toBeUndefined();
 });
 
-it('leaves to the corridor, and to the guards themselves, what is seen there', () => {
+it('leaves to the corridor what is seen there', () => {
   const run = { place: 'cell/2' } as unknown as Scp['run'];
   expect(lands(step('close', board({ run })), 520)).toBeNull();
-  expect(lands(step('lay', { ...laid, you: { ...laid.you, side: 'guards' } }), 520)).toBeNull();
   const raw = { what: 'heat', place: 'cell/2', n: 1 }, two = [raw, { what: 'money', side: 'foe', n: 2 }], own = step('play', heated, { beats: two as never });
   expect(beat(raw, was, own)).toMatchObject({ kind: 'heat', sent: true });
   expect(beat(raw, was, { ...own, by: 'you' })!.sent).toBeUndefined();
+});
+
+/** The same turned round: what the thieves are paid and what they draw comes up out of the water, and nothing about it says what they have drawn. */
+it('sees what the thieves do from the guards\' chair, and learns no more from it than they show', () => {
+  const guards = (foe: object = {}) => board({ you: { side: 'guards', money: 3 } as never, foe: { side: 'thieves', hand: [], hand_size: 3, library: 20, money: 3, table: ['a'], graveyard: [], ...foe } as never });
+  const [first, drew, paid] = [guards(), guards({ hand_size: 4, library: 19 }), guards({ money: 4 })], all = [step('draw', drew), step('gain', paid)];
+  expect([sentOf(first, drew), sentOf(first, paid)]).toEqual([[{ what: 'draw', n: 1 }], [{ what: 'coin', n: 1 }]]);
+  expect(new Set(all.map((s) => lands(s, 520))).size).toBe(1);
+  expect(new Set(all.map((s) => leaves(s, first))).size).toBe(1);
+  expect(goesOn(all[1], all[0])).toBe(true);
+  const hired = guards({ table: ['a', 'b'], hand_size: 2 });
+  expect(leaves(step('play', hired, { source: 'b' }), first)).toBeGreaterThan(leaves(all[0], first)); // out of the card, under the water and up again
+  const out = { what: 'money', side: 'foe', n: 2 }, two = [{ what: 'open', place: 'cell/2' }, out] as never;
+  const inside = { ...first, run: { place: 'cell/2' } } as unknown as Scp, home = beat(out, inside, step('run', guards({ money: 5 }), { beats: two }))!;
+  expect(home).toMatchObject({ sent: true, set: { 'foe.money': 5, run: null } }); // back from a break-in with it: seen in the house
+  const stolen = { ...guards({ money: 5, won: ['m'], score: 2 }), cells: [cell(1), cell(2), cell(3), cell(4)], cards: { m: { name: 'Red Room Static' } } } as unknown as Scp, set = beat(out, inside, step('run', stolen, { beats: two }))!.set as { cells: Scp['cells'] };
+  expect(set.cells.map((c) => c.card)).toEqual([null, null, null, null]); // the cell is empty by then
+  expect(set).toMatchObject({ 'foe.won': ['m'], 'foe.score': 2, 'cards.m': { name: 'Red Room Static' } }); // and the box has a picture in it
+  expect(beat({ ...out, n: -2 }, first, step('play', guards({ money: 1 }), { beats: two }))!.sent).toBeUndefined(); // what they pay is gone at once, and is heard
 });
 
 it('flies through each of its points, and comes to rest at the last', () => {
   const way = along([[0, 0, 1, 0], [100, -40, 1.5, 6], [600, -40, 1.5, 0], [640, 60, 2, 0]]);
   expect([way[0], way[way.length - 1]].map((at) => at.map(Math.round))).toEqual([[0, 0, 1, 0], [640, 60, 2, 0]]);
   expect(way.every(([x], i) => !i || x >= way[i - 1][0] - 1)).toBe(true);
+});
+
+// The guards' own two money for a monster that was stolen, and the cards the thieves drew, were told while the great curtain still covered the house (2026-12-23).
+it('takes the great curtain away before what comes of it is seen in the house', () => {
+  const open = { what: 'open', place: 'cell/2', card: 'k' }, run = { place: 'cell/2' }, cards = { k: { name: 'Unlicensed Heaven' } } as never;
+  const inside = board({ run, cards } as never), after = board({ cards }), of = (...more: object[]) => beat(open, inside, step('run', after, { beats: [open, { what: 'steal', worth: 2 }, ...more] as never }))!;
+  expect(of()).toMatchObject({ kind: 'reveal', lasts: 2.6 });
+  expect(of().holds).toBeUndefined();
+  for (const side of ['you', 'foe']) {
+    const { lasts, holds } = of({ what: 'money', side, n: 2 }) as unknown as { lasts: number; holds: number };
+    expect(lasts * holds).toBeCloseTo(2.6); // it hangs as long as any other
+    expect(lasts * (1 - holds)).toBeGreaterThan(0.4);
+  }
+});
+
+it('lets the heat a monster leaves behind run out of its cell, to the nearest first', () => {
+  const heat = (n: number) => ({ what: 'heat', place: `cell/${n}`, n: 2 }), beats = [{ what: 'lock', place: 'cell/4', card: 'm', worth: 2 }, heat(1), heat(2), heat(3)];
+  const laid = board({ cells: [cell(1, 'a'), cell(2, 'b'), cell(3, 'c'), cell(4, 'm')] } as never), after = board({ cells: [cell(1, 'a'), cell(2, 'b'), cell(3, 'c'), cell(4)] } as never);
+  const told = beats.slice(1).map((raw) => beat(raw, laid, step('lock', after, { by: 'you', beats: beats as never }))!);
+  expect(told.map((b) => [b.place, b.out, b.nth, b.sent])).toEqual([['cell/3', 4, 0, true], ['cell/2', 4, 1, true], ['cell/1', 4, 2, true]]);
 });

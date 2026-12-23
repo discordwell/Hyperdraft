@@ -27,6 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
+MELLOW = 1  # how much cheaper a card gets with each turn it lies in a hearth, when it says nothing else
 OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
@@ -51,11 +52,12 @@ class Def:
     cost: int = 0
     atk: int = 0
     hp: int = 0  # health, or a weapon's durability
-    text: str = ""
+    text: str = ""  # as it is printed: "you" is whoever plays it
     kw: int = 0
     tribe: str = ""
     art: str = ""
     token: bool = False
+    across: str = ""  # the same as the other side reads it on their card, where "you" is the reader; "" where nothing changes
     # What it asks for when played: a target ``side:what`` (``foe:minion``, ``any:character`` ...), with a test on it.
     target: str = ""
     target_if: Optional[Callable] = None  # (g, me, thing) -> bool
@@ -75,7 +77,7 @@ class Def:
     glow_aura: Optional[Callable] = None  # the same while it is a stone
     trap: Optional[tuple[str, Callable]] = None  # (event, fn -> True when it sprang)
     chosen: Optional[Callable] = None  # (g, me, ask, id): the answer to an ``Ask`` it raised; 0 for "none"
-    mellow: int = 1  # how much cheaper it gets with each turn it lies in a hearth
+    mellow: int = MELLOW
     spell_damage: int = 0  # its owner's spells deal this much more while it is in play
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at
@@ -1301,6 +1303,6 @@ def new_game(decks: tuple[Deck, Deck], seed: int, first: Optional[int] = None) -
 _NUMBER = re.compile(r"\{(\d+)\}")
 
 
-def words(d: Def, bonus: int = 0) -> str:
-    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus."""
-    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), d.text)
+def words(d: Def, bonus: int = 0, across: bool = False) -> str:
+    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus. ``across``: as the other side reads it."""
+    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), across and d.across or d.text)

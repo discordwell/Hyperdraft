@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, usePlay, type Preview } from '../../kit';
 import { still } from '../../kit/motion';
+import { introSeen, markIntro } from '../../memory';
 import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
@@ -9,7 +10,8 @@ import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
-import { foresee } from './foresee';
+import { WhoBlocks } from './does';
+import { foresee, NOTHING } from './foresee';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPrograms } from './pictures';
@@ -84,9 +86,21 @@ function useCrowd({ coming, step, next }: BoardProps<Clankers>['table']) {
 function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
   if (board.phase === 'mulligan' && yours) return 'Mark what you do not want: you draw as many new';
-  if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
   if (board.phase === 'attacking' && board.attack?.by === 'foe') return 'They attack'; // from the first one that revs up
   return null;
+}
+
+/** They attack, and it is for you to say who stands in the way: the sign of who blocks, asked. */
+const GUARD = { name: 'Who stands in the way?', says: 'One ready robot of yours can stand in the way of each that comes. What is left of a hit still goes on into your workshop.' };
+
+/** Nobody has shown him yet, neither the lesson nor a match before: what it is all about stands over the first question, until that is answered. */
+function useGreeting(asked: boolean): boolean {
+  const [isNew] = useState(() => !introSeen('clankers')), read = useRef(false);
+  useEffect(() => {
+    if (asked) read.current = true;
+    else if (isNew && read.current) markIntro('clankers');
+  }, [asked, isNew]);
+  return isNew && asked;
 }
 
 /** Ms for which an order stays on the sign once its card has come. */
@@ -114,7 +128,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
-  const seen = useMemo(() => foresee(board, preview as Preview | null), [board, preview]);
+  const done = !!table.over && !table.lookingBack, seen = useMemo(() => (done ? NOTHING : foresee(board, preview as Preview | null)), [done, board, preview]);
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');
@@ -177,7 +191,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     if (shown !== board) for (const walk of walking.current.splice(0)) walk.cancel(); // where it is by now the frame knows, and takes it on from there
     for (const [id, { wait, ms }] of home ?? []) {
       const old = from.get(id)!, to = places.get(id)!, x = (old.x - to.x) * s, y = (old.y - to.y) * s;
-      const walk = Math.hypot(x, y) > 2 ? el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(old.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: ms, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' }) : null;
+      const walk = Math.hypot(x, y) > 2 ? el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(sizeOf(board.cards[id], old).w / sizeOf(board.cards[id], to).w) }, { translate: '0 0', scale: '1' }], { duration: ms, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' }) : null;
       if (walk) walking.current.push(walk);
     }
   });
@@ -189,7 +203,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     if (!begun || was.beat !== begun || was.places === places || still()) return;
     for (const [id, to] of places) {
       const from = was.places.get(id), x = from && (from.x - to.x) * s, y = from && (from.y - to.y) * s;
-      if (from && Math.hypot(x!, y!) > 2) el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(from.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: 280, delay: 130, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' });
+      if (from && Math.hypot(x!, y!) > 2) el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(sizeOf(board.cards[id], from!).w / sizeOf(board.cards[id], to).w) }, { translate: '0 0', scale: '1' }], { duration: 280, delay: 130, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' });
     }
   }, [begun, places, lying, el, s]);
   const shops: Record<Who, ReturnType<typeof shopOf>> = { you: shopOf(board.cards[board.you.core]?.name), foe: shopOf(board.cards[board.foe.core]?.name) };
@@ -201,7 +215,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const words = happening ? null : asks(board, table.yours), load = useLoad(board);
+  const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
   const half = (who: Who) => (
@@ -232,7 +246,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
+      <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>

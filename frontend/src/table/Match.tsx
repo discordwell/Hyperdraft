@@ -22,7 +22,7 @@ import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
 import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
-import { Announce, Banner, Held, LastCards, Notes } from './kit/Over';
+import { Announce, Banner, Held, LastCards, Notes, TakenUp } from './kit/Over';
 import { Turns } from './kit/Turns';
 import { Sheet } from './kit/Sheet';
 import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
@@ -107,7 +107,8 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table;
   const turned = !useCovered(), covered = empty || panel === 'intro' || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
-  useLayoutEffect(() => wait(covered), [wait, covered]);
+  const [dealing, setDealing] = useState(false); // the first hand is still leaving the deck: they do not begin before that, and you are not called
+  useLayoutEffect(() => wait(covered || dealing), [wait, covered, dealing]);
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), endsIn(game, table.steps));
@@ -144,16 +145,17 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
         <>
           {covered && <i className="t-covered" hidden />}
           <Turns />
-          <Motion />
+          <Motion covered={covered} opens={opens} onDeals={setDealing} />
           <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          <YourTurn table={table} game={game} opens={opens} covered={covered} />
+          <YourTurn table={table} game={game} opens={opens} covered={covered || dealing} />
           <Announce />
           <Held />
           <AskedChoice />
           <SpareControls />
           <Inspect />
           <LastCards />
+          <TakenUp />
           <Notes />
           {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}
           {panel === 'menu' && (
@@ -237,7 +239,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
         <button type="button" className="t-icon" aria-label="The step before" disabled={at <= 0} onClick={() => to(at - 1)}>‹</button>
         <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
         <span ref={words} className="t-strip-said">{said ?? step?.label}</span>
-        <button type="button" className="t-icon" aria-label="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+        <button type="button" className="t-icon" aria-label="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
         <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
       </header>
     );
@@ -256,13 +258,13 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span ref={words} className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
-      {calls && <button type="button" className="t-button t-main t-strip-call" onClick={() => setPanel('call')}>Call it back</button>}
+      {calls && <button type="button" className="t-button t-main t-strip-call" data-opens="call" onClick={() => setPanel('call')}>Call it back</button>}
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
-      <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
-      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
+      <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" data-opens="intro" onClick={() => setPanel('intro')}><BookSign /></button>
       <SoundSwitch game={game.id} />
-      <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
+      <button type="button" className="t-icon" aria-label="Menu" title="Menu" data-opens="menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
 }
@@ -312,7 +314,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
   const page = table.page!;
   const [sure, setSure] = useState(false);
   return (
-    <Sheet title={game.name} onClose={onClose} className="t-menu">
+    <Sheet title={game.name} onClose={onClose} className="t-menu" opened="menu">
       <dl className="t-menu-facts">
         <div><dt>{page.watch ? page.guest?.name ?? 'Your AI' : 'You'}</dt><dd>{page.decks.you.name}</dd></div>
         <div><dt>Against</dt><dd>{page.decks.foe.name}</dd></div>
@@ -373,7 +375,10 @@ function YourTurn({ table, game, opens, covered }: { table: Table; game: GameMod
   useEffect(() => {
     if (covered || !table.yours || last.current === turn) return;
     const say = game.banner ? game.banner(table.board!) : 'Your turn';
-    if (say === null) return; // you only answer: the turn is still to be called out
+    if (say === null) { // you only answer: the turn is still to be called out, and that is no longer the first moment
+      first.current = false;
+      return;
+    }
     const before = last.current;
     let called = false;
     last.current = turn;

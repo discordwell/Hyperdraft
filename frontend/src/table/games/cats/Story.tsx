@@ -3,6 +3,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { say } from '../../audio';
 import type { Step } from '../../types';
 import { standing } from '../../Log';
+import { countedIn, type Counted } from './count';
 import { Head } from './Drawn';
 import { Token } from './Signs';
 import type { CatsBoard, PlaceName, Who } from './types';
@@ -19,6 +20,8 @@ export interface Round {
   swing: number;
   /** Whose bowl was too full after it. */
   sick: Who | null;
+  /** The points that were counted out in it on the most cats. */
+  counted: Counted | null;
 }
 
 const lead = ({ you, foe }: CatsBoard) => you.score - foe.score;
@@ -33,13 +36,15 @@ export function roundsOf(steps: readonly Step<CatsBoard>[]): Round[] {
       const won = fight.winner === before.trick?.by;
       const [best, other] = (won ? [fight.lead, fight.answer] : [fight.answer, fight.lead]) as [string, string];
       rounds.set(before.turn, {
-        round: before.turn, n: step.n, place: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: lead(step.board) - lead(before), sick: null, before: lead(before),
+        round: before.turn, n: step.n, place: fight.place as PlaceName, winner: fight.winner as Who, best, other, swing: lead(step.board) - lead(before), sick: null, counted: null, before: lead(before),
       });
     } else if (here) here.swing = lead(step.board) - here.before; // the winner had something more to choose
     const now = rounds.get(before.turn);
     if (!now) continue;
     now.place = (step.beats.find((b) => b.kind === 'picks')?.place as PlaceName | undefined) ?? now.place;
     now.sick = (step.beats.filter((b) => b.kind === 'sick').pop()?.side as Who | undefined) ?? now.sick;
+    const counted = countedIn(step.beats);
+    if (counted && counted.points > (now.counted?.points ?? 0)) now.counted = counted;
   }
   return [...rounds.values()];
 }
@@ -67,6 +72,13 @@ export const ROUND = 18;
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
+/** What one saw of a round, where many points were counted out in it for the house it went to: who came, and how many sat up. */
+export function seenIn({ counted, swing, sick }: Round, name: (id: string) => string | undefined): string | null {
+  if (!counted || sick || swing * (counted.who === 'you' ? 1 : -1) <= 0) return null;
+  const { who, cats, points, came, side, place } = counted;
+  return `${came && side && place ? `${name(came)} came to ${HOUSE[side]} ${place}, and ` : ''}${cats.length} ${came && side === who ? '' : `of ${HOUSE[who]} `}cats sat up for ${points} points`;
+}
+
 /** Ten rounds are narrow for a finger: it slides over them, and the line below tells of the one that is under it, at first of the one that
  * turned the match. The line, or that round touched again, leads back to it; a mouse, which sees where it is, goes there at once. */
 export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; onRound: (n: number) => void }) {
@@ -74,7 +86,8 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
   if (!last || !rounds.length) return null;
   const at = turningOf(rounds, lead(last), last.rounds), turned = rounds.find((r) => r.round === at), told = rounds.find((r) => r.round === picked) ?? turned, most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
   const cat = (id: string) => last.cards[id] ?? steps.map((s) => s.board.cards[id]).find(Boolean);
-  const what = told && (told.sick ? `everybody at ${HOUSE[told.sick]} bowl got sick` : `${cat(told.best)?.name} beat ${cat(told.other)?.name} for the ${told.place}`);
+  const seen = told && seenIn(told, (id) => cat(id)?.name);
+  const what = told && (seen ?? (told.sick ? `everybody at ${HOUSE[told.sick]} bowl got sick` : `${cat(told.best)?.name} beat ${cat(told.other)?.name} for the ${told.place}`));
   const tell = (round: number) => {
     if (round === told?.round) return;
     pick(round);
@@ -107,7 +120,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
           </button>
         ))}
       </div>
-      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {what}.{told.swing !== 0 && ` ${Math.abs(told.swing)} point${Math.abs(told.swing) === 1 ? '' : 's'} ${told.swing > 0 ? 'your' : 'their'} way.`}</button>}
+      {told && <button type="button" className="cats-story-line" onClick={() => onRound(told.n)}><b>Round {told.round}</b>: {what}.{!seen && told.swing !== 0 && ` ${Math.abs(told.swing)} point${Math.abs(told.swing) === 1 ? '' : 's'} ${told.swing > 0 ? 'your' : 'their'} way.`}</button>}
     </div>
   );
 }
