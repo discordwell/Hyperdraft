@@ -8,6 +8,7 @@
 
 import { DOWN } from "../../../packages/shell/src/ui/pressed.ts";
 import { play } from "./audio/hand.ts";
+import { watchPointing } from "./pointing.ts";
 import { ANSWERS, PRESS_CSS } from "./skin/press.ts";
 
 const SHUT = ":disabled, [aria-disabled=true], [data-why-not], [inert] *";
@@ -119,7 +120,7 @@ export function watchPress(doc: Document): () => void {
   };
 }
 
-/** Once for the page; nothing in Node, where tests render to markup. */
+/** The hand on the page, once for it; nothing in Node, where tests render to markup. */
 export function installPress(doc: Document | undefined = globalThis.document): void {
   if (doc === undefined) return;
   const el = doc.createElement("style");
@@ -127,4 +128,5 @@ export function installPress(doc: Document | undefined = globalThis.document): v
   el.textContent = PRESS_CSS;
   doc.head.appendChild(el);
   watchPress(doc);
+  watchPointing(doc);
 }

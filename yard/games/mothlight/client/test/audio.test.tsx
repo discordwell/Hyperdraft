@@ -8,6 +8,7 @@ import { createLog, newRun, seed, startEncounter } from "../../../../packages/co
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
@@ -289,6 +290,7 @@ describe("what is laid behind another sound", () => {
 describe("the player's own hand on the page", () => {
   const control = (id: string) => ({ kind: "control", id }) as const, card = { kind: "card", id: "3", zone: "hand" } as const;
   it("is heard on a card and a control, and leaves what an action does to the action's own sound", () => {
+    setInputKind("keys", undefined);
     const asked = [...(["over", "lift", "back", "refused"] as const).map((what) => audio.touch!(what, card)), audio.touch!("over", control("new-run")), audio.touch!("press", control("new-run"))];
     for (const a of asked) expect(Object.keys(audio.sounds)).toContain(a?.sound);
     for (const id of ["end-turn", "endTurn:", "travel:1a", "takeCard:moth_beam", "play:3:e1"]) expect([id, audio.touch!("press", control(id))]).toEqual([id, null]);

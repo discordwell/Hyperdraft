@@ -41,15 +41,19 @@ export const THINGS = {
     s.burst({ at: 0.06, dur: 0.05, type: "lowpass", freq: 520, q: 0.7, attack: 0.002, peak: 0.7 });
   }),
   // The player's own hand: a card stirred, a card taken up, a latch pressed, and one that does not give.
-  "touch.card": fx("ui", 70, -17, 4, (s) => paper(s, 0, 0.055, 1900, 2600)),
-  "touch.over": fx("ui", 60, -20, 2, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
+  "touch.card": fx("ui", 90, -9, 6, (s) => {
+    paper(s, 0, 0.045, 1700, 2500, 0.5);
+    s.modal(0.004, [{ f: s.vary(1180, 0.05), decay: 0.024, amp: 0.4 }, { f: s.vary(2650, 0.05), decay: 0.012, amp: 0.2 }]);
+    s.burst({ at: 0.004, dur: 0.008, type: "bandpass", freq: s.vary(3100, 0.08), q: 0.9, attack: 0.0008, peak: 0.35 });
+  }),
+  "touch.over": fx("ui", 60, -15, 3, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
   "touch.press": fx("ui", 130, -8, 3, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 0.9, attack: 0.0008, peak: 0.5 });
     s.modal(0.006, [{ f: s.vary(620, 0.02), decay: 0.045, amp: 0.55 }, { f: 1480, decay: 0.025, amp: 0.25 }]);
   }),
   // Under the hand: a board that gives and the rope that holds it, and a card pressed with the thumb. `touch.press` is that
   // board coming up again, for what makes no sound of its own.
-  "press.down": fx("ui", 170, -7, 5, (s) => {
+  "press.down": fx("ui", 170, -5, 5, (s) => {
     const f = s.vary(208, 0.07);
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 900, q: 0.7, attack: 0.001, peak: 0.6 });
     s.modal(0.002, [{ f, decay: 0.06, amp: 0.75 }, { f: f * 2.32, decay: 0.036, amp: 0.4 }, { f: f * 4.1, decay: 0.016, amp: 0.2 }]);
