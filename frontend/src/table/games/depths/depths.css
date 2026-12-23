@@ -72,7 +72,7 @@
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
-.dp-sea[data-arriving] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
+.dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
@@ -192,7 +192,7 @@
 .t-table[data-game=depths]:has(.dp-ghost) .t-held { display: none; }
 .t-table[data-game=depths] .t-line :is(g path, circle) { fill: #f1ead3; stroke: #17262c; }
 .t-table[data-game=depths] .t-held-card { width: 150px; }
-.t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); -webkit-text-stroke: 9px #7d2413; }
+.t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); text-transform: uppercase; -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
 .t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }
 /* Two portholes, and the board's own button to put the boat back. */
@@ -254,6 +254,7 @@
 
 /* ---- the phone */
 @media (max-width: 699px) {
+  .t-table[data-game=depths] .t-float { font-size: 42px; -webkit-text-stroke-width: 7px; }
   .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
   .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
   .dp-tags { gap: 3px; }
