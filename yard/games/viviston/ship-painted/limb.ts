@@ -163,11 +163,11 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  o=vec4(show(e)*al,al);}`;
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
-type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; /** How far the light in it has come up. */ light: number; px: number; py: number; seen: number; go: number; wx: number; wy: number; /** Seconds its fingers have been at each shield. */ in: Map<string, number> };
+type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; /** How far the light in it has come up. */ light: number; px: number; py: number; seen: number; go: number; wx: number; wy: number; /** Seconds its fingers have been at each shield. */ in: Map<string, number>; /** Its bones as they were drawn last, and how far their end lies under the hand. */ line: Float32Array; under: number };
 
 export class Limbs {
   private readonly band: Band; private readonly arm: Program; private readonly hand: Program; private readonly hump: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
-  private readonly had = new Map<string, Memory>(); private readonly bone = new Float32Array(POINTS * 4);
+  private readonly had = new Map<string, Memory>(); private readonly bone = new Float32Array(POINTS * 4); private drew = -1;
   private readonly gl: GL; private readonly pics: Pictures;
   constructor(gl: GL, pics: Pictures) {
     this.gl = gl; this.pics = pics; this.band = new Band(gl); this.arm = program(gl, ARM_V, ARM_F); this.hand = program(gl, HAND_V, HAND_F); this.hump = program(gl, HUMP_V, HUMP_F); this.ribbon = grid(gl, 96, 10); this.leaf = grid(gl, 22, 26);
@@ -175,7 +175,14 @@ export class Limbs {
   /** Brings the pictures that will be wanted. */
   async ready(looks: readonly string[]): Promise<void> { await Promise.all([...new Set(looks.flatMap((l) => { const k = handOf(l); return [`hand/${k}-open`, `hand/${k}-shut`]; })), "hand/arm-pale"].filter((n) => pictures.includes(n)).map((n) => this.pics.get(n))); }
   forget(): void { this.had.clear(); this.pics.trim(24); }
-  draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number, round: readonly Shield[], shields: Shields): void { arms.forEach((a, i) => this.shoulder(a, arms, i, now, calm, w, h)); const lies = new Map<string, Touch[]>(); for (const a of arms) this.one(a, now, calm, w, h, round, shields, lies);
+  /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
+  along(id: string, far: number): Spot | null {
+    const m = this.had.get(id); if (m === undefined || m.seen !== this.drew) return null;
+    const at = (i: number): Spot => ({ x: m.line[i * 4] as number, y: m.line[i * 4 + 1] as number }); let left = far + m.under;
+    for (let i = POINTS - 1; i > 0; i--) { const a = at(i), b = at(i - 1), long = Math.hypot(b.x - a.x, b.y - a.y); if (long >= left) return { x: a.x + ((b.x - a.x) * left) / (long || 1), y: a.y + ((b.y - a.y) * left) / (long || 1) }; left -= long; }
+    return at(0);
+  }
+  draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number, round: readonly Shield[], shields: Shields): void { this.drew = now; arms.forEach((a, i) => this.shoulder(a, arms, i, now, calm, w, h)); const lies = new Map<string, Touch[]>(); for (const a of arms) this.one(a, now, calm, w, h, round, shields, lies);
     // A hand in a shield is seen through it.
     shields.draw(round.map((s) => ({ ...s, touches: [...s.touches, ...(lies.get(s.id) ?? [])] })), calm ? 3 : now, w, h);
     for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
@@ -214,7 +221,7 @@ export class Limbs {
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
     const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + toY + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2 + toX) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest + a.limp * side * 0.35;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
-    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, light: a.light ? 1 : 0, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0, in: m?.in ?? new Map() }; this.had.set(a.id, m); }
+    if (m === undefined || calm) { m = { c1x: t1x, c1y: t1y, c2x: t2x, c2y: t2y, v: new Float32Array(4), turn: aim, spin: 0, last: now, shut: a.shut, light: a.light ? 1 : 0, px: a.palm.x, py: a.palm.y, seen: now, go: 0, wx: 0, wy: 0, in: m?.in ?? new Map(), line: m?.line ?? new Float32Array(POINTS * 4), under: 0 }; this.had.set(a.id, m); }
     const dt = clamp(now - m.last, 0, 0.05); m.last = now; m.seen = now; m.light += ((a.light ? 1 : 0) - m.light) * (1 - Math.exp(-dt * 5));
     for (let left = dt; left > 1e-5; left -= 1 / 240) {
       const s = Math.min(left, 1 / 240), v = m.v, pull = (i: number, at: number, to: number, k: number, c: number): number => { v[i] = (v[i] as number) + s * ((to - at) * k - (v[i] as number) * c); return at + s * (v[i] as number); };
@@ -237,6 +244,7 @@ export class Limbs {
       const flare = 1 + 0.2 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);
     }
+    m.line.set(bone); m.under = 0.13 * px;
     // Where it goes through a shield, that gives way before the fingers, lets them in, and closes round the wrist.
     const rings = this.rings(round, { x: a.palm.x + jx, y: a.palm.y + jy }, { x: -Math.sin(turn), y: -Math.cos(turn) }, a, seed, m.in, calm ? 9 : dt, lies); for (const r of rings) shields.ring(r, false, calm ? 3 : now, w, h);
     const tint = (p: Program): void => { gl.uniform3f(p.at("tint"), 1.34 * (1 - a.limp * 0.66), 1.08 * (1 - a.limp * 0.56), 0.96 * (1 - a.limp * 0.44)); };

@@ -19,6 +19,7 @@ export const createArms = (canvas: HTMLCanvasElement): Arms & Kept => {
       limbs.draw(arms, now, calm, sheet.w, sheet.h, round, shields);
     },
     size(w, h, dpr) { sheet.size(w, h, dpr); },
+    along(id, far) { return limbs.along(id, far); },
     ready(looks) { return limbs.ready(looks); },
     rest() { limbs.forget(); shields.forget([]); sheet.rest(); },
     lost() { return gl.isContextLost(); },

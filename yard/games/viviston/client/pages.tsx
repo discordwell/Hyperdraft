@@ -13,7 +13,7 @@ import type { Pile } from "./face.ts";
 import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
 import { DRAWN_OUT, below, fit, letters, lettersAt } from "./fit.ts";
-import { Wreck } from "./craft.tsx";
+import { Wreck } from "./fight/wreck.tsx";
 import { skinned } from "./shapes.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
