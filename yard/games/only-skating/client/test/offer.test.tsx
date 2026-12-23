@@ -13,12 +13,12 @@ import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
-import { EACH_ONCE, debtPrice, priceWords } from "../../mechanics/debt/price.ts";
+import { EACH_ONCE, ONE_EACH, debtPrice, priceWords } from "../../mechanics/debt/price.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { DEAL_RULE, HELD_RULE, ONCE_RULE, dealLines, godName, godsLine, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HELD_RULE, ONCE_RULE, TWICE_RULE, dealLines, godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -101,10 +101,10 @@ describe("the gods' offer", () => {
     expect(dealLines(none, 1)).toEqual([...DEAL_RULE, ONCE_RULE]);
     expect(dealLines(one, 1)).toEqual([HELD_RULE, ONCE_RULE]);
     expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
-    expect(dealLines(one, 2)).toEqual([HELD_RULE]);
+    expect(dealLines(one, 2)).toEqual([HELD_RULE, TWICE_RULE]);
     for (const k of KINDS) {
       expect(priceWords(debtPrice(game, k, 1, 0, []))).toContain(EACH_ONCE);
-      for (const act of [2, 3]) expect(priceWords(debtPrice(game, k, act, 0, []))).not.toContain(EACH_ONCE);
+      for (const act of [2, 3, 4]) expect(priceWords(debtPrice(game, k, act, 0, []))).toContain(ONE_EACH);
     }
   });
 
@@ -163,7 +163,7 @@ describe("the gods' offer", () => {
         const line = inner.slice(inner.indexOf(`data-price-act="${a}"`)).split("data-price-act")[1]!;
         const way = waysToPay(def.god, a, [])[0]!;
         const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
-        for (const k of KINDS) expect(drawn.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} act ${a} ${k}`).toBe(way.needs[k]);
+        for (const k of KINDS) expect(drawn.split("data-have")[0]!.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} act ${a} ${k}`).toBe(way.needs[k]);
         const him = bailiffFor(game, def.god, a, 0);
         expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
       }

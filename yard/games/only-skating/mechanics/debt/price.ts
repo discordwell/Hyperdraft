@@ -34,7 +34,9 @@ export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 
  * in one line paid both prices, and it paid the first alone.
  */
 export const EACH_ONCE = "Each works once, for one debt.";
-const onceWords = (ways: readonly Way[]): string => (ways.filter((w) => !w.seen).length > 1 ? ` ${EACH_ONCE}` : "");
+/** The same where one feat pays and may be landed again (Act 2 on): two debts want it twice (the same player, at Act 4's offer). */
+export const ONE_EACH = "That pays one debt. Owe two, and you land it twice.";
+const onceWords = (ways: readonly Way[]): string => (ways.some((w) => w.feat === "fourByFour" || w.feat === "groove") ? ` ${ONE_EACH}` : ways.filter((w) => !w.seen).length > 1 ? ` ${EACH_ONCE}` : "");
 
 /** The price as words: what pays it, who comes until then and in what manner (the Carver's is in his hit), what he does once it is paid, and what the next act makes of it. */
 export function priceWords(p: DebtPrice): string {
