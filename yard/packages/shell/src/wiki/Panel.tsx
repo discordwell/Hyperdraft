@@ -65,7 +65,7 @@ export function modelDrawn(m: ModelAnswer, reason: string | null): Drawn {
  */
 const ROW_CSS = `
 .wiki-row { display: block; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 7px 22px 7px 4px; border: none; border-top: var(--stroke-hair) solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; background: none; color: inherit; font-family: var(--font-body); font-size: inherit; line-height: inherit; letter-spacing: normal; text-align: left; text-transform: none; }
-.wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) { .wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
 .wiki-row::after { content: "›"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 1.3em; opacity: 0.6; }
 .wiki-row .kw { margin-right: 0.35em; border-bottom: none; font-size: 1.15em; font-weight: 700; cursor: inherit; }
 [data-wiki-head] > h2:not(:only-child) { display: none; }
@@ -167,7 +167,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           <PageView id={place} byId={byId} tap={tap} />
         )}
       </div>
-      {props.more === true && <ScrollMore list={body} name="wiki" />}
+      {props.more === true && <ScrollMore list={body} name="wiki" whole=".wiki-row" />}
     </>
   );
 }
