@@ -121,7 +121,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const by = b.what === 'attack' ? who : board.moment?.by ?? board.active, next = all[at + 1]?.what;
       // You have aimed it yourself: it strikes at once. The one that falls does so as the blow meets it.
       const last = b.what === 'clash' && all.slice(at).some((o) => o.what === 'hurt' && board[o.who ?? 'you'].life <= o.n!);
-      const lasts = b.what === 'attack' ? (step.by === 'you' && next === 'clash' ? OWN : 1) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
+      const lasts = b.what === 'attack' ? (step.by === 'you' && (next === 'clash' || next === 'up') ? OWN : 1) : (next === 'destroy' ? STRIKES : 1) * (last ? LAST : 1);
       return show({
         chain: [],
         moment: {
@@ -131,7 +131,8 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
         },
       }, { lasts, ...(last ? { last } : {}) });
     }
-    case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!) });
+    // The blow is over as it is felt: who dealt it goes home.
+    case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!), ...(b.what === 'hurt' && all[at - 1]?.what === 'clash' ? { moment: null } : {}) });
     case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
     case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;
     case 'down': return show({ [`${id}.stands`]: 'set', [`${id}.down`]: true });

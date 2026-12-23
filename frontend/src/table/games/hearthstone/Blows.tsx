@@ -12,7 +12,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, lookOf, type Doing } from './doing';
+import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -64,7 +64,7 @@ function came(e: HTMLElement | null): { x: number; y: number; grown: number } | 
   return from;
 }
 function go(e: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | undefined {
-  const a = (e as HTMLElement | null)?.animate?.(frames, options);
+  const a = (e as HTMLElement | null)?.animate?.(inTime(frames), options);
   if (a) a.id = 'hs';
   return a;
 }

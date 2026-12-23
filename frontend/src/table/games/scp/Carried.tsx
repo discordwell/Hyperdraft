@@ -16,6 +16,9 @@ const Flame = () => (
   </svg>
 );
 
+/** Theirs, struck in the shaft they come up: what the guards see of a break-in before they are at the door. */
+export const Struck = () => <span className="scp-carried scp-struck" data-side="thieves" aria-hidden><i className="scp-flare" /><span className="scp-flame-of"><Flame /></span><Match /></span>;
+
 interface At {
   x: number;
   y: number;
