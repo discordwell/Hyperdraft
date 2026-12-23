@@ -76,13 +76,13 @@ export function three(s, { depth = 3, width = 40, kind = 16, helms, only } = {})
 const greedy = (s, helm, sees) => { let best = null, bv = -1e9; const h0 = foeHull(s); for (const o of options(s, [helm], null, !sees)) { const e = M.clone(o.s); M.end(e); const v = (o.s.over === 'won' ? 99 : 0) + h0 - foeHull(o.s) - (s.hull - e.hull) * .9 - (e.out.length - s.out.length) * .6; if (v > bv) { bv = v; best = o; } } best.s.did = best; return best.s; };
 const turned = (s, o) => { const t = M.clone(s); if (o !== 'ahead') for (const p of t.pieces) [p.f, p.l] = o === 'left' ? [-p.l, p.f] : [p.l, -p.f]; return t; };
 function hide(s, sees) { let w = 'ahead', wv = -1e9; // the wheel: where, with everything as it is now, would she be hurt least and hit most?
-  if (!s.helm) for (const o of ['ahead', 'left', 'right']) { const t = turned(s, o); let v = o === 'ahead' ? .1 : 0; const H = hot(t); for (const k in H) if (!t.guns[k[0]][k[1]]) v -= H[k]; for (const S of S2) for (const g of G5) if (t.guns[S][g] && M.inLane(t, S, g)[0]) v += 2; if (v > wv) { wv = v; w = o; } } return greedy(s, w, sees); }
+  if (!s.helm && !s.haul) for (const o of ['ahead', 'left', 'right']) { const t = turned(s, o); let v = o === 'ahead' ? .1 : 0; const H = hot(t); for (const k in H) if (!t.guns[k[0]][k[1]]) v -= H[k]; for (const S of S2) for (const g of G5) if (t.guns[S][g] && M.inLane(t, S, g)[0]) v += 2; if (v > wv) { wv = v; w = o; } } return greedy(s, w, sees); }
 function tail(s) { let w = 'ahead'; // the wheel: whatever brings the nearest one ahead of her, its back to her bow
-  const p = foes(s).sort((a, z) => Math.abs(a.f) + Math.abs(a.l) - Math.abs(z.f) - Math.abs(z.l))[0]; if (p && !s.helm) w = { L: 'left', R: 'right', back: 'left' }[M.zone(p)] || 'ahead'; return greedy(s, w); }
+  const p = foes(s).sort((a, z) => Math.abs(a.f) + Math.abs(a.l) - Math.abs(z.f) - Math.abs(z.l))[0]; if (p && !s.helm && !s.haul) w = { L: 'left', R: 'right', back: 'left' }[M.zone(p)] || 'ahead'; return greedy(s, w); }
 function park(s, spin) { const a = M.clone(s); for (const S of S2) if (!a.over && a.guns[S].every(c => c?.ready)) M.fire(a, S); if (a.over) return a; if (spin) M.wheel(a, 'left'); layBy(a, { block: 3, aim: .2, left: 0, full: 1, any: .1, ship: 1 }, hot(a), { at: [] }); return a; } // every gun loaded as a wall; fires only a full side
 /** The best of this turn only, and the wheel when nobody is beside her: toward the fuller side. What a person does who never looks ahead. */
 function plain(s) {
-  if (s.helm || !foes(s).length || foes(s).some((p) => 'LR'.includes(M.zone(p)))) return three(s, { depth: 1 });
+  if (s.helm || s.haul || !foes(s).length || foes(s).some((p) => 'LR'.includes(M.zone(p)))) return three(s, { depth: 1 });
   const near = foes(s).sort((a, z) => M.dist(a) - M.dist(z))[0], full = loaded(s, 'L') >= loaded(s, 'R') ? 'L' : 'R', z = (o) => { const [t] = turned({ ...s, pieces: [near] }, o).pieces; return t.l < 0 ? 'L' : 'R' };
   return three(s, { depth: 1, helms: [z('left') === full ? 'left' : 'right'] });
 }
@@ -99,5 +99,5 @@ function loop(s) {
   const other = side === 'L' ? 'R' : 'L'; if (couldHit(a, other)) M.fire(a, other); if (a.over) return a
   const H = hot(a); for (const id of ['lamp', 'shell']) if (id === 'lamp' ? !a.guns[side].some((c) => c?.card === 'lamp') : !a.guns[side].some((c) => shoots(c))) for (const g of G5) if (a.hand.some((c) => c.id === id) && M.lay(a, id, side, g)) break
   layBy(a, { block: 3, aim: 1, left: side === 'L' ? 1 : -1, full: 0, any: .1, ship: 1 }, H, ahead(a)); return a }
-export const PLAYERS = { PLAIN: plain, LOOP: loop, CARELESS: careless, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
+export const PLAYERS = { PLAIN: plain, LOOP: loop, CARELESS: careless, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm && !s.haul ? 'left' : 'ahead'),
   ONLYFULL: s => three(s, { only: 'full' }), ATONCE: s => three(s, { only: 'at once' }), ATEASE: s => three(s, { depth: 1 }), NOWHEEL: s => three(s, { helms: ['ahead'] }), TWO: s => three(s, { depth: 2 }) };
