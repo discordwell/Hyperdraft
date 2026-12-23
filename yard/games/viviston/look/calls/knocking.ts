@@ -1,13 +1,14 @@
 // The Stowaway: one of her containers, held out before us, with the marks of a fist in its wall. Somebody is in there, and has a light.
 import { AT } from '../../client/signals/moments.ts';
 import { mix, rings, soft } from '../../client/signals/scene.ts';
+import { lies } from '../stand.ts';
 import { bowed, type Call, hung } from './call.ts';
 
 /** In dots of the picture: its size, how large a dot is there, the seam of its door, and the marks. */
 const BOX = { w: 900, h: 350, k: 0.56, seam: [853, 46, 312], marks: [735, 170] } as const;
 export const knocking: Call = {
   pictures: () => ['box-knocked'], box: true,
-  desk: { mid: [960, 228], unit: 1, words: 480, answers: { open: { at: [1240, 138, 372], thing: [1140, 126, 90, 206, 0] }, supper: { at: [900, 342, 420], thing: [706, 126, 430, 206, 0] } } },
+  desk: { mid: [960, 228], unit: 1, her: lies, words: 480, answers: { open: { at: [1240, 138, 372], thing: [1140, 126, 90, 206, 0] }, supper: { at: [130, 256, 420], thing: [706, 126, 430, 206, 0], right: true } } },
   phone: { mid: [470, 92], unit: 0.42, answers: { open: { at: [598, 52, 214], thing: [548, 46, 48, 96, 0] }, supper: { at: [402, 142, 200], thing: [356, 46, 190, 96, 0] } } },
   at({ mid, unit, now, of, box }, t, moved) {
     const from = of(box.id), rack = from === null ? mid : { x: from.x, y: from.y - 0.8 * from.r }, small = from === null ? 130 * unit : (from.r / 0.6) * 2.33, large = BOX.w * BOX.k * unit, tall = (large * BOX.h) / BOX.w;
@@ -15,9 +16,9 @@ export const knocking: Call = {
     const spot = (x: number, y: number) => ({ x: out.x + (x - BOX.w / 2) * BOX.k * unit, y: out.y + y * BOX.k * unit }), door = spot(BOX.seam[0], 190), marks = spot(...BOX.marks);
     return {
       deeds: { open: { takes: 'hand', to: { x: door.x + 62 * unit, y: door.y + 34 * unit }, rests: 420 }, supper: { takes: 'hand', to: { x: marks.x - 24 * unit, y: marks.y + 34 * unit }, rests: 360 } },
-      hands: [{ near: out.x - 240 * unit, does: (lies) => {
-        const size = lies.size * mix(1.1, 1.5, go), at = { x: hangs.x, y: hangs.y - 5 * hop * unit };
-        return { ...lies, size, palm: { x: at.x - 0.67 * size, y: at.y - 0.86 * size }, on: { ...at, r: size, is: 'thing', hull: 'box' }, lit: 1 };
+      hands: [{ near: out.x - 240 * unit, does: (own) => {
+        const size = own.size * mix(1.1, 1.5, go), at = { x: hangs.x, y: hangs.y - 5 * hop * unit };
+        return { ...own, size, palm: { x: at.x - 0.67 * size, y: at.y - 0.86 * size }, on: { ...at, r: size, is: 'thing', hull: 'box' }, lit: 1 };
       } }],
       draw(g, art, web, near) {
         const at = web(0); if (at === null) return;
