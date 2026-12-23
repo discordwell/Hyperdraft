@@ -24,7 +24,7 @@ export const CAPTAINS = [[
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He stays far off and sends torpedoes, the slow ones first.',
     asks: 'Keep flights at home for his torpedoes: they can turn toward you. One a turn leaves his bow, straight ahead: do not stay before it.',
-    deck: [...n(3, 'torpedo'), ...n(2, 'slow', 'gun', 'corvette'), ...n(1, 'corvette2', 'frigate')] }, // no strong torpedo and no Spread since they turn (23 December): with those the first deck lost 6 hull a match more to him
+    deck: [...n(3, 'torpedo'), ...n(2, 'slow', 'gun', 'corvette'), ...n(1, 'corvette2', 'frigate')] }, // no Torpedo+ and no Spread since a Magazine lets his turn (23 December, the rules hand: 3.4 of 12 with the first deck, 9 hull); with two strong torpedoes of each kind he was lost to by half of those who met him first
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['gundeck'], temper: like('wall', { near: 5, pull: 3, nerve: 0.3, wish: { along: 14, closed: 10 } }), far: 2, at: [0, 10, 0], rubble: [...rock(8, 5), ...rock(13, -4)],
     ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
     does: 'He goes along beside you. Within three spaces his guns go off every turn.',
@@ -49,9 +49,9 @@ export const CAPTAINS = [[
     does: 'He waits behind rubble with mines before it, and comes out as you go by.',
     asks: 'He waits behind rubble with mines before it, and comes out as you go by. Keep straight on: he has to come out to you.',
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
-  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
-    does: 'Two Shield Ships stand between you and him, and what you fire ends there.',
-    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
+  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers', 'patrol', 'escort'] /* the lead, 23 December: about 2.5 to 3 for the end of act 1, "by what he brings: his flights out as the match begins … or a ship that guards him, and he shows it"; 2.4 of 12 where he cost 1.2, the Escort still a Corvette */, temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
+    does: 'Two Shield Ships stand between you and him, and a Frigate and Fighters are already out.',
+    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. A Frigate and Fighters are already out. Go through the shields with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
@@ -108,9 +108,9 @@ export const CAPTAINS = [[
     does: 'He never lets you get further away, and takes your ways one after the other.',
     asks: 'He never lets you get further away, and his mines and Frigates take your ways one after the other: break out while there is one left.',
     deck: [...n(3, 'corvette2', 'mine2', 'frigate2'), ...n(2, 'grapple2', 'bombers2'), ...n(1, 'boat2', 'torpedo2')] },
-  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs', 'rail', 'deck2'], temper: like('ram', { care: 10, ram: 8, stern: 12, salvo: 4, ships: 1.1, guns: 1.2, nerve: 0.5, wish: { facing: 6 } }) /* he goes for the ram when it is there and not for its own sake: with 20 and a wish to meet her he cost 6.2 of 12 where he costs 4.4 now, two thirds of it by his ram and his Destroyer's torpedoes (the lead, 23 December: "a wall") */, far: 3, at: [24, 6, 2], mass: [10, -5], stays: 1, last: LAST, carries: { cards: ['destroyer', 'frigate2', 'corvette2', 'bombers2', 'fighters2'], parts: ['rail', 'deck2', 'patrol', 'escort'] } /* the lead, 23 December: "5 to 6 hull a match" for whoever holds the end, "by what they do and have out": his Destroyer again, and Fighters and a Corvette out from the first turn; 4.4 of 12 where he cost 2.4 on the same 48 decks and seeds */,
-    does: 'A ship like yours, with five strong ships and two more out from the start, and he has what you left lying in this run.',
-    asks: 'A ship like yours, and he has what you left lying in this run: the newest cards first, and every part. Five strong ships are his own, and a Corvette and Fighters are out from the first turn.',
+  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs', 'rail', 'deck2'], temper: like('ram', { care: 10, ram: 8, stern: 12, salvo: 4, ships: 1.1, guns: 1.2, nerve: 0.5, wish: { facing: 6 } }) /* he goes for the ram when it is there and not for its own sake: with 20 and a wish to meet her he cost 6.2 of 12 where he costs 4.4 now, two thirds of it by his ram and his Destroyer's torpedoes (the lead, 23 December: "a wall") */, far: 3, at: [24, 6, 2], mass: [10, -5], stays: 1, last: LAST, carries: { cards: ['destroyer', 'frigate2', 'corvette2', 'bombers2', 'fighters2'], parts: ['rail', 'deck2', 'patrol', 'escort'] } /* the lead, 23 December: "5 to 6 hull a match" for whoever holds the end, "by what they do and have out": his Destroyer again, and Fighters and an Escort out from the first turn (a Corvette then, a Frigate now); 4.4 of 12 where he cost 2.4 on the same 48 decks and seeds */,
+    does: 'A ship like yours, two of his ships already out, and he has what you left lying in this run.',
+    asks: 'A ship like yours, a Frigate and Fighters already out. He has five strong ships, and what you left lying in this run: the newest cards, and every part.',
     deck: [...n(3, 'corvette2'), ...n(2, 'gun2', 'bombers2', 'frigate2'), ...n(1, 'destroyer', 'fighters2', 'lead2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
 for (const c of CAPTAINS.flat()) c.hull = HULL[c.id] ?? c.hull
