@@ -98,7 +98,7 @@ export const NONE: Cards = {
     plain: {
       text: "Young 4. When it joins, it strikes a kin and is not struck back.",
       rule: ["joins: fight(me,aim or big_kin)"],
-      ask: maybe("kin"),
+      ask: one("kin"),
     },
     practised: {
       text: "Young 4. When it joins, it strikes each kin and is not struck back.",
@@ -287,12 +287,12 @@ export const NONE: Cards = {
     plain: {
       text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown.",
       rule: ["joins: mimic(aim,0)"],
-      ask: maybe("any"),
+      ask: one("any"),
     },
     practised: {
       text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown, and is Quick.",
       rule: ["joins: mimic(aim,1)"],
-      ask: maybe("any"),
+      ask: one("any"),
     },
     fact: "Can pass for a sea snake, a flatfish or a lionfish, as it needs.",
   }),
