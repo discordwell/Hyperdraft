@@ -463,7 +463,7 @@ describe("the first fight's guide", () => {
     g.play(0);
     expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
     g.play(1);
-    expect(g.says()).toBe("run: Fill a thing's bar, and it runs into your cage.");
+    expect(g.says()).toBe("run: Frighten a thing until it breaks, and it runs into your cage.");
     g.play(2);
     expect(g.says()).toMatch(/^door: When you end the turn, what is in the cage pushes \d+\. (Put up \d+ more bars? to shut it in|Your 6 bars hold, and the door shuts)\.$/);
     g.endTurn();

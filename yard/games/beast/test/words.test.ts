@@ -736,7 +736,7 @@ describe("one word for what fills on a thing", () => {
     };
     for (const [where, all] of Object.entries(said)) {
       expect(all.length, where).toBeGreaterThan(5);
-      expect(all.filter((s) => /\b(?:nerve|panic)|\bits bar\b|\bnerve bar\b/i.test(s)), where).toEqual([]);
+      expect(all.filter((s) => /\b(?:nerve|panic)|\b(?:its|his|their|whose|thing's) bar\b/i.test(s)), where).toEqual([]);
     }
   });
 });

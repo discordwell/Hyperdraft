@@ -79,7 +79,7 @@ const MONEY = game.words?.money ?? "prize money";
 
 /**
  * A count's sentence as the module declares it (core `CountDef.says`, synthesis 2.9's "what raises it, and what it does
- * for me"), said to the player: "My scares and my noise fill it" is "Your scares and your noise fill it".
+ * for me"), said to the player: "My scares and my noise raise it" is "Your scares and your noise raise it".
  */
 export function yours(says: string): string {
   return says
