@@ -39,14 +39,14 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h, inset), { size } = box;
       for (const foes of [[1], [1, 2], [1, 2, 3]]) {
         const l = phoneFight(box, foes);
-        const pressed = { energy: l.energy, piles: l.piles, undo: l.undo, lantern: l.lantern, end: l.end };
+        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, undo: l.undo, lantern: l.lantern, end: l.end };
         for (const [name, r] of [...Object.entries(pressed), ...l.columns.map((c) => [c.id, c.r] as const)]) {
           expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
           expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);
         }
         // Regression (2026-12-22): Undo stood 2 px over End turn on the smallest phone, and a thumb aimed at one pressed the other.
         expect.soft((l.end.y - (l.undo.y + l.undo.h)) * box.scale, "Undo over End turn").toBeGreaterThanOrEqual(11);
-        const beside = [l.energy, l.piles, l.undo, l.lantern, l.end, l.hand];
+        const beside = [l.energy, l.boat, l.undo, l.lantern, l.end, l.hand];
         for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect.soft(apart(a, b), JSON.stringify([a, b])).toBe(true);
         for (const [i, a] of l.columns.entries()) for (const b of l.columns.slice(i + 1)) expect.soft(apart(a.r, b.r)).toBe(true);
       }

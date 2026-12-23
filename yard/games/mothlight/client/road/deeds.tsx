@@ -12,7 +12,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Shape } from "../engine.tsx";
 import { HERO, faceOf } from "../table.tsx";
-import { bump, pickedAt } from "../taken.ts";
+import { HOOK, bump, lastRelic, pickedAt } from "../taken.ts";
 import { middle } from "../turning.ts";
 import { GLYPH } from "./dark.tsx";
 import type { Deed, PartKind } from "./deed.ts";
@@ -203,7 +203,7 @@ class Scene {
   }
 }
 
-const DECK = '[data-value-of="deck"]', PURSE = '[data-value-of="gold"]', LANTERN = '[data-value-of="lantern"]', RELICS = '[data-region="run-bar"] [data-region="relics"]', MAP = '[data-control="map"]';
+const DECK = '[data-value-of="deck"]', PURSE = '[data-value-of="gold"]', LANTERN = '[data-value-of="lantern"]', MAP = '[data-control="map"]';
 const HEALTH = `[data-value-of="${valueField.hp(HERO)}"]`;
 
 function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
@@ -335,12 +335,12 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
         const p = z.drawn(i)[0], row = z.shown(part.kind === "card" ? '[data-given] .card, .ph-dark-gives .card' : '[data-given] [data-art^="relic/"]');
         if (p === undefined) break;
         const own = part.kind === "card" ? CARD.w : RELIC, r = row === null ? null : z.box(row);
-        const to = part.kind === "card" ? z.find(DECK) : z.find(RELICS, DECK), a = r === null ? over(from, 40) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }, big = r === null ? 0.7 * s : r.w / own;
+        const to = part.kind === "card" ? z.find(DECK) : z.find(HOOK, DECK), a = r === null ? over(from, 40) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }, big = r === null ? 0.7 * s : r.w / own;
         // It stands where it was offered until it goes, but where a phone's choice of a card to burn lay over it.
         const seen = r !== null && (row!.closest(".ph-dark-gives") === null || !deed.parts.some(q => q.kind === "burn"));
         if (seen) z.play(p.outer, [{ opacity: 1 }, { opacity: 1 }], 0, 1);
         sent(z, p, a, z.place(to), big, part.kind === "card" ? 0.12 : 0.3, t - 460, 460, 6, seen);
-        z.answers(to, t);
+        if (part.kind === "card") z.answers(to, t); else z.then(t + 40, () => bump(lastRelic() ?? to, z.pace));
         z.sinks(p, t, 0, 60);
         z.bloom(a, 300 * s, t - 480, 420, 0.5);
         break;

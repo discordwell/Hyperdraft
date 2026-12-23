@@ -13,7 +13,7 @@ import { ReadCard } from "./face.tsx";
 /** Round the arrow a tap does nothing: just past it lies the sea, where a tap plays the card. */
 const MOAT = 16;
 
-export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonly rect: Rect; readonly tap: number }) {
+export function HeldCard({ card, rect, turns }: { readonly card: HandCard; readonly rect: Rect; /** Where its arrow is pressed. */ readonly turns: Rect }) {
   const [up, setUp] = useState(false);
   const face = faceOf(card, -1);
   const better = upgradesOf(face)?.[0] ?? null;
@@ -23,9 +23,9 @@ export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonl
       <div className="ph-held" style={at(rect)}>
         <ReadCard face={up && better !== null ? better : face} w={rect.w} h={rect.h} zone="peek" playable={card.playable} over="foes" />
       </div>
-      {better !== null && <div className="ph-moat" style={{ left: rect.x + rect.w, top: rect.y - MOAT, width: tap + 6 + MOAT, height: tap + 2 * MOAT }} />}
+      {better !== null && <div className="ph-moat" style={{ left: turns.x - MOAT, top: turns.y - MOAT, width: turns.w + 2 * MOAT, height: turns.h + 2 * MOAT }} />}
       {better !== null && (
-        <button type="button" {...tip} data-control="see-upgrade" data-on={up ? "" : undefined} aria-label={up ? "As it is now" : "See it upgraded"} className="ph-bare ph-up" style={{ position: "absolute", left: rect.x + rect.w + 6, top: rect.y, width: tap, height: tap }} onClick={() => setUp(!up)}>
+        <button type="button" {...tip} data-control="see-upgrade" data-on={up ? "" : undefined} aria-label={up ? "As it is now" : "See it upgraded"} className="ph-bare ph-up" style={at(turns)} onClick={() => setUp(!up)}>
           <Glyph name="upgrade" size={20} />
         </button>
       )}

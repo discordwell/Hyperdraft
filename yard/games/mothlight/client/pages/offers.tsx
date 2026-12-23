@@ -17,10 +17,10 @@ import { lanternFire } from "../relic-art/lanterns.ts";
 import { paceOf } from "../pace.ts";
 import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
-import { Shore, unitOf } from "../shore.tsx";
+import { Shore, boatOn, underLine, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
-import { HERO, barOf, faceOf, upgradesOf } from "../table.tsx";
+import { HERO, faceOf, upgradesOf } from "../table.tsx";
 import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
 import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
@@ -74,15 +74,16 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
 
 /**
  * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
- * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts); `sea`
+ * `strip` where a phone's head stands beside its buttons, as it does on a page full of cards (skin/phone.ts); `sea`
  * where Pip has one of the sides (water.ts).
  */
 export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
   const head = box.form === "phone" && strip ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15;
   const foot = Math.max(52, 88 * u);
-  if (sides && sea) return { w: box.size.w - sideOf(box) - otherOf(box, false), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
-  return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
+  if (sides && sea) return { w: box.size.w - sideOf(box) - otherOf(box, false), h: box.size.h - underLine(box) - head - foot - Math.max(12, 34 * u) };
+  const free = sides ? 2 * (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : boatOn(box) + Math.max(12, 40 * u);
+  return { w: box.size.w - free, h: box.size.h - underLine(box) - head - foot - Math.max(12, 34 * u) };
 }
 
 /**

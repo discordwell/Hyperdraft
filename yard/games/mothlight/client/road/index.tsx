@@ -42,7 +42,7 @@ export function ChartOver(props: Props) {
   if (o?.run.map === undefined) return null;
   return <>
     <Chart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} />
-    <Quiet name="Back" control="chart-close" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} style={{ position: "absolute", right: 44, top: 74 }} />
+    <Quiet name="Back" control="chart-close" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} style={{ position: "absolute", right: 44, top: 84 }} />
   </>;
 }
 

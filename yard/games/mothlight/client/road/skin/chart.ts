@@ -13,11 +13,11 @@ const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" 
   3: { sea: "#120e2a", shallow: ["#1a1438", "#231b47", "#2f2458"], contour: "#5a4585", land: "#2b2140", coast: "#d6b9dc", ink: "#b39ac4", faint: "#7f6a9c" },
 };
 
-/** The act's own place names, set by hand clear of the title, the key and the lantern's line. */
+/** The act's own place names, set by hand clear of the string of lights, the title, the key and the lantern's line. */
 export const PLACES: Readonly<Record<number, readonly { readonly text: string; readonly x: number; readonly y: number; readonly turn?: number }[]>> = {
-  1: [{ text: "Saltgate", x: 1330, y: 62 }, { text: "The Teeth", x: 900, y: 58, turn: -2 }, { text: "Old Slip", x: 1010, y: 862 }],
-  2: [{ text: "St. Brine", x: 830, y: 62 }, { text: "The Sunken Nave", x: 1010, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 60 }],
-  3: [{ text: "No bottom found", x: 1010, y: 862 }, { text: "The Quiet", x: 840, y: 60 }, { text: "Ice", x: 1290, y: 62 }],
+  1: [{ text: "Saltgate", x: 1330, y: 104 }, { text: "The Teeth", x: 940, y: 106, turn: -2 }, { text: "Old Slip", x: 1100, y: 862 }],
+  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1100, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
+  3: [{ text: "No bottom found", x: 1100, y: 862 }, { text: "The Quiet", x: 900, y: 106 }, { text: "Ice", x: 1290, y: 104 }],
 };
 
 export type Point = { readonly x: number; readonly y: number };

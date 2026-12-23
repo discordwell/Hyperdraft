@@ -1,6 +1,6 @@
 // What is bought, found or given away on a page with a picture of its own is seen to go: a card flies into the deck, a
 // relic among the relics, and a card given to the fire goes into it. It was gone between one frame and the next (filmed
-// 2026-12-23). A number of the run bar that takes something in answers it.
+// 2026-12-23). What takes something in answers it.
 
 import { sew } from "./sewn.ts";
 import type { Sum } from "./sums.ts";
@@ -15,9 +15,13 @@ const FIRE = ".road-flare";
 
 /** A number that has taken something in swells, and is as it was. */
 export function bump(at: Element | null, pace: number): void {
-  const item = at?.closest("button, [role=img], [data-region]") ?? at;
+  const item = at?.closest(".held-relic, button, [role=img], [data-region]") ?? at;
   if (pace > 0 && item instanceof HTMLElement && typeof item.animate === "function") item.animate([{ scale: 1 }, { scale: 1.28, offset: 0.35 }, { scale: 1 }], { duration: BUMP_MS * pace, easing: "ease-out" });
 }
+
+/** Where the next relic will hang, and the last one that does. */
+export const HOOK = '[data-region="run-bar"] [data-hook="next"]';
+export const lastRelic = (): Element | null => document.querySelector('[data-region="run-bar"] [data-region="relics"]')?.lastElementChild ?? null;
 
 /** What of `pressed` goes, once its action is done: the card on it, or the relic. */
 const thingOf = (pressed: Element): HTMLElement | null => {
@@ -40,7 +44,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
   // A phone's card is read over the page that burns it.
   const burns = (page.contains(pressed) ? pressed.closest('[data-zone="burn"]') : page.querySelector('[data-zone="burn"]')) !== null, card = thing.matches(".card");
-  const at = burns ? page.querySelector(FIRE) : document.querySelector(card ? '[data-value-of="deck"]' : '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]');
+  const at = burns ? page.querySelector(FIRE) : document.querySelector(card ? '[data-value-of="deck"]' : `${HOOK}, [data-value-of="deck"]`);
   const k = home.offsetWidth === 0 ? 1 : home.getBoundingClientRect().width / home.offsetWidth, r = thing.getBoundingClientRect(), from = middle(thing, home);
   const w = r.width / k, h = r.height / k, big = thing.offsetWidth === 0 ? 1 : w / thing.offsetWidth;
   const copy = copyOf(thing), held = document.createElement("div");
@@ -53,7 +57,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = over?.sews === true && sew(held, pace).length > 0;
   const sum = card ? "deck" : "relics", lands = sewn ? () => {} : holds(sum, saidOf(sum));
   const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : 0.1, sewn ? TURNS.sews * pace : 0);
-  void way.finished.then(() => { held.remove(); lands(); if (!burns) bump(at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => { held.remove(); lands(); });
+  void way.finished.then(() => { held.remove(); lands(); if (!burns) bump(card ? at : lastRelic() ?? at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => { held.remove(); lands(); });
 }
 
 /** The fire takes what it was given. */
@@ -65,7 +69,7 @@ function flare(at: Element | null, pace: number): void {
 const POURS = 6, NEXT_MS = 70, POUR_MS = 520;
 
 /**
- * What a fight paid goes to its number on the run bar, `value`: a few small ones leave `from`, and the number counts them
+ * What a fight paid goes to its number in the boat, `value`: a few small ones leave `from`, and the number counts them
  * as they come, from what it `was` up by `n`, and answers the first and the last.
  */
 export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum; readonly was: number; readonly n: number }, pace: number, after: number): void {

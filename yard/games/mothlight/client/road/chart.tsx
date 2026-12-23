@@ -200,9 +200,9 @@ export function Chart(props: ChartProps): ReactNode {
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={82} top={-10} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -146, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
-        <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
+        <header style={{ position: "absolute", left: 44, top: 84, textShadow: shadowText }}>
           <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
           <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
@@ -277,7 +277,7 @@ function Names(props: { readonly act: number; readonly k: number }) {
 function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
-    <div data-region="key" style={{ position: "absolute", left: 54, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
+    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
       {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );

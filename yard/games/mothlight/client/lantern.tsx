@@ -1,4 +1,4 @@
-// The lantern a run carries from fight to fight (mechanics/wick.ts): on the run bar, by the end of the turn, and standing
+// The lantern a run carries from fight to fight (mechanics/wick.ts): on the string of lights, by the end of the turn, and standing
 // on the quay between fights (shore.tsx), where the reward's page says what the fight just won did to it.
 
 import type { CSSProperties } from "react";
@@ -9,7 +9,6 @@ import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { MothObs } from "./engine.tsx";
@@ -18,11 +17,10 @@ import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
 
 const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : "lights"}`;
 
-/** On the run bar: the Flame the next fight starts with. */
-export function LanternItem({ o: { lantern, road } }: { readonly o: MothObs }) {
+/** What Pip's lantern on the string says of itself (string.tsx), and the Flame the next fight starts with. */
+export function useLanternSaid({ lantern, road }: MothObs): { readonly title: string; readonly line: string; readonly flame: number } {
   const flame = flameOf(lantern.lit);
-  const title = flame === 0 ? "Your lantern is out" : lights(lantern.lit);
-  return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: useCarryRule(road.never) }} />;
+  return { title: flame === 0 ? "Your lantern is out" : lights(lantern.lit), line: useCarryRule(road.never), flame };
 }
 
 /** How the lantern stays lit in this run, which a deal may change, and what the dark costs. */

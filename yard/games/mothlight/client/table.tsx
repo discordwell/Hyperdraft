@@ -15,21 +15,20 @@ export const enemyId = (uid: number): FigureId => `e${uid}`;
 export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point };
 
 export type Layout = {
-  readonly bar: Rect;
-
   readonly window: Rect;
   readonly stage: Rect;
 
   readonly bandTop: number;
   readonly hand: Rect;
-  /** Everywhere over the sea a card may be let go: from the bar down to the hand's band, the plates among it. */
+  /** Everywhere over the sea a card may be let go: from the line of lights down to the hand's band, the plates among it. */
   readonly ground: Rect;
   /** Where the Powers in play stand (the shell's ui/InPlay.tsx): over the hero, left of every foe and its intent. */
   readonly inPlay: { readonly x: number; readonly y: number; readonly w: number };
   readonly figures: readonly Placed[];
 };
 
-export const HAND_X = 96;
+/** Right of the boat and the energy beside it (boat.tsx `berthOf`). */
+export const HAND_X = 196;
 export const END_COLUMN = 255;
 export const END_W = END_COLUMN - 40;
 
@@ -55,22 +54,28 @@ const PLATE_W = 230;
 const GAP = 12;
 const EDGE = 16;
 
-export const BAR_H = 36;
-/** The run bar's height: on a phone, a thumb's. */
-export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
+/**
+ * How far down the string of lights hangs over every page of a run (string.tsx): 70 px of a desk's 934, 40 of a phone's
+ * 390. A page's picture runs up under it to the top of the window; nothing that is read or pressed stands over this.
+ */
+export const topOf = (box: Pick<DesignBox, "form">): number => (box.form === "phone" ? 40 : 66);
+/** The least side of anything pressed: on a phone 44 px of the glass, more of a box drawn smaller than it is laid out. */
+export const pressOf = (box: Pick<DesignBox, "form" | "scale">): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : 36);
 
 /** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. Nothing is as large as the Whale, but what is inside it. */
 const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25, moth_3_whale: 1.5, moth_3_rib: 2.3, moth_3_heart: 2.1 };
 const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
 
-export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: Rect | null = null): Layout {
   const { w: W, h: H } = box.size;
-  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
-  const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
+  const win: Rect = framed ?? { x: 0, y: 0, w: W, h: H };
   const { w } = win;
   const bandTop = win.y + win.h - 214;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
+  const top = win.y + topOf(box);
+  const stage: Rect = { x: win.x, y: top, w, h: bandTop - top - 96 };
   const ground = stage.y + stage.h - 8;
+  /** From the water up to what a foe means to do, which stands over its head and under the line of lights. */
+  const tall = ground - top - 52;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -83,16 +88,15 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const spacing = (to - from) / n;
-  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, stage.h * Math.min(0.8, 0.72 * k), spacing * 0.67 * k); };
+  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, tall * Math.min(0.955, 0.86 * k), spacing * 0.67 * k); };
   return {
-    bar,
     window: win,
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
-    inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
+    inPlay: { x: win.x + EDGE, y: top + EDGE / 2, w: from - win.x - 2 * EDGE },
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, tall * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
   };
 }
 
