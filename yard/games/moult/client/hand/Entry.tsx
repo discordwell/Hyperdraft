@@ -48,7 +48,7 @@ function Figure(props: { readonly face: CardFace; readonly wide: number; readonl
 }
 
 /** A picture in ink alone, and over it as it is painted. */
-function Mini(props: { readonly face: CardFace; readonly style: CSSProperties }) {
+export function Mini(props: { readonly face: CardFace; readonly style: CSSProperties }) {
   const art = props.face.art ?? "", drawn = <Art artKey={art} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} />;
   return (
     <span className="h-mini" style={props.style}>
@@ -59,7 +59,7 @@ function Mini(props: { readonly face: CardFace; readonly style: CSSProperties })
 }
 
 /** The initial, `size` px square: its cost, or nothing for a card that has none. */
-function Letter(props: { readonly face: CardFace; readonly size: number; readonly says?: Says | null | undefined; readonly paint: boolean }) {
+export function Letter(props: { readonly face: CardFace; readonly size: number; readonly says?: Says | null | undefined; readonly paint: boolean }) {
   const { cost, was } = props.face, turned = was?.cost !== undefined && was.cost !== cost;
   return (
     <span className="h-initial" {...(props.says == null ? {} : saysAttrs(props.says))} data-new={turned ? "" : undefined} aria-label={cost === null ? undefined : `costs ${cost}${props.paint ? "" : ", cannot be played now"}`} style={{ width: px(props.size), height: px(props.size), fontSize: px(props.size * 0.76) }}>
