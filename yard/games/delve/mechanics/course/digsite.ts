@@ -261,11 +261,11 @@ export function swingPrice(game: Game, run: RunState, d: Dig, at: number): strin
 /** What a swing gives, in words. */
 function swingGives(game: Game, run: RunState, d: Dig, at: number): string {
   const maybe = eitherWay(game, run, d, at);
-  if (maybe !== null) return maybe.true.gives === null ? "nothing" : `1 in 2: ${getWord(game, run, maybe.true.gives)}`;
+  if (maybe !== null) return maybe.true.gives === null ? "nothing" : `1 in 2: ${getWord(game, run, maybe.true.gives, { stop: d.stop, k: { n: 0 } })}`;
   const kind = d.site.kinds[at];
   if (kind === "mark" && d.drew === undefined) return "a look for a mark";
   const gives = holds(game, run, d, at);
-  return gives === null ? "nothing" : getWord(game, run, gives);
+  return gives === null ? "nothing" : getWord(game, run, gives, { stop: d.stop, k: { n: 0 } });
 }
 
 /** What walking on costs now, in words: "nothing", or the climb. */

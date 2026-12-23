@@ -43,7 +43,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
-import { Named, namedIn, takeWords } from "./named.tsx";
+import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
@@ -906,7 +906,7 @@ function Run(props: Props) {
     <Page {...props} region="run" body={{ padding: 0 }}>
       {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {map !== undefined && places !== null && <ActMap map={map} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -1664,7 +1664,7 @@ function EventPage(props: Props) {
             )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
-                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} held={heldBy(o)} />
               ))}
             </div>
           </>
@@ -1699,17 +1699,17 @@ export function choiceLine(c: EventChoiceView): string {
  * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
  * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
  */
-function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null }) {
+function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly held: readonly string[] }) {
   const c = props.c;
   const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
+  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (
           <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Named text={line} />
+            <Named text={line} held={props.held} />
           </span>
         )}
       </span>

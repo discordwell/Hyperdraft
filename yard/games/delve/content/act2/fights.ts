@@ -113,8 +113,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
   // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
   // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
-  // with nothing laid. On Hard there are two climbers to reach from turn two, and a hod-carrier's stones where she leaves a gap.
-  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["climber", "hod"], sends: "crawler" },
+  // with nothing laid. On Hard a hod-carrier comes from turn two, his stones where she leaves a gap; a second climber with him
+  // grabbed for 24 more on the turn he came in, and the room cost 30 of whole runs.
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["hod"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).

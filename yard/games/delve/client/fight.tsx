@@ -41,6 +41,8 @@ import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
+import { pointAt } from "./skin/pointed.ts";
+import { foeTouched } from "./answers.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -600,13 +602,23 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
  * A figure's hover: over the picture on the stage, who it is, its health and what it will do (T7 r1 p1 fixer, 2026-12-09,
  * looker-rules 10: Wren, the wolves and the Thaw had no tooltip, though their plates did). It takes no press and no drop.
  */
-function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null }) {
+function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null; /** A foe's, whose edge catches the light, with a tick: its name (answers.ts `foeTouched`). Absent while a card is held, which has its own look. */ readonly answers?: string | undefined }) {
   // A foe's figure opens its page in the wiki (things.tsx `foePage`).
   const tip = useTip(props.words, { focusable: false, page: props.page ?? null });
-  const arrived = useArrived(props.figure);
+  const arrived = useArrived(props.figure), { figure, answers } = props;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on || answers === undefined) return;
+    pointAt(figure);
+    return () => pointAt(null);
+  }, [on, answers === undefined, figure]);
   if (!arrived) return null;
+  const pointer = {
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => (tip.onPointerEnter(e), setOn(e.pointerType === "mouse")),
+    onPointerLeave: (e: PointerEvent<HTMLElement>) => (tip.onPointerLeave(e), setOn(false)),
+  };
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
-  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+  return <span {...tip} {...pointer} data-touched={answers} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**
@@ -1324,26 +1336,34 @@ function useHeart(on: boolean) {
   }, [on]);
 }
 
+/** That the hand goes down `after` ms, in the play numbered `session` (shell store `sessions`). */
+export type HandDown = { readonly after: number; readonly session: number };
+/**
+ * How long after now the hand goes down, or null where it is held: in the play it was won in, and in no other.
+ * Regression (the joined game played by mouse, 2026-12-23): the lesson opens its next fight on the same page, and its
+ * cards lay out of sight below it.
+ */
+export const downIn = (won: HandDown | null, session: number): number | null => (won?.session === session ? won.after : null);
 /** How long (ms) the hand takes to go down as the last foe lies there. */
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
-function useWon(bare: boolean): number | null {
-  const store = useStore(), pace = usePace(), [won, setWon] = useState<number | null>(null);
+function useWon(goesOn: boolean): number | null {
+  const store = useStore(), pace = usePace(), { session } = useSnap().shell, [won, setWon] = useState<HandDown | null>(null);
   useEffect(
     () =>
       pace > 0
         ? store.replayer.subscribe((d) => {
             const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon((b.n ?? 0) * pace);
+            if (b?.beat === "own") setWon({ after: (b.n ?? 0) * pace, session: store.getSnapshot().shell.session });
           })
         : undefined,
     [store, pace],
   );
-  // Its end is told: what comes next on this page is another fight.
+  // A fight begins on this page, or one is on with nothing left to play: the hand is held up.
   useEffect(() => {
-    if (bare) setWon(null);
-  }, [bare]);
-  return won;
+    if (goesOn) setWon(null);
+  }, [goesOn]);
+  return downIn(won, session);
 }
 
 export function Fight(props: Props) {
@@ -1387,7 +1407,7 @@ export function Fight(props: Props) {
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
-  const bare = useRef(false), won = useWon(v === null), health = m.view?.inner.hp ?? 0;
+  const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useHeart(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0));
   if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));
@@ -1588,7 +1608,7 @@ export function Fight(props: Props) {
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
