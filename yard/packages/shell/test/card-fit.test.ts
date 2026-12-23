@@ -264,6 +264,14 @@ describe("the least size a face's words are kept at", () => {
     for (const tall of [(px: number) => px * 5, (px: number) => (px >= 14 ? 160 : 92)]) expect(fit(tall, true)).toEqual(fit(tall));
   });
 
+  // A game's lead, 2026-12-23: 18 of 342 faces stood at the smallest size with room for more once their picture went.
+  it("goes down a size at a time with no picture, before the smallest, where a game asks for its words first", () => {
+    const fit = (tall: Readonly<Record<number, number>>, first: boolean) => fitOf({ tall: (px) => tall[px] ?? 170 }, 154, cut(68), TEXT_SIZES, 14, [], first);
+    const at13 = { 13: 150, 12: 140, 11: 90 }, at12 = { 13: 160, 12: 150, 11: 90 };
+    expect([fit(at13, true), fit(at12, true)]).toEqual([{ px: 13, window: 0, fits: true }, { px: 12, window: 0, fits: true }]);
+    for (const tall of [at13, at12]) expect(fit(tall, false)).toEqual({ px: 11, window: 51, fits: true });
+  });
+
   // Regression (the Beast's cards builder, 2026-12-22): at 1280 by 800 twenty faces' words left their picture 24 px, and half
   // its window is 28: they stood with none.
   it("leaves a picture in the room just under half its window", () => {

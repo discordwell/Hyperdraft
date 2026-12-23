@@ -68,7 +68,8 @@ A face shares its height between its picture and its words (`fitText` in `src/ui
 their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
 nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
 its words are kept at: they go under it, down to 12 px, only to keep the picture. With `wordsFirst` as well the picture gives way
-to them altogether: it goes down to nothing before the words go under that size (`least` and `wordsFirst` on the shared hand).
+to them altogether: it goes down to nothing before the words go under that size, and again at 13 and 12 px before they stand at
+the smallest (`least` and `wordsFirst` on the shared hand).
 
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
