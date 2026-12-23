@@ -322,9 +322,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'ram' && p) { // it goes in, stands, and falls back to where it lies; the other one is pushed as it is struck
         const q = on.get(a.to), two = a.by === 'both', IN = 0.3, BACK = 0.55, deep = S * (two ? 0.4 : 0.75), [mine, other = 0] = a.swings ?? [0]
         const lunge = (r, by) => { const { x, z, turn } = r.at0, c = by ? 0 : Math.cos(turn) * deep, n = by ? 0 : Math.sin(turn) * deep; loose.add({ p: r, a: [x, z], b: [x, z], t0: clock, t1: clock + IN + BACK, turn: [turn, face(by) * 0.4], ease: (u) => { const s = Math.max(0, Math.min(1, u)) * (IN + BACK); return s < IN ? (s / IN) ** 2 : 1 - slowly((s - IN) / BACK) }, arc: (e) => [x + c * e, z + n * e] }) }
+        voice.nears(0.2 + IN); await wait(0.2); if (!live()) return // a breath in which nothing is heard
         for (const r of [p, q]) if (r?.act) { Object.assign(r.at0, r.act.end); cut(r) } // the last breath of the way there is still being shown: they are where it ends
         lunge(p, mine); if (two) lunge(q, other)
-        voice.nears(IN); await wait(IN); if (!live()) return; voice.ram(p.kind === 'her')
+        await wait(IN); if (!live()) return; voice.ram(p.kind === 'her')
         const at = ahead(p, 3.6)
         for (const [r, n] of two ? [[p, a.dmg], [q, a.dmg]] : [[q, a.dmg], [p, a.cost]]) if (n) { const met = ship.struck(r, at, { harm: true, part: n / (r.whole || 1), by: 'ram' }); if (met) hurt.take(r, met, { n: n * 2 }) }
         say('ram', { ...a, at: cellAt(at) }); for (const w of a.with) carry(w.id, w.to, 0, 0.5, (u) => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3); does(0.3); await wait(0.6)
