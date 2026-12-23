@@ -8,9 +8,9 @@ import { bodyOf, cutOf } from './art';
 import { programOf, sideOf, styleOf, timesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
-import { across, grownFor, grownSpot, sizeOf, type Hall, type Meets, type Spot } from './layout';
+import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
-import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, salvo, shards, shot, weld, type At, type Paint } from './paints';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { cheers, drops, fires, isShot, nowOf, settles } from './strike';
 import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
@@ -144,9 +144,11 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       hear(foot ? 'spray' : 'scrap', 0, throws.x);
     }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
+    /** As large as it is hard, but it does not cover the pair that fights beside this one. */
+    const large = (where: At, k: number, hard: number) => { const size = (to?.h ?? 200) * (k + 0.2 * hard); return Math.max(size * 0.6, Math.min(size, roomAround(was, stood, where, [striker, target]) / reachOf(hard))); };
     if (b.kind === 'clash' && from && at) {
       strikes();
-      later(clock.hits, burst(contact(), { size: (to?.h ?? 200) * (0.4 + 0.2 * hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
+      later(clock.hits, burst(contact(), { size: large(contact(), 0.4, hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
       if (force >= 9) later(clock.hits, flash(hall.w, hall.h, Math.min(0.42, force * 0.025), holds));
       shake(force, way, clock.gives);
       hear(force <= 2 ? 'graze' : force >= 9 ? 'slam' : 'hit', clock.hits, at.x, force <= 2 || force >= 9 ? 0 : (force - 6) * 0.6);
@@ -168,7 +170,7 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
     } else if (b.kind === 'shot' && at) {
       strikes();
       const hit = b.hit ?? 0;
-      later(clock.hits, burst(at, { size: (to?.h ?? 200) * (0.36 + 0.2 * hardness(hit)), hard: hardness(hit), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
+      later(clock.hits, burst(at, { size: large(at, 0.36, hardness(hit)), hard: hardness(hit), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
       shake(hit * 0.8, way, clock.gives);
       hear(hit <= 2 ? 'graze' : hit >= 9 ? 'slam' : 'hit', clock.hits, at.x);
       breaks(b.broken, hit);

@@ -22,7 +22,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
+    news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:50:45Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
@@ -42,9 +42,9 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Boats in your hand are known by their shape', at: '2026-12-23T16:20:30Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The crew they hire rises out of the water', at: '2026-12-23T17:34:44Z' } },
+    news: { said: 'Guards who win lock up for the night', at: '2026-12-23T18:01:31Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The heaviest blow of an attack hits the hardest', at: '2026-12-23T17:52:51Z' } },
+    news: { said: 'There is floor between the pairs that fight', at: '2026-12-23T18:15:19Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
 ];
