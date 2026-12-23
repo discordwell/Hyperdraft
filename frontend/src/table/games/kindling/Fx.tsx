@@ -297,6 +297,8 @@ function show(beat: Beat, s: Stage) {
       s.add(<span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit), '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
         <span className="kin-burning-sheet"><Slip id={b.id ?? ''} card={card} size="hand" /></span><i />
       </span>, comes + burns + 60, 'feed');
+      const match = mine ? s.seen(s.all('.kin-matches')[0]) : null; // it is lit with one of the matches on the table
+      if (match) s.add(<i className="kin-lighter" style={{ left: px(x), top: px(y + w * 0.6), '--dx': px(match.x - x), '--dy': px(match.y - y - w * 0.6), '--s': px(34 * unit), animationDuration: `${comes + 90}ms` } as CSSProperties} />, comes + 100);
       const eats = b.to ? s.el(b.to) : null;
       run(bodyOf(eats), EATS(towards(who)), { duration: comes + burns + 120, delay: comes * 0.5 });
       const swallowed = comes * 0.5 + (comes + burns + 120) * 0.6;

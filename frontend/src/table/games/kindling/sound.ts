@@ -343,7 +343,10 @@ type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' |
 const SIDE = 0.35;
 function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
   if (is === 'move') return step.kind === 'play' ? [{ voice: 'play' }] : /^(open|lay|feed|eat|grow|attack|promote|step_back)$/.test(step.kind) ? [] : usual;
-  if (!beat) return step.beats.length ? [] : undefined;
+  if (!beat) {
+    const passes = before.turn_of === 'you' && after.turn_of === 'foe' && !/^end/.test(step.kind); // an attack ends the turn too, without the bell
+    return passes ? [{ voice: 'theirs', after: 0.15 }] : step.beats.length ? [] : undefined;
+  }
   const b = beat as NonNullable<Told>;
   const where = sideOf(after, b.to ?? b.id) ?? sideOf(before, b.to ?? b.id) ?? b.who ?? (theirs ? 'foe' : 'you');
   const pan = where === 'you' ? -SIDE : SIDE;

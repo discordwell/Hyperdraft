@@ -132,7 +132,9 @@
 .kin-body { position: absolute; left: 0; width: 100%; display: block; transform-origin: 50% 100%; }
 .kin-paper { position: absolute; inset: 0; animation: kin-breath 4s steps(5) infinite; transform-origin: 50% 100%; }
 /* What only stands still may have a filter or a blend: a thing that moves is drawn anew for every picture. */
-.kin-cut { position: absolute; inset: 0; isolation: isolate; }
+.kin-cut { position: absolute; inset: 0; isolation: isolate; transform-origin: 50% 100%; transition: transform .16s cubic-bezier(.3, 1.7, .5, 1); }
+@media (hover: hover) { .kin-being[data-can=use]:hover .kin-cut { transform: scale(1.045); } }
+.kin-being[data-can=use]:active .kin-cut, .kin-being[data-held] .kin-cut { transform: scale(1.03, .965); } /* ready to jump */
 .kin-spot:not([data-front]) .kin-paper { animation: none; }
 .kin-paper[data-turned] { scale: -1 1; }
 @keyframes kin-breath { 50% { transform: scale(1.012, .988); } }
@@ -233,6 +235,10 @@
 .kin-tools:has(.t-undo[aria-disabled=true]) .kin-spool { opacity: .4; }
 .kin-tools:has(.t-end[data-quiet]) .kin-bell, .kin-tools:not(:has(.t-end)) .kin-bell { opacity: .4; }
 .kin-tools:has(.t-end:not([data-quiet]):hover) .kin-bell { animation: kin-ring .6s; transform-origin: 50% 0; }
+.kin-bell { transform-origin: 50% 0; }
+.kin-tools:has(.t-end:not([data-quiet]):active) .kin-bell { animation: none; rotate: 11deg; }
+.kin[data-turn=foe] .kin-bell { animation: kin-rung .9s cubic-bezier(.3, 0, .6, 1); }
+@keyframes kin-rung { 0% { rotate: 11deg; } 22% { rotate: -9deg; } 45% { rotate: 6deg; } 68% { rotate: -3.5deg; } 86% { rotate: 1.5deg; } }
 @keyframes kin-ring { 20% { rotate: 7deg; } 50% { rotate: -6deg; } 80% { rotate: 3deg; } }
 
 .kin-asks { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(18 * var(--u)); z-index: 12; }
@@ -496,6 +502,8 @@
 .kin-swallowed { position: absolute; animation: kin-swallowed .38s both cubic-bezier(.6, 0, .8, .5); }
 .kin-swallowed > span { position: absolute; inset: 0; }
 @keyframes kin-swallowed { to { translate: var(--dx) var(--dy); scale: .1; opacity: .4; rotate: 50deg; } }
+.kin-lighter { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%; background: radial-gradient(closest-side, #fffbe0, #ffd23a 45%, #ff7a2a99 70%, transparent); animation: kin-lighter .24s both cubic-bezier(.4, 0, .5, 1); }
+@keyframes kin-lighter { from { translate: var(--dx) var(--dy); scale: .3; } 25% { scale: 1.1; } 70% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
 .kin-wick { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #ffe08a, #ff6b2c 50%, transparent); opacity: 0; animation: kin-wick 1.3s both; }
 @keyframes kin-wick { 0% { opacity: 1; scale: 1.8; } 25% { opacity: .9; scale: 1; } 50% { opacity: .5; } 65% { opacity: .8; } 100% { opacity: 0; scale: .6; } }
 .kin-puff { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #f3f5fac0, #c9d3e870 50%, transparent); opacity: 0; animation: kin-puff 1.1s both cubic-bezier(.2, .5, .4, 1); }
