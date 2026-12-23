@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Closer decks; the last blow lands before glass breaks', at: '2026-12-23T08:58:00Z' } },
+    news: { said: 'New: a first lesson at the fire, and closer decks', at: '2026-12-23T09:06:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: heavier blows, and a loom that breathes', at: '2026-12-23T08:46:00Z' } },
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: small robots drop from the roof, and dust flies', at: '2026-12-23T09:12:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'New: two Cash on day one, closer decks', at: '2026-12-23T08:32:00Z' } },
+    news: { said: 'New: a first lesson; two Cash on day one', at: '2026-12-23T09:05:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
