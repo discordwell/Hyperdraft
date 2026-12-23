@@ -487,7 +487,7 @@ describe("the parts at work", () => {
       const s = fightOf(game, fight(RAIL), deck, { parts: [k] });
       const now = fitOf(part(k), heldBy(s.run), lineTuning(game))!.now!;
       const { player } = read(game, s).enc;
-      expect(k === "toe_caps" ? `Now: +${player.block} Block` : `Now: +${lineIn(game, s).grip} Grip`).toBe(now);
+      expect(now).toMatchObject(k === "toe_caps" ? { mark: "guard", shown: `+${player.block}` } : { mark: "grip", shown: `+${lineIn(game, s).grip}` });
       expect(k === "toe_caps" ? player.block : lineIn(game, s).grip).toBe(k === "toe_caps" ? P.toeCaps - deck.length : P.slateGrip + 1);
     }
     // Any deck has some of it.
@@ -508,8 +508,8 @@ describe("the parts at work", () => {
     expect(fit("twin_tail", { parts: ["flat_bar"], blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(tricks.length);
     expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
     // A share is said as a share, and nothing as nothing.
-    expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toBe(`Now: +${200 * P.wheelsShare}%`);
-    expect(fit("toe_caps", {}, Array.from({ length: 30 }, () => "ollie"))!.now).toBe("Now: nothing");
+    expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toMatchObject({ mark: "land", shown: `+${200 * P.wheelsShare}%`, says: `With your blessings, every landing deals ${200 * P.wheelsShare}% more.` });
+    expect(fit("toe_caps", {}, Array.from({ length: 30 }, () => "ollie"))!.now).toMatchObject({ mark: "guard", shown: "0" });
     // Neither suits somebody whose board or bar has made it idle.
     const suits = (parts: readonly PartKey[], more: Partial<LineRun>, deck: readonly string[], of: PartKey): boolean => {
       const { run } = at(parts, [], {}, RAIL, deck);
@@ -801,7 +801,7 @@ describe("the parts at work", () => {
     expect(run.gold).toBeGreaterThan(0);
     expect(run.gold).toBeLessThan(P.hatPer * 25);
     const says = (of: typeof run) => fitOf(part("hat_on_the_ground"), heldBy(of), lineTuning(game))!.now;
-    expect(says(run)).toBe(`Last fight: +${P.hatWin + P.hatPer * 25} coin`);
+    expect(says(run)).toMatchObject({ mark: "gold", shown: `+${P.hatWin + P.hatPer * 25}` });
     expect(says(at([], []).run)).toBeNull();
   });
 

@@ -4,7 +4,7 @@
 // its words a tooltip (L74), and a thing the game's wiki explains opens its page on a click (LN496: a debt, a blessing, a
 // god, a kind).
 
-import type { CSSProperties, MouseEvent } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useLayoutEffect } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
