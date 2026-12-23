@@ -17,10 +17,10 @@
 // stands its things' lines in two rows, each line two homes wide, their intents in their lines, and the things on the
 // floor behind the second row (`crowded`).
 //
-// A tap on a hand card picks it: its name and words stand in the read band over the bar and the captions, and the
-// forecast stands where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in
-// sight; a tap on a thing's column (or its line) plays it there, a second tap on the card plays a card with no thing to
-// aim at. A finger held on a card shows its whole face while it is down (`heldFace`); the band's face opens the card's
+// A tap on a hand card picks it: it stands large over his side with all its words (`heldFace`), and the forecast stands
+// where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in sight; a tap on
+// a thing's column (or its line) plays it there, and a card with no thing to aim at anywhere in the lit room. A finger
+// held on a card in the hand shows it in the same place while it is down; held on the card picked it opens the card's
 // sheet, the made-better one beside it (`phoneCardSheet`).
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
@@ -103,8 +103,6 @@ export type Column = { readonly id: FigureId; readonly r: Rect };
 export type PhoneFightParts = {
   /** The lines said over the stage: under the bar, the whole width, its height fixed. */
   readonly caption: Rect;
-  /** The read band: a picked card's name and words, over the bar and the captions, the stage in sight under it. */
-  readonly band: Rect;
   /** His column (his counts, his figure, his plate), the cage's (its intents, the cage, its plate), each thing's. */
   readonly heroColumn: Rect;
   readonly cageColumn: Rect;
@@ -412,7 +410,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, rail, tabH },
+    phone: { caption, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, rail, tabH },
   };
 }
 
@@ -474,53 +472,6 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
 
-// ---- a picked card's read band ------------------------------------------------------------------------------------
-
-/** The band's words: the card's name at 15 px in the display face, its rules at 13 px, 12 where 13 does not hold them. */
-export const BAND_TITLE_PX = 15;
-export const BAND_RULES_PX = 13;
-
-/** The parts of a picked card's read band. */
-export type ReadBand = {
-  readonly box: Rect;
-  /** Opens the card's whole face (`phoneCardSheet`): its picture, a finger wide. */
-  readonly face: Rect;
-  /** Its name, its kind and Loud, then its rules. */
-  readonly words: Rect;
-  /** Lets go of the card. */
-  readonly close: Rect;
-  /** Plays a card that aims at no thing (the desk's free play): the tap-then-tap play beside a tap on him or the cage; null for a card aimed at a thing. */
-  readonly play: Rect | null;
-};
-
-/** The read band's PLAY: its words at 14 px in the display face. */
-export const BAND_PLAY_W = 76;
-
-/**
- * A picked card's read band in the fight's `band`: the face's control at the left, the words, PLAY for a card with no
- * thing to aim at, the close mark at the right.
- */
-export function phoneReadBand(room: Rect, free = false): ReadBand {
-  const pad = 4;
-  const face: Rect = { x: room.x + SIDE, y: room.y + pad, w: TAP, h: Math.min(room.h - 2 * pad, Math.round(TAP * 1.4)) };
-  const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + pad, w: TAP, h: TAP };
-  const play: Rect | null = free ? { x: close.x - GAP - BAND_PLAY_W, y: room.y + pad, w: BAND_PLAY_W, h: Math.min(room.h - 2 * pad, 56) } : null;
-  const right = play === null ? close.x : play.x;
-  const words: Rect = { x: face.x + face.w + GAP, y: room.y + pad, w: right - GAP - (face.x + face.w + GAP), h: room.h - 2 * pad };
-  return { box: room, face, words, close, play };
-}
-
-/** The px a band's words set a card's words at, or null where they do not stand whole at 12: its name on its own line. */
-export function bandHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, BAND_TITLE_PX, words.w, "display");
-  if (!title.fits || title.lines > 1) return null;
-  for (const px of [BAND_RULES_PX, RULES_LEAST]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && lineH(BAND_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
-  }
-  return null;
-}
-
 // ---- a card's whole face: its face, its words and its made-better face --------------------------------------------------
 
 /** The least a raised face is wide where the box has room for it: the shell's card face stops drawing narrow at 136. */
@@ -530,27 +481,25 @@ export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
 /** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
 export const ACT_W = 180;
+/** The least width of what a sheet says beside its cards in a fight (`sheetNote`). */
+const NOTE_W = 96;
 /** Between the card as it is and the card made better, where the arrow stands. */
 export const SHEET_BETWEEN = 36;
 
-/** The face of the card a finger is held on: the largest, and the room left over his plate for what the card adds there. */
-const HELD_FACE_H = 241, HELD_OVER_PLATE = 30, HELD_IN = 4;
+/** The card picked, or the one a finger is held on: the tallest it stands and the least its words need, the room left over his plate for what it adds there, and its words' size. */
+const HELD_H = { least: 176, most: 241 } as const, HELD_OVER_PLATE = 30, HELD_IN = 4;
+export const HELD_PX = 13;
 
 /**
- * Where the face of a held card stands: at the top left, over him and his counts, so the finger on its tab hides none of
- * it and what the card would do to his plate, the cage and the things stands in sight.
+ * Where the card picked, or the one a finger is held on, stands with all its words: one place, over him and his counts,
+ * so what it would do to his plate, the cage and the things stands in sight, and under the corners where the phone is
+ * tall enough. A strip over the whole top told the card picked a second time, over the corners and a third of the room
+ * (out as asked, 2026-12-23).
  */
-export function heldFace(l: Pick<PhoneFightLayout, "heroPlate">): Rect {
-  const h = Math.min(HELD_FACE_H, l.heroPlate.y - HELD_OVER_PLATE - HELD_IN);
-  return { x: HELD_IN, y: HELD_IN, w: Math.round(h / 1.4), h };
-}
-
-/** The card taken up, large under its words' band, on the side its place is not on: `right` where that is him or the cage. */
-export function pickedFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone" | "size">, right: boolean): Rect {
-  const y = l.phone.band.y + l.phone.band.h + HELD_IN;
-  const h = l.heroPlate.y - HELD_OVER_PLATE - y;
-  const w = Math.round(h / 1.4);
-  return { x: right ? l.size.w - HELD_IN - w : HELD_IN, y, w, h };
+export function heldFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone">): Rect {
+  const foot = l.heroPlate.y - HELD_OVER_PLATE, y = Math.max(HELD_IN, Math.min(BAR_H + 2, foot - HELD_H.least));
+  const h = Math.min(HELD_H.most, foot - y);
+  return { x: HELD_IN, y, w: Math.min(READ_FACE_MOST.w, l.phone.cageColumn.x - HELD_IN), h };
 }
 
 /** The parts of a card's sheet. */
@@ -571,17 +520,24 @@ export type CardSheet = {
  * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
  * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
  * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).
+ * `note`: it says something beside them.
  */
-export function phoneCardSheet(room: Rect, act = false, pair = true): CardSheet {
+export function phoneCardSheet(room: Rect, act = false, pair = true, note = false): CardSheet {
   const top = room.y + TAG_ABOVE + 2, end = room.y + room.h - SHEET_PAD - 2, right = room.x + room.w - SIDE;
   const close: Rect = { x: right - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, y: close.y + TAP + GAP };
   const a: Rect | null = act ? { x: right - ACT_W, y: end - TAP, w: ACT_W, h: TAP } : null;
-  const left = room.x + SIDE, across = (a ?? close).x - 2 * GAP - left;
+  const left = room.x + SIDE, across = right - (act ? ACT_W : note ? NOTE_W : TAP) - 2 * GAP - left;
   const w = Math.floor(Math.min((across - SHEET_BETWEEN) / 2, (end - top) / 1.4)), h = Math.round(w * 1.4);
   const both = pair ? 2 * w + SHEET_BETWEEN : w;
   const face: Rect = { x: left + Math.round((across - both) / 2), y: top + Math.round((end - top - h) / 2), w, h };
   return { box: room, face, peek: pair ? { ...face, x: face.x + w + SHEET_BETWEEN } : null, close, page, act: a };
+}
+
+/** Beside a sheet's cards, under its two controls: what the card does now, or why it can't be played. */
+export function sheetNote(s: CardSheet): Rect {
+  const last = s.peek ?? s.face, x = last.x + last.w + 2 * GAP, y = s.page.y + s.page.h + GAP;
+  return { x, y, w: s.close.x + s.close.w - x, h: (s.act?.y ?? s.box.y + s.box.h - SHEET_PAD) - GAP - y };
 }
 
 /** The gap between two marks in an end's row, and a mark's picture. */

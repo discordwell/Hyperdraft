@@ -29,6 +29,8 @@ export type Room = {
   readonly tints: Readonly<Record<string, string>>;
   /** Adds what moves, and says how it is at a time in seconds; at 0 the room is held still and looks its best. */
   readonly lives: (stand: Stand) => (time: number) => void;
+  /** The middle of the sign a scene hangs up, a boss's name; the hall's place for it where a room says none. */
+  readonly name?: readonly [x: number, y: number];
 };
 
 /** Where the floor meets the wall, in its px down. */

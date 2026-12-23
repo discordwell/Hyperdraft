@@ -633,7 +633,7 @@ describe("a door shut on the things in the cage", () => {
     const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
     expect(page).toContain('data-paid-cell="2"');
     expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
-    expect(page).toContain("each pays the square of how many are in it");
+    expect(page).toContain("A cell pays the square of how many are in it: a cell of 2 pays 4.");
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
@@ -859,7 +859,7 @@ describe("a card in the Cardboard Box", () => {
       const { markup } = render(s, w, h);
       expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
       expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
-      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+      expect(markup).toContain("Duck. They come back as your next turn starts, and you hold 6 then.");
     }
   });
 });

@@ -230,10 +230,10 @@ describe("a game's own words", () => {
     expect(shown(html("examples/prize-move.html"))).toContain("Your cards used up:");
   });
 
-  it("link only a thing's own count to Counted, never Hype's or a head's (looker-screen 8)", () => {
+  it("link only a thing's own growing hits to their page, never Hype's or a head's (looker-screen 8)", () => {
     const counted = pages.flatMap(([, h]) => [...h.matchAll(/<a [^>]*data-tip="t:grit"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]));
     expect(counted.length).toBeGreaterThan(0);
-    expect(counted.every((w) => w === "Counted" || w === "counts" || w === "count")).toBe(true);
+    expect(counted.filter((w) => !/^(?:hits? harder (?:each turn|with each move)|growing hits)$/i.test(w!))).toEqual([]);
     for (const [path, h] of pages) expect(h, path).not.toMatch(/A <a [^>]*data-tip="t:grit"[^>]*>count<\/a> you build/);
   });
 
@@ -249,7 +249,7 @@ describe("a game's own words", () => {
     for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
     const manual = html("manual.html");
     for (const t of ["The map", "The starter deck", "Hard", "Trophies"]) expect(manual, t).toContain(`<h2>${t}</h2>`);
-    expect(shown(section(manual, "Hard"))).toContain("of its nerve, rounded up");
+    expect(shown(section(manual, "Hard"))).toContain("more Fright to break");
   });
 
   it("give a mechanic's page in its glossary entry, and no kind with no term (looker-screen 13, 14)", () => {
@@ -269,21 +269,21 @@ describe("a game's own words", () => {
     expect(g).toContain("While that thing is on the board, each such card discards a random card from your hand once it is done.");
   });
 
-  it("raise on Hard only a thing whose own role is Hard fight or Boss (W1 r2, looker-rules F9)", () => {
+  it("say what breaks later on Hard: the big ones all, and many of Acts 2 and 3 (W1 r2, looker-rules F9; content/hard.ts, 2026-12-23)", () => {
     const hard = shown(section(html("manual.html"), "Hard"));
-    expect(hard).toContain("On Hard, a thing whose role is Hard fight or Boss has 110% of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.");
+    for (const l of ["On Hard, each boss and each Hard fight's big thing takes at least a tenth more Fright to break.", "Many things of Acts 2 and 3 take more Fright to break too"]) expect(hard).toContain(l);
     expect(hard).not.toContain("Hard fights and bosses have");
   });
 
-  it("name a Hard fight's thing by its room, not the setting, beside its nerve on Hard (W1 r2, looker-rules F7, looker-first-timer 3)", () => {
+  it("name a Hard fight's thing by its room, not the setting, beside where it breaks on Hard (W1 r2, looker-rules F7, looker-first-timer 3)", () => {
     // The figures are the pack's, so that tuning a thing's nerve does not fail its page (A6 tunes these).
     const { hp, name } = game.content.enemies["beast_scp_173" as EnemyId]!;
     const hard = Math.ceil(hp * 1.1);
     const room = shown(html("cases/beast-room-173.html"));
-    expect(room).toContain(`${name} Hard fight · ${hp} nerve, ${hard} on Hard`);
-    // A moth beside it keeps its nerve on Hard, and says no second figure.
-    expect(room).toContain("Hall Moth Regular · 8 nerve Hit");
-    expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Nerve ${hp}; on Hard ${hard}`);
+    expect(room).toContain(`${name} Hard fight · ${hp} Fright to break, ${hard} on Hard`);
+    // A moth beside it breaks where it does on Regular, and says no second figure.
+    expect(room).toContain("Hall Moth Regular · 8 Fright to break Hit");
+    expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Fright to break ${hp}; on Hard ${hard}`);
     // A thing's nerve as its tile says it is its nerve; "nerve left" is how much it has in a fight.
     for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/\bHard · \d|· \d+ nerve left|Nerve left \d/);
   });
@@ -329,7 +329,7 @@ describe("a game's own words", () => {
     const front = shown(html("differ.html"));
     for (const line of [
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it.",
-      "Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of",
+      "Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of",
       "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
       "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear.",
       "for each other dare open when you played this one.",
@@ -426,7 +426,7 @@ describe("the site's frame", () => {
     const css = result.files.get("assets/site.css")!;
     expect(css).toMatch(/@media \(min-width: ?1920px\) \{ main\.wide[^}]*max-width: 1760px/);
     expect(css).toMatch(/\.te-chips \{[^}]*margin-top: auto/);
-    expect(html("enemies/index.html")).toContain('<span class="te-meta">Regular · 10 nerve</span>');
+    expect(html("enemies/index.html")).toContain('<span class="te-meta">Regular · 10 Fright to break</span>');
   });
 });
 

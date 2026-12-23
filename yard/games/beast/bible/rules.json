@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that makes no extra push frightens a thing until it breaks, and no further.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card makes no noise. A noise that makes no extra push frightens a thing until it breaks, and no further.",
       "kind": "behaviour",
       "examples": [
         "loud-everything"
@@ -183,7 +183,7 @@
     {
       "id": "cage.winds",
       "by": "cage",
-      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next.",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next.",
       "kind": "exact",
       "examples": [
         "winds-up"

@@ -6,17 +6,18 @@ import { disc } from "./strokes.ts";
 /** The moon, where the yard's hall has it. */
 const MOON = { x: 470, y: 216, r: 76 } as const;
 
-/** The sky from the top down to `foot`, and the town along its foot, lower where there is less sky; `moon`: how far down it stands. */
-export function night(b: Brush, pen: Pen, random: () => number, foot: number, moon: number = MOON.y): void {
-  b.rect(-1920, 0, 3840, 1080, b.shade(0, foot, "#111a32", "#254a62", "#4c8a96"));
+/** A sky from the top down to `foot`, its colours evenly apart, and `count` stars in it, fewer the lower. */
+export function sky(b: Brush, pen: Pen, random: () => number, foot: number, count: number, ...colors: string[]): void {
+  b.rect(-1920, 0, 3840, 1080, b.shade(0, foot, ...colors));
   pen.fillStyle = "#ffffff8c";
   pen.beginPath();
-  for (let k = 0; k < 260; k++) { const x = random() * 3840 - 1920, y = random() * foot * 0.6, r = random() > 0.85 ? 3.4 : 2; pen.rect(x, y, r, r); }
+  for (let k = 0; k < count; k++) { const x = random() * 3840 - 1920, y = random() * foot * 0.6, r = random() > 0.85 ? 3.4 : 2; pen.rect(x, y, r, r); }
   pen.fill();
-  b.glow(MOON.x, moon, 330, 330, "#ffe4c538");
-  disc(pen, MOON.x, moon, MOON.r, "#ffefd6");
+}
+/** The town past the fence, along a sky's foot, lower where there is less sky, with a light on here and there. */
+export function town(b: Brush, pen: Pen, random: () => number, foot: number, dark: string, light: string): void {
   const lit: (readonly [number, number])[] = [];
-  pen.fillStyle = "#1d3a50";
+  pen.fillStyle = dark;
   pen.beginPath();
   for (let x = -1920; x < 1920;) {
     const w = 58 + random() * 60, h = (70 + random() * 170) * Math.min(1, foot / 360);
@@ -25,8 +26,15 @@ export function night(b: Brush, pen: Pen, random: () => number, foot: number, mo
     x += w;
   }
   pen.fill();
-  pen.fillStyle = "#ffc385";
+  pen.fillStyle = light;
   pen.beginPath();
   for (const [x, y] of lit) pen.rect(x, y, 11, 7);
   pen.fill();
+}
+/** The hall's night: its sky, its moon, its town; `moon`: how far down that stands. */
+export function night(b: Brush, pen: Pen, random: () => number, foot: number, moon: number = MOON.y): void {
+  sky(b, pen, random, foot, 260, "#111a32", "#254a62", "#4c8a96");
+  b.glow(MOON.x, moon, 330, 330, "#ffe4c538");
+  disc(pen, MOON.x, moon, MOON.r, "#ffefd6");
+  town(b, pen, random, foot, "#1d3a50", "#ffc385");
 }
