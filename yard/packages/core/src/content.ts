@@ -1535,7 +1535,9 @@ export type Detour = {
  * hold the count, every act the kind stands in where it is absent (beast, 2026-12-22: a rest on the first half of the
  * later acts' maps, the first act's left as they were). `ahead`: from each stop of that row, and so from every stop
  * before it, some way on meets one, whichever side of the map the run is on (Only Skating, 2026-12-22: a run with 400 coin
- * in hand met no Shop in a whole act).
+ * in hand met no Shop in a whole act). `between`: from each of them some way on meets a stop of that kind, or the act's
+ * last fight, before another of its own: there is a way round the next one, or a stop of `between` on the way to it (Last
+ * Train, 2026-12-23: in one act in eight a hard fight led by its every way into the next, with nothing that heals before it).
  */
 export type KindCount = {
   readonly least?: number;
@@ -1546,6 +1548,7 @@ export type KindCount = {
   readonly chosen?: true;
   readonly acts?: readonly ActNo[];
   readonly ahead?: number;
+  readonly between?: StopKind;
 };
 
 /**
