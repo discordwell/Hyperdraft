@@ -238,7 +238,7 @@ describe("a card practised at the shop", () => {
     expect(keys(s, g).some((k) => k.startsWith("removeCard:"))).toBe(false);
     const v = observe(g, s).screen;
     if (v.view !== "fence") throw new Error(v.view);
-    expect([v.noRemoval, v.hub?.every((h) => h.price === "75 catch")]).toEqual([true, true]);
+    expect([v.noRemoval, v.hub?.every((h) => h.price === "75 catch, the next 100")]).toEqual([true, true]);
     const uid = uidIn(s, "lanternfish");
     const once = take(s, `${PRACTICE}${uid}`, g);
     expect([once.run.gold, once.run.deck[uid]!.tier, once.screen.screen]).toEqual([325, 1, "fence"]);

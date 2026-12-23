@@ -205,23 +205,29 @@ function restGulps(es: EncSim, s: FallState): void {
 
 const NONE: FallPayload = { orders: [], spend: [] };
 
-/** The module's `hooks.turnEnd`. */
-export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
-  const parsed = parsePayload(end.payload);
-  const p = "refused" in parsed ? NONE : parsed;
-  const out = setOut(es, s, p.orders);
-  if (es.enc.outcome !== null) return;
+/** END TURN with these orders, up to the moment that what is over her hand's limit goes. Returns whether the fight goes on. */
+export function playsOut(es: EncSim, s: FallState, orders: readonly Order[]): boolean {
+  const out = setOut(es, s, orders);
+  if (es.enc.outcome !== null) return false;
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);
   strikes(es, s, out, new Map(pairs.map((b) => [bearerId(s, byId(s, b.striker)!), b.kin as EnemyUid])));
   guardsStand(es, s);
   restGulps(es, s);
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null) return false;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null) return false;
 
   loseMana(es, s);
+  return true;
+}
+
+/** The module's `hooks.turnEnd`. */
+export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
+  const parsed = parsePayload(end.payload);
+  const p = "refused" in parsed ? NONE : parsed;
+  if (!playsOut(es, s, p.orders)) return;
   spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);
