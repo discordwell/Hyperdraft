@@ -35,6 +35,10 @@ export interface Blow {
   broken?: string[];
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
+  /** One of several blows in a row on the same workshop: the how manieth, and of how many. */
+  volley?: { nth: number; of: number };
+  /** Overtime: the press over the workshops does it. */
+  press?: boolean;
 }
 
 /** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
@@ -54,14 +58,25 @@ export function clockOf(ms: number): Clock {
   const all = Math.max(220, Math.min(1000, ms)), winds = Math.min(180, all * 0.19), hits = winds + Math.min(95, all * 0.105), gives = hits + Math.max(24, Math.min(80, all * 0.085));
   return { winds, hits, gives, arrives: gives + all * 0.22, ends: all * 0.96 };
 }
+/** In a row of blows the next one is on its way while the one before still walks home; the last draws back furthest, and is held. */
+function volleyed({ winds, hits, gives, arrives }: Clock, { nth, of }: NonNullable<Blow['volley']>, ms: number): Clock {
+  if (nth < of - 1) return { winds, hits, gives, arrives, ends: Math.max(ms, 430) };
+  const more = Math.min(130, ms * 0.13), holds = Math.min(90, ms * 0.1);
+  return { winds: winds + more, hits: hits + more, gives: gives + more + holds, arrives: arrives + more + holds, ends: Math.max(ms, 700) };
+}
+/** How long each of `of` blows in a row takes, in ms at the usual pace: faster and faster, and then the last. */
+export const volleyOf = (nth: number, of: number): number => (nth === of - 1 ? 1000 : Math.max(215, 600 * 0.77 ** nth));
+/** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
+const PACED = (nth: number): number => 1300 * 0.42 * Math.max(0.5, 0.82 ** nth);
+
 /** Somebody who stands in the hall goes at somebody: the others are only what comes of it, or of a card. */
 export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b && /^(clash|blow|shot)$/.test(b.kind) && !!b.source && !!b.targets?.length
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
-  const clock = clockOf(ms);
+  const clock = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms);
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
-  return b.thrown || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+  return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
 const name = (board: Clankers, id: string | undefined): string => {
@@ -70,6 +85,11 @@ const name = (board: Clankers, id: string | undefined): string => {
 };
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
+/** The program a move runs: the one that is played, or an old one that a robot runs once more. */
+export const programOf = (step: Pick<Step, 'kind' | 'source' | 'targets'>, board: Clankers, after: Clankers = board): string | null => {
+  const id = step.kind === 'run' ? step.source : step.kind === 'act' ? step.targets[0] : null;
+  return id && (board.cards[id] ?? after.cards[id])?.kind === 'program' ? id : null;
+};
 export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
@@ -122,12 +142,19 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       };
     }
     case 'workshop': {
-      if (!e.side || !e.amount) return null;
+      if (!e.side || !e.amount || board[e.side].workshop <= 0) return null; // it is down already: whoever else was sent has nothing left to hit
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
       const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null, them = board[other(e.side)];
       const wears = by || e.goes_on ? undefined : [them.core, ...them.robots].find((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === e.cause));
+      // Several of a crowd that get through, one after another.
+      const row = by && nth >= 0 ? (step.beats as unknown as Told[]).filter((x) => x.what === 'workshop' && x.side === e.side && !!x.by && !x.goes_on && !!sideOf(step.board, x.by)) : [];
+      const at = row.indexOf(e), had = row.slice(0, Math.max(0, at)).reduce((n, x) => n + x.amount!, board[e.side].workshop);
+      const falls_ = row.findIndex((_, i) => row.slice(0, i + 1).reduce((n, x) => n + x.amount!, 0) >= had); // the one that brings it down is the last
+      const volley = row.length > 2 && at >= 0 ? { nth: at, of: falls_ < 0 ? row.length : falls_ + 1 } : undefined;
+      let run = 0; // so many of these came right before it
+      while (volley && (step.beats[nth - run - 1] as unknown as Told | undefined)?.what === 'workshop') run++;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
@@ -135,7 +162,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!e.robot || !sideOf(board, e.robot)) return null;
       const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
       const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
-      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? (step.source !== e.robot ? step.source : null);
+      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return {
         kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,

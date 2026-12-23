@@ -1,6 +1,10 @@
 {
   "seed": 27,
   "later": "What comes next has to wait, so end your turn.",
+  "else": [
+    { "say": "They fire, so let a loaded boat take it and fire back.", "do": { "kind": "guard" } },
+    { "say": "They fire and no boat can step in, so brace.", "do": { "kind": "let" } }
+  ],
   "steps": [
     { "say": "That shadow is theirs, so spend Sonar and look at it.", "do": { "kind": "look" } },
     { "say": "Fire at it, and each depth between takes one off.", "do": { "kind": "fire" },

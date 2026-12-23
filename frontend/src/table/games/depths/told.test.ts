@@ -2,9 +2,10 @@
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
 import { played } from '../../beats';
+import { follow } from '../../lesson';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
-import type { Board as AnyBoard, Step } from '../../types';
+import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
 import { beat, tell } from './beats';
 import type { DepthsBoard } from './board';
@@ -73,4 +74,12 @@ it('says what a guard takes and gives in a line', () => {
   const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
   expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
   expect(said('Their Flagship guards: it takes 2 damage (24 → 22) and fires back for 4 damage (4 → 0, sinks)')).toBe('guards with Flagship: it takes 2 and fires back for 4, which sinks it');
+});
+
+it('tells somebody who is fired at what to do, at whatever step the first lesson stands', () => {
+  const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
+  const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
+  expect(told('look', 'end')).toMatch(/look at it/);
+  expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
+  expect(told('let')).toMatch(/brace/);
 });

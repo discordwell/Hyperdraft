@@ -1,7 +1,7 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
-import { known, other, type Mats, type McBoard } from './board';
+import { blasts, known, other, type Mats, type McBoard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -41,41 +41,80 @@ export function meets(board: McBoard, by: Who, lane: number): string {
 
 /** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
 interface Part {
-  /** Falls together with it. */
+  /** Who is struck back in it. */
   also?: Log;
+  /** Who stands beside and is hurt by the same blow. */
+  beside?: Log[];
+  /** Who burns together with it: the day comes for all at once. */
+  burn?: string[];
+  /** Who falls together with it. */
+  fall?: string[];
   /** Has been told with another. */
   told?: true;
   /** More of the same blow comes after it. */
   goesOn?: true;
   /** What reaches a player: the blow it comes from. */
   from?: Log;
+  /** Who blew itself up in this blow. */
+  gone?: string;
 }
 type Raw = Record<string, unknown>;
 const parts = new WeakMap<Step<McBoard>, Map<Raw, Part>>();
-function partsOf(step: Step<McBoard>): Map<Raw, Part> {
+function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   const known = parts.get(step);
   if (known) return known;
   const all = new Map<Raw, Part>();
   const put = (raw: Raw, part: Part) => all.set(raw, { ...all.get(raw), ...part });
-  let blow: { raw: Raw; by?: string; at?: string; met?: Raw; fell?: Raw; last?: Raw } | null = null;
+  let blow: { raw: Raw; by?: string; at?: string; blasts?: boolean; first?: Raw; met?: Raw; fell?: Raw; last?: Raw; beside: Log[]; fall: string[] } | null = null;
+  const lanes = board.lanes.flatMap((l) => [...l.you.mobs, ...l.foe.mobs]);
+  /** Who falls after the first of them falls with it. */
+  const fallsWith = (first: { fell?: Raw; fall: string[] }, raw: Raw): boolean => {
+    if (!first.fell) { first.fell = raw; put(raw, { fall: first.fall }); return false; }
+    first.fall.push(raw.id as string);
+    put(raw, { told: true });
+    return true;
+  };
+  const day = { burn: [] as string[], fall: [] as string[] };
+  let round: { first: Raw; ids: string[]; beside: Log[]; fall: string[] } | null = null; // hurt by one thing that was no blow
   for (const raw of step.beats as Raw[]) {
-    const { is, id, side, target, left } = raw as unknown as Log;
-    if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target };
-    if (!blow || !/^(hurt|die|player)$/.test(is)) continue;
+    const { is, id = '', side, target, left } = raw as unknown as Log;
+    if (is === 'burn') {
+      day.burn.push(id);
+      put(raw, day.burn[0] === id ? { burn: day.burn } : { told: true });
+      continue;
+    }
+    if (is === 'die' && day.burn.includes(id)) { fallsWith(day, raw); continue; }
+    if (!blow && is === 'hurt') {
+      if (!round || round.ids.includes(id) || !(id in board.cards)) round = { first: raw, ids: [], beside: [], fall: [] };
+      else { round.beside.push(raw as unknown as Log); put(round.first, { beside: round.beside }); put(raw, { told: true }); }
+      round.ids.push(id);
+      continue;
+    }
+    if (!blow && is === 'die' && round?.ids.includes(id)) { fallsWith(round, raw); continue; }
+    if (is === 'strike' || is === 'hit') blow = { raw, by: id || side, at: target, blasts: is === 'strike' && blasts(board.cards[id]), beside: [], fall: [] };
+    if (!blow || !/^(hurt|die|player|torch_out)$/.test(is)) continue;
     const back = (is === 'player' ? side : id) === blow.by;
+    if (blow.blasts && back && blow.first) {
+      if (is === 'die') put(blow.first, { gone: id });
+      put(raw, { told: true });
+      continue;
+    }
+    blow.first ??= raw;
+    if (is === 'torch_out') continue;
     if (back && is !== 'die' && blow.met && left !== undefined && (left > 0 || is === 'hurt')) {
       for (const first of [blow.raw, blow.met]) put(first, { also: raw as unknown as Log });
       put(raw, { told: true });
       continue;
     }
-    if (back && is === 'die' && blow.fell) {
-      put(blow.fell, { also: raw as unknown as Log });
+    if (is === 'hurt' && id !== blow.at && blow.first !== raw && lanes.includes(id)) {
+      blow.beside.push(raw as unknown as Log);
+      put(blow.first, { beside: blow.beside });
       put(raw, { told: true });
       continue;
     }
+    if (is === 'die' && (back || id === blow.at || blow.beside.some((l) => l.id === id)) && fallsWith(blow, raw)) continue;
     if (is === 'player' && !back && blow.at !== 'you') put(raw, { from: blow.raw as unknown as Log });
     if (is === 'hurt' && id === blow.at) blow.met = raw;
-    if (is === 'die' && id === blow.at) blow.fell = raw;
     if (blow.last) put(blow.last, { goesOn: true });
     blow.last = raw;
   }
@@ -100,49 +139,71 @@ const LAST = 1.9;
 /** Who has a Bed to wake in is seen to fall first. */
 const FALLS = 1.3;
 
+/** Whoever does something as it comes stands there first, yours too. */
+const COMES = [1.01, 1.35] as const;
+/** A blow of theirs, by whom it falls on: the frame knows your mobs by their cards, but you only by this word, and gives what
+ * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
+const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
+/** What needs no telling when it is your own. */
+const QUIET = /^(come|step|torch|gain|wear)$/;
+
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
+/** What was played is no longer held up over the board from the moment it does something there; an event is spent with it. */
 export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
+  const told = beatOf(raw, board, step);
+  const { by, source } = step;
+  if (!told || step.kind !== 'play' || !by || !source) return told;
+  const { graveyard, hand } = board[by];
+  const spent = step.board[by].graveyard.includes(source) && !graveyard.includes(source);
+  return { ...told, down: true, set: { ...told.set, ...(spent && { [`cards.${source}`]: step.board.cards[source], [`${by}.graveyard`]: [...graveyard, source], [`${by}.hand`]: hand.filter((id) => id !== source) }) } };
+}
+
+function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
   const log = raw as unknown as Log;
   const { is, id = '', side = 'you', lane = 0 } = log;
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
   const there = id in board.cards;
-  const { also, told, goesOn, from } = partsOf(step).get(raw) ?? {};
+  const { also, told, goesOn, from, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
+  /** What the same blow does all around. */
+  const round = { blast: !!gone, beside: Object.fromEntries(beside.map((l) => [l.id!, l.n ?? 1])) };
+  const off = { ...Object.fromEntries(beside.map((l) => [`${l.id}.health`, l.left])), ...(gone && without(board, gone)) };
+  const tnt = step.kind === 'play' && [board, step.board].some((b) => b.cards[step.source ?? '']?.name === 'TNT Blast') ? id : undefined;
   const lasts = goesOn ? GOES_ON : own && /^(strike|hit)$/.test(step.kind) ? DONE : undefined;
   switch (is) {
     case 'strike': {
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
-      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1] };
+      if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
       const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
-      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
+      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], ...onYou(side), n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
     case 'hurt': {
       if (!there) return null;
       const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
-      return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }) } };
+      return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, ...round, tnt, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }), ...off } };
     }
-    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left } };
+    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
-      const set = without(board, id);
-      return { kind: 'die', lasts, set: also?.id ? { ...set, ...without(patched(board, set), also.id) } : set };
+      const set = [id, ...fall].reduce<Record<string, unknown>>((all, one) => ({ ...all, ...without(patched(board, all), one) }), {});
+      return { kind: 'die', lasts, tnt, set };
     }
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
-    case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
+    case 'torch_out': return { kind: 'dark', ...round, set: { ...off, [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
     case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
     case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
     case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
     case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
-    case 'burn': return there ? { kind: 'burn', targets: [id], words: 'Burns' } : null;
+    case 'burn': return there ? { kind: 'burn', targets: burn, words: 'Burns' } : null;
     case 'frozen': return there ? { kind: 'frozen', targets: [id], words: 'Frozen', set: { [`${id}.tired`]: true, [`${id}.frozen`]: true } } : null;
     case 'home': {
       if (!there) return null;
@@ -163,12 +224,14 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'heal': return board[side].health < board[side].max_health ? { kind: 'heal', targets: [figure(side)], good: true, set: { [`${side}.health`]: Math.min(board[side].max_health, board[side].health + (log.n ?? 0)) } } : null;
     case 'mend': return there ? { kind: 'heal', targets: [id], good: true, set: { [`${id}.health`]: log.now } } : null;
   }
+  if (is === 'come') {
+    const card = step.board.cards[id];
+    const does = step.beats.slice(step.beats.indexOf(raw as Beat) + 1).some((then) => !QUIET.test(String((then as Raw).is)));
+    if (!card || !log.place || (own && !does)) return null;
+    return { kind: 'come', lasts: does ? COMES[own ? 0 : 1] : undefined, set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
+  }
   if (own) return null; // your own building and mining is there at once
   switch (is) {
-    case 'come': {
-      const card = step.board.cards[id];
-      return card && log.place ? { kind: 'come', set: { [`cards.${id}`]: card, ...into(board, id, side, log.place) } } : null;
-    }
     case 'step': return { kind: 'step', set: { ...without(board, id), ...into(board, id, board.cards[id]?.side ?? 'foe', `lane${lane}`) } };
     case 'torch': return { kind: 'light', good: true, set: { [`lanes.${lane}.torch`]: true, [`lanes.${lane}.lit`]: !board.clock.fog } };
     case 'gain': return {

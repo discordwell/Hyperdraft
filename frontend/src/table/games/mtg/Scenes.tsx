@@ -46,7 +46,7 @@ function Woven({ card, x, y, k, gone = false }: { card: Card; x: number; y: numb
   return (
     <>
       <span className="ty-fig" data-doom={gone ? '' : undefined} style={{ width: u(w), height: u(h), transform: `translate(${u(x - w / 2)}, ${u(y - h)}) scale(${k})` }}><span className="ty-lift"><Body card={card} dyes={GREEN} /></span></span>
-      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt">{gone ? <><s>{card.power}/{card.toughness}</s><Skull /></> : <><b>{card.power}</b><i>/</i><b>{card.toughness}</b></>}</span></span></span>
+      <span className="ty-plate" data-doom={gone ? '' : undefined} style={{ transform: `translate(${u(x)}, ${u(y)})`, zIndex: 9 }}><span className="ty-tag"><span className="ty-pt">{gone && <em className="ty-will" data-dies=""><Skull /></em>}<b>{card.power}</b><i>/</i><b>{card.toughness}</b></span></span></span>
     </>
   );
 }

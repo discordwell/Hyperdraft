@@ -10,9 +10,10 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { copyOf, still, within } from '../../kit/motion';
-import { bake, baked } from './bake';
-import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, type Doing } from './doing';
+import { beside, copyOf, still, within } from '../../kit/motion';
+import { bake, baked, type Job } from './bake';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
+import { upJob } from './Face';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -21,6 +22,10 @@ import type { Rect, Spot } from './paint/acts';
 import { drawBlow, drawThrown, GLASS, HIT_MS, LONG, type Blow, type Look, type Thrown } from './paint/blow';
 import { Sheet, type Act } from './sheet';
 import { dealt, known, type Hearthstone } from './types';
+
+/** The back of a card of theirs, and the stone it becomes when nobody may see what it is. */
+const backOf = (k: number): Job => ({ what: 'back', edge: 'cool', w: Math.round(44 * k), h: Math.round(58 * k) });
+const blindOf = (k: number, [w, h]: readonly [number, number]): Job => ({ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(w * k), h: Math.round(h * k) });
 
 const THROWS: ReadonlySet<Look> = new Set<Look>(['Mage', 'Priest', 'Shaman', 'Warlock', 'Hunter', 'Dragon']);
 
@@ -46,9 +51,10 @@ function says(hero: HTMLElement | null, gem: string, by: number, late: number) {
   Object.assign(float.dataset, { of, by: String(n), way: n > 0 ? 'good' : 'bad' });
   float.className = 't-float';
   float.textContent = `${n > 0 ? '+' : '\u2212'}${Math.abs(n)}`;
-  Object.assign(float.style, { left: `${at.left + at.width / 2}px`, top: `${at.top + at.height / 2}px`, animationDelay: `${late}ms` });
+  Object.assign(float.style, { top: `${at.top + at.height / 2}px`, animationDelay: `${late}ms` });
   float.onanimationend = () => float.remove();
   over.append(float);
+  float.style.left = `${beside(at, hero!.getBoundingClientRect(), float.offsetWidth)}px`;
   within(float);
 }
 
@@ -69,6 +75,13 @@ function go(e: Element | null | undefined, frames: Keyframe[], options: Keyframe
   return a;
 }
 
+/** For so long the sun stands behind it still, as it did where it was held up. */
+function shines(e: HTMLElement, ms: number) {
+  e.style.setProperty('--day', '1');
+  e.style.filter = 'none';
+  setTimeout(() => { e.style.removeProperty('--day'); e.style.filter = ''; }, ms);
+}
+
 /** The colours a pane is made of, for its splinters. */
 const tints = new Map<string, readonly string[]>();
 function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[] {
@@ -86,13 +99,19 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** Their fire licks again after this. */
+const LICK_MS = 560;
+
 /** One who strikes or is struck: the thing itself, or for one that is gone now a likeness of it that stands until it breaks. */
 interface Body { e: HTMLElement; at: Spot; w: number; h: number; gone: boolean }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { beatMs, shows }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
+  const { board, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
   const canvas = useRef<HTMLCanvasElement>(null), own = useRef<Sheet | null>(null), spots = useRef(new Map<string, Spot>());
-  const heldUp = useRef<{ id: string; rect: DOMRect } | null>(null); // where a card of theirs was held up last
+  const heldUp = useRef<HeldUp | null>(null);
+  // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
+  const up = document.querySelector<HTMLElement>('.t-announce-card'), pane = up?.querySelector('.hs-up-glass')?.getBoundingClientRect();
+  if (pane?.width) heldUp.current = { id: up!.dataset.card!, rect: pane, words: up!.querySelector<HTMLElement>('.hs-up-words') };
 
   /** Where the middle of each now is. */
   const measured = () => {
@@ -105,17 +124,32 @@ export function Blows({ l }: { l: Layout }) {
     spots.current = measured();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, l]);
+  useEffect(() => { for (const job of [backOf(k), blindOf(k, l.trough.foe.bed)]) void bake(job, true); }, [k, l]);
   useLayoutEffect(() => {
     if (canvas.current) own.current = new Sheet(canvas.current);
     return () => own.current?.end();
   }, []);
   useEffect(() => {
     if (!shows) return;
-    say('held', { theirs: true, pan: -0.4 });
-    const look = () => { const e = document.querySelector<HTMLElement>('.t-announce-face'), rect = e?.getBoundingClientRect(); if (rect?.width) heldUp.current = { id: shows.id, rect }; };
-    const timers = [60, 260, 420].map((ms) => setTimeout(look, ms));
-    return () => timers.forEach(clearTimeout);
+    say('held', { theirs: true, pan: 0.25 });
+    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    // The fire at its foot is heard for as long as it climbs, and no longer.
+    const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
+    return () => licks.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shows]);
+  // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
+  const told = steps.length;
+  useEffect(() => {
+    for (const s of steps.slice((step?.n ?? 0) + 1)) {
+      const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
+      if (!known(card) || card.kind === 'hero') continue;
+      void bake(upJob(card), true);
+      if (s.kind === 'burn') void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
+      else if (card.kind === 'minion') void bake(jobOf(card.art, 'pane', 'cool', k, l.pane), true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
 
   useLayoutEffect(() => {
     const root = canvas.current?.closest<HTMLElement>('.hs'), sheet = own.current;
@@ -146,8 +180,11 @@ interface Stage {
   beatMs: number;
   /** Where the card was let go, and where theirs was held up. */
   letGo: DOMRect | null;
-  heldUp: { id: string; rect: DOMRect } | null;
+  heldUp: HeldUp | null;
 }
+
+/** The card of theirs that was held up last: which it was, where its pane was when it left, and the words under it. */
+interface HeldUp { id: string; rect: DOMRect; words: HTMLElement | null }
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -168,13 +205,16 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   const tint = (id: string) => { const c = cardIn(d, id), mine = before.you.minions.includes(id); return c ? tintsOf(c.art, baked(jobOf(c.art, isHero(id) ? 'hero' : 'pane', mine || id === board.you.hero ? 'warm' : 'cool', k, isHero(id) ? [l.hero.you.w, l.hero.you.h] : l.pane))?.small) : []; };
 
   const melted = new Set((['you', 'foe'] as const).flatMap((who) => meltedOf(d, who)));
+  const gathers = (source?.kind === 'spell' ? CAST : 40) * slow, rose = new Set(d.rises.values());
+  /** After how many ms a stone is gone from its bed. */
+  const leaves = (id: string) => (melted.has(id) ? d.melts : rose.has(id) ? gathers : 0);
   // ---- what is gone: a likeness of it stands in its place until it breaks
   const gone = new Map<string, HTMLElement>();
   let card: DOMRect | null = null; // the copy of a card that was cast
   for (const copy of over?.querySelectorAll<HTMLElement>('[data-gone]:not([data-seen])') ?? []) {
     copy.dataset.seen = '';
     if (copy.classList.contains('hs-stone') && throws) copy.remove(); // it is in the air
-    else if (copy.classList.contains('hs-stone') && d.melts && melted.has(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: d.melts });
+    else if (copy.classList.contains('hs-stone') && leaves(copy.dataset.own ?? '')) for (const a of copy.getAnimations?.({ subtree: true }) ?? []) a.effect?.updateTiming({ delay: leaves(copy.dataset.own ?? '') });
     else if (copy.classList.contains('hs-minion') && copy.dataset.gone === 'dies' && copy.dataset.own && copy.querySelector<HTMLCanvasElement>('.hs-on')?.width) {
       const rect = copy.getBoundingClientRect(), like = copyOf(copy);
       copy.style.visibility = 'hidden';
@@ -257,9 +297,22 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const blow: Blow = { look, from, to, u: u * (0.78 + Math.min(Math.abs(much), 10) * 0.055) * (isHero(id) ? 1.15 : 1), thrown, seed: Math.floor(Math.random() * 99) };
     sheet.add({ t0: t0 + late - HIT_MS, ms: LONG, draw: (x, t) => drawBlow(x, blow, t) });
   };
+  // ---- what they held up goes from there; its words stay behind and are gone
+  const eye = heldUp !== null && heldUp.id === d.source ? heldUp : null;
+  if (eye?.words) {
+    const r = eye.words.getBoundingClientRect(), words = eye.words.cloneNode(true) as HTMLElement, stood = r.width ? r : null;
+    if (stood) {
+      Object.assign(words.style, { position: 'fixed', left: `${stood.left}px`, top: `${stood.top}px`, width: `${stood.width}px`, margin: '0', zIndex: '41' });
+      root.append(words);
+      const goes = go(words, [{ opacity: 1 }, { opacity: 0, transform: `translateY(${14 * u}px)` }], { duration: 190, easing: 'ease-in', fill: 'forwards' });
+      if (goes) goes.onfinish = () => words.remove(); else words.remove();
+    }
+    eye.words = null;
+  }
   /** Where a card's doing comes from: itself where it stands, the fire that burns it, where it was let go, or the hero who casts it. */
   const origin = (id: string): Spot | undefined => {
     if (d.born === id) return by === 'you' ? mouth : heldUp?.id === id ? centre(heldUp.rect) : bedOf('foe', board.foe.hearth.length - 1);
+    if (d.kind === 'power' && eye?.id === id) return centre(eye.rect);
     if (d.set !== id && source?.kind === 'spell') { if (card) return centre(card); if (letGo) return centre(letGo); if (heldUp?.id === id) return centre(heldUp.rect); }
     const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id));
     return lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : spot(id) ?? middle(el(`thing:${id}`)) ?? spot(board[by].hero);
@@ -304,15 +357,20 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const id = d.born, e = el(`thing:${id}`), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
     const picture = (stone && stoneOf(stone.art, by)?.on) || null, lies = (by === 'you' ? BORN : THEIRS_BORN) * slow, into = SWALLOWED * slow;
     if (e && i >= 0) {
-      const start = by === 'you' ? (letGo ? centre(letGo) : mouth) : heldUp?.id === id ? centre(heldUp.rect) : spot(board.foe.hero)!;
+      const start = by === 'you' ? (letGo ? centre(letGo) : mouth) : eye?.id === id ? centre(eye.rect) : spot(board.foe.hero)!;
       go(e, [{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: lies });
       go(e.querySelector('.hs-gem'), [{ scale: '0' }, { scale: '0', offset: 0.3 }, { scale: '1.25', offset: 0.7 }, { scale: '1' }], { duration: 420, delay: lies, fill: 'backwards' });
       if (by === 'you') {
         const big = l.phone ? 66 * u : 112 * u;
         sheet.add(acts.swallowed(start, mouth, picture, [big, big * 1.12], t0, into), acts.glow(mouth, l.kiln.w * 0.72 * u, '#ff8a2a', t0 + into - 20, 440, 0.75),
           acts.embers(mouth, l.phone ? 18 : 34, l.phone ? u * 0.55 : u, t0 + into - 10, { up: 620, wide: 0.62, from: 44, ms: 1000 }), acts.molten(mouth, bed, picture, [w, h], t0 + into, lies - into));
-      } else {
-        sheet.add(acts.glow(start, 170 * u * (l.phone ? 0.6 : 1), '#7fb8ff', t0, 380), acts.embers(start, 22, l.phone ? u * 0.55 : u, t0, { up: 420, wide: 1.3, from: 40, cool: true, ms: 800 }), acts.molten(start, bed, picture, [w, h], t0, lies, true));
+      } else if (eye?.id === id && stone) { // the pane they held up burns together into the stone, on its way
+        const pane = baked(upJob(stone)) ?? baked(jobOf(stone.art, 'pane', 'cool', k, l.pane)), r = eye.rect, foot = { x: start.x, y: r.bottom - r.height * 0.1 };
+        sheet.add(acts.embers(foot, l.phone ? 16 : 30, l.phone ? u * 0.6 : u, t0, { up: 460, wide: 0.9, from: r.width * 0.42 / (l.phone ? u * 0.6 : u), cool: true, ms: 800 }),
+          acts.melts({ x: r.x, y: r.y, w: r.width, h: r.height }, bed, pane?.on ?? null, picture, [w, h], t0, lies), acts.glow(start, r.width * 0.9, '#7fb8ff', t0, 420, 0.8));
+      } else { // what nobody may see: a back out of their hand
+        const held = [...root.querySelectorAll('.hs-piles[data-who=foe] .hs-behind > *')].pop()?.getBoundingClientRect(), r = held?.width ? held : new DOMRect(start.x - w / 2, start.y - h / 2, w, h);
+        sheet.add(acts.glow(centre(r), 90 * u * (l.phone ? 0.6 : 1), '#7fb8ff', t0, 380), acts.melts({ x: r.x, y: r.y, w: r.width, h: r.height }, bed, baked(backOf(k))?.on ?? null, picture ?? baked(blindOf(k, l.trough.foe.bed))?.on ?? null, [w, h], t0, lies));
       }
       sheet.add(acts.cools(bed, [w, h], t0 + lies, 900, cool), acts.embers(bed, 9, u * 0.7, t0 + lies, { up: 260, wide: 1.4, ms: 480, cool }));
       go(e, [{ transform: `translateY(${-3 * u}px) scale(1.16)` }, { transform: 'scale(.96)', offset: 0.5 }, { transform: 'none' }], { duration: 260, delay: lies, composite: 'add' });
@@ -323,13 +381,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
     if (board[who].hearth.includes(id)) {
       // Those behind one that melts move up when its bed is empty.
-      const e = d.melts && before[who].hearth.slice(0, i).some((x) => melted.has(x)) ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = d.melts + 200;
+      const last = Math.max(0, ...before[who].hearth.slice(0, i).map(leaves)), e = last ? el(`thing:${id}`) : null, stood = came(e), there = stood && `${stood.x}px ${stood.y}px`, holds = last + 200;
       if (there) go(e, [{ translate: there }, { translate: there, offset: holds / (holds + 240), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: holds + 240 });
       continue;
     }
     if (d.kind === 'trap' && id === d.source) continue;
     const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
-    const goes = t0 + (melted.has(id) ? d.melts : 0);
+    const goes = t0 + leaves(id);
     if (melted.has(id) && who !== by && source && d.melts) drawn(lookOf(source), origin(d.source!) ?? from, from, id, 1, true, d.melts);
     sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', goes, 420), acts.embers(from, 12, u * small, goes, { up: 260, wide: 1.2, ms: 640, cool: cold }));
     if (hand) {
@@ -351,9 +409,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a minion is set into the window
   if (d.set) {
-    const id = d.set, e = el(`thing:${id}`), out = letGo ?? (heldUp?.id === id ? heldUp.rect : null), to = stands.get(id), c = cardIn(d, id);
+    const id = d.set, e = el(`thing:${id}`), out = letGo ?? eye?.rect ?? null, to = stands.get(id), c = cardIn(d, id);
     if (e && to) {
-      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = SET * slow, far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
+      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = setsIn(by) * slow, far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(eye ? 4 : 1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
       const wide = e.offsetWidth, high = e.offsetHeight, up = (18 + weight * 2.5) * pane;
       go(e, [
         { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.5,1)' },
@@ -362,6 +420,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       ], { duration: lies });
       go(e, [{ transform: `translateY(${weight * 0.35 * pane}px) scale(${1.02 + weight * 0.003}, ${0.975 - weight * 0.004})` }, { transform: `translateY(${-weight * 0.12 * pane}px) scale(.995,1.008)`, offset: 0.45 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
       go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
+      if (eye) shines(e, lies);
       const foot = { x: to.x, y: to.y + high * 0.46 };
       sheet.add(acts.ripple(to, box(l.half[by]), leads, cool ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045));
       for (const side of [-1, 1]) sheet.add(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 3 + Math.round(weight * 0.8), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420));
@@ -375,8 +434,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   d.called.forEach((id, i) => {
     const e = el(`thing:${id}`), to = stands.get(id), c = cardIn(d, id), who = board.you.minions.includes(id) ? 'you' as const : 'foe' as const;
     if (!e || !to || !c) return;
-    const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
-    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = (source?.kind === 'spell' ? CAST : 40) * slow + i * 90, w = e.offsetWidth, h = e.offsetHeight;
+    const stone = d.rises.get(id), lay = stone && (['you', 'foe'] as const).find((w) => before[w].hearth.includes(stone)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(stone)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
+    const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = gathers + i * 90, w = e.offsetWidth, h = e.offsetHeight;
     const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 2000 });
     const put = (picture: ImageBitmap | undefined, late: number) => {
       const starts = Math.max(performance.now(), t0 + wait), lies = starts - performance.now() + (picture ? ms : 0);
@@ -392,15 +451,20 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a spell: its round is held up to the sun
   if (source?.kind === 'spell' && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && d.source && !before[by].hearth.includes(d.source) && !board[by].hand.includes(d.source)) {
-    const at = origin(d.source)!, round = baked(jobOf(source.art, 'round', 'warm', k)) ?? baked(jobOf(source.art, 'round', 'cool', k));
-    sheet.add(acts.cast(at, round?.on ?? null, (card?.width ?? l.card[0] * u) * 0.96, GLASS[lookOf(source)], t0, 460 * slow), acts.glow(at, 190 * u * (l.phone ? 0.6 : 1), GLASS[lookOf(source)][1], t0 + 60 * slow, 420, 0.8));
+    const at = origin(d.source)!, round = (eye && baked(upJob(source))) ?? baked(jobOf(source.art, 'round', 'warm', k)) ?? baked(jobOf(source.art, 'round', 'cool', k));
+    sheet.add(acts.cast(at, round?.on ?? null, card ? card.width * 0.96 : eye?.rect.width ?? l.card[0] * u * 0.96, GLASS[lookOf(source)], t0, 460 * slow), acts.glow(at, 190 * u * (l.phone ? 0.6 : 1), GLASS[lookOf(source)][1], t0 + 60 * slow, 420, 0.8));
     paid(at);
   }
   // ---- a power: its disc is struck
   if (d.kind === 'power' && d.source) {
-    const e = el(`thing:${d.source}`), at = middle(e), c = GLASS[lookOf(source!)];
+    const e = el(`thing:${d.source}`), home = middle(e), at = eye ? centre(eye.rect) : home, c = GLASS[lookOf(source!)];
     came(e);
-    go(e, [{ transform: 'none' }, { transform: 'scale(.84)', offset: 0.18, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1.22)', offset: 0.46 }, { transform: 'scale(.97)', offset: 0.76 }, { transform: 'none' }], { duration: 420 });
+    if (e && home && at && eye) { // it is struck where it was held up, does what it does from there, and goes home
+      const there = `translate(${at.x - home.x}px, ${at.y - home.y}px)`, big = eye.rect.width / e.offsetWidth, z = { zIndex: 40 };
+      go(e, [{ transform: `${there} scale(${big})`, ...z }, { transform: `${there} scale(${big * 0.93})`, offset: 0.1, easing: 'cubic-bezier(.2,.9,.3,1)', ...z }, { transform: `${there} scale(${big * 1.1})`, offset: 0.26, ...z },
+        { transform: `${there} scale(${big})`, offset: 0.44, easing: 'cubic-bezier(.5,0,.25,1)', ...z }, { transform: 'none', ...z }], { duration: 760 * slow });
+      shines(e, 560 * slow);
+    } else go(e, [{ transform: 'none' }, { transform: 'scale(.84)', offset: 0.18, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1.22)', offset: 0.46 }, { transform: 'scale(.97)', offset: 0.76 }, { transform: 'none' }], { duration: 420 });
     if (at) {
       sheet.add(acts.glow(at, 130 * u, c[1], t0 + 70, 460), acts.splinters(at, { n: 12, colours: c, u: u * (l.phone ? 0.6 : 1), speed: 330, size: 5, falls: 500 }, t0 + 70, 480));
       paid(at);
@@ -474,8 +538,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const [was, now] = [before[who], board[who]], wait = d.kind === 'power' || source?.kind === 'spell' ? 100 : 0, small = l.phone ? 0.6 : 1;
     if (now.weapon && now.weapon !== was.weapon) {
       const e = el(`thing:${now.weapon}`), at = middle(e), side = at && at.x > innerWidth / 2 ? 1 : -1;
-      const from = came(e) ?? { x: side * -60 * u, y: -90 * u, grown: 1.5 };
-      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${side * -70}deg) scale(${from.grown})`, opacity: 0, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1, offset: 0.3 }, { transform: 'scale(1.06)', offset: ARMED / 240 }, { transform: 'none' }], { duration: 240, delay: wait, fill: 'backwards' });
+      const slid = came(e), shown = eye && at && now.weapon === eye.id ? { x: centre(eye.rect).x - at.x, y: centre(eye.rect).y - at.y, grown: eye.rect.width / e!.offsetWidth } : null;
+      const from = shown ?? slid ?? { x: side * -60 * u, y: -90 * u, grown: 1.5 };
+      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${shown ? 0 : side * -70}deg) scale(${from.grown})`, opacity: shown ? 1 : 0, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1, offset: 0.3 }, { transform: 'scale(1.06)', offset: ARMED / 240 }, { transform: 'none' }], { duration: 240, delay: wait, fill: 'backwards' });
       if (at) sheet.add(acts.glow(at, 90 * u * small, '#ffe3a0', t0 + wait + ARMED, 380), acts.splinters(at, { n: 10, colours: ['#fff6d6', '#cfd6e0', '#ffd98a'], u: u * small, speed: 320, size: 3.4 }, t0 + wait + ARMED, 420));
     }
     if (now.armor > was.armor) {

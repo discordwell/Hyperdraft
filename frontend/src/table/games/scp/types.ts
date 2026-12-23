@@ -1,5 +1,5 @@
 /** SCP's board as the server sends it (`src/table/games/scp.py`). */
-import type { Board } from '../../types';
+import type { Board, Move } from '../../types';
 
 export type Who = 'you' | 'foe';
 export type SideName = 'guards' | 'thieves';
@@ -125,3 +125,16 @@ export const priceIn = (label: string): number | null => {
   const at = /: (\d+)/.exec(label);
   return at ? Number(at[1]) : null;
 };
+
+/** The break-in the other side is about to make, or in: once it is over the rest of its step is told without it. */
+export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
+  return coming?.kind === 'run' && (board.run !== null || !beats.some((b) => ['run', 'open', 'back', 'reveal'].includes(b.kind))) ? coming.placement : null;
+}
+
+/** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
+export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
+  const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
+  if (own) return moves.find((m) => m.id === own && m.why_not === null) ?? null;
+  const place = under?.closest<HTMLElement>('[data-place]')?.dataset.place?.replace(/^door\//, 'cell/');
+  return place ? moves.find((m) => m.source === null && m.placement === place && m.why_not === null && !m.targets.length) ?? null : null;
+}

@@ -10,7 +10,7 @@ Late, Tide Dragon costs 1 less for each stone dimmed for next turn, has Shield, 
 
 ## What to keep
 
-Smoke Drinker (4 more matches won in 100). Put Stone Elder and Five Stars back (10 and 9 fewer): they need a hearth with several stones.
+Eye of the Storm (4 more matches won in 100). Put Stone Elder and Five Stars back (10 and 9 fewer): they need a hearth with several stones.
 
 Burn Mirror Maiden or Eye of the Storm first (9 and 5 more). Thunderbolt is a poor first burn (7 fewer): its Ember wants something to hit.
 

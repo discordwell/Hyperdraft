@@ -171,7 +171,7 @@ export function Duo({ card, gone }: { card: Card; gone?: boolean }) {
   return (
     <>
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
-      <Sign kind="nut" n={card.body} next={gone ? 0 : undefined} gone={gone} className="clk-plain" />
+      <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
     </>
   );
 }

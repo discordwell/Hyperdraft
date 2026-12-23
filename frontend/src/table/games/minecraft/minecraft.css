@@ -31,6 +31,9 @@
 .mc .mc-body:is([data-aimed], [data-struck], :hover) { z-index: 5; }
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
+.t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
+.mc-body[data-gone=dies] .mc-plate { animation: mc-falls var(--falls) ease-in forwards; } /* its number is gone with its figure, before the others close up (fallsFor in stage.ts) */
+@keyframes mc-falls { 58% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 8px; } }
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
 
 /* ---- numbers: a blade and a heart, each with its number beside it */
@@ -65,7 +68,8 @@
 .mc-hp[data-hurt] .mc-num, .mc-num[data-hurt] { background: #8c1d3c; }
 .mc-body[data-tired] .mc-attack { background: #b3b0c4; color: #4a4560; }
 .mc-body[data-frozen] .mc-attack { background: #a9ecff; color: var(--ink); }
-.mc .t-then { min-width: 0; padding: 0 6px; border-radius: 0; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
+.mc .t-then { bottom: calc(100% + 3px); min-width: 0; padding: 0 6px; border-radius: 0; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
+.mc-life-n.t-stat .t-then { top: calc(100% - 1px); bottom: auto; } /* in the tip of the heart */
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
 .mc .t-stat[data-change=bad] .t-then { background: #b3162f; }
 
@@ -189,6 +193,8 @@
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
+.t-table:has(.mc[data-fast]) .t-float { animation: mc-float .58s cubic-bezier(.15, .7, .3, 1) both; } /* gone before the next blow on the same one: else the frame adds the two up */
+@keyframes mc-float { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: 1; transform: scale(1.25); } 26% { transform: scale(1); } 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 
 /* whose turn it is: the light lies on the side that moves, and goes over to the other when the turn does */
 .mc-whose { position: absolute; inset: 0; pointer-events: none; }
@@ -216,7 +222,6 @@
 .mc[data-phone] .mc-life .mc-worn { width: 26px; height: 26px; padding: 2px; }
 .mc[data-phone] .mc-heart, .mc[data-phone] .mc-heart .mc-sign { width: 48px; height: 48px; }
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
-.mc[data-phone] .mc-life[data-who=foe] .t-then { top: 27px; bottom: auto; } /* over their heart is the edge of the window */
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
 .mc[data-phone] .mc-clock { left: 8px !important; margin-top: 4px; padding: 2px 6px 3px; transform: none; font-size: 15px; background: rgb(35 26 51 / .5); }

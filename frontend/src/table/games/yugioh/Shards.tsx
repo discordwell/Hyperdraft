@@ -145,8 +145,41 @@ function spend(copy: HTMLElement) {
   setTimeout(() => node.remove(), SPENT);
 }
 
+const SINKS = 440;
+
+/** The mouth over the court that is nearest to this block, while one is open. */
+function mouth(copy: HTMLElement): { x: number; y: number } | null {
+  const r = copy.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const all = [...document.querySelectorAll('.yg-weather[data-kind=hole] span')].map((e) => e.getBoundingClientRect()).map((at) => ({ x: at.left - x, y: at.top - y }));
+  return r.width ? all.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] ?? null : null;
+}
+
+/** What a hole takes does not break either: it is drawn in, turning, the nearest first. */
+function sink(copy: HTMLElement, to: { x: number; y: number }) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof node.animate !== 'function') return;
+  delete node.dataset.gone;
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const dark = document.createElement('i'), far = Math.hypot(to.x, to.y), delay = Math.min(140, far * 0.16), time = { duration: SINKS, delay, fill: 'both' } as const, turn = to.x > 0 ? 1 : -1;
+  dark.className = 'yg-white yg-night';
+  top.append(dark);
+  dark.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 0.9 }], time);
+  node.style.transformOrigin = '50% 50%';
+  node.animate([
+    { translate: '0 0', rotate: '0deg', scale: '1', easing: 'cubic-bezier(.4, 0, .7, .4)' },
+    { translate: `${to.x * 0.22 - to.y * 0.16 * turn}px ${to.y * 0.22 + to.x * 0.16 * turn}px`, rotate: `${28 * turn}deg`, scale: '.86', offset: 0.45, easing: 'cubic-bezier(.4, .2, .8, .6)' },
+    { translate: `${to.x}px ${to.y}px`, rotate: `${190 * turn}deg`, scale: '.04' },
+  ], time);
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+  setTimeout(() => node.remove(), SINKS + delay);
+}
+
+/** It was held up, and goes from there (Passing.tsx). */
+const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
+
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? spend : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
   const { table } = usePlay<DuelBoard>(), beat = useRef<string>();
@@ -155,7 +188,11 @@ export function Shards() {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
-      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone === 'dies' && node.classList.contains('yg-block')) goes(beat.current, node);
+      for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone && node.classList.contains('yg-block')) {
+        const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
+        if (hole) sink(node, hole);
+        else if (node.dataset.gone === 'dies') goes(beat.current, node);
+      }
     });
     watch.observe(over, { childList: true });
     return () => watch.disconnect();

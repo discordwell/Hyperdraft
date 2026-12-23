@@ -274,20 +274,33 @@ export default {
       meow(s, 0.78, 0.42, [[0, 520], [0.35, 720], [1, 560]], { open: 0.6, peak: 0.5 });
     }, 1),
     end: voice(150, -14, (s) => paw(s, 0, 1, 0.6), 2),
-    win: voice(3000, -4, (s) => {
-      notes(s, [['D3', 0], ['A3', 0.16], ['D4', 0.32], ['F#4', 0.48], ['A4', 0.64], ['D5', 0.8]], 0.5, 0.7);
-      for (const [f, at] of [[note('D5'), 0.86], [note('F#5'), 0.98], [note('A5'), 1.1]] as const) meow(s, at, 0.62, [[0, f * 0.86], [0.3, f], [0.7, f], [1, f * 0.8]], { open: 0.7, peak: 0.36 });
-      purrs(s, 1.75, 1.15, 0.5);
+    // The last page, to its picture: each letter jumps 45 ms after the one before it and is down 0.36 s later; at 0.6 it says why.
+    win: voice(2700, -4.5, (s) => {
+      for (const [i, name] of (['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) {
+        fur(s, i * 0.045, 0.2, 700, 1900, 0.22);
+        paw(s, 0.36 + i * 0.045, 0.45, 0.4);
+        pluck(s, 0.36 + i * 0.045, note(name), 0.5, 0.6);
+      }
+      bell(s, 0.66, 2350, 0.5);
+      for (const [f, at] of [[note('D5'), 0.8], [note('F#5'), 0.92], [note('A5'), 1.04]] as const) meow(s, at, 0.55, [[0, f * 0.86], [0.3, f], [0.7, f], [1, f * 0.8]], { open: 0.7, peak: 0.36 });
+      purrs(s, 1.6, 0.95, 0.5);
     }, 1),
-    loss: voice(2500, -6, (s) => {
-      notes(s, [['D4', 0], ['Bb3', 0.24], ['G3', 0.48], ['D3', 0.76]], 0.5, 0.8);
-      meow(s, 1.05, 1.05, [[0, 470], [0.25, 560], [0.6, 440], [1, 270]], { open: 0.7, peak: 0.55, rough: 0.15 });
+    loss: voice(2750, -6, (s) => { // the last of them does not keep its feet: it leans, and lies at 1.48
+      for (const [i, name] of (['D4', 'C4', 'Bb3', 'A3', 'G3', 'F3', 'D3'] as const).entries()) {
+        fur(s, i * 0.045, 0.2, 600, 1400, 0.22);
+        paw(s, 0.36 + i * 0.045, 0.5, 0.1);
+        pluck(s, 0.36 + i * 0.045, note(name), 0.4, 0.55);
+      }
+      claws(s, 1.14, 0.3, 0.2);
+      paw(s, 1.48, 1, 0.1);
+      pluck(s, 1.48, note('D3'), 0.6, 0.6);
+      meow(s, 1.68, 0.95, [[0, 470], [0.25, 540], [0.6, 430], [1, 270]], { open: 0.7, peak: 0.5, rough: 0.15 });
     }, 1),
   },
   rooms: {
     /** The room you live in: its air, somebody asleep, and what one hears of a house if one listens: a clock on another floor for a while, the pipes, a spoon in a cup. */
     house: {
-      seconds: 41, tail: 3, level: -20,
+      seconds: 41, tail: 3, level: -22, // two of these are heard at a time
       draw(s) {
         s.air({ type: 'lowpass', freq: 420, peak: 0.05, sways: { times: 3, by: 0.3, moves: 0.2 } });
         s.air({ type: 'bandpass', freq: 700, q: 0.7, peak: 0.02, sways: { times: 5, by: 0.4, moves: 0.2 } });
@@ -304,7 +317,7 @@ export default {
     },
     /** Through the open window, while it is light: leaves, small birds, a bee now and then. */
     garden: {
-      seconds: 37, tail: 3, level: -20,
+      seconds: 37, tail: 3, level: -21,
       draw(s) {
         s.from(-0.3, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.03, sways: { times: 4, by: 0.45, moves: 0.3 } }));
         s.strew(8, (at) => s.from(s.between(-0.8, 0.3), () => {
@@ -317,7 +330,7 @@ export default {
     },
     /** The same garden when the lamps are lit: crickets on both sides, and one cat far away. */
     evening: {
-      seconds: 39, tail: 3, level: -20,
+      seconds: 39, tail: 3, level: -21,
       draw(s) {
         s.air({ type: 'lowpass', freq: 340, peak: 0.055, sways: { times: 2, by: 0.35, moves: 0.25 } });
         for (const [pan, f] of [[-0.7, 3700], [0.6, 4150]] as const) s.from(pan, () => s.strew(16, (at) => {

@@ -204,13 +204,25 @@ const voices = {
     for (const [i, name] of (['A4', 'C#5', 'E5'] as const).entries()) glass(s, i * 0.08, note(name), 0.55, 0.5);
     for (let i = 0; i < 5; i++) bubble(s, 0.05 + i * 0.07, s.between(420, 900), 0.2);
   }, 1),
-  block: voice(280, -9, (s) => {
+  block: voice(420, -9, (s) => {
     drag(s, 0, 0.13, 520, 900, 0.7);
     clack(s, 0.14, 290, 0.9, 138);
   }),
 
+  right: voice(900, -4, (s) => {
+    clack(s, 0, 260, 0.8, 120);
+    bowl(s, 0, note('E5'), 0.7, 0.55);
+    bowl(s, 0.08, note('B5'), 0.8, 0.5);
+  }, 1),
+  wrong: voice(620, -4, (s) => {
+    clack(s, 0, 170, 1, 96);
+    thud(s, 0, 104, 0.2, 0.7);
+    bowl(s, 0.01, note('Eb4'), 0.35, 0.5);
+    bowl(s, 0.12, note('A3'), 0.45, 0.55);
+  }, 1),
+
   // ---- the turns, and the ends
-  begin: voice(1500, -5, (s) => s.hall(1.2, 1200, -12, () => {
+  begin: voice(1500, -5, (s) => s.hall(0.8, 1200, -11, () => {
     thud(s, 0, 104, 0.4, 0.6);
     struck(s, { at: 0, f: 156, peak: 0.9, ring: 1.7, modes: [1, 1.48, 2.03, 2.61, 3.4, 4.6], dull: 0.95 });
     s.burst({ at: 0.03, dur: 0.9, type: 'bandpass', freq: 420, to: 900, q: 0.8, attack: 0.25, peak: 0.16 });
@@ -228,15 +240,20 @@ const voices = {
     drag(s, 0, 0.09, 420, 700, 0.6);
     clack(s, 0.08, 200, 1, 108);
   }, 2),
-  win: voice(2300, -3, (s) => s.hall(1.4, 2200, -12, () => {
-    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, i * 0.12, note(name), 2.2, 0.62 - i * 0.05);
-    thud(s, 0, 88, 0.4, 0.6);
-    rush(s, 0.1, 1.1, 400, 1800, 0.16, 0.5);
+  // The last page, to its picture: the words are cut in 0.4 s, and at 0.6 the slab with the rest lies before them.
+  win: voice(2500, -4.5, (s) => s.hall(1, 2200, -12, () => { // the gold runs into them
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 420 + i * 28, 0.5);
+    rush(s, 0.12, 0.8, 400, 1800, 0.3, 0.5);
+    drag(s, 0.32, 0.28, 520, 300, 0.4);
+    clack(s, 0.6, 165, 0.8, 96);
+    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, 0.24 + i * 0.11, note(name), 1.8, 0.62 - i * 0.05);
   }), 1),
-  loss: voice(3000, -5, (s) => s.hall(1.4, 900, -10, () => {
-    thud(s, 0, 78, 0.5, 0.8);
-    for (const [name, at] of [['D4', 0.05], ['Bb3', 0.4], ['G3', 0.78]] as const) bowl(s, at, note(name), 1.7, 0.6);
-    rubble(s, 0.3, 1.5, 11, 210, 0.22);
+  loss: voice(2600, -6, (s) => s.hall(1, 900, -10, () => { // they stay bare, and the floor goes on crumbling
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 330 - i * 14, 0.55);
+    drag(s, 0.32, 0.28, 420, 240, 0.5);
+    clack(s, 0.6, 140, 0.9, 82);
+    for (const [name, at] of [['D4', 0.3], ['Bb3', 0.68], ['G3', 1.1]] as const) bowl(s, at, note(name), 1.4, 0.6);
+    rubble(s, 0.7, 1.3, 9, 210, 0.26);
   }), 1),
 
   // ---- the great cards, each with its own weather
@@ -254,11 +271,11 @@ const voices = {
     rush(s, 0.38, 0.7, 1500, 380, 0.9, 0.25);
     s.grains({ at: 0.2, span: 0.7, count: 24, dur: [0.003, 0.01], freq: [500, 2600], q: 1.6, db: [-20, -10] });
   }, 1),
-  hole: voice(1300, -3, (s) => {
-    s.tone({ type: 'sawtooth', freq: 196, to: 49, at: 0, dur: 1, attack: 0.12, peak: 0.24 });
-    s.tone({ type: 'triangle', freq: 392, to: 82, at: 0, dur: 0.9, attack: 0.1, peak: 0.4 });
-    rush(s, 0, 0.8, 1500, 180, 0.8, 0.5);
-    thud(s, 0.74, 82, 0.4, 0.9);
+  hole: voice(1500, -3, (s) => {
+    s.tone({ type: 'sawtooth', freq: 196, to: 49, at: 0, dur: 1.15, attack: 0.12, peak: 0.24 });
+    s.tone({ type: 'triangle', freq: 392, to: 82, at: 0, dur: 1.05, attack: 0.1, peak: 0.4 });
+    rush(s, 0, 1, 1500, 180, 0.8, 0.5);
+    thud(s, 1.04, 82, 0.4, 1);
   }, 1),
   bolts: voice(620, -2, (s) => {
     for (const at of [0, 0.09, 0.2]) {
@@ -302,6 +319,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   switch (b.what) {
     case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': return usual.filter((cue) => cue.voice === 'draw');
     case 'destroy': {
+      if (step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole')) return null; // drawn in, not broken: the hole closes on it
       const big = (['you', 'foe'] as const).some((s) => before[s].monsters.some((id) => id !== null && !after[s].monsters.includes(id)));
       return [{ voice: 'fall', gain: big ? 0 : -MONSTER }];
     }
@@ -311,9 +329,10 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'use': return [{ voice: 'spell', gain: -4 }];
     case 'works': {
       const weather = weatherOf(card?.name);
-      return weather ? [{ voice: weather }] : null;
+      return weather && weather !== 'ring' && weather !== 'quake' ? [{ voice: weather }] : null; // those two are heard as they go off (Blow.tsx)
     }
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
+    case 'guess': return null; // Guessed says it, with the stamp
     case 'up': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];
     default: return undefined;

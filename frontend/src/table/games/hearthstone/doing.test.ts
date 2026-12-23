@@ -59,6 +59,15 @@ it('melts a stone when the one who does it has landed, is healed then too, and t
   expect(heard(side('you', [], { hand: ['breaker', 'oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), 'take', 'oak').get('take')).toBe(0);
 });
 
+it('knows a minion that steps out of a hearth as the stone it was, though it has another id', () => {
+  const cards = [card('river', 9, 9, { name: 'Old River' }), card('oak', 2, 2), card('new', 9, 9, { name: 'Old River' }), card('awaken', 0, 0, { kind: 'spell', class: 'Druid' })];
+  const was = board(side('you', []), side('foe', [], { hearth: ['oak', 'river'] }), cards), now = board(side('you', []), side('foe', ['new'], { hearth: ['oak'], graveyard: ['awaken'] }), cards);
+  const d = doingOf(was, now, { kind: 'play', source: 'awaken', targets: ['river'], by: 'foe' }, null, false, false, 1), heard = cuesOf(d).map((c) => c.voice);
+  expect([...d.rises]).toEqual([['new', 'river']]);
+  expect(heard).toContain('gather');
+  expect(heard).not.toContain('melt');
+});
+
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
   const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
   const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);

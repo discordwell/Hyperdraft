@@ -50,7 +50,7 @@
 .pk-mon[data-side=you] { --lean: -5; }
 .pk-mon[data-side=foe] { --lean: 5; }
 .pk-becomes { position: absolute !important; inset: 0; animation: pk-becomes 1.1s ease-in-out infinite alternate; }
-.pk-mon[data-leaves] .pk-strikes { opacity: .18; }
+.pk-mon[data-leaves] :is(.pk-strikes, .pk-foot) { opacity: .18; }
 .pk-white { position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; }
 .pk-was { position: absolute !important; inset: 0; animation: pk-was .46s linear both; }
 .pk-mon[data-grown] .pk-white { animation: pk-grow 1s linear; }
@@ -68,7 +68,7 @@
 .pk-mon[data-acting] { scale: 1; }
 .pk-mon[data-acting] > .pk-stand { transform: perspective(1500px) rotateY(0deg) scale(1.06); box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 calc(24 * var(--u)) calc(10 * var(--u)) var(--type); }
 .pk-mon .t-fate { inset: 0; font-size: 0; }
-.pk-mon .t-fate svg { display: none; }
+.pk-mon .t-fate svg, .pk[data-under] .pk-mon .t-fate { display: none; } /* let go, it is whole until it is hit; the bar still says what is to come */
 .pk-mon .t-fate[data-kind=dies] { background: rgb(255 255 255 / .35); }
 .pk-mon .t-fate[data-kind=dies]::before, .pk-ko, .pk-out { content: 'KO'; display: grid; place-items: center; color: #fff; font-weight: 900; font-style: italic; letter-spacing: -.02em; -webkit-text-stroke: .16em #d3202b; paint-order: stroke fill; }
 .pk-mon .t-fate[data-kind=dies]::before { font-size: calc(54 * var(--u)); rotate: -8deg; animation: pk-pop .2s cubic-bezier(.3, 1.8, .5, 1); }
@@ -80,10 +80,12 @@
 .pk-hp[data-health=worn] { --hp: #e6a700; }
 .pk-hp[data-health=low] { --hp: #dc3a34; }
 .pk-hp b { min-width: 1.6em; font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.pk-hp s { min-width: 0; font-size: calc(14 * var(--u)); font-weight: 700; line-height: 1; opacity: .55; text-decoration-thickness: .14em; }
-.pk-hp em { font-size: calc(15 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; color: var(--t-bad); }
-.pk-hp[data-change=bad] b { color: var(--t-bad); }
-.pk-hp[data-change=good] b { color: var(--t-good); }
+.pk-hp[data-came] b { animation: t-counts .22s; }
+/* what it will be: beside the number until the blow */
+.pk-hp em { flex: none; padding: .08em .38em .1em; border-radius: .5em; background: var(--t-bad); color: #fff; font-size: calc(17 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; font-variant-numeric: tabular-nums; }
+.pk-hp[data-change=good] em { background: var(--t-good); }
+.pk-hp em[data-last] { font-size: calc(21 * var(--u)); }
+.pk-hp em[data-went] { animation: t-goes-in .2s ease-in both; }
 .pk-hp-bar { position: relative; flex: 1; height: 38%; border-radius: 9px; background: #d9dfe6; overflow: hidden; }
 .pk-hp:not([data-change]) .pk-hp-bar i { transition-delay: .2s; } /* first the number, then what it takes */
 .pk-hp-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hp); transition: width .35s; }
@@ -97,8 +99,8 @@
 .pk-active[data-side=foe] > .pk-hp { left: 9%; }
 .pk-active > .pk-hp { bottom: calc(100% + 8 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); padding: 0 calc(16 * var(--u)); gap: calc(12 * var(--u)); }
 .pk-active > .pk-hp b { font-size: calc(39 * var(--u)); min-width: 1.7em; }
-.pk-active > .pk-hp s { font-size: calc(25 * var(--u)); }
-.pk-active > .pk-hp em { font-size: calc(26 * var(--u)); margin-left: calc(-6 * var(--u)); }
+.pk-active > .pk-hp em { font-size: calc(29 * var(--u)); }
+.pk-active > .pk-hp em[data-last] { font-size: calc(37 * var(--u)); }
 .pk-active > .pk-hp .pk-worth i { width: calc(15 * var(--u)); height: calc(22 * var(--u)); }
 
 .pk-beads { position: absolute; left: 0; right: 0; bottom: calc(-9 * var(--u)); display: flex; justify-content: center; gap: calc(3 * var(--u)); pointer-events: none; z-index: 2; }
@@ -131,26 +133,34 @@
 .pk-conditions svg { width: 74%; height: 74%; }
 .pk-conditions em { padding: 2px calc(8 * var(--u)); border-radius: 9px; background: var(--edge); color: #fff; font: 600 calc(13 * var(--u))/1.3 var(--t-font); }
 
-/* what it can do, where its card has it printed, with the numbers as they are now */
-.pk-strikes { position: absolute; left: 3.4%; right: 3.4%; bottom: 2.6%; display: grid; grid-auto-rows: minmax(min-content, calc(104 * var(--u))); align-content: center; gap: calc(6 * var(--u)); min-height: 43%; padding: calc(8 * var(--u)) calc(7 * var(--u)) calc(16 * var(--u)); border-radius: calc(9 * var(--u)); background: rgb(247 250 251 / .84); backdrop-filter: blur(calc(9 * var(--u))) saturate(1.3); z-index: 1; }
+/* What it can do, where its card has it printed, with the numbers as they are now: bands over its painting. The painting goes
+   on under them down to the foot, soft, so that the printed words are gone. The small words unfold where one points. */
+.pk-foot { position: absolute; left: 3.4%; right: 3.4%; bottom: 2.6%; height: 53%; overflow: hidden; border-radius: 0 0 calc(9 * var(--u)) calc(9 * var(--u)); mask: linear-gradient(transparent, #000 17%); pointer-events: none; }
+.pk-foot i { position: absolute; inset: -8%; background: center bottom / cover; filter: blur(calc(9 * var(--u))) saturate(1.35); }
+.pk-foot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--type) 46%, #14224a) 45%); opacity: .66; }
+.pk-strikes { position: absolute; left: 3.4%; right: 3.4%; bottom: 2.6%; display: grid; align-content: end; gap: calc(7 * var(--u)); min-height: 43%; padding: calc(8 * var(--u)) calc(8 * var(--u)) calc(20 * var(--u)); z-index: 1; }
 [data-holding] .pk-strikes { pointer-events: none; }
 .pk-whom { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
-.pk-strikes p { grid-column: 1 / -1; margin: 0; font-size: calc(14 * var(--u)); line-height: 1.18; font-weight: 500; }
-.pk-power { padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)); border-radius: calc(10 * var(--u)); }
+.pk-strikes p { display: none; grid-column: 1 / -1; margin: 0; font-size: calc(15 * var(--u)); line-height: 1.2; font-weight: 500; animation: t-in .14s; }
+.pk-strikes > :is(:hover, :focus-visible, [data-aimed], [data-doing]) p { display: block; }
+.pk-power { display: grid; align-content: center; min-height: calc(46 * var(--u)); padding: calc(5 * var(--u)) calc(13 * var(--u)); border-radius: calc(5 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u)) calc(14 * var(--u)); background: linear-gradient(100deg, #b81d24, #e4463a); color: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); }
 .pk-power::after { display: none; }
-.pk-power b { display: inline-block; margin-bottom: calc(3 * var(--u)); padding: calc(1 * var(--u)) calc(11 * var(--u)); border-radius: calc(4 * var(--u)) calc(11 * var(--u)) calc(4 * var(--u)) calc(11 * var(--u)); background: linear-gradient(100deg, #b81d24, #e4463a); color: #fff; font-size: calc(17 * var(--u)); font-weight: 700; line-height: 1.3; }
-.pk-power[data-off]:not([data-doing]) { opacity: .5; filter: grayscale(.8); }
-.pk-power[data-can=use]:not([data-off]) { background: #fff; cursor: pointer; box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 3px 9px rgb(10 20 40 / .35); }
+.pk-power b { font-size: calc(21 * var(--u)); font-weight: 700; line-height: 1.15; }
+.pk-power p { margin-top: calc(4 * var(--u)); }
+.pk-power[data-off]:not([data-doing]) { background: rgb(14 24 52 / .5); box-shadow: none; }
+.pk-power[data-off]:not([data-doing]) b { opacity: .75; }
+.pk-power[data-off]:not([data-doing]):hover { background: rgb(14 24 52 / .82); }
+.pk-power[data-can=use]:not([data-off]) { cursor: pointer; box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 3px 9px rgb(10 20 40 / .35); }
 .pk-power[role=button] { touch-action: none; outline-offset: 2px; }
 .pk-power[role=button][data-aimed] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim), 0 4px 16px rgb(10 20 40 / .5); }
 .pk-use ~ .t-end { display: none; } /* it stands in its place */
-.pk-power[data-doing] { background: #fff; box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
-.pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(9 * var(--u)); min-height: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(11 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)); border-radius: calc(11 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
+.pk-power[data-doing] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim); }
+.pk-strike { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: center; gap: calc(2 * var(--u)) calc(11 * var(--u)); min-height: calc(82 * var(--u)); padding: calc(4 * var(--u)) calc(13 * var(--u)) calc(5 * var(--u)) calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 1px 4px rgb(10 20 40 / .28); outline-offset: 2px; }
 .pk-cost { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)) calc(5 * var(--u)); max-width: calc(84 * var(--u)); padding: 0 calc(2 * var(--u)); }
-.pk-strike-name { font-weight: 700; font-size: calc(20 * var(--u)); line-height: 1.02; }
-.pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(38 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pk-strike-name { font-weight: 800; font-size: calc(24 * var(--u)); line-height: 1.02; }
+.pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-why { display: block; margin-top: calc(3 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 600; line-height: 1.1; color: var(--t-bad); }
-.pk-force[data-twice] { font-size: calc(29 * var(--u)); }
+.pk-force[data-twice] { font-size: calc(35 * var(--u)); }
 .pk-force small { font-size: calc(13 * var(--u)); font-weight: 600; letter-spacing: 0; }
 .pk-force { position: relative; }
 .pk-force em { position: absolute; right: -.4em; top: -.75em; padding: .1em .35em; border-radius: .6em; background: var(--type); color: #fff; font-size: .42em; font-style: normal; letter-spacing: 0; box-shadow: 0 0 0 1.5px #fff; }
@@ -158,8 +168,11 @@
 .pk-strike[role=button] { cursor: grab; touch-action: none; box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 3px 9px rgb(10 20 40 / .4); transition: box-shadow .12s, scale .12s; }
 .pk-strike[role=button]:not([aria-disabled]):hover { scale: 1.03; }
 .pk-strike[data-aimed] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-aim), 0 4px 16px rgb(10 20 40 / .5); }
-.pk-strike[aria-disabled], .pk-strike[data-off] { background: rgb(255 255 255 / .55); box-shadow: none; cursor: default; }
-.pk-strike:is([aria-disabled], [data-off]) > :not(.pk-cost, .pk-strike-name:has(.pk-why)) { opacity: .5; }
+.pk-strike:is([aria-disabled], [data-off]) { background: rgb(14 24 52 / .5); color: #fff; box-shadow: none; cursor: default; }
+.pk-strike:is([aria-disabled], [data-off]):hover { background: rgb(14 24 52 / .82); }
+.pk-strike:is([aria-disabled], [data-off]) > .pk-force { opacity: .72; }
+.pk-strike:is([aria-disabled], [data-off]) .pk-bead[data-empty] { background: none; outline-color: color-mix(in srgb, var(--bead) 45%, #fff); color: color-mix(in srgb, var(--bead) 45%, #fff); }
+.pk-strike:is([aria-disabled], [data-off]) .pk-why { color: #ffc9bf; }
 .pk-strike[data-pulled] { z-index: 60; transition: none; rotate: -3deg; pointer-events: none; }
 .pk-strike[data-over] { scale: 1.12; }
 .pk-strike[data-lit] { box-shadow: 0 0 0 calc(3 * var(--u)) var(--t-can), 0 0 calc(20 * var(--u)) calc(4 * var(--u)) rgb(255 205 40 / .9); }
@@ -329,6 +342,11 @@
 .pk-flip b { font-size: 34px; font-weight: 900; color: #fff; -webkit-text-stroke: 7px var(--edge); paint-order: stroke fill; animation: t-in .15s .5s both; }
 .pk-coin { position: relative; width: 132px; height: 132px; transform-style: preserve-3d; animation: pk-coin-tails .62s cubic-bezier(.3, .6, .4, 1) both; }
 .pk-coin[data-heads] { animation-name: pk-coin-heads; }
+/* the toss at the beginning: into the middle, and to the side it has fallen for (Toss.tsx) */
+.pk-toss { display: grid; position: absolute; left: 50%; top: calc(575 * var(--u)); z-index: 30; translate: -50% -50%; pointer-events: none; animation: pk-toss 1.45s both; }
+.pk-toss .pk-coin { width: calc(190 * var(--u)); height: calc(190 * var(--u)); animation-duration: .8s; }
+.pk-toss > i { position: absolute; left: 8%; right: 8%; bottom: -9%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 34 40 / .42), transparent); animation: pk-toss-shade .8s both; }
+.pk[data-toss] .pk-asked { animation: t-rise .24s 1.28s backwards; }
 .pk-coin-side { position: absolute; inset: 0; backface-visibility: hidden; filter: drop-shadow(0 6px 10px rgb(20 35 60 / .4)); }
 .pk-coin-side[data-side=tails] { transform: rotateX(180deg); }
 .pk-burst { width: 0; height: 0; animation: t-in .01s both; }
@@ -357,6 +375,8 @@
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=discard] img { filter: saturate(.6); }
+.pk-shown[data-way] { animation: none; }
+.pk-shown[data-way] > div { perspective: 1200px; }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
 .pk-shown[data-kind=nothing] { width: max-content; animation-duration: 1.85s; }
 .pk-shown[data-kind=nothing] > div { align-items: center; padding: 14px 24px 14px 16px; border-radius: 18px; background: rgb(246 250 251 / .97); color: var(--edge); box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
@@ -366,11 +386,26 @@
 
 /* ---- the end: who has lost lies down, one after another; paper falls on who has won; then the frame's page stands up */
 .pk-stand { transform-origin: 50% 100%; }
-.pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .45s cubic-bezier(.5, 0, .8, .5) forwards; }
-.pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .53s !important; }
-.pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .61s !important; }
-.pk-paper { position: absolute; inset: 0; z-index: 44; overflow: hidden; pointer-events: none; }
-.pk-paper i { position: absolute; left: calc(var(--x) * 1%); top: -24px; width: 11px; height: 17px; border-radius: 2px; background: var(--colour); animation: pk-paper 2.7s calc(.35s + var(--late) * 1s) cubic-bezier(.3, .2, .7, 1) both; }
+.pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .1s cubic-bezier(.5, 0, .8, .5) forwards; }
+.pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .18s !important; }
+.pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .26s !important; }
+.pk-flashes { container-type: size; }
+.pk-flashes i { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50cqw + var(--x) * var(--s)); top: calc(50cqh + var(--y) * var(--s)); width: calc(84 * var(--s)); height: calc(84 * var(--s)); margin: calc(-42 * var(--s)); background: radial-gradient(circle, #fff 9%, rgb(214 236 255 / .5) 20%, transparent 58%), radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent); animation: pk-flash .42s var(--late) both; }
+.pk-cheer { position: absolute; left: 50%; top: 42%; z-index: 44; pointer-events: none; }
+.pk-cheer i { position: absolute; width: calc(max(14px, 21 * var(--u)) * var(--s)); height: calc(max(21px, 31 * var(--u)) * var(--s)); margin: -14px -9px; border-radius: 2px; background: var(--colour); animation: pk-cheer 2.6s var(--late) both; }
+/* the last Prize card: from its place to the middle, large, and there it turns over */
+.pk-last { inset: 0; }
+.pk-last > * { position: absolute; }
+.pk-last-dim { inset: 0; background: radial-gradient(60% 70% at 50% 42%, rgb(12 22 48 / .5), rgb(12 22 48 / .74)); animation: t-in .45s both; }
+.pk-last-rays { left: 50%; top: 42%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 246 214 / .95), rgb(255 226 130 / .45) 22%, transparent 42%), repeating-conic-gradient(rgb(255 243 200 / .5) 0 8deg, transparent 8deg 20deg); mask: radial-gradient(closest-side, #000 14%, transparent 66%); animation: pk-last-rays 3.4s .5s cubic-bezier(.1, .8, .4, 1) both; }
+.pk-last-at { left: 50%; top: 42%; perspective: 1500px; animation: pk-last-floats 1.5s .95s ease-in-out infinite alternate; }
+.pk-last-card { --wide: min(330px, 54vw, 42dvh); position: absolute; width: var(--wide); aspect-ratio: 63 / 88; left: calc(var(--wide) / -2); top: calc(var(--wide) * -.698); transform-style: preserve-3d; animation: pk-last-up .95s both; }
+.pk-last-card > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 4.6% / 3.3%; background-size: 100% 100%; backface-visibility: hidden; box-shadow: 0 18px 44px rgb(10 20 45 / .5); }
+.pk-last-card > :first-child { transform: rotateY(180deg); }
+.pk-last-card > u { background: #fff; box-shadow: 0 0 60px 20px #fff6cf; animation: pk-last-shines .75s .53s both; }
+.pk-last-dim, .pk-last-rays { transition: opacity .5s; }
+.pk-last[data-goes] .pk-last-card { animation: pk-last-goes .34s cubic-bezier(.5, 0, .8, .5) forwards; }
+.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays) { opacity: 0 !important; animation: none; }
 
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
@@ -411,20 +446,19 @@
   .pk-front[data-who=foe] { right: calc(14 * var(--p)); }
   .pk-mon { --turn: 0deg !important; }
   .pk-disc { width: 112%; height: calc(58 * var(--p)); bottom: calc(-25 * var(--p)); }
-  .pk-active > .pk-hp s { font-size: calc(14 * var(--p)); }
-  .pk-active > .pk-hp em { font-size: calc(15 * var(--p)); }
+  .pk-active > .pk-hp em { font-size: calc(18 * var(--p)); } .pk-active > .pk-hp em[data-last] { font-size: calc(23 * var(--p)); }
   .pk-hp:is([data-change], :has(em)) .pk-worth { display: none; }
   .pk-benched .pk-hp:is([data-change], :has(em)) .pk-hp-bar { display: none; }
   .pk-active > .pk-hp { bottom: calc(100% + 4 * var(--p)); height: calc(29 * var(--p)); }
   .pk-active[data-side] > .pk-hp { left: 0; right: 0; }
   .pk-strikes { padding: calc(5 * var(--p)) calc(4 * var(--p)) calc(13 * var(--p)); gap: calc(5 * var(--p)); }
-  .pk-strikes p { display: none; font-size: calc(11.5 * var(--p)); line-height: 1.15; }
-  .pk-strike[data-aimed] p, .pk-power:is([data-can=use], [data-doing]) p { display: block; }
+  .pk-strikes p { font-size: calc(11.5 * var(--p)); line-height: 1.15; }
   .pk-strike { min-height: calc(42 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); column-gap: calc(5 * var(--p)); }
   .pk-strike-name { font-size: calc(12 * var(--p)); letter-spacing: -.01em; }
   .pk-force small { position: absolute; right: 0; bottom: 92%; font-size: calc(9.5 * var(--p)); white-space: nowrap; }
-  .pk-force { font-size: calc(22 * var(--p)); }
-  .pk-power b { font-size: calc(12 * var(--p)); }
+  .pk-force { font-size: calc(24 * var(--p)); }
+  .pk-power { min-height: calc(28 * var(--p)); padding: calc(3 * var(--p)) calc(8 * var(--p)); }
+  .pk-power b { font-size: calc(13 * var(--p)); }
   .pk-cost { max-width: calc(42 * var(--p)); }
   .pk-active .pk-tool { top: 13%; }
   .pk-mon[data-side] .pk-tool { left: auto; right: -4%; }
@@ -508,6 +542,8 @@
   .pk-spread-cards { justify-content: safe center; }
 
   .pk-coin { width: 96px; height: 96px; }
+  .pk-toss { top: calc(520 * var(--p)); }
+  .pk-toss .pk-coin { width: calc(120 * var(--p)); height: calc(120 * var(--p)); }
   .pk-said { font-size: 28px; }
   .pk-out { font-size: 64px; }
   .pk-burst b { font-size: 46px; }
@@ -540,8 +576,22 @@
 @keyframes pk-sky { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
 @keyframes pk-spread { from { opacity: 0; transform: translateY(26px) scale(.965); } }
 @keyframes pk-bow { to { transform: perspective(900px) rotateX(64deg); filter: saturate(.35) brightness(.86); } }
-@keyframes pk-paper { 0% { transform: rotate(calc(var(--turn) * 1deg)); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(calc((var(--turn) - 180) * .5px), 104vh) rotate3d(1, .4, .6, calc(var(--turn) * 1deg + 900deg)); opacity: 0; } }
+@keyframes pk-flash { 0% { transform: scale(.3); opacity: 0; } 14%, 30% { transform: none; opacity: 1; } 100% { transform: scale(.55); opacity: 0; } }
+@keyframes pk-cheer { 0% { transform: scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 1% { opacity: 1; } 27% { transform: translate(var(--dx), var(--dy)) rotate3d(1, .4, .6, var(--turn)); animation-timing-function: cubic-bezier(.4, 0, .85, .75); } 85% { opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + 92vh)) rotate3d(1, .4, .6, calc(var(--turn) + 900deg)); opacity: 0; } }
+@keyframes pk-last-up { /* it turns its face at TURNED_MS (arrive.ts) */
+  0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, .3)) rotateY(180deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  44% { transform: translateY(-2%) scale(1.02) rotateY(180deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  62% { transform: translateY(-3%) scale(1.1) rotateY(90deg); animation-timing-function: cubic-bezier(.1, .5, .3, 1); }
+  84% { transform: translateY(0) scale(1.03) rotateY(-6deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes pk-last-shines { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes pk-last-rays { 0% { transform: scale(.2) rotate(-14deg); opacity: 0; } 16% { opacity: 1; } 100% { transform: scale(1.05) rotate(26deg); opacity: .8; } }
+@keyframes pk-last-floats { to { transform: translateY(-9px); } }
+@keyframes pk-last-goes { from { transform: none; opacity: 1; } to { transform: translateY(34vh) scale(.4); opacity: 0; } }
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pk-toss { 0%, 74% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .4); } 94% { opacity: 1; } 100% { transform: translateX(calc(var(--to) * 330 * var(--u))) scale(.62); opacity: 0; } }
+@keyframes pk-toss-shade { 0% { opacity: 0; transform: scale(.4); } 55% { opacity: .35; transform: translateY(70%) scale(.6); } 100% { opacity: 1; transform: none; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }
 /* Who asked for less motion reads the numbers, the KO and the cards the other side shows where they stand, for as long as they last. */

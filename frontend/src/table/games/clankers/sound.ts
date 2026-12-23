@@ -235,18 +235,21 @@ const voices = {
     motor(s, 0.06, 1, 40, 124, 0.7, 0.2);
     chain(s, 0.3, 0.5, 7, 0.35);
   }), 1),
-  win: v(2400, -3, (s) => s.hall(1.2, 1900, -12, () => {
-    for (const [at, f] of [[0, 294], [0.14, 370], [0.28, 440], [0.46, 587]] as const) {
+  // The last page, to its picture: the container is down at 0.25 s, the lamps over it catch at 0.4 and 0.6, and who struck last lands on it at 0.76.
+  win: v(2300, -4.5, (s) => s.hall(0.9, 1900, -12, () => {
+    motor(s, 0, 0.27, 147, 73, 0.5, 0.02);
+    for (const [at, f] of [[0.25, 294], [0.42, 370], [0.59, 440], [0.76, 587]] as const) {
       steel(s, at, f, 0.9, 0.8);
       knock(s, at, f * 4, 0.5);
     }
-    motor(s, 0.3, 1.1, 73, 147, 0.4, 0.3);
-    thud(s, 0.46, 110, 0.2, 0.6);
+    steel(s, 0.76, 294, 1.2, 0.5);
+    motor(s, 0.7, 0.9, 73, 147, 0.3, 0.2);
   }), 1),
-  loss: v(2300, -5, (s) => s.hall(1.2, 900, -11, () => {
-    motor(s, 0, 1.5, 147, 34, 0.8, 0.03);
-    for (const [at, f] of [[0.1, 294], [0.5, 220]] as const) steel(s, at, f, 0.8, 0.6);
-    chain(s, 1, 0.5, 5, 0.3);
+  loss: v(2400, -6, (s) => s.hall(0.9, 900, -11, () => { // the lamps stay dark, and what is left of the chains swings
+    for (const [at, f] of [[0.25, 233], [0.76, 175]] as const) steel(s, at, f, 0.9, 0.7);
+    creak(s, 0, 0.22, 150, 0.3);
+    motor(s, 0.25, 1.4, 147, 34, 0.7, 0.03);
+    for (const [i, at] of [0.45, 0.95, 1.4].entries()) chain(s, at, 0.24, 3, 0.36 - i * 0.09);
   }), 1),
 };
 
@@ -254,7 +257,7 @@ const voices = {
 const SEEN = /^(clash|blow|shot|off|break|repair)$/;
 const MOVES: Record<string, Cue[] | null> = {
   weld: null, yard: null, climb: null, build: null, down: null, fight: null, hold: null,
-  send: [{ voice: 'rev' }], send_all: [{ voice: 'rev' }, { voice: 'rev', after: 0.13, gain: -3 }],
+  send_all: [{ voice: 'rev' }, { voice: 'rev', after: 0.13, gain: -3 }],
   'back under': [{ voice: 'back' }], keep: null,
   run: [{ voice: 'spark' }], act: [{ voice: 'spark' }], 'set up': [{ voice: 'clunk', after: 0.12 }],
 };
@@ -306,6 +309,11 @@ export default {
     return Math.min(you.workshop, foe.workshop) <= 9 || overtime.turns_until <= 1 ? ['hall', 'press'] : ['hall'];
   },
   hears(m) {
+    // One after another they set out: each motor comes in a little higher over the last; one that is called back runs down.
+    const sent = (m.step.board.attack?.lanes.length ?? 1) - 1;
+    if (m.is === 'move' && m.step.kind === 'send') return [{ voice: 'rev', pitch: Math.min(8, sent * 0.8), gain: Math.min(2, sent * 0.3 - 1) }];
+    if (m.is === 'move' && m.step.kind === 'back') return [{ voice: 'rev', pitch: -6, gain: -5 }];
+    if (m.is === 'move' && m.step.kind === 'run' && m.theirs) return null; // once it has been read (`Crane.tsx`)
     if (m.is === 'move') return m.step.kind in MOVES ? MOVES[m.step.kind] : m.theirs && m.step.kind === 'end' ? null : undefined; // your turn rings at once
     if (m.beat ? SEEN.test(m.beat.kind) : /^(weld|yard|climb|build|down|send|send_all|back|fight|block)$/.test(m.step.kind)) return m.usual.filter((cue) => cue.voice === 'draw');
     return m.beat || !/^(run|act|pick)$/.test(m.step.kind) ? undefined : m.usual.filter((cue) => !/^(graze|hit|slam|hurt|heal)$/.test(cue.voice)); // it hits nobody when no beat says so

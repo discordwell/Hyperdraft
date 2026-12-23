@@ -1,14 +1,14 @@
 {
- "commit": "5c256fea6ed75cc0bd026556ae9869e84906473f",
+ "commit": "01d9659bc32c7be33ac41481241cd40f689255ad",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T09:10:09Z",
+ "moved": "2026-12-23T11:39:16Z",
  "news": {
-  "said": "Learn it in six small steps",
-  "at": "2026-12-23T09:10:09Z"
+  "said": "polish: a boss's door shuts like one",
+  "at": "2026-12-23T11:39:16Z"
  }
 }

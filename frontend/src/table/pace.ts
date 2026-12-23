@@ -6,7 +6,7 @@
  * what only the other side has to know goes by quickly; what nobody can see takes nothing. A thing told again and again
  * is told faster each time, and so is the rest of a turn that has gone on for long.
  */
-import { cardIn, cardOf, namesHeld, played, type Held, type Played } from './beats';
+import { cardIn, cardOf, played, type Held, type Played } from './beats';
 import { ARMOUR, LIFE } from './heard';
 import { UNSEEN, fatesOf, zonesOf } from './kit/compare';
 import { aboutOf, type GameModule } from './module';
@@ -109,18 +109,45 @@ export interface Listener {
   waited: number;
 }
 
-const held = new WeakMap<Step, string[]>();
-const heldIn = (step: Step, before: Board): string[] => {
-  if (!held.has(step)) held.set(step, namesHeld(step, before));
-  return held.get(step)!;
-};
 /** What is printed on a card; what the game adds about how it stands now is not it. */
 export const printed = (game: Pick<GameModule, 'about'>, id: string, board: Board): string => {
   const card = board.cards[id];
   return typeof card?.text === 'string' && card.text ? card.text : (card && aboutOf(game, card, id, board).text) ?? '';
 };
 
-type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies'>;
+/** Only a part of what is printed on it is told under it (what its fire does, as it burns): the card itself is still to be read. */
+export const inPart = (game: Pick<GameModule, 'about'>, id: string, board: Board): boolean => {
+  const card = board.cards[id], told = card && aboutOf(game, card, id, board).announced;
+  return typeof told === 'string' && told.length < printed(game, id, board).length;
+};
+
+const held = new WeakMap<Step, string[]>();
+/** What a step held up, its beats' cards too: their names, and with each the part of its words that was told, where that was not all. */
+function heldIn(step: Step, before: Board, game: Pick<GameModule, 'about'>): string[] {
+  const had = held.get(step);
+  if (had) return had;
+  const all = [cardOf(step, before), ...step.beats.map(cardIn)].flatMap((id) => (id === null ? [] : readAs(game, id, id in step.board.cards ? step.board : before)));
+  held.set(step, all);
+  return all;
+}
+const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): string[] => {
+  const card = board.cards[id];
+  return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
+};
+
+type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>;
+
+/** Their last deed took something of yours, or what it brought is still coming down on the table: that is seen before a turn is
+ * called. Steps in which nothing can be seen (a fight that nobody begins) may lie between the two. */
+function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>): number {
+  for (let i = n - 1; i > 0 && steps[i].by !== 'you'; i--) {
+    const { board, targets, beats } = steps[i], before = steps[i - 1].board;
+    if (beats.length) return 0; // they have shown it
+    const falls = fallsOn(before, board, targets, game.dies), rests = Math.max(falls === OnYou ? LEFT[OnYou] : 0, game.leaves?.(steps[i], before) ?? 0);
+    if (rests || falls >= OnThem) return rests;
+  }
+  return 0;
+}
 
 /** How `steps[n]` is told after the one before it. */
 export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {
@@ -130,15 +157,16 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const inside = played(step, last.board, game.beat);
   const acts = inside.some((b) => b.beat.acts);
 
-  const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board)));
+  const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)));
   const words: number[] = [];
   const hold = (id: string | null, board: B, reads = true): Held | null => {
     if (id === null) return null;
-    const card = step.board.cards[id] ?? board.cards[id];
-    const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null;
-    const fresh = reads && !!about?.text && !seen.has(card.name) && !to.read(card.name, printed(game as Reader<Board>, id, id in step.board.cards ? step.board : board));
-    if (card?.name) seen.add(card.name);
-    if (fresh) words.push(about!.announced === null ? 0 : (about!.announced ?? about!.text!).split(/\s+/).length); // null: it lies on the table to be read
+    const card = step.board.cards[id] ?? board.cards[id], there = id in step.board.cards ? step.board : board;
+    const about = card?.name ? aboutOf(game as Reader<Board>, card, id, step.board) : null, as = readAs(game as Reader<Board>, id, there)[0];
+    const says = about?.announced ?? about?.text; // Magic's `text` leaves out, at a desk, what its printed card says
+    const fresh = reads && !!says && !seen.has(card.name) && !seen.has(as) && !to.read(card.name, printed(game as Reader<Board>, id, there));
+    if (as) seen.add(as);
+    if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
     return { id, fresh, glance: about?.glance };
   };
   const first = hold(cardOf(step, last.board), last.board, theirs && game.reads?.(step) !== false);
@@ -166,8 +194,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
   if (!theirs) {
-    // Their last deed took something of yours: that is seen before your turn is called.
-    const before = step.kind === 'turn' && was === OnYou ? LEFT[OnYou] : 0;
+    const before = step.kind === 'turn' ? restsIn(steps, n, game) : 0;
     return { inside, own, turned, before, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
   }
 
@@ -179,7 +206,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const faster = again(alike) * tempo(to.waited, f);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster);
+  const before = Math.max(step.kind === 'turn' ? restsIn(steps, n, game) : 0, quiet ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (own.glance ? GLANCE : KNOWN) * faster

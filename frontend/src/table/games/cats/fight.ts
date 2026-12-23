@@ -1,5 +1,6 @@
 /**
- * How two cats on the sill settle a trick, moment by moment: the better one crouches and wiggles, goes at the other, and at the
+ * How two cats on the sill settle a trick, moment by moment: they walk up to each other into the middle, where they are larger
+ * (`come`); the better one crouches and wiggles, goes at the other, and at the
  * contact both stand still for a blink; then the other flies the way it was hit, as far as it was beaten by, and the winner
  * walks back. Each kind of cat has a way of its own. Plain numbers, so that the picture, the bits that fly and the sound
  * all fall on the same moment.
@@ -8,16 +9,23 @@ import type { CatsBoard, Breed, Trick } from './types';
 
 /** All times below are of a fight this long; it is played in the time its beat has. */
 const PLAN = 1365;
+/** Before that they come together. */
+const COME = 250;
+const WHOLE = COME + PLAN;
 /** How long a hit is held. */
 const HOLD = 70;
 
 export interface Bout {
   ms: number;
+  /** When they have come together. */
+  met: number;
   /** When each hit lands; the last is the one that decides. */
   hits: number[];
   hold: number;
   best: Keyframe[];
   lost: Keyframe[];
+  /** From where they stand to the ring and back, for one who has so far to go to the right; over `best` and `lost`, by properties of their own. */
+  come: (x: number) => Keyframe[];
 }
 
 const HITS: Record<Breed, number[]> = { sleek: [410], fluffy: [560], scrappy: [370, 520, 690], sneaky: [640] };
@@ -29,12 +37,13 @@ export function hardOf(trick: Trick, board: Pick<CatsBoard, 'turn' | 'rounds'>):
   return board.turn >= board.rounds ? Math.min(1, hard * 0.7 + 0.4) : hard;
 }
 
-/** `away`: from the winner to the other, in pixels, to the left below 0. `px`: pixels to one of the desk's drawing. */
-export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number): Bout {
+/** `away`: from the winner to the other in the ring, in pixels, to the left below 0. `px`: pixels to one of the desk's drawing. `wide`: how wide a cat is. `grow`: how much larger all this is seen there, so that they jump less high. */
+export function boutOf(breed: Breed, away: number, hard: number, beatMs: number, px: number, wide = 142 * px, grow = 1): Bout {
   const d = Math.sign(away) || 1, far = (20 + 54 * hard) * px, turn = 8 + 16 * hard;
-  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: at / PLAN, transform, ...more });
+  const k = (at: number, transform: string, more: Keyframe = {}): Keyframe => ({ offset: (at + COME) / WHOLE, transform, ...more });
+  const high = px / grow ** 1.25;
   /** The winner: so much of the way to the other, so high over the sill. */
-  const w = (part: number, up = 0, more = '') => `translate(${(away * part).toFixed(1)}px, ${(-up * px).toFixed(1)}px) ${more}`;
+  const w = (part: number, up = 0, more = '') => `translate(${(away * part).toFixed(1)}px, ${(-up * high).toFixed(1)}px) ${more}`;
   /** The other: so far the way it is hit. */
   const o = (x: number, up = 0, more = '') => `translate(${(d * x).toFixed(1)}px, ${(-up).toFixed(1)}px) ${more}`;
   const strikes = { easing: 'cubic-bezier(.6,0,.9,.5)' }, eases = { easing: 'cubic-bezier(.2,.7,.3,1)' }, falls = { easing: 'cubic-bezier(.5,0,.9,.6)' };
@@ -56,9 +65,9 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
   ];
   const way: { best: Keyframe[]; lost: Keyframe[] } = {
     sleek: () => {
-      const hit = w(0.74, 44, `rotate(${d * 16}deg) scale(1.12, .94)`);
+      const near = Math.max(0.3, Math.min(0.74, 1 - (0.84 * wide) / Math.abs(away))), hit = w(near, 44, `rotate(${d * 16}deg) scale(1.12, .94)`);
       return {
-        best: [...crouch(300), k(last, hit), k(held, hit, eases), k(620, w(0.62, 0, 'scale(1.1, .84)')), k(710, w(0.6)), ...back(w(0.6), 960)],
+        best: [...crouch(300), k(last, hit), k(held, hit, eases), k(620, w(near * 0.84, 0, 'scale(1.1, .84)')), k(710, w(near * 0.8)), ...back(w(near * 0.8), 960)],
         lost: [k(0, 'none'), k(280, o(4 * px, 0, 'scale(.97, 1.05)')), k(last - 1, o(4 * px, 0, 'scale(.97, 1.05)')), ...thrown(o(10 * px, 0, `rotate(${d * 8}deg) scale(.82, 1.06)`))],
       };
     },
@@ -88,6 +97,10 @@ export function boutOf(breed: Breed, away: number, hard: number, beatMs: number,
       };
     },
   }[breed]();
-  const z = beatMs / PLAN;
-  return { ms: beatMs, hits: HITS[breed].map((at) => at * z), hold: HOLD * z, ...way };
+  const z = beatMs / WHOLE, steps: Keyframe[] = [{ offset: 0, transform: 'none' }, { offset: 0.3 * COME / WHOLE, transform: `translateY(${-9 * px}px) rotate(${-d * 2}deg)` }, { offset: 0.55 * COME / WHOLE, transform: 'scale(1.03, .96)' }, { offset: 0.8 * COME / WHOLE, transform: `translateY(${-7 * px}px) rotate(${d * 2}deg)` }];
+  const come = (x: number): Keyframe[] => {
+    const there = { translate: `${x.toFixed(1)}px 0`, scale: `${grow}` }, home = { translate: '0 0', scale: '1' };
+    return [{ offset: 0, ...home, easing: 'cubic-bezier(.4,0,.3,1)' }, { offset: COME / WHOLE, ...there }, { offset: (1075 + COME) / WHOLE, ...there, easing: 'cubic-bezier(.4,0,.4,1)' }, { offset: (1290 + COME) / WHOLE, ...home }, { offset: 1, ...home }];
+  };
+  return { ms: beatMs, met: COME * z, hits: HITS[breed].map((at) => (at + COME) * z), hold: HOLD * z, best: [...steps, ...way.best], lost: [...steps, ...way.lost], come };
 }

@@ -7,9 +7,11 @@ import { insideOf } from '../../Log';
 import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
+import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
+import sound from './sound';
 
 vi.mock('../../module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());
@@ -91,4 +93,71 @@ it('who is struck strikes back in the same moment, though the core tells it last
   expect([(fall.board as McBoard).lanes[1].you.mobs, (fall.board as McBoard).lanes[1].foe.mobs]).toEqual([['w'], []]);
   expect(on.beat).toMatchObject({ kind: 'hurt', targets: ['t2'] });
   expect(more).toEqual([]);
+});
+
+it('who blows itself up as it strikes is gone with the blow, and does not come back to fall', () => {
+  const creeper = { name: 'Creeper', kind: 'monster' as const, side: 'foe' as const, attack: 6, health: 1, max_health: 1, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['g', 'w'] }, foe: { ...l.foe, mobs: ['c'] } } : l)), cards: { ...world.cards, c: creeper, g: { ...creeper, side: 'you', health: 3 }, w: { ...creeper, side: 'you', health: 2 } } };
+  const beats = [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 14 }, { is: 'hurt', id: 'c', n: 1, left: 0 }, { is: 'die', id: 'c' }, { is: 'hurt', id: 'g', n: 2, left: 1 }, { is: 'hurt', id: 'w', n: 2, left: 0 }, { is: 'die', id: 'w' }];
+  const [strike, met, fall, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(strike.beat).toMatchObject({ kind: 'strike', source: 'c' });
+  expect([(met.board as McBoard).you.health, (met.board as McBoard).lanes[1].foe.mobs]).toEqual([14, []]);
+  expect([met.board.cards.g.health, met.board.cards.w.health]).toEqual([1, 0]); // and it takes in all who stand there
+  expect((fall.board as McBoard).lanes[1].you.mobs).toEqual(['g']);
+  expect(more).toEqual([]);
+});
+
+it('all who stand in the light when the day comes burn at once', () => {
+  const zombie = { name: 'Zombie', kind: 'monster' as const, side: 'foe' as const, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['a', 'b', 'c'] } } : l)), cards: { ...world.cards, a: zombie, b: zombie, c: zombie } };
+  const beats = ['a', 'b', 'c'].flatMap((id) => [{ is: 'burn', id }, { is: 'die', id }]);
+  const [burn, fall, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'end_turn', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(burn.beat).toMatchObject({ kind: 'burn', targets: ['a', 'b', 'c'] });
+  expect((fall.board as McBoard).lanes[1].foe.mobs).toEqual([]);
+  expect(more).toEqual([]);
+  const hail = [{ is: 'hurt', id: 'a', n: 3, left: 0 }, { is: 'die', id: 'a' }, { is: 'hurt', id: 'b', n: 1, left: 2 }, { is: 'hurt', id: 'c', n: 3, left: 0 }, { is: 'die', id: 'c' }];
+  const [hurt, falls, ...rest] = played({ ...page.steps[0], n: 1, by: 'you', kind: 'mine', board: before, beats: hail } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(['a', 'b', 'c'].map((id) => hurt.board.cards[id].health)).toEqual([0, 2, 0]); // and so it is with all that falls on a whole lane
+  expect((falls.board as McBoard).lanes[1].foe.mobs).toEqual(['b']);
+  expect(rest).toEqual([]);
+});
+
+it('who does something as it comes stands there before it does it, your own too', () => {
+  const mob = (side: 'you' | 'foe', health: number) => ({ name: side, kind: 'monster' as const, side, attack: 6, health, max_health: 6, lane: 'hills', keywords: [], says: '', text: '' });
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['z'] } } : l)), you: { ...world.you, hand: ['d', 'e'] }, cards: { ...world.cards, z: mob('foe', 3) } };
+  const then: McBoard = { ...before, cards: { ...before.cards, d: mob('you', 6) } };
+  const told = (...beats: Record<string, unknown>[]) => played({ ...page.steps[0], n: 1, by: 'you', kind: 'play', source: 'd', board: then, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  const comes = { is: 'come', id: 'd', side: 'you', place: 'lane1' };
+  const [come, hurt] = told(comes, { is: 'hurt', id: 'z', n: 2, left: 1 });
+  expect([(come.board as McBoard).lanes[1].you.mobs, (come.board as McBoard).you.hand, come.board.cards.z.health]).toEqual([['d'], ['e'], 3]);
+  expect(hurt.board.cards.z.health).toBe(1);
+  expect(told(comes)).toEqual([]); // and who only comes is there at once
+});
+
+it('the Warden roars before its blow, as it comes and as it strikes, and nothing falls harder', () => {
+  const mob = (name: string, side: 'you' | 'foe') => ({ name, kind: 'monster' as const, side, attack: 6, health: 6, max_health: 6, lane: 'hills', keywords: [], says: '', text: '' });
+  const stands = (mobs: string[]): McBoard => ({ ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs }, foe: { ...l.foe, mobs: ['z'] } } : l)), cards: { ...world.cards, z: mob('Zombie', 'foe'), ...(mobs.length && { w: mob('Warden', 'you') }) } });
+  const heard = (kind: string, before: McBoard, beats: Record<string, unknown>[]) => {
+    const step = { ...page.steps[0], n: 1, by: 'you', kind, source: 'w', board: stands(['w']), beats } as unknown as Step<McBoard>;
+    let was = before;
+    return played(step, before, minecraft.beat as never).map(({ beat, board: after }) => {
+      const cues = sound.hears({ is: 'beat', step, beat, before: was, after: after as McBoard, theirs: false, usual: [] });
+      was = after as McBoard;
+      return cues?.map((c) => c.voice);
+    });
+  };
+  const hurt = { is: 'hurt', id: 'z', n: 2, left: 4 };
+  const [comes, all] = heard('play', stands([]), [{ is: 'come', id: 'w', side: 'you', place: 'lane1' }, hurt]);
+  expect([comes, all]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
+  const [strikes, met] = heard('strike', stands(['w']), [{ is: 'strike', id: 'w', target: 'z', n: 6 }, hurt]);
+  expect([strikes, met]).toEqual([expect.arrayContaining(['roar']), ['slam']]);
+});
+
+it('a blow of theirs at you is on its way as long as one at your mob, however long their turn has been', () => {
+  const mob = { name: 'Iron Golem', kind: 'folk' as const, side: 'foe' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['g'] } } : l)), cards: { ...world.cards, g: mob } };
+  const beats = [{ is: 'strike', id: 'g', target: 'you', n: 5 }, { is: 'player', side: 'you', n: 5, left: 15 }];
+  const steps = [{ ...page.steps[0], board: before }, { ...page.steps[0], n: 1, by: 'foe', kind: 'strike', source: 'g', targets: ['p1'], board: { ...before, you: { ...before.you, health: 15 } }, beats }] as unknown as Step[];
+  const wait = (waited: number) => tellingOf(steps, 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited }).beats[0];
+  expect(wait(12)).toBeGreaterThan(0.25);
 });

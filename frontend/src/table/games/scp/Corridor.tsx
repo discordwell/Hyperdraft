@@ -11,7 +11,7 @@ import { bakedHall, hallLights, POWER } from './lamps';
 import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
-import { SAYS, span, spanOf } from './words';
+import { SAYS, span, spanOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 import { SLAM_MS, givesTo, part, shake } from './tempo';
@@ -141,13 +141,18 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   const thieves = sideOf(board, 'thieves'), guards = sideOf(board, 'guards'), mine = guards === 'you';
   const door = run.door ? board.cards[run.door] : undefined, shut = !!door?.shut, last = run.door === null;
   const cell = run.office ? board.office : board.cells[placeNumber(run.place) - 1];
-  const actor = beat?.kind === 'break' || beat?.kind === 'way' ? (beat.by_crew as string) : undefined;
+  // What was done to this door stays done while the rest of the step is told: its picture would else begin again, or the door shut.
+  const did = [...table.beats].reverse().find((b) => run.door !== null && b.card === run.door && (b.kind === 'break' || b.kind === 'way'));
+  const actor = did?.by_crew as string | undefined, pace = useRef({ did, k: 1 });
+  if (did && pace.current.did !== did) pace.current = { did, k: part(table.beatMs, 'blow') };
   const act = actor ? whoIs(board.cards[actor]?.art ?? '') ?? 'lock' : undefined; // how this one gets past a door (`Blow`)
-  const passing = beat?.kind === 'break' || beat?.kind === 'take' || (beat?.kind === 'way' && act !== 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
+  const passing = isThrough(table.beats, run.door, (crew) => whoIs(board.cards[crew]?.art ?? '') === 'redline'), heat = run.office ? run.heat : cell?.heat ?? 0;
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
   const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
-  const front = aimed?.source ?? (actor && people.includes(actor) ? actor : undefined) ?? ways.find((m) => m.source && m.why_not === null)?.source ?? people[0];
+  const before = useRef<string>(), stays = before.current !== undefined && people.includes(before.current) ? before.current : people[0]; // nobody steps back because a button was pressed
+  const front = aimed?.source ?? (actor && people.includes(actor) ? actor : undefined) ?? ways.find((m) => m.source && m.why_not === null)?.source ?? stays;
+  before.current = front ?? undefined;
   const figures = [...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3), front].filter((p): p is string => !!p);
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const burns = spanOf(run.lies, 'burns', run.lie_burns), money = spanOf(run.lies, 'money');
@@ -168,7 +173,7 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
     say('latch', { after: 0.2, gain: -8 });
     shake(crowd.current, 0.4, 40);
   }, [walksOn, shot]);
-  const k = beat && act ? part(table.beatMs, 'blow') : 1, [gives] = givesTo(act);
+  const k = act ? pace.current.k : 1, [gives] = givesTo(act);
   return (
     <div className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
       <div className="scp-stage">

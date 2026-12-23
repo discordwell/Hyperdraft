@@ -12,7 +12,7 @@ Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and
 
 ## What to keep
 
-Star Charts (13 more matches won in 100), then Moonlit Warden, Smoke Drinker and Rising Tide. Put Mirror Twin back (10 fewer).
+Star Charts (13 more matches won in 100), then Rising Tide and Moonlit Warden. Put Mirror Twin back (10 fewer).
 
 Burn Moonlit Warden, Lantern Goblin or Temple Guardian first. Falling Star does as much later, when it counts.
 

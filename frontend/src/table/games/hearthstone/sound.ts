@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { ARMED, BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -202,6 +202,10 @@ const voices: Record<string, Voice> = {
     glass(s, 0.05, s.vary(note('D5'), 0.01), 0.4, 0.6);
     glass(s, 0.05, note('A5'), 0.22, 0.2);
   }, 2),
+  licks: v(720, -19, (s) => { // while it is read their fire takes hold of it: heard, it lies 20 dB under a common blow
+    for (const [at, f, k] of [[0, 330, 0.7], [0.16, 430, 1], [0.34, 370, 0.8]] as const) s.burst({ at: at + s.between(0, 0.03), dur: 0.3, type: 'bandpass', freq: s.vary(f, 0.08), to: f * 1.9, q: 0.8, attack: 0.13, peak: k });
+    embers(s, 0.1, 0.45, 5, 0.3);
+  }),
   setLight: v(260, -8, (s) => {
     pane(s, 0, 680, 0.8);
     thud(s, 0, 158, 0.12, 0.8);
@@ -404,19 +408,28 @@ const voices: Record<string, Voice> = {
     flame(s, 0.42, 0.9, 110, 0.9);
     embers(s, 0.5, 0.9, 22, 0.5);
   }), 1),
-  win: v(4200, -4, (s) => s.hall(1.8, 2000, -11, () => { // the sun comes in through the hole
-    for (const [name, at, k] of [['D4', 0.3, 0.7], ['A4', 0.38, 0.6], ['D5', 0.46, 0.6], ['F#5', 0.6, 0.42], ['A5', 0.78, 0.34]] as const) {
-      sings(s, at, note(name), 2.1, k);
-      glass(s, at + 0.12, note(name), 1.1, k * 0.7);
+  // The last page, to its picture: the leaded words come down on their chains and are caught at 0.29 s, the pane under them at 0.66.
+  win: v(2800, -4.5, (s) => s.hall(1, 2000, -12, () => { // and the light goes through them
+    chain(s, 0, 0.26, 6, 0.5);
+    thud(s, 0.29, 108, 0.2, 0.7);
+    pane(s, 0.29, 330, 0.9);
+    leads(s, 0.3, 4, 0.12, 0.7);
+    pane(s, 0.66, 495, 0.45);
+    for (const [name, at, k] of [['D4', 0.32, 0.7], ['A4', 0.42, 0.6], ['D5', 0.54, 0.6], ['F#5', 0.66, 0.44], ['A5', 0.84, 0.32]] as const) {
+      sings(s, at, note(name), 1.7, k);
+      glass(s, at + 0.06, note(name), 0.9, k * 0.7);
     }
-    bell(s, 0.46, note('D4'), 2.6, 0.55, 4);
-    bell(s, 1.36, note('A4'), 1.8, 0.3, 5);
+    bell(s, 0.66, note('D4'), 1.7, 0.5, 4);
   }), 1),
-  loss: v(3800, -6, (s) => s.hall(1.6, 900, -10, () => { // the wind comes in, and the fire goes down
-    bell(s, 0.3, note('D3') * 1.5, 2.2, 0.7, 8);
-    s.burst({ at: 0.3, dur: 2.4, type: 'bandpass', freq: 420, to: 260, q: 1.6, attack: 0.7, peak: 0.9 });
-    for (const [name, at] of [['F4', 0.35], ['D4', 0.8], ['C4', 1.4]] as const) sings(s, at, note(name), 1.5, 0.45);
-    embers(s, 0.5, 1.4, 12, 0.3);
+  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // and only the wind goes through them
+    chain(s, 0, 0.26, 6, 0.5);
+    thud(s, 0.29, 86, 0.32, 0.8);
+    pane(s, 0.29, 233, 0.8);
+    leads(s, 0.31, 6, 0.3, 0.6);
+    pane(s, 0.66, 311, 0.35);
+    s.burst({ at: 0.3, dur: 1.9, type: 'bandpass', freq: 460, to: 250, q: 1.6, attack: 0.5, peak: 0.8 });
+    for (const [name, at] of [['F4', 0.4], ['D4', 0.8], ['A3', 1.25]] as const) sings(s, at, note(name), 1.2, 0.45);
+    embers(s, 0.5, 1.2, 9, 0.25);
   }), 1),
 };
 
@@ -445,7 +458,7 @@ export function cuesOf(d: Doing): Cue[] {
   }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
-    put(SETS.find(([least]) => weight >= least)![1], SET * slow, 0, side(d, d.set));
+    put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
   }
   if (d.kind === 'power') put('disc', 70, 0, by === 'you' ? -0.45 : 0.45);
   if (spell && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && !before[by].hearth.includes(d.source!)) put('cast', CAST * slow - 130);
@@ -494,7 +507,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
     if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
-    else if (left.length && d.kind !== 'trap' && !d.threw && !left.some((id) => now.minions.includes(id))) put('melt', meltedOf(d, who).length ? d.melts : 0);
+    else if (left.length && d.kind !== 'trap' && !d.threw && (!d.rises.size || meltedOf(d, who).length)) put('melt', meltedOf(d, who).length ? d.melts : 0);
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);
     const drew = who === 'you' ? now.hand.filter((id) => !was.hand.includes(id) && !was.hearth.includes(id)).length : Math.max(0, now.hand_size - was.hand_size);
     if (before.phase === 'main') for (let i = 0; i < Math.min(3, drew); i++) if (!left.length || who === 'you') put('draw', 60 + i * 85, 0, who === 'you' ? 0.2 : 0.4);
@@ -511,7 +524,7 @@ export function cuesOf(d: Doing): Cue[] {
 
 /** A move begins: it is only heard where its picture is something else than its outcome. */
 function begins({ step, before, theirs }: Moment<Hearthstone>): Cue[] {
-  if (step.kind === 'end') return [{ voice: 'end', pan: 0.45 }];
+  if (step.kind === 'end') return theirs ? [] : [{ voice: 'end', pan: 0.45 }]; // that yours begins is heard in the same moment
   if (step.kind === 'done' && before.phase === 'mulligan') return theirs ? [] : [{ voice: 'back' }];
   return [];
 }

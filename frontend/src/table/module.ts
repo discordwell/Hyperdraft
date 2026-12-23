@@ -1,5 +1,5 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
@@ -20,6 +20,36 @@ export interface FaceProps<C = Board['cards'][string]> {
 
 export interface BoardProps<B extends Board = Board> {
   /** The board on the screen: now, or the step being looked back at. */
+  board: B;
+  table: Table<B>;
+}
+
+/** The last page of a match in ready parts, for the game to place over its own board (`GameModule.Ending`). It fills the board's box, and
+ * lies over nothing: no shade, no sheet. What is not placed is not there, so place `words`, `cause`, `again`, `back` and, where they are given, `decks` and `record`. */
+export interface EndingProps<B extends Board = Board> {
+  /** Null: nobody. */
+  won: boolean | null;
+  /** "You won", "Druid lost", "Nobody won". They stand in an `<h2>`; where they are drawn and not written, it has them as its `aria-label`. */
+  words: string;
+  /** "Druid's hero fell", "You gave up". */
+  cause: string;
+  /** The last blow in a line, "You attack Old Bluebeard with Retainer". Null: there was none, or somebody gave up. */
+  told: ReactNode | null;
+  /** The card that struck it. Null: no card of its own did. */
+  did: { id: string; card: CardOf<B> } | null;
+  /** The game's own `Story`. Null: it has none. */
+  story: ReactElement | null;
+  /** One small line: the last matches, the streak, the best. Null in a watched match and in a run. */
+  record: ReactElement | null;
+  /** What most people press: "Again on Regular", "Again against Claude", "To the next match". It has the focus. `.t-end-again` in CSS. */
+  again: ReactElement;
+  /** "Other decks", `.t-end-decks`. Null inside a run. */
+  decks: ReactElement | null;
+  /** "Look back", `.t-end-back`. */
+  back: ReactElement;
+  /** Somebody looked back and returned: everything stands there at once, nothing moves and nothing is heard. */
+  seen: boolean;
+  /** As it stands at the end. */
   board: B;
   table: Table<B>;
 }
@@ -126,8 +156,14 @@ export interface GameModule<B extends Board = Board> {
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
+  /** How long what this step of theirs brought is still at it on the board (a creature is woven, a tower falls), as a part of the pace:
+   * your turn is not called before that. Default: only what it took of yours is looked at, for a moment. */
+  leaves?: (step: Step<B>, before: B) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
+  /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.
+   * Default: a sheet. */
+  Ending?: ComponentType<EndingProps<B>>;
   /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
   /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
@@ -183,6 +219,9 @@ export interface GameModule<B extends Board = Board> {
 /** What is told of a card beside its face: by the game, or the text it was sent with. */
 export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
   game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
+
+/** How long the last blow is seen before the end is told, ms: then the last page comes, and with it what the end sounds like. */
+export const endsIn = (game: Pick<GameModule, 'ends'>, steps: Table['steps']): number => game.ends?.(steps) ?? 1300;
 
 /** Keeps the board's type inside the module and forgets it outside, where every game is the same. */
 export function defineGame<B extends Board>(game: GameModule<B>): GameModule {

@@ -31,7 +31,7 @@ Black Swan kills your own that owe, too. Repay first, or have nothing but clean 
 ## Against the other decks
 
 - Bull Run: a little better for you. They owe anyway: hold Black Swan for the turn they have borrowed most. Where she was played you won four of five.
-- Old Money: long, and a little worse for you. They owe nothing unless you make them: Compound Interest does it every turn. Elephants win it for them, so keep a Forced Sale. Downgrade does little here.
+- Old Money: long, and hard. They owe nothing unless you make them: Compound Interest does it every turn. Elephants win it for them, so keep a Forced Sale. Downgrade does little here.
 - Vulture Fund: a little worse for you. Their dead cost you more than their attacks. Grizzly on the floor turns that round. Never lend to a Zombie Company, and kill the Hyena before the small ones.
 - Quick Money: a little better for you. Black Swan and Grizzly are too much for them: where one was played you won two of three.
 - The Deep End: long, and a good match. They get Debt from you and die with it. Play a cheap Trader into the Undertow before the Grizzly.

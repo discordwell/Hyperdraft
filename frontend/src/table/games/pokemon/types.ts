@@ -134,6 +134,8 @@ export interface PkBeat {
   why?: string;
   status?: string;
   prizes?: number;
+  /** Of Prize cards taken: the last one is among them, and the match with it. */
+  last?: boolean;
   arts?: string[];
   names?: string[];
   /** Of a search that finds nothing: which pile. */

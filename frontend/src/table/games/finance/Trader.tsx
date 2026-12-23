@@ -7,7 +7,7 @@ import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
-import { cheer, shakes } from './Blows';
+import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
@@ -104,14 +104,14 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
   return own;
 }
 
-/** What it wears. Put on, it comes from the hand that let it go, or down on it from a little above. */
+/** What it wears. Put on, it comes out of the card that is held up, or down on it from a little above. */
 function Worn({ name, draw, style, fresh }: { name: string; draw: string; style: CSSProperties; fresh: boolean }) {
-  const { landed, table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
+  const { table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const it = own.current, r = it?.getBoundingClientRect();
     if (!fresh || !it || !r?.width || still() || table.lookingBack || typeof it.animate !== 'function') return;
-    const from = landed.current?.rect, x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height * 0.3 - r.top - r.height / 2 : -r.height * 0.9;
-    const large = from ? Math.min(2.6, from.width * 0.7 / r.width) : 1.7, ms = from ? 300 : 240, set = 0.62;
+    const from = outOfCard(draw), x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height / 2 - r.top - r.height / 2 : -r.height * 0.9;
+    const large = from ? Math.min(from.width / r.width, from.height / r.height) : 1.7, ms = from ? 420 : 240, set = 0.74;
     it.animate([
       { translate: `${x}px ${y}px`, scale: String(large), easing: 'cubic-bezier(.4,0,.8,.6)' }, { translate: '0 0', scale: '1.12 .84', offset: set, easing: 'ease-out' }, { translate: '0 0', scale: '.95 1.08', offset: 0.8 }, { translate: '0 0', scale: '1' },
     ], { duration: ms });
@@ -137,20 +137,20 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = spot.scale * (1 + 0.035 * Math.min(8, debt));
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h);
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
-  const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 30) * u;
+  const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 24) * u;
   const go = table.yours ? table.moves.find((m) => (m.kind === 'send' || m.kind === 'back') && m.source === id && m.why_not === null) : undefined;
   const wide = Math.max(w * 0.86, Math.min(spot.room * 0.92, (phone ? 70 : 150) * u));
   const pin = <><Fitted name="pin" /><Stat of={`${id}.attack`} label="Attack" /></>;
   const signs = [...(card.keywords ?? []), ...(card.cannot_block_this_turn ? ['no_block'] : []), ...(card.dies_at_end_of_turn ? ['one_day'] : [])];
   return (
     <Thing
-      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={rest ? '' : undefined}
+      id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={!rest ? undefined : card.just_came && !card.spent ? 'new' : ''}
       data-leap={table.beat?.taken === id ? Math.round(170 * u) : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
-      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
+      style={{ left: phone ? Math.max(3 * u, Math.min(lay.W - wide - 3 * u, spot.x - wide / 2)) : spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
       <i className="fi-shade" ref={own} />
       <i className="fi-rope" />

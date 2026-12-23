@@ -36,6 +36,8 @@ export interface Cue {
   after?: number;
   gain?: number;
   pan?: number;
+  /** Semitones higher or lower: blow after blow of one row climbs. */
+  pitch?: number;
   touch?: string;
 }
 

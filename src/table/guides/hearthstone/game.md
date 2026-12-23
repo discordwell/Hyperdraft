@@ -27,7 +27,7 @@ A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not 
 
 ## Against Hunter
 
-Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. It fades in a long match, so keep some life: Hounds and Spirit Steed attack the turn they come.
+Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some life: Hounds and Spirit Steed attack the turn they come.
 
 ## Against Paladin
 

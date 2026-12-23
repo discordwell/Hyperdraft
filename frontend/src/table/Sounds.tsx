@@ -1,6 +1,6 @@
 /** Lets the match be heard: it watches what is shown and what the hand does, and draws nothing. */
 import { useEffect, useRef } from 'react';
-import { enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
+import { ahead, enter, leave, listen, say, saidSoFar, soundsOf, touched, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
 import type { Lands } from './kit/motion';
@@ -9,18 +9,19 @@ import type { Beat, Board } from './types';
 
 /** What a move does is heard this long after the move, where both are shown at once. */
 const THEN = 0.18;
-/** The hand is dealt this long after the match begins, and the end told this long after the last blow. */
-const DEALT = 0.45, TOLD = 0.6;
+/** The hand is dealt this long after the match begins. */
+const DEALT = 0.45;
 
 const letHear = ({ voice, ...cue }: Cue, theirs = false): void => say(voice, { ...cue, theirs });
 
-/** `covered`: something lies over the board, and the match has not begun for the person. */
-export function Sounds({ covered = false }: { covered?: boolean }) {
+/** `covered`: something lies over the board, and the match has not begun for the person. `opens`: it begins now, though moves were made in it already.
+ * `ends`: its last page stands there. */
+export function Sounds({ covered = false, opens = false, ends = false }: { covered?: boolean; opens?: boolean; ends?: boolean }) {
   const { table, board, game } = usePlay();
   const { step, steps, coming, beat, beatMs, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
-  const begun = useRef(step?.n !== 0); // gone on with, and not begun
+  const begun = useRef(step?.n !== 0 && !opens); // gone on with, and not begun
   useEffect(listen, []);
 
   useEffect(() => {
@@ -61,9 +62,12 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
 
   useEffect(() => {
     if (!over || ended.current) return;
+    const voice = over.won === null ? null : over.won ? 'win' : 'loss';
+    if (voice && !ends) ahead(voice);
+    if (!ends) return;
     ended.current = true;
-    if (over.won !== null) say(over.won ? 'win' : 'loss', { after: TOLD });
-  }, [over]);
+    if (voice) say(voice, { picture: true }); // it is drawn to what moves on the last page
+  }, [over, ends]);
 
   useHandHeard();
   useLandingHeard(game.id, (coming ?? step)?.by === 'foe');

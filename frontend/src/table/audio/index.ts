@@ -124,8 +124,9 @@ export function touched(id: string): boolean {
   return heard;
 }
 
-/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard.
+ * `picture`: however soon it is, it counts from the first picture of what is set moving now. */
+export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, picture = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean; picture?: boolean } = {}): void {
   if (touch) {
     const one = { touch, heard() {
       clearTimeout(late);
@@ -139,7 +140,29 @@ export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, 
     return;
   }
   said++;
-  if (soundOn() && !document.hidden) player?.play({ voice, ...cue }, theirs);
+  if (!soundOn() || document.hidden) return;
+  if (!picture && (cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
+  else fromItsPicture(cue.after ?? 0, (after) => player?.play({ voice, ...cue, after }, theirs));
+}
+
+/** It will be said in a moment: it is drawn by then, however short the person has been here. */
+export function ahead(voice: FrameVoice): void {
+  if (soundOn()) player?.ahead(voice);
+}
+
+/** What is to be heard sooner than this is not worth waiting for a picture, s. */
+const SOON = 0.06;
+const FRAME_MS = 17;
+/** What is set moving now begins with the next picture the browser draws, and where there is much to draw that is a while away.
+ * What is heard later is counted from there too, or a blow would be heard before it is seen to land. */
+function fromItsPicture(after: number, then: (after: number) => void): void {
+  requestAnimationFrame(() => {
+    const first = performance.now();
+    requestAnimationFrame(() => {
+      const now = performance.now(), began = Math.max(first, now - FRAME_MS); // the second waits until the first is drawn
+      then(Math.max(0, after - (now - began) / 1000));
+    });
+  });
 }
 
 /** The sounds of the game whose page this is; null while they are not there, or when it has none. */

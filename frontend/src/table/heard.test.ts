@@ -19,6 +19,7 @@ it('a move begins with the sound of what it is', () => {
   expect(begins(step('lay', { by: 'foe', board: board({}, { hand_size: 2 }) }))).toEqual(['play']);
   expect(begins(step('attack', { source: 'imp' }))).toEqual([]);
   expect(begins(step('end_turn'))).toEqual(['end']);
+  expect(begins(step('end_turn', { by: 'foe', board: { ...board(), active: 'you' } }))).toEqual([]); // your turn is heard then
   expect(begins(step('pass'))).toEqual([]);
   expect(begins(step('pass', { board: { ...board(), turn: 2 } }))).toEqual(['end']);
   expect(begins(step('block', { source: 'imp' }))).toEqual(['block']);

@@ -6,8 +6,8 @@
 import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import type { Beat } from '../../types';
-import { MOBS, known, type McBoard, type McCard } from './board';
+import type { Beat, Step } from '../../types';
+import { MOBS, blasts, known, type McBoard, type McCard } from './board';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -38,6 +38,19 @@ const flame = (s: Synth, at: number, dur: number, peak = 1) => {
   s.burst({ at, dur, type: 'bandpass', freq: 420, to: 1100, q: 0.8, attack: dur * 0.25, peak });
   s.grains({ at: at + dur * 0.3, span: dur, count: 7, dur: [0.004, 0.012], freq: [1800, 4600], q: 2, db: [-20, -8] });
 };
+/** Out of a deep throat: a low string that rattles, through a mouth that opens and closes again, and the breath in it. */
+function roar(s: Synth, dur: number): void {
+  const rattle = s.ctx.createGain(), depth = s.ctx.createGain(), f = s.vary(74, 0.05);
+  rattle.gain.value = 0.6;
+  depth.gain.value = 0.4;
+  s.osc('triangle', s.vary(27, 0.08), 0, dur, 19).connect(depth).connect(rattle.gain);
+  for (const [mouth, q, peak] of [[250, 1.6, 1], [560, 2.6, 0.7]] as const) {
+    s.through([s.filter('bandpass', mouth * 0.7, q, { to: mouth * 1.15, at: 0, until: dur * 0.35 }), rattle], () => {
+      for (const off of [1, 1.013, 1.5]) s.chain(s.osc('sawtooth', f * off, 0, dur, f * off * 0.72), s.swell(0, 0.05, dur * 0.35, dur * 0.58, peak * (off > 1.1 ? 0.35 : 0.6)));
+      s.chain(s.noise(0, dur), s.swell(0, 0.07, dur * 0.25, dur * 0.6, peak * 0.5));
+    });
+  }
+}
 const notes = (s: Synth, list: readonly (readonly [f: number, at: number, dur: number])[], peak = 0.7) => list.forEach(([f, at, dur]) => s.brushed(f, at, dur, peak));
 
 /** A small bird of our own: a few short glides. */
@@ -58,16 +71,33 @@ const panOf = (board: McBoard, id: string | undefined): number => {
 };
 const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 
-function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
+/** Somebody blows itself up: the ground, and the fire after it. */
+const BLAST: Cue[] = [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 3 }];
+
+/** The Warden roars before each of its blows, as it comes and as it strikes, and they are the heaviest there are. */
+const isWarden = (card: McCard | undefined) => known(card) && card.name === 'Warden';
+
+function ofBeat(step: Step<McBoard>, beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
+  const heard = beatHeard(beat, before, after, usual);
+  const source = step.source ?? '';
+  if (!isWarden(before.cards[source] ?? after.cards[source])) return heard;
+  const pan = panOf(after, source);
+  if (beat.kind === 'come' || beat.kind === 'strike' || beat.kind === 'swing') return [...(heard ?? []), { voice: 'roar', pan }];
+  if (beat.kind !== 'hurt') return heard;
+  return [{ voice: 'slam', gain: 1, pan: step.kind === 'play' ? pan : panOf(before, beat.targets?.[0]) }, ...(heard ?? []).filter((c) => !/^(slam|hit|graze)$/.test(c.voice))];
+}
+function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
   const id = beat.targets?.[0];
   const card = id ? before.cards[id] : undefined;
   const n = typeof beat.n === 'number' ? beat.n : 1;
   const pan = panOf(before, id);
+  const blast = beat.blast || beat.tnt ? BLAST : [];
   switch (beat.kind) {
-    case 'strike': case 'swing': return [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
+    case 'strike': case 'swing': return blasts(before.cards[beat.source ?? '']) ? [{ voice: 'snuff', gain: 2, pan: panOf(before, beat.source ?? undefined) }] : [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
       if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
+      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
@@ -77,9 +107,9 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
-      return [{ voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
+      return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
-    case 'dark': return [{ voice: 'snuff' }];
+    case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
     case 'light': return [{ voice: 'kindle' }];
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
@@ -139,6 +169,7 @@ export default {
     graze: voice(230, -7, (s) => { weight(s, 0, 160, 0.12, 0.7); s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.003, peak: 0.7 }); s.tone({ type: 'triangle', freq: s.vary(290, 0.06), to: 160, at: 0, dur: 0.12, attack: 0.002, peak: 0.9 }); }),
     hit: voice(380, -3, (s) => { blow(s, 0.4); s.grains({ at: 0.05, span: 0.2, count: 7, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-24, -13], accel: 0.7 }); }),
     slam: voice(760, 0, (s) => { blow(s, 1); s.burst({ at: 0.06, dur: 0.6, type: 'lowpass', freq: 420, to: 110, attack: 0.03, peak: 0.6 }); s.grains({ at: 0.03, span: 0.5, count: 20, dur: [0.008, 0.024], freq: [500, 2200], q: 1.2, db: [-20, -9], accel: 0.6 }); }),
+    roar: voice(900, -5, (s) => roar(s, 0.85), 2),
     hurt: voice(480, -1, (s) => { blow(s, 0.8); s.tone({ type: 'triangle', freq: 220, to: 104, at: 0.01, dur: 0.3, attack: 0.006, peak: 0.5 }); }),
     blocked: voice(280, -5, (s) => { stone(s, 0, 0.8, 5); wood(s, 0, 300, 0.7); weight(s, 0, 140, 0.13, 0.8); }),
     block: voice(200, -10, (s) => { stone(s, 0, 0.6, 2); weight(s, 0, 160, 0.08, 0.3); }),
@@ -162,13 +193,23 @@ export default {
     turn: voice(520, -9, (s) => { s.modal(0, [{ f: 523.3, decay: 0.24, amp: 0.7 }, { f: 1370, decay: 0.08, amp: 0.2 }]); s.modal(0.11, [{ f: 784, decay: 0.32, amp: 0.7 }, { f: 2050, decay: 0.08, amp: 0.2 }]); }, 1),
     theirs: voice(300, -14, (s) => s.modal(0, [{ f: 294, decay: 0.3, amp: 0.8 }, { f: 770, decay: 0.09, amp: 0.2 }]), 1),
     begin: voice(1300, -7, (s) => { thud(s, 0, 0.4); notes(s, [[196, 0.05, 0.8], [293.7, 0.17, 0.85], [440, 0.3, 0.8]], 0.6); }, 1),
-    win: voice(2100, -4, (s) => { thud(s, 0, 0.5); notes(s, [[261.6, 0, 0.7], [329.6, 0.17, 0.7], [392, 0.34, 0.8], [523.3, 0.55, 1.4]]); }, 1),
-    loss: voice(2100, -6, (s) => notes(s, [[293.7, 0, 0.8], [233.1, 0.34, 0.9], [146.8, 0.72, 1.3]], 0.7), 1),
+    // The last page, to its picture: blocks come down at 0.12, 0.26 and 0.4 s (each says `set`), the words stand at 0.56, who struck last lands at 0.78.
+    win: voice(2300, -4.5, (s) => {
+      stone(s, 0, 0.4, 0);
+      notes(s, [[261.6, 0.12, 0.4], [329.6, 0.26, 0.4], [392, 0.4, 0.4], [523.3, 0.56, 1.3], [329.6, 0.78, 1.1], [659.3, 0.78, 1.1]]);
+      flame(s, 0.5, 0.4, 0.35); // the two torches
+      thud(s, 0.56, 0.5);
+    }, 1),
+    loss: voice(2300, -6, (s) => { // laid as well, but no torch on them
+      stone(s, 0, 0.4, 3);
+      notes(s, [[293.7, 0.12, 0.5], [233.1, 0.56, 0.7], [196, 0.95, 0.7], [146.8, 1.35, 0.9]], 0.7);
+      thud(s, 0.56, 0.8);
+    }, 1),
   },
   rooms: {
     /** Wind in leaves, the water that falls in the middle of the land, a bird now and then; somebody at a tree, and a stone that rolls. */
     day: {
-      seconds: 37, tail: 3, level: -18,
+      seconds: 37, tail: 3, level: -20,
       draw(s) {
         s.air({ type: 'lowpass', freq: 480, peak: 0.193, sways: { times: 3, by: 0.35, moves: 0.3 } });
         s.from(0.1, () => water(s, 0.056));
@@ -179,7 +220,7 @@ export default {
     },
     /** The same water, a lower wind, crickets on both sides, something that calls from far. */
     night: {
-      seconds: 39, tail: 3, level: -20,
+      seconds: 39, tail: 3, level: -22,
       draw(s) {
         s.air({ type: 'lowpass', freq: 300, peak: 0.24, sways: { times: 2, by: 0.35, moves: 0.25 } });
         s.from(0.1, () => water(s, 0.04));
@@ -189,7 +230,7 @@ export default {
     },
     /** Torches after dark. */
     fire: {
-      seconds: 34, tail: 2, level: -23,
+      seconds: 34, tail: 2, level: -25,
       draw(s) {
         s.air({ type: 'bandpass', freq: 380, q: 0.6, peak: 0.14, sways: { times: 11, by: 0.35 } });
         s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => flame(s, at, 0.5, 0.25))); // a draught
@@ -198,7 +239,7 @@ export default {
     },
     /** Somebody is near the end: a low note that comes and goes, and the ground answers. */
     tight: {
-      seconds: 41, tail: 3, level: -24,
+      seconds: 41, tail: 3, level: -26,
       draw(s) {
         s.air({ type: 'bandpass', freq: 210, q: 1.2, peak: 0.5, sways: { times: 5, by: 0.6, moves: 0.3 } });
         s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.32));
@@ -217,7 +258,7 @@ export default {
     return rooms;
   },
   hears({ is, step, beat, before, after, usual }) {
-    if (is === 'beat') return beat ? ofBeat(beat, before, after, usual) : ofLanding(step.kind, before, after, usual);
+    if (is === 'beat') return beat ? ofBeat(step, beat, before, after, usual) : ofLanding(step.kind, before, after, usual);
     switch (step.kind) {
       case 'mine': case 'work': return [{ voice: 'dig', after: 0.12, pan: panOf(before, step.source ?? undefined) }];
       case 'strike': case 'hit': return null; // its beats are heard

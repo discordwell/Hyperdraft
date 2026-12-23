@@ -5,6 +5,8 @@ export interface Bit {
   /** ms from now until it is seen, and how long it is. */
   after: number;
   lives: number;
+  /** Drawn before the others, whenever it came. */
+  over?: boolean;
   /** `t`: ms since it began; `left`: from 1 to 0. */
   draw(c: CanvasRenderingContext2D, t: number, left: number): void;
 }
@@ -14,17 +16,22 @@ export class Bits {
   private on = false;
   private k = 1;
 
-  constructor(private readonly sheet: HTMLCanvasElement) {}
+  // An empty sheet as large as the board would still be laid over every picture.
+  constructor(private readonly sheet: HTMLCanvasElement) {
+    sheet.style.visibility = 'hidden';
+  }
 
   add(bits: readonly Bit[]): void {
     if (still() || !bits.length) return;
     const now = performance.now();
     this.flying.push(...bits.map((b) => ({ ...b, at: now + b.after })));
+    this.flying.sort((a, b) => Number(a.over ?? false) - Number(b.over ?? false));
     if (this.on) return;
     const { sheet } = this, w = sheet.clientWidth, h = sheet.clientHeight;
     this.k = Math.min(w < 700 ? 1.6 : 1.2, devicePixelRatio || 1);
     if (sheet.width !== Math.round(w * this.k) || sheet.height !== Math.round(h * this.k)) [sheet.width, sheet.height] = [Math.round(w * this.k), Math.round(h * this.k)];
     this.on = true;
+    sheet.style.visibility = '';
     requestAnimationFrame(this.tick);
   }
 
@@ -44,6 +51,7 @@ export class Bits {
       b.draw(c, t, 1 - t / b.lives);
     }
     if (this.on) requestAnimationFrame(this.tick);
+    else this.sheet.style.visibility = 'hidden';
   };
 }
 

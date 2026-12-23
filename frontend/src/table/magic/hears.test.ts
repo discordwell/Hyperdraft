@@ -20,8 +20,23 @@ it('life they lose without a blow is heard, as the life you lose is', () => {
   expect(heard('resolve', 'foe', board(), board({ you: side('p1', { life: 18 }) }))[1]).toEqual(['hurt']);
 });
 
+it('a burn at their life is heard once, as it gets there: the board says it', () => {
+  const shock = { id: 's', card: 's', name: 'Shock', text: 'Shock deals 2 damage to any target.', by: 'you', kind: 'spell', targets: ['p2'] } as unknown as MagicBoard['stack'][number];
+  expect(heard('resolve', 'you', board({ stack: [shock] }), board({ foe: side('p2', { life: 18 }) }))[1]).toEqual([]);
+});
+
 it('a card of your hand is heard as it is chosen, and as it is put back', () => {
   const asks = (picked: string[]) => board({ you: side('p1', { hand: ['mountain', 'shock'] }), ask: { kind: 'choose', prompt: 'Discard up to two cards', source: null, options: [], picked } });
   expect(heard('mark', 'you', asks([]), asks(['mountain']))).toEqual([['lift'], []]);
   expect(heard('mark', 'you', asks(['mountain']), asks([]))).toEqual([['back'], []]);
+});
+
+it('a creature that grows by its own ability is heard; one that a spell is aimed at is said by its mark', () => {
+  const has = (power: number, targets: string[] | null = null) => board({
+    you: side('p1', { creatures: ['bash'] }), cards: { bash: { name: 'Burnout Bashtronaut', line: '', text: '', types: ['CREATURE'], art: '', face: '', power, toughness: 1 } },
+    stack: targets ? [{ id: 'i1', card: null, name: 'Burnout Bashtronaut', text: '', by: 'you', kind: 'ability', targets } as unknown as MagicBoard['stack'][number]] : [],
+  });
+  expect(heard('resolve', 'you', has(1, []), has(2))[1]).toEqual(['grow']);
+  expect(heard('resolve', 'you', has(1, ['bash']), has(2))[1]).toEqual([]);
+  expect(heard('turn', 'you', has(1), has(2))[1]).toEqual([]);
 });

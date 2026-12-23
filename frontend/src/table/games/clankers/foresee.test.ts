@@ -11,15 +11,15 @@ const attacked = (by: 'you' | 'foe') => ({
 }) as unknown as Clankers;
 
 it('while they attack, your workshop reads what their whole turn leaves of it', () => {
-  const seen = foresee(attacked('foe'), null, false);
+  const seen = foresee(attacked('foe'), null);
   expect(seen.shop.you).toBe(4);
   expect(seen.if.you).toBeTruthy();
 });
 
 it('your own attack reads what the fight leaves, for the turn goes on', () => {
-  expect(foresee(attacked('you'), null, false).shop.foe).toBe(7);
+  expect(foresee(attacked('you'), null).shop.foe).toBe(7);
 });
 
 it('a robot in an attack reads the power it hits with', () => {
-  expect(foresee(attacked('foe'), null, false).power.get('a')).toBe(2);
+  expect(foresee(attacked('foe'), null).power.get('a')).toBe(2);
 });

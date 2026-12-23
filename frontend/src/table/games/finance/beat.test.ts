@@ -72,6 +72,14 @@ describe('what happened inside a move', () => {
     const [home] = shown('foe', { what: 'leave', id: 'stag', to: 'hand', debt: 0 });
     expect([home.board.you.floor, home.board.you.hand]).toEqual([['calf'], ['stag']]);
   });
+  // The critic's evening, 2026-12-23: the bull rammed the hedgehog and the banner fell to 0 with nobody near it; then the hedgehog burst, and the loser got a +1.
+  it('has who tramples go on through its blocker into the banner, and nothing come after the last blow', () => {
+    const fight = [{ what: 'clash', attacker: 'stag', blocker: 'fox', there: 30, back: 1 }, { what: 'hurt', id: 'fox', n: 30, by: 'stag' }, { what: 'hurt', id: 'stag', n: 1, by: 'fox' }, { what: 'capital', seat: 'foe', n: -20, why: 'attack', by: 'stag' },
+      { what: 'leave', id: 'fox', to: 'discard', debt: 1 }, { what: 'capital', seat: 'foe', n: -1, why: 'due', by: 'fox' }, { what: 'grow', id: 'calf', attack: 1, health: 1 }];
+    const told = (left: number) => played({ n: 1, by: 'you', kind: 'attack', source: null, undoes: null, beats: fight, board: { ...before, foe: { ...before.foe, capital: left, floor: [] } } } as unknown as Step<FinanceBoard>, { ...before, foe: { ...before.foe, capital: left + 21 } } as FinanceBoard, beat).map(({ beat: b }) => [b.kind, b.struck ?? null, b.ends ?? null]);
+    expect(told(4)).toEqual([['blow', 'fox', null], ['burst', null, null], ['capital', null, false], ['blow', 'foe', false], ['grow', null, null]]);
+    expect(told(0)).toEqual([['blow', 'fox', null], ['burst', null, null], ['capital', null, false], ['blow', 'foe', true]]);
+  });
   it('does not call a Trader dead that was merged into another', () => {
     const [joins, grows] = shown('you', { what: 'leave', id: 'calf', to: 'discard', debt: 0, into: 'stag' }, { what: 'grow', id: 'stag', attack: 1, health: 3 });
     expect(joins.beat.kind).toBe('join');

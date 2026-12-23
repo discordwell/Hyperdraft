@@ -67,12 +67,12 @@ export function Tape() {
   );
 }
 
-/** A side's Capital: a long banner. What the lined-up attack takes hangs black at its foot, and the coming bill red, with what is left over the tear. */
+/** A side's Capital: a long banner. What the lined-up attack or the card in the hand takes hangs black at its foot, and the coming bill red, with what is left over the tear. */
 export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, u } = lay;
   const { now, after } = telling(board, preview);
-  const cap = now[who].capital, fought = after[who].capital;
+  const cap = board[who].capital, told = now[who].capital /* the number says this itself */, fought = after[who].capital;
   const hit = Math.max(0, cap - fought);
   // Until the bill is paid more may happen than the bill (what dies with the turn, what is gained): the red is what all of it takes.
   const bill = cap > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0;
@@ -116,7 +116,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} />
-          {left !== cap && <span className="fi-left">{minus(left)}</span>}
+          {left !== told && <span className="fi-left">{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" style={{ height: black }}>{minus(-hit)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }}>{minus(-bill)}</div>}
@@ -158,7 +158,7 @@ export function TheirHand() {
   const n = foe.hand_size;
   return (
     <div className="fi-their" title={`${n} cards in their hand`}>
-      <div className="fi-bunch" aria-label={`${n} cards in their hand`}>
+      <div className="fi-bunch" data-their-hand="" aria-label={`${n} cards in their hand`}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;
           return <span key={i} style={{ '--at': at, '--up': Math.abs(at) } as CSSProperties}><i /><Fitted name="balloon" /></span>;

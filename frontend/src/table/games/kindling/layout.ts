@@ -6,6 +6,8 @@ import type { Size } from './types';
 
 type Point = readonly [number, number];
 
+type Shade = readonly [number, number, number];
+
 export interface HalfPlan {
   /** Where the table ends and the wall begins. */
   edge: number;
@@ -20,7 +22,9 @@ export interface HalfPlan {
   candles: readonly number[];
   ghosts: { from: number; to: number; y: number; h: number };
   /** The shadows on the wall: centre, height, and how far down from the crown the wall is free for the cups; with one there is only the first. */
-  shadows: readonly (readonly [number, number, number])[];
+  shadows: readonly Shade[];
+  /** Where they rise instead while a vast one stands in front: small, over the bench, for nothing is thrown over that one. */
+  aside: readonly Shade[];
   /** How far down from a shadow's crown nothing stands before it: its cups hang there. */
   clear: number;
   hand: Point;
@@ -56,11 +60,11 @@ const DESK: Plan = {
   half: {
     you: {
       edge: 552, faces: 1, front: [622, 630], bench: (i) => [74 + i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [752, 470, 84]], clear: 208, hand: [850, 800],
+      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [752, 470, 84]], aside: [[92, 226, 0], [270, 226, 0]], clear: 208, hand: [850, 800],
     },
     foe: {
       edge: 552, faces: -1, front: [1106, 630], bench: (i) => [1654 - i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [976, 470, 84]], clear: 208, hand: [1420, 40],
+      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [976, 470, 84]], aside: [[1636, 226, 0], [1458, 226, 0]], clear: 208, hand: [1420, 40],
     },
   },
 };
@@ -71,11 +75,11 @@ const PHONE: Plan = {
   half: {
     you: {
       edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 570], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },
-      candle: (i) => [376 - i * 23, 526], candles: [70, 58, 74, 62, 78, 60], ghosts: { from: 362, to: 256, y: 380, h: 84 }, shadows: [[82, 184, -14], [226, 178, -14]], clear: 86, hand: [195, 730],
+      candle: (i) => [376 - i * 23, 526], candles: [70, 58, 74, 62, 78, 60], ghosts: { from: 362, to: 256, y: 380, h: 84 }, shadows: [[82, 184, -14], [226, 178, -14]], aside: [[353, 92, 0], [281, 92, 0]], clear: 86, hand: [195, 730],
     },
     foe: {
       edge: 222, faces: -1, front: [268, 280], bench: (i) => [28 + i * 43, 286], tall: { small: 110, grown: 142, vast: 206 }, small: { small: 48, grown: 56, vast: 62 },
-      candle: (i) => [14 + i * 23, 228], candles: [62, 74, 58, 78, 60, 70], ghosts: { from: 28, to: 134, y: 80, h: 80 }, shadows: [[300, 172, 34], [176, 172, -14]], clear: 78, hand: [300, 14],
+      candle: (i) => [14 + i * 23, 228], candles: [62, 74, 58, 78, 60, 70], ghosts: { from: 28, to: 134, y: 80, h: 80 }, shadows: [[300, 172, 34], [176, 172, -14]], aside: [[37, 92, 0], [109, 92, 0]], clear: 78, hand: [300, 14],
     },
   },
 };

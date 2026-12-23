@@ -1,12 +1,23 @@
 /** A card: a small photograph on paper, with the light it gives when it is fed, and for a creature its paw and its heart. */
-import type { CSSProperties } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Painting } from '../../kit';
 import type { FaceProps } from '../../module';
 import { Bead, HauntSign, Heart, Paw } from './signs';
 import type { Card } from './types';
+import { cover } from './warm';
 
 export function Back() {
   return <span className="kin-slip" data-back=""><i /></span>;
+}
+
+/** Wherever a card is made anew (it comes back to the hand, it rises to be read), its photograph is there with the first picture of it. */
+function Photo({ art, width }: { art: string | undefined; width: number }) {
+  const own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const img = own.current?.querySelector('img');
+    return img ? cover(img) : undefined;
+  }, [art, width]);
+  return <span ref={own} className="kin-photo"><Painting art={art} width={width} /></span>;
 }
 
 export function Slip({ card, size }: FaceProps<Card>) {
@@ -17,7 +28,7 @@ export function Slip({ card, size }: FaceProps<Card>) {
   const beads = card.lights ?? card.gives ?? [];
   return (
     <span className="kin-slip" data-size={size} data-kind={card.kind} style={{ '--n': beads.length } as CSSProperties}>
-      <span className="kin-photo"><Painting art={card.art} width={size === 'large' ? 480 : size === 'tiny' ? 120 : 280} /></span>
+      <Photo art={card.art} width={size === 'large' ? 480 : size === 'tiny' ? 120 : 280} />
       {size === 'large' && <span className="kin-slip-name">{card.name}</span>}
       {size === 'large' && <span className="kin-slip-text">{card.text}</span>}
       <span className="kin-beads">{beads.slice(0, 6).map((l, i) => <Bead key={i} of={l} />)}</span>

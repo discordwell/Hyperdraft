@@ -12,7 +12,7 @@ import { dealLesson } from './lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
-import type { GameModule } from './module';
+import { endsIn, type GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -31,7 +31,6 @@ import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
-const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
 export default function MatchPage() {
   const { matchId = '' } = useParams();
@@ -99,6 +98,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const page = table.page!;
   const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
   const [lesson, setLesson] = useState(() => (game.lesson && !page.watch && lessonAt(game.id) === page.id ? game.lesson : null));
+  const [opens] = useState(() => !!lesson && table.steps.filter((s) => s.by === 'you').length <= (lesson.before?.length ?? 0)); // a lesson's first moves are made before the board is seen
   const [ended, setEnded] = useState<'no' | 'told' | 'aside' | 'again'>('no');
   const { busy, failed, open } = useOpening();
   const tell = useMemo(() => teller(game, page), [game, page]);
@@ -110,7 +110,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), game.ends?.(table.steps) ?? END_AFTER_MS);
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), endsIn(game, table.steps));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over, game]);
@@ -128,6 +128,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
     ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
 
+  /** The strip stays within reach under a game's own ending; the record of the match is read with the ending put aside. */
+  const show = (p: Panel) => {
+    if (p === 'log') setEnded((was) => (was === 'no' ? was : 'aside'));
+    setPanel(p);
+  };
+
   const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
   const { Board } = game;
@@ -139,9 +145,9 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
-          <Sounds covered={covered} />
+          <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
-          {!covered && <YourTurn table={table} game={game} />}
+          {!covered && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />
           <Held />
           <AskedChoice />
@@ -174,7 +180,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       strip={(
         <>
           <Strip
-            table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
+            table={table} game={game} tell={tell} panel={panel} setPanel={show}
             onEnd={ended === 'aside' ? () => {
               table.revisit(null);
               setPanel(null);
@@ -349,9 +355,19 @@ function PlaceInMenu({ game }: { game: string }) {
   );
 }
 
-function YourTurn({ table, game }: { table: Table; game: GameModule }) {
+const LIES_MS = 480;
+/** How long the things on the table still move, in ms: not what is dealt to your hand, nor what only turns or changes its light. */
+function comesDown(): number {
+  const left = (document.getAnimations?.() ?? []).map((a) => {
+    const on = a.effect instanceof KeyframeEffect ? a.effect.target : null, ends = Number(a.effect?.getComputedTiming().endTime);
+    return a.playState === 'running' && !('transitionProperty' in a) && Number.isFinite(ends) && on?.closest('[data-thing], .t-moving') && !on.closest('[data-hand]') ? ends - Number(a.currentTime) : 0;
+  });
+  return Math.max(0, ...left);
+}
+
+function YourTurn({ table, game, opens }: { table: Table; game: GameModule; opens: boolean }) {
   const [words, setWords] = useState<string | null>(null);
-  const last = useRef<number | null>(null);
+  const last = useRef<number | null>(null), first = useRef(opens);
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
     if (!table.yours || last.current === turn) return;
@@ -359,10 +375,12 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
     if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
+    // What they brought last is still coming down: it is seen to lie there before you are called.
     const timer = setTimeout(() => {
       setWords(say);
-      if (table.step?.n) hear('turn'); // the first of all begins with the match
-    }, 0);
+      if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
+      first.current = false;
+    }, Math.min(LIES_MS, table.pace * 0.3, comesDown()));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);

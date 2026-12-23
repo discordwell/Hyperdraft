@@ -1,6 +1,6 @@
 /* Magic on a tapestry. Sizes are in units (`--u`, set on the table by the board). */
 @font-face { font-family: Grenze; src: url(./grenze.woff2) format('woff2'); font-weight: 500 800; font-display: swap; }
-.ty, .t-held { --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; }
+.ty, .t-table[data-game=mtg] { --ink: #21172a; --cream: #f3e8cc; --gold: #dcb25c; --up: #2c6b3f; --down: #b0232f; }
 .ty { position: relative; width: 100%; height: 100%; overflow: clip; background: #33243d; color: var(--ink); font-family: Grenze, Palatino, serif; font-feature-settings: 'lnum'; }
 .ty > *, .ty-woven > * { position: absolute; }
 .ty-woven { inset: 0; isolation: isolate; }
@@ -8,8 +8,8 @@
 .ty-ground { left: 0; top: 0; width: 100%; height: 100%; }
 .ty-ribs { inset: 0; pointer-events: none; background-size: calc(var(--u) * 96) calc(var(--u) * 96); z-index: 1; }
 /* The half of whoever waits lies in shadow, and a light goes over the cloth when that changes. */
-.ty-shade { inset: 0; z-index: 1; pointer-events: none; opacity: .3; background: linear-gradient(transparent 46%, #120a1a 62%); transition: opacity .6s; }
-.ty-shade[data-of=foe] { opacity: 0; background: linear-gradient(#120a1a 30%, transparent 46%); }
+.ty-shade { inset: 46% 0 0; z-index: 1; pointer-events: none; opacity: .3; background: linear-gradient(transparent, #120a1a 29.6%); transition: opacity .6s; }
+.ty-shade[data-of=foe] { inset: 0 0 54%; opacity: 0; background: linear-gradient(#120a1a 65.2%, transparent); }
 .ty[data-active=you] .ty-shade { opacity: 0; } .ty[data-active=you] .ty-shade[data-of=foe] { opacity: .27; }
 .ty-sweep { left: 0; right: 0; top: 0; height: 60%; z-index: 1; opacity: 0; pointer-events: none; background: linear-gradient(transparent, #ffeec633 38%, #fff3d455 50%, #ffeec633 62%, transparent); }
 .ty-tree { transform-origin: 50% 92%; }
@@ -41,8 +41,8 @@
 .ty-fig[data-tapped] .ty-lift { transform: rotate(11deg); }
 .ty-fig[data-tapped][data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
 .ty-fig[data-tapped] .ty-lift > canvas { filter: saturate(.5) brightness(.85); }
-.ty-fig[data-doom] .ty-on, .ty-fig[data-gone=dies] .ty-on { opacity: 0; }
-.ty-fig[data-doom] .ty-off, .ty-fig[data-gone=dies] .ty-off { opacity: 1; }
+.ty-fig[data-doom] .ty-on { opacity: 0; }
+.ty-fig[data-doom] .ty-off { opacity: 1; }
 .ty-fig[data-can=use] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #ffeeb8) drop-shadow(0 0 calc(var(--u) * 4) #ffdf8daa); }
 .ty-fig[data-can=spot] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 1.5) #fff) drop-shadow(0 0 calc(var(--u) * 5) #ff9a7a); }
 .ty-fig[data-aimed] .ty-lift { filter: drop-shadow(0 0 calc(var(--u) * 2) #fff) drop-shadow(0 0 calc(var(--u) * 10) #ffcf6d) drop-shadow(0 0 calc(var(--u) * 3) var(--gold)); }
@@ -57,6 +57,11 @@
 
 /* What they play is held up between their flags and whoever stands there, not over a life. */
 @media (min-width: 700px) { .t-table[data-game=mtg] .t-announce-card { left: 13.8vw; } }
+/* What they play is held up as the strip of cloth it is on the table; its words hang under it. */
+.ty-shown { display: none; } .t-announce-card .ty-shown { display: block; } .t-announce-card .ty-shown ~ .mx-face { display: none; }
+.ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
+.t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
+@media (max-width: 699px) { .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { width: 158px; } .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -44px 0; } }
 
 /* ---- numbers and signs, over everything woven */
 .ty-plates { left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
@@ -65,9 +70,11 @@
 .ty-tag { position: absolute; left: 0; top: calc(var(--u) * -8); display: flex; align-items: center; gap: calc(var(--u) * 5); transform: translateX(-50%); white-space: nowrap; }
 .ty-pt { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-width: calc(var(--u) * 72); height: calc(var(--u) * 39); padding: 0 calc(var(--u) * 10); background: var(--cream); color: var(--ink); font-weight: 800; font-size: calc(var(--u) * 34); line-height: 1; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 2) var(--cream), inset 0 0 0 calc(var(--u) * 3.2) #b99a63; }
 .ty-pt i { margin: 0 calc(var(--u) * 1); font-style: normal; font-weight: 600; font-size: .85em; opacity: .7; }
-.ty-pt b { font-weight: 800; } .ty-pt [data-way=up], .ty-pt [data-way=grown] { color: var(--up); } .ty-pt [data-way=down], .ty-pt [data-way=hurt] { color: var(--down); }
-.ty-pt[data-new], .ty-loyalty[data-new] { background: #ffe9a9; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 0 calc(var(--u) * 4.5) var(--gold), 0 0 calc(var(--u) * 14) #ffdf8d99; }
-.ty-pt s, .ty-loyalty s { position: absolute; left: 50%; bottom: 100%; padding: 0 calc(var(--u) * 7); transform: translateX(-50%); border-radius: calc(var(--u) * 10) calc(var(--u) * 10) 0 0; background: var(--ink); color: #d9cbb4; font-weight: 700; font-size: calc(var(--u) * 19); line-height: 1.1; text-decoration-thickness: 2px; text-decoration-color: #f07a6c; }
+.ty-pt b { font-weight: 800; } .ty-pt [data-way=grown] { color: var(--up); } .ty-pt [data-way=hurt] { color: var(--down); } .ty-plate[data-doom] .ty-pt > b[data-way] { color: inherit; }
+/* what it will be, over what it is, until that has come */
+.ty-tag .ty-will { position: absolute; left: 50%; bottom: calc(100% + var(--u) * 1); display: flex; align-items: center; justify-content: center; height: calc(var(--u) * 29); padding: 0 calc(var(--u) * 8); transform: translateX(-50%); border-radius: calc(var(--u) * 10) calc(var(--u) * 10) 0 0; background: #ffe9a9; color: var(--ink); font-style: normal; font-weight: 800; font-size: calc(var(--u) * 27); line-height: 1; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 calc(var(--u) * 14) #ffdf8d99; }
+.ty-tag .ty-will[data-way=up], .ty-will [data-way=up] { color: var(--up); } .ty-tag .ty-will[data-way=down], .ty-will [data-way=down] { color: var(--down); }
+.ty-tag .ty-will[data-dies] { height: calc(var(--u) * 36); padding: 0 calc(var(--u) * 9); background: var(--ink); color: var(--cream); font-size: calc(var(--u) * 34); box-shadow: 0 0 0 calc(var(--u) * 2.5) var(--gold); }
 .ty-more { position: absolute; left: 100%; bottom: 62%; margin-left: calc(var(--u) * -12); min-width: calc(var(--u) * 30); padding: 0 calc(var(--u) * 4); border-radius: 99px; background: var(--gold); box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--ink); font: 800 calc(var(--u) * 20)/1.25 Grenze, serif; text-align: center; }
 .ty-signs { display: flex; gap: calc(var(--u) * 3); }
 .ty-sign { display: grid; place-items: center; width: calc(var(--u) * 27); height: calc(var(--u) * 27); border-radius: 50%; background: var(--ink); color: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; }
@@ -75,7 +82,7 @@
 .ty-count { font-weight: 800; font-size: calc(var(--u) * 27); color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
 .ty-leaves { position: absolute; left: 50%; bottom: calc(100% + var(--u) * 5); transform: translateX(-50%); display: grid; justify-items: center; padding: calc(var(--u) * 3) calc(var(--u) * 11); border-radius: calc(var(--u) * 14); background: var(--ink); color: #ffdf8d; font: 700 calc(var(--u) * 19)/1.2 Grenze, serif; text-align: center; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; }
 [data-ghost] .ty-leaves { left: auto; right: 0; transform: none; }
-.ty-leaves svg { display: inline; width: calc(var(--u) * 15); height: calc(var(--u) * 15); margin-right: calc(var(--u) * 5); vertical-align: -.1em; } .ty-tag:has(.ty-pt s) .ty-leaves { bottom: calc(100% + var(--u) * 25); }
+.ty-leaves svg { display: inline; width: calc(var(--u) * 15); height: calc(var(--u) * 15); margin-right: calc(var(--u) * 5); vertical-align: -.1em; } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 40); }
 .ty-snail { width: calc(var(--u) * 40); height: calc(var(--u) * 27); pointer-events: auto; }
 .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -20); }
 .ty-loyalty { position: relative; display: grid; place-items: center; min-width: calc(var(--u) * 58); height: calc(var(--u) * 52); background: var(--cream); font-size: calc(var(--u) * 36); font-weight: 800; box-shadow: 0 0 0 calc(var(--u) * 3) var(--ink); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
@@ -104,7 +111,8 @@
 .ty-speed i { width: calc(var(--u) * 24); height: calc(var(--u) * 24); background: #7d6a5c; clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 50% 50%); } .ty-speed i[data-on] { background: #ffb13d; }
 .ty-num { position: absolute; left: 11%; top: calc(var(--s, 1) * var(--u) * 37); width: 65%; height: calc(var(--s, 1) * var(--u) * 90); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); font-weight: 800; font-size: calc(var(--s, 1) * var(--u) * 96); line-height: 1; letter-spacing: -.01em; }
 .ty-num b { font-weight: 800; } .ty-num b svg { height: .8em; }
-.ty-num s { font-size: .36em; align-self: flex-start; opacity: .85; text-decoration-thickness: 3px; text-decoration-color: #d9544f; }
+.ty-num[data-came] b { animation: t-counts .22s; }
+.ty-num .ty-will { align-self: flex-start; font-style: normal; font-size: .52em; line-height: 1; } .ty-num .ty-will svg { height: 1em; display: block; } .ty-num .ty-will[data-dies] { font-size: .8em; align-self: center; } .ty-num .ty-will[data-went] { animation: t-goes-in .2s forwards; }
 .ty-life[data-who=foe] .ty-num { color: var(--cream); } .ty-num [data-way=up] { color: var(--up); } .ty-num [data-way=down] { color: var(--down); }
 .ty-life[data-who=foe] [data-way=up] { color: #a9dba0; } .ty-life[data-who=foe] [data-way=down] { color: #ff9a8a; }
 .ty-piles { right: calc(var(--u) * 26); display: flex; gap: calc(var(--u) * 14); }
@@ -260,9 +268,11 @@
 .ty[data-striking] .ty-lift > canvas { transition-duration: .1s; }
 /* Whoever is gone comes off the cloth thread by thread (Blow.tsx): the frame's own grey end stays away. */
 .t-moving > .ty-fig[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+.t-moving > .ty-item :is(.ty-nth, .ty-bead) { display: none; }
 .t-moving > .ty-fig[data-unravels=on] .ty-on { visibility: hidden; }
-.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .34s .12s; }
-.t-moving > .ty-fig[data-gone=dies] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
+.t-moving > .ty-fig[data-unravels=on] .ty-off { opacity: 0 !important; transition: opacity .16s; }
+.t-moving > .ty-fig .ty-lift { filter: none; }
+.t-moving > .ty-fig[data-unravels=on] :is(.ty-tuft, .ty-cloud, .ty-worn) { opacity: 0; transition: opacity .3s; }
 @keyframes ty-in { from { opacity: 0; scale: .4; } }
 
 /* ---- the needle */
@@ -291,11 +301,11 @@
 .ty:has(.ty-needle) .t-hand-card[data-raised] { opacity: .3; }
 
 @media (max-width: 700px) {
-  .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-pt s { font-size: calc(var(--u) * 14); }
+  .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-tag .ty-will { height: calc(var(--u) * 21); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 20); } .ty-tag .ty-will[data-dies] { height: calc(var(--u) * 26); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 24); }
   .ty-tag { gap: calc(var(--u) * 2); top: calc(var(--u) * -6); } .ty-sign { width: calc(var(--u) * 19); height: calc(var(--u) * 19); } .ty-signs { gap: calc(var(--u) * 2); }
   .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
-  .ty-leaves { padding: calc(var(--u) * 2) calc(var(--u) * 7); border-radius: calc(var(--u) * 10); font-size: calc(var(--u) * 12); } .ty-leaves svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); margin-right: calc(var(--u) * 3); } .ty-tag:has(.ty-pt s) .ty-leaves { bottom: calc(100% + var(--u) * 16); }
+  .ty-leaves { padding: calc(var(--u) * 2) calc(var(--u) * 7); border-radius: calc(var(--u) * 10); font-size: calc(var(--u) * 12); } .ty-leaves svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); margin-right: calc(var(--u) * 3); } .ty-tag:has(.ty-will) .ty-leaves { bottom: calc(100% + var(--u) * 28); }
   .ty-offer .t-again { font-size: calc(var(--u) * 13); }
   .ty-called { top: calc(var(--u) * 24); font-size: calc(var(--u) * 12 * var(--s)); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }

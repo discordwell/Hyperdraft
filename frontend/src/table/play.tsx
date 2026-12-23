@@ -11,18 +11,28 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play, type Preview } from './here';
+import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
 import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { against, ahead, type Asked, type Promised } from './kit/foreseen';
+import { landingOf, type Drawn } from './kit/motion';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
   const rest = steps.slice((step?.n ?? 0) + 1);
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
+};
+
+/** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
+ * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. */
+const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
+  const { page, busy, lookingBack } = table;
+  if (page?.turn !== 'you' || lookingBack || (made && made.source === null) || !(made || busy || ownIsTold(table))) return NONE;
+  return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
 };
 
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
@@ -111,7 +121,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [raised, setRaised] = useState<string | null>(null);
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
-  const [preview, setPreview] = useState<(Preview & { from: Board }) | null>(null);
+  const [preview, setPreview] = useState<Asked | null>(null);
+  const [promised, setPromised] = useState<Promised | null>(null); // what was in sight of the move that was let go
   const [put, setPut] = useState<{ hold: Hold; board: Board } | null>(null); // the board once what is held stands where it was put
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
@@ -208,6 +219,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const at = move.source ? thing(move.source) : move.targets[0] ? thing(move.targets[0]) : null;
     underWay.current = move;
     setMade(move);
+    const { seen: sight, table: now } = live.current;
+    setPromised(sight?.move === move ? { seen: sight, at: now.steps.length - 1 } : null);
     setWays(null);
     setLooking(null);
     void act(move).then((why) => {
@@ -215,6 +228,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) {
         note(why, at);
         clear();
+        setPromised(null);
       } else setTimeout(() => setMade((now) => (now === move ? null : now)), 0);
     });
   }, [act, note, clear, keep]);
@@ -268,6 +282,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const ids = [...s.left.map((id) => laysOn(id)!.id), ...(stop ? [stop.id] : [])];
     if (!ids.length) return;
     setPlan({ on: s.left, made: s.laying });
+    setPromised(null);
     void line(ids).then((why) => {
       if (why) {
         note(why);
@@ -373,12 +388,40 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aimed, sent, board, game]);
+  // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
+  useEffect(() => {
+    if (!hold || sent || laying) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      for (const move of nearOf(moves, hold, asked, nowhere)) if (live) await ask(move);
+    }, REST_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hold, asked, sent, laying]);
   // It stays while the move is on its way, so that nothing goes back for a moment before it happens.
   // And of the same with another amount, what was seen last stays until that is known.
   const meant = made ?? aimed;
   const amount = !!preview && !!meant && meant.x !== null && preview.move.x !== null && preview.move.kind === meant.kind
     && preview.move.source === meant.source && preview.move.targets.join() === meant.targets.join() && preview.move.placement === meant.placement;
-  const seen = preview && preview.from === board && (preview.move === meant || amount) ? preview : null;
+  const looked = preview && preview.from === board && (preview.move === meant || amount) ? preview : null;
+  // And once the answer is there, until the step that brings it has been seen: nothing foreseen goes away and comes again.
+  const holds = promised !== null && ahead(promised, table), later = holds && table.step!.n > promised.at;
+  const kept = useMemo(() => (holds ? against(promised.seen, board, game.dies ?? diesByDefault, later) : null), [holds, later, promised, board, game]);
+  const seen = looked ?? kept;
+  const spent = promised !== null && !holds && !table.lookingBack && table.step!.n > promised.at;
+  useLayoutEffect(() => {
+    if (spent) setPromised(null);
+  }, [spent]);
+
+  // What a blow takes is seen when it lands.
+  const { step: stepNow, beat: beatNow } = table, drawn = useRef<Drawn | null>(null);
+  const lands = useMemo(() => landingOf({ game, table, el }, drawn.current, { step: stepNow, beat: beatNow, board }), [stepNow, beatNow, board]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    drawn.current = { step: stepNow, beat: beatNow, board };
+  }, [stepNow, beatNow, board]);
 
   // While one thing is being aimed at another, nothing on the table moves: a preview brings no ghosts. Only what is held
   // stands where it was put, from the moment it was put there.
@@ -396,9 +439,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, hold]);
   const zone = useCallback((path: string) => {
-    if (!aiming) return zoneOf(board, seen?.board ?? null, path);
+    // Once it is let go, only numbers, lives and deaths stay foreseen: nothing stands where it will be before it has got there.
+    if (!aiming) return zoneOf(board, looked?.board ?? null, path);
     return zoneOf(board, put && put.hold === hold ? put.board : null, path).filter((c) => !c.ghost || c.id === hold?.source);
-  }, [aiming, board, seen, put, hold]);
+  }, [aiming, board, looked, put, hold]);
 
   const marked = useMemo(() => {
     const got = mark === null || hold ? null : answer(moves, NOTHING, mark, nowhere);
@@ -409,7 +453,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, lone, board, raised, looking, laying, left, due,
+    table, moves, seen, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, lone, board, raised, looking, laying, left, due,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -879,14 +923,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
+  const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
-    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
+    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

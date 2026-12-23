@@ -35,9 +35,10 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
 
 /** Your compute: what is left of this turn's, and how much the next turn brings. */
 export function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
-  const { preview } = usePlay();
-  const { you } = board, { s, phone } = hall;
-  const now = you.compute, then = preview?.change('you.compute')?.to, next = typeof then === 'number' ? then : now;
+  const { preview, table } = usePlay<Clankers>();
+  const { you } = board, { s, phone } = hall, mine = table.coming?.by === 'you' && table.beats.length ? table.coming : null;
+  const now = mine && mine.board.active === 'you' ? Math.min(you.compute, mine.board.you.compute) : you.compute, // what your own card costs is paid as you let it go, not when all it does has been seen
+     then = preview?.change('you.compute')?.to, next = typeof then === 'number' ? then : now;
   const yours = board.active === 'you' && board.phase !== 'mulligan', coming = isUnsure(you.compute_next_turn) ? '?' : you.compute_next_turn;
   const arc = (i: number) => {
     const a0 = ((130 + i * 28) * Math.PI) / 180, a1 = ((130 + i * 28 + 23) * Math.PI) / 180, p = (a: number, r: number) => `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`;

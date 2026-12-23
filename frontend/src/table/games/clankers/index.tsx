@@ -3,8 +3,10 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { Ending, paintAhead } from './Ending';
 import { Face } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import { allDown } from './Smash';
 import lesson from './lesson.json';
 import SAID from './said.json';
 import { shopOf, type Clankers, type Robot } from './types';
@@ -57,6 +59,7 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
+  Ending,
   terms: SAID.terms,
   about: (card) => ({
     text: card.text,
@@ -86,7 +89,12 @@ export default defineGame<Clankers>({
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
-  ends: () => 700, // the workshop has come down while its blow was shown; one breath more
+  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
+  ends: (steps) => {
+    paintAhead(steps);
+    const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
+    return Math.max(700, allDown(n) + 260);
+  },
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
   saysGone: (step) => step.kind === 'climb', // it is a part now

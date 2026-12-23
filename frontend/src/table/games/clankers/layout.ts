@@ -190,7 +190,7 @@ function pack(hall: Hall, attack: Attack, home: readonly string[], theirs: numbe
     : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112 });
   bySize(home).forEach((id, i) => spots.set(id, wall[i]));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
-  const lo = line ? line.aside.lo - 4 : hall.phone ? 8 : 44;
+  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : -84; // with nobody in their way they come over the line
   const places = ranks(hall, by, free.length, hall.phone ? { lo, hi: 192, low: line?.aside.low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112 } : { lo, hi: 850 * hall.k, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: 636 * hall.k } });
   bySize(free.map((l) => l.attacker)).forEach((id, i) => spots.set(id, places[i]));
   return { spots, aside: line?.aside ?? AT_HOME(hall), alone: line?.alone ?? AT_HOME(hall) };
@@ -211,6 +211,41 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
     rest.forEach((id, i) => out.set(id, spots[i]));
   }
   return seen(hall, board, out);
+}
+
+/**
+ * They send a crowd, one after another. Whoever is sent goes at once to where it will stand when all have gone; everybody else
+ * stays where he is until then, and the hall is laid out once and not for each of them. `last`: the attack as far as it is known.
+ */
+export function settingOut(hall: Hall, board: Clankers, last: Attack, zone: (who: Who) => readonly string[]): Map<string, Spot> {
+  const at = placesOf(hall, { ...board, attack: null }, zone), then = placesOf(hall, { ...board, attack: last }, zone);
+  for (const { attacker } of board.attack?.lanes ?? []) if (then.has(attacker)) at.set(attacker, then.get(attacker)!);
+  return at;
+}
+/** The attack that comes of what they are sending now: `n` is the step on the screen. Null while they send nobody, and as soon as the last has gone. */
+export function sending(steps: readonly { kind: string; by: string | null; board: Clankers }[], n: number | undefined): Attack | null {
+  if (n === undefined || steps[n]?.kind !== 'send' || steps[n].by !== 'foe') return null;
+  let last = n;
+  while (steps[last + 1]?.kind === 'send' && steps[last + 1].by === 'foe') last++;
+  return steps[last].board.phase === 'attacking' && (last > n || !steps[last + 1]) ? steps[last].board.attack : null;
+}
+
+/** When somebody sets off for home, and how long the way takes, in ms. */
+export interface Way { wait: number; ms: number }
+/**
+ * After a fight they walk home one after another: first those who struck, and of them the one whose place is farthest out, so
+ * that nobody runs across another; then those who stood in the way; and those who only waited close up last. `quick`: 1 at the usual pace, less on a faster one.
+ */
+export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: ReadonlyMap<string, Spot>, { lanes }: Attack, quick = 1): Map<string, Way> {
+  const out = new Map<string, Way>(), farthest = (ids: string[]) => ids.filter((id) => from.has(id) && to.has(id)).sort((a, b) => Math.abs(to.get(b)!.x - hall.mid) - Math.abs(to.get(a)!.x - hall.mid));
+  const struck_ = farthest(lanes.map((l) => l.attacker)), stopped = farthest(lanes.flatMap((l) => l.blocker ?? [])), fought = new Set([...struck_, ...stopped]);
+  const walks = (id: string): number => (230 + Math.min(130, Math.hypot(from.get(id)!.x - to.get(id)!.x, from.get(id)!.y - to.get(id)!.y) * (hall.phone ? 0.9 : 0.24))) * quick;
+  const apart = (n: number) => Math.min(110, 330 / Math.max(1, n)) * quick;
+  struck_.forEach((id, i) => out.set(id, { wait: apart(struck_.length) * i, ms: walks(id) }));
+  const then = apart(struck_.length) * struck_.length;
+  stopped.forEach((id, i) => out.set(id, { wait: then + apart(stopped.length) * 0.6 * i, ms: walks(id) }));
+  for (const id of to.keys()) if (from.has(id) && !fought.has(id)) out.set(id, { wait: then + 60 * quick, ms: walks(id) });
+  return out;
 }
 
 /** Every figure and every number stands inside the hall; and who has another right before it is marked. */

@@ -201,6 +201,53 @@ for (const { name, ms: long, variants } of voices.filter(wanted)) {
     if (got.asked - got.heard.most > (got.level > -10 ? 3 : 8)) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: too short, or one sharp point holds it down. More body (60 to 160 Hz for what is heavy, 200 to 400 for what is light), or a tail`);
   }
 }
+/** In place, `re.length` a power of two. */
+function fft(re, im) {
+  const N = re.length;
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) [re[i], re[j], im[i], im[j]] = [re[j], re[i], im[j], im[i]];
+  }
+  for (let size = 2; size <= N; size *= 2) {
+    for (let k = 0; k < size / 2; k++) {
+      const c = Math.cos((-2 * Math.PI * k) / size), d = Math.sin((-2 * Math.PI * k) / size);
+      for (let i = k; i < N; i += size) {
+        const b = i + size / 2, x = re[b] * c - im[b] * d, y = re[b] * d + im[b] * c;
+        [re[b], im[b], re[i], im[i]] = [re[i] - x, im[i] - y, re[i] + x, im[i] + y];
+      }
+    }
+  }
+}
+/** The tone that stands in a place longest: its pitch, and in which part of the round it is there (it rises 11 dB out of what lies round it). A place breathes, it does not hum. */
+function hum(mono, rate) {
+  const N = 8192, turns = Math.floor(mono.length / N), top = Math.round((4500 * N) / rate), there = new Float64Array(top);
+  for (let w = 0; w < turns; w++) {
+    const re = Float64Array.from({ length: N }, (_, i) => mono[w * N + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N))), im = new Float64Array(N);
+    fft(re, im);
+    const power = re.slice(0, top + 25).map((x, k) => x * x + im[k] * im[k]);
+    for (let k = 8; k < top; k++) {
+      const round = [...power.slice(Math.max(3, k - 22), k - 2), ...power.slice(k + 3, k + 23)].sort((a, b) => a - b);
+      if (Math.max(power[k - 1], power[k], power[k + 1]) > 14 * round[round.length >> 1]) there[k] += 1 / turns;
+    }
+  }
+  const most = there.reduce((best, x, k) => (x > there[best] ? k : best), 0);
+  return { pitch: Math.round((most * rate) / N), part: there[most] };
+}
+/** After how many seconds what happens in a place happens again, 0 to 1 how much alike: its strokes against themselves, later. */
+function again(mono, rate) {
+  const step = Math.round(rate / 50), loud = [];
+  for (let i = 0; i + step <= mono.length; i += step) loud.push(10 * Math.log10(mono.subarray(i, i + step).reduce((sum, x) => sum + x * x, 0) / step + 1e-12));
+  const rises = loud.map((x, i) => Math.min(12, Math.max(0, x - loud.at(i - 1) - 1.5))), mean = rises.reduce((a, b) => a + b, 0) / rises.length;
+  const off = rises.map((x) => x - mean), all = off.reduce((sum, x) => sum + x * x, 0) || 1;
+  let best = { after: 0, alike: 0 };
+  for (let lag = 20; lag < off.length / 2; lag++) {
+    const alike = off.reduce((sum, x, i) => sum + x * off[(i + lag) % off.length], 0) / all;
+    if (alike > best.alike) best = { after: lag / 50, alike };
+  }
+  return best;
+}
 for (const { name, seconds } of rooms.filter(wanted)) {
   const got = await draw('room', name, 0);
   if (got.broken) { say(name, `could not be drawn: ${got.broken}`); continue; }
@@ -225,8 +272,11 @@ for (const { name, seconds } of rooms.filter(wanted)) {
   if (lost > 9) say(name, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
   if (high - low > 12) say(name, `its loud moments are ${one(high - low)} dB over its quiet ones: it asks for attention`);
   if (got.heard.most - got.heard.whole > 9) say(name, `one moment in it is ${one(got.heard.most - got.heard.whole)} dB louder than the whole`);
-  if (got.level > -12) say(name, `at level ${got.level} it is no longer a place but a sound; -14 to -20`);
-  if (got.level < -23) say(name, `at level ${got.level} nobody hears it; -14 to -20`);
+  if (got.level > -16) say(name, `at level ${got.level} it is no longer a place but a sound; -18 to -24`);
+  if (got.level < -27) say(name, `at level ${got.level} nobody hears it; -18 to -24`);
+  const mono = channels[0].map((x, i) => (x + channels.at(-1)[i]) / 2), tone = hum(mono, got.rate), beat = again(mono, got.rate);
+  if (tone.part > 0.5) say(name, `hums: ${tone.pitch} Hz stands in ${Math.round(tone.part * 100)} % of it`);
+  if (beat.alike > 0.45) say(name, `the same comes again every ${one(beat.after)} s`);
   if (seconds < 16) say(name, `comes round every ${seconds} s: one learns it by heart`);
 }
 

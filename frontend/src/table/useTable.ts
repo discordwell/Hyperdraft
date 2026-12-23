@@ -11,7 +11,7 @@ import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
 import type { GameModule } from './module';
-import { printed, tellingOf } from './pace';
+import { inPart, printed, tellingOf } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** What all the times in `pace.ts` are parts of. */
@@ -38,6 +38,8 @@ export interface Table<B extends Board = Board> {
   beat: Beat | null;
   /** How long `beat` has, in ms, until the next begins: what a board draws of it is over by then, or goes on beside that. */
   beatMs: number;
+  /** How long `coming` is announced, in ms, before the first of its beats or before it happens: what a board does with it until then. */
+  standsMs: number;
   /** What all times are parts of, in ms, as the person has set it. */
   pace: number;
   /** The card held up over the board for `coming`: the one that is played, or the one its last beat turned up. */
@@ -85,7 +87,7 @@ export interface Table<B extends Board = Board> {
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads' | 'dies'> | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'> | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -166,7 +168,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const next = steps[shown + 1] as Step<B> | undefined;
   const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
   const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
-  const told = useMemo(() => (!next || !current ? null : tellingOf(steps, next.n, (game ?? {}) as Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies'>, {
+  const told = useMemo(() => (!next || !current ? null : tellingOf(steps, next.n, (game ?? {}) as Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>, {
     others,
     read: (name, text) => wasRead(gameId, name, text),
     waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,
@@ -272,7 +274,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const beats = useMemo(() => (coming && told ? told.inside.slice(0, begun).map((b) => b.beat) : []), [coming, told, begun]);
   const shows = coming && told ? told.turned[begun - 1] ?? (beats.some((b) => b.down) ? null : told.own) : null;
   const board = (coming && begun ? told?.inside[begun - 1]?.board : null) ?? step?.board ?? null;
-  const beatMs = pace * (told?.beats[begun - 1] ?? 0);
+  const beatMs = pace * (told?.beats[begun - 1] ?? 0), standsMs = coming ? pace * (told?.stands ?? 0) : 0;
 
   // A card is read once it has been held up for a while, or played by the person: no match holds it up as new again.
   const fresh = shows?.fresh ? shows.id : null;
@@ -281,7 +283,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const since = Date.now();
     return () => {
       const there = fresh in coming.board.cards ? coming.board : steps[coming.n - 1].board;
-      if (Date.now() - since >= pace * SEEN && there.cards[fresh]) markRead(gameId, there.cards[fresh].name, printed(game ?? {}, fresh, there));
+      if (Date.now() - since >= pace * SEEN && there.cards[fresh] && !inPart(game ?? {}, fresh, there)) markRead(gameId, there.cards[fresh].name, printed(game ?? {}, fresh, there));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fresh, coming?.n]);
@@ -293,7 +295,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, [current, watch, gameId, game]);
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, pace, shows,
+    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null, beatMs, standsMs, pace, shows,
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],

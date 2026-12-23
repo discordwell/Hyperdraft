@@ -9,9 +9,9 @@ import type { Shown } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import type { Bout } from './fight';
-import { downScene, outOfBasket, unveilScene } from './scene';
+import { downScene, outOfBasket, overHedge, unveilScene, waveOf } from './scene';
 import { Cat, Drawing, bodyOf, tagAt } from './Drawn';
-import { edgeAt, seats, type Layout, type Seat } from './layout';
+import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { signed } from './bets';
@@ -58,8 +58,8 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
   return Math.max(...all) === least ? least : `${least}+`;
 }
 
-/** Where the cats of a house's place lie, those a preview would bring among them. */
-function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who): Spot[] {
+/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. */
+function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number): Spot[] {
   const house = at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const all = zone(`${who}.${place}`), standing = all.filter((c) => !c.ghost), ghosts = all.filter((c) => c.ghost);
@@ -67,10 +67,10 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
     const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
     const [top, end] = who === 'you' ? [at.floor - at.you.couch.w * 0.3, at.lap.y] : [at.opp.floor - 40 * at.s, at.opp.y + at.opp.h];
     cats.forEach((c, i) => {
-      const s = seat[i], card = find(c.id), rows = who === 'you' ? 11 : 3;
+      const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake, s: Seat = up ? { ...seat[i], pose: 'sit' } : seat[i];
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
       out.push({
-        ...s, id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick ? 'sick' : 'up',
+        ...s, id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
         box: { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -79,10 +79,10 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
   return out;
 }
 
-/** `struck`: the fight on the sill is decided. */
-export function useSpots(at: Layout, over: PlaceName | null, struck: boolean): Spot[] {
+/** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. */
+export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer'; // before that nobody is seen to have won
-  const out: Spot[] = [...lying(at, board, zone, find, 'you'), ...lying(at, board, zone, find, 'foe')];
+  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
   const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
@@ -131,7 +131,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean): S
   // Who ran off is out in the garden.
   zone('gone').forEach((c, i) => {
     const card = find(c.id), u = at.foe.u * 0.9, right = i % 2 === 0, step2 = Math.floor(i / 2) * 60 * at.k * at.s;
-    const x = right ? at.win.x + at.win.w - 34 * at.k * at.s - step2 : at.win.x + 40 * at.k * at.s + step2, y = at.hedge.y + at.hedge.h + 26 * at.k * at.s;
+    const x = right ? at.win.x + at.win.w - 84 * at.k * at.s - step2 : at.win.x + 84 * at.k * at.s + step2, y = at.hedge.y + at.hedge.h + 26 * at.k * at.s;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'loaf', u * at.s, right);
     out.push({ id: c.id, ghost: c.ghost, card, where: 'gone', who: 'foe', x, y, u, flip: right, pose: 'loaf', mood: 'back', z: Z.gone, box: { x: x + bx, y: y + by, w, h } });
   });
@@ -139,19 +139,20 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean): S
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost)));
 }
 
-type Way = 'left' | 'right';
+type Way = 'left' | 'right' | 'up';
 const homeOf = (spot: Spot) => `${spot.who}.${spot.place ?? spot.where}`;
 
 /**
  * In the air from one place to another: which way, or null. The frame sets a cat flying that stands somewhere else now; it
  * is in the air for as long as that takes, and then it comes down. `waits`: still in the basket, at the deal; `stands`: the
- * room stood before it came, so it comes out of the basket too, and not by the frame (`ownWay`).
+ * room stood before it came, so it comes out of the basket too, or over the hedge, and not by the frame (`ownWay`). `up`: it
+ * looks over the hedge, and has not jumped yet.
  */
 function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean): { air: Way | null; leaps: boolean; ownWay: boolean } {
   const { el, table } = usePlay<CatsBoard>(), home = waits ? 'basket' : homeOf(spot), was = useRef<{ home: string; x: number } | null>(null), [air, fly] = useState<Way | null>(null);
   const now = useRef({ spot, at });
   now.current = { spot, at };
-  const ownWay = !was.current && !waits && stands && spot.where === 'hand' && !spot.ghost && !table.lookingBack;
+  const goes = !waits && stands && !spot.ghost && !table.lookingBack, hops = goes && homeOf(spot) === 'foe.sill' && was.current?.home !== home, ownWay = hops || (goes && !was.current && spot.where === 'hand');
   useLayoutEffect(() => {
     const from = was.current;
     was.current = { home, x: spot.x };
@@ -164,14 +165,15 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean): { air
     queueMicrotask(() => { // by then the frame has seen where it stood
       const thing = live ? el(`thing:${spot.id}`) : null;
       if (!thing) return;
-      const flight = ownWay || from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
+      const jumps = () => live && flushSync(() => fly('left'));
+      const flight = hops ? overHedge(thing, at, Math.min(660, (table.beatMs || 1000) * 0.75), jumps) : ownWay || from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
       if (!flight) {
         fly(null);
-        if (from && still() && !table.lookingBack) down();
+        if ((from || hops) && still() && !table.lookingBack) down();
         return;
       }
       const begin = from && from.home !== 'basket' ? from.x : at.basket.x;
-      flushSync(() => fly(spot.x < begin ? 'left' : 'right'));
+      flushSync(() => fly(hops ? 'up' : spot.x < begin ? 'left' : 'right'));
       flight.finished.then(() => {
         if (!live) return;
         flushSync(() => fly(null));
@@ -195,8 +197,10 @@ export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }
   const wins = play.board.trick?.winner === spot.who, fights = bout && where === 'sill' && !ghost ? (wins ? 'won' : 'lost') : undefined, act = useRef<HTMLSpanElement>(null);
   const away = at.stand[spot.who === 'you' ? 'foe' : 'you'].x - spot.x;
   useLayoutEffect(() => {
-    const run = bout && fights ? moves(act.current, wins ? bout.best : bout.lost, bout.ms) : null;
-    return () => run?.cancel();
+    if (!bout || !fights) return;
+    const { mid, half } = ringOf(at), to = mid + (spot.who === 'you' ? half : -half) - spot.x;
+    const runs = [moves(act.current, wins ? bout.best : bout.lost, bout.ms), moves(act.current, bout.come(to), bout.ms)];
+    return () => runs.forEach((run) => run?.cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bout, fights]);
   const [whisked, whisk] = useState(false), under = useRef(!!spot.covered || veiled);
@@ -218,7 +222,7 @@ export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }
     >
       <span ref={act} className="cats-act" style={{ left: px, top: py }}>
         {spot.covered && spot.who === 'foe' ? <Drawing name="blanket" u={u} />
-          : key && (air ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={false} style={{ top: -box.h * 0.3 }} />
+          : key && (air && air !== 'up' ? <Cat k={key} pose="leap" u={u} flip={air === 'left'} live={false} style={{ top: -box.h * 0.3 }} />
             : <Cat k={key} pose={spot.pose} mood={spot.mood} u={u} flip={spot.flip} live={!ghost} first={first} />)}
         {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
         {!key && <span className="cats-nobody">?</span>}

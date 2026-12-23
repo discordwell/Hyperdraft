@@ -4,8 +4,10 @@ import { Painting } from '../../kit';
 import { useBaked, type Job } from './bake';
 import type { Edge, Shape } from './paint/pane';
 
+/** Pixels of the screen in one of the page. */
+export const SCREEN = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1;
 /** Pixels of the screen in a unit of the layout. */
-export const Scale = createContext(typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1);
+export const Scale = createContext(SCREEN);
 export const useScale = () => useContext(Scale);
 
 export function Picture({ of, className = '', style }: { of: ImageBitmap | undefined; className?: string; style?: CSSProperties }) {

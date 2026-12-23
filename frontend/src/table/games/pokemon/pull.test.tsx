@@ -17,9 +17,13 @@ beforeAll(async () => { await loadGame('pokemon'); }, 30_000);
 
 type Name = keyof typeof recorded;
 let sent: string[];
+let then: object[]; // the steps a move brings
+let foreseen: object | null; // the board a move is said to lead to
 let lies: Element | null; // under the pointer
 beforeEach(() => {
   sent = [];
+  then = [];
+  foreseen = null;
   lies = null;
   markIntro('pokemon');
   document.elementFromPoint = () => lies;
@@ -40,7 +44,7 @@ async function sit(name: Name) {
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
-    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen ?? board } : url.endsWith('/move') && then.length ? { ...page, steps: then, last: then.length } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await waitFor(() => expect(document.querySelector('.pk [data-can=use], .pk [data-can=spot]')).toBeTruthy(), { timeout: 5000 });
@@ -171,4 +175,67 @@ it.each(['mouse', 'touch'])('after a Knock Out a Benched Pokémon is dragged to 
   const raikou = document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!, front = document.querySelector('.pk-front[data-who=you]')!;
   pull(raikou, front, [400, 300], by);
   await waitFor(() => expect(sent).toEqual([`pick|${raikou.dataset.thing}`]));
+});
+
+// Cruel Arrow went for their Active before it had asked whom it hits, and "Evolution", which hurts nobody, did too (2026-12-23).
+it('an attack that has hit nobody yet does not go for their Active', async () => {
+  await sit('fight');
+  const { board } = recorded.fight, told = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+  HTMLElement.prototype.animate = () => ({}) as Animation;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Cruel Arrow', source: board.you.active, targets: [board.foe.active], placement: null, board, beats: [], undoes: null }];
+  const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;
+  press(attack, 'mouse');
+  await later(400);
+  press(attack, 'mouse');
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await later(700);
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+  expect(told.mock.calls.filter(([name]) => name.startsWith('--blow'))).toEqual([]);
+});
+
+// One let go of the attack, their bar filled up again, and went down a second time under the blow (2026-12-23).
+it('what an attack will leave stays foreseen until it hits', async () => {
+  await sit('fight');
+  const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as Record<string, { hp_left?: number }>;
+  const after = { ...board, you: { ...board.you, hand: [...board.you.hand, 'drawn'] }, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30 } } }, whole = String(cards[foe].hp_left);
+  foreseen = after;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
+    beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
+  const said: string[] = [], early: string[] = []; // backs of cards that have not been drawn yet, once it is let go
+  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, will = bar.querySelector('em:not([data-went])'), now = bar.querySelector('b')!.textContent! + (will ? ` then ${will.textContent}` : ''); if (said[said.length - 1] !== now) said.push(now); if (sent.length) early.push(...[...document.querySelectorAll<HTMLElement>('.pk-hand [data-ghost]')].map((e) => e.dataset.thing!)); };
+  look();
+  const watch = setInterval(look, 10);
+  const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;
+  press(attack, 'mouse');
+  await waitFor(() => expect(said).toHaveLength(2));
+  await later(400);
+  press(attack, 'mouse');
+  await waitFor(() => expect(said[said.length - 1]).toBe('30'), { timeout: 5000 });
+  clearInterval(watch);
+  expect(said.slice(0, 2)).toEqual([whole, `${whole} then 30`]);
+  expect(said.slice(2)).not.toContain(whole); // it only counts down now
+  expect(early).toEqual([]);
+});
+
+// So did the number of their attack that yours changes (2026-12-23).
+it('what their attack will do after yours stays foreseen until it hits', async () => {
+  const { mine, theirs } = await sit('fight');
+  const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as unknown as Record<string, { attacks: object[] }>;
+  const after = { ...board, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30, attacks: [{ ...cards[foe].attacks[0], now: 90, now_most: 90 }] } } };
+  foreseen = after;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
+    beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
+  const said = ['60'], look = () => { const now = document.querySelector('.pk-front[data-who=foe] .pk-force')!.textContent!; if (said[said.length - 1] !== now) said.push(now); };
+  const watch = setInterval(look, 10), tap = (part: Element, spot: readonly [number, number]) => { lies = part; point('pointerdown', part, spot, 'touch'); point('pointerup', part, spot, 'touch'); };
+  tap(mine.querySelector('.pk-scan')!, WHERE.mine);
+  await later(200);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(said).toEqual(['60', '90']));
+  await later(400);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(document.querySelector('.pk-front[data-who=foe] .pk-hp b')!.textContent).toBe('30'), { timeout: 5000 });
+  await later(300);
+  clearInterval(watch);
+  expect(sent).toEqual(['attack|0']);
+  expect(said).toEqual(['60', '90']);
 });

@@ -59,6 +59,9 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return unmarked(copy);
 }
 
+/** How long a thing with `data-leap` is on its way over so many pixels. */
+export const leapMs = (far: number) => Math.min(720, 380 + far * 0.4);
+
 const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
 /** Words that float over the board, moved until they are wholly in the window. */
 export function within(el: HTMLElement | null): void {
@@ -66,6 +69,13 @@ export function within(el: HTMLElement | null): void {
   const half = el.offsetWidth * GROWS / 2 + 8;
   const x = parseFloat(el.style.left);
   el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
+}
+
+/** Where a difference flies off a number, by its middle: beside it, on the side that is turned away from the thing it belongs to, and never over it. */
+export function beside(of: DOMRect, thing: DOMRect | undefined, wide: number): number {
+  const away = (wide * GROWS) / 2 + 2, right = of.right + away, left = of.left - away;
+  const outward = !thing || of.left + of.width / 2 >= thing.left + thing.width / 2 - 1;
+  return outward ? (right + away > window.innerWidth ? left : right) : left - away < 0 ? right : left;
 }
 
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -85,6 +95,7 @@ export function awayBy(el: HTMLElement, x: number, y: number, grown: number): { 
 
 const HAND = /(^|\.)hand(\.|$)/i;
 const APART_MS = 85; // cards drawn together come one after another
+const GOES_MS = 340; // from where a card was read to what it is for
 const LIES_MS = 260; // what dies is seen to die before the others close up
 
 /** What a thing of the board tells whoever listens (`bubbles`): that it has come down on the table, at that moment. A game hangs its own dust and light on it. */
@@ -138,7 +149,7 @@ const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => A
   return { translate: `${x * left}px ${y * left - high * 4 * t * left}px`, scale: String(1 + (grown - 1) * left), zIndex: 40 };
 });
 
-interface Drawn {
+export interface Drawn {
   step: Step | null;
   board: Board;
   beat: Beat | null;
@@ -146,10 +157,22 @@ interface Drawn {
 
 /** A thing whose game brings it in by itself (`data-own-way` on it), and a board that draws its blows by itself (`data-own-blow` on it or around it). */
 const ownWay = (el: HTMLElement): boolean => el.dataset.ownWay !== undefined;
-const ownBlow = (play: Play): boolean => play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-blow]') != null;
+const ownBlow = (play: Pick<Play, 'el'>): boolean => play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-blow]') != null;
+
+/** How long the blow that brings this board is still on its way, in ms; 0 without one, null where the board does not follow from the
+ * one that was on the screen. What it takes is seen then: the numbers of the kit wait for it too (`foreseen.ts`). */
+export function landingOf(play: Pick<Play, 'game' | 'table' | 'el'>, prev: Drawn | null, { step, board, beat }: Drawn): number | null {
+  if (!prev?.step || !step || still() || !(step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo'))) return null;
+  const { game, table: { pace = 0, beatMs } } = play, begins = beat !== null && beat !== prev.beat;
+  const blow = begins ? beat : step !== prev.step && !prev.beat && !beat ? step : null;
+  if (prev.board === board || !blow || (!game.lands && ownBlow(play))) return 0;
+  return landsAt(game, blow, begins ? beatMs : pace ? pace * SWINGS : undefined) || 0;
+}
 
 class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
+  /** The card held up over the board that is about to change. */
+  private up: { id: string; rect: DOMRect; face: HTMLElement } | null = null;
 
   getSnapshotBeforeUpdate(prev: Drawn): Snapshot {
     const { step, board, play } = this.props;
@@ -161,9 +184,13 @@ class Mover extends Component<Drawn & { play: Play }> {
     if (!prev.step || !step || prev.board === board || still()) return null;
     const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
+    this.up = null;
     for (const card of document.querySelectorAll<HTMLElement>('.t-announce-card')) {
-      const rect = card.querySelector('.t-announce-face')?.getBoundingClientRect();
-      if (rect?.width) stood.set(`held:${card.dataset.card}`, { rect, gone: null });
+      const face = card.querySelector<HTMLElement>('.t-announce-face'), rect = face?.getBoundingClientRect(), id = card.dataset.card;
+      if (!face || !rect?.width || id === undefined) continue;
+      stood.set(`held:${id}`, { rect, gone: null });
+      const { opacity, visibility } = getComputedStyle(card);
+      if (opacity !== '0' && visibility !== 'hidden') this.up = { id, rect, face };
     }
     for (const key of play.keys()) {
       const el = play.el(key);
@@ -187,8 +214,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const board = play.el('zone:board')?.getBoundingClientRect();
     const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
     // The one that strikes goes at what it strikes; if the step had beats, they have shown it. All that comes of a blow waits until it lands.
-    const blow = begins ? beat : next && step !== prev.step && !prev.beat && !beat ? step : null, pace = play.table.pace ?? 0;
-    const lands = (blow && (play.game.lands || !ownBlow(play)) && landsAt(play.game, blow, begins ? play.table.beatMs : pace ? pace * SWINGS : undefined)) || 0;
+    const blow = begins ? beat : next && step !== prev.step && !prev.beat && !beat ? step : null, lands = landingOf(play, prev, this.props) ?? 0;
 
     // Where everything stands now, before any of it is set moving.
     const stands = new Map<string, DOMRect>();
@@ -196,12 +222,14 @@ class Mover extends Component<Drawn & { play: Play }> {
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
     const zones = zonesOf(prev.board), falls = new Set([...fates.values()].flatMap((f) => (f.kind === 'dies' && f.from ? [f.from] : [])));
-    let nth = 0;
+    const up = this.up;
+    let nth = 0, taken = false; // something came out of the card held up
     for (const [key, to] of stands) {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width || ownWay(el)) continue;
       const id = key.slice(6), fate = fates.get(id), dealt = next && !!fate?.to && HAND.test(fate.to) && !stood.has(key);
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
+      if (shown && up?.id === id) taken = true;
       const from = shown ?? stood.get(key)?.rect ?? (dealt ? this.deck(fate!.to!) : undefined);
       if (from?.width) {
         const b = centre(to);
@@ -214,7 +242,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
-          if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+          if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
             [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
@@ -243,6 +271,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       });
       this.over.append(rest);
       gone.set(key, rest);
+      if (up && key === thing(up.id)) taken = true;
       const dies = fate.kind === 'dies';
       const pile = !dies && fate.to ? play.el(`zone:${fate.to}`)?.getBoundingClientRect() : undefined;
       const away = pile ? { x: centre(pile).x - centre(at).x, y: centre(pile).y - centre(at).y } : null;
@@ -258,6 +287,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       goes.oncancel = () => rest.remove();
     }
 
+    if (up && !taken && !up.face.isConnected) this.goesOn(up, step, fates.get(up.id)?.to ?? null, stands);
     if (blow) this.lunge(blow, prev.board, gone);
 
     // Numbers that changed say by how much, and a great one says it larger.
@@ -278,15 +308,36 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.className = 't-float';
       float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
-      float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
       const [, of] = /([^.]+)$/.exec(key) ?? [];
       if (of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage')) float.style.setProperty('--much', Math.min(1, Math.abs(by) / whole / GREAT).toFixed(2));
       float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
+      float.style.left = `${el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`; // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
       within(float);
     }
+  }
+
+  /** Nothing came out of the card that was held up: it goes on by itself, to where its thing lies, else into what it is aimed at, else to
+   * its pile. A game that shows what becomes of it has `data-own-spent` on its board, or brings the thing in itself (`data-own-way`). */
+  private goesOn({ id, rect, face }: { id: string; rect: DOMRect; face: HTMLElement }, step: Step, zone: string | null, stands: Map<string, DOMRect>) {
+    const { play } = this.props, own = play.el(thing(id)), piles = new RegExp(`^zone:${step.by}\\.(grave|discard|trash|spent|yard|pile)`, 'i');
+    if (typeof face.animate !== 'function' || play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-spent]')) return;
+    const pile = zone && !HAND.test(zone) ? `zone:${zone}` : [...play.keys()].find((key) => piles.test(key)), ways = own && ownWay(own) ? [] : [thing(id), ...step.targets.map(thing), ...(pile ? [pile] : [])];
+    const to = ways.map((key) => stands.get(key) ?? play.el(key)?.getBoundingClientRect()).find((r) => r?.width);
+    unmarked(face).className = 't-goes-on';
+    Object.assign(face.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none' });
+    this.over!.append(face);
+    const x = to ? centre(to).x - centre(rect).x : 0, y = to ? centre(to).y - centre(rect).y : 0, far = Math.hypot(x, y) || 1;
+    const there = to && { translate: `${x}px ${y}px`, scale: String(Math.max(0.12, Math.min(1, to.width / rect.width, to.height / rect.height))) };
+    const goes = face.animate(
+      there
+        ? [{ translate: '0 0', scale: '1', easing: 'ease-out' }, { translate: `${(-x / far) * 16}px ${(-y / far) * 16}px`, scale: '1.04', offset: 0.24, easing: 'cubic-bezier(.6,0,.9,.6)' }, { ...there, opacity: 1, offset: 0.88 }, { ...there, opacity: 0 }]
+        : [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 -10px', scale: '.94' }],
+      { duration: there ? GOES_MS : GOES_MS / 2, easing: there ? 'linear' : 'ease-in', fill: 'forwards' },
+    );
+    goes.onfinish = goes.oncancel = () => face.remove();
   }
 
   /** It comes down on the table: heavily or lightly, and what stands beside it feels it. */

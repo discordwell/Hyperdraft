@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
-import { blowOf, gives, path, wayOf, type Way } from './blow';
+import { blowOf, gives, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import { POPS, SWELLS, type Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -20,29 +20,74 @@ const MARKS: Record<Way, JSX.Element> = {
   peck: <path d="M-8 -30L8 -30M0 -38L0 -22M18 0L34 0M26 -8L26 8M-22 14L-6 14M-14 6L-14 22" />,
 };
 
+const drawnBy = (at: string, draw: string): HTMLElement | null => [...document.querySelectorAll<HTMLElement>(`${at} .fi-fitted`)].find((e) => e.getAttribute('src') === sprite(draw).src) ?? null;
+
+/** Where the picture of a card goes on from: from the pointer or the hand that let it go, or out of the card that is held up, whose empty paper drops, or goes to the `pile`. */
+export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | undefined {
+  if (document.querySelector('.fi[data-mine]')) return letGo.draw === draw ? letGo.from : undefined;
+  const card = document.querySelector<HTMLElement>('.t-announce-card'), face = card?.querySelector<HTMLElement>('.t-announce-face'), box = document.querySelector<HTMLElement>('.fi-papers');
+  const was = drawnBy('.t-announce-face .fi-card-sky', draw)?.getBoundingClientRect();
+  if (!card || !face || !box || !was?.width || card.style.visibility) return;
+  card.style.visibility = 'hidden';
+  const paper = face.cloneNode(true) as HTMLElement, r = face.getBoundingClientRect(), base = box.getBoundingClientRect(), to = pile?.getBoundingClientRect(), w = face.offsetWidth, h = face.offsetHeight;
+  paper.className = 'fi-wrapper';
+  Object.assign(paper.style, { left: `${r.left + (r.width - w) / 2 - base.left}px`, top: `${r.top + (r.height - h) / 2 - base.top}px`, width: `${w}px` });
+  box.append(paper);
+  const x = to?.width ? to.left + to.width / 2 - r.left - r.width / 2 : 0, y = to?.width ? to.top + to.height / 2 - r.top - r.height / 2 : h * 0.9, small = to?.width ? to.width / w : 0.9;
+  paper.animate([
+    { translate: '0 0', scale: '1', rotate: '0deg', opacity: 1, easing: 'cubic-bezier(.3,0,.8,.6)' }, { translate: `${x * 0.75}px ${y * 0.7}px`, scale: String(1 + (small - 1) * 0.8), rotate: '9deg', opacity: 0.95, offset: 0.7 }, { translate: `${x}px ${y}px`, scale: String(small), rotate: '14deg', opacity: 0 },
+  ], { duration: 340, fill: 'forwards' }).onfinish = () => paper.remove();
+  return was;
+}
+
 /** An order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. */
 export function Throws() {
-  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beats, coming }, board, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   const now = beat?.kind === 'throw' && !still() ? beat : null;
   const draw = String(now?.thrown ?? ''), at = list(now?.at).slice(0, 8);
   useLayoutEffect(() => {
-    const start = (document.querySelector('.t-announce-face') ?? el(coming?.by === 'foe' ? 'thing:foe' : 'place:home'))?.getBoundingClientRect();
+    if (!now || typeof document.body.animate !== 'function') return;
+    const by = coming?.by === 'foe' ? 'foe' : 'you', card = outOfCard(draw, el(`zone:${by}.discard`));
+    const start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
     const base = own.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
     [...own.current?.children ?? []].forEach((it, i) => {
-      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect();
-      if (!start || !goal || typeof it.animate !== 'function') return;
-      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height * 0.3 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
+      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect(), { offsetWidth: w, offsetHeight: h } = it as HTMLElement;
+      if (!start || !goal) return;
+      const as = card && w && h ? Math.min(card.width / w, card.height / h) : 0.9; // as large as it was painted
+      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
       it.animate([
-        { translate: from, scale: '.7', rotate: '0deg', opacity: 0.4 }, { translate: from, scale: '1.15', rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
+        { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
         { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: 0.62 }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
       ], { duration: 560, delay: i * 45, fill: 'both' });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
-  if (!now) return null;
+  // One that hurts by what is written on it lets fly at them: quills, crumbs, scraps of itself.
+  useLayoutEffect(() => {
+    const from = beat?.kind === 'hurt' && !still() ? el(`thing:${String(beat.source)}`) : null, box = document.querySelector<HTMLElement>('.fi-coins'), its = board.cards[String(beat?.source)]?.draw;
+    if (!from || !box || !its) return;
+    const base = box.getBoundingClientRect(), size = 26 * (box.offsetWidth < 700 ? 0.6 : base.width / 1728);
+    const at = (r: DOMRect, k: number) => `${r.left + r.width / 2 - base.left + (k - 2) * size * 0.8}px ${r.top + r.height * 0.4 - base.top + ((k * 2) % 5 - 2) * size * 0.6}px`;
+    for (const target of list(beat?.targets)) {
+      const to = el(`thing:${target}`)?.getBoundingClientRect();
+      if (to?.width) for (let k = 0; k < 5; k++) {
+        const bit = document.createElement('i');
+        bit.className = 'fi-bit';
+        bit.dataset.kind = 'rubber';
+        Object.assign(bit.style, { width: `${size}px`, height: `${size * 0.5}px`, backgroundImage: `url(${picture(`${its}.0`)})`, backgroundPosition: `${30 + k * 10}% 40%`, backgroundSize: `${size * 5}px auto` });
+        fly(box, bit, [{ translate: at(from.getBoundingClientRect(), k), scale: '.5', rotate: '0deg' }, { translate: at(to, 4 - k), scale: '1', rotate: '260deg', opacity: 1, offset: 0.8 }, { translate: at(to, 4 - k), scale: '.4', rotate: '300deg', opacity: 0 }], { duration: 230, delay: k * 22, easing: 'cubic-bezier(.5,0,.9,.7)' });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
   const s = sprite(draw);
-  return <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>;
+  return (
+    <>
+      <div className="fi-papers" aria-hidden />
+      {now && <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>}
+    </>
+  );
 }
 
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
@@ -197,18 +242,34 @@ export function Blows() {
     };
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
-    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect();
+    const way = by.getBoundingClientRect(); // on its way home yet from the last one
+    by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
+    const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
-    const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    void by.animate(path(drew, x, y, blow).map((f) => ({ ...f, zIndex: 40 })), { duration: ms }).ready.then(sounds, () => {});
+    let x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45, lean = Math.sign(x || 1);
+    if (!side && street.dataset.phone === undefined) {
+      // Two who fight stand side by side, not one over the other: both and their numbers are seen.
+      const half = [by, at].reduce((sum, it) => sum + (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2, 0) * 0.72, reach = x;
+      if (Math.abs(x) < 40) lean = middle.x < base.left + base.width / 2 ? -1 : 1; // straight at it: from the middle of the street
+      const beside = () => (reach - lean * half) / 0.88;
+      const out = a.left + beside() < base.left || a.right + beside() > base.right;
+      if (out) lean = -lean;
+      [x, y] = [beside(), y / 0.88];
+      middle.x -= lean * b.width * 0.24;
+    }
+    const goes = by.animate(path(drew, x, y, blow, lean).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    goes.id = 'blow';
+    by.dataset.ownWay = ''; // the frame would slide it home over its own blow
+    goes.onfinish = () => delete by.dataset.ownWay;
+    void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
-      const { frames, ms: gone } = gives(x, y, dealt, blow);
+      const { frames, ms: gone } = gives(street.dataset.phone === undefined ? lean * Math.abs(y) * 2 : x, y, dealt, blow);
       at.animate(frames, { duration: gone, delay: lands });
       if (back) by.querySelector('.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 220, delay: lands });
     }
     at.querySelector(side ? '.fi-cloth' : '.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(.6)', offset: 0.12 }, { filter: 'brightness(1.6) saturate(.7)', offset: 0.4 }, { filter: 'brightness(1)' }], { duration: 190, delay: lands });
-    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: x / far, dy: y / far - 0.7, wait: holds };
+    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: side ? x / far : lean * 0.7, dy: y / far - 0.7, wait: holds };
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     if (side) {
       spray(box, 'coin', { ...away, dx: -x / far, n: Math.min(14, 1 + dealt), size: 21 * u, speed: 430 * u, spread: 1, ms: 900 });

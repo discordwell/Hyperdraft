@@ -3,7 +3,7 @@
 import type { Cue, Palette, Room, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
 import { pumped } from './blow';
-import type { Card, FinanceBoard } from './types';
+import { list, type Card, type FinanceBoard } from './types';
 
 const db = (n: number) => 10 ** (n / 20);
 
@@ -123,8 +123,20 @@ const voices: Record<string, Voice> = {
   take: { ms: 500, level: -9, draw: (s) => { air(s, 0, 0.36, 500, 2600, 0.9, 0.2); squeak(s, 0.06, 0.26, 340, 700, 0.6); thud(s, 0.38, 104, 0.09, 0.6); } },
   // The end.
   drops: { ms: 1300, level: -5, draw: (s) => { s.modal(0, [{ f: 410, decay: 0.12, amp: 0.6 }, { f: 1130, decay: 0.07, amp: 0.4 }]); s.burst({ at: 0, dur: 0.03, type: 'bandpass', freq: 2200, peak: 0.9 }); for (const [i, at] of [0.12, 0.24, 0.35, 0.45, 0.54].entries()) flap(s, at, 0.35 + i * 0.09, 760 - i * 70); thud(s, 0.66, 70, 0.3, 1.2); flap(s, 0.67, 0.8, 380); for (let i = 0; i < 9; i++) clink(s, 0.7 + s.between(0, 0.4), db(-s.between(9, 20))); } },
-  win: { ms: 4200, level: -3, draw: (s) => { clink(s, 0, 0.5); people(s, 0, 3.4, 16, 1, AH, 1.12); people(s, 0.5, 3.2, 10, 0.7, EH, 1.05); s.burst({ at: 0.1, dur: 3.4, type: 'highpass', freq: 2600, attack: 0.6, peak: 0.16 }); s.grains({ at: 0.35, span: 2.8, count: 130, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-26, -12] }); for (const [i, at] of [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].entries()) bell(s, at, 1046, i === 5 ? 1.9 : 0.6, 0.42); } },
-  loss: { ms: 3300, level: -5, draw: (s) => { air(s, 0, 1.5, 2200, 330, 0.8, 0.03); squeak(s, 0.05, 1.2, 620, 150, 0.45); people(s, 0.2, 1.7, 9, 0.6, OH, 0.66); bell(s, 1.25, 392, 2, 0.8); s.burst({ at: 1.25, dur: 1.6, type: 'lowpass', freq: 300, attack: 0.1, peak: 0.7 }); } },
+  // The last page, to its picture: a letter goes up every 50 ms and nudges the air 0.46 s later; the bell on the button swings at 0.81.
+  win: { ms: 2900, level: -4.5, draw: (s) => {
+    for (const [i, f] of [294, 330, 370, 440, 494, 587].entries()) { squeak(s, i * 0.05, 0.17, f * 1.5, f * 2.3, 0.3); bonk(s, 0.46 + i * 0.05, f, 0.16, 0.5); }
+    people(s, 0.35, 2.2, 14, 0.9, AH, 1.12);
+    s.grains({ at: 0.6, span: 1.8, count: 80, dur: [0.004, 0.012], freq: [900, 2600], q: 1, db: [-28, -14] });
+    for (const [i, at] of [0.81, 1.05, 1.27].entries()) bell(s, at, 1046, i === 2 ? 1.5 : 0.5, 0.5);
+  } },
+  loss: { ms: 2700, level: -6, draw: (s) => { // they come down with the air going out of them, one here and one there
+    air(s, 0, 0.75, 2300, 500, 0.6, 0.03);
+    squeak(s, 0.04, 0.6, 620, 220, 0.4);
+    for (const [i, f] of [294, 262, 233, 220, 196, 175, 147].entries()) bonk(s, 0.59 + i * 0.032, f, 0.16, 0.4);
+    people(s, 0.65, 1.2, 8, 0.45, OH, 0.7);
+    bell(s, 0.81, 392, 1.7, 0.7);
+  } },
 };
 
 /** A big street with people in it, a long way below the houses. Now and then: pigeons go up, somebody calls what he sells, a clock strikes far off, a wire prints its prices behind a window. */
@@ -165,7 +177,7 @@ export default {
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
-      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }]);
+      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }, { voice: 'line', after: 0.28, gain: -4 }]); // it hangs on its string
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return [{ voice: 'block' }];
       if (step.kind === 'send') return [{ voice: 'block' }]; // its rope is let out, and is taut again
@@ -175,7 +187,7 @@ export default {
     }
     // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
     const own: Record<string, Cue[] | null> = {
-      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: [{ voice: 'stamp', after: 0.35 }], air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
+      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: list(beat?.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null, air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
       grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
