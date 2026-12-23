@@ -34,6 +34,16 @@ const MODELS = {
     b(I.stone, -17,0,-3, 5,3,5, "rock");
     b(I.granite, -11,0,-5, 4,2,3, "rock", 2);
   },
+  /** The Mason's step: a dressed block laid square on another, his chisel's marks in them, as wide as the block it lies on. */
+  step: m => {
+    const b = m.add.bind(m);
+    b(I.stone, -14,0,-2, 32,8,13, "bed");
+    b(I.slateLight, -14,8,-2, 32,2,13, "bed", 1);
+    b(I.stone, -7,10,1, 25,8,10, "bed", 1);
+    b(I.slateLight, -7,18,1, 25,2,10, "bed", 2);
+    for (const [x, y] of [[-10,2],[-2,4],[6,2],[13,4]] as const) b(I.slate, x,y,-2.6, 1,4,1, "bed");
+    for (const [x, y] of [[-3,12],[5,14],[12,12]] as const) b(I.slate, x,y,.4, 1,4,1, "bed");
+  },
   /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
   crack: m => {
     const b = m.add.bind(m);

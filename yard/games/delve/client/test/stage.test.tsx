@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { game } from "../../content/index.ts";
+import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
@@ -265,6 +267,19 @@ describe("The Mason's fight", () => {
     // He rings for the Watch once the Watch is called, and for nobody else.
     expect(his.filter((m) => m === MASON_RINGS)).toHaveLength(1);
     expect(his.indexOf(MASON_RINGS)).toBe(his.indexOf(MASON_CALLS) + 1);
+  });
+
+  // 2026-12-23: his steps are trodden one by one, a blow each, and then his turn goes on as any other of his.
+  it.each([["with a thing on the course to heave", ["cairn", null, null, null, null], [MASON_HAULS, MASON_BREAKS]], ["with none", [], [MASON_BREAKS]]] as const)("comes up his steps before anything else he does, each with a blow of its own, %s", (_, row, then) => {
+    const f = foeFight([{ key: "maren", move: "First Step" }], row, { lit: true, len: 5 }), page = standing(lay(f));
+    const s = page.works(lay(f), () => {});
+    page.rests();
+    const before = page.seen.length, stones = Object.keys(courseIn(s.inner, game).stones ?? {}).length;
+    page.works({ inner: s.inner, row: [] }, () => {});
+    const beats = page.seen.slice(before).flatMap((c) => c.beats.flatMap((b): readonly (string | number)[] => (b.beat === "attack" && b.who !== HERO ? [b.hits] : b.beat === "own" && b.move.startsWith("mason-") ? [b.move] : [])));
+    expect(stones).toBeGreaterThan(1);
+    // With nothing to heave the last step runs on into his Break.
+    expect(beats).toEqual(row.length > 0 ? [...Array<number>(stones).fill(1), ...then, 1] : [...Array<number>(stones - 1).fill(1), ...then, 2]);
   });
 
   it.each([["Break", MASON_BREAKS], ["Spear", MASON_SPEARS], ["Call the Watch", MASON_CALLS], ["Stand and Jab", MASON_STANDS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {

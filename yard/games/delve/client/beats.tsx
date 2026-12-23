@@ -271,6 +271,8 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   const signs = signsOf(act);
   for (const { kind, foe, on } of signs) {
     const who = foeFigure(foe);
+    // He comes up his steps before he heaves, each a blow of its own (`signBeats`).
+    if (kind === "treads") return [];
     if (KING_FIRST.has(kind) && actDef(foe, act, at)?.id === VILLAIN) return [];
     if (kind === "pushes" || (kind === "throws" && actDef(foe, act, at)?.id === MASON)) return [{ beat: "own", move: MASON_HAULS, who, ms: HOLD.hauls }];
     if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
@@ -285,6 +287,8 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
 const KING_FIRST: ReadonlySet<string> = new Set(["hands", "gives", "takes"]);
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
 const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
+/** The signs an act opens with, in order. The Mason lays his steps once he has struck, so his stones are none of them. */
+const openersOf = (act: Block<DelveEvent>, at: At): readonly FoeSign[] => signsOf(act).filter((s) => OPENS.has(s.kind) && !(s.kind === "stone" && actDef(s.foe, act, at)?.id === MASON));
 const opens = (act: Block<DelveEvent>, at: At): boolean => {
   const first = goesFirst(act, at);
   return first !== null && !(first[0]?.beat === "own" && first[0].move === ROLLS_INTO);
@@ -292,11 +296,30 @@ const opens = (act: Block<DelveEvent>, at: At): boolean => {
 /** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
 function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
   // The whole course goes with the Mason's one heave, and nothing on it waits for the next.
-  const hauled = goesFirst(act, at)?.[0], all = hauled?.beat === "own" && hauled.move === MASON_HAULS;
-  if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return all ? [] : [{ beat: "hold", ms: HOLD.next }];
+  const hauled = goesFirst(act, at)?.[0], trod = trodIn(act), all = trod || (hauled?.beat === "own" && hauled.move === MASON_HAULS), mine = openersOf(act, at);
+  // Once he has trodden his steps he heaves as the first thing goes.
+  const heave: readonly Beat[] = trod && mine[0] === sign ? [{ beat: "own", move: MASON_HAULS, who: foeFigure(sign.foe), ms: HOLD.hauls }] : [];
+  if (mine.at(-1) !== sign) return all ? heave : [{ beat: "hold", ms: HOLD.next }];
   // What a Gnawer brings down is all it does, but where it bites as well.
   const blow = sign.kind === "gnaws" && !flat(act).some(isHeroHit) ? [] : strikesIn(act, sign.foe, at);
-  return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
+  return blow.length === 0 ? [...heave, { beat: "hold", ms: HOLD.moves }] : [...heave, ...blow];
+}
+/** Whether the Mason comes up steps of his in this act. */
+const trodIn = (act: Block<DelveEvent>): boolean => signsOf(act).some((s) => s.kind === "treads");
+/** The hits on Wren in an act but those of the steps he trod: a step's are what follows it up to the next sign. */
+function hitsPastSteps(evs: readonly DelveEvent[]): number {
+  let hits = 0, treads = false;
+  for (const e of evs) {
+    if (isMech(e, COURSE, "sign")) treads = signIn(e as Of<"mech">)?.kind === "treads";
+    else if (isHeroHit(e) && !treads) hits++;
+  }
+  return hits;
+}
+/** The Mason comes up one of his steps: a blow of its own. With nothing on the course to heave after the last, he goes on into the blow of his move. */
+function treadBeats(sign: FoeSign, act: Block<DelveEvent>, hits: number, at: At): readonly Beat[] {
+  const signs = signsOf(act), later = signs.slice(signs.indexOf(sign) + 1);
+  if (later.some((s) => s.kind === "treads") || openersOf(act, at).length > 0) return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: "blow", weight: "medium" }];
+  return strikesIn(act, sign.foe, at, hits);
 }
 
 /**
@@ -309,10 +332,10 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
   const first = goesFirst(act, at);
   return [{ beat: "turn", who: foeFigure(uid) }, ...(first ?? strikesIn(act, uid, at))];
 }
-function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[] {
+function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
   const evs = flat(act);
-  const hits = evs.filter(isHeroHit).length;
+  const hits = struck ?? hitsPastSteps(evs);
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
   const d = actDef(uid, act, at);
   if (hits === 0 && !acts && !(d?.id === VILLAIN && onlyCalls(d, uid, at))) return [];
@@ -508,7 +531,12 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
   if (sign === null) return [];
   const { list, i } = placeOf(cue), act = cue.within.at(-1);
-  if (act !== undefined && OPENS.has(sign.kind) && opens(act, at)) return opened(act, sign, at);
+  const hitsNext = (): number => {
+    const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
+    return list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
+  };
+  if (act !== undefined && sign.kind === "treads") return treadBeats(sign, act, hitsNext(), at);
+  if (act !== undefined && openersOf(act, at).includes(sign) && opens(act, at)) return opened(act, sign, at);
   if (MOVES.has(sign.kind)) {
     // Everything the one foe does so is seen at once, and the replay waits on the last of it.
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
@@ -520,8 +548,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (!strikes(sign)) return [];
   // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
   if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return off ? [{ beat: "hold", ms: HOLD.moves }] : [];
-  const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
-  const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
+  const hits = hitsNext();
   const d = standing(sign.foe, at);
   return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
 }

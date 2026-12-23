@@ -103,6 +103,13 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 7, kind: "breaks", on: { block: 1 } }, { foe: 7, kind: "stone", on: { block: 0 } }])).toEqual([["stone", 0, "front"]]);
   });
 
+  // 2026-12-23: his stair, a step a stone.
+  it("cuts the Mason's stones square, and takes each away as he treads it", () => {
+    const c = course([{ uid: 7, ask: "maren" }], [block(0, { stone: true }), block(1, { stone: true })]);
+    expect(seen(c)).toEqual([["step", 0, "front"], ["step", 1, "front"]]);
+    expect(seen(c, none, [{ foe: 7, kind: "treads", on: { block: 0 }, n: 13 }])).toEqual([["step", 1, "front"]]);
+  });
+
   describe("what the foes have done to a turn's page", () => {
     const at = (turn: number) => ({ inner: { screen: { view: "encounter", turn } }, turn: null }) as unknown as DelveObs;
     const said = (sign: FoeSign) => ({ e: "mech", by: "course", ev: "sign", n: sign.n ?? 1, about: { own: sign } }) as unknown as DelveEvent;
