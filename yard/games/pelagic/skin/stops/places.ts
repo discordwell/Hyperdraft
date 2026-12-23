@@ -1,7 +1,7 @@
 import type { Act } from '../palette.ts'
 import { actor, asleep, at, bubbles, faint, line, octopus, oval, p, path, stroke, type Laid } from '../unknowns/kit.ts'
 import type { Den } from './rest.ts'
-import { bowl, fan, hoop, lids } from './things.ts'
+import { bowl, fan, hoop } from './things.ts'
 
 /** The two places every den has, each in its act's own colours: a great shell for a bed, and a yard to practise in. */
 type Bed = { readonly shell: readonly [string, string], readonly shut: string, readonly rib: string, readonly soft: readonly [string, string], /** What lies on its back, behind her. */ readonly on?: string, /** What she has pulled up over her. */ cover(): string }
@@ -28,8 +28,8 @@ export function sleeper(act: Act, { shell, shut, rib, soft, on = '', cover }: Be
     octopus(act,520,424,380,{ arms: { 0: { to: [[400,470],[340,520],[300,570],[322,604]] }, 1: { to: [[446,510],[410,550],[392,590],[420,614]] }, ...arms<Laid>({ to: [[630,460],[690,424],[716,366],[688,326]] },{ to: [[614,510],[650,550],[664,594],[694,606]], front: true }) } })
   const back = at(bed.x,bed.y+22,fan(350,11,...shell,rib)) + oval(bed.x,bed.y,318,52,line()) + oval(bed.x,bed.y-2,310,46,soft[0]) + oval(bed.x,bed.y-12,290,32,soft[1]) + on
   if (!d.asleep) return back + octopus(act,maren.x,maren.y,maren.w,{ arms: { ...tucked, ...arms<Laid>(reaching,under) } }) + cover() + front
-  const x = maren.x-10, y = maren.y+44, lying = { angle: -10, arms: { ...tucked, ...arms<Laid>({ to: [[640,600],[700,640],[730,700]] },under) } } as const
-  return back + octopus(act,x,y,maren.w,lying) + faint(octopus(act,x,y,maren.w,{ ...lying, ink: '#f3e2ea' }),.42) + lids(x,y,maren.w,lying.angle) + cover() + front + bubbles([700,372,16],[738,312,24],[728,240,32])
+  const x = maren.x-10, y = maren.y+44, lying = { angle: -10, shut: 1, arms: { ...tucked, ...arms<Laid>({ to: [[640,600],[700,640],[730,700]] },under) } } as const
+  return back + octopus(act,x,y,maren.w,lying) + faint(octopus(act,x,y,maren.w,{ ...lying, ink: '#f3e2ea' }),.42) + cover() + front + bubbles([700,372,16],[738,312,24],[728,240,32])
 }
 
 /** Whisk goes through the hoops and Bosun lifts; or, with Maren asleep, so are they. */
