@@ -1,8 +1,8 @@
 // How one page of Delve! gives way to the next (2026-12-23, as asked: "how one page becomes the next", in its own hand: "she
 // steps on, the hill moves past"). The shell keeps a picture of the page that goes over the one that comes (packages/shell/
 // src/app/turn.ts) and this is how the picture goes: at a stop of the map it is walked into, about that stop (walk.tsx says
-// where it is in the window); as a run starts, about the mine's door; back to the map the place is lifted off it; and
-// anywhere else it fades.
+// where it is in the window); as a run starts, about the mine's door; back to the map the place goes into the room it was dug
+// in, where she stands; and anywhere else it fades.
 
 /** What lies over a page, by its name, and is no page: the shell's own short fade is right for it. */
 const OVER = /^(intro|over:|drawer:)/;
@@ -14,7 +14,7 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   if (HOME.has(from) && HOME.has(to)) return { ms: 160 };
   if (from === "newRun") return { ms: 480 };
   if (from === "run") return { ms: 400 };
-  return to === "run" ? { ms: 320 } : undefined;
+  return to === "run" ? { ms: 380 } : undefined;
 }
 
 const PAGE = (end: "from" | "to"): string => ["intro", "title", "newRun"].map((p) => `:not([data-turn-${end}="${p}"])`).join("") + ["over:", "drawer:"].map((p) => `:not([data-turn-${end}^="${p}"])`).join("");
@@ -22,8 +22,8 @@ const OLD = "::view-transition-old(root)";
 
 export const TURN_CSS = `
 @keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
-@keyframes delve-turn-off { from { transform: none; opacity: 1; } 35% { opacity: 1; } to { transform: translateY(-9%) scale(0.94); opacity: 0; } }
+@keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html[data-turn-from="newRun"]${PAGE("to")}${OLD} { transform-origin: 74% 46%; animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
-html[data-turn-to="run"]${PAGE("from")}${OLD} { transform-origin: 50% 40%; animation: delve-turn-off var(--turn-ms) cubic-bezier(0.4, 0, 0.6, 1) both; }
+html[data-turn-to="run"]${PAGE("from")}${OLD} { transform-origin: var(--here-x, 50%) var(--here-y, 24%); animation: delve-turn-off var(--turn-ms) cubic-bezier(0.45, 0, 0.35, 1) both; }
 `;
