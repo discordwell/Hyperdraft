@@ -43,9 +43,9 @@ import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W } from "../line.tsx";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
-import { rowOf } from "../../mechanics/line/spots.ts";
 import { stands } from "../hand-moves.tsx";
 import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
@@ -714,11 +714,12 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      // The stair's trick is done by riding on, and the button names it (spots1.ts).
       // What the hits take, what they close in with and what the wipe-out takes stand apart, and are all of it.
       const parts = [...drawn.words.matchAll(/−(\d+)/g)].map((x) => Number(x[1]));
       expect(parts.reduce((a, b) => a + b, 0)).toBe(ride.after!.takes);
-      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")} ${rowOf("a1-first-boots")!.name}`);
+      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")}`);
+      // The stair's trick is done by riding on: its thing stands on the button's edge.
+      expect(page(s)).toContain(`data-does-trick="${rowOf("a1-first-boots")!.thing}"`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);
@@ -760,7 +761,7 @@ describe("the fight's glyphs", () => {
     }
   });
 
-  it("draws a trooper's hit as the Levy's blade over a coin and its number", () => {
+  it("draws a trooper's hit as the blade over a coin and its number", () => {
     const s = troopers();
     const enc = engine.observe(s).screen;
     if (enc.view !== "encounter") throw new Error("not a fight");
@@ -770,7 +771,7 @@ describe("the fight's glyphs", () => {
       expect(chips.length).toBe(e.intent!.parts.length);
       for (const [i, p] of hits.entries()) {
         const chip = chips[e.intent!.parts.indexOf(p)]!;
-        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("bayonet_coin");
+        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("hit_coin");
         expect(chip.n).toBe(p.part === "hit" ? p.perHit : null);
       }
     }
