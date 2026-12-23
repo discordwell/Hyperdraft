@@ -88,6 +88,7 @@ ${DARK}:active > :is(button, [role="button"]) { opacity: 0.8; }
 :is(${CARD}, ${FLOWN}, .ph-slot) :is(.card, .ph-rest) { --card: ${dims("var(--lit-card)", "#172848")}; --on-card: ${dims("var(--lit-ink)", "#d3e4ee")}; --card-frame: ${dims("var(--lit-frame)", "#46658a")}; }
 :is(${DARK}, ${FLOWN}:has(.card-cost[data-playable="false"]), .ph-slot[data-dark]) .card { --kind: #46658a; --rarity-starter: #46658a; --rarity-common: #46658a; --rarity-special: #46658a; --rarity-uncommon: #3f78a8; --rarity-rare: #96783f; }
 :is(${FLOWN}:has(.card-cost[data-playable="false"]), [data-fx="card"] .ph-slot[data-dark]) { --dark: 1; }
+[data-fx="card"] .ph-slot[data-dark] { --sink: ${SINKS.phone}px; }
 :is(${CARD}, .ph-slot) .card:is(.card, .card)::before, :is(${CARD}, .ph-slot) .card::after { content: ""; position: absolute; inset: 0; border-radius: 9px; pointer-events: none; opacity: calc(1 - var(--dark)); }
 ${CARD} .card::before { z-index: -1; box-shadow: -5px 2px 30px 3px rgba(${LAMP}, 0.42), 0 0 9px rgba(${HEART}, 0.5); }
 ${CARD} .card::after { background: linear-gradient(104deg, rgba(${LAMP}, 0.36), rgba(${LAMP}, 0.1) 34%, rgba(${LAMP}, 0) 58%, rgba(${NIGHT}, 0.1)); }
