@@ -125,7 +125,7 @@ const CSS = `
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
-.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 120ms ease-out; }
+.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
@@ -136,7 +136,7 @@ const CSS = `
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; }
+.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; transition: opacity 140ms; }
 .ph-sheet button.go { min-height: 58px; background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-sheet button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .ph-sheet button:disabled { opacity: 0.5; }
@@ -188,6 +188,7 @@ const CSS = `
 [data-form="phone"] button.ph-answer[data-picked] { border-color: rgb(${LAMP}); background: rgba(${NIGHT}, 0.9); box-shadow: 0 0 16px rgba(${LAMP}, 0.3); }
 .ph-answer[data-picked] b { color: rgb(${LAMP}); }
 [data-form="phone"] button.ph-answer:disabled { opacity: 1; }
+.ph-answer > :not(em) { transition: opacity 140ms; }
 .ph-answer:disabled > :not(em) { opacity: 0.55; }
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .ph-line[data-cost] { color: #ffb0a6; }
@@ -222,22 +223,15 @@ const CSS = `
   [data-form="phone"] .ph-dark-asks button.ph-answer { gap: 0; padding: 4px 14px 5px; line-height: 1.25; }
   [data-form="phone"] .ph-dark-asks button.ph-answer:has(> i) { min-height: 62px; }
 }
-.ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
+.ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 0 24px 20px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
 .ph-last > * { flex: none; }
-.ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
-.ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
-/* With deals offered, their words stand in sight at once. */
-.ph-last:has(> [data-region="deals"]) header { min-height: 0; }
-/* Who ended it stands under the Rules button of the page's corner. */
-.ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }
-.ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }
-.shore .ph-last h1 { font-size: 34px; line-height: 1.05; }
+.ph-last header { display: flex; align-items: flex-end; gap: 20px; ${RIM} }
+.ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 15px; }
+.ph-last header > :nth-child(2) { display: grid; justify-items: end; gap: 4px; font-size: 14px; }
+.ph-last header p { margin: 0; font-size: 15px; line-height: 1.25; }
+.shore .ph-last h1 { font-size: 28px; line-height: 1.05; }
 .ph-lost-to { display: grid; justify-items: center; gap: 2px; font-size: 16px; }
 .ph-lost-to > span { display: flex; gap: 6px; }
-.ph-way { position: relative; height: 50px; color: var(--paper); }
-.ph-way i { position: absolute; display: grid; place-items: center; border-radius: 50%; background: rgba(${NIGHT}, 0.9); }
-.ph-way i[data-bright] { background: none; filter: drop-shadow(0 0 7px rgb(${LAMP})); }
-.ph-way i[data-end] { color: #ff9aa4; box-shadow: 0 0 0 2px #ff9aa4; }
 .ph-last-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: ${TAP}; }
 
 /* The pages between fights. A page full of cards has its head in the strip over it, and so has a reward on the lowest windows. */
@@ -272,10 +266,15 @@ const CSS = `
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
+/* Cards this large light the whole glass as they come. */
+[data-form="phone"] .deal > * { animation-duration: calc(420ms * var(--pace, 1)), calc(520ms * var(--pace, 1)); }
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
+/* With runs behind Pip the name went over the glass's top edge (2026-12-23): how the last ones went stands beside their row. */
+[data-form="phone"] .harbour .title-side { gap: 8px; padding-bottom: 0; }
+[data-form="phone"] .harbour .before { grid-auto-flow: column; align-items: center; min-height: 0; gap: 14px; white-space: nowrap; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
-[data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }

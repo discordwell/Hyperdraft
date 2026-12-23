@@ -20,7 +20,8 @@ import { termPages } from "../src/wiki/pages.ts";
 import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
 import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, targetOf, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideFlagAt, stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "../src/wiki/taught.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -298,6 +299,15 @@ describe("the panel's places", () => {
     const m = render(withTerms(), createElement(WikiBody, { tap: 44 }));
     return { answer: tagsWith(m, { "data-wiki-answer": "" }).length > 0, page: /data-wiki-page="([^"]+)"/.exec(m)?.[1] ?? null, m };
   };
+
+  it("open on the game's own line, where it has one, over its words", () => {
+    wiki.open();
+    expect(drawn().m).not.toContain("data-wiki-front");
+    const front = { title: "Show it again", says: "All of it.", msg: { t: "drop" } };
+    const m = render(testStore({ game: { ...tiny, wiki: { front } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    expect(m.indexOf("Show it again")).toBeGreaterThan(-1);
+    expect(m.indexOf("Show it again")).toBeLessThan(m.indexOf('data-wiki-page="index"'));
+  });
 
   // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
   // answer showed the same answer again, the page out of sight beneath it.

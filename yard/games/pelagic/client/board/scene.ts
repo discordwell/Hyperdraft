@@ -185,7 +185,9 @@ export type Drop = { x: number; y: number; s: string; readonly good: boolean; ag
 export type Tally = "grow" | "hit" | "hurt" | "food";
 /** Something thrown across the water; a cloud of the ink's going out; what it left on a foe. */
 export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; readonly secs: number; readonly w: number; readonly hers: boolean };
-export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number };
+export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into. */ readonly into: (Pt & { readonly who: FigureId | null }) | null };
+/** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
+export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
 export type Own = Moving & { open: number };
 /** One still to come that is only a light yet, where it is as it draws nearer: `k` how near, 0 to 1. */
@@ -262,7 +264,7 @@ export class Scene {
   /** What her cards do, on its way (works.ts). */
   readonly works: WorksNow = newWorks();
   /** What an animal strikes with (cast.ts `fore`). */
-  fore: (art: string) => Fore = () => FORE;
+  fore: (art: string, of?: number) => Fore = () => FORE;
   /** Where on a body a blow is (cast.ts `spot`). */
   spot: Cast["spot"] = () => null;
   /** What of a body the water shows (cast.ts `slice`). */
@@ -274,7 +276,7 @@ export class Scene {
   private shut = 0;
   private ring6: ReturnType<typeof ringOf> = { shut: [], next: null };
   /** Ink pooled behind her before it goes out. */
-  pool: { readonly at: number; readonly till: number } | null = null;
+  pool: { readonly at: number; readonly till: number; /** The colours in it, of the cards that go into it. */ readonly cols: readonly Colour[] } | null = null;
   /** What a kin did not stop of her fish's strikes, running on: when it set out, by the fish. */
   private readonly sent = new Map<number, { readonly at: number; readonly secs: number }>();
   private roomed = 0;
@@ -292,6 +294,8 @@ export class Scene {
   lineup: number[] = [];
   /** What has already played out this turn. */
   readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
+  readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
@@ -312,6 +316,8 @@ export class Scene {
   enterFrom: Pt | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
+  /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
+  wrings: (cards: string, secs: number) => void = () => {};
 
   constructor(board: Board, m: Measure, spots: Spots) {
     this.board = board;
@@ -508,24 +514,27 @@ export class Scene {
       if (own !== null && a.count === null) a.count = { v: {}, n: own.wears, then: own.will };
     }
     const six = placesOfSix(this.spots, b.fish);
-    // The guests first: a card let go on a host is the guest's, and it swims from there.
+    // The guests first: a card let go on a host is the guest's, and it swims from there. Regression (the film of 2026-12-23): a
+    // ghost has no card, and stood in its place from the moment the card was given to Maren that it came out of 0.7 s later.
     for (const f of b.fish) for (const g of f.riders) {
       if (g.pale || this.actors.has(g.fig)) continue;
       const host = this.actors.get(f.fig) ?? berth(six.get(f.id), m);
-      const a = add(g.fig, g.art, "hers", fishSize(g), host, this.enterFrom ?? { x: 120, y: m.H + 90 });
+      const from = g.view.card === null ? null : this.enterFrom;
+      const a = add(g.fig, g.art, "hers", fishSize(g), host, from ?? { x: 120, y: m.H + 90 });
       if (fresh) a.grip = 1;
-      if (this.enterFrom === null) wait(a);
-      this.enterFrom = null;
+      if (from === null) wait(a);
+      else this.enterFrom = null;
     }
     b.fish.forEach((f) => {
       const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
-      const a = add(f.fig, f.art, "hers", fishSize(f), spot, this.enterFrom ?? { x: 120, y: m.H + 90 });
+      const from = f.view.card === null ? null : this.enterFrom;
+      const a = add(f.fig, f.art, "hers", fishSize(f), spot, from ?? { x: 120, y: m.H + 90 });
       if (isNew) {
         a.fresh = f.fresh ? 1 : 0;
         // The card's own fish swims from where it was let go; whoever comes of it waits till it is told.
-        if (this.enterFrom === null) wait(a);
-        this.enterFrom = null;
+        if (from === null) wait(a);
+        else this.enterFrom = null;
       }
     });
     b.kin.forEach((k) => {
@@ -1075,8 +1084,9 @@ export class Scene {
         this.after(secs + 0.12, () => (a.play = null));
         return;
       case "ink":
-        // It gathers behind her before it goes out.
-        this.pool = { at: this.clock, till: this.clock + secs + 0.3 };
+        // It gathers behind her before it goes out, as her arms draw in the cards it is made of (ink.tsx).
+        this.pool = { at: this.clock, till: this.clock + secs + 0.3, cols: [...new Set((b.to ?? "").split("+").flatMap((x) => (x.split(":")[1] ?? "").split(",").filter((c) => c !== "")))] as Colour[] };
+        if (!this.calm && secs > 0 && (b.to ?? "") !== "") this.wrings(b.to!, secs);
         a.play = { coil: 1 };
         this.after(secs + 0.3, () => (a.play = null));
         return;
@@ -1085,7 +1095,11 @@ export class Scene {
         a.play = { strike: 1, coil: 0 };
         this.after(0.22, () => (a.play = null));
         if (this.calm) return;
-        this.clouds.push({ at: this.clock, colour, seed: this.made++ });
+        // What Drift gives draws together where its ghost will be.
+        const drawn = this.clouds.map((c) => c.into?.who);
+        const ghost = colour !== "drift" ? undefined : [...this.actors.values()].find((q) => q.out && inInk(q) && !drawn.includes(q.id));
+        const into = ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
+        this.clouds.push({ at: this.clock, colour, seed: this.made++, into: colour === "drift" ? into : null });
         // The flash runs off one that has no eyes for it.
         if (colour === "glow") for (const k of this.board.kin) if (k.blind && !this.past.dead.has(k.fig)) this.glows.push({ who: k.fig, kind: "off", at: this.clock + 0.14 });
         if (this.pool !== null) this.pool = { ...this.pool, till: this.clock + 0.3 };
@@ -2010,6 +2024,8 @@ export class Scene {
       if (kin && bites(a)) a.far = 1;
       Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
       a.v = kin ? {} : { x: 260, y: -300 };
+      // A ghost is what the ink has drawn together into, where that is.
+      if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
     }
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
@@ -3128,6 +3144,7 @@ export class Scene {
     this.pearls = this.pearls.filter((p) => !p.gone || p.alpha > 0.03);
 
     this.light(dt);
+    this.looks(dt);
     stepBoss(this, dt);
     stepSparks(this, dt);
 
@@ -3166,6 +3183,23 @@ export class Scene {
   /** Of these figures, the one a lane's strike meets first. */
   private nearest(l: LaneNow, ids: readonly FigureId[]): Actor | undefined {
     return ids.flatMap((id) => this.actor(id) ?? []).sort((a, z) => reachX(l.way.way, a.x) - reachX(l.way.way, z.x))[0];
+  }
+
+  /** Her eyes go to the strike that comes, to what is carried and to the fish the pointer is on; else to the hunter, with a glance aside now and then. */
+  private looks(dt: number): void {
+    const her = this.actor(FIG.hero);
+    if (her === undefined) return;
+    const comes = [...this.lanes.values()].find((l) => l.came > 0 && !l.done);
+    const hunter = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
+    const all = [...this.actors.values()].filter((a) => a !== her && !a.gone);
+    const n = Math.floor(this.clock / 1.7);
+    const aside = this.calm || n % 3 !== 2 ? undefined : all[(n * 7) % Math.max(1, all.length)];
+    const at = comes !== undefined ? along(comes.way.way, comes.came) : this.hand ?? (this.hover === null ? undefined : this.actor(FIG.follower(this.hover))) ?? aside ?? hunter;
+    // She stands turned to the right: what is right before her nose is a little way off to that side.
+    const x = at === undefined ? 0 : clamp((at.x - her.x - 420) / 420, -1, 1);
+    const y = at === undefined ? 0 : clamp((her.y - 40 - at.y) / 260, -1, 1);
+    follow(this.gaze, "x", x, this.calm ? 60 : 17, dt);
+    follow(this.gaze, "y", y, this.calm ? 60 : 17, dt);
   }
 
   /** Where a fish may go: lit while one is held, more faintly under the pointer or as one stirs. */

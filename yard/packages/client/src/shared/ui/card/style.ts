@@ -13,13 +13,15 @@ export const CARD_CSS = `
 .enc-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--cost-ring); }
 .enc-type-tag {
   position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap;
-  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px;
+  font-size: var(--fs-2xs); line-height: 1.18em; height: 1.18em; padding: 0 6px;
 }
 .enc-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
 }
+/* A symbol the open step takes (encounter/serves.ts). */
+.sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 div.enc-band { cursor: default; }
 .enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }

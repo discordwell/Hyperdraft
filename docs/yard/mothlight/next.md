@@ -25,15 +25,15 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 
 | Stop | What it is |
 | --- | --- |
-| Fight | An ordinary fight. Gold is a range. |
-| Hard fight | An elite: a choice of two relics, more gold. Two or three an act, each reachable by more than one way. |
-| Cove | Rest or upgrade a card; before that, a warm bed for gold. |
-| Shop | Five cards, three relics, one card removed for a price that shows once you ask. It buys the light in your lantern, 15 gold a light, and the lantern goes out: with six lights and little gold there is a choice there still. |
-| Wreck | No fight: a relic of two, or gold. Rare. What it shows is what it holds, whatever you meet on the way; in Act 1 nothing rare. |
+| Fight | An ordinary fight. Its pay is a range. |
+| Hard fight | An elite: a choice of two relics, more buttons. Two or three an act, each reachable by more than one way. |
+| Cove | Rest or upgrade a card; before that, a warm bed for buttons. |
+| Shop | Five cards, three relics, one card removed for a price that shows once you ask. It buys the light in your lantern, one at a time, 3 buttons each, and says what your next fight then starts with: with six lights and few buttons there is a choice there still. |
+| Wreck | No fight: a relic of two, or buttons. Rare. What it shows is what it holds, whatever you meet on the way; in Act 1 nothing rare. |
 | Dark water | A question mark. **With the lantern lit, the chart shows what it is.** Behind it: a small choice, or an ambush that pays better. |
 | The beacon | The boss. |
 
-- The dark choices trade unlike things and touch the game's own pieces: the lantern's streak for gold, health for upgrades, Soot in the deck for a relic, a card burned for good for a stronger one. Nine or more, each in two short lines and two or three answers. Each answer says exactly what it does.
+- The dark choices trade unlike things and touch the game's own pieces: the lantern's streak for buttons, health for upgrades, Soot in the deck for a relic, a card burned for good for a stronger one. Nine or more, each in two short lines and two or three answers. Each answer says exactly what it does.
 - Passing on a card pays nothing. A card that is only fair has to cost something to add, or passing is not a choice.
 - The chart is dark. A stop you have passed is a lamp left burning behind you. When the boss falls its beacon lights and sweeps the chart. In a fight the lighthouse behind you is dark until its boss is beaten; beacons already lit are seen far off in the next acts.
 - The ending: the three beacons answer each other, the ferry comes in, her light meets yours. Then the run on one page: the way you came, the deck, the longest the lantern stayed lit. **Again** starts the next run at once on the same setting. A lost run gets the same page, with who put the light out, and the same button.

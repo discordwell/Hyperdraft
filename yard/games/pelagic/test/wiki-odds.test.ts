@@ -49,7 +49,7 @@ describe("the odds the wiki gives", () => {
       for (const { what, bps } of part("keepsakes").shares[act - 1]!.rows) expect(bps).toBe(Math.round((10000 * pool.filter((r) => game.content.relics[r]!.rarity === what.toLowerCase()).length) / pool.length));
     }
     expect(part("keepsakes").lines.slice(0, 3)).toEqual(["A Treasure shows three keepsakes, and you take one.", "A Hard fight shows two keepsakes, and you take one.", "The boss of Act 1 and the boss of Act 2 each show two that nothing else gives, and you take one."]);
-    expect(part("keepsakes").lines).toContain("Hollow Stone, Inkwell and Lantern Shard are not offered before Act 2.");
+    expect(part("keepsakes").lines).toContain("Ambergris, Hollow Stone, Inkwell, Lantern Shard and Warm Stone are not offered before Act 2.");
   });
 
   it("of an Unknown are even over those the act deals, each with two ways or more", () => {

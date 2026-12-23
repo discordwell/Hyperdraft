@@ -12,7 +12,7 @@ import type { Bent } from "./shape.ts";
 /** The kind of blow it is; "none" strikes nobody. */
 export type Mark = "crush" | "snip" | "stab" | "bite" | "butt" | "shove" | "rake" | "splash" | "press" | "none";
 /** A thing that goes through the air to where the blow lands, leaving as `go` begins. */
-export type Flies = "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "cast";
+export type Flies = "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "cast";
 
 export type Blow = {
   readonly wind: number; readonly wait: number; readonly go: number;
@@ -28,6 +28,8 @@ export type Blow = {
   readonly arm?: readonly [drawn: number, meets: number, through: number];
   /** A foe's parts on pins (limbs.ts), by their order: how each is held drawn back, as it meets, and gone through. */
   readonly limbs?: readonly (readonly [drawn: Turned, meets: Turned, through: Turned])[];
+  /** The pose it stays in once it has met. */
+  readonly leaves?: string;
   readonly mark: Mark;
   /** How high on the victim it lands, a share of the victim's height. */
   readonly at: number;
@@ -38,6 +40,8 @@ export type Blow = {
   readonly from?: readonly [number, number];
   /** So many short ones before the one that lands, all within `go`. */
   readonly taps?: number;
+  /** It goes there turning over, so many times round, and comes back the same way. */
+  readonly rolls?: number;
   /** Through the one it was struck at, and on into the next. */
   readonly through?: true;
   /** What becomes of the shell she shed: she gets back into it, throws it to somebody, or claps it over him. */

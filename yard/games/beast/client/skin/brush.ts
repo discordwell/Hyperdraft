@@ -1,0 +1,142 @@
+// The hand that paints the places: the strokes the walls (world.ts) and the things that stand before them
+// (low-security.tsx, machine.tsx) are made of, and the places' inks. Plain 2D canvas, no three.
+
+import type { CSSProperties } from "react";
+import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
+
+export type Pen = CanvasRenderingContext2D;
+export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
+type Paint = string | CanvasGradient;
+type At = readonly [x: number, y: number];
+
+/** The Deep Cells: their dark, their steel, their lamps and their warning paint. */
+export const DEEP_CELLS: Inks = { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e" };
+
+/** The three floors' inks, by act, and the name over each one's door. */
+export const PLACES = [
+  { ...DEEP_CELLS, label: "DEEP CELLS" },
+  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
+  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+] as const;
+
+/** A place's inks, by its backdrop's name. */
+export const placeInks = (backdrop: string): (typeof PLACES)[number] => (/yard|a3|act.?3/i.test(backdrop) ? PLACES[2] : /office|a2|act.?2/i.test(backdrop) ? PLACES[1] : PLACES[0]);
+
+/**
+ * A place's floor going on into the dark under what a page writes there: its colour where the picture of it ends, and at
+ * the window's foot. The place's own dark with a little of its lamps in it; the room he steps into has its own floor's.
+ */
+export function floorOf(backdrop: string): { readonly near: string; readonly far: string } {
+  const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : placeInks(backdrop);
+  return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
+}
+
+/** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : placeInks(backdrop).light });
+
+export function brush(paint: Pen, inks: Inks) {
+  const { deep, signal } = inks;
+  function rect(left: number, top: number, width: number, height: number, color: Paint): void {
+    paint.fillStyle = color;
+    paint.fillRect(left, top, width, height);
+  }
+  /** A gradient down from `top` to `bottom`, its colours evenly apart. */
+  function shade(top: number, bottom: number, ...colors: string[]): CanvasGradient {
+    return blend(0, top, 0, bottom, colors);
+  }
+  /** A gradient across, as `shade` is down. */
+  function across(left: number, right: number, ...colors: string[]): CanvasGradient {
+    return blend(left, 0, right, 0, colors);
+  }
+  function blend(x0: number, y0: number, x1: number, y1: number, colors: readonly string[]): CanvasGradient {
+    const gradient = paint.createLinearGradient(x0, y0, x1, y1);
+    colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
+    return gradient;
+  }
+  /** Light about a point, added to what is under it; `color` with its strength, as #rrggbbaa. */
+  function glow(left: number, top: number, width: number, height: number, color: string): void {
+    paint.save();
+    paint.translate(left, top);
+    paint.scale(width, height);
+    const gradient = paint.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, color.slice(0, 7) + "00");
+    paint.globalCompositeOperation = "lighter";
+    rect(-1, -1, 2, 2, gradient);
+    paint.restore();
+  }
+  function text(value: string, left: number, top: number, size: number, color: string): void {
+    paint.fillStyle = color;
+    paint.font = `900 ${size}px Arial, sans-serif`;
+    paint.textAlign = "center";
+    paint.fillText(value, left, top);
+  }
+  function caution(left: number, top: number, width: number, height: number): void {
+    paint.save();
+    paint.beginPath();
+    paint.rect(left, top, width, height);
+    paint.clip();
+    paint.translate(left, top);
+    rect(0, 0, width, height, deep);
+    paint.transform(1, 0, -0.65, 1, 0, 0);
+    for (let offset = height * -0.4; offset < width + height; offset += height * 1.55) rect(offset, 0, height * 0.8, height, signal);
+    paint.restore();
+  }
+  /** A flat shape through its points. */
+  function shape(color: Paint, ...points: readonly At[]): void {
+    paint.fillStyle = color;
+    paint.beginPath();
+    for (const [x, y] of points) paint.lineTo(x, y);
+    paint.closePath();
+    paint.fill();
+  }
+  function round(left: number, top: number, width: number, height: number, radius: number, color: Paint): void {
+    paint.fillStyle = color;
+    paint.beginPath();
+    paint.roundRect(left, top, width, height, radius);
+    paint.fill();
+  }
+  function oval(x: number, y: number, rx: number, ry: number, color: Paint): void {
+    paint.fillStyle = color;
+    paint.beginPath();
+    paint.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    paint.fill();
+  }
+  function stroke(color: Paint, width: number, ...points: readonly At[]): void {
+    paint.strokeStyle = color;
+    paint.lineWidth = width;
+    paint.lineCap = paint.lineJoin = "round";
+    paint.beginPath();
+    for (const [x, y] of points) paint.lineTo(x, y);
+    paint.stroke();
+  }
+  /** A smooth shape from an SVG path, `size` times its own measure about `x`, `y`. */
+  function form(color: Paint, d: string, x: number, y: number, size: number, edge?: readonly [ink: string, width: number]): void {
+    const path = new Path2D(d);
+    paint.save();
+    paint.translate(x, y);
+    paint.scale(size, size);
+    paint.lineJoin = paint.lineCap = "round";
+    if (edge !== undefined) { paint.strokeStyle = edge[0]; paint.lineWidth = edge[1]; paint.stroke(path); }
+    paint.fillStyle = color;
+    paint.fill(path);
+    paint.restore();
+  }
+  /** What `draw` paints, inside `path` alone. */
+  function within(path: Path2D, draw: () => void): void {
+    paint.save();
+    paint.clip(path);
+    draw();
+    paint.restore();
+  }
+  return { rect, shade, across, glow, text, caution, shape, round, oval, stroke, form, within };
+}
+export type Brush = ReturnType<typeof brush>;
+
+/** The same numbers, 0 to 1, at every drawing: what is worn is worn in the same places. */
+export function randomSource(seed: number): () => number {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}

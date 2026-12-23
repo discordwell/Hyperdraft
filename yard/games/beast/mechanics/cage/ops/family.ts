@@ -42,7 +42,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
 };
 
 /** A family's id: a word family, or the trophies' (P-trophies), the dares' cage side (P-dares) and the things' own rules (cage/foes), which build no word. */
-export type FamilyName = FamilyId | "trophies" | "dares" | "foes";
+export type FamilyName = FamilyId | "trophies" | "plain" | "dares" | "foes";
 
 /** The error a word or a point not yet built throws, naming the part that builds it. */
 export function notBuilt(part: Part, what: string): never {

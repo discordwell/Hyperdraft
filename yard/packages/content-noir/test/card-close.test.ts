@@ -104,13 +104,14 @@ describe("the close (BUILD-WORDS W6)", () => {
     expect(pictureOf(study, "passed", flags())).toBe("close/study.fought");
     expect(pictureOf(study, "cracked", flags(LETTER_BURNED))).toBe("close/study.letter_burned");
     const jungle = story.cases.find((c) => c.case === THE_JUNGLE_UNDER_THE_VIADUCT)!;
-    expect(pictureOf(jungle, "passed", flags(TUESDAY_TAUGHT))).toBe("close/jungle.tuesday_taught");
+    // What he read of himself there is in the picture, whether or not he learned the chalk.
+    expect(pictureOf(jungle, "cracked", flags(TUESDAY_TAUGHT))).toBe("close/jungle");
     expect(tell(story, { kind: "case", case: SOMEBODYS_BEEN_IN_HER_ROOM, way: "passed" }, [], [], 1, DAY).scene?.picture).toBe("close/dots_room.fought");
   });
 
   it("hands a lead on with no words of its own: the lead, and who brings it", () => {
     const close = tell(story, { kind: "case", case: SOMEBODYS_BEEN_IN_HER_ROOM, way: "cracked" }, [drawn(A1_8)], [], 1, DAY).scene!;
-    expect(close.lines).toEqual(["Ragman's men, the both of them."]);
+    expect(close.lines).toEqual(["Dot went out by the window, mister. In a hurry."]);
     expect(close.handed).toEqual({ lead: A1_8, by: "bust/landlady" });
   });
 

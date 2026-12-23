@@ -10,7 +10,7 @@ import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
-import { PHONE_BLOCK } from "./phone/views.tsx";
+import { PHONE_BLOCK, PHONE_CONTRACT_W } from "./phone/views.tsx";
 
 /** What beat him where no thing did: a dare's forfeit, which lands as his turn starts (mechanics/dare). */
 export const LOST_DARE = "A lost dare";
@@ -23,8 +23,11 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
   return { where: howFar(o, { one: "room", many: "rooms" }), by: by !== null && by.foe === null && forfeited(log) ? { name: LOST_DARE, foe: null } : by };
 };
 
-/** What beat him and what it did to his wins in a row, on a card at the top left of a lost ending's picture; nothing where neither has anything to say. */
-export function PinnedRun() {
+/**
+ * What beat him and what it did to his wins in a row, on a card at the top left of a lost ending's picture; nothing where
+ * neither has anything to say. `aside`: on a phone, at the right, in the column his block takes on the next page.
+ */
+export function PinnedRun(props: { readonly aside?: boolean }) {
   const store = useStore();
   useSnap();
   const phone = useForm() === "phone";
@@ -32,8 +35,8 @@ export function PinnedRun() {
   if (ended === null || (ended.by === null && (ended.end === null || endLine(ended.end) === null))) return null;
   const pad = phone ? PHONE_BLOCK.pad : 16;
   return (
-    <div data-region="ending-run" className="col" style={{ position: "absolute", left: pad, top: pad, maxWidth: phone ? `calc(100% - ${2 * pad}px)` : 360, gap: phone ? 2 : 8, alignItems: "flex-start", padding: phone ? "4px 10px" : "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
-      <BeatBy />
+    <div data-region="ending-run" className="col" style={{ position: "absolute", top: pad, ...(phone && props.aside === true ? { right: pad, maxWidth: `min(${PHONE_BLOCK.w}px, 100% - ${PHONE_CONTRACT_W + 3 * pad}px)` } : { left: pad, maxWidth: phone ? `calc(100% - ${2 * pad}px)` : 360 }), gap: phone ? 2 : 8, alignItems: "flex-start", padding: phone ? "4px 10px" : "12px 16px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
+      <BeatBy {...(phone && props.aside === true ? { style: { fontSize: 14 } } : {})} />
       <EndLine style={{ fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.3 }} />
       {!phone && ended.end !== null && <LastRuns style={{ marginLeft: -3 }} />}
     </div>

@@ -2,7 +2,7 @@
 // row it takes the card it read last along it, or the one it held if it went straight out.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READ_MS, readByFinger } from "../src/ui/hand/finger.ts";
+import { READ_MS, readByFinger, rowAt } from "../src/ui/hand/finger.ts";
 import { tips } from "../src/ui/Tip.tsx";
 
 /** Four cards of a phone's row, 100 px each from x = 0, their tops at 300 and their feet at 350. */
@@ -69,5 +69,24 @@ describe("a finger held on a card of the hand", () => {
 
   it("goes on reading after it went up a little within the row", () => {
     expect(held([[155, 318], [350, 318]]).read).toEqual([12, 13, 14]);
+  });
+});
+
+describe("the row a finger is in", () => {
+  const card = (uid: number, top: number, tall: number) => ({ uid, top, bottom: top + tall });
+  const at = (cards: readonly ReturnType<typeof card>[], y: number) => rowAt(cards, y).map((c) => c.uid);
+
+  it("is the one it is over, in a hand that stands in two", () => {
+    const two = [card(1, 200, 60), card(2, 200, 60), card(3, 266, 60), card(4, 266, 60)];
+    expect(at(two, 210)).toEqual([1, 2]);
+    expect(at(two, 258)).toEqual([1, 2]);
+    expect(at(two, 270)).toEqual([3, 4]);
+    expect(at(two, 325)).toEqual([3, 4]);
+  });
+
+  it("is the whole hand in one row, with a card held up out of it", () => {
+    const one = [card(1, 200, 150), card(2, 160, 150), card(3, 206, 150)];
+    for (const y of [170, 210, 300, 345]) expect(at(one, y), `at ${y}`).toEqual([1, 2, 3]);
+    expect(at([], 100)).toEqual([]);
   });
 });

@@ -71,18 +71,18 @@ export function why(m: Model): WhyState | null {
 }
 
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
-const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
+export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
 /** Every thing and every number of the fight, and the cage: what the guide's words speak about, and never stand on. */
 const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
-const CAGE = "[data-open-cage]";
+export const CAGE = "[data-open-cage]";
 
 /**
  * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
  * opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand with no
  * such card shows no ring, and its first play ends the step.
  */
-const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
+export const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
 
 /** The Loud of the card picked up, else of the last Loud card out this turn; null for neither. */
 function loudInPlay(m: Model): number | null {
@@ -100,7 +100,7 @@ const pastNoise = (m: Model): boolean => {
   return first >= 0 && first < out.length - 1;
 };
 
-const cageSeen = (m: Model) => cageOf(pageObs(m));
+export const cageSeen = (m: Model) => cageOf(pageObs(m));
 
 /** The first card of his hand that puts up bars as it is played now, by the plays' own previews; null for none. */
 function barsCard(m: Model): number | null {
@@ -109,9 +109,9 @@ function barsCard(m: Model): number | null {
   return presentedHand(m)?.hand.find((h) => puts(h.uid))?.uid ?? null;
 }
 
-const END_TURN = `[data-control="${CONTROL.endTurn}"]`;
+export const END_TURN = `[data-control="${CONTROL.endTurn}"]`;
 /** What the guide points at as it says what the cage pushes: END TURN once the bars hold; until then a card that puts some up, and the cage with none in the hand. */
-function doorAt(m: Model): string {
+export function doorAt(m: Model): string {
   if ((cageSeen(m)?.door.short ?? 0) <= 0) return END_TURN;
   const card = barsCard(m);
   return card === null ? CAGE : `[data-card-zone="hand"][data-card-uid="${card}"]`;

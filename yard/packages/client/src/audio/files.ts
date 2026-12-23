@@ -1,6 +1,6 @@
-// Where the audio files live in the static site, and the index that says which
-// exist. tools/audio/render-sfx.ts and music.ts write public/audio/index.json;
-// the engine reads it when it starts, so it never requests a file that is not
+// Where the music and the beds live in the static site, and the index that says
+// which exist (the effects are drawn in the page, patches.ts). tools/audio/music.ts
+// writes public/audio/index.json; the engine reads it when it starts, so it never requests a file that is not
 // there. A build holds the index and names the files by their content
 // (shared/assets/carried.ts).
 
@@ -20,8 +20,6 @@ export type BedId =
   | "room-tone";
 
 export type BedFormat = "webm" | "m4a";
-/** The effects are rendered as WAV; FLAC is the same samples in two thirds of the bytes, with nothing added at either end. */
-export type SfxFormat = "flac" | "wav";
 
 /** One music or ambience file, as tools/audio/music.ts checked and measured it (manifest.gen.ts). */
 export type AudioFile = {
@@ -50,15 +48,11 @@ export type AudioFile = {
 };
 
 export type AudioIndex = {
-  /** Each rendered cue and its variant count. */
-  readonly sfx: Readonly<Record<string, number>>;
-  /** What every rendered effect is there as, the lightest first. */
-  readonly sfxAs: readonly SfxFormat[];
   /** Each bed on disk and its formats. */
   readonly beds: Readonly<Record<string, readonly BedFormat[]>>;
 };
 
-const NOTHING: AudioIndex = { sfx: {}, sfxAs: ["wav"], beds: {} };
+const NOTHING: AudioIndex = { beds: {} };
 
 /** The index: the build's own, or the file beside the page. */
 export const audioIndex = async (): Promise<AudioIndex> => {
@@ -66,8 +60,6 @@ export const audioIndex = async (): Promise<AudioIndex> => {
   const r = await fetch("audio/index.json").catch(() => null);
   return r?.ok === true ? ((await r.json().catch(() => NOTHING)) as AudioIndex) : NOTHING;
 };
-
-export const sfxUrl = (id: string, variant: number, format: SfxFormat): string => fileAt(`audio/sfx/${id}.${variant}.${format}`);
 
 export const bedUrl = (id: string, format: BedFormat): string => fileAt(`audio/music/${id}.${format}`);
 

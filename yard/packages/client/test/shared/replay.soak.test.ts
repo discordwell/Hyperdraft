@@ -14,6 +14,7 @@ import { sameShown } from "../../src/shared/timeline/display.ts";
 import { Timeline, layoutReplay } from "../../src/shared/timeline/timeline.ts";
 import type { Policy } from "./runs.ts";
 import { playRun } from "./runs.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 
 type Mode = { readonly speed: Speed; readonly skipAt: number | null };
 
@@ -58,7 +59,7 @@ describe("the event player", () => {
     }
   });
 
-  it("fits every enemy turn in 3,000 ms at Normal, and names the right actor", () => {
+  it("fits every enemy turn in its cap at Normal, and names the right actor", () => {
     let turns = 0;
     let acts = 0;
     const wrong: string[] = [];
@@ -76,7 +77,7 @@ describe("the event player", () => {
             if (c.cue.edge === "start") started = c.at;
             else if (started !== null) {
               turns++;
-              expect(c.at - started).toBeLessThanOrEqual(3000);
+              expect(c.at - started).toBeLessThanOrEqual(skin.motion.enemyTurnCap);
             }
           }
           if (c.cue.block === "enemyAct" && c.cue.edge === "start") {
