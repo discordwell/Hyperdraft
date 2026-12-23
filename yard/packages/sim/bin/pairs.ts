@@ -20,8 +20,8 @@
 //                    (without: four fifths of it)
 //   --workers W      processes at once (default: the machine's worker slots)
 //   --read FILE      the page of an ended census, played nowhere
-//   --tell FILE      the fights an ended census watched, turn by turn: two of each pair it found, and its things alone
-//                    on the same boards
+//   --tell FILE      of each pair an ended census found, the boards drawn beforehand: on how many it did it, then one fight
+//                    that did and one that did not, turn by turn, with its things alone on the same boards
 //   --show A + B     one fight of a pair, turn by turn, and the same fight without it
 //
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
@@ -40,7 +40,7 @@ import type { CaseSeen, Fight, FightJob, Thing, Who } from "./pairs-play.ts";
 import { CannotPlay, Pool, layPairs, pairsHash } from "./pairs-pool.ts";
 import type { Unit } from "./pairs-worker.ts";
 import type { CensusResult, Play } from "./pairs-census.ts";
-import { census } from "./pairs-census.ts";
+import { both, census, didIt } from "./pairs-census.ts";
 import { seedsOf } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -103,7 +103,7 @@ const usualSeeds = (shuffles: number): readonly number[] => seedsOf("dev", USUAL
 /** The middle share of its health a run came to a hard fight or a boss with, by act; a row's own player played it. */
 function healthOf(files: readonly string[]): Record<number, number> {
   const by = new Map<number, number[]>();
-  for (const f of files) for (const r of readRows(readFileSync(f, "utf8"))) for (const x of r.fights) if (x.tier !== "normal") by.set(x.act, [...(by.get(x.act) ?? []), x.hpIn / x.maxHp]);
+  for (const f of files) for (const r of readRows(textOf(f))) for (const x of r.fights) if (x.tier !== "normal") by.set(x.act, [...(by.get(x.act) ?? []), x.hpIn / x.maxHp]);
   return Object.fromEntries([...by].map(([act, xs]) => [act, Math.round(100 * xs.sort((p, q) => p - q)[Math.floor(xs.length / 2)]!) / 100]));
 }
 
@@ -112,15 +112,32 @@ type Row =
   | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; /** Where each was fought and by whom; the first round's are all alike and are left out. */ readonly jobs?: readonly FightJob[]; readonly fights: readonly Fight[]; /** Seconds the census had taken by then, in all its goes. */ readonly t?: number }
   /** What the page needs of the game besides the fights. */
   | { readonly v: 1; readonly row: "game"; readonly title: string; readonly workers: number; readonly things: readonly Thing[]; readonly cases: readonly CaseSeen[]; /** The health its fights are begun with: kept, so that a census taken up again fights the same ones. */ readonly health?: Readonly<Record<number, number>> }
-  | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
+  /** v 2: judged on new boards, with what a lock may cost. */
+  | { readonly v: 2; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
 
 type Ended = { readonly head: Row & { readonly row: "census" }; readonly rows: readonly Row[]; readonly done: Row & { readonly row: "done" } };
 
+function textOf(file: string): string {
+  if (!existsSync(file)) throw new Say(`there is no file ${file}`);
+  return readFileSync(file, "utf8");
+}
+
+/** The rows of a census; a line cut short as its command was killed is none. */
+const rowsOf = (text: string): Row[] =>
+  text.split("\n").flatMap((line): Row[] => {
+    try {
+      return [JSON.parse(line) as Row];
+    } catch {
+      return [];
+    }
+  });
+
 function ended(file: string): Ended {
-  const rows = readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row);
-  const [head, done] = [rows[0]!, rows.at(-1)!];
-  if (head.row !== "census") throw new Say(`${file} is no census of pairs`);
-  if (done.row !== "done") throw new Say(`${file} has not ended`);
+  const rows = rowsOf(textOf(file));
+  const [head, done] = [rows[0], rows.at(-1)];
+  if (head?.row !== "census") throw new Say(`${file} is no census of pairs`);
+  if (done?.row !== "done") throw new Say(`${file} has not ended`);
+  if (done.v !== 2) throw new Say(`${file} was judged by an older census: give the command that made it again, and only the last rounds are played anew`);
   return { head, rows, done };
 }
 
@@ -146,11 +163,12 @@ const unitKey = (round: string, u: Unit): string => `${round}/${u.pair.join("+")
 async function run(a: Args): Promise<void> {
   const [game, file] = [a["game"], a["out"]];
   if (game === undefined || file === undefined) throw new Say("--game and --out are needed; the flags are listed at the top of packages/sim/bin/pairs.ts");
+  const named = a["with"]?.split(",").map((s) => s.trim()).filter((s) => s !== "");
+  if (named?.length === 0) throw new Say("--with names nothing: give the ids of what changed");
   const began = performance.now();
   const out = resolve(file);
   const build = buildOf(a, game);
   const shuffles = count(a, "shuffles", 0);
-  const named = a["with"]?.split(",").map((s) => s.trim()).filter((s) => s !== "");
   const head: Row = { v: 1, row: "census", game, commit: build.commit, pairs: pairsHash(), shuffles, ...(named === undefined ? {} : { with: named }) };
   mkdirSync(dirname(out), { recursive: true });
   const holds = holdFile(out);
@@ -161,20 +179,15 @@ async function run(a: Args): Promise<void> {
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   if (before === "") appendFileSync(out, `${JSON.stringify(head)}\n`);
   else {
+    const rows = rowsOf(before);
+    if (JSON.stringify(rows[0]) !== JSON.stringify(head)) throw new Say(`${file} holds another census (${before.slice(0, 200)}): write to a new file`);
     if (!before.endsWith("\n")) appendFileSync(out, "\n");
-    before.split("\n").forEach((line, i) => {
-      let row: Row;
-      try {
-        row = JSON.parse(line) as Row;
-      } catch {
-        return;
-      }
-      if (i === 0 && JSON.stringify(row) !== JSON.stringify(head)) throw new Say(`${file} holds another census (${line.slice(0, 200)}): write to a new file`);
+    for (const row of rows) {
       if (row.row === "game") known = row;
-      if (row.row !== "unit") return;
+      if (row.row !== "unit") continue;
       played.set(row.key, row.fights);
       earlier = Math.max(earlier, row.t ?? 0);
-    });
+    }
   }
   const seconds = (): number => earlier + Math.round((performance.now() - began) / 1000);
   const say = (line: string): void => console.error(`${seconds()} s: ${line}`);
@@ -207,7 +220,7 @@ async function run(a: Args): Promise<void> {
       return of;
     });
     const result = await census({ things, ...(having === undefined ? {} : { having }), cases, usual, health, salt: shuffles, say }, play);
-    appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds: seconds(), result } satisfies Row)}\n`);
+    appendFileSync(out, `${JSON.stringify({ v: 2, row: "done", seconds: seconds(), result } satisfies Row)}\n`);
     read({ ...a, read: out });
     say("done");
   } finally {
@@ -216,29 +229,28 @@ async function run(a: Args): Promise<void> {
 }
 
 /** One fight, turn by turn where it was watched and by the health at each turn's end where not. */
-function told(job: FightJob, f: Fight, where: string): string {
+function told(job: FightJob, f: Fight, where: string, did?: string): string {
   const { board } = job;
   const base = board.base === "start" ? "the starting deck" : `usual deck ${board.base}`;
   return [
-    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}${board.least === undefined ? "" : ` or ${board.least} in all`}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`,
+    `\n${job.things.join(" + ") || "nothing added"} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}${board.least === undefined ? "" : ` or ${board.least} in all`}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns${did === undefined ? "" : `: ${did}`}`,
     ...(f.log === undefined ? [`  health by turn: ${f.hp.join(" ")}`, `  damage by turn: ${f.dealt.join(" ")}`] : f.log.map((t, n) => `  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`)),
   ].join("\n");
 }
 
-/** The fights an ended census watched: each pair's of its lists (or of the one `--show` names), two of them, and its things alone on the same boards. */
+/** The fights behind each pair of an ended census (or behind the one `--show` names), on the boards drawn beforehand: how many did it, then one that did and one that did not, with its things alone and with nothing on the same boards. */
 function tell(a: Args): void {
   const { rows, done } = ended(a["tell"]!);
-  const of = (round: string, pair: readonly string[]): { readonly job: FightJob; readonly f: Fight }[] =>
-    rows.flatMap((r) => (r.row === "unit" && r.round === round && r.pair.join() === pair.join() ? r.fights.map((f, i) => ({ job: r.jobs![i]!, f })) : []));
-  const same = (x: FightJob, y: FightJob): boolean => JSON.stringify(x.board) === JSON.stringify(y.board) && x.who === y.who;
   const named = a["show"]?.split("+ ").map((s) => s.trim()).sort().join();
   for (const found of [...done.result.alone, ...done.result.found].filter((x) => named === undefined || [...x.pair].sort().join() === named)) {
-    console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}`);
-    const watched = of("watch", found.pair).filter((x) => x.f.log !== undefined);
-    const two = [watched.find((x) => x.job.board.base === "start"), watched.find((x) => x.job.board.base !== "start")].filter((x) => x !== undefined);
-    for (const { job, f } of two) {
-      console.log(told(job, f, job.board.case));
-      for (const alone of [...new Set(found.pair)].flatMap((k) => of("without", [k])).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case));
+    const watched = rows.flatMap((r) => (r.row === "unit" && r.round === "fresh" && r.pair.join() === found.pair.join() ? r.fights.map((f, i) => ({ job: r.jobs![i]!, f })) : []))
+      .filter((x) => x.f.log !== undefined && x.job.who === found.who);
+    const [mine, others] = [watched.filter((x) => x.job.things.join() === found.pair.join()), watched.filter((x) => x.job.things.join() !== found.pair.join())];
+    const did = (f: Fight): boolean => didIt(found.kind, f);
+    const { thinking, alone, none } = found.decides!;
+    console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}, on ${both(thinking).did} of ${both(thinking).of} boards drawn beforehand${found.pair.length === 1 ? "" : `, ${both(alone).did} with the better one alone`}, ${both(none).did} with nothing added`);
+    for (const { job, f } of [mine.find((x) => did(x.f)), mine.find((x) => !did(x.f))].filter((x) => x !== undefined)) {
+      for (const x of [{ job, f }, ...others.filter((o) => JSON.stringify(o.job.board) === JSON.stringify(job.board))]) console.log(told(x.job, x.f, x.job.board.case, did(x.f) ? "did it" : "did not"));
     }
   }
 }
