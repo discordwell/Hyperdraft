@@ -32,7 +32,7 @@ import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsak
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
 import { idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
-import { kindNamed } from "../mechanics/course/who.ts";
+import { kindNamed, levels } from "../mechanics/course/who.ts";
 import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
@@ -1999,7 +1999,9 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
-  const words = data === null ? null : wordsNow({ data, tier, t, own, rise: rise + more, counted: read, dealt, guards });
+  const now = data === null ? null : wordsNow({ data, tier, t, own, rise: rise + more, counted: read, dealt, guards });
+  // Honed, it gains more each time it activates, and nothing that lasts goes unsaid (LN456).
+  const words = now === null || honed === 0 ? now : { ...now, rest: [...now.rest, `Gains ${levels(honed)} each time.`] };
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).

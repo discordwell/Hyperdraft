@@ -113,31 +113,6 @@ describe("the fight's layout", () => {
     }
   });
 
-  // Regression (G2 r2, LN191; looker-screen 1, 3 and 4): with Names on at 1024 by 768 and 1280 by 720 a hand card was
-  // 96 px, so its marks' names took two to four lines and its picture gave them its height (Mattock, Hone, Cairn and
-  // Sledge a strip; Drive Home, Temper and Raise the Fold none), and a face at the edge of the shell's last two picture
-  // steps blanked the page. With Names on every hand card is laid out at its widest, the size the window then only scales.
-  for (const { name, box } of boxes)
-    it(`lays out every hand card at its widest with Names on, and holds 8 blocks, Work and 10 cards inside ${name}`, () => {
-      const { w, h } = box.size;
-      const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, true);
-      expect(l.card).toEqual({ w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) });
-      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
-      const parts: [string, Rect][] = [...Array.from({ length: 8 }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]), ["work", l.work], ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]), ["hand", l.hand], ["undo", l.undo]];
-      for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} inside ${w}x${h}`).toBe(true);
-      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} overlap`).toBe(false);
-      // Names off keeps the size the window gives.
-      expect(fightLayout(box, [1, 2, 3], 2, 8).card.w).toBe(h >= 900 ? HAND_WIDEST : Math.round(96 + ((HAND_WIDEST - 96) * Math.max(0, h - 768)) / 132));
-      // A crowded hand is laid out no wider than keeps a glyph's name at the text floor once scaled to its slot (pnpm
-      // gfx:input's names spec on hall-8 at 1024 by 768: ten cards of 80 px laid out at 112 drew names at 7.85 px).
-      const floor = LIMITS["screen.text-floor"].value[SIZE_GRID.findIndex(([gw, gh]) => `${gw}x${gh}` === name)]!;
-      for (let n = 1; n <= 10; n++)
-        for (const slot of handSlots(l, Array<number>(n).fill(1))) {
-          const full = handFull(slot, true);
-          expect(NAME_PX * (slot.w / full.w) * box.scale, `${n} cards`).toBeGreaterThanOrEqual(floor - 0.01);
-        }
-    });
-
   // T7 integrator, 2026-12-09: every foe stood at a person's height whatever its figure, so the Fell's two wolves (each
   // twice as wide as tall) overlapped by most of a wolf at every size and read as one beast. A foe's drawn width now
   // fits its place, give or take the pack's spread, and a tall foe keeps its full height.

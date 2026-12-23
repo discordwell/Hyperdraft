@@ -10,7 +10,7 @@ import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
-import { faceLine, opLine, scaleWords } from "../table.tsx";
+import { opLine, scaleWords } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
 describe("new run", () => {
@@ -63,10 +63,9 @@ describe("every string a player reads here", () => {
   });
 });
 
-// A3 r1 (P-roads, 2026-12-12): the face lines of the roads' rules the pool changed. Drive Home's hits are separate (bold
-// B2), so its line reads one hit's size and how many hits, laid or not; a hit whose overflow goes on carries a mark
-// (S38); a wall's line reads its own fields (S16).
-describe("the roads' face lines (A3 r1)", () => {
+// A3 r1 (P-roads, 2026-12-12): the roads' rules in signs. Drive Home's hits are separate (bold B2), so its line reads one
+// hit's size and how many hits, laid or not; a hit whose overflow goes on carries a mark (S38).
+describe("the roads' ops in signs (A3 r1)", () => {
   const t = COURSE_TUNING;
   const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -80,16 +79,6 @@ describe("the roads' face lines (A3 r1)", () => {
     expect(opLine({ op: "hit", who: "front", size: s(3), overflow: 2 }, 1, t)).toBe("{glyph:hit}15↷×2");
     expect(opLine({ op: "hit", who: "front", size: s(3) }, 1, t)).toBe("{glyph:hit}15");
     expect(opLine(KINDS.dazzle.course.ops[0]!, 1, t)).toBe("{glyph:hit}6+5×{glyph:shaken} {glyph:lit}");
-  });
-
-  it("a wall reads its health by a count, the status it bites with, and the Guard it gives", () => {
-    const heap = faceLine({ kind: "stands", ops: [], wall: { health: s(0), mend: s(0), healthPer: { count: "oreDug", per: s(1) } } }, 1, 1, t);
-    expect(heap).toContain("{glyph:wall}5×");
-    expect(heap).not.toContain("+0");
-    const hurdle = faceLine({ kind: "stands", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } }, 1, 1, t);
-    expect(hurdle).toContain("{glyph:wall}7\u00a0+5\u00a0{glyph:shaken}1");
-    const rampart = faceLine({ kind: "stands", ops: [], wall: { health: s(3), mend: s(1), guards: true } }, 1, 1, t);
-    expect(rampart).toContain("{glyph:guard}+");
   });
 });
 

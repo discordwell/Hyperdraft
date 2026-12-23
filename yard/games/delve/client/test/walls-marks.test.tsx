@@ -225,7 +225,7 @@ describe("the walls' and stones' marks before Work", () => {
 describe("a card lifted before it stands", () => {
   const TIER = 3;
   const mark = (tier: number, more: string) => `This Work activates it once, at level ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
-  it.each([["motherlode", "×2", "×4", "count each ore you dig 4 times"], ["cart", "+1", "+3", "brings 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
+  it.each([["motherlode", "count each ore you dig twice", "count each ore you dig 4 times", "count each ore you dig 4 times"], ["cart", "brings one more", "brings 3 more", "brings 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
     const { s, hand } = bear(["shim", key, "brace"]);
     const face = (x: DelveState) => rowFace(engine.observe(x), hand[1]!)!.face.text;
     expect(face(act(s, KEY.lay(hand[1]!, 1)))).toContain(plain);

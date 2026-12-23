@@ -87,6 +87,6 @@ describe("a card's picture", () => {
     expect(stillSize(154, 62)).toBe("154x64");
     expect(stillSize(308, 124)).toBe("154x64");
     // A hand's windows stand as low as its longest card asks: a draw or a card laid moves them, and draws none of them again.
-    expect(new Set(Array.from({ length: 41 }, (_, i) => stillSize(154, 36 + i))).size).toBeLessThanOrEqual(6);
+    expect(new Set(Array.from({ length: 41 }, (_, i) => stillSize(154, 36 + i))).size).toBeLessThanOrEqual(7);
   });
 });

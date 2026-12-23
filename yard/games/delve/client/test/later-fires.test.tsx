@@ -24,7 +24,7 @@ import { COURSE, NOISE } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
 import { faceOf } from "../table.tsx";
 import { dealtOf } from "../turn.tsx";
-import { shown, strikes } from "./strikes.ts";
+import { wrongHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -165,11 +165,12 @@ describe("a later firing is never lost (LN447, LN458)", () => {
         const card = o.run.deck.find((x) => (x.uid as unknown as number) === target)!;
         const tiers = p.fires.filter((f) => f.uid === target).map((f) => f.tier);
         const dealt = dealtOf(p)[target] ?? [];
-        const face = faceOf(card, target, o, undefined, Math.max(...tiers), undefined, null, dealt).face.text;
+        const face = faceOf(card, target, o, undefined, Math.max(...tiers), undefined, null, dealt).face;
         const hits = fires.flatMap((f) => f.flatMap((x) => (x.startsWith("hit ") ? [Number(x.slice(4))] : [])));
         // The step's own hits are the preview's (the whole-pool test holds the order); the face shows them all.
         if (JSON.stringify(dealt.map((d) => d.amount)) !== JSON.stringify(hits)) faces.push(`${where}: previewed ${dealt.map((d) => d.amount)}, it hits ${hits} as it activates`);
-        if (JSON.stringify(shown(face)) !== JSON.stringify(strikes(dealt, dataOf(l.row[l.target]!).ops))) faces.push(`${where}: face ${face} shows ${shown(face)}, it hits ${hits} as it activates`);
+        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!).digs !== undefined);
+        if (wrong !== null) faces.push(`${where}: its face ${wrong}, it hits ${hits} as it activates`);
       }
     }
     expect(lost).toEqual([]);

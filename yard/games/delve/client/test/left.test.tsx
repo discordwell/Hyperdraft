@@ -23,7 +23,6 @@ import { idleWords } from "../course.tsx";
 import { handChips, leftShown, nth } from "../left.tsx";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { faceLine } from "../table.tsx";
 import type { CourseTurn, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
@@ -88,7 +87,7 @@ describe("the cards left in the hand", () => {
     for (const [box, aim] of [["desk", null], ["phone", uids[0]!]] as const) expect(render(s, box, aim), box).toContain("Every foe here now was here from the start.");
     const page = render(s), from = page.indexOf(`data-hand-card="${uids[0]}"`), card = page.slice(page.indexOf(">", from) + 1, page.indexOf("data-hand-card=", from + 20));
     // The name, then the number: its tier is cut in the frame and no longer a number on the face (2026-12-23).
-    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *0 /);
+    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *Hit 0 /);
   });
 
   it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {
@@ -149,12 +148,6 @@ describe("the cards left in the hand", () => {
     const r = engine.step(s, KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight ended");
     expect(r.state.inner.screen.enc.piles.exhausted).toEqual(expect.arrayContaining([uids[1], uids[3]]));
-  });
-
-  it("Bright as Day says what it does on its block as in the hand: the hits it brings are other cards' own", () => {
-    const line = (dealt?: []) => faceLine(KINDS.noon.course, 1, 1, COURSE_TUNING, undefined, dealt);
-    expect(line([])).toBe(line());
-    expect(line()).toContain("{glyph:lamp}");
   });
 
   it("a card both kept and thrown wears both, its throw first; the order is said as a person says it", () => {

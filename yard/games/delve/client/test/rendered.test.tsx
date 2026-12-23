@@ -21,14 +21,14 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { plainPay } from "../../mechanics/course/forge.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
-import { tierName } from "../../mechanics/course/words.ts";
+import { faceWords as cardSays, tierName } from "../../mechanics/course/words.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -346,10 +346,9 @@ describe("the course's marks before Work", () => {
     expect(rules).not.toBeNull();
     const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
-    // Its blocks say its width, so its face does not (course.tsx `rowFace`).
-    const numbers = (tier: number) => withoutWidth(faceLine(cardData(game, hitter!.card), tier, 1, t)).replace(/\{glyph:[^}]+\}/g, "");
-    expect(text).toContain(numbers(fire.tier));
-    expect(numbers(fire.tier)).not.toBe(numbers(hitter!.tier));
+    const does = (tier: number) => cardSays(cardData(game, hitter!.card)!, tier, t, hitter!.tier).first;
+    expect(text.startsWith(does(fire.tier)), text).toBe(true);
+    expect(does(fire.tier)).not.toBe(does(hitter!.tier));
   });
 });
 
@@ -1714,38 +1713,6 @@ describe("the page after a fight won", () => {
   });
 });
 
-describe("a hand drawn with Names on", () => {
-  // T7 r11 fixer, 2026-12-11 (looker-screen 4): False Dawn's "Turned to stone" and "Night thing" were one run no line
-  // broke inside, so with Names on its line ran past the face and its hit fell outside it. Drawn with Names on, the hand's
-  // faces break between their marks; with Names off they keep each mark with what it names.
-  it("lets False Dawn's face break between its stone and its night thing", () => {
-    const groupsOf = (labels: boolean): string[] => {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      store.setSettings({ speed: "instant", labels });
-      // The Old Country's hand of eight with Names on, its first card made False Dawn.
-      const s = frame("names-faces");
-      if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
-      const uid = s.inner.screen.enc.piles.hand[0]!.uid;
-      const deck = { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: kindId("pail") } };
-      store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } });
-      const page = renderStore(store, 1024, 768);
-      // Each glyph group's own markup, to the close of its span (its marks' names are spans inside it).
-      return page.split("data-glyph-group").slice(1).map((g) => {
-        let depth = 1;
-        for (const m of g.matchAll(/<span\b|<\/span>/g)) {
-          depth += m[0] === "</span>" ? -1 : 1;
-          if (depth === 0) return g.slice(0, m.index);
-        }
-        return g;
-      });
-    };
-    const stoneWithNight = (gs: readonly string[]) => gs.some((g) => g.includes('data-glyph="stone"') && g.includes('data-glyph="night"'));
-    expect(stoneWithNight(groupsOf(true)), "Names on").toBe(false);
-    expect(groupsOf(true).some((g) => g.includes('data-glyph="stone"'))).toBe(true);
-    expect(stoneWithNight(groupsOf(false)), "Names off").toBe(true);
-  });
-});
-
 // ---- T7 r6 fixer, 2026-12-09: what the lookers of round 6 found on the fight page ----------------------------------------
 
 /** A fight's foe set just in (core rule 54: it came in during your turn and sits out the coming foes' turn). */
@@ -1975,17 +1942,13 @@ describe("a card that hits for the ore dug this fight", () => {
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain(`{glyph:hit}${10 * per}`);
-    expect(laid.face.text.match(/\{glyph:ore\}/g), "the ore it shakes loose, and none beside its hit").toHaveLength(1);
+    expect(laid.face.first).toBe(`Hit ${10 * per}`);
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
-    // The course draws it so: the one ore glyph is what it shakes loose.
+    // The course draws it so.
     const p3 = render(three.s);
     const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
     const whole = card.slice(0, card.indexOf("</button>"));
-    const face = whole.slice(whole.indexOf('class="card-text"'));
-    expect(face.length).toBeGreaterThan(0);
-    expect(face.match(/data-glyph="ore"/g)).toHaveLength(1);
-    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${10 * per}\u00a0all<`));
+    expect(whole.slice(whole.indexOf('class="card-text"')).replace(/^[^>]*>/, "").replace(/<[^>]+>/g, "")).toMatch(new RegExp(`^Hit ${10 * per}(?!\\d)`));
   });
 });
 
@@ -2471,9 +2434,9 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
     // A3 r1 (bold B2): the laid card's face reads one hit's size and the hits it makes as the Work fires it.
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === drive)!;
     const tier = Math.max(...o.turn!.fires.filter((f) => f.uid === drive).map((f) => f.tier));
-    const face = faceOf(c, drive, o.inner, 1, tier, undefined, scale).face.text;
+    const { first } = faceOf(c, drive, o.inner, 1, tier, undefined, scale).face;
     expect(scale.op === "hitStanding" ? scale.times : null).toBe(2);
-    expect(face).toMatch(/\{glyph:hit\}\d+×2(?!\d)/);
+    expect(first).toMatch(/^Hit \d+×2$/);
   });
 
   // A3 r1 cap 5: every Fold counts, so neither of two is marked as not counting.
