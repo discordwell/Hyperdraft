@@ -20,7 +20,7 @@ import type { Near } from "./near.ts";
 import { nearOf } from "./near.ts";
 import { breathes, placed } from "./near.tsx";
 import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
-import { TAP } from "./phone/rect.tsx";
+import { TAP, clamp01 } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { StoryPicture } from "./scenes.tsx";
 import { plateSize } from "./scenes.tsx";
@@ -85,19 +85,22 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
     return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, leave: { x: w - 8 - 108, y: plate.y + plate.h + 6, w: 108, h: TAP, px: 16 }, how: { x: side, y: y - 18, px: 13 } };
   }
   const gap = 14 * u;
-  const cw = Math.min(276 * s, (0.78 * w - (n - 1) * gap) / n);
+  const leave = { x: 44 * u, y: h - 24 * s - Math.max(44, 52 * s), w: Math.max(150, 208 * s), h: Math.max(44, 52 * s), px: Math.max(18, 26 * s) };
+  // A window as narrow as it is tall has more of him past its edge. She stands up to his face, and the cards lie between
+  // LEAVE THEM and it: whoever speaks is never behind them.
+  const ox = stands(FOLK.ox, w - (478 - 80 * clamp01((s - u) / 0.2)) * k, 742, 33);
+  const player = stands(FOLK.player, Math.min(330 * u, ox.x + 38 * k - 958 * k), 958, 93);
+  const [from, to] = [leave.x + leave.w + 14, ox.x + 28 * k];
+  const cw = Math.min(276 * s, (to - from - (n - 1) * gap) / n);
   const ch = (cw * 378) / 276;
   const wide = n * cw + (n - 1) * gap;
-  const leave = { x: 44 * u, y: h - 24 * s - Math.max(44, 52 * s), w: Math.max(150, 208 * s), h: Math.max(44, 52 * s), px: Math.max(18, 26 * s) };
-  const x0 = 0.49 * w - wide / 2;
-  // Beside them where there is room, else under them.
-  const foot = x0 < leave.x + leave.w + 16 ? h - leave.y + 14 : 50 * s;
+  const x0 = Math.max(from, Math.min(to - wide, 0.49 * w - wide / 2));
+  const foot = 50 * s;
   const cards = Array.from({ length: n }, (_, i): Rect => ({ x: x0 + i * (cw + gap), y: h - foot - ch, w: cw, h: ch }));
-  const ox = stands(FOLK.ox, w - 478 * k, 742, 33);
   const px = Math.max(16, 26 * s);
   const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
   const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
-  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, 196 * u, 256, 69), player: stands(FOLK.player, 330 * u, 958, 93), ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, leave, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
+  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, 196 * u, 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, leave, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
 }
 
 type Props = ViewProps<Shape>;
@@ -136,8 +139,8 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
         <Front s={painted(picture.picture ?? CAB)} />
       </span>
       <div data-region="scene" style={{ position: "absolute", left, top: -l.top, width: box.size.w, height: box.size.h }}>
-        {l.folk.stoker !== null && <Person id="stoker" r={l.folk.stoker} model={model} after={0.6} />}
         <Person id="player" r={l.folk.player} model={model} turned />
+        {l.folk.stoker !== null && <Person id="stoker" r={l.folk.stoker} model={model} after={0.6} />}
         <div style={comes("lt-climbs-in", 0, 0.7)}>
           <Person id="ox" r={l.folk.ox} model={model} after={1.3} />
         </div>

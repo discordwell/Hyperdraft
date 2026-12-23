@@ -113,7 +113,10 @@ describe("Buck's cards", () => {
         for (const q of parts.slice(i + 1)) expect(meets(p, q), `${i} at ${where}`).toBe(false);
       }
       expect(least(l.leave), where).toBeGreaterThanOrEqual(TAP);
-      expect(l.cards[0]!.w, where).toBeGreaterThanOrEqual(box.form === "phone" ? 130 : 200);
+      expect(l.cards[0]!.w, where).toBeGreaterThanOrEqual(box.form === "phone" ? 130 : 170);
+      // Whoever speaks is seen: no card lies over his face.
+      const face = { x: l.folk.ox.x + 0.07 * l.folk.ox.w, y: l.folk.ox.y, w: 0.3 * l.folk.ox.w, h: 0.45 * l.folk.ox.h };
+      for (const c of l.cards) expect(meets(c, face), where).toBe(false);
     }
   });
 });

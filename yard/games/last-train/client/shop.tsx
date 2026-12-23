@@ -187,7 +187,7 @@ function CardWare(props: { readonly face: CardFaceView; readonly uid: number; re
   if (props.sold) return <Sold name={face.name} x={r.x + r.w / 2} y={r.y + props.tag} />;
   const inside = (
     <>
-      <span data-forward="" style={{ width: r.w, height: r.h, ["--rises" as string]: props.phone ? "-4px" : "-18px" }}>
+      <span data-forward="" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h, ["--rises" as string]: props.phone ? "-4px" : "-18px" }}>
         <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.shop} tips kindWord={false} pick />
       </span>
       <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: "50%", top: props.tag, translate: "-50% 0" }} />
@@ -227,7 +227,7 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
         </span>
       </span>
       {phone && <FittingPicture relic={relic.relic} r={picture} />}
-      <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: 22, padding: "0 6px", fontSize: 14 } : {}) }} />
+      <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: 22, padding: "0 11px", fontSize: 14 } : {}) }} />
     </>
   );
   if (!can)

@@ -94,7 +94,7 @@ export function Bench(props: {
   readonly car?: false;
 }) {
   const { things } = props;
-  const L = benchLay(props.box, things.length, props.what);
+  const L = benchLay(props.box, things.length, props.what, things.some((t) => t.foot !== undefined));
   const [picked, setPicked] = useState<number | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -140,10 +140,7 @@ export function Bench(props: {
   const taking =
     going === null ? null : (
       <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: 14, top: L.back.y } : { left: Math.max(8, Math.min(props.box.size.w - 8, at!.x + at!.w / 2)), top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: "-50% 0" }) }}>
-        <ActionButton actionKey={going.key} control={TAKE_OUT.take} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
-          {going.take?.word}
-          {going.take?.price}
-        </ActionButton>
+        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"]') ?? null} />
       </span>
     );
   const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
@@ -176,6 +173,18 @@ export function Bench(props: {
       {(L.rolls === null || L.phone) && taking}
       <BackWay L={L} back={back} once={once} />
     </div>
+  );
+}
+
+/** The button that takes the card picked. Its tooltip stands off the card, whose words are what is read before it is pressed. */
+function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: () => HTMLElement | null }) {
+  const { t, L } = props;
+  const tip = useTip({ title: t.take?.word ?? "", line: t.take?.gone ?? "" }, { focusOpens: false, anchor: props.card });
+  return (
+    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
+      {t.take?.word}
+      {t.take?.price}
+    </ActionButton>
   );
 }
 
@@ -222,7 +231,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       {t.billed === true && <BillOn h={r.h} tips={false} />}
       <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
       {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 8 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
     </span>
   );
   if (t.key === null)

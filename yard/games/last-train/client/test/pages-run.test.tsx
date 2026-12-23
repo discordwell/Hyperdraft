@@ -361,9 +361,9 @@ describe("her deck laid out, as the window is dragged", () => {
   it("stands every kind on the page up to fourteen at the least, no face under the least, none over another", () => {
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]] as const)
       for (const what of ["shop", "shed"] as const)
-        for (const n of [1, 5, 7, 8, 14, 15, 24, 40]) {
-          const [box, where] = [boxOf(w, h), `${n} kinds in the ${what} at ${w}x${h}`];
-          const l = benchLay(box, n, what);
+        for (const [n, feet] of [1, 5, 7, 8, 14, 15, 24, 40].flatMap((n) => [[n, false], [n, true]] as const)) {
+          const [box, where] = [boxOf(w, h), `${n} kinds in the ${what} at ${w}x${h}${feet ? ", with what each pays" : ""}`];
+          const l = benchLay(box, n, what, feet);
           expect(l.face.w, where).toBeGreaterThanOrEqual(FACE_LEAST.w);
           if (n <= 14) expect(l.rolls, where).toBeNull();
           if (n >= 24) expect(l.rolls, where).not.toBeNull();
@@ -371,7 +371,8 @@ describe("her deck laid out, as the window is dragged", () => {
             expect(a.x, where).toBeGreaterThanOrEqual(0);
             expect(a.x + a.w, where).toBeLessThanOrEqual(box.size.w);
             if (l.rolls === null) expect(a.y + a.h, where).toBeLessThanOrEqual(box.size.h);
-            for (const b of l.cards.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01, where).toBe(true);
+            // What a card pays hangs 36 px and its shadow under it, over none of the next row.
+            for (const b of l.cards.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h + (feet ? 42 : 0) <= b.y + 0.01, where).toBe(true);
           }
         }
   });
