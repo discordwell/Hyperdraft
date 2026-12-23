@@ -5,6 +5,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
+import { GROWS_MS } from "./times.ts";
 
 const PAGE = `
 .m-page { position: absolute; inset: 0; overflow: hidden; background: ${INK.chalk}; color: ${INK.iron}; }
@@ -140,11 +141,29 @@ const MAP = `
 .m-map { position: absolute; left: 0; top: 0; }
 .m-tree { position: absolute; left: 0; top: 0; overflow: visible; }
 .m-tree path { transition: stroke .14s; }
-.m-tree [data-as="off"] { opacity: .3; }
+.m-tree [data-as="off"] { opacity: .34; }
+/* The first time an act is seen its map grows from the foot up: a road, then the stop it comes to. */
+@keyframes m-road { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+@keyframes m-comes { from { opacity: 0; } }
+@keyframes m-bud { from { transform: scale(0); } }
+@keyframes m-rises { from { clip-path: polygon(0 100%, 50% 100%, 100% 100%, 100% 100%, 0 100%); } to { clip-path: polygon(0 0, 50% -45%, 100% 0, 100% 100%, 0 100%); } }
+.m-map[data-grows] .m-rises { animation: m-rises ${GROWS_MS * 0.8}ms cubic-bezier(.3, .2, .6, 1) backwards; }
+@keyframes m-heaves { from { translate: 0 100%; } }
+.m-ground { overflow: hidden; }
+.m-map[data-grows] .m-heaves { animation: m-heaves ${GROWS_MS * 0.5}ms cubic-bezier(.2, .6, .3, 1) backwards; }
+.m-map[data-grows] .m-tree path[pathLength] { animation: m-road ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms) linear backwards; }
+.m-map[data-grows] .m-tree g[style] { animation: m-comes ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms + ${GROWS_MS * 0.08}ms) backwards; }
+.m-map[data-grows] .m-stop i { animation: m-bud ${GROWS_MS * 0.16}ms calc(var(--up) * ${GROWS_MS * 0.72}ms + ${GROWS_MS * 0.07}ms) cubic-bezier(.3, 1.4, .6, 1) backwards; }
+.m-map[data-grows] .m-boss { animation: m-comes ${GROWS_MS * 0.2}ms ${GROWS_MS * 0.8}ms backwards; }
+
+.m-walker { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.m-walker > span { position: absolute; left: 0; bottom: 0; translate: -50% 0; transform-origin: 50% 100%; }
+/* Cut out of vellum, so she stands clear of whatever she walks over. */
+.m-walker img { width: 100%; height: 100%; user-select: none; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
 
 .m-stop, .m-stop:hover, .m-stop:active:not(:disabled) { position: absolute; translate: -50% -50%; width: max(40px, calc(50 * var(--u))); height: max(40px, calc(50 * var(--u))); padding: 0; min-width: 0; min-height: 0; background: none; border: none; border-image: none; box-shadow: none; display: grid; place-items: center; border-radius: 50%; }
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
-.m-stop i, .m-ahead li i { display: grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); box-sizing: border-box; border-radius: 50%; background: var(--on); color: var(--ink); border: calc(2 * var(--u)) solid ${INK.iron}; transition: scale .12s, opacity .14s, background .14s; }
+.m-stop i, .m-ahead li i { display: grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); box-sizing: border-box; border-radius: 50%; background: var(--on); color: var(--ink); border: calc(2 * var(--u)) solid ${INK.iron}; transition: scale .12s, translate .12s, opacity .14s, background .14s; }
 .m-stop i svg, .m-ahead li i svg { width: 76%; height: 76%; }
 .m-map [data-stop-kind="hard"] i, .m-map [data-kind="hard"] i { --ink: ${INK.flake}; --on: ${INK.umber}; }
 .m-stop[data-stop-kind="hard"] i { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
@@ -158,7 +177,7 @@ const MAP = `
 .m-map .m-stop[data-stop-been="next"][data-stop-kind="hard"] i { --on: ${INK.umber}; box-shadow: inset 0 0 0 calc(3.4 * var(--u)) ${INK.horn}; }
 .m-map .m-stop[data-stop-been="next"] i svg { width: 62%; height: 62%; }
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
-.m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; }
+.m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
@@ -170,8 +189,8 @@ const MAP = `
 .m-shape[data-on="deep"] { background: ${INK.flake}; }
 .m-boss > svg { position: absolute; left: 50%; translate: -50% 0; bottom: 12%; height: 70%; width: auto; }
 .m-boss b { position: absolute; left: calc(100% + 22 * var(--u)); top: 50%; translate: 0 -50%; font-family: var(--font-display); font-weight: 700; font-size: calc(44 * var(--u)); line-height: 1; white-space: nowrap; text-align: left; }
-/* On a map that is painted whole his name stands on vellum of its own. */
-.m-map[data-whole][data-form="desk"] .m-boss b { left: calc(100% + 12 * var(--u)); top: 24%; padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); background: ${INK.flake}; border: calc(2.4 * var(--u)) solid ${INK.iron}; font-size: calc(38 * var(--u)); }
+/* His name stands on vellum of its own. */
+.m-map[data-form="desk"] .m-boss b { left: calc(100% + 12 * var(--u)); top: 24%; padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); background: ${INK.flake}; border: calc(2.4 * var(--u)) solid ${INK.iron}; font-size: calc(38 * var(--u)); }
 .m-boss[data-stop-been="next"] .m-crown { outline: calc(4 * var(--u)) solid ${INK.horn}; }
 
 .m-ahead { position: absolute; left: calc(84 * var(--u)); top: calc(34 * var(--u)); width: calc(330 * var(--u)); pointer-events: none; }

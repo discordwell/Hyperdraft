@@ -1,22 +1,24 @@
-// What the maps of the second and the third act are made of. Hasp is a town that climbs a hill: its roads are streets on
+// What the maps of the acts are made of. Hanger Wood is one great beech among others (wood.tsx, tree.tsx). Hasp is a town that climbs a hill: its roads are streets on
 // the walls and flights of steps between them. The King is a lobster as large as a hill: his back is seen up to the palace
-// on its skyline, and the roads are the cracks that run up his shell from one. Both grow from below as the tree of the
-// first act does (tree.tsx), and are read as it is: a road gone is painted, one she may take is pale, one that is pointed
-// at or marked is gold, one out of reach is faint.
+// on its skyline, and the roads are the cracks that run up his shell from one. All three grow from below and are
+// read alike: a road gone is painted, one she may take is pale, one that is pointed at or marked is gold (green on the
+// tree's gold), darker where it leads on from there, one out of reach is faint.
 
 import { memo } from "react";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { Border } from "../book/Border.tsx";
+import type { FieldOf } from "../book/Field.tsx";
 import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import type { As, Bough, Point } from "./tree.tsx";
-import { ORDER, at, curve, f } from "./tree.tsx";
+import { Boughs, GREEN, ORDER, at, curve, f, grows } from "./tree.tsx";
+import { Wood } from "./wood.tsx";
 
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Land = { readonly Roads: (props: { readonly roads: readonly Bough[]; readonly u: number; readonly w: number; readonly h: number; readonly lying: boolean }) => React.ReactNode; readonly Ground: (props: { readonly w: number; readonly h: number; readonly lying: boolean }) => React.ReactNode; readonly field: "blue" | "dark" };
+type Land = { readonly Roads: (props: { readonly roads: readonly Bough[]; readonly u: number; readonly w: number; readonly h: number; readonly lying: boolean }) => React.ReactNode; readonly Ground: (props: { readonly w: number; readonly h: number; readonly lying: boolean }) => React.ReactNode; readonly field: FieldOf };
 
-const GOLD = MANNER.book.fillet.gold, STONE = "#b9ad90", JOINT = "#6d5e45", GREEN = "#55794a";
+const GOLD = MANNER.book.fillet.gold, DEEP = "#b97f22", STONE = "#b9ad90", JOINT = "#6d5e45";
 const rolls = (seed: string): (() => number) => {
   let n = 0;
   return () => (hashId(`${seed}:${n++}`) % 1000) / 1000;
@@ -40,13 +42,13 @@ const Streets: Land["Roads"] = ({ roads, u, w, h }) => {
   return (
     <svg className="m-tree" width={w} height={h} fill="none" strokeLinejoin="miter" aria-hidden="true">
       {ORDER.map((as) => {
-        const drawn = roads.filter((b) => b.as === as).map((b) => ({ id: b.id, ...street(b.from, b.to, b.by ?? 0.5, u, wide(as)) }));
+        const drawn = roads.filter((b) => b.as === as).map((b) => ({ id: b.id, in: grows(b.up), ...street(b.from, b.to, b.by ?? 0.5, u, wide(as)) }));
         return (
           <g key={as} data-as={as}>
-            {drawn.map((x) => <path key={x.id} d={x.way} stroke={INK.iron} strokeWidth={wide(as) + 3.2 * u} />)}
-            {drawn.map((x) => <path key={x.id} data-path={x.id} d={x.way} stroke={as === "lit" ? GOLD : as === "been" ? STONE : INK.flake} strokeWidth={wide(as)} />)}
-            {drawn.map((x) => <path key={x.id} d={x.steps} stroke={as === "been" ? JOINT : INK.iron} strokeWidth={1.3 * u} />)}
-            {as === "been" && drawn.map((x) => <path key={x.id} d={x.way} stroke={GREEN} strokeWidth={wide(as) * 0.5} />)}
+            {drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={INK.iron} strokeWidth={wide(as) + 3.2 * u} />)}
+            {drawn.map((x) => <path key={x.id} {...x.in} data-path={x.id} d={x.way} stroke={as === "lit" ? GOLD : as === "on" ? DEEP : as === "been" ? STONE : INK.flake} strokeWidth={wide(as)} />)}
+            {drawn.map((x) => <g key={x.id} style={x.in.style}><path d={x.steps} stroke={as === "been" ? JOINT : INK.iron} strokeWidth={1.3 * u} /></g>)}
+            {as === "been" && drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={GREEN} strokeWidth={wide(as) * 0.5} />)}
           </g>
         );
       })}
@@ -125,12 +127,12 @@ function crack(b: Bough, lying: boolean, u: number): string {
 const DARK = "#2b1d15";
 const Cracks: Land["Roads"] = ({ roads, u, w, h, lying }) => {
   /** From the outside in, each line narrower than the one it lies on. */
-  const lines: Readonly<Record<As, readonly (readonly [string, number])[]>> = { off: [[INK.iron, 5]], ahead: [[INK.iron, 9], [INK.flake, 5.4]], lit: [[INK.iron, 11], [GOLD, 7]], been: [[INK.iron, 17], [GOLD, 14], [DARK, 9]] };
+  const lines: Readonly<Record<As, readonly (readonly [string, number])[]>> = { off: [[INK.iron, 5]], ahead: [[INK.iron, 9], [INK.flake, 5.4]], lit: [[INK.iron, 11], [GOLD, 7]], on: [[INK.iron, 12], [DEEP, 8]], been: [[INK.iron, 17], [GOLD, 14], [DARK, 9]] };
   return (
     <svg className="m-tree" width={w} height={h} fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
       {ORDER.map((as) => {
-        const drawn = roads.filter((b) => b.as === as).map((b) => ({ id: b.id, d: crack(b, lying, u) }));
-        return <g key={as} data-as={as}>{lines[as].map(([ink, wide], i) => drawn.map((x) => <path key={`${x.id}${i}`} {...(i === 0 ? { "data-path": x.id } : {})} d={x.d} stroke={ink} strokeWidth={wide * u} />))}</g>;
+        const drawn = roads.filter((b) => b.as === as).map((b) => ({ id: b.id, in: grows(b.up), d: crack(b, lying, u) }));
+        return <g key={as} data-as={as}>{lines[as].map(([ink, wide], i) => drawn.map((x) => <path key={`${x.id}${i}`} {...x.in} {...(i === 0 ? { "data-path": x.id } : {})} d={x.d} stroke={ink} strokeWidth={wide * u} />))}</g>;
       })}
     </svg>
   );
@@ -199,9 +201,9 @@ const Back: Land["Ground"] = ({ w, h, lying }) => {
 /** The great crack, from the lower edge up to where it parts. */
 const TRUNK = "M-25 6L-17 -12L-21 -24L-9 -40L-12 -52L-3 -72L4 -74L8 -56L5 -44L17 -28L13 -14L24 6Z";
 
-// ---- the two of them -------------------------------------------------------------------------------------------------
+// ---- the three of them -------------------------------------------------------------------------------------------------
 
-export const LANDS: Readonly<Record<number, Land>> = { 2: { Roads: Streets, Ground: Town, field: "blue" }, 3: { Roads: Cracks, Ground: Back, field: "dark" } };
+export const LANDS: Readonly<Record<number, Land>> = { 1: { Roads: Boughs, Ground: Wood, field: "gold" }, 2: { Roads: Streets, Ground: Town, field: "blue" }, 3: { Roads: Cracks, Ground: Back, field: "dark" } };
 
 /** The ground of an act's map in its painted border. `u`: how large it is drawn. */
 export const Ground = memo(function Ground(props: { readonly act: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly u: number; readonly lying: boolean }) {
@@ -209,7 +211,7 @@ export const Ground = memo(function Ground(props: { readonly act: number; readon
   return (
     <div className="b-miniature m-ground" aria-hidden="true" style={{ left: x, top: y, width: w, height: h, ["--in" as string]: `${24 * edge - 1}px` }}>
       <Field of={land.field} quiet />
-      <svg viewBox={`0 0 ${f(w / k)} ${f(h / k)}`} style={{ position: "absolute", inset: 0, width: w, height: h }}><land.Ground w={w / k} h={h / k} lying={lying} /></svg>
+      <svg className={act === 1 ? undefined : "m-heaves"} viewBox={`0 0 ${f(w / k)} ${f(h / k)}`} style={{ position: "absolute", inset: 0, width: w, height: h }}><land.Ground w={w / k} h={h / k} lying={lying} /></svg>
       <Border k={edge} of={land.field} />
     </div>
   );

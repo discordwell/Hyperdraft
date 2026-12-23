@@ -21,6 +21,7 @@ import { CAST, OVER } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
+import { WALK_MS } from "./pages/times.ts";
 
 /** How long the hand waits for the foes as a fight opens. */
 const OPENS_MS = 430;
@@ -242,6 +243,8 @@ export const cues: CueTable<Shape> = {
     if (cue.t === "event") return eventBeats(cue.event, cue.within, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block, still = at.level === "off";
+    // She walks there on the map (pages/walker.tsx) before the page turns.
+    if (b.block === "day" && b.label === "travel") return still ? [] : [{ beat: "hold", ms: WALK_MS, press: "ends" }];
     if (b.block === "play") {
       const card = playedCard(b, at);
       if (card === null) return [];
