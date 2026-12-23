@@ -120,6 +120,11 @@ const draggedOver = (): string | null => {
   const d = drags.get();
   return d !== null && d.from === "hand" ? d.over : null;
 };
+/** The card dragged, or on its way home after a drop that nothing took: it is seen there, so its place stays faint. */
+const cardInAir = (): number | null => {
+  const d = drags.get() ?? drags.getBack();
+  return d !== null && d.from === "hand" ? d.uid : null;
+};
 
 /** Why a card can go nowhere, in the game's words where it has any. */
 const cantSay = (card: HandCard): string => card.why ?? card.tip?.line ?? (card.face.cost === null ? "It can't be played." : "It can't be played now.");
@@ -194,7 +199,7 @@ function Look(props: { readonly card: HandCard; readonly how: string; readonly r
     onClick: props.onClick,
   };
   return (
-    <div data-peek="" data-tip-clear="" aria-hidden="true" {...(props.solid ? own : {})} style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", ...(props.solid ? { pointerEvents: "auto", touchAction: "none", cursor: "pointer" } : {}) }}>
+    <div data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" {...(props.solid ? own : {})} style={{ ...at(rect), zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", ...(props.solid ? { pointerEvents: "auto", touchAction: "none", cursor: "pointer" } : {}) }}>
       <Card face={{ ...card.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={props.playable} selected={props.up} kindWord={props.kindWord} textLeast={15} nameLeast={15} />
     </div>
   );
@@ -270,6 +275,7 @@ export function Hand(props: HandProps) {
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const drag = useSyncExternalStore(drags.subscribe, draggedCard, draggedCard);
   const dragOver = useSyncExternalStore(drags.subscribe, draggedOver, draggedOver);
+  const inAir = useSyncExternalStore(drags.subscribe, cardInAir, cardInAir);
 
   const cardAt = (uid: number | null): HandCard | null => (uid === null ? null : (cards.find((c) => c.uid === uid) ?? null));
   const rectOf = (uid: number): Rect => {
@@ -649,7 +655,7 @@ export function Hand(props: HandProps) {
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
               onPointerDown={press(c)}
               onClick={click(c)}
-              style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? rise : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(drag === c.uid ? { opacity: 0.35 } : {}) }}
+              style={{ position: "absolute", left: s.x, top: s.y + pad - (isUp ? rise : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...(inAir === c.uid ? { opacity: 0.35 } : {}) }}
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}

@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
+import { BACK_MS, drags } from "../src/ui/drag.ts";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
@@ -56,4 +57,13 @@ it("lays what refuses a press on a shut place over the open table, which would p
   const [table, shut] = ['data-spot="stage"', 'data-refuses="fish"'];
   expect(html.indexOf(shut)).toBeGreaterThan(html.indexOf(table));
   expect(layer(shut)).toBe(layer(table));
+});
+
+// Regression (Pelagic, 2026-12-23): a card nothing took flew home to a place that showed it whole already, so it was seen twice.
+it("keeps the place of a card on its way home faint until it is there", async () => {
+  const placeOf = (html: string, uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
+  drags.springBack({ uid: 2, from: "hand", x: 300, y: 300, grab: { x: 20, y: 30 }, w: 120, h: 170, over: null });
+  expect([1, 2].map((uid) => placeOf(drawn(3), uid).includes("opacity"))).toEqual([false, true]);
+  await new Promise((r) => setTimeout(r, BACK_MS + 60));
+  expect(placeOf(drawn(3), 2)).not.toContain("opacity");
 });
