@@ -31,6 +31,7 @@ import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
 import { byHerCards } from "./frame.ts";
+import { readable } from "./letters.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
@@ -441,7 +442,7 @@ function Mine(props: {
   // The face's words are whole on a desk; a phone's are too small to read, and a hold shows them.
   const tip = useTip({ title: says, line: phone ? c.face.text : k === null ? props.why : "" }, { page: THING.card(c.face.card) });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
-  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />;
+  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone)} />;
   return (
     <span
       data-deck-card={c.uid}

@@ -37,6 +37,7 @@ import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { LINE_W } from "./frame.ts";
+import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { Place } from "./place.tsx";
@@ -164,8 +165,8 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
   }
   return sized(isWide(box) ? 256 : CARD.h);
 }
-/** A pair's arrow, its gaps and its button's edge, beside its two faces. */
-const PAIR_ROOM = 44;
+/** A pair's arrow over "1 of 3", its gaps and its button's edge, beside its two faces. */
+const PAIR_ROOM = 72;
 /** What its button's edge adds to its height, above and below. */
 const PAIR_EDGE = 10;
 
@@ -404,7 +405,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
     <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips)} />
       </ActionButton>
       {c.under}
     </span>
@@ -545,7 +546,7 @@ export function Unknown(props: Props) {
       </StopPage>
     );
   }
-  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
+  const faces = facesFor(props.box, l, now === null ? 0 : now.step === "practise" ? kindsOf(now.cards, (c) => c.face).length : now.cards.length, { under: 24 + l.gap, pair: now?.step === "practise" });
   // On a ground of its own: the picture behind it has bright things anywhere.
   const head = (
     <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
@@ -596,12 +597,28 @@ function WayFaces(props: { readonly cards: readonly CardFaceView[] }) {
 }
 const SMALL_TIP: Size = sized(196);
 
-/** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
+/**
+ * One of each kind of card, and how many of it there are: three Rockfish to practise are one pair, and "1 of 3" says so. One
+ * that differs from its like (a Greenland Shark grown for the run) is a kind of its own. Eleven pairs, five of them the same,
+ * stood in cards too small for words of 16 px (2026-12-23).
+ */
+export function kindsOf<T>(cards: readonly T[], face: (c: T) => CardFaceView): readonly { readonly one: T; readonly n: number }[] {
+  const kinds = new Map<string, { readonly one: T; n: number }>();
+  for (const c of cards) {
+    const kind = JSON.stringify(faceOf(face(c), 0));
+    const has = kinds.get(kind);
+    if (has === undefined) kinds.set(kind, { one: c, n: 1 });
+    else has.n += 1;
+  }
+  return [...kinds.values()];
+}
+
+/** An Unknown's practice: each kind of card beside what it becomes, as the Rest's practice shows it. */
 export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly deck: readonly CardView[]; readonly size: Size; readonly gap: number }) {
   const like = (c: CardView): number => props.deck.filter((x) => x.card === c.card && x.tier === c.tier).length;
   return (
     <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-      {props.cards.map((c) => {
+      {kindsOf(props.cards, (c) => c.face).map(({ one: c }) => {
         const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
         const was = c.face as CardView;
         return up === undefined ? (
@@ -621,7 +638,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
   return (
     <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} {...readable(!tips)} />
         <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
           <span aria-hidden="true" className="display">
             →
@@ -629,7 +646,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
           {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips)} />
       </ActionButton>
     </span>
   );
