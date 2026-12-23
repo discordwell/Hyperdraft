@@ -18,6 +18,9 @@ for (let seed = Number(first); seed < Number(first) + 60 && !found; seed++) {
     const page = await api(`/api/table/${id}?since=${s.last - 1}`), b = page.steps[page.steps.length - 1].board, can = s.moves.filter((m) => !m.why_not);
     const hit = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.knocks_out);
     if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
+    const zero = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.now === 0 && / 0 damage/.test(m.label));
+    if (how === 'ko' && hit && b.you.prizes_left > 2) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
+    if (how === 'blocked' && zero) { found = { id, move: zero, seed, foe: b.foe.active }; break; }
     if (how === 'won' && b.foe.deck === 0 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed, foe: b.foe.active }; break; }
     if (how === 'lost' && b.foe.prizes_left <= 1 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed }; break; }
     const done = how === 'lost' ? can.filter((m) => m.kind !== 'attack') : can;
@@ -43,6 +46,7 @@ if (found.move.kind === 'attack') {
   } else { await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 12, from.y + (to.y - from.y) * i / 12); await wait(20); } await page.mouse.up(); }
 } else for (let i = 0; i < 4 && (await now()).turn === 'you'; i++) { await page.locator('.t-end').click(); await wait(900); }
 console.log('after the move:', (await now()).turn, !!(await now()).over);
+if (how === 'blocked' || how === 'ko') { await wait(how === 'ko' ? 5500 : 3500); console.log(JSON.stringify(await reel.end()), await problems()); await close(); process.exit(0); }
 for (let i = 0; i < 160 && !(await page.locator('.t-over').count()); i++) await wait(250);
 reel.mark('the page of the end is there'); await wait(3500);
 console.log(JSON.stringify(await reel.end()), await problems()); await close();

@@ -1,0 +1,8 @@
+type check: exit 0
+ Test Files  59 passed (59)
+      Tests  601 passed | 1 skipped (602)
+   Duration  38.34s (transform 26.43s, setup 22.00s, collect 43.62s, tests 98.21s, environment 48.66s, prepare 14.97s)
+ Test Files  58 passed (58)
+      Tests  464 passed (464)
+   Duration  49.33s (transform 44.29s, setup 35.76s, collect 57.81s, tests 106.39s, environment 66.75s, prepare 21.25s)
+whole output: /tmp/client-tests-BKTDhX

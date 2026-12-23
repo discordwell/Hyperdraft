@@ -15,7 +15,7 @@ let n = 0, t0 = Date.now(); const said = []; let what = 'start'
 cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { void cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); writeFileSync(`${dir}/${String(n).padStart(3, '0')}.jpg`, Buffer.from(data, 'base64')); said.push(`${Math.round(metadata.timestamp * 1000 - t0)} ${what}`); n++ })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1, maxWidth: phone ? 390 : 1152, maxHeight: phone ? 844 : 623 })
-if (process.env.FROM !== 'door') { what = 'opens the shelf'; await p.goto(`http://127.0.0.1:${port}/draft`); await wait(2500)
+if (process.env.FROM !== 'door') { what = 'opens the shelf'; await p.goto(`http://127.0.0.1:${port}/draft`); await wait(2500); if (process.env.SHELF) { what = 'again'; await p.reload(); await wait(2000); await cdp.send('Page.stopScreencast'); writeFileSync(`${dir}/said.json`, JSON.stringify({ DT: 0, said, wrong })); console.log(out, n); process.exit() }
   what = 'presses the box'; await p.locator(`.shelf-picture[href="/draft/${game}"]`).click(); await wait(3000) }
 else { what = 'opens the door'; await p.goto(`http://127.0.0.1:${port}/draft/${game}`); await wait(3500) }
 what = 'presses Play'; const ready = p.locator('.t-door-ready > .t-button'); await p.locator('.t-start, .t-door .t-main').first().click(); await wait(4500)

@@ -17,8 +17,8 @@ for s in "$@"; do case $s in
  cracker) $A desk 920018 $T slow=$K drag="Firecracker>Stormchaser" go=cracker,2200 up=0 cut=1; $S shots/$T-cracker 80 --cols 6 --w 330;;
  fkill) PACE=fast $A desk 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=fkill,2000 up=0 cut=1; $S shots/$T-fkill 60 --cols 6 --w 330;;
  rest) $A desk 920006 $T wait=1500 shot=rest; $A phone 920006 $T wait=1500 shot=prest;;
- open) DECKS=storm,fen $A desk 7 $T slow=$K drag=".t-hand-card[data-can=use]>place:front" go=open,6000 up=0 cut=1; $S shots/$T-open 170 --cols 6 --w 330;;
- popen) DECKS=storm,fen $A phone 7 $T slow=$K drag=".t-hand-card[data-can=use]>place:front" go=popen,6000 up=0 cut=1; $S shots/$T-popen 200 --cols 8 --w 200;;
+ open) DECKS=storm,fen $A desk 7 $T slow=$K drag="Bookdrop>place:front" go=open,6000 up=0 cut=1; $S shots/$T-open 170 --cols 6 --w 330;;
+ popen) DECKS=storm,fen $A phone 7 $T slow=$K drag="Bookdrop>place:front" go=popen,6000 up=0 cut=1; $S shots/$T-popen 200 --cols 8 --w 200;;
  long) node /tmp/kin5/web/start.mjs desk $T 9000; $S shots/$T-start 250 --cols 6 --w 330;;
  lay) $A desk 920016 $T slow=$K drag="Emberchick>place:front" go=lay,1300 up=0 cut=1; $S shots/$T-lay 50 --cols 6 --w 330;;
  bench) $A desk 920004 $T slow=$K drag="Musketeer>place:bench" go=bench,1300 up=0 cut=1; $S shots/$T-bench 50 --cols 6 --w 330;;

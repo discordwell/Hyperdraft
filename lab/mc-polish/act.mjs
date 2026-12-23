@@ -28,7 +28,7 @@ for (const s of steps.split('|').filter(Boolean)) {
     const [f, t, ms] = what.split('>'), a = await at(f), z = await at(t); if (!a || !z) { console.log('nothing there', f, JSON.stringify(a), t, JSON.stringify(z)); continue }
     if (phone) await touch('touchStart', a); else { await page.mouse.move(a.x, a.y, { steps: 3 }); await wait(160); await page.mouse.down() }
     await go(a, z); await wait(+(ms ?? 300)); if (kind === 'hold') await go(z, a)
-    if (phone) await touch('touchEnd'); else await page.mouse.up(); await wait(kind === 'hold' ? 900 : 2600)
+    if (phone) await touch('touchEnd'); else await page.mouse.up(); await wait(kind === 'hold' ? 900 : +(process.env.AFTER ?? 2600))
   }
   if (kind === 'hover') { const a = await at(what); await page.mouse.move(a.x, a.y, { steps: 6 }); await wait(700) }
   if (kind === 'click') { const a = await at(what); if (phone) { await touch('touchStart', a); await touch('touchEnd') } else await page.mouse.click(a.x, a.y); await wait(900) }

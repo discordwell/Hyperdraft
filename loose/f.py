@@ -1,8 +1,6 @@
-import sys; sys.path.insert(0,'.')
-from tests.table.test_hearthstone import *
-game, me, foe = table("Mage", "Hunter")
-lay(game, foe, "old_river", "horned_king", "aimed_shot")
-g=game.core
-print(g.active, me, foe)
-for h in (0,29,30,99):
-    g.sides[me].hurt=h; y=GAME.board(game,"p1")["you"]; print(h, g.sides[me].life, y["threat_from_their_hearth"], y["life"] if "life" in y else None)
+import sys,os
+sys.path.insert(0,os.getcwd())
+import tests.table.lesson_play as L
+for seed in map(int,sys.argv[1:]):
+    for lv in ('regular','hard'):
+        out=[]; r=L.play('hearthstone',lv,seed,out.append); print('=====',seed,lv,r); print('\n'.join(out))

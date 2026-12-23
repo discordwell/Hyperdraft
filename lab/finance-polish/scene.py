@@ -15,6 +15,7 @@ SCENES = {
     68: ([0, 2, 1, 1], 24, 26, 7, [("Loan Shark", 0), ("Whale", 0)], ["Elephant", "Dove", "Stock Split", "Piggy Bank", "Riptide"], [("Fox", 0)]),
     72: ([1, 1, 2, 0], 24, 26, 10, [("Fox", 0), ("Dove", 1), ("Whale", 1)], ["Umbrella", "Trust Fund", "Riptide", "Rate Hike", "Merger"], [("Hawk", 1), ("Grizzly", 0)]),
     74: ([1, 1, 2, 0], 24, 26, 12, [("Fox", 3), ("Dove", 1), ("Whale", 1)], ["Stock Split", "Bailout", "Buyout", "Crash", "Poison Pill"], [("Hawk", 1), ("Lemming", 0)]),
+    76: ([0, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Whale", 0)], ["Dove", "Short Sale"], [("Grizzly", 1), ("Crocodile", 0), ("Hawk", 0)]),
 }
 def scene(seed, decks, first=None):
     if seed not in SCENES: return real(seed, decks, 0)

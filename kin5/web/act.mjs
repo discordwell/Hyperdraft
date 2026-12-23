@@ -50,6 +50,7 @@ for (const a of acts) {
     rc.removeAllListeners('Page.screencastFrame'); rc.on('Page.screencastFrame', (f) => { out.push([f.metadata.timestamp * 1000, f.data]); rc.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) }); const t0 = Date.now(); await rc.send('Page.startScreencast', { format: 'jpeg', quality: 80 })
     globalThis.rolling = { ms: +ms, out, dir, t0 }; continue }
   if (verb === 'cut') { const { ms, out, dir, t0 } = globalThis.rolling; await wait(Math.max(0, ms * K - (Date.now() - t0))); await rc.send('Page.stopScreencast'); const fs = await import('node:fs'); for (const [t, d] of out) fs.writeFileSync(`${dir}/${String(Math.max(0, Math.round((t - t0) / K))).padStart(5, '0')}.jpg`, Buffer.from(d, 'base64')); console.log('PICTURES', out.length, dir); continue }
+  if (verb === 'calm') { await page.emulateMedia({ reducedMotion: 'reduce' }); await wait(300); continue }
   if (verb === 'id') { console.log('ID', id); continue }
   if (verb === 'pace') { await page.evaluate((v) => localStorage.setItem('hyperdraft:table:pace', JSON.stringify(v)), arg); continue }
   if (verb === 'film') { const [ms, n] = arg.split(',').map(Number); for (let i = 0; i < n; i++) { await shot(`${name}-f${String(i).padStart(2, '0')}`); await wait(ms) } continue }

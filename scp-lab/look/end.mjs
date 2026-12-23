@@ -38,7 +38,17 @@ if (two.last) {
   const f = await film(page, `shots/${tag}-0`), r = await page.locator(`[data-move="${two.last.id}"]`).first().boundingBox().catch(() => null)
   f.mark(two.last.label)
   if (r) { const x = r.x + r.width / 2, y = r.y + r.height / 2; if (touch) { await page.touchscreen.tap(x, y); await wait(400); await page.touchscreen.tap(x, y) } else await page.mouse.click(x, y) } else console.log('no button')
-  await page.waitForSelector('.t-over', { timeout: 60000 }).catch(() => console.log('no end')); await wait(2500)
+  if (tag.startsWith('st')) for (const [sel, name, times] of [['.scp-spread[data-burning]', 'a', [80, 200, 380, 560, 760]], ['.scp[data-won]', 'b', [150, 500, 800, 1100, 1500]]]) {
+    await page.waitForFunction((q) => document.querySelector(q) && (window.__hold = true), sel, { timeout: 40000, polling: 'raf' }).catch(() => console.log('not there', sel))
+    await wait(name === 'b' ? 100 : 0)
+    console.log(await page.evaluate((q) => { const e = document.querySelector(q), k = e.firstElementChild, out = [e.outerHTML.slice(0, 300)]; for (const x of [e, k, k?.firstElementChild]) { if (!x) continue; const c = getComputedStyle(x), r = x.getBoundingClientRect(); out.push([x.className, c.width, c.position, c.rotate, c.scale, c.animationName, c.getPropertyValue('--u'), Math.round(r.width)].join(' | ')) } return out.join('\n') }, sel).catch((e) => String(e)))
+    for (const at of times) {
+      await page.evaluate((t) => { for (const a of document.querySelector('.scp').getAnimations({ subtree: true })) { a.pause(); a.currentTime = t } }, at)
+      await wait(120); await shot(`${tag}-0/${name}${String(at).padStart(4, '0')}`)
+    }
+    await page.evaluate(() => { window.__hold = false; for (const a of document.querySelector('.scp').getAnimations({ subtree: true })) a.play() })
+  }
+  await page.waitForSelector('.t-over', { timeout: 60000 }).catch(() => console.log('no end')); f.mark('the page of the end'); for (const n of [1, 2, 3, 4]) { await shot(`${tag}-0/0${n}00`); await wait(500) }; await wait(1500)
   console.log(JSON.stringify(await f.end()))
 }
 console.log([...new Set(await problems())].slice(0, 8).join('\n')); await close()

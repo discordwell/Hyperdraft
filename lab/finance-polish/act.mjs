@@ -3,7 +3,7 @@ import { open } from '~/tools/browse.mjs'
 import { film, listenIn } from './film2.mjs'
 const [, , size, seed, port, name, steps] = process.argv, base = `http://127.0.0.1:${port}`, SLOW = +(process.env.SLOW ?? 5), wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW))
 const post = async (u, b) => (await fetch(base + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json()
-const { page, shot, problems, close } = await open({ size, delay: 0 }); await listenIn(page); page.setDefaultTimeout(90000)
+const { page, shot, problems, close } = await open({ size, delay: 0 }); await listenIn(page); page.setDefaultTimeout(90000); if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 const { id } = await post('/api/table', { game: 'finance', level: process.env.LEVEL || 'regular', seed: +seed, deck: process.env.DECK ?? 'The Deep End', foe_deck: process.env.FOE ?? 'Vulture Fund' })
 await page.goto(base + '/draft'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', '["finance"]'); if (p) localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE)
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.fi'); await wait(500); await page.mouse.click(860, 300); await wait(+(process.env.READY ?? 3500))
@@ -23,6 +23,7 @@ for (const s of steps.split(';').filter(Boolean)) {
   if (what === 'end') { await page.locator('.t-controls .t-end').click(); await wait(+(a ?? 3000)) }
   if (what === 'wait') await wait(+a)
   if (what === 'dump') console.log(JSON.stringify(await page.evaluate((n) => [...document.querySelectorAll('*')].filter((e) => (e.src || getComputedStyle(e).backgroundImage || '').includes(n)).map((e) => { const r = e.getBoundingClientRect(); return [e.outerHTML.slice(0, 260), e.parentElement.outerHTML.slice(0, 200), [r.x, r.y, r.width, r.height].map(Math.round)] }), a), null, 1))
+  if (what === 'rects') console.log(a, JSON.stringify(await page.evaluate((q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') ?? e.className, e.getAttribute('style')?.slice(0, 160), [r.x, r.y, r.right, r.bottom].map(Math.round)] }), a)))
   if (what === 'shot') await shot(`${name}-${a}`)
 }
 console.log(JSON.stringify(await reel.end()), JSON.stringify(await problems())); await close()

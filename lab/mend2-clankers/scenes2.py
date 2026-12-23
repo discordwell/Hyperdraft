@@ -23,7 +23,11 @@ def tools(s, me):
     clean(s, 9 + me, me, 30, 20, me); s.seats[me].compute = 12
     stand(s, me, 'Smelter Frame', 'Anvil Drone', 'Apex Coilgun', ready=False); stand(s, me, 'Foundryman'); stand(s, 1 - me, 'Loop Engine', 'Heuristic Lance'); stand(s, 1 - me, 'Bulwark Frame', 'Riot Mortar')
     give(s, me, 'Garbage Collector', 'Reroute Power', 'Diagnostic Sweep', 'Burnout Protocol', 'Containment Recall'); give(s, 1 - me, 'Scrap Salvo')
-SCENES.update({9009: tools, 9005: last, 9006: lost, 9007: hands, 9008: weld})
+def cards(s, me):  # what cards throw: a program at one, at all, a mortar at the workshop
+    clean(s, 9 + me, me, 30, 20, me); s.seats[me].compute = 12; s.seats[me].programs = 3
+    stand(s, me, 'Bulwark Frame', 'Riot Mortar'); stand(s, me, 'Foundryman'); stand(s, 1 - me, 'Loop Engine', 'Heuristic Lance'); stand(s, 1 - me, 'Smelter Frame', 'Anvil Drone', 'Apex Coilgun'); stand(s, 1 - me, 'Foundryman')
+    give(s, me, 'Scrap Salvo', 'Subroutine Cascade', 'Hammer-On'); give(s, 1 - me, 'Scrap Salvo')
+SCENES.update({9010: cards, 9009: tools, 9005: last, 9006: lost, 9007: hands, 9008: weld})
 if __name__ == '__main__':
     from src.server.main import socket_app
     A.uvicorn.run(socket_app, host='127.0.0.1', port=int(sys.argv[1]), log_level='warning')

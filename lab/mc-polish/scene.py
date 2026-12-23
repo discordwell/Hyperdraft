@@ -24,7 +24,11 @@ def lost(w):
     """Me at two without a Bed, their Iron Golem and more before an open lane."""
     me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, foe, "Iron Golem", "lane0"); add(w, foe, "Wolf Pack", "lane1"); w.seats[me].hp = 2
     b = C.bed(w, me); w.grid[me][b.sq] = None; del w.pieces[b.id]
-SCENES.clear(); SCENES.update({101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def wakes(w):
+    last(w); foe = 1 - w.me; add(w, foe, "Bed", "sq7") if C.bed(w, foe) is None else None
+def bedless(w):
+    kill(w); foe = 1 - w.me; b = C.bed(w, foe); b.hp = 2
+SCENES.clear(); SCENES.update({105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

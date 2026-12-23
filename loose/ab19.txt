@@ -1,0 +1,16 @@
+old hearthstone at rest 51, card held 45 {"transition on .hs-fire":1,"transition on .t-thing t-hand-card":12,"hs-drifts on .hs-mote":8,"hs-lick on .":17}
+new hearthstone at rest 45, card held 40 {"transition on .hs-fire":1,"transition on .t-thing t-hand-card":12,"hs-drifts on .hs-mote":6,"hs-glints on .hs-mote":6,"hs-lick on .":17}
+old kindling at rest 60, card held 59 {"kin-comes on .t-place kin-form":1,"kin-comes on .kin-wants":1,"kin-lick on .kin-flame":12,"kin-breath on .kin-paper":1}
+new kindling at rest 59, card held 58 {"kin-comes on .t-place kin-form":1,"kin-comes on .kin-wants":1,"kin-lick on .kin-flame":12,"kin-breath on .kin-paper":1}
+old pokemon at rest 60, card held 47 {"transition on .t-thing t-hand-card t-held-car":1,"transition on .t-held-shadow":1,"pk-sky on .pk-sky":1,"pk-pulse on .":1}
+new pokemon at rest 60, card held 28 {"transition on .t-thing t-hand-card":6,"pk-sky on .pk-sky":1}
+old scp at rest 44, card held 52 {"transition on .scp-token":1,"transition on .t-thing t-hand-card":12,"t-float on .t-float":1,"transition on .t-thing scp-gear":1}
+new scp at rest 57, card held 55 {"transition on .t-thing t-hand-card t-held-car":1,"transition on .t-held-shadow":1}
+old depths at rest 27, card held 9 {"transition on .dp-depth-name":2,"transition on .t-thing t-hand-card":6}
+new depths at rest 54, card held 49 {"transition on .dp-depth-name":2}
+old draft at rest 61, card held 59 {}
+new draft at rest 61, card held 59 {}
+old finance at rest 51, card held 56 {"transition on .t-thing t-hand-card t-held-car":1,"transition on .t-held-shadow":1,"fi-crowd on .fi-crowd":2,"fi-paper on .fi-paper":15,"fi-flutter on .fi-paper":15,"fi-sway on .fi-body":2}
+new finance at rest 37, card held 51 {"transition on .fi-air":2,"transition on .fi-fitted ":1,"transition on .fi-name":1,"transition on .t-thing t-hand-card":7,"transition on .t-button t-undo":1,"fi-crowd on .fi-crowd":2,"fi-paper on .fi-paper":15,"fi-flutter on .fi-paper":15,"fi-sway on .fi-body":2,"transition on .fi-body":1,"transition on .fi-shade":1,"transition on .fi-bit":2,"transition on .t-place fi-cash":1,"transi
+old clankers at rest 58, card held 59 {}
+new clankers at rest 60, card held 59 {}
