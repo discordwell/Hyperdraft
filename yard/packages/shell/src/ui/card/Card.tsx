@@ -468,7 +468,7 @@ export const ART_STEPS = [1, 0.75, 0.5, 0.43, 0.25, 0] as const;
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
 /** How a face is drawn: the step of its title, of its text (past the last of its sizes, of `TEXT_LAST`) and of its window; `tall`, how many steps of `TALL_STEPS` a whole window is drawn taller. */
-type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
+type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly tall: number; readonly names: NamesOnFace; readonly cut?: boolean; /** How a face of words is drawn, once fitted. */ readonly words?: WordedFit; /** How many lines a spine's name stands on, once drawn. */ readonly lines?: number };
 
 /**
  * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
@@ -654,6 +654,66 @@ export const NARROW_UNDER = 136;
  */
 const PLUS_CLEAR = "0 3px 2px";
 
+/**
+ * A face that says what it does in words (`CardFace.first`). `sizes`: what its words are tried at, the largest a face has the
+ * height for first; the first thing it does, its number larger, stands in their own em (style.ts `.card-first`), and gives
+ * way by itself (`first`) where a long one is wider than the face. `words`: how much of a face's height its words have at
+ * the least, so in a hand the first words of every card stand on one level, whatever its name takes over them.
+ * `picture`: the least its window is tall while they stand at a size they are read at, in px and as a share of a small face; `low`: lower than that it is none.
+ */
+const WORDED = { sizes: [24, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9], perPx: 10, first: [1, 0.88, 0.76, 0.64], words: 0.475, picture: 47, share: 0.26, low: 14, gap: 4, line: 1.1 } as const;
+
+/** How a face of words is drawn: its words' size, how large its first ones stand to their own, and its window's height. */
+type WordedFit = { readonly px: number; readonly first: number; readonly high: number };
+
+/**
+ * How such a face shares its room: the first of these that holds the words. Their sizes down to `least`, with a window as tall as
+ * is asked of one; at `least`, with what window they leave; smaller, with a whole window again; smaller, with what they leave.
+ */
+function fitWorded(text: HTMLElement, h: number, room: number, least: number): WordedFit {
+  const words = text.firstElementChild as HTMLElement, was = { px: text.style.fontSize, first: text.style.getPropertyValue("--first") };
+  const most = Math.max(least, Math.round(h / WORDED.perPx)), sizes = WORDED.sizes.filter((n) => n <= most);
+  const read = sizes.filter((n) => n >= least), small = sizes.filter((n) => n < least), picture = Math.min(WORDED.picture, Math.round(h * WORDED.share));
+  const tries: readonly (readonly [px: number, picture: number])[] = [...read.map((n) => [n, picture] as const), ...read.slice(-1).map((n) => [n, WORDED.low] as const), ...small.map((n) => [n, picture] as const), ...small.map((n) => [n, 0] as const)];
+  try {
+    for (const [px, tall] of tries)
+      for (const first of WORDED.first) {
+        text.style.fontSize = `${px}px`;
+        text.style.setProperty("--first", `${first}`);
+        // The first thing it does is read in one look, so it stands on one line.
+        if (first !== WORDED.first.at(-1) && (words.querySelector(".card-first")?.getClientRects().length ?? 1) > 1) continue;
+        if (text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) continue;
+        const free = room - WORDED.gap - words.offsetHeight;
+        if (free < tall) break;
+        const high = Math.min(free, Math.max(tall, Math.round(room - WORDED.gap - h * WORDED.words)));
+        return { px, first, high: high < WORDED.low ? 0 : high };
+      }
+    return { px: sizes.at(-1)!, first: WORDED.first.at(-1)!, high: 0 };
+  } finally {
+    text.style.fontSize = was.px;
+    text.style.setProperty("--first", was.first);
+  }
+}
+
+/** The first thing a card does, its number the largest thing said on it; new since `was`, the number is marked as a new word is. */
+function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: boolean; readonly size: number }) {
+  const had = props.was?.match(/\d+/)?.[0];
+  return (
+    <span className="card-first" data-card-first="" data-stopped={props.stopped ? "" : undefined}>
+      {props.words.split(/([+×]?\d+)/).map((part, i) =>
+        i % 2 === 0 ? (
+          part === "" ? null : <PlainRules key={i} text={part} size={props.size} tips={props.tips} />
+        ) : (
+          <span key={i} data-n="">{props.was !== undefined && !part.endsWith(had ?? "?") ? <mark className="card-new">{part}</mark> : part}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** What stands between the first words and the rest: a space where the rest goes on from them, else a new line. */
+const after = (rest: string): string => (rest === "" ? "" : /^[a-z]/.test(rest) ? " " : "\n");
+
 /** What a face keeps round its parts. */
 const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
 
@@ -802,10 +862,13 @@ export function Card(props: CardProps) {
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
+  /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
+  const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? PHONE.rules : TEXT_SIZES.at(-1)!);
+  const said: WordedFit = fit.fit.words ?? { px: wordsLeast, first: 1, high: Math.round(h * 0.3) };
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${f.first ?? ""}|${title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -822,6 +885,14 @@ export function Card(props: CardProps) {
     if (name === null || text === null || pic === null) return;
     let next: Fit = now;
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
+    if (worded) {
+      const column = text.parentElement!, bar = column.firstElementChild as HTMLElement;
+      const words = fitWorded(text, h, column.clientHeight - bar.offsetHeight - 2 * (narrow ? 2 : 3), wordsLeast), had = now.words;
+      if (had === undefined || had.px !== words.px || had.first !== words.first || had.high !== words.high) next = { ...next, words };
+      if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
+      if (words.px < (props.readAt ?? 0) && next.name === now.name) props.onCut?.();
+      return;
+    }
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
     const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst);
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
@@ -850,7 +921,7 @@ export function Card(props: CardProps) {
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   const most = props.windowMost ?? fitted;
-  const artH = fitted <= most ? fitted : most < windowLeast ? 0 : most;
+  const artH = worded ? Math.min(said.high, most === fitted ? said.high : most) : fitted <= most ? fitted : most < windowLeast ? 0 : most;
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
@@ -938,7 +1009,7 @@ export function Card(props: CardProps) {
                 )}
               </span>
             </div>
-            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
+            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: worded ? (artH === 0 ? 0 : WORDED.gap) : windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
               {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
               {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH >= GLYPH_WINDOW && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
               {props.kindWord !== false && (
@@ -949,9 +1020,11 @@ export function Card(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": said.first } as CSSProperties) : {}), overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
+                {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips === true} />}
+                {worded && f.first !== "" && after(rules)}
+                <RulesText text={rules} size={worded ? said.px : textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />
               </div>
             </div>
           </div>

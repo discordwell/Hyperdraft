@@ -47,12 +47,19 @@ export function mainSign(line: string): { readonly glyph: string; readonly n: st
   return all.find((x) => /\d/.test(x.n)) ?? all.find((x) => x.glyph !== "stands") ?? all[0] ?? null;
 }
 
+/** How large the first thing a card does stands on a tab with `room` px across and `high` left under its name: its number is 1.3 times its letters. */
+function firstPx(first: string, room: number, high: number): number {
+  const wide = [...first].reduce((n, c) => n + (/[+×\d]/.test(c) ? 0.72 : /[ filrtI]/.test(c) ? 0.33 : 0.6), 0);
+  return Math.min(high * 0.98, room / wide);
+}
+
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
 function Tab(props: { /** Its name with the places a word may break at. */ readonly name: string; readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly sign: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
   const { item, r } = props;
   const moves = useMoves();
-  const sign = props.sign === 0 ? null : mainSign(item.faced.face.text);
+  const { first } = item.faced.face;
+  const sign = props.sign === 0 || first !== undefined ? null : mainSign(item.faced.face.text);
   const style: CSSProperties = {
     ...at(r),
     boxSizing: "border-box",
@@ -68,7 +75,7 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
     // shell's ui/drag.ts `handRow`).
     touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
     display: "flex",
-    alignItems: sign === null ? "center" : "flex-start",
+    alignItems: sign === null && (first ?? "") === "" ? "center" : "flex-start",
     pointerEvents: "auto",
     ...cardFrame(item.tier),
     ...(item.more === true && moves ? { animation: MORE_COMES } : {}),
@@ -101,6 +108,11 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
       <span className="display" style={{ fontSize: props.px, letterSpacing: tabTrack(props.px), lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", width: "100%" }}>
         {props.name}
       </span>
+      {first !== undefined && first !== "" && (
+        <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.sign), lineHeight: 1, whiteSpace: "nowrap" }}>
+          {first.split(/([+×]?\d+)/).map((part, i) => (i % 2 === 0 ? part : <span key={i} style={{ fontSize: "1.3em", letterSpacing: "-0.03em" }}>{part}</span>))}
+        </span>
+      )}
       {sign !== null && (
         <span data-tab-sign={sign.glyph} aria-hidden="true" className="display" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, height: props.sign, display: "flex", alignItems: "center", gap: 2, fontSize: props.sign, lineHeight: 1, pointerEvents: "none" }}>
           <Glyph name={sign.glyph} size={props.sign} />
@@ -120,7 +132,7 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
 }
 
 /** How large a held card's face stands. */
-const HELD = { w: 132, h: 185, window: { w: 124, h: 94 } } as const;
+const HELD = { w: 164, h: 232, window: { w: 150, h: 104 } } as const;
 
 /** Where it stands: over its tab, and beside the words of a hold where those would lie on it. */
 export function heldX(tab: { readonly x: number; readonly w: number }, words: { readonly x: number; readonly w: number } | null, wide: number): number {

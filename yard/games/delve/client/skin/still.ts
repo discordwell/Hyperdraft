@@ -186,6 +186,10 @@ export function* still(ctx: Paper, card: string): Generator<void, void> {
     yield* lying(foe, w, h, stamp);
     return;
   }
+  if (card === "delve_rubble") {
+    yield* heaped(w, h, stamp);
+    return;
+  }
   const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
   // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
   const high = near*(h > TALL*w+1 ? 1.4 : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
@@ -237,6 +241,36 @@ function* lying(foe: string, w: number, h: number, stamp: Stamp): Generator<void
   yield;
   const { raster } = yield* modelOf(`enemy/${foe}`, "defeat").standing(false, Math.min(w*.84/one.w, tall*.7/one.h));
   stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h, raster.w, raster.h);
+}
+
+/** The Rubble: what came down, as it lies, and nobody at it, since she cannot lay it. */
+function* heaped(w: number, h: number, stamp: Stamp): Generator<void, void> {
+  const { tall, up } = setIn(w, h), low = up+Math.round(tall*.1);
+  stamp(surface(yield* ground("crack", w, h, low, null, I.gold)), 0, 0, w, h);
+  yield;
+  const one = heap().stand(false, 1).raster;
+  yield;
+  const { raster } = yield* heap().standing(false, Math.min(w*.94/one.w, tall*.86/one.h));
+  stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h+Math.round(tall*.06), raster.w, raster.h);
+}
+/** Broken stone in a heap: whole blocks under, turned as they fell, a split one on top and chips about its foot. */
+function heap(): Model {
+  const m = new Model();
+  const block = (ink: string, x: number, y: number, z: number, wide: number, high: number, turn: number, light = 0) => {
+    const a = turn*Math.PI/180, c = Math.cos(a), n = Math.sin(a);
+    m.turn({ o: [x, y, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.add(ink, -wide/2, -high/2, -4, wide, high, 8, "rock", light));
+  };
+  block(I.slate, -15, 5, 6, 15, 9, 12, -2);
+  block(I.granite, 13, 5, 7, 16, 9, -10, -1);
+  block(I.stone, -1, 9, 7, 16, 10, 24);
+  block(I.stone, -20, 3.5, -3, 11, 7, -14);
+  block(I.slateLight, -7, 5, -3, 13, 9, 8);
+  block(I.slate, 7, 5, -3, 12, 9, -20);
+  block(I.slateLight, 19, 3.5, -3, 11, 7, 16, -1);
+  block(I.stone, 9, 13.5, 3, 11, 8, -32, 1);
+  block(I.slateLight, -5, 17, 3, 10, 7, 38, 1);
+  for (const [x, z, s, i] of [[-28, -6, 4, 0], [28, -5, 4, 1], [-13, -9, 3.4, 2], [2, -10, 4.4, 3], [14, -10, 3, 4]] as const) m.add(i%2 ? I.stone : I.slateLight, x-s/2, 0, z, s, s*.8, s, "rock", i%3-1);
+  return m;
 }
 
 /** Where a wall's near end is, from her place, and how far over the floor it stands, for its courses to be seen. */

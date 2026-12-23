@@ -204,9 +204,10 @@ export const voxel: Skin = {
 export const SHORT_NAMES: Readonly<Record<string, string>> = { "Quarryman's Bar": "Quarry Bar" };
 
 /** What a face `w` by `h` is read at on a desk (table.tsx `READ`), a group of its line too wide for it broken: its words are fitted before their signs are drawn larger (`SIGNS_CSS`). */
-export function readsAt(face: Pick<CardFace, "title" | "text" | "pinned">, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string; readonly title: string } | null {
+export function readsAt(face: Pick<CardFace, "title" | "text" | "pinned" | "first">, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string; readonly title: string } | null {
   // A card of the hand is as wide as its blocks: a little under 112 in a full one (table.tsx `HAND_LAID`).
   if (w < 96 || h < 140) return null;
+  if (face.first !== undefined) return { name: 15.5, words: 16, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title, text: face.text };
   const signs = Number(face.pinned?.split(" ")[1] ?? 100);
   const words = Math.ceil(1550 / signs);
   return { name: 15.5, words, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title, text: loosened(face.text, ((w - 2 * (w < 136 ? 5 : 7)) * 100) / (words * signs)) };
@@ -235,7 +236,7 @@ function Notches(props: { readonly n: number; readonly signs: string | undefined
   const u = Math.max(0.8, Math.min(1.6, props.h / 157));
   const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
   return (
-    <svg data-notches={n} data-signs={signs} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 46 * u, pointerEvents: "none", overflow: "visible" }}>
+    <svg data-notches={n} data-signs={signs} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -6 * u, top: 40 * u, pointerEvents: "none", overflow: "visible" }}>
       <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
       {many ? (
         <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
