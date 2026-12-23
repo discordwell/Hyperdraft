@@ -3,10 +3,10 @@
 // module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
 // (ask.ts) and the word checks (words.ts) read the same sentences. Pure; core's text.
 
-import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
+import type { ActionDef, CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
 import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
-import { hardMove, movesOf } from "./behaviour.ts";
+import { climbSays, hardMove, movesOf } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
 import type { GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, termIdOf } from "./registry.ts";
@@ -43,7 +43,11 @@ export const cardLine = (t: ReturnType<typeof cardTiers>[number]): string => `${
 /** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
 export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
   const tc = withVoice({ game, combat: null }, "it");
-  return movesOf(def.pattern).map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
+  const hardSaid = (a: ActionDef): string | null => {
+    const said = hardMove(game, a);
+    return said === null ? null : `${said.intent}${climbSays(def.pattern, a.id, "hard")}`;
+  };
+  return movesOf(def.pattern).map((a) => ({ name: a.name, text: `${actionText(tc, a, "enemy")}${climbSays(def.pattern, a.id)}`, hard: hardSaid(a) }));
 }
 
 /**
