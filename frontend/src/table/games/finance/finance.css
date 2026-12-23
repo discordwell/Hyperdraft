@@ -277,7 +277,7 @@ button.fi-pin { cursor: pointer; }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
 .fi-dealt { display: block; }
 .fi-opening[data-dealing] .fi-dealt { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
-.t-table:has(.t-intro) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
+.t-table:has(.t-covered) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: calc(212 * var(--u)); min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
