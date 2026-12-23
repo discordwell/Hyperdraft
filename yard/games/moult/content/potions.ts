@@ -12,7 +12,7 @@ function jar(id: string, name: string, rarity: JarRarity, effects: Op[], says: s
   const thrown = cardId(`jar_${id}`);
   // A jar has no end of play that the moult hears (moult.ts `cardDone`), so it asks for its answers itself.
   const face = card(thrown, name, "special", 0, () => [...effects, does("react")], says);
-  return { def: { id: favorId(id), name, says: "", cards: [thrown] }, card: { ...face, type: "skill", favor: true }, jar: { id: favorId(id), name, rarity } };
+  return { def: { id: favorId(id), name, cards: [thrown] }, card: { ...face, type: "skill", favor: true }, jar: { id: favorId(id), name, rarity } };
 }
 
 /** The limbs she can still spare. */
