@@ -5,58 +5,41 @@
 // loss (bible/story.ts `strings`) and where a fight closes with something said (said.ts `closingOf`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
 import type { CardFaceView, EndingPanel, Observation } from "../../../packages/core/src/index.ts";
-import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import type { ActionKey, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
-import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import type { BerthItem } from "./chart.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, RunBody, TrainBar, berthLay, bible, bossName, nameOfStop } from "./chart.tsx";
+import { BAR_H, RunBody, TrainBar, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
-import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
+import { ART, CONTROL, ZONE, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { berthOfCard } from "./bench.tsx";
 import { DRAWER_GAP, drawerFace } from "./faces.ts";
 import { BERTH_FOOT, BerthMark, BillOn } from "./marks.tsx";
-import type { OfferLay } from "./land.tsx";
-import { OFFER_FACE, landLay, lostDim, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
-import { SLOT } from "./layout.tsx";
+import { lostDim } from "./land.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
-import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
-import type { Found } from "./find.tsx";
-import { offerOf, useComes } from "./going.ts";
-import { FindPlace, findLayout, findUnder } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
 import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
 import { Front, atRest, painted } from "./staged.tsx";
 import { collecting, stopOf, stopPicture } from "./stop.tsx";
-import { PHONE_FACE, phoneDrawerFace } from "./phone/pages.tsx";
-import { phoneFindUnder } from "./phone/views.tsx";
+import { phoneDrawerFace } from "./phone/pages.tsx";
 
 type Props = ViewProps<Shape>;
 
-const W = wordsOf(game);
-const RELIC = W.relic ?? "relic";
 
 
 // ---- shared parts ----------------------------------------------------------------------------------------------------
@@ -79,16 +62,6 @@ function Page(props: Props & { readonly region: string; readonly children: React
       </Body>
       <TrainBar model={props.model} send={props.send} />
     </>
-  );
-}
-
-/** A plain control of a page with its words (LEAVE, SKIP, DONE), its tooltip what it does. */
-export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; readonly moveOn: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
-  const tip = useTip(props.tip);
-  return (
-    <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} {...(props.style === undefined ? {} : { style: props.style })}>
-      {props.children}
-    </ActionButton>
   );
 }
 
@@ -128,228 +101,6 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
 /** A line said on a page, by who says it: the bible's words, drawn as captions are. */
 export function Lines(props: { readonly lines: readonly Said[] }) {
   return <Captions lines={props.lines} words="story" by={{ words: "screen" }} />;
-}
-
-/** An offered card: large enough that its name and words read whole. */
-/** The Berth's offers on a page, from the legal actions (the train's hub acts). */
-export function berthOf(m: Model): BerthItem[] {
-  return m.legal.flatMap((l) => {
-    if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
-    const b = berthOfPayload(l.action.action.payload);
-    return b === null ? [] : [{ key: l.key, ...b }];
-  });
-}
-
-// ---- the reward --------------------------------------------------------------------------------------------------------
-
-/** One thing a fight paid: its glyph and its number, what it is behind a hover. */
-export function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords; readonly style?: CSSProperties }) {
-  const tip = useTip(props.tip);
-  return (
-    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
-      <Glyph name={props.glyph} size={26} />
-      <span>{props.n}</span>
-    </span>
-  );
-}
-
-/** What is said as the fight a haul is of closes (said.ts `closingOf`). */
-export function saidAt(won: Won): ReturnType<typeof closingOf> {
-  const beaten = Object.values(game.content.cases).find((c) => c.name === won.fight);
-  return beaten === undefined ? [] : closingOf(beaten.id as string);
-}
-
-/**
- * The fittings a fight paid without asking, each its picture and name (its picture alone where `style` says a phone's
- * finger, whose row has no room for a second line over the cards). Regression (a player's run, 2026-12-23): the one
- * the Bum Steer promises went to the bar in silence, and the page of what the fight paid did not show it.
- */
-export function PaidFittings(props: { readonly won: Won; readonly o: Observation; readonly style?: CSSProperties }) {
-  return props.o.run.relics.filter((r) => props.won.fittings?.includes(r.relic) === true).map((r) => <PaidFitting key={r.relic} relic={r.relic} name={r.name} text={r.text} style={props.style} />);
-}
-function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly style?: CSSProperties | undefined }) {
-  const tip = useTip({ title: props.name, line: props.text });
-  return (
-    <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
-      <span style={{ flex: "none", width: 34, height: 34 }}>
-        <Art artKey={`relic/${props.relic}`} w={34} h={34} fit="contain" alt="" />
-      </span>
-      {props.style === undefined && <span>{props.name}</span>}
-    </span>
-  );
-}
-
-/**
- * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
- * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
- */
-export function payWords(w: Won): { readonly n: string; readonly tip: { readonly title: string; readonly line: string } } {
-  const title = `Paid ${w.gold}`;
-  if (w.tab === undefined) return { n: `+${w.gold}`, tip: { title, line: "The fight's pay, for the Cash Cow's shop." } };
-  const off = w.tab < w.gold;
-  return { n: `+${w.gold}, ${off ? `${w.tab} to the tab: paid off` : "to the tab"}`, tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
-}
-
-/**
- * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
- * the fight had paid.
- */
-function Haul(props: { readonly won: Won; readonly o: Observation }) {
-  const w = props.won;
-  return (
-    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 4 }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
-        {w.fight}: beaten
-      </h2>
-      {saidAt(w).map((l) => (
-        <p key={l.text} data-said="close" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.2 }}>
-          <span className="display">{l.by}: </span>
-          {l.text}
-        </p>
-      ))}
-      <div className="row" style={{ gap: 28, alignItems: "center" }}>
-        {w.gold > 0 && <Paid glyph="gold" {...payWords(w)} />}
-        {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
-        <PaidFittings won={w} o={props.o} />
-      </div>
-    </div>
-  );
-}
-
-/** The room a page of what a fight paid keeps under the rail of its land (land.tsx): its cards at their least, or a carriage with the fittings on it; and at the foot the Berth's row. */
-export function offerUnder(m: Model, box: DesignBox): number {
-  const found = fittingsOf(m);
-  if (box.form === "phone") return found === null ? phoneOfferUnder(PHONE_FACE.h) : phoneFindUnder(box, found.length);
-  const below = offerBelow(m, box);
-  return found === null ? offerAsks(below) : below + findUnder(findArea(m, box, found.length));
-}
-/** What a Berth takes at the foot of such a page on a desk: its cards, or the one just set. */
-export function offerBelow(m: Model, box: DesignBox): number {
-  const berth = berthOf(m);
-  return berth.length > 0 ? berthLay(berth, box.size).h : m.berthed !== undefined ? BERTH_SET_H : 0;
-}
-
-/** The fittings offered on the reward's page, each with the action that takes it; null where a card is offered, or nothing. */
-export function fittingsOf(m: Model): readonly Found[] | null {
-  const screen = pageObs(m)?.inner.screen;
-  if (screen?.view !== "reward" || screen.choice.choice === "card") return null;
-  return relicsOffered(screen.choice).map((r) => ({
-    relic: r.relic as unknown as string,
-    name: r.name,
-    text: r.text,
-    key: m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeRelic" && l.action.action.relic === r.relic)?.key ?? null,
-    take: { title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` },
-  }));
-}
-
-/** Over what a page offers where no fight is known to have paid it: left on a siding where the stop is a Wreck, else the name of the stop it was had at. */
-export function foundAt(o: Observation): string {
-  const { map } = o.run;
-  return map?.stops.find((s) => s.id === map.at)?.kind === "find" ? bible("find/title") : nameOfStop(o);
-}
-/** That name, heading the page. */
-const FoundAt = (props: { readonly o: Observation }) => (
-  <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
-    {foundAt(props.o)}
-  </h2>
-);
-
-/** The room the page's words take over the land: a fight's heading and what it paid, each line said as it closed, or the name of where the things were had. */
-export const HEAD = { haul: 112, line: CLOSE_ROW, found: 60 } as const;
-const headOf = (won: Won | null): number => (won === null ? HEAD.found : HEAD.haul + HEAD.line * saidAt(won).length);
-/** How far under those words their dark ground fades into the sky: every act's sky is bright behind the last of them. */
-const DUSK = 48;
-/** The width LEAVE keeps at the foot, beside the carriage. */
-export const FIND_ASIDE = 118;
-
-/** The words of a page of what a fight paid, in the sky of the land it was won on. */
-function Sky(props: { readonly box: DesignBox; readonly won: Won | null; readonly children: ReactNode }) {
-  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  const head = headOf(props.won);
-  return (
-    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "7px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
-      {props.children}
-    </div>
-  );
-}
-
-/** Where the desk's carriage with the fittings stands, over a Berth's row where one waits. */
-const findArea = (m: Model, box: DesignBox, n: number) => {
-  const { left, right } = box.bleed ?? { left: 0, right: 0 };
-  return { w: box.size.w, h: box.size.h - BAR_H - offerBelow(m, box), bleed: Math.max(left, right), n, aside: m.legal.some((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic") ? FIND_ASIDE : 0, phone: false };
-};
-
-/** Where fittings are found, on a desk: the page's words in the sky, the fittings on their carriage, LEAVE in the corner. */
-function Find(props: { readonly model: Model; readonly box: DesignBox; readonly found: readonly Found[]; readonly rail: number }) {
-  const { model: m, box } = props;
-  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
-  return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: offerBelow(m, box) }}>
-      <FindPlace l={findLayout({ ...findArea(m, box, props.found.length), rail: props.rail - BAR_H })} picture={backdropOf(pageObs(m)?.inner.run.act ?? 1)} found={props.found} phone={false} />
-      {leave !== null && (
-        <Plain actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave" style={{ position: "absolute", right: 16, bottom: 16 }}>
-          LEAVE
-        </Plain>
-      )}
-    </div>
-  );
-}
-
-/** After a fight, on the land it was won on: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits; and a Find's fittings. */
-export function Reward(props: Props) {
-  const { model: m, box, send } = props;
-  const o = pageObs(m)?.inner;
-  const page = useRef<HTMLDivElement>(null);
-  useComes(page, m, offerOf(o));
-  if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={send} />;
-  const { choice } = o.screen;
-  const berth = berthOf(m);
-  const below = offerBelow(m, box);
-  const won = m.won ?? null;
-  const found = fittingsOf(m);
-  const { rail, up } = landLay(m, box, offerUnder(m, box));
-  return (
-    <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
-      {/* Regression (a player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was. */}
-      <Sky box={box} won={won}>
-        {won === null ? <FoundAt o={o} /> : <Haul won={won} o={o} />}
-      </Sky>
-      {found !== null ? <Find model={m} box={box} found={found} rail={rail} /> : choice.choice === "card" && <Cards model={m} options={choice.options} at={offerLay(box.size.h, rail, below)} />}
-      {below > 0 && <Band box={box} h={below} />}
-      {berth.length > 0 ? <BerthRow berth={berth} o={o} lay={berthLay(berth, box.size)} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
-      <TrainBar model={m} send={send} up={up} />
-    </div>
-  );
-}
-
-/** The cards offered, on the ground where the foes stood, and SKIP. */
-function Cards(props: { readonly model: Model; readonly options: readonly CardFaceView[]; readonly at: OfferLay }) {
-  const { legal } = props.model;
-  const { face, top, h, skip: where } = props.at;
-  const keyOf = (card: string): ActionKey | null => legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
-  const skip = legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  return (
-    <div style={{ position: "absolute", left: 0, right: 0, top, height: h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
-      <div className="row" data-zone={ZONE.reward} style={{ position: "relative", gap: 18, flexWrap: "nowrap" }}>
-        {props.options.map((f, i) => (
-          <span key={`${f.card}-${i}`} data-comes="" style={{ display: "block" }}>
-            <OfferedCard face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={face.w} h={face.h} grown={face.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
-          </span>
-        ))}
-      </div>
-      {skip !== null && (
-        <Plain actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip" style={where === "under" ? {} : { position: "absolute", bottom: 0, left: `calc(50% + ${(props.options.length * (face.w * face.grown + 18)) / 2 + 6}px)` }}>
-          SKIP
-        </Plain>
-      )}
-    </div>
-  );
-}
-
-/** The ground at the page's foot, where a fight has its hand: a Berth's cards stand on it. */
-function Band(props: { readonly box: DesignBox; readonly h: number }) {
-  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  return <div aria-hidden="true" data-part="band" style={{ position: "absolute", left: -left, right: -right, bottom: 0, height: props.h, background: "var(--ground)" }} />;
 }
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------

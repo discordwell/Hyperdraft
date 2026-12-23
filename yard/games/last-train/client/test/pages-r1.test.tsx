@@ -64,7 +64,6 @@ describe("the reward's page", () => {
     const f = client.frames.scripted().find((x) => x.id === "reward")!;
     expect(f.tags.some((t) => t.startsWith("won:"))).toBe(true);
     const m = drawn("reward");
-    expect(m).toContain('data-region="haul"');
     expect(m).toMatch(/<h2[^>]*>[^<]+: beaten<\/h2>/);
     expect(m).toMatch(/aria-label="Paid \d+"/);
     // T7 r1's cold read: "scrip" is the trade's word (VOICE.md), said by the game's people; a control says money plainly.

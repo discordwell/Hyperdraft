@@ -24,4 +24,11 @@ export const NEAR_CSS = `
 @keyframes lt-tag-swings { 0% { rotate: 0deg; } 24% { rotate: 27deg; } 40% { rotate: 17deg; } 54% { rotate: 22deg; } 70% { rotate: 20deg; animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 90% { rotate: -2.5deg; } 100% { rotate: 0deg; } }
 [data-refused]:has([data-tag="not"]) { animation: none; }
 [data-refused] [data-tag="not"] { transform-origin: 7px 50%; animation: lt-tag-swings 320ms ease-out; }
+/* What stands on his car while its offer is open (offer.tsx): lemon round the corners of each thing, the whole of the one pointed at. While the way on is pointed at, all he brought stands dim and a little farther back. */
+[data-corners] { transition: opacity 100ms ease-out; }
+[data-ware=""]:is(:focus-visible) [data-corners], [data-dropped] [data-corners] { opacity: 0; }
+@media (hover: hover) { [data-ware=""]:hover:not(:disabled) [data-corners] { opacity: 0; } }
+[data-forward]:has([data-took]) [data-corners] { opacity: 0; transition: none; }
+[data-brought] { transition: translate 160ms ease-out, filter 160ms ease-out; }
+[data-brought][data-dropped] { translate: var(--back) 0; filter: brightness(.55) saturate(.75); }
 `;

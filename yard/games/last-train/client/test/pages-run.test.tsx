@@ -24,7 +24,8 @@ import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
 import { benchLay } from "../near.ts";
-import { Ending, Rest, Reward, over, panelKey, route, seamPictures } from "../pages.tsx";
+import { Offer } from "../offer.tsx";
+import { Ending, Rest, over, panelKey, route, seamPictures } from "../pages.tsx";
 import { Shed } from "../shed.tsx";
 import { Shop } from "../shop.tsx";
 import { FACE_LEAST } from "../faces.ts";
@@ -102,6 +103,7 @@ function expectPage(m: Model, html: string): void {
 }
 
 type Seen = {
+  board?: GameState;
   cardReward?: GameState;
   relicReward?: GameState;
   shop?: GameState;
@@ -149,6 +151,7 @@ function walk(n: number, tough = false): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
+      if (find("travel") !== undefined) seen.board ??= s;
       // Water's drink is tried aside at half health: the first is the rest's page.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
       if (drink !== undefined) {
@@ -196,27 +199,31 @@ const rested = more((x) => x.rest !== undefined)?.rest;
 // ---- the pages -----------------------------------------------------------------------------------------------------
 
 describe("the pages between fights", () => {
-  it("draws the reward's card of three, each the control that takes it, and SKIP", () => {
+  it("draws the reward's card of three, each the control that takes it, and the lever that goes on", () => {
     const m = modelOf(seen.cardReward!);
     expect(route(m)).toEqual({ view: "reward" });
-    const html = draw(m, Reward);
+    const html = draw(m, Offer);
     expectPage(m, html);
     expect((html.match(/data-card-zone="reward"/g) ?? []).length).toBe(3);
   });
 
   // Regression (a player's look, 2026-12-23): File a claim gave three cards on a bare page, with no word of where she was.
-  it("heads the cards a stop gives with the stop's name, as it heads a fight's with the fight", () => {
+  it("letters the stop's name on the car whose cards it gives, and the money on one a fight paid with", () => {
     const at = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
     const claim = asks(at).ways.find((w) => w.payload === "road:claim")!;
     const { state } = choose(at, claim.payload.slice("road:".length));
     const title = story.scenes.find((x) => x.key === "a1-desk")!.title;
-    expect(draw(modelOf(state), Reward)).toContain(`>${title}</h2>`);
-    expect(draw(modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } }), Reward)).toMatch(/Heelers(<!-- -->)?: beaten/);
+    const side = (m: Model): string => draw(m, Offer).replace(/<h2.*?<\/h2>/, "").replace(/<[^>]*>/g, "");
+    expect(side(modelOf(state))).toContain(title);
+    const won = modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } });
+    expect(side(won)).toContain("+12");
+    // No heading is seen on either; a reader hears one.
+    expect(draw(won, Offer)).toMatch(/<h2 class="sr-only">Heelers: beaten</);
   });
 
   it("draws the fittings a hard fight pays, each by its picture through the shell's offer", () => {
     const m = modelOf(seen.relicReward!);
-    const html = draw(m, Reward);
+    const html = draw(m, Offer);
     expectPage(m, html);
     const o = m.obs!.inner;
     if (o.screen.view !== "reward" || o.screen.choice.choice === "card") throw new Error("not a fittings reward");
@@ -318,7 +325,7 @@ describe("the act seam", () => {
     // The page under the seam keeps the run's money on screen (a fight's page, the next act's cold open, is the fight's).
     const under = route(m);
     if (under.view !== "fight") {
-      const View = under.view === "reward" ? Reward : under.view === "rest" ? Rest : under.view === "service" ? (under.service === "fence" ? Shop : Shed) : under.view === "ending" ? Ending : RunPage;
+      const View = under.view === "reward" ? Offer : under.view === "rest" ? Rest : under.view === "service" ? (under.service === "fence" ? Shop : Shed) : under.view === "ending" ? Ending : RunPage;
       expectPage(m, draw(m, View));
     }
   });
@@ -439,9 +446,9 @@ describe("her deck laid out, at the Cash Cow's and in the engine shed", () => {
 });
 
 describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
-  /** A card reward with the Berth held and no card in it yet: the train's hub offers it each card of the deck. */
+  /** The chart with the Berth held and no card in it yet: the train's hub offers it each card of the deck. */
   const withBerth = (() => {
-    const s = structuredClone(seen.cardReward!);
+    const s = structuredClone(seen.board!);
     s.run.relics.push("first_class_berth" as never);
     return s;
   })();
@@ -461,7 +468,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const keys = actsOf(m, "berth");
     expect(keys.length).toBeGreaterThan(0);
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-      const html = draw(m, Reward, w, h);
+      const html = draw(m, RunPage, w, h);
       expectPage(m, html);
       // Each card at the Berth's face, which the faces test holds to every card's words (test/faces.test.tsx).
       const faces = [...html.matchAll(/data-card-zone="berth"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)];
@@ -495,7 +502,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     expect(keys).toHaveLength(3);
     const name = nameIn(picked, keys[0]!);
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-      const html = draw(m, Reward, w, h);
+      const html = draw(m, RunPage, w, h);
       expectPage(m, html);
       expect(bare(html)).toContain(`Which carriage does ${name} ride on?`);
       expect([...html.matchAll(/data-card-zone="berth"/g)]).toHaveLength(1);
@@ -517,12 +524,12 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const name = nameIn(picked, key);
     expect(local.berthed).toEqual({ flatcar: 2, name });
     const m = { ...modelOf(set, { berthed: local.berthed! }), obs: now, legal: now.legal };
-    const html = draw(m, Reward);
+    const html = draw(m, RunPage);
     expect(html).not.toContain('data-zone="berth"');
     expect(bare(html)).toContain(`${name} rides on carriage 2`);
     // The fitting on the bar names its card, with the note and once the note is gone.
     const { berthed: _gone, ...noted } = m;
-    for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="First-Class Berth: ${name}" data-held="relic/first_class_berth"`);
+    for (const page of [html, draw(noted, RunPage)]) expect(page).toContain(`aria-label="First-Class Berth: ${name}" data-held="relic/first_class_berth"`);
     // The next step lets the note go; the bar keeps naming the card.
     expect(slice.onStep!({ before: now, after: now, action: { t: "inner", action: { t: "skipCard" } }, shown: [] } as never, local).berthed).toBeUndefined();
   });

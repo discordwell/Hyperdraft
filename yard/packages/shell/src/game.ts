@@ -914,12 +914,23 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
+  readonly lies?: Lies;
   /**
    * How it stands in the fight, as numbers under the game's own names, for a stage of the game's own (`Theatre`) whose
    * figures show it: a shell shut, a crust worn down. The shell's stage reads none of them.
    */
   readonly mood?: Readonly<Record<string, number>>;
 };
+
+/**
+ * A figure turned over: its struck drawing (its `hit`, else its idle) turned about that drawing's middle, `turn` radians
+ * clockwise for one that faces left and the other way for one that faces right, the shares below with it. They are shares
+ * of that drawing's whole height. `foot`: how far under its middle its lowest part then is, which lies on the ground.
+ * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: how much of the drawing is left out at its top,
+ * where it shows what struck it.
+ */
+export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: number };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
 export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {

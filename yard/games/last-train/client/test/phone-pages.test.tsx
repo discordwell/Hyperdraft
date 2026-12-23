@@ -223,8 +223,6 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["new-run", "new-run"],
   ["reward", "reward"],
   ["reward-relic", "reward"],
-  ["reward-berth", "reward"],
-  ["reward-berth-carriage", "reward"],
   ["shop", "shop"],
   ["shop-remove", "shop"],
   ["shed", "shed"],
@@ -233,6 +231,7 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["run-stop", "run"],
   ["run-picked", "run"],
   ["run-berth", "run"],
+  ["run-berth-carriage", "run"],
   ["rest", "rest"],
   ["ending-won", "ending"],
   ["ending-lost", "ending"],
@@ -322,7 +321,7 @@ describe("the pages between fights on a phone", () => {
       const px = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1] ?? 0);
       return Math.min(Math.max(px("width"), px("min-width")), Math.max(px("height"), px("min-height")));
     };
-    for (const id of [...FIGHTS, "reward", "reward-berth", "run-berth", "shop", "shop-remove", "shed"])
+    for (const id of [...FIGHTS, "reward", "run-berth", "run-berth-carriage", "shop", "shop-remove", "shed"])
       for (const size of PHONES) {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;

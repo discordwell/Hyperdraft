@@ -2,8 +2,8 @@
 // the bar, and the deck's count takes it in as it lands; a fitting flies to its place in the bar's row; money comes from
 // where it was won to the money in the bar, which counts up, and leaves it as it is paid; a card given up falls off the
 // page; one that is made better has its bolts turned and its old words taken off first; a rider picked up leaps onto the
-// train above her; what is owed from here on goes to its place on the chart. The rest of a page falls away, closes on her
-// engine, or rolls off behind her as she pulls out.
+// train above her; what is owed from here on goes to its place on the chart. The rest of a page closes on her engine, or rolls
+// off behind her as she pulls out.
 //
 // The page that comes is there from the first frame, takes every press, and is what a reader reads: what moves is a copy,
 // which takes no press and says nothing, and a number on its way is drawn over a label that has the true one already.
@@ -26,7 +26,9 @@ import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { aspectOf } from "./art.tsx";
+import { seenFrom } from "./come.ts";
 import { fellAt } from "./land.tsx";
+import { saysPay } from "./offer.ts";
 import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
 import { stopOf } from "./stop.tsx";
@@ -54,7 +56,7 @@ export const GOES = {
   pays: 240,
   /** A number running to what it is now. */
   counts: 220,
-  /** What is left lying falls off the page; a page closes on her engine; the chart opens over the land. */
+  /** What falls off a page is gone; a page closes on her engine; the chart opens over the land. */
   falls: 280,
   closes: 380,
   opens: 480,
@@ -67,8 +69,10 @@ export const GOES = {
   clears: 230,
   /** The board beside her on the chart comes out. */
   unfolds: 190,
-  /** A carriage with fittings is run in. */
+  /** A flatcar with an offer on it runs in, or goes for the next one. */
   runs: 440,
+  /** The lever goes over as she goes on, and is there before the chart comes up over it. */
+  pulls: 220,
 } as const;
 
 /** How long the page's own moves take, by what the player asked for: 0 for none. */
@@ -133,11 +137,11 @@ export function liesFor(was: Observation, gave: Pick<Gave, "better">): number {
 }
 
 /** When each number of the bar runs from what it was to what it is, in ms after the page is there. */
-function countsOf(was: Observation, now: BarNumbers, hpWas: number, gave: Gave, pace: number): Partial<Record<keyof BarNumbers, Count>> {
+function countsOf(was: Observation, page: Observation, now: BarNumbers, hpWas: number, gave: Gave, pace: number): Partial<Record<keyof BarNumbers, Count>> {
   const flies = liesFor(was, gave) + GOES.flies;
   const deck = deckOf(was);
   return {
-    ...(gave.gold === 0 ? {} : { gold: { from: was.run.gold, to: now.gold, at: gave.gold > 0 ? GOES.comes * pace : 0, ms: GOES.counts * pace } }),
+    ...(gave.gold === 0 ? {} : { gold: { from: was.run.gold, to: now.gold, at: gave.gold > 0 ? ((was.screen.view === "encounter" ? paysAt(page) : 0) + GOES.comes) * pace : 0, ms: GOES.counts * pace } }),
     ...(hpWas === now.hp ? {} : { hp: { from: hpWas, to: now.hp, at: now.hp > hpWas ? (GOES.comes + GOES.behind) * pace : 0, ms: GOES.counts * pace } }),
     // A card is one card: its count takes it in at once, as it lands.
     ...(deck === now.deck ? {} : { deck: { from: deck, to: now.deck, at: now.deck > deck ? flies * pace : 0, ms: 0 } }),
@@ -179,7 +183,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
   if (running?.step !== step) {
     // A fight's pay is counted from the health she won it with, not from what she had as its last turn began.
     const hp = m.land !== undefined && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
-    running = { step, begun: clock, of: pace === 0 ? {} : countsOf(step.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
+    running = { step, begun: clock, of: pace === 0 ? {} : countsOf(step.inner, page.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
   }
   const t = clock - running.begun;
   const of = (k: keyof BarNumbers): number => {
@@ -287,9 +291,9 @@ function clipped(box: HTMLElement, at: Placed, ms: number): void {
 }
 
 /** What takes something in gives by a hair under it, and stands again. */
-function gives(at: Element | null, ms: number, delay: number): void {
+function gives(at: Element | null, ms: number, delay: number): readonly Animation[] {
   const item = at?.closest("button, [role=img]") ?? at;
-  if (item instanceof HTMLElement) item.animate([{ translate: "0 0" }, { translate: "0 3px", offset: 0.3 }, { translate: "0 0" }], { duration: ms, delay, easing: "ease-out" });
+  return item instanceof HTMLElement ? [item.animate([{ translate: "0 0" }, { translate: "0 3px", offset: 0.3 }, { translate: "0 0" }], { duration: ms, delay, easing: "ease-out" })] : [];
 }
 
 /** Where the deck's count stands in the bar, in `app`'s px; null where the page has none. */
@@ -311,7 +315,7 @@ type Lifted = {
   /** What of the page set off, where the shell keeps a picture of the page. */
   readonly sets: HTMLElement | null;
   /** The page left, and how it goes. */
-  readonly page: { readonly copy: HTMLElement; readonly how: "falls" | "closes" | "rolls" } | null;
+  readonly page: { readonly copy: HTMLElement; readonly how: "closes" | "rolls" | "passes"; /** The lever was pulled for it. */ readonly pulled: boolean } | null;
   /** Where the press was, for what comes from nowhere else on the page. */
   readonly from: Spot | null;
   /** Who was picked up, and what is owed that was not. */
@@ -415,8 +419,8 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   if (rider !== null) took.push(app.querySelector<HTMLElement>(`[data-rider="${rider.key}"] [data-stood="${rider.key}"]`)!);
   if (onLand || (comes === "chart" && (left === "reward" || left === "stop"))) {
     const { view } = a.inner.screen;
-    // Where she stood beside what lay on a flatcar (near.tsx), it stays behind; the scenes of the stops close.
-    const how = left === "reward" ? "falls" : view === "fence" || view === "study" ? "rolls" : "closes";
+    // Where she stood beside what lay on a flatcar (near.tsx, offer.tsx), it stays behind, or makes way for the next one; the scenes of the stops close.
+    const how = onLand ? "passes" : left === "reward" || view === "fence" || view === "study" ? "rolls" : "closes";
     for (const el of took) el.dataset["took"] = "";
     const copy = document.createElement("div");
     copy.setAttribute("aria-hidden", "true");
@@ -424,16 +428,14 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     Object.assign(copy.style, { position: "absolute", inset: "0", pointerEvents: "none", ...(how === "closes" ? { background: groundOf(root) } : {}) });
     for (const el of root.children) {
       if (el === bar || !(el instanceof HTMLElement) || el.dataset["going"] !== undefined) continue;
-      // Each of an offer that is left lying falls by itself.
-      if (how === "falls") el.querySelectorAll("[data-comes]").forEach((x) => x.setAttribute("data-falls", x.getAttribute("data-comes")!));
       const all = copyOf(el);
       if (onLand) all.style.visibility = "hidden";
       copy.append(all);
     }
-    if (onLand) for (const x of copy.querySelectorAll<HTMLElement>("[data-falls]")) x.style.visibility = "visible";
+    if (onLand) for (const x of copy.querySelectorAll<HTMLElement>("[data-rolls]")) x.style.visibility = "visible";
     for (const x of copy.querySelectorAll<HTMLElement>("[data-took]")) x.style.visibility = "hidden";
     for (const el of took) delete el.dataset["took"];
-    page = { copy, how };
+    page = { copy, how, pulled: left === "reward" && took.length === 0 };
   }
   // The shell keeps a picture of the page itself, and what goes from it is not in that (turn.tsx). Regression (a film,
   // 2026-12-23): the card taken last before the Devil's scene stood in the page that faded and flew over it.
@@ -463,12 +465,14 @@ function token(of: string, app: HTMLElement, at: Spot, size: number): { readonly
 const COIN = 40, GLYPH = 18;
 
 /** Money, or health, from `at` to its number in the bar. */
-function comes(of: string, app: HTMLElement, at: Spot, pace: number, delay: number): void {
+function comes(of: string, app: HTMLElement, at: Spot, pace: number, delay: number): readonly Animation[] {
   const to = valueAt(of)?.previousElementSibling;
   const t = token(of, app, at, COIN);
-  if (t === null || to == null) return;
-  gone(t.box, fly(t.box, t.at, standsAt(to, app), GLYPH, GOES.comes * pace, delay));
-  gives(valueAt(of), 160 * pace, delay + GOES.comes * pace);
+  if (t === null || to == null) return [];
+  const goes = fly(t.box, t.at, standsAt(to, app), GLYPH, GOES.comes * pace, delay);
+  gone(t.box, goes);
+  // It is not there before it sets out.
+  return [goes, t.box.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: delay }), ...gives(valueAt(of), 160 * pace, delay + GOES.comes * pace)];
 }
 
 /** The page that came is drawn: everything lifted goes on its way. */
@@ -534,7 +538,7 @@ function boltsTurn(box: HTMLElement, ms: number): void {
     const [x, y, turn] = (b.getAttribute("transform") ?? "").match(/-?[\d.]+/g)?.map(Number) ?? [];
     if (turn === undefined) continue;
     const at = (deg: number) => ({ transform: `translate(${x}px, ${y}px) rotate(${deg}deg)` });
-    b.animate([at(turn), { ...at(turn + 40), offset: 0.3 }, { ...at(turn + 40), offset: 0.45 }, at(turn + 90)], { duration: ms * 0.6, easing: "ease-out", fill: "both" });
+    b.animate([at(turn), { ...at(turn + 40), offset: 0.4 }, { ...at(turn + 40), offset: 0.55 }, { ...at(turn + 90), offset: 0.86 }, at(turn + 90)], { duration: ms, fill: "both" });
   }
   const words = box.querySelector<HTMLElement>(".card-text");
   if (words === null) return;
@@ -727,9 +731,9 @@ function holds(copy: HTMLElement, moves: readonly Animation[], stays: number): v
   );
 }
 
-/** The page left goes, `stays` ms after the one that comes is there: what lay on the land falls, under the chart that opens over it; a stop's page closes on where she stands, or stays behind as she pulls out of it. */
+/** The page left goes, `stays` ms after the one that comes is there: what lay on a flatcar rolls off with it, under the chart that opens over the land; a stop's scene closes on where she stands. */
 function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLElement, pace: number, stays: number): readonly Animation[] {
-  const { copy, how } = page;
+  const { copy, how, pulled } = page;
   leaving?.remove();
   leaving = copy;
   if (how === "closes") {
@@ -745,36 +749,46 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   let under: Element = bar;
   while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
   app.insertBefore(copy, under.parentElement === app ? under : null);
-  if (how === "rolls") {
-    const over = { duration: GOES.opens * pace, delay: stays, fill: "both" } as const;
-    // While it stands still it is over the chart, which opens as it goes.
-    if (stays > 0) {
-      copy.style.zIndex = "calc(var(--z-flight) - 1)";
-      const under = (): void => void (copy.style.zIndex = "");
-      copy.animate([], { duration: stays }).finished.then(under, under);
-    }
-    // She pulls out: what stood on rails runs on, the shed she leaves goes by the other way, the page's own words are gone at once.
-    const each = (of: string): readonly HTMLElement[] => [...copy.querySelectorAll<HTMLElement>(of)];
-    const goes = copy.animate([{ opacity: 1 }, { opacity: 1 }], over);
-    gone(copy, goes);
-    return [
-      ...each("[data-rolls], [data-lies]")
-        .filter((x) => x.parentElement?.closest("[data-rolls]") === null)
-        .map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], { ...over, easing: "cubic-bezier(.6, 0, .8, .5)" })),
-      ...each("[data-wall]").map((x) => x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...over, easing: "cubic-bezier(.7, 0, .8, .5)" })),
-      ...each("[data-page-head]").map((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { ...over, duration: 120 * pace })),
-      goes,
-    ];
+  // While it stands still it is over the chart, which opens as it goes.
+  if (stays > 0) {
+    copy.style.zIndex = "calc(var(--z-flight) - 1)";
+    const under = (): void => void (copy.style.zIndex = "");
+    copy.animate([], { duration: stays }).finished.then(under, under);
   }
-  copy.querySelectorAll<HTMLElement>("[data-falls]").forEach((x, i) => x.animate([{ translate: "0 0" }, { translate: x.dataset["falls"] === "along" ? "100vw 0" : `0 ${app.offsetHeight * 0.75}px` }], { duration: GOES.falls * pace, delay: 24 * i * pace, easing: "cubic-bezier(.5, 0, .9, .6)", fill: "both" }));
-  gone(copy, copy.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: GOES.falls * pace, fill: "both" }));
-  return [];
+  // She pulls out: what stood on rails stays behind at the pace it had, the shed she leaves goes by the other way, the page's own words are gone at once. The chart opens over it (`useOpens`), and waits for it as well.
+  const ms = (how === "passes" ? GOES.runs : GOES.opens) * pace;
+  const rolls = { duration: ms, delay: stays, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" } as const;
+  const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) goes.push(x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...rolls, easing: "cubic-bezier(.7, 0, .8, .5)" }));
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-page-head]")) goes.push(x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, delay: stays, fill: "both" }));
+  // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
+  for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
+    const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);
+    x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
+    x.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
+  }
+  const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, delay: stays });
+  gone(copy, stands);
+  return [stands, ...goes];
 }
+/** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
+const ARM_LANDS = 0.64;
+const ARM_GOES = [[0, 0], [0.3, 36], [ARM_LANDS, 68.5], [0.84, 62.5], [1, 64]] as const;
+/** What the hand hears as it lands. */
+export const PULLED_HEARD = "lever:over";
 
 // ---- the bar ----------------------------------------------------------------------------------------------------------
 
-/** The fight whose pay has come in, so that a page drawn again pays nothing twice. */
+/** The fight whose pay has come in, so that a page drawn again pays nothing twice, and that pay on its way. */
 let paid: LtObs | null = null;
+let paying: Animation[] = [];
+/** From when the money of a fight just won is on its way, in ms after its page: once the car it is lettered on stands there; at once where no car's side has it. */
+const paysAt = (o: Observation): number => (saysPay(o) ? GOES.after + 0.75 * GOES.runs : 0);
+/** What was still to come of a fight's pay comes `ms` sooner. */
+function paysSooner(ms: number): void {
+  for (const a of paying) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + ms;
+  if (running !== null) running = { ...running, begun: running.begun - ms };
+}
 
 /**
  * The numbers the bar of a page between fights shows now. `bar`: what the bar is drawn in. `up`: how
@@ -819,8 +833,12 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     const app = appOf();
     if (app === null) return;
     const from = fellAt(m, box, up);
-    if (page.inner.run.gold > step.inner.run.gold) comes(VALUE.gold, app, from, pace, 0);
-    if (page.inner.run.hp > m.land.view.inner.hp) comes(valueField.hp(FIG.hero), app, from, pace, GOES.behind * pace);
+    paying = [];
+    if (page.inner.run.hp > m.land.view.inner.hp) paying.push(...comes(valueField.hp(FIG.hero), app, from, pace, GOES.behind * pace));
+    if (page.inner.run.gold <= step.inner.run.gold) return;
+    // The money comes off the car's side, where it is lettered; as it stands now the car stands at its place.
+    const side = document.querySelector<HTMLElement>('[data-paid="gold"] > svg');
+    paying.push(...comes(VALUE.gold, app, side === null ? from : standsAt(side, app), pace, paysAt(page.inner) * pace));
   }, [page]);
   // A drink is poured at the press, also while the chart still plays it.
   const poured = page !== null && rollsWith(m) !== null && drinks(page.inner, m.obs!.inner) ? m.obs : null;
@@ -918,6 +936,7 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
   useLayoutEffect(() => {
     const el = page.current;
     const pace = paceOf(m.shell);
+    seenFrom(performance.now());
     if (el === null || pace === 0 || m.before === undefined || m.before === pageObs(m)) return;
     const was = m.before.inner.screen.view;
     const waits = was === "encounter" ? GOES.after : was === "reward" ? GOES.clears : 0;
@@ -938,14 +957,18 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
       }
     });
     if (waits === 0 || moves.length === 0) return;
-    // The way past the offer comes with it.
-    const { delay: opens, seen } = arrives(0, { along: false, waits }, pace);
-    for (const way of (appOf() ?? el).querySelectorAll<HTMLElement>("[data-move-on]")) moves.push(way.animate([{ opacity: 0, pointerEvents: "none" }, { opacity: 0, pointerEvents: "none", offset: opens / seen }, { opacity: 1, pointerEvents: "none" }], { duration: seen }));
+    // The way past the offer stands there at rest, dark, and lights as the offer is seen.
+    const { delay: opens, seen } = arrives(0, { along: true, waits }, pace);
+    seenFrom(performance.now() + seen);
+    for (const way of (appOf() ?? el).querySelectorAll<HTMLElement>("[data-move-on]")) moves.push(way.animate([{ opacity: 0.3, pointerEvents: "none" }, { opacity: 0.3, pointerEvents: "none", offset: opens / seen }, { opacity: 1, pointerEvents: "none" }], { duration: seen }));
     // Heard as the first of it comes up.
     const begins = el.animate([], { duration: opens });
     moves.push(begins);
     begins.onfinish = () => sayTouch("back", { kind: "control", id: COMES_HEARD });
-    return opensAt(moves, opens);
+    return opensAt(moves, opens, window, (sooner) => {
+      seenFrom(performance.now() + seen - opens);
+      paysSooner(sooner);
+    });
   }, [key]);
 }
 
@@ -956,14 +979,15 @@ export const COMES_HEARD = "offer:comes";
  * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from
  * their start. A second quick press in the same place takes nothing of it. Returns what ends the listening. Regression
  * (a film, 2026-12-23): one who pressed on and on where the last foe had stood brought the cards with one press and took
- * one, unread, with the next.
+ * one, unread, with the next. `then`: told how many ms sooner it comes.
  */
-export function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window): () => void {
+export function opensAt(moves: readonly Pick<Animation, "currentTime">[], opens: number, on: EventTarget = window, then?: (sooner: number) => void): () => void {
   const press = (e: Event): void => {
     end();
     const left = opens - Number(moves[0]!.currentTime ?? opens);
     if (left <= 0) return;
     for (const a of moves) if (a.currentTime !== null) a.currentTime = Number(a.currentTime) + left;
+    then?.(left);
     // Its own click is not the second press.
     if (e.type === "pointerdown") on.addEventListener("click", (c) => swallowAgain({ x: (c as MouseEvent).clientX, y: (c as MouseEvent).clientY, at: c.timeStamp }, on), { capture: true, once: true });
   };

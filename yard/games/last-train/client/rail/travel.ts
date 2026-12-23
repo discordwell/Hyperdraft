@@ -16,6 +16,8 @@ const RUN_UP = 260;
 const RUN_DOWN = 700;
 /** To come to a halt beside what she stops at, and to gather way again. */
 const HALT = { stops: 900, starts: 1300 } as const;
+/** She pulls once more as a fight is won, before she brakes for what fell. */
+const WINS = 380;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
 /** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
@@ -53,6 +55,20 @@ export class Travel {
     this.turn("hard");
     this.height = this.clock + this.gathers + HOLD_MS;
     this.until = this.clock + 6000;
+  }
+
+  /** One pull, and no longer: she stands after it, or goes on as she did. */
+  pulls(): void {
+    this.turn("hard");
+    this.until = this.height = this.clock + WINS;
+  }
+
+  /** How much farther she goes until she stands, as things are now: 0 once she does. */
+  get toRest(): number {
+    if (!this.halted) return 0;
+    const t: Travel = Object.assign(Object.create(Travel.prototype) as Travel, this, { past: [] });
+    for (let ms = 0; ms < 4000 && (t.pace !== 0 || t.doing !== "cruise"); ms += 16) t.step(16);
+    return t.way - this.way;
   }
 
   private get gathers(): number {

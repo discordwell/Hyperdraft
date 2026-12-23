@@ -4,10 +4,10 @@
 //
 // The pages between fights share one plan, the fight's: the run bar 48 tall at the top; what the page is about at the
 // left and in the middle, a column that scrolls up and down by finger where it holds more than the phone shows; and a
-// column at the right (`COL_W`) whose foot holds the page's way on (LEAVE, DONE, TITLE), where the right thumb rests, and
-// whose head holds a line said there; what leaves a prize behind stands at its head (`phonePrizeWay`). A card is drawn no
-// narrower than `PHONE_FACE`, whose words stand whole at 12 px; a row of cards wider than its room scrolls sideways by
-// finger. Pure: no React, no DOM.
+// column at the right (`COL_W`) whose foot holds the page's way on (DONE, TITLE), where the right thumb rests, and
+// whose head holds a line said there. A card is drawn no narrower than `PHONE_FACE`, whose words stand whole at 12 px; a
+// row of cards wider than its room scrolls sideways by finger. What a fight paid is laid out in offer.ts, for both forms.
+// Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
@@ -22,7 +22,7 @@ export const COL_W = 156;
 
 /** A card's least face on a phone: 150 wide, whose every card's words stand whole at 12 px; the hand's ratio. */
 export const PHONE_FACE = { w: 150, h: 219 } as const;
-/** A card's most face on a phone: the desk reward's. */
+/** A card's most face in the phone's drawer. */
 export const PHONE_FACE_MOST = { w: 188, h: 275 } as const;
 const RATIO = PHONE_FACE.h / PHONE_FACE.w;
 
@@ -41,29 +41,6 @@ export function phoneFrame(size: Size, column = true): PhoneFrame {
 export function phoneWays(col: Rect, n: number): { readonly ways: readonly Rect[]; readonly top: number } {
   const ways = Array.from({ length: n }, (_, i) => ({ x: col.x, y: col.y + col.h - (n - i) * TAP - (n - 1 - i) * GAP, w: col.w, h: TAP }));
   return { ways, top: n === 0 ? col.y + col.h : ways[0]!.y - GAP };
-}
-
-/**
- * What leaves a prize behind (SKIP, LEAVE), at the head of the column, and the room for its words under it. Regression (a
- * player's run on a phone, 2026-12-23): it stood at the column's foot, where END TURN stands in the fight before it, and
- * one more tap there gave the prize away.
- */
-export function phonePrizeWay(col: Rect, has: boolean): { readonly way: Rect | null; readonly words: Rect } {
-  if (!has) return { way: null, words: col };
-  return { way: { ...col, h: TAP }, words: { ...col, y: col.y + TAP + GAP, h: col.h - TAP - GAP } };
-}
-
-/**
- * A row of `n` faces in a room `w` wide and `h` tall: as large as the room's height lets a face stand, the desk
- * reward's at most and `PHONE_FACE` at least, and no wider than the row shares out; a row wider than its room at the
- * least face scrolls (`scrolls`).
- */
-export function phoneFaces(n: number, room: Pick<Rect, "w" | "h">, gap = GAP): { readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly span: number } {
-  const byH = Math.floor(room.h / RATIO);
-  const byW = Math.floor((room.w - (Math.max(1, n) - 1) * gap) / Math.max(1, n));
-  const w = Math.max(PHONE_FACE.w, Math.min(PHONE_FACE_MOST.w, byH, byW));
-  const span = n * w + Math.max(0, n - 1) * gap;
-  return { face: { w, h: Math.round(w * RATIO) }, scrolls: span > room.w + 0.5, span };
 }
 
 /** A control's width for words at `px` in the display face's capitals, with its padding; a tap at least. */
@@ -184,32 +161,6 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   if (past !== null) parts.push(part("his wins in a row", "words", { ...past, w: PAST_LINE_W }, { in: "board", px: PAST_LINE_PX }), ...Array.from({ length: marks }, (_, i) => part(`last run ${i + 1}`, "explain", { x: past.x + PAST_LINE_W + gap + i * TAP, y, w: TAP, h: TAP }, { in: "board" })));
   if (link !== null) parts.push(part("link", "control", link, { px: TITLE_LINE_PX }));
   return { size, parts, rail, logo, board, pad, buttons, lineBox, noteBoxes, past, link };
-}
-
-// ---- the reward ------------------------------------------------------------------------------------------------------
-
-/** The heading of a page of what a fight paid ("Rustlers: beaten") at 18 px. */
-export const REWARD_HEAD_PX = 18;
-
-/**
- * What a fight paid on a phone, on the land it was won on with the line's row at `rail`: what leaves it (SKIP, LEAVE) at the
- * head of the right column, the page's words under it, and the cards offered in a row on the ground at the left, the
- * Berth's after them where one waits. The row scrolls sideways where it is wider than the page. Regression (the owner's
- * phone, 2026-12-23): the Berth's row stood under the offer and was cut by the window's foot.
- */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly skip: boolean; readonly berth: number; readonly rail: number }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly row: Rect; readonly scrolls: boolean; readonly skip: Rect | null; readonly words: Rect } {
-  const f = phoneFrame(size);
-  const { way: skip, words } = phonePrizeWay(f.column, need.skip);
-  const { face, span } = phoneFaces(Math.max(1, need.cards), { w: f.content.w, h: size.h - FOOT - GAP - need.rail });
-  const row: Rect = { x: f.content.x, y: size.h - FOOT - face.h, w: f.content.w, h: face.h };
-  const scrolls = need.berth > 0 || span > row.w + 0.5;
-  const parts: Part[] = [part("bar", "area", f.bar), part("row", "area", row), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), part("words", "area", words)];
-  const x0 = scrolls ? row.x : row.x + (row.w - span) / 2;
-  for (let i = 0; i < need.cards; i++) {
-    const r: Rect = { x: x0 + i * (face.w + GAP), y: row.y, w: face.w, h: face.h };
-    if (r.x + r.w <= row.x + row.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "row" }));
-  }
-  return { size, parts, frame: f, face, row, scrolls, skip, words };
 }
 
 // ---- the ending ------------------------------------------------------------------------------------------------------
