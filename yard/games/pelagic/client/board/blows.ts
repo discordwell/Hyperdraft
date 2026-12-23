@@ -9,7 +9,7 @@ import { GOES, RUSHES, feltMs, force, holdMs, throughMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Pt, Step, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
-import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
+import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import type { Spot } from "./cast.ts";
 import { late } from "./skin-paint.ts";
@@ -55,11 +55,13 @@ const STRIKES: Readonly<Record<string, Strikes>> = {
   thresher: "sweeps",
   gannets: "own", holdfast: "own",
 };
+/** What has legs or claws and no teeth: what it leaves is a weal too. */
+const CLAWS: readonly string[] = ["long_legs", "mop_crab", "carrier_crab", "pram_bug", "giant_isopod"];
 export const strikesOf = (art: string): Strikes => STRIKES[animal(art)] ?? "darts";
 
 /** How long a contact, and a mark, are seen. */
 const SEEN = 0.7;
-const MARKED = { hers: 2.4, theirs: 1.3 } as const;
+const MARKED = { hers: 2.4, theirs: 1.1 } as const;
 /** What there is, in ms, between a guard struck down and the blow that went on past it landing (beats.tsx `die`). */
 const SINKS = 90;
 /** Faster and faster, so that it is at its fastest as it lands. */
@@ -190,6 +192,24 @@ export function dashes(s: Scene, a: Actor, way: Way, secs: number): void {
 /** When one that goes faster and faster is a share `p` of its way along, as a share of its time. */
 export const whenAt = (p: number): number => clamp(p) ** (1 / 1.8);
 
+/** What a blow took of `a` comes out of it at `p`. Those before it make room, and lie in a fan: over a hunter on along its body, over Maren up out of the way. */
+function counts(s: Scene, a: Actor, n: number, k: number, p: Pt): void {
+  const hers = a.side === "hers";
+  const px = Math.max(34, 22 / s.m.k);
+  const wide = (d: Pick<Drop, "s" | "hard">): number => d.s.length * 0.6 * px * (1 + 0.7 * (d.hard ?? 0));
+  const now: Drop = { ...p, s: `−${n}`, good: !hers, age: 0, hard: k, of: a.id };
+  let last = now;
+  let x = p.x;
+  // The newest first.
+  s.drops.filter((d) => d.of === a.id).reverse().forEach((d, i) => {
+    x += (wide(last) + wide(d)) / 2 + 16;
+    d.to = hers ? { x: p.x + 16 * (i + 1), y: (d.to ?? d).y - 50 } : { x, y: p.y + (p.y < 220 ? 5 : -5) * (i + 1) ** 1.5 };
+    d.age += 0.12;
+    last = d;
+  });
+  s.drops.push(now);
+}
+
 /** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. `then`: what `by` does after it, where that is not to draw back. */
 export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, told: number, then?: (left: number) => void): void {
   const l = where !== undefined && "way" in where ? where : undefined;
@@ -207,13 +227,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? "darts" : strikesOf(by.art);
-  // What the blow before it took makes room for it.
-  if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 110 && Math.abs(d.y - p.y) < 76) {
-    if (d.y > 96) d.y -= 40;
-    else d.x += q.dx * 76;
-    d.age += 0.3;
-  }
-  if (n > 0) s.drops.push({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
+  if (n > 0) counts(s, a, n, k, { x: p.x + 10, y: p.y - 22 });
   if (l !== undefined) Object.assign(l, next === undefined ? { done: true, surge: -1, came: 0 } : { came: Math.max(l.came, l.stop) });
   const on = by === undefined ? () => false : begins(s, by.id);
   if (s.calm || secs <= 0) return;
@@ -305,11 +319,11 @@ function draws(s: Scene, limb: Limb): void {
 
 /** A blow leaves its mark on whoever it was, where it met the body, beside those that are there. */
 function marked(s: Scene, a: Actor, q: Heading, k: number, who: Actor | undefined, by: Strikes): void {
-  const all = (s.blows.marks.get(a.id) ?? []).slice(a.side === "hers" ? -5 : -2);
+  const all = (s.blows.marks.get(a.id) ?? []).slice(a.side === "hers" ? -5 : -1);
   // No larger than the mouth that made it.
   const r = Math.min((15 + 17 * k) * Math.min(1, a.h / 150 + 0.3), who === undefined ? 14 : 5 + who.h * 0.15);
   const on = s.spot(a.id, q, r, all.map((x) => x.on())) ?? s.spot(a.id, q, r, []);
-  if (on !== null) s.blows.marks.set(a.id, [...all, { on, at: s.clock, k, r, secs: MARKED[a.side === "hers" ? "hers" : "theirs"], by }]);
+  if (on !== null) s.blows.marks.set(a.id, [...all, { on, at: s.clock, k, r, secs: MARKED[a.side === "hers" ? "hers" : "theirs"], by: who !== undefined && CLAWS.includes(animal(who.art)) ? "sweeps" : by }]);
 }
 
 export function stepBlows(s: Scene, dt: number): void {

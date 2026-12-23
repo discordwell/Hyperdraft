@@ -124,6 +124,10 @@ describe("a turn's end", () => {
       const lands = moves.filter((x) => x.b.move === "spent" || (x.b.move === "land" && x.b.who.startsWith("f") && ((x.b.n ?? 0) > 0 || hunter.includes(x.b.to!))));
       expect(lands.map((x) => `${x.b.who} on ${x.b.to} ${x.b.n}`), st.key).toEqual(met);
       strikes += lunges.length;
+      // Each on the hunter is heard once, as it lands, and higher than the one before it.
+      const heard = beats(st.laid).flatMap(({ i, b }) => (b.beat === "sound" && /^strike\.(light|mid|heavy)$/.test(b.sound) ? [{ at: st.laid[i]!.at, rate: b.rate ?? 1 }] : []));
+      expect(heard.map((x) => x.at), `${st.key}: heard as it lands`).toEqual(lands.filter((x) => x.b.n! > 0 && hunter.includes(x.b.to!)).map((x) => st.laid[x.i]!.at));
+      heard.slice(1).forEach((x, i) => expect(x.rate, st.key).toBeGreaterThan(heard[i]!.rate));
       lunges.forEach((x, i) => {
         const next = lunges[i + 1];
         const mine = lands.filter((y) => y === x || (y.i > x.i && y !== next && (next === undefined || y.i <= next.i)));

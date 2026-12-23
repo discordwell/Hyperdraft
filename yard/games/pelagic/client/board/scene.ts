@@ -167,7 +167,7 @@ export type Whip = { readonly to: FigureId; readonly at: number; readonly out: n
 /** A mote of what happens; an `ember` goes where it is sent. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend" | "ember"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string; readonly to?: Pt };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** Whom a blow took it of, and where it makes room for those after it. */ readonly of?: FigureId; to?: Pt };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -3040,7 +3040,13 @@ export class Scene {
     if (this.pool !== null && this.clock > this.pool.till) this.pool = null;
     this.whips = this.whips.filter((q) => this.clock < q.at + q.out + q.hold + 0.2);
     this.bits = this.bits.filter((x) => x.age < x.life);
-    for (const d of this.drops) d.age += dt;
+    for (const d of this.drops) {
+      d.age += dt;
+      if (d.to === undefined) continue;
+      const u = 1 - Math.exp(-dt * 20);
+      d.x = lerp(d.x, d.to.x, u);
+      d.y = lerp(d.y, d.to.y, u);
+    }
     this.drops = this.drops.filter((d) => d.age < 1.1);
   }
 

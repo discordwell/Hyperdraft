@@ -22,8 +22,18 @@ export const holdMs = (n: number): number => feltMs(n) * (0.2 + 0.16 * force(n))
 /** What it takes where it meets one of `n` and goes on past it with what is left of it, to land on the next: it is hardly held up. */
 export const throughMs = (n: number): number => holdMs(n) + 190;
 
-/** One of hers draws back and gets there, in ms at Normal: a row of them goes `k` as long each (beats.tsx `pace`). */
+/** One of hers draws back and gets there, in ms at Normal, where none lands before it. */
 export const RUSH = 330;
+/** From one of hers landing to the next, in ms at Normal: quicker and quicker (Pelagic's film, 2026-12-23: "420, 340, 280, 240 ms apart, each a tone higher, the last loudest"). */
+const APART = [420, 340, 280, 240, 205, 175] as const;
+/** However many they are, this long from the first to the last. */
+const ROW = 1900;
+/** How long each of a row of `n` of hers has from the one before it landing till it lands itself. */
+export function rowOf(n: number): readonly number[] {
+  const gaps = Array.from({ length: Math.max(0, n - 1) }, (_, i) => APART[i] ?? 150);
+  const k = Math.min(1, ROW / gaps.reduce((sum, x) => sum + x, 1));
+  return [RUSH, ...gaps.map((x) => Math.max(90, x * k))];
+}
 /** The part of that in which it is on its way. */
 export const RUSHES = 0.55;
 
@@ -31,6 +41,21 @@ export const RUSHES = 0.55;
 const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.comes", ms: 280 } } as const satisfies Record<string, { readonly sound: One; readonly ms: number }>;
 /** What is heard of one of hers of `n` that is there in `ms`. */
 export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
+/** What is heard of each of a row of hers as it lands on the hunter, `ns` what each takes: a tone up each time, no more than an octave in all, and the last the loudest. */
+export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
+  // As they were drawn (audio/patches.ts), dB.
+  const LEVEL = { light: -7, mid: -3, heavy: 5 } as const;
+  const tone = Math.min(2, 12 / Math.max(1, ns.length - 1));
+  let loudest = -Infinity;
+  return ns.map((n, i) => {
+    if (n <= 0) return { sound: "guard.holds" satisfies One };
+    const by = n <= 3 ? "light" : n <= 9 ? "mid" : "heavy";
+    const up = ns.length === 1 ? 0 : -3 + 5 * (i / (ns.length - 1));
+    const gain = ns.length > 1 && i === ns.length - 1 ? Math.min(9, Math.max(up, loudest + 1.5 - LEVEL[by])) : up;
+    loudest = Math.max(loudest, LEVEL[by] + gain);
+    return { sound: `strike.${by}` satisfies One, rate: Math.round(2 ** ((i * tone) / 12) * 1000) / 1000, gain: Math.round(gain * 10) / 10 };
+  });
+}
 /** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands. */
 export function heardComing(n: number, nth: number, ms: number): SoundAsk {
   const q = nth === 0 ? COMES.first : COMES.next;
