@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
+import { ANSWERS, EARLY, KEPT_PRESS, LATER, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Form } from "../src/layout/screens.ts";
@@ -249,8 +249,8 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
 
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
- * the waiting page still (node/waiting.ts), the script that puts the title in its place. `urlOf`: where the page has a
- * file the skin names.
+ * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own,
+ * for whose tag a link stands (src/app/early.ts `startScript`). `urlOf`: where the page has a file the skin names.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
   const root = html.indexOf('<div id="root">');
@@ -260,7 +260,7 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const look = `${asked.join("")}<style>${faces.map((f) => f.css).join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>`;
   const withLook = html.slice(0, end) + `<script>${t.script}</script>\n  ` + html.slice(end);
-  return withLook.replace("</head>", () => `${look}</head>`);
+  return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. */
@@ -274,7 +274,7 @@ export async function scriptOf(titles: EarlyTitles): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly } from ${JSON.stringify(STAND)};\nstandEarly(${JSON.stringify(titles)}, document.getElementById("root"));` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\ntry { standEarly(${JSON.stringify(titles)}, root); } finally { startScript(root); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },
