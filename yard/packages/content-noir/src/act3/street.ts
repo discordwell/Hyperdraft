@@ -192,7 +192,7 @@ export const jungleCoffee3: CaseDef = {
 
 /** His hat, chalked: on one of them it draws the others, and still in your hand it draws them all. It is no use to the case. */
 const CHALKED_HAT = cardId("chalked_hat");
-const hat = face(1, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
+const hat = face(2, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
 export const act3StreetCards: readonly CardDef[] = [
   { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: hat, upgraded: hat },
 ];

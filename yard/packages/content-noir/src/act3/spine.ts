@@ -77,11 +77,11 @@ export const theCivicImprovementBall: CaseDef = {
       at: 0.34, pose: "lips", subject: { person: ASHWORTH_PERSON },
       startProgress: [{ flag: LAPEL_LAMP, amount: 1 }],
       startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
-      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(3, "book")]))],
+      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(2, "book")]))],
       line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Thank you, Mr. Sloane. I'll read every word." },
     })),
     {
-      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(3, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
+      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(2, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
       people: [hisPortrait],
       panel: "panel.ball",
