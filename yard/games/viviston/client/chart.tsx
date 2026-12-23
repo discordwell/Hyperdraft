@@ -216,7 +216,7 @@ export function ChartPage(props: Props) {
   const berthAt = (id: string): At => berth(spot(id), taken, ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   const she = useRef<HTMLImageElement>(null);
   // What the painted fight is made of comes while the chart is read, or the press leads into an empty page for a moment (2026-12-23).
-  useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../painted/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
+  useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../look/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;

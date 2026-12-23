@@ -37,7 +37,7 @@ export type BoardProps = {
 };
 /** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). Never longer than this, ms. */
 const LONGEST = 5000;
-const AHEAD = import.meta.glob<string>(["../look/art/*.webp", "../painted/art/*.webp"], { eager: true, query: "?url", import: "default" });
+const AHEAD = import.meta.glob<string>("../look/art/*.webp", { eager: true, query: "?url", import: "default" });
 const come = (url: string): Promise<unknown> => { const im = new Image(); im.src = url; return im.decode().catch(() => null); };
 /** The pictures of the painted fight, asked for once. The chart asks ahead. */
 let all: Promise<unknown> | null = null;
