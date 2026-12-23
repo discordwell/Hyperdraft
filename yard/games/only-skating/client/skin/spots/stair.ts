@@ -164,8 +164,13 @@ const set: SpotSet = {
       };
       still.push(() => play['pram']!(0));
     } else {
-      // Left on the second step.
-      const p = k.part(k.pin(.388, .655, 2.45)); p.rotation.set(0, .34, .03); p.scale.setScalar(.92); pram(p);
+      // Left on the second step, till she comes down on somebody at the foot of it: then it goes down the last of them on its own.
+      const at = k.pin(.388, .655, 2.45), p = k.part(at); p.scale.setScalar(.92); pram(p);
+      play['pram'] = (t) => {
+        const s = t*t*(3-2*t), hop = t<=0 || t>=1 ? 0 : Math.abs(Math.sin(s*Math.PI*2))*.022*(1-s*.5);
+        k.move(at, { x: .388+.03*s, y: .655+(floor-.012-.655)*s-hop }); p.rotation.set(0, .34+.3*s, .03*(1-s)+(t<=0 || t>=1 ? 0 : .14*Math.sin(s*19)*(1-s)));
+      };
+      still.push(() => play['pram']!(0));
       // Two hats that went on without the men under them.
       const hats = [[.05, .3], [.09, -.5]].map(([off, turn], i) => {
         const pin = k.pin(U, .43, 2.75), hat = k.part(pin); tinHat(hat, 118, i ? P.khaki : P.lightGreen); hat.visible = false;
