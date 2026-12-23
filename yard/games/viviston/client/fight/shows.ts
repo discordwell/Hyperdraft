@@ -18,7 +18,7 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // It comes nearer to going up by the turn.
   fireship: (f) => ({ how: clamp(1 - (first(f, "blast")?.in ?? 0) / 3) }),
   // It is stronger by each wreck it has taken.
-  wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 6) - 6) / 9) }),
+  wrecker: (f) => ({ how: clamp((shots(f).length - 3) / 2) }),
   // Its shot doubles: one step more each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
   bosun: () => ({ how: 1 }),

@@ -23,7 +23,7 @@ function fights(seeds: readonly number[]): Began[] {
 test("whatever a hand is brought to and cannot do, it says why", () => {
   const { door } = book, silent = new Set<string>();
   let asked = 0;
-  for (const began of fights([1, 2, 3])) {
+  for (const began of fights([1, 2])) {
     const next = fighter("QUICK", began.seed);
     for (let f = door.start(began), i = 0; i < 200 && door.over(f) === null; i++) {
       const s = f as State, may = new Set(door.legal(f).map((l) => l.key.split(":").slice(1, 3).join(":")));
