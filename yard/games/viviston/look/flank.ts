@@ -1,7 +1,8 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
-import { BODY } from './body/table.ts';
+import { BODY as FRAME } from './body/frame.ts';
+import { BODY as HUMPED } from './body/hump.ts';
 import type { Tones } from './hide.ts';
 
 export type Flank = {
@@ -27,17 +28,19 @@ export const BARE: Flank = {
   skin: [0.80, 0.64, 0.62],
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
-const bays = baysOf(BODY), low = BODY.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...BODY.columns.map(({ high }) => high.y - high.high / 2));
-export const OPEN: Flank = {
-  picture: 'bays-frame', w: BODY.w, h: BODY.h, back: BODY.back, wounds: BODY.columns.map((c) => c.wound), bays, hatch: BODY.hatch, eyes: BODY.eyes,
+const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
-  tones: BODY.tones,
-};
+  tones: body.tones,
+}; };
+export const OPEN = opened(FRAME);
+/** The outline of a humpback, with a level backbone between her two storeys and her wounds on it. Her painting stands in for the one that is being made (asked for so, 2026-12-23). */
+export const HUMP = opened(HUMPED);
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = phone ? BARE : OPEN;
+export const FLANK: Flank = phone ? BARE : HUMP;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */

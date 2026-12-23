@@ -1,5 +1,5 @@
-# Another body for her, in one go: python look/body/make.py <numbers.json> <frame.png> [<what lies over it.png> ...]
-# Out of her painted frame and the numbers that came with it: `look/art/bays-frame.webp` and `look/body/table.ts`. Nothing else in the game knows a number of her.
+# Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
+# Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
@@ -43,7 +43,7 @@ def simple(points, off):
     return [points[0], points[-1]] if far[i] <= off else simple(points[:i + 1], off)[:-1] + simple(points[i:], off)
 
 def main():
-    given = json.loads(Path(sys.argv[1]).read_text()); frame = keyed(sys.argv[2])
+    body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
     for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
     picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
@@ -75,11 +75,11 @@ def main():
     for name, all_, inward in (('above', above, 7), ('below', below, -7)):
         for q in all_:
             if not solid[min(high - 1, q['y'] + inward), q['x']]: print(f"root {name} at {q['x']}, {q['y']}: she is not there")
-    picture.save(LOOK / 'art' / 'bays-frame.webp', quality=88, method=6, alpha_quality=95)
+    picture.save(LOOK / 'art' / f'bays-{body}.webp', quality=88, method=6, alpha_quality=95)
     say = lambda v: '[' + ', '.join(map(say, v)) + ']' if isinstance(v, (list, tuple)) else '{ ' + ', '.join(f'{k}: {say(q)}' for k, q in v.items()) + ' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
-    (LOOK / 'body' / 'table.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
-        + f"  w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+    (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
+        + f"  picture: 'bays-{body}', w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
         + f"  hatch: {say(room(given['hatch']))},\n" + row('eyes', list(map(pane, given['eyes']))) + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 

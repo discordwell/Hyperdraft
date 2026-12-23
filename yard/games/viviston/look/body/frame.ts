@@ -2,7 +2,7 @@
 import type { Painted } from '../bays.ts';
 
 export const BODY: Painted = {
-  w: 1736, h: 446, across: 1,
+  picture: 'bays-frame', w: 1736, h: 446, across: 1,
   back: [[146, 14], [178, 8], [210, 12], [358, 7], [1210, 7], [1326, 12], [1346, 2], [1482, 0], [1598, 9], [1654, 27], [1694, 51]],
   columns: [
     { high: { x: 1252, y: 68, wide: 152, high: 120 }, low: { x: 1252, y: 232, wide: 152, high: 120 }, wound: { x: 1252, y: 362, wide: 190, high: 100 }, belly: 444 },

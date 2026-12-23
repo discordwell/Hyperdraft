@@ -16,7 +16,7 @@ export type Roots = { readonly above: readonly Root[]; readonly below: readonly 
 export type Pane = { readonly outline: readonly (readonly [number, number])[]; readonly sees: 'all' | `rib:${number}` | `arm:${number}` };
 /** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
 export type Painted = {
-  readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
+  /** a file of `art/` */ readonly picture: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
   readonly hatch: Room; readonly eyes: readonly Pane[]; readonly tones: Tones;
 };
