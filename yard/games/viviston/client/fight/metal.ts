@@ -8,7 +8,7 @@ import { picture } from "./foes.ts";
 
 /** Sheets of its plates that repeat, the lightest first, each `side` pixels, `FINE` to a point; and what has been made of them: a casting for each part and each size. */
 export type Stock = { readonly people: People; readonly grime: number; readonly seams: number; readonly bolted: boolean; readonly side: number; readonly sheets: readonly Uint8ClampedArray[]; readonly made: Map<Part, Map<number, Casting>> };
-/** Null: its picture is not here yet, and the weapon is plain dark iron. */
+/** Null: its picture is not here yet, and nothing of the weapon is seen. */
 export type Metal = Stock | null;
 export const FINE = 2;
 const cut = new Map<string, Stock>();
