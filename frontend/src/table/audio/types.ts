@@ -21,7 +21,7 @@ export interface Room {
   seconds: number;
   /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
   tail?: number;
-  /** As a voice's, on the same scale: a room stands at -20 to -28. */
+  /** As a voice's, on the same scale: a room stands at -14 (one hears where one is) to -20 (hardly there). */
   level: number;
   /** In two channels: `s.from(pan, …)` puts things to the left and right. */
   draw(s: Synth): void;

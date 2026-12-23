@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -78,6 +79,9 @@ export interface GameModule<B extends Board = Board> {
   Board: ComponentType<BoardProps<B>>;
   Face: ComponentType<FaceProps<CardOf<B>>>;
   intro: readonly [Screen, Screen];
+  /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
+   * of the pages of `intro`. */
+  lesson?: Lesson;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;

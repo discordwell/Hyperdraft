@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
-import { Bits, Picture, Sign } from './art';
+import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, tell } from './beats';
-import type { Kind, McBoard } from './board';
+import { STUFFS, type Kind, type McBoard } from './board';
 import { Face } from './Face';
 import { isPhone } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
@@ -24,6 +24,12 @@ const COMPANY: Record<string, [string, string]> = {
   horrors: ['Lost Soul', 'Cave Dweller'],
 };
 
+/** What the first moment of a match shows, whatever is dealt: the land, what you own and can craft, and the two first pages. */
+const FIRST = (phone: boolean) => [
+  landOf(phone),
+  ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
+];
+
 /** Behind the door: a morning in this world. */
 function Morning() {
   const own = useRef<HTMLCanvasElement>(null);
@@ -35,6 +41,7 @@ function Morning() {
     };
     paint();
     prepare(isPhone(window.innerWidth));
+    ahead(FIRST(isPhone(window.innerWidth)));
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, []);

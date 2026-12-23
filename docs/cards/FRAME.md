@@ -87,6 +87,15 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
 
+## The first lesson
+
+A game that stands on a rule nobody knows from elsewhere gets a first lesson: four to six small steps on the real board, in the first turns of a real match dealt from a fixed seed. Who has never played it is dealt it by Play; the door begins it again in small letters. The frame draws the slip (a row of its own over the board, so it covers nothing), points out what is meant, and leaves at Skip or after the last step. You supply:
+
+- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
+- Its dress, if the slip's own is not enough: `.t-lesson` in `games/<id>/lesson.css`.
+
+`python -m pytest tests/table/test_lessons.py` plays every lesson on the real rules at both levels. When a deck or a rule has changed and it fails, `python -m tests.table.lesson_play <id>` looks for another seed and `python -m tests.table.lesson_play <id> =<seed>` tells one move by move. At the table, a lesson that no longer holds says nothing more and is gone.
+
 ## The record
 
 The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: a square is as full as what was won, Hard large, Regular small. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
