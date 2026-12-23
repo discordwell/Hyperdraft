@@ -14,7 +14,7 @@ import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
 import { Stage, inPurse } from './scene/stage';
-import { still } from '../../kit/motion';
+import { still, type Lands } from '../../kit/motion';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
@@ -575,7 +575,7 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };
-    for (const { id } of view.actors) {
+    for (const { id, weight: heavy } of view.actors) {
       const own = el(`thing:${id}`);
       if (!own?.classList.contains('mc-body')) continue;
       let [x, y] = [0, 0];
@@ -583,7 +583,11 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
       at.set(id, { x, y });
       const go = goes?.get(id), from = was?.get(id);
       if (!go || still() || typeof own.animate !== 'function') continue;
-      if (!go.by) own.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }], { duration: go.ms, delay: go.after, easing: 'ease-out', fill: 'backwards' });
+      if (!go.by) {
+        own.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }], { duration: go.ms, delay: go.after, easing: 'ease-out', fill: 'backwards' });
+        const r = own.getBoundingClientRect();
+        setTimeout(() => own.dispatchEvent(new CustomEvent<Lands>('t-lands', { bubbles: true, detail: { id, heavy, x: r.left + r.width / 2, y: r.top + r.height / 2 } })), go.after); // what is heard of it waits for that
+      }
       else if (from) {
         const on = /^(-?[\d.]+)px(?: (-?[\d.]+)px)?/.exec(getComputedStyle(own).translate); // still on its way from before
         const [dx, dy] = [from.x - x + Number(on?.[1] ?? 0), from.y - y + Number(on?.[2] ?? 0)];
