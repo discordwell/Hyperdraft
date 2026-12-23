@@ -103,6 +103,24 @@ The Depot Ship lies one row nearer to her line than it did first. One row farthe
 
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
 
+## A whole road
+
+`node shadow/count.mjs sail who=three seeds=30` sails whole roads through the Harbor, on Hard: `../run/sailor.mjs` chooses at the stops, and the player of the count plays every fight. The sailor takes cards of one plan, mends when she is hurt, buys a part when it can and picks its way by what is left of her. 90 roads for each line, so 4 or 5 off either way (23 December, before anybody played it).
+
+| Player | Opens the wall, of 100 | Comes to the wall | Districts left there, of 12 |
+|---|---|---|---|
+| Three turns ahead | 87 | 97 | 5.6 |
+| Two turns ahead | 59 | 83 | 5.0 |
+| This turn and the next shot (60 roads) | 50 | 67 | 4.1 |
+| This turn only | 8 | 27 | 3.7 |
+| PARK | 0 | 2 | |
+
+- **What it costs her.** Three turns ahead pays 1.8 in a fight, 3.7 in a hard one and 6.1 at the wall. A road has 3.4 fights, 1.4 hard ones and the last. She begins a fight with 9 to 11 districts all the way, because quiet water and the crew mend what a fight took.
+- **Where the others end.** Nearly all at the wall: 10 of 100 for three turns ahead and 24 for two. Whoever looks at this turn only is lost anywhere, 9 at the first stop already.
+- **The three plans.** A full side 93, small ships 80 to 87, under her 80 to 83.
+- **Do the cards matter?** On the same roads: with cards of one plan 86, with whatever lies there 82, without a card 70. Without one she comes to the wall as often and is lost there three times as often.
+- **Weak.** After some stops Fast in the Ice and A Ferry Line cost her less than 1. The sailor is a guess at a sensible person: it never looks twice into a wreck and never takes an order back. Three roads of 90 did not end for the player of this turn only: it lays card after card, never fires two full sides, and two Freighters shoot at a Shutter for ever. Whoever fires once ends that.
+
 ## The drilled cards
 
 Each of the sixteen cards an offer or the first deck can hold has a drilled form that does one thing more. It is never only a larger number. In the rules it is a card of its own, `charge2` beside `charge`; `drill` in `core.mjs` says what is different, and `plain(id)` says which card it is in everything else. The texts stand beside the first ones in `../names/shadow.json`.
