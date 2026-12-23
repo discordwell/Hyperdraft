@@ -125,9 +125,9 @@ export class Hauls {
   /** `over`: what lies over her hands. `at`: where a ship is now. */
   draw(g: G, over: G, now: number, runs: number, at: Place, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     const one = (by: Taker, p: Pose, to: Spot | null, alpha: number, has: boolean): void => {
+      if (by.painted) return; // its picture shows its tool, and what it has
       const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool], on = to === null && by.gripped && by.load !== null ? over : g;
       if (has && by.load !== null) { on.save(); on.globalAlpha *= alpha * (by.keeps ? 1 : up(0, 0.18, p.out)); on.translate(tip.x, tip.y); by.load(on, 1 - up(0, 0.5, p.out)); on.restore(); }
-      if (by.painted) return;
       for (const [c, draw] of [[on, () => tool.draw(on, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
     };
     for (const [id, h] of this.held) if (h.how > 0.02 && !this.all.some((s) => s.id === id)) one(h.by, TOOLS[h.by.tool].pose(-99), null, h.how * seen(id), true);

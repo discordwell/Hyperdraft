@@ -8,6 +8,7 @@ import { rules } from "../client/fight/rules.ts";
 import { caughtIn, type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
 import { counts } from "../client/fight/left.ts";
 import { hush, line } from "../client/fight/teach.ts";
+import type { Hull } from "../client/fight/hulls-types.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
@@ -1817,4 +1818,20 @@ test("in the lesson no rule speaks against an order that is only closed there", 
       stage.dispose();
     }
   } finally { hush(false); }
+});
+
+// Its hook was empty with our container on it, and what the Catcher kept flew to pieces beside its net (2026-12-23).
+test("a painted ship is told what it has of ours, and what it catches in its net ends there whole", async () => {
+  const ways = await import("../look/moves.ts"), s = board({ hand: ["palm:9"], foes: ["bumboat", { kind: "picket", hull: 90, acts: [] }], crates: 3, on: { a0: "c2" }, turn: 2 }), key = keys(K, s).find((k) => k === "throw:c2:f2") as string, done = step(K, s, key), at = (q: typeof s): Fight => q as unknown as Fight;
+  const stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; p(id: string): Spot; add(what: { readonly k: string }): void }, burst: string[] = [], add = seen.add.bind(stage); let hulls: readonly Hull[] = [];
+  seen.hulls = { draw: (all: readonly Hull[]) => { hulls = all; }, way: (kind: string) => (kind === "bumboat" ? ways.STAYS : null), gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined }; seen.add = (what) => { burst.push(what.k); add(what); };
+  await lies(stage, s);
+  const of = (id: string): Hull | undefined => hulls.find((h) => h.id === id); expect(of("f1")?.load ?? null).toBeNull();
+  let t = 0, last: Spot | null = null; burst.length = 0;
+  const page: Shown = { see: at(s), next: at(done.state), played: { n: 1, key, events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() }; stage.show(page);
+  for (; t < 1500; t += 16) { frame?.(5000 + t); if ((of("f1")?.load ?? null) === null) last = { ...seen.p("c2") }; }
+  expect(of("f1")?.load).toMatchObject({ wreck: null });
+  const f = seen.p("f1"); expect(Math.hypot((last as unknown as Spot).x - f.x, (last as unknown as Spot).y - f.y)).toBeLessThan(140);
+  expect(burst).not.toContain("chips");
+  stage.dispose();
 });

@@ -49,6 +49,8 @@ export type Hull = {
   readonly takes?: Taking | null;
   /** It has something of ours, or a hand of hers. */
   readonly has?: boolean;
+  /** The last thing of ours it took, for a ship that is painted with it: how it is drawn round its middle, in points of the page, as large as it hangs at her ribs; `wreck`: it is what is left of a ship of that kind. */
+  readonly load?: { readonly wreck: string | null; draw(g: CanvasRenderingContext2D): void } | null;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
