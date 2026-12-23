@@ -332,8 +332,8 @@ export type Slice<G extends GameShape> = {
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
    * The part of the local state this device keeps across runs (a hint once done), under `yard.<ns>.device`: read into the
-   * local state as each run and the title begin, and written as it changes during a run; nothing but the browser clears
-   * it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
+   * local state as each run and the title begin, and written as it changes during a run or by a message sent on the title;
+   * nothing but the browser clears it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
    */
   readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G>; readonly titles?: readonly DeviceTitle[] };
 };
@@ -1852,6 +1852,11 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone.
    */
   foeSigns?(id: string): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
+   * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
+   * slice and shuts the panel (a lesson shown again).
+   */
+  readonly front?: { readonly title: string; readonly says: string; readonly msg: MsgOf<G> };
   /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
