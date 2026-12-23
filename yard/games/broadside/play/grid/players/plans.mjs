@@ -14,3 +14,5 @@ export const suits = (deck) => Object.keys(PLANS).map((p) => ({ p, v: deck.reduc
 /** What one more card is worth to a plan; what a part is. */
 export const cardFor = (plan, id) => of(plan, id) ?? OTHER
 export const partFor = (plan, id) => PLANS[plan].parts[id] ?? null
+/** What one more of a card, or a part, was worth to her in a match, in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed. */
+export const VALUES = {}
