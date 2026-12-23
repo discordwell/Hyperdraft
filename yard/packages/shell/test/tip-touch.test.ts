@@ -7,9 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { ActionButton } from "../src/ui/Button.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
+import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -216,6 +219,24 @@ describe("a mouse's press on a card of the hand with an explanation held open", 
     expect(press("[data-tip-through]")).toEqual({ open: null, press: false, click: true });
     expect(press("[data-tip-through]", 2)).toEqual({ open: null, press: false, click: false });
     expect(press("button")).toEqual({ open: null, press: true, click: true });
+  });
+});
+
+// Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck, the rules or the
+// settings only closed them. What only opens something takes the tap at once; what acts does not.
+describe("the bar's buttons with an explanation open", () => {
+  it("let a finger's tap through where they only open something, and nowhere else", () => {
+    const { store } = testStore();
+    store.newRun("regular");
+    const through = (node: ReactNode) => tagsWith(render(store, node), { "data-tip-through": "" }).length;
+    const words: TipWords = { title: "Your deck", line: "Every card you own." };
+    const item = { glyph: "deck", valueOf: undefined, label: "Deck", tip: words };
+    expect(through(createElement(BarItem, { ...item, onClick: () => {} }))).toBe(1);
+    expect(through(createElement(SettingsButton, {}))).toBe(1);
+    expect(through(createElement(RulesButton, {}))).toBe(1);
+    expect(through(createElement(BarItem, item))).toBe(0);
+    expect(through(createElement(BarItem, { ...item, onClick: () => {}, here: true }))).toBe(0);
+    expect(through(createElement(ActionButton, { actionKey: "end", children: "END TURN" }))).toBe(0);
   });
 });
 
