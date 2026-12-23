@@ -57,9 +57,9 @@ describe("a place's sign", () => {
 
   it("shows what comes down on them: a bell, the pots, whoever has hold of her", () => {
     const bells = tricksFor(unhurt(spotFight("a1-bells")), [[1, "flip"]]);
-    const before = read(game, bells).enc.enemies.map((e) => e.hp + e.block);
-    const after = read(game, endTurn(game, bells, `land:${read(game, bells).enc.enemies[1]!.uid as number}`).state).enc.enemies;
-    expect(before[0]! - (after[0]!.hp + after[0]!.block)).toBe(Number(mark(signIn(bells), "strikes")));
+    const under = read(game, bells).enc.enemies[0]!, on = read(game, bells).enc.enemies[1]!.uid as number;
+    const left = read(game, endTurn(game, bells, `land:${on}`).state).enc.enemies.find((e) => e.uid === under.uid);
+    expect(under.hp + under.block - (left === undefined ? 0 : left.hp + left.block)).toBe(Math.min(under.hp + under.block, Number(mark(signIn(bells), "strikes"))));
 
     const pots = tricksFor(unhurt(spotFight("a2-pots")), [[20, "flip"], [9, "grind"]]);
     const es = read(game, pots), l = lineIn(game, pots);
@@ -67,7 +67,7 @@ describe("a place's sign", () => {
 
     const drag = tricksFor(unhurt(spotFight("a2-first-scouts")), [[20, "flip"]]);
     const him = read(game, drag).enc.enemies[0]!, then = read(game, endTurn(game, drag).state).enc.enemies.find((e) => e.uid === him.uid)!;
-    expect(him.hp + him.block - then.hp - then.block).toBe(Number(mark(signIn(drag), "strikes")));
+    expect(him.hp - then.hp).toBe(Number(mark(signIn(drag), "strikes")));
   });
 
   it("counts as she plays: what is left, and how far", () => {

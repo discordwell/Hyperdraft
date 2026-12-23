@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
-import { endTurn, read } from "../../test/helpers/fight.ts";
+import { endTurn } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -26,7 +26,7 @@ import { mechOf } from "../shape.tsx";
 import { linesOf, sentenceIn } from "../spot-sign.tsx";
 
 const boxOf = (w: number, h: number) => {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
   if (!b.ok) throw new Error(`${w}x${h} has no box`);
   return b.box;
 };
@@ -98,7 +98,7 @@ describe("a page of a fight", () => {
         const s = unhurt(spotFight(key));
         const line = tricksFor(s, [[4, "flip"], [5, "grind"], [6, "spin"]]);
         const on = endTurn(game, tricksFor(s, [[1, "flip"]]), "ride").state;
-        for (const moment of [line, ...(read(game, on).enc.outcome === null ? [on] : [])]) expect([key, sentences(drawn(moment, at))]).toEqual([key, []]);
+        for (const moment of [line, ...(client.engine.observe(on).screen.view === "encounter" ? [on] : [])]) expect([key, sentences(drawn(moment, at))]).toEqual([key, []]);
       }
   });
 });

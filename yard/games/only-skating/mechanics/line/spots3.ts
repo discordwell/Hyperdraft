@@ -124,7 +124,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows. The one who steps in sweeps up what you left: ${swept(h)} health for each card still in your hand.`,
     name: "On show",
     thing: "case",
-    sign: (_, at) => figure(at === null ? 2 : Math.max(1, Math.min(tricksOf(at.s).length, active(at).length)), [{ does: "takes" }, SPARES]),
+    sign: (_, at) => figure(at === null ? 2 : tricksOf(at.s).length === 0 ? active(at).length : Math.min(tricksOf(at.s).length, active(at).length), [{ does: "takes" }, SPARES]),
     pays: [],
     place: true,
     does: (at, end) => {

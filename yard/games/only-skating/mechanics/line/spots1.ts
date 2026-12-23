@@ -436,8 +436,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     name: "Lights out",
     thing: "rules",
     sign: (_, at) => {
-      const more = at === null ? 1 : at.now.n;
-      return figure(at === null || kindOf(at.es, "inspector").length > 0 ? "\u226512" : null, more === 0 ? [] : [{ does: "harder", n: `+${3 * more}` }]);
+      return figure(at === null || kindOf(at.es, "inspector").length > 0 ? "\u226512" : null, [{ does: "harder", n: `+${3 * (at === null ? 1 : at.now.n)}` }]);
     },
     pays: [],
     place: true,

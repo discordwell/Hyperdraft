@@ -110,7 +110,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 3 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
