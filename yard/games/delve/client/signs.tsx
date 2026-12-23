@@ -495,14 +495,16 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
     </span>
   );
 }
+/** How far under a block's foot the number of a step she is spared stands, of its own height. */
+const sparedDown = (slides: boolean): number => (slides ? .2 : .62);
 /**
  * A step of the Mason's with a card of hers over it: what he would have trodden it for, struck out in her green, at the
- * foot of the block as a slab's is, under the card's own 0 (2026-12-23, as asked: "It must be SEEN on turn three that a card on
+ * foot of the block as a slab's is, over the card in her hand while it is held there (2026-12-23, as asked: "It must be SEEN on turn three that a card on
  * a step breaks it: the step's sign, what it does to him or to the blow").
  */
 const Spared = (props: { readonly at: number; readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
-  <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: props.phone ? OVER_HAND : 4, pointerEvents: "none" }}>
-    <SignTag sign={props.sign} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />
+  <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: "calc(var(--z-flight) + 1)", pointerEvents: "none" }}>
+    <SignTag sign={props.sign} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${sparedDown(props.slides) * 100}%)` }} />
   </span>
 );
 
@@ -570,7 +572,9 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   for (const b of props.bearers) {
     if (holes.includes(b)) continue;
     const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
-    const cell = cellAt(course, b.at, b.width);
+    const whole = cellAt(course, b.at, b.width);
+    // On a phone the 0 of a card spent on a step stands clear above what she is spared.
+    const cell = phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
     if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : !phone && manAt(on, b) ? { ...cell, w: cell.w * BESIDE_MAN } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {
