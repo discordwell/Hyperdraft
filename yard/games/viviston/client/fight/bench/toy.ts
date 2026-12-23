@@ -36,13 +36,14 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   took: () => "",
   refuses: () => null,
   stands: () => [],
-  crates: { n: 7, stacks: [0, 1, 3, 4, 2] }, dark: 99, cargo: 0, relights: 1,
+  crates: { n: 7 }, dark: 99, cargo: 0, relights: 1,
   dims: () => false,
   over: () => null,
   next: () => null,
   short: (a) => R.CARDS[a.card]!.text,
   bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,
   fresh: (a) => R.CARDS[a.card]!.grip,
+  places: () => 1,
   paid: (f) => toy.ends(f).state,
   tell(f: Fight, id: string) {
     const a = f.arms.find((x) => x.id === id), x = f.foes.find((q) => q.id === id), t = f.things.find((q) => q.id === id);
