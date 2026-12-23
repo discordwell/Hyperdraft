@@ -8,11 +8,11 @@ import { STEP } from "./beside.ts";
 import { BACK } from "./flank.ts";
 import { cutOf } from "./grips.ts";
 import { HOLD } from "./holds.ts";
-import { KNUCKLES } from "./jib.ts";
 import { outlineOf, partIn } from "./parts.ts";
 import type { InRow, Sized } from "./row.ts";
 import { rowOf } from "./row.ts";
-import { LONG, standsOf } from "./stand.ts";
+import { wideOf } from "./slim.ts";
+import { standsOf, unitOf } from "./stand.ts";
 
 /** One thing in her hands: a part that can be had, or (`card` null) the wreck it is on. */
 export type HandSpot = InRow & {
@@ -33,8 +33,9 @@ export type HandSpot = InRow & {
 type Held = { readonly foe: string; readonly parts: readonly CardOffer[] };
 export type Laid = { readonly up: readonly HandSpot[]; readonly waiting: readonly HandSpot[] };
 
-/** How wide every hand of hers is there over its knuckles, whatever it has: as in a fight, for how long she is (asked for so, 2026-12-23). On a phone all of it is a little larger, or nobody sees what it is. */
-export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => ((KNUCKLES * standsOf(box).w) / LONG) * (box.form === "phone" ? 1.35 : 1);
+/** How wide every hand of hers is there over its knuckles, whatever it has, on a page 1440 wide: as wide as one that holds a part out to her at a dock (asked for so, 2026-12-23). On a phone all of it is larger, or nobody sees what it is. */
+const PALM = { desk: 44, phone: 66 } as const;
+export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * unitOf(box.size);
 
 /** What a hand takes up with what is in it, in pixels from the middle of that. */
 type Room = { readonly left: number; readonly right: number; readonly top: number; readonly foot: number };
@@ -61,7 +62,7 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
   const phone = box.form === "phone", { w, h } = box.size, now = wrecks[shown];
   if (now === undefined) return { up: [], waiting: [] };
   // What waits is by her stern, where nothing is held up. Of three wrecks and more every other one is over her brow, if she has an arm to spare there (asked for so, 2026-12-23).
-  const cards: readonly (CardOffer | null)[] = [...now.parts, null], palm = palmOf(box), hold = palm / HOLD.knuckles;
+  const cards: readonly (CardOffer | null)[] = [...now.parts, null], palm = palmOf(box), hold = palm / wideOf(HOLD);
   const wide = phone ? 64 : 150, tall = wide * 0.56, words = phone ? 74 : 132, high = phone ? 32 : 46, bowAt = Math.min(w * 0.862, w - 8 - words - wide / 2);
   const up = rowIn(box, cards, palm).map((q, i): HandSpot => ({ ...q, id: `${shown}:${cards[i]?.id ?? "wreck"}`, wreck: shown, foe: now.foe, card: cards[i] ?? null, waits: false, arm: i < arms ? i : null }));
   // Over her brow only where the last of the row leaves it room: in a narrow window it had its wreck in the hand beside it (asked for so, 2026-12-23).
@@ -81,11 +82,11 @@ const DARK = 0.45, SEEN = 1.5;
 /** The row of what is held up: each thing under its words, the tops of all at one height, and what is broad has a broader place. */
 function rowIn(box: Pick<DesignBox, "size" | "form">, cards: readonly (CardOffer | null)[], palm: number): readonly Omit<HandSpot, "id" | "wreck" | "foe" | "card" | "waits" | "arm">[] {
   const phone = box.form === "phone", { w } = box.size, n = cards.length, row = rowOf(box, n, n), [first] = row, plain = first!, stand = standsOf(box), mid = (plain.all.x + row.at(-1)!.all.x) / 2, gap = phone ? 8 : 24;
-  const over = plain.all.y - plain.all.h / 2, top = plain.thing.y - plain.thing.h / 2, back = stand.y + BACK * stand.w, high = back - SEEN * palm - top, hold = palm / HOLD.knuckles, most = w - (phone ? 16 : 96) - gap * (n - 1), LEAST = phone ? 150 : 214;
+  const over = plain.all.y - plain.all.h / 2, top = plain.thing.y - plain.thing.h / 2, back = stand.y + BACK * stand.w, high = back - SEEN * palm - top, hold = palm / wideOf(HOLD), most = w - (phone ? 16 : 96) - gap * (n - 1), LEAST = phone ? 150 : 214;
   const looks = (wide: number) => cards.map((card, i) => {
     const own = card === null ? null : partIn(card.id); if (card !== null && own !== null) return { ...fitted(card.id, own.hand, palm, high, wide, i < (n - 1) / 2 ? 1 : -1), size: null };
     // The wreck, and what is not painted in a hand yet, is between the fingers of one, that comes to it from beyond (asked for so, 2026-12-23).
-    const { w: a, h: b } = plain.thing, long = (a * WRECK) / 2, hand = (HOLD.pinch.x - 0) * hold; return { dot: hold, leans: 0, room: { left: long, right: Math.max(long, 0.3 * a * WRECK + hand), top: b / 2, foot: b / 2 }, wrist: { x: 0.3 * a, y: b / 2 }, size: { w: a, h: b } };
+    const { w: a, h: b } = plain.thing, long = (a * WRECK) / 2, hand = HOLD.pinch.x * hold; return { dot: hold, leans: 0, room: { left: long, right: Math.max(long, 0.3 * a * WRECK + hand), top: b / 2, foot: b / 2 }, wrist: { x: 0.3 * a, y: b / 2 }, size: { w: a, h: b } };
   });
   /** The columns, for things that are so broad at most and words that have so much at least. */
   const cols = (wide: number, least: number): number[] => looks(wide).map(({ room }) => Math.max(least, room.left + room.right + 2 * DARK * palm - gap)), sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);

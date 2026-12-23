@@ -80,7 +80,7 @@ function holdsOf(things: readonly InHand[], arms: number): readonly Hold[] {
   return [...all.filter(waits), ...all.filter((x) => !waits(x)), ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, has: [t] }))];
 }
 /** How large the picture of a hand is; one that is very long is smaller, or its wrist would hang down into her. */
-const sizeOf = (t: InHand, hand: Painted): number => t.dot ?? (t.whole !== null ? (t.thing.h * 1.5) / Math.max(highOf(hand), hand.wrist.y) : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
+const sizeOf = (t: InHand, hand: Painted): number => t.dot ?? (t.thing.h * 1.5) / Math.max(highOf(hand), hand.wrist.y);
 /** How far beneath its place its thing is then: what is long in its picture stands lower, clear of the words over it. */
 const downOf = (t: InHand, hand: Painted, size: number): number => (t.whole === null || t.dot !== undefined ? 0 : Math.max(0, hand.pinch.y * size - 0.57 * t.thing.h));
 /** So far beyond the end of the picture the arm turns into it, in halves of the wrist. */
@@ -94,7 +94,7 @@ function useSlim(things: readonly InHand[]): { readonly things: readonly InHand[
   const plain = slimOf(PLAIN); return { plain: plain ?? PLAIN, things: things.flatMap((t) => { const whole = t.whole === null ? null : slimOf(t.whole); return t.whole === null ? (plain === null ? [] : [t]) : whole === null ? [] : [{ ...t, whole }]; }) };
 }
 /** How far a hand lies over that has something waiting; and so far, in the page's pixels, two arms leave her apart from one another at least. */
-const LIES = 1.36, APART = 46;
+const LIES = 1.36, APART = 62;
 /** Whether its picture is seen from its other side: the hand that has a thing by its far end, or by the one that is over the hinder half of her. */
 const isOther = (t: InHand, box: Pick<DesignBox, "size">): boolean => t.whole === null && (t.outer === true || otherHand(t.find, t.thing.x < box.size.w * 0.545));
 /** How an arm stood in the last picture. */

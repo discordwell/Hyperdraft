@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { CardOffer } from "../rules/types.ts";
-import { painted, partPicture } from "../client/art.ts";
 import { Does, Grip } from "../client/card.tsx";
 import { nameOf } from "../client/engine.ts";
 import { faceOf } from "../client/face.ts";
@@ -32,6 +31,7 @@ import { WRECK, layOf } from "./hold-lay.ts";
 import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import { partIn } from "./parts.ts";
+import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
@@ -152,8 +152,8 @@ function Find({ t, held }: { readonly t: HandSpot; readonly held: boolean }) {
 function Picture({ t }: { readonly t: HandSpot }): ReactNode {
   if (t.card === null) return <Wreck id={t.foe} n={t.wreck + 1} w={t.thing.w} />;
   // As it came off the ship, without the flesh that will grow round it in her (asked for so, 2026-12-23).
-  const url = painted(`find/${t.card.id}`) ?? partPicture(t.card)?.url;
-  return url === undefined ? null : <img className="hf-pic" src={url} alt="" draggable={false} />;
+  const by = pictureOf(t.card);
+  return by === null ? null : <img className="hf-pic" src={by.src} alt="" draggable={false} />;
 }
 /** Where the next free rack is: the racks go on from the last containers as those lie. */
 function rackAt(n: number, all: number): Place | null {

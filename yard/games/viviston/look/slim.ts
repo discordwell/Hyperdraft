@@ -7,7 +7,7 @@ import { LIKE } from './parts.ts';
 
 export type InPicture = { readonly hand: Painted; readonly src: string };
 /** So wide a hand is over its knuckles, in dots of its picture. */
-export const wideOf = (hand: Painted): number => hand.knuckles ?? (highOf(hand) * LIKE.knuckles) / LIKE.high;
+export const wideOf = (hand: Painted): number => (highOf(hand) * LIKE.knuckles) / LIKE.high;
 
 const made = new Map<string, InPicture>(), coming = new Map<string, Promise<void>>();
 /** Null: it is not there yet (`slims`). */

@@ -19,9 +19,9 @@ export function pointsTo(up: number, at: number, grows: number, side: 1 | -1, ov
   return mix(up, side * (Math.PI - Math.min(1, Math.abs(at - grows) / (430 * k)) * 0.42), over);
 }
 
-/** Where along her back the arms leave her for hands whose wrists are there: each comes the way its hand leans, and a little from her middle; they stand apart from one another, none beyond `from` or `to`, and none goes across another (asked for so, 2026-12-23). `back`: how high her back is under it. */
+/** Where along her back the arms leave her for hands whose wrists are there: each comes the way its hand leans, or from a little nearer to her middle, so that it has its one bend; they stand apart from one another, none beyond `from` or `to`, and none goes across another (asked for so, 2026-12-23). `back`: how high her back is under it. */
 export function feetOf(hands: readonly { readonly wrist: Spot; readonly turn: number; readonly back: number }[], { from, to, apart }: { readonly from: number; readonly to: number; readonly apart: number }): readonly number[] {
-  const mid = (from + to) / 2, least = Math.min(apart, (to - from) / Math.max(1, hands.length - 1)), order = hands.map(({ wrist: { x, y }, turn, back }, i) => ({ i, x, wants: mix(x, mid, 0.14) - 0.55 * Math.sin(turn) * Math.max(0, back - y) })).toSorted((a, b) => a.x - b.x), feet: number[] = [];
+  const mid = (from + to) / 2, least = Math.min(apart, (to - from) / Math.max(1, hands.length - 1)), order = hands.map(({ wrist: { x, y }, turn, back }, i) => ({ i, x, wants: x + (Math.abs(turn) > 0.2 ? -0.55 * Math.sin(turn) : 0.3 * Math.max(-1, Math.min(1, (mid - x) / (2 * apart)))) * Math.max(0, back - y) })).toSorted((a, b) => a.x - b.x), feet: number[] = [];
   order.reduce((last, q) => (feet[q.i] = Math.max(last + least, Math.min(to, Math.max(from, q.wants)))), -Infinity);
   order.reduceRight((next, q) => (feet[q.i] = Math.min(next - least, feet[q.i]!)), to + least); return feet;
 }

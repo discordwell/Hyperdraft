@@ -7,7 +7,7 @@ import { painted, partPicture } from '../client/art.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
 import { dotOf, sizeOf } from './dock-lay.ts';
-import { partIn } from './parts.ts';
+import { partIn, pieceIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
 import { OldBust, Painting, hangs } from './somebody.tsx';
@@ -57,8 +57,8 @@ export function PartHeld({ card, high, skin, less }: Of & { readonly card: CardO
     </Held>
   );
 }
-/** A part by itself: cut free, or its old picture, whose ground is taken away. */
-export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
+/** A part by itself: cut free, or its piece from her strip, for three that are offered side by side never look alike (asked for so, 2026-12-23), or its old picture, whose ground is taken away. */
+export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`) ?? pieceIn(card.id), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
 /** Somebody at the station, as their painting wants it: `x` from where the wrist of a hand would be. */
 export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: string; readonly high: number; readonly stands: Stands; readonly x: number }) {
