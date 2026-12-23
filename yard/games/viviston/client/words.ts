@@ -39,6 +39,9 @@ export const BAR = {
   siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `The siege tightens: ${marks.map((m, i) => `with ${m.lights === 0 ? "none" : `${m.lights} or fewer`}${i === 0 ? " their blows are" : ","} ${m.harder} larger`).join("; ")}.`,
   // The lead, 2026-12-22: "their shots +2", apart from the lights, which are ours.
   shots: (n: number): string => `their blows +${n}`,
+  // The lead, 2026-12-23: why, in one sentence, where it is pointed at and the first time it is so.
+  harder: (n: number): string => `The darker the city, the harder they strike: every blow is ${n} larger now.`,
+  darker: (lights: number, harder: number): string => `With ${lights === 0 ? "no light" : `${lights} lights`} left it is ${harder}.`,
   day: "Day",
   her: { title: "Her", line: "All of her: every part, and both ways it can grow." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
