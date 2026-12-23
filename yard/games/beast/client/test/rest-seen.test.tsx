@@ -95,7 +95,7 @@ describe("a heal off a fight", () => {
     return state as GameState as BeastState;
   }
 
-  it("names the bonus that healed him on its reward page, and never says he slept", () => {
+  it("names the bonus that healed him on its reward page, and never a Rest", () => {
     const state = wonIn("showers");
     const o = engine.observe(state);
     const offer = o.screen.view === "reward" ? (o.screen.hub ?? [])[0] : undefined;
@@ -103,13 +103,16 @@ describe("a heal off a fight", () => {
     const s = stepOn(state, offer!.key as string);
     expect(s.local.rest).toEqual({ heal: s.state.run.hp - state.run.hp, by: { bonus: "Wash the night off" } });
     expect(s.local.rest!.heal).toBeGreaterThan(0);
-    expect(overOf(s.model as Model)).toBe("rested");
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0098 to 0100): this stood over the whole reward page, and took
+    // the press on a card made next. Its place on the page says it, as the step is drawn and after (test/bonus.test.tsx).
+    expect(overOf(s.model as Model)).toBeNull();
+    expect(overOf({ ...(s.model as Model), shown: engine.observe(state) })).toBeNull();
     const words = healedWords(s.local.rest!.by);
     expect(words.said).toContain("Wash the night off");
-    expect(words.label(7)).not.toMatch(/slept|sleep/i);
+    expect(words.label(7)).not.toMatch(/\bRest\b/);
   });
 
-  it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never says he slept", () => {
+  it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never names a Rest", () => {
     const boss = client.frames.scripted(null).find((f) => f.id === FRAME.bossTrophies)!;
     let state = boss.save as BeastState;
     let last: ReturnType<typeof stepOn> | null = null;
@@ -127,15 +130,15 @@ describe("a heal off a fight", () => {
     expect(model.seam).toBeTruthy();
     expect(overOf(model)).toBe("scene");
     expect(overOf({ ...model, scene: 99 })).toBe(route(model).view === "run" ? null : "rested");
-    expect(healedWords("acts").said).not.toMatch(/slept/i);
+    expect(healedWords("acts").said).not.toMatch(/\bRest\b/);
   });
 
-  it("says he slept only for the Rest room's sleep", () => {
+  it("names a Rest only for the Rest room's sleep", () => {
     const by: readonly Healer[] = ["rest", "acts", "other", { bonus: "Wash the night off" }];
     for (const b of by) {
       const w = healedWords(b);
       const all = [w.said, w.label(5), w.line(5), w.chip(5), w.note, w.noteLine(5)].join(" ");
-      expect(/\bslept\b|\bsleep\b/i.test(all), JSON.stringify(b)).toBe(b === "rest");
+      expect(/\bRest\b/.test(all), JSON.stringify(b)).toBe(b === "rest");
     }
   });
 

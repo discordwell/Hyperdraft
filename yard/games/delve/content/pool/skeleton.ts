@@ -490,7 +490,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
       "yard/games/delve/test/runs.test.ts",
       "yard/games/delve/test/pack.test.ts",
       "yard/games/delve/test/kit.test.ts",
-      "yard/games/delve/test/harder-pay.test.ts",
+      "yard/games/delve/test/plain-pay.test.ts",
       "yard/games/delve/test/ends.test.ts",
       "yard/games/delve/test/pilot.test.ts",
       "yard/games/delve/test/story.test.ts",

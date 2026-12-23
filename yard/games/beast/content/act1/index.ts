@@ -29,9 +29,8 @@
 // back on (story 7.1: "Ruth walks with him from here on, and she is in the shot"), the tenant at the back of his cell.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Deep Cells.
 //
-// Words. Each piece's way in is its scene's opening, his own line, and its way out its close (L111), read here from the
-// bible, their one home. The middle row and the last guard post's are come to by a scene of the row's own, whichever of
-// its three rooms stands there.
+// Words. A fight says nothing (content/said.ts). The middle row and the last guard post's are come to by a scene of the
+// row's own, whichever of its three rooms stands there, read here from the bible.
 // A Hard room's stop on the plan names what is in it (`marks`), so the flag set when it is walked past names a thing the
 // player saw (ask T5-walked-hard).
 //
@@ -52,6 +51,7 @@ import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
+import { saidIn } from "../said.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -113,6 +113,8 @@ export type Piece = {
   readonly calls?: readonly Foe[];
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
+  /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
+  readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -233,7 +235,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
   // health. His field is the room's question now.
-  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], people: [RUTH_BEHIND] },
+  { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
@@ -298,9 +300,6 @@ function slotsOf(p: Piece): EnemySlot[] {
 function caseOf(p: Piece): CaseDef {
   const s = sceneOf(p.scene);
   const id = pieceCaseId(p);
-  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
-  const opening = his(s.opening);
-  const told = his(s.close);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
@@ -320,7 +319,7 @@ function caseOf(p: Piece): CaseDef {
     tier: TIER[p.kind],
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
-    opening: opening === null ? null : { who: HERO, says: opening },
+    opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: slotsOf(p),
     waves: p.then === undefined ? [] : [{ enemies: [slot(p.then.things[0]), ...p.then.things.slice(1).map(slot)], turn: null, via: p.then.via.id }],
@@ -330,7 +329,6 @@ function caseOf(p: Piece): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
-    ...(told === null ? {} : { told }),
     ...(marks === null ? {} : { marks }),
   };
 }

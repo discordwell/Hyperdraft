@@ -670,7 +670,7 @@ The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 - **Pays:** an elite's prize, and, with Voss still on the line, **the call you overheard**: the board shows three leads that are to come, and you pick the one that comes next. Beat him and they hang up. His mark says so before you swing.
 - **Breaks:** living on one symbol.
 - **Best:** two kinds one turn, the other three the next. **Wrong:** your best symbol twice on T1, and nothing to say on T2.
-- **Cost** 14 · Built (part 12)
+- **Cost** 5 · Built (part 12)
 - **Built** 2026-12-22. A dead symbol stays on its card, struck out, and stands beside the short line. One of each kind for the second step was a second rule nobody could see. 7 played carefully, 13 blind, in four to five turns, nearly always by the line. With two of them at his side it cost nothing. 
 
 ### Ordinary cases
@@ -778,12 +778,12 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
 - **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Put him down, and his head knocks for you: the knock that is open is done, and the next Bouncer opens to see who it is. So fists open the door too, one man a knock.
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 4, and 2 more for each wrong knock so far. Put him down, and his head knocks for you: the knock that is open is done, and the next Bouncer opens to see who it is. So fists open the door too, one man a knock.
 - **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did, and a card that fills opens one, as the turn's knock.
 - **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
 - **Best:** the three-symbol cards first, the wild with what has been crossed off. **Wrong:** the wild on T1.
-- **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · Built (part 13, rule `knocks`)
+- **Cost** 5 · Comes as Walk-in, Lesson, Crook's Errand · Built (part 13, rule `knocks`)
 - **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "6+ ?" before you knock. 9 played carefully, 13 blind, in four to five turns, one in seven of them by putting him down.
 
 #### 43. Going Up
@@ -839,7 +839,7 @@ A chapel on Lantern Row · plate `case/the_athenaeum_choir`
 - **Pays:** 18 to 26 gold, and a card one tier better out of the coffin.
 - **Rewards:** slow Habits, and the talker. Statuses start wars here.
 - **Best:** two turns of setting up, then a Shaken and an Exposed on one man, and walk out between them. Or one shot, the big one, from the last pew. **Wrong:** swing at four men on T1, or let Otto finish.
-- **Cost** 7 played carefully · its own pay · Built (rule `blame`)
+- **Cost** 5 played carefully · its own pay · Built (rule `blame`)
 - **Built** 2026-12-22. One who sat still and talked paid nothing, and a deck of Habits always sat still: so Otto came early, and the service got an end. (Since the evening of 2026-12-22 Otto is that end: a man who can be stopped, in place of a count of turns.) A deck of day 11 with Bar Brawl can still take the whole chapel in two turns.
 
 #### 47. Air
@@ -938,7 +938,7 @@ The Ledger had your obituary this morning. The League has paid for the flowers a
 - **Pays:** 22 to 30 gold and a card.
 - **Breaks:** a deck that waits for its one card. Tonight you have all five, in the order you choose.
 - **Best:** answer the one who will stand next anyway, and throw his card at him free. **Wrong:** all five back by T2, and five men on their feet.
-- **Cost** 10 · **Needs** takes a card; answer; gets up
+- **Cost** 8 · **Needs** takes a card; answer; gets up
 - **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers, on the evening's lighter level table: 17 blind (6 fights, one in three by beating everybody, four or five turns). The two boards played carefully lost 0 and 3: they beat all five in two or three turns, and at 76 health they did it for nothing. Whoever hits everybody hard has an easy night here; look again with more boards.
 
 #### 51. Five Chairs
@@ -965,12 +965,12 @@ An auction on Crown Hill · plate `case/lot_thirty_one`, a rostrum and forty gil
 The Trust is selling its books before a court can read them. Dot stands on the block: "That's me he's selling. Put your hand up, mister."
 
 - **Says:** "A card you spend pays what it costs, and 15 gold pays 1. They go 1 higher, 3 times between them." Beside End Turn, the bids they have left. A paddle that is up goes higher before your cards are counted; gold is topped the moment you put it down.
-- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 90 each, *get up*. The lot starts at 3. By turns one of them raises you 1 and the other swings for 17. **The raise comes before your cards are counted,** so what stood at 3 as you looked at it goes for 4; money is topped the moment you put it down, by one of them and then the other, until they have no bid left. They have 3 bids between them, and then they both swing. A bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
+- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 90 each, *get up*. The lot starts at 3. By turns one of them raises you 1 and the other swings for 14. **The raise comes before your cards are counted,** so what stood at 3 as you looked at it goes for 4; money is topped the moment you put it down, by one of them and then the other, until they have no bid left. They have 3 bids between them, and then they both swing. A bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
 - **Asks:** *Lot thirty-one*, 3 and rising to 6 at most, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
 - **Pays:** 20 to 30 gold and a card. The same beat as the Reading Room: Dot on the roll, unpaid, Augie's name beside hers, how the door opens, and the book in the kit.
 - **Breaks:** spending the scraps. Your best cards are the money.
 - **Best:** spend the two dearest cards you hold, and drop whoever bids next with the rest. **Wrong:** spend the free ones, and watch the price go up.
-- **Cost** 12, or 45 gold · **Needs** own rule (a card counts what it costs); money; favors; gets up
+- **Cost** 8, or 90 gold · **Needs** own rule (a card counts what it costs); money; favors; gets up
 - **Built** 2026-12-22. A gentleman on the telephone, whom nobody could hit, raised it every turn and nobody swung while the lot was open: a poor hand never caught up, and one fight ran 235 turns with nobody hurt. On Hard: 14 played carefully (2 fights only), 13 blind (10), in four turns, always by the steps.
 
 ### Last bosses (with The Ashworth House)
@@ -1193,7 +1193,7 @@ The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 - **Says:** "One man for every case you closed with fists. Each has a kid brother. Each takes 1 drink: 10 gold pays 1." Beside End Turn, how many brothers are still to come.
 - **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once. **Put one down and his kid brother walks in** where he stood, with half his health and all of his swing. The kids have none.
-- **Asks:** *Buy the house a round*, lips or key 9. 10 gold pays 1.
+- **Asks:** *Buy the house a round*, lips or key 10. Each man takes 1 drink: 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
 - **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
 - **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
@@ -1281,7 +1281,7 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 - **Pays:** gold and a card, and of the cards still in your hand when the lid opens, one made better.
 - **Breaks:** counting on next turn's hand, and leaving energy lying about.
 - **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
-- **Cost** 10 · its own pay · **Needs** own rule (no draw, no discard); new pay
+- **Cost** 4 · its own pay · **Needs** own rule (no draw, no discard); new pay
 - **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (18 fights), 9 one turn ahead, 14 blind (8 each, one lost), in three and a half turns. Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two.
 
 #### 74. The Funhouse

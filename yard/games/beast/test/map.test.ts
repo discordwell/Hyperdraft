@@ -16,8 +16,9 @@ import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
 import { ACT_ONE } from "../content/act1/index.ts";
 import { RUTH_HELD } from "../content/act2/index.ts";
-import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId, saidByRow } from "../content/fights.ts";
+import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
+import { ONE_HAND_SAYS } from "../content/said.ts";
 import { PEOPLE, PLAN, SCENES } from "../content/map.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 
@@ -341,16 +342,22 @@ describe("the acts' cases", () => {
     }
   });
 
-  it("take each name from the bible, its way in from the bible unless its row's scene says it, and its way out", () => {
+  // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": "NO LINE BEFORE OR
+  // AFTER A FIGHT." A boss says his one line as he comes in, and a room one hand long its rule.
+  it("take each name from the bible, and say nothing but a boss's one line and a one-hand room's rule", () => {
+    const oneHand = new Set(ONE_HAND.flat());
+    const said: string[] = [];
     for (const p of PIECES) {
-      const s = story.scenes.find((x) => x.key === p.scene)!;
       const c = caseOf(pieceCaseId(p));
-      expect(c.name).toBe(s.title);
-      if (saidByRow(p)) expect(c.opening, p.key).toBeNull();
-      else expect(c.opening?.says, p.key).toBe(s.opening!.text);
-      // Act 3's middle room says its after-the-fight line with its way out (content/act3 `toldOf`).
-      if (s.close?.by === "player") expect(c.told?.endsWith(s.close.text), p.key).toBe(true);
+      expect(c.name).toBe(story.scenes.find((x) => x.key === p.scene)!.title);
+      expect(c.told, p.key).toBeUndefined();
+      if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
+      else if (p.kind === "boss") {
+        expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
+        said.push(c.opening!.says);
+      } else expect(c.opening, p.key).toBeNull();
     }
+    expect(said).toEqual(["Don't mind me.", "This is O-5.", "After you."]);
   });
 
   it("say which of their things hide where the bible hides one: the coat rack, and a thing among a thousand crates", () => {

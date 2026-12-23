@@ -9,6 +9,14 @@ import { Joint, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
   path: T.Vector3[], oval?: boolean, color: string, finish: number, belly?: string | undefined, depth: number
+  /** On the socket of an eye: the ring of its iris. */
+  ring?: T.Vector3[] | undefined
+}
+/** The iris of the eye whose socket is the `i`-th of a joint's parts; sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint. */
+function irisOf(parts: readonly Part[], i: number) {
+  const part = parts[i]!, [iris, pupil, glint] = [parts[i+1], parts[i+2], parts[i+3]]
+  return !part.oval || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
+    pupil?.color !== p.pupil || pupil.finish !== 1 || glint?.color !== p.foam ? undefined : iris
 }
 
 const round = (n: number) => Math.round(n * 10) / 10
@@ -109,12 +117,12 @@ function projected(id: Animal, act: Act, fighting: boolean, held: Held) {
   const box = new T.Box3()
   root.traverseVisible(j => {
     if (!(j instanceof FlatJoint)) return
-    for (const part of j.parts) {
+    for (const [i, part] of j.parts.entries()) {
       const path = part.path.map(v => v.applyMatrix4(j.matrixWorld))
       for (const v of path) box.expandByPoint(v)
       if (school.length && j !== school[0]) continue
       const z = path.reduce((n, v) => n + v.z, 0) / path.length
-      parts.push({ ...part, path, depth: z + part.depth })
+      parts.push({ ...part, path, depth: z + part.depth, ring: irisOf(j.parts, i)?.path })
     }
   })
   r.material.dispose()
@@ -216,7 +224,32 @@ function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: strin
   const edge = Math.max(w,h) * .007
   // The shell can inline several cast members in the same DOM during stage startup.
   const drawing = fighting ? coats(body,id) : body
-  return { w: w + 2*edge, h: h + 2*edge, x, y, scale, body: drawing, shadow }
+  /** Each eye in sight, in the drawing's own units, and the skin round it, which a lid is made of (unknowns/kit.ts `lids`). */
+  const eyes = () => parts.flatMap(({ ring }, i) => {
+    if (!ring) return []
+    const { x: u, y: v, r } = roundOf(ring)
+    // What lies over its middle and is larger than an eye hides it; the same behind it is its skin, or else the most of the animal is.
+    const over = (part: Part) => roundOf(part.path).r > 1.25*r && holds(part.path,u,v)
+    if (parts.slice(i).some(over)) return []
+    const skin = parts.slice(0,i).findLast(over) ?? parts.reduce((a, b) => roundOf(b.path).r > roundOf(a.path).r ? b : a)
+    return [{ x: (u-center.x)*scale, y: (center.y-v)*scale, r: r*scale, color: skin.color, belly: skin.belly }]
+  })
+  return { w: w + 2*edge, h: h + 2*edge, x, y, scale, body: drawing, shadow, eyes }
+}
+
+/** An outline's middle, and half the longer of its two sides. */
+function roundOf(path: T.Vector3[]) {
+  const box = new T.Box3().setFromPoints(path), { x, y } = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+  return { x, y, r: Math.max(size.x, size.y) / 2 }
+}
+/** Whether the point lies within the outline. */
+function holds(path: readonly T.Vector3[], x: number, y: number) {
+  let inside = false
+  path.forEach((a, i) => {
+    const b = path.at(i-1)!
+    if ((a.y > y) !== (b.y > y) && x < (b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) inside = !inside
+  })
+  return inside
 }
 
 /** A short name for a long text, the same every time. */
@@ -265,12 +298,10 @@ export function eyeOf(id: Animal) {
   const found: { at: T.Vector3, r: number }[] = []
   root.traverseVisible(j => {
     if (!(j instanceof FlatJoint)) return
-    // sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint.
     j.parts.forEach((part, i) => {
       for (const v of part.path) box.expandByPoint(v.clone().applyMatrix4(j.matrixWorld))
-      const [iris, pupil, glint] = [j.parts[i+1], j.parts[i+2], j.parts[i+3]]
-      if (!part.oval || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
-        pupil?.color !== p.pupil || pupil.finish !== 1 || glint?.color !== p.foam) return
+      const iris = irisOf(j.parts, i)
+      if (!iris) return
       const ring = new T.Box3().setFromPoints(iris.path.map(v => v.clone().applyMatrix4(j.matrixWorld)))
       const size = ring.getSize(new T.Vector3())
       found.push({ at: ring.getCenter(new T.Vector3()), r: Math.max(size.x, size.y) / 2 })

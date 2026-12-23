@@ -296,6 +296,13 @@ describe("claims against simulated tracks", () => {
       expect(checkClaim(onStep, [fight([look(0, c, false), look(0, d, true)])]).ok).toBe(true);
     });
 
+    // Regression (Harrow's Lot Thirty-One, 2026-12-23): the fight's own rule puts the same move in once three bids are made, and that failed a true sentence.
+    it("says nothing of a look whose move the fight's own rule chose", () => {
+      const ruled = { ...look(1, d, false), ruled: true as const };
+      expect(checkClaim(onStep, [fight([look(0, c, false), ruled, look(2, d, true)])]).ok).toBe(true);
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(1, d, false), look(2, d, true)])]).ok).toBe(false);
+    });
+
     it("fails when the new action shows before the step fills", () => {
       expect(checkClaim(onStep, [fight([look(0, d, false), look(2, d, true)])]).ok).toBe(false);
     });

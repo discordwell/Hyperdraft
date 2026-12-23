@@ -20,7 +20,7 @@
 // game the run is on, and the chapter names the act's place, both read through acts.ts `gameAt`.
 
 import type { ReactNode } from "react";
-import type { Game, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
@@ -28,7 +28,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
-import { PIECES, pieceCaseId, saidByRow, sceneOf } from "../content/fights.ts";
+import { pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
 import type { ScriptLine } from "../content/act3/script.ts";
@@ -145,8 +145,8 @@ export const IN_CELLS_FIELD = VALUE.inCells;
  * the game's own plain words to the player. Each is still dress, never a control.
  */
 export const DRESS_TIPS = {
-  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell. They change nothing in a fight." },
-  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell. They change nothing in a fight." },
+  watching: { title: "Watching", line: "More tune in for each thing you shut in a cell. They change nothing in a fight." },
+  liked: { title: "Likes", line: "More come in for each thing you shut in a cell. They change nothing in a fight." },
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
@@ -343,78 +343,39 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 
 type StoryScene = (typeof story.scenes)[number];
 
-/**
- * Every room a fight stands in, by its case id, with the bible's scene it plays and whether its row's scene says its way
- * in: the pieces of the three acts (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
- * so no line stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
- */
-const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly byRow: boolean }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), byRow: saidByRow(p) }));
-
-/**
- * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
- * of the room's scene up to the first said after the fight (as content/map.ts reads them), the exchange between the
- * Beast and what is in the room (LN19). A room whose scene plays as he comes to its row says its lines there, not over
- * its fight. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the way in reached only the hidden log, so the moths'
- * "There are moths as big as dogs on my block" was never on the screen.
- */
-export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = new Map(
-  ROOMS.filter((r) => !r.byRow).map((r) => {
-    const lines = r.scene.lines ?? [];
-    const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-    const said = [...(r.scene.opening === undefined ? [] : [r.scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-    return [r.case, said.flatMap((l) => beatsOf(speakerName(l.by), l.text))] as const;
-  }),
+/** What is said in each room's fight, by its case id: the pack's one line, where it has one (content/said.ts), its captions at once. */
+export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
+  Object.values(game.content.cases).flatMap((c) => (c.opening === null ? [] : [[c.id as string, beatsOf(whoSays(c.opening), c.opening.says)[0]!] as const])),
 );
 
-/**
- * Each room's way out, by its case id: its scene's `close` ("Every moth's in a cage, and they're all still looking at the
- * light."), said over the reward page after the fight is won. The same looker found no close drawn anywhere.
- */
-export const FIGHT_CLOSES: ReadonlyMap<string, readonly Named[]> = new Map(
-  ROOMS.flatMap((r) => {
-    const close = r.scene.close;
-    return close === undefined ? [] : [[r.case, captionsOf(speakerName(close.by), close.text)] as const];
-  }),
-);
-
-/** The line said over the reward page: the way out of the fight just won, whole, by its speaker; null on any other page. */
-export function closing(o: BeastObs | null): Named | null {
-  // The Stores' trophy is no fight's reward: the way out of the fight before it is not said over it. Regression (the
-  // first-timer, T7 r2, 2026-12-11): the Stores stood under "I've shut the fire door..." and read as that fight's bonus.
-  if (o === null || o.screen.view !== "reward" || o.wonLast === null || o.screen.choice.choice === "prizeRelic") return null;
-  const pieces = FIGHT_CLOSES.get(o.wonLast) ?? [];
-  if (pieces.length === 0) return null;
-  return { by: pieces[0]!.by, text: pieces.map((p) => p.text).join(" ") };
+/** Who says a line of the pack, by the name its caption shows. */
+function whoSays(l: Line): string {
+  if (l.who.by === "enemy") return capital(game.content.enemies[l.who.enemy]?.name ?? l.who.enemy);
+  return speakerName("player");
 }
 
-/**
- * The lines said over the fight now: the room's beats one a turn, from its first turn, the way in whole, the last beat
- * held to the fight's end (the Counting Man's "Ninety-nine.", his "One hundred! Found you!", then "No. You're meant to
- * hide."). None before the fight's first turn has folded in, and none off a fight.
- */
+/** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
 export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
   const gate = gateCaptions(o);
   if (gate !== null) return gate;
-  const turn = m.view?.encounter?.turn ?? 0;
-  const beats = FIGHT_LINES.get(o.screen.case.id) ?? [];
-  if (turn < 1 || beats.length === 0) return [];
-  return beats[Math.min(turn, beats.length) - 1]!;
+  return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
 }
 
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's scene's lines by its chain's stage (bible a3-boss): under the Doorman's first form, the way in and lines 0
- * to 2; as he lets himself out, his line (LN696) and the Beast's; at the open door of SCP-3125's room, Ruth's; once in,
- * the rest. A beat a turn of the stage, the last held.
+ * The gate's lines by its chain's stage (bible a3-boss). 2026-12-23, the coordinator: a boss says his one line as he comes
+ * in, and only his own, so the Doorman's two forms say one each (the second's is the owner's, LN696) on their first turn;
+ * and "everything of SCP-3125 stays exactly as it is": at its room's open door Ruth's, once in the rest, a beat a turn,
+ * the last held.
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
   const l = scene.lines ?? [];
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { one: beats([scene.opening, l[0], l[1], l[2]]), two: beats([l[3], l[4]]), door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+  return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
 })();
 
 /** Who says a script line, by its caption's name: Claude in the terminal, the screen, or the cast. */

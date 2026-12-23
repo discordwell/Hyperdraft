@@ -697,11 +697,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(files, key).toEqual([expect.stringContaining(`panel.intro_${i}`)]);
       expect(who(page), key).toEqual(people);
     }
-    // Regression (2026-12-22): at his desk the window is wider than the painting, and the Doorman's cap was cut off.
-    const seen = (w: number, h: number) => /viewBox="([^"]+)"/.exec(at(ART.intro(2), w, h))![1]!.split(" ").map(Number);
-    expect(seen(1705, 650).slice(0, 3)).toEqual([0, 0, PLATE.w]);
-    expect(seen(1705, 650)[3]!).toBeLessThan(PLATE.h * 0.8);
-    expect(seen(488, 340)).toEqual([0, 0, PLATE.w, PLATE.h]);
     // Another villain needs other drawings here.
     expect(story.cast.find((p) => p.id === "villain")?.name).toBe("the Doorman");
   });

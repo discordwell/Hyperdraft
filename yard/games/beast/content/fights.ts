@@ -38,12 +38,6 @@ export function sceneOf(key: string): Scene {
   return s;
 }
 
-/**
- * Whether a room's way in is said by its row's scene and not in the room: a middle room or a last guard post that stands
- * on its row in every run. One of the rooms a row deals from says its own (its scene's `group`; Act 1's since 2026-12-23).
- */
-export const saidByRow = (p: Pick<Piece, "kind" | "scene">): boolean => (p.kind === "middle" || p.kind === "post") && sceneOf(p.scene).group === undefined;
-
 /** A room's case id: the pack's prefix and its key. */
 export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
 

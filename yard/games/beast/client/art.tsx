@@ -43,6 +43,7 @@ import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
 import { type Him, afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
+import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
@@ -118,23 +119,24 @@ export const PLATE = { w: 1672, h: 941 } as const;
  * The story's pictures drawn over a painting or a plate the style kept (as large as each other, `PLATE`), by the key the
  * story shows each under. The opening's: the same painting with its people drawn again on it, as the fights show them.
  * Regression (2026-12-22): it told of the Doorman and The Grey Man over a picture of the Porter and the Counting Man.
- * The ending's (skin/day_one.ts): a picture for each of its moments. `top`: where the picture starts in a window too wide
- * for the whole of it, which the page would trim at its head and its foot alike: at his desk that cut the Doorman's cap
- * off.
+ * The ending's (skin/day_one.ts): a picture for each of its moments. Each is laid in its frame so that what its page
+ * names stays in it (framing.ts `PAGE_KEPT`), the opening's first page too, which has its painting as it is.
  */
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string; readonly top?: number } | undefined>> = {
-  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor, top: 0 },
-  [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut, top: 30 },
+const asPainted = (painting: string, { w, h }: Size): string => `<image href="${painting}" width="${w}" height="${h}"/>`;
+const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: (painting: string, size: Size, him: Him) => string } | undefined>> = {
+  [ART.intro(1)]: { painting: "panel.intro_1", on: asPainted },
+  [ART.intro(2)]: { painting: "panel.intro_2", on: doormanAtHisDoor },
+  [ART.intro(3)]: { painting: "panel.intro_3", on: greyManLetOut },
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
-  "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen, top: 90 },
-  "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut, top: 90 },
-  "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept, top: 90 },
-  "scene/a3-end-gate": { painting: "bg.yard.gate", on: gateShut, top: 86 },
-  "scene/a3-end-after-you": { painting: "panel.intro_2", on: afterYou, top: 0 },
-  "scene/a3-end-inside": { painting: "panel.intro_1", on: notGoing, top: 0 },
-  "scene/a3-end-waiting": { painting: "panel.intro_1", on: stillWaiting, top: 0 },
-  "scene/a3-end-page": { painting: "panel.intro_1", on: hisPage, top: 86 },
-  "scene/a3-end-morning": { painting: "panel.intro_1", on: morning, top: 0 },
+  "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen },
+  "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut },
+  "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept },
+  "scene/a3-end-gate": { painting: "bg.yard.gate", on: gateShut },
+  "scene/a3-end-after-you": { painting: "panel.intro_2", on: afterYou },
+  "scene/a3-end-inside": { painting: "panel.intro_1", on: notGoing },
+  "scene/a3-end-waiting": { painting: "panel.intro_1", on: stillWaiting },
+  "scene/a3-end-page": { painting: "panel.intro_1", on: hisPage },
+  "scene/a3-end-morning": { painting: "panel.intro_1", on: morning },
 };
 
 /** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */
@@ -791,6 +793,14 @@ function painted(id: string, pose: string, x: number, foot: number, s: number, l
   return `<g data-who-painted="${id}" transform="translate(${n(x)} ${n(foot)})${flip ? " scale(-1 1)" : ""}">${img}</g>`;
 }
 
+/** Where somebody painted stands in a picture `w` wide so that all of them is in it, as near `x` as that leaves (framing.ts). */
+function whole(id: string, pose: string, x: number, w: number, s: number, left: boolean): number {
+  const c = MANIFEST?.characters?.[id];
+  const perUnit = MANIFEST?.stage?.spritePxPerUnit;
+  if (c?.anchor === undefined || perUnit === undefined) return x;
+  return standIn(`${id}.${pose}`, x, w, s / perUnit, c.anchor, left === ((c as { readonly facing?: string }).facing !== "left"));
+}
+
 /** How many drawing units a unit of the style's stage is in a story picture `h` tall: he stands at `share` of it. */
 function storyScale(h: number, share: number): number {
   const hero = MANIFEST?.characters?.[HERO_ART]?.height;
@@ -978,10 +988,9 @@ function panel(key: string): Drawn {
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
   if (redrawn !== undefined && painting !== undefined) {
-    return ({ w, h }) => {
-      // A tenth over the window's shape, which the page tells only nearly.
-      const tall = redrawn.top === undefined ? PLATE.h : Math.min(PLATE.h, Math.round(((PLATE.w * h) / w) * 1.1));
-      return svg({ w: PLATE.w, h: tall }, redrawn.on(painting, PLATE, himIn), `0 ${Math.min(redrawn.top ?? 0, PLATE.h - tall)} ${PLATE.w} ${tall}`);
+    return (size) => {
+      const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn), PLATE, view), `${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}`, "none");
     };
   }
   const scene = sceneOf(key);
@@ -1013,10 +1022,19 @@ function panel(key: string): Drawn {
     const first = it === "caged" ? 0.68 : people.length > 2 ? 0.52 : 0.62;
     const left = staged?.left !== true;
     const near = staged?.nearer ?? 1;
+    const fh = h * share;
+    const beside = people.length > 0 || it === "standing" || it === "caged";
+    const fx = whole(HERO_ART, staged?.pose ?? "host", w * (staged?.x ?? (beside ? 0.27 : 0.3 + (hashId(key) % 40) / 100)), w, s, staged?.left === true);
+    const whoOf = (p: (typeof people)[number]): string => IN_SCENES.find((c) => c.who === p)!.id;
+    // The last of them moves in where a narrow picture would cut him, and those between him and the Beast with him.
+    const meant = people.map((_, i) => w * (staged?.others?.[i] ?? first + i * step));
+    const last = meant.length - 1;
+    const moved = last < 0 ? 0 : whole(whoOf(people[last]!), "idle", meant[last]!, w, s * near, left) - meant[last]!;
+    const stands = meant.map((x, i) => x + (i === last ? moved : (moved * (x - fx)) / (meant[last]! - fx)));
     // The first of them last, so whoever stands nearer him stands before the others.
     [...people.entries()].reverse().forEach(([i, p]) => {
-      const x = w * (staged?.others?.[i] ?? first + i * step);
-      const who = IN_SCENES.find((c) => c.who === p)!.id;
+      const who = whoOf(p);
+      const x = stands[i]!;
       const tall = figureScale(`enemy/${who}`) * hero * s * near;
       const pic = painted(who, "idle", x, foot, s * near, left);
       const stood = pic ?? (lookOf(`enemy/${who}`).family === "heap" ? null : drawnFigure(`enemy/${who}`, x, foot, tall, left));
@@ -1039,9 +1057,6 @@ function panel(key: string): Drawn {
       out += smudgeAt("smudge-caged", w * 0.5, h * 0.9, h * 0.22);
       out += `<g data-lock="" transform="translate(${n(w * 0.5 - cw / 2)} ${n(h * 0.9 - cw * 1.04)})">${inner(cell({ w: cw, h: cw * 1.04 }))}</g>`;
     }
-    const fh = h * share;
-    const beside = people.length > 0 || it === "standing" || it === "caged";
-    const fx = w * (staged?.x ?? (beside ? 0.27 : 0.3 + (hashId(key) % 40) / 100));
     // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted, or in
     // the pose his scene's words ask for (`STAGED`).
     const host = painted(HERO_ART, staged?.pose ?? "host", fx, foot, s, staged?.left === true);
