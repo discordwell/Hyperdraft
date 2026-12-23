@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
-import { fresh, road, VERSION } from './road.mjs'
+import { fresh, pairs, road, VERSION } from './road.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
@@ -216,6 +216,10 @@ test('of a refitted card the page knows what is new and what is gone', () => {
   const only = (was, is, how) => fresh(was, is).filter(([, h]) => h === how).map(([w]) => w).join(' ')
   assert.equal(only('Counts 1. Once a turn.', 'Counts 2. Once a turn.', 1), '2.'); assert.equal(only('Counts 1.', 'Counts 1. Costs no order.', 1), 'Costs no order.')
   const was = 'Calls all back. Once a fight. Free if one is away.', is = 'Calls all back. Free if one is away.'; assert.equal(only(was, is, 1), ''); assert.equal(only(was, is, -1), 'Once a fight.'); assert.equal(only(was, is, 0), is)
+})
+test('where the words of a card change the old ones stand over the new, and what lies close together is one change', () => {
+  assert.deepEqual(pairs('4, once. Then they must come aboard to load.', '4, twice. Then they must come aboard to load.'), [['4,'], ['once.', 'twice.'], ['Then they must come aboard to load.']])
+  assert.deepEqual(pairs('It hits. Ends there.', 'It hits. Ends there. Fuel 5.'), [['It hits. Ends there.'], ['', 'Fuel 5.']]); assert.deepEqual(pairs('A great one by one space.', 'A small one along.'), [['A'], ['great one by one space.', 'small one along.']])
 })
 // (23 December: the deck page's `.over` had laid a dark pane over a fight, whose labels have that class too.)
 test('no style of the run reaches past its own sheet', () => {
