@@ -19,7 +19,7 @@ import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { Turn } from "./blow.ts";
-import { RUSH, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
+import { RUSH, closing, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
@@ -152,8 +152,8 @@ const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));
 
 /** A strike of the hunt's draws back and comes down its way: the first of a turn from rest, each after it out of the one before (blow.ts). One of a pack that goes for its own has less far to go. `long`: what it does first, told with it, takes so long, and it draws back as that is nearly done. */
-const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0): readonly Beat[] => {
-  const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1);
+const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0, quick = 1): readonly Beat[] => {
+  const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1) * quick;
   const waits = long * 0.7;
   return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms) } as const])];
 };
@@ -764,7 +764,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const on = i === 0 && !before(s.first) ? -1 : s.first - 1;
     // What it does before it, told with it, has its time first (it swallows).
     const long = Math.max(0, ...(plan.get(on) ?? []).map((x) => (x.beat === "own" ? x.ms : 0)));
-    put(on, ...winds(lv, actor, { ...s, blood: isEv(kids[s.first], FALL_EV.blood) }, i > 0 ? "next" : after ? "after" : "first", long));
+    put(on, ...winds(lv, actor, { ...s, blood: isEv(kids[s.first], FALL_EV.blood) }, i > 0 ? "next" : after ? "after" : "first", long, closing(i)));
   });
   const hugged = act && actor !== null && theirs.length === 0 ? kids.find((x): x is Hit => !isBlock(x) && x.e === "hit" && x.target.unit === "player") : undefined;
   if (hugged !== undefined) put(-1, ...winds(lv, actor!, { ref: null, n: through(hugged) }, "first"));
