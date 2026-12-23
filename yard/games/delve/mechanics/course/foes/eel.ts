@@ -14,8 +14,9 @@ export const SHOCK = [4, 6] as const;
 /**
  * What it hits for on each block in a harder fight on Hard: The Thing in the Lake, whose noise wakes it. 2026-12-23, as asked ("give the
  * hard fight its 8 back, the ordinary rooms keep 6"): with 6 there too that room went from 25.7 health to 11.6 for the strongest player.
+ * 7 since later that day, as asked ("one step down on Hard"): at 8, with the Coils it wakes with now, it ended 5 of their 15 meetings.
  */
-export const SHOCK_HARDER = 8;
+export const SHOCK_HARDER = 7;
 
 /** The blocks a card or a thing lies on. */
 const blocksOf = (x: LaidAt): readonly number[] => Array.from({ length: x.width }, (_, i) => x.at + i);
