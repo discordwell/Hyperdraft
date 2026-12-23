@@ -4,6 +4,7 @@
 
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { StatusChip } from "../../../../packages/shell/src/game.ts";
+import type { BeastsView } from "../../mechanics/beasts.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import { ANY } from "../../mechanics/moult.ts";
 import type { ThingView } from "../../mechanics/things.ts";
@@ -23,6 +24,10 @@ export function underLeg(under: number | string | null | undefined, who: "her" |
   const on = who === "her" ? (under === "her" ? "you" : under === "cast" ? "your cast" : null) : under === who ? "it" : null;
   return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
 }
+
+/** Whom the Headsman cuts as the fight stands (mechanics/beasts/king.ts `worst`): the sign lies with whoever that is. */
+export const worstHurt = (cuts: BeastsView["cuts"] | undefined, who: "her" | number): StatusChip[] =>
+  cuts == null || cuts.on !== who ? [] : [chip("worst", cuts.n, "Hurt the worst", who === "her" ? `As it stands, the Headsman cuts you for ${cuts.n}, past Shell: no other foe has lost more health.` : `As it stands, the Headsman cuts this one for ${cuts.n}: it has lost more health than you.`)];
 
 /** Her back is sewn shut (mechanics/beasts/king.ts `sews`). */
 export const sewnShut = (sewn: boolean | undefined, v: MoultView | null): StatusChip[] => (sewn !== true ? [] : [chip("sewn", v?.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v?.moult.torn ?? 0} health: 1 for each Might your Shell gives.`)]);

@@ -114,6 +114,8 @@ export type RuleOf<R> = {
   readonly lunges?: (a: At, r: R) => string | null;
   /** The card she plays now would do nothing. */
   readonly eats?: (a: At, r: R) => boolean;
+  /** Whom it cuts as this turn ends, where that is whoever has it the worst, and how deep. */
+  readonly cuts?: (a: At, r: R) => { readonly on: EnemyUid | "her"; readonly n: number } | null;
   /** The cards she still holds stay in her hand as this turn ends. */
   readonly keepsHand?: (a: At, r: R) => boolean;
   readonly marks?: (a: At, r: R) => readonly FoeTrait[];
