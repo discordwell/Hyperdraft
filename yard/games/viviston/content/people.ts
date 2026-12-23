@@ -232,7 +232,7 @@ export const PEOPLE = {
   lucian: {
     tier: "plain", looks: "tongue",
     fight: rule({
-      n: {}, text: "The first ship you grab in a fight carries your name that turn: every ship strikes it instead of you, itself too.",
+      n: {}, text: "The first ship you grab in a fight carries your name that turn: every ship, itself included, strikes it instead of you.",
       on: {
         grab: (c, _a, _n, id) => { if (c.foe(id) && c.noted("lucian", "named") === undefined) c.note("lucian", "named", `${c.s.turn}:${id}`); },
         blanks: (c, _a, _n, _rib, x, by) => {
