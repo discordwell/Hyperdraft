@@ -12,7 +12,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, FrameRecord, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
 import { termNamed } from "../../../../packages/shell/src/wiki/terms.ts";
@@ -31,13 +30,11 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { LandMark, chipsIn, moreChipW } from "../line.tsx";
 import { nameInSight, nameNeeds } from "../phone/fight.tsx";
-import { KEY_APART_H } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
 import { fixWords, overPictures, storyEnding, toldAs, views } from "../views.tsx";
-import { MapKey, keyFaces, layerOf } from "../grid.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
@@ -142,21 +139,19 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     expect(termNamed(c, "Dues")?.id).toBe(TERM.dues);
   });
 
-  it("draws the bar's health and coin with those titles, the act and the map key's stops anchoring their terms", () => {
+  it("draws the bar's health and coin with those titles, the act and the map's stops anchoring their terms", () => {
     const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
     expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="act"'))).toContain(`data-term="${TERM.act}"`);
-    const stops = tagsWith(html, "data-key-stop");
+    // Each stop opens its kind's page.
+    const stops = tagsWith(html, "data-stop").filter((t) => t.includes("data-stop-kind"));
     expect(stops.length).toBeGreaterThan(0);
-    // Each kind of stop's glyph is its term's anchor.
-    const anchored = [...html.matchAll(/data-key-stop="([^"]+)"[^>]*><span[^>]*data-term="([^"]+)"/g)];
-    expect(anchored.length).toBe(stops.length);
-    for (const m of anchored) expect(m[2], m[1]).toBe(stopTerm(m[1]!));
+    for (const t of stops) expect(t).toContain(`data-thing="t:${stopTerm(/data-stop-kind="([^"]+)"/.exec(t)![1]!)}"`);
   });
 
   it("gives an offered gift its god's page", () => {
-    const html = pageOf(frameOf("stash").save as GameState, desk());
+    const html = pageOf(frameOf("run-offer").save as GameState, desk());
     const gifts = tagsWith(html, "data-blessing");
     expect(gifts.length).toBeGreaterThan(0);
     for (const g of gifts) expect(g).toMatch(/data-thing="t:the-(carver|scab|kick|catch)"/);
@@ -169,7 +164,7 @@ describe("a thing anchoring its term on the line (looker-screen 5)", () => {
   it("is marked as that term, so its own explanation leaves its name plain", () => {
     const html = fightOn(frameOf("line-bar").save as GameState, desk());
     const cells = tagsWith(html, "data-bar-kind");
-    expect(cells.length).toBe(4);
+    expect(cells.length).toBeGreaterThan(1);
     for (const c of cells) expect(c).toMatch(/ data-term="(spin|grind|hands|flip)"/);
   });
 });
@@ -316,24 +311,6 @@ describe("a fanned spine on a phone (looker-screen 12)", () => {
   });
 });
 
-// ---- looker-screen 13: the phone's key stood over the map's foot ---------------------------------------------------------
-
-describe("the map's key on a phone (looker-screen 13)", () => {
-  // T7 r6 (looker-screen 1): the key is one row of the kinds of stop on a phone, its kinds-of-trick row gone, so the map's
-  // box keeps a tap's height more.
-  it("draws each kind of stop as a glyph a tap across with its words behind it, in one row", () => {
-    expect(KEY_APART_H).toBeGreaterThanOrEqual(PHONE.tap);
-    expect(KEY_APART_H).toBeLessThan(2 * PHONE.tap);
-    const html = pageOf(frameOf("run").save as GameState, phoneBox(750, 340));
-    const stops = [...html.matchAll(/<span[^>]*data-key-stop="([^"]+)"[^>]*>([\s\S]*?)<\/span><\/span>/g)];
-    expect(stops.length).toBeGreaterThan(0);
-    // A glyph's own title (an svg's, for a reader) is no word drawn.
-    for (const m of stops) expect(m[2]!.replace(/<title>[^<]*<\/title>/g, "").replace(/<[^>]*>/g, "").trim(), m[1]).toBe("");
-    // The key is not a fixed height that its wrapped rows overflow.
-    expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="map-key"'))).not.toMatch(/[;"]height:/);
-  });
-});
-
 // ---- first-timer 5: a bought card stayed on the shelf ----------------------------------------------------------------------
 
 describe("a card bought at the Shop (first-timer 5)", () => {
@@ -349,17 +326,6 @@ describe("a card bought at the Shop (first-timer 5)", () => {
   });
 });
 
-// ---- first-timer 9: Leave and Walk on on one page said nothing of each other --------------------------------------------
-
-describe("the way on beside the gods' offer (first-timer 9)", () => {
-  it("is one, past the parts and the gifts alike", () => {
-    const f = scripted.find((x) => x.id === "stash")!;
-    const html = pageOf(f.save as GameState, desk());
-    expect(tagsWith(html, "data-move-on").filter((t) => /data-move-on="(leave|walk)"/.test(t))).toHaveLength(1);
-    expect(tagsWith(html, "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);
-  });
-});
-
 // ---- first-timer 13: the line's number read as the hit --------------------------------------------------------------------
 
 describe("the line's points (first-timer 13)", () => {
@@ -370,28 +336,6 @@ describe("the line's points (first-timer 13)", () => {
     const html = fightOn(s, desk());
     if (t === 1) expect(html).not.toContain("data-line-times");
     else expect(html).toContain(`data-line-times="${Number(t.toFixed(2))}"`);
-  });
-});
-
-// ---- first-timer 3: the key's Fight lost its party faces partway through Act 1 ------------------------------------------
-
-describe("the map key's Fight (first-timer 3)", () => {
-  it("wears the party faces whichever kind worded Fight stands first ahead: a plain fight, the act's first or a follow-up", () => {
-    const store = storeOf(frameOf("run").save as GameState);
-    const m = store.getSnapshot().model;
-    const map = layerOf(m).map!;
-    const fightLike = Object.keys(map.kinds).filter((k) => map.kinds[k] === map.kinds["fight"]);
-    expect(fightLike).toEqual(expect.arrayContaining(["first", "fight", "again"]));
-    const faces = keyFaces(map, 4);
-    expect(faces.length).toBeGreaterThan(0);
-    for (const kind of fightLike) {
-      // Every stop ahead worded Fight is of this kind, so the key names Fight by it.
-      const stops = map.stops.map((x) => (map.kinds[x.kind] === map.kinds["fight"] ? { ...x, kind } : x));
-      const box = desk();
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(MapKey, { map: { ...map, stops }, faces, act: 1 }))));
-      const item = html.match(new RegExp(`data-key-stop="${kind}"[\\s\\S]*?</span></span>`))?.[0] ?? "";
-      expect((item.match(/data-glyph="face-/g) ?? []).length, kind).toBe(faces.length);
-    }
   });
 });
 

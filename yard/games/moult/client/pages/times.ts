@@ -25,7 +25,7 @@ export const SLEEPS = { ms: 1100, dusk: 500, breath: 980, sinks: 620, heals: 280
 /** A card made better (rewrite.tsx): its old words are scraped off, the new ones written, its frame gilded; it stands there, and goes to the deck. The replay holds the page for all of it. */
 export const UPGRADES = { scrape: 250, write: 450, gild: 150, stands: 230 } as const;
 export const UPGRADE_MS = UPGRADES.scrape + UPGRADES.write + UPGRADES.gild + UPGRADES.stands + TAKES_MS.goes + TAKES_MS.lands;
-/** A card is cut out of the deck like a leaf out of a book (cut.ts), and falls, at the shop and at an event; the replay holds the page for it. */
+/** A card is struck out of the deck at the shop (strikes.ts), or cut out of it like a leaf out of a book at an event (cut.ts), and falls; the replay holds the page for it. */
 export const CUTS = { cut: 190, falls: 330 } as const;
 /** One picture of the story gives way to the next in its frame; and at the same place only who is in it changes. What each then does is in acts.ts. */
 export const PASSES = { ms: 420, same: 130 } as const;

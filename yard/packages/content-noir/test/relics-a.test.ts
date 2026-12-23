@@ -73,7 +73,7 @@ describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy attacks you, if it gets through your Block, gain 1 Grit. Whenever an enemy applies a status to you, gain 3 Block.",
     lead_pipe: "Whenever an enemy is defeated or flees on your turn, gain 2 Grit.",
-    prize_belt: "Whenever an enemy is defeated or flees on your turn, draw 1 card. If your spend limit is 2 or less, your spend limit is 1 higher this turn.",
+    prize_belt: "When an enemy falls or flees on your turn, draw 1 card, and you may spend 1 more, up to 3.",
     field_glasses: "Whenever you scry, deal 3 damage to all enemies.",
     flashlight: "At the start of each case, put the next 3 cards in your window. At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
     bellboys_tip: "At the start of each case, draw 2 cards.",
@@ -89,7 +89,7 @@ describe("text: each relic prints part 4's text", () => {
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
     breath_mints: "At the end of your turn, if you played no Drink card this turn, gain 3 Block and your Drunk drops by 1.",
-    hair_of_the_dog: "The first time you play a Drink card in each case, heal 3. Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
+    hair_of_the_dog: "Each Drink you play gives 1 card its dead symbols back, leftmost first. The first each case heals 3.",
     rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild. At the start of each case, gain 2 energy and your Drunk becomes 4.",
     bootleggers_truck: "At the start of each case, add a temporary Bathtub Gin to your hand. Whenever an Attack card misses, deal 5 damage to all enemies.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).

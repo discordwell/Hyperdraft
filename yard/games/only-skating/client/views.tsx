@@ -60,7 +60,8 @@ import { fitsOf } from "./fit.tsx";
 import type { Figure } from "./quits.tsx";
 import { QuitsHead, Standing } from "./quits.tsx";
 import { RestPlace, restThings } from "./rest.tsx";
-import { HOME_PEOPLE, PERSON_CANVAS, PrizeTray, Sellers } from "./sellers.tsx";
+import { HOME_PEOPLE, PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
+import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
@@ -354,11 +355,11 @@ function Reward(props: Props) {
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
   const band = bandOf(o);
   const body = under(props, band === undefined ? {} : { bottom: band });
-  // The run's first parts are sold under the rail, beside the gods' first gifts (sellers.tsx).
+  // The run's first parts are given under the rail (sellers.tsx).
   if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
     return (
       <>
-        <Sellers o={o} parts={relics} legal={legal} room={props.box.size} foot={KERB_H} />
+        <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={KERB_H} />
         <KerbBar {...props} />
       </>
     );
@@ -648,10 +649,10 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
   const now = o.screen.upgrades.find((c) => fixName(c.uid, does) === name);
   if (now === undefined) return null;
   const was = does === "upgrade" ? o.run.deck.find((d) => d.uid === now.uid) : undefined;
-  const face = faceOf(now, now.uid);
+  const face = faceOf(now, now.uid), before = was === undefined ? null : faceOf(was);
   return {
     key: fixKey(m, now.uid),
-    show: { cards: was === undefined ? [face] : [faceOf(was), { ...face, was: { text: was.text, cost: was.cost } }] },
+    show: { cards: before === null ? [face] : [before, fixedFrom(before, face)] },
     stays: was === undefined ? "stands" : "turns",
     take: (
       <>

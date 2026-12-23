@@ -24,7 +24,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER, Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
-import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import client from "../index.tsx";
@@ -111,7 +110,7 @@ function rendered(store: Store<Shape>, w: number, h: number): string {
     createElement(Page, { key: "page", box: b.box }),
     over === null ? null : createElement(over.view, { key: "over", box: b.box, model: snap.model!, send }),
     intro === null ? null : createElement(IntroPanel, { key: "intro", intro, at: s.introAt, box: b.box, level: "off", frame, onGo: () => {}, onSkip: () => {} }),
-    s.drawer === SETTINGS_DRAWER ? createElement(Settings, { key: "drawer" }) : D === undefined ? null : createElement(Drawer, { key: "drawer", title: s.drawer!, kind: s.drawer!, children: createElement(D, { box: b.box, model: snap.model!, send }) }),
+    s.drawer === SETTINGS_DRAWER ? createElement(client.views.settings!, { key: "drawer", box: b.box, model: snap.model!, send }) : D === undefined ? null : createElement(Drawer, { key: "drawer", title: s.drawer!, kind: s.drawer!, children: createElement(D, { box: b.box, model: snap.model!, send }) }),
   ];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, ...layers));
 }

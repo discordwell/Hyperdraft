@@ -20,7 +20,7 @@ export const START: NonNullable<PackWikiData["differ"]> = {
     "Each act is a map of fights, shops and rests, with a boss at its end.",
   ],
   different: [
-    { title: "A card hits nobody", text: "It adds its points to your line. When you land, the foe you pick takes the whole line, and what fells him carries on to the next.", rules: ["line.trick", "line.landing"] },
+    { title: "A card hits nobody", text: "It goes into your line. When you land, the foe you pick takes the whole line, and what fells him carries on to the next.", rules: ["line.trick", "line.landing"] },
     { title: "Your turn ends when you land or ride on", text: `Landing spends the line. Riding on keeps it for next turn, but each turn you don't land they close in with one more hit: ${closing.slice(0, -1).join(", ")}, ${closing.at(-1)}, twice as much every time.`, rules: ["line.end", "line.closing"] },
     { title: "You need Grip to ride", text: `If they hurt you while your line rides, it costs a Grip. With none you wipe out: ${t.wipeOut.hp} more health, and ${numberWord(t.wipeOut.energy)} energy less next turn. Hand tricks give Grip, and Block keeps you from needing it.`, rules: ["line.grip", "line.wipe-out"] },
     { title: "Tricks multiply the landing", text: `Spins, grinds, hand tricks and flips each leave a symbol on the bar, and every symbol makes the landing bigger. Mix the four kinds, or stack one: four spins alone make a 720, which multiplies by ${t.seven20}.`, rules: ["line.spin", "line.mix", "line.ultimate"] },

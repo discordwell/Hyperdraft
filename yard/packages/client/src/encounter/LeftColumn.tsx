@@ -12,7 +12,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { EnergyBurst } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
-import { Piles, pilePlaces } from "./Piles.tsx";
+import { Piles, pilePlaces, useRises } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
 import { WindowList } from "./WindowList.tsx";
 
@@ -32,18 +32,19 @@ function Aside(props: { readonly tip: TipWords; readonly u: number; readonly red
 export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const { enc, pv, layout } = props.m;
   const u = layout.u;
+  const fills = useRises(pv.energy);
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
   const store = enc.oneStore === true;
   const gold = enc.paysGold === true;
-  const have = gold ? `${pv.energy} gold` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
-  const after = (n: number): string => (gold ? `${n} gold after this card` : `Energy ${n} after this card`);
+  const have = gold ? `$${pv.energy}` : store ? `Energy ${pv.energy}` : `Energy ${pv.energy} of ${per}`;
+  const after = (n: number): string => (gold ? `$${n} after this card` : `Energy ${n} after this card`);
   // Where no card costs any (Fingers Farrow) the energy is drawn only in a room where it buys symbols.
   const starless = enc.playsFree === true && (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays !== "energy";
   const label = `${have}${next === null ? "" : `, ${next} after this card`}`;
   // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
-  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the gold on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
+  const burstTip = useTip({ page: "t:energy", title: have, line: enc.playsFree === true ? "No card costs any. What you have is for the case." : gold ? "A card costs the money on its corner. There is no energy, and what you don't spend is yours." : `A card costs the energy on its corner. ${store ? `This is all there is for the whole case${per === 0 ? "" : `, and ${per} more each turn`}.` : `Each turn starts with ${per}.`}` }, { reduced: props.reduced });
   const beside = (
     <>
       {next !== null && (
@@ -71,7 +72,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
       <div data-region="left-column" style={at(layout.leftColumn, { zIndex: 2, pointerEvents: "none" })}>
         <Piles m={props.m} reduced={props.reduced} />
         {!starless && (
-          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "absolute", left: 0, bottom: 45, width: 56, height: 56, pointerEvents: "auto" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 0, bottom: 45, width: 56, height: 56, pointerEvents: "auto" }}>
             <EnergyBurst size={58} value={pv.energy} per={per} store={store} />
           </span>
         )}
@@ -89,7 +90,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   return (
     <div data-region="left-column" style={at(layout.leftColumn, { pointerEvents: "none" })}>
       {starless ? null : (
-        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "absolute", left: 6 * u, top, width: size, height: size, pointerEvents: "auto" }}>
+        <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" data-ticks={fills} role="img" aria-label={label} style={{ position: "absolute", left: 6 * u, top, width: size, height: size, pointerEvents: "auto" }}>
           <EnergyBurst size={size} value={pv.energy} per={per} store={store} />
         </span>
       )}

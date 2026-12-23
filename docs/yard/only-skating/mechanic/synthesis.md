@@ -54,7 +54,7 @@ Each example is built first as given, with a dated comment naming its row. A mov
 - **A bonus for one kind and a splash** (LN510): the signature line.
 - **The feats grow by act** (LN611, LN615): an Ultimate or a Hat Trick, the 4x4, the Emperor's Own Groove, the 8x4. In
   Act 1 the gods do not take the same feat twice (LN569).
-- **The gods** (LN612, LN317, LN564). Two blessings shown at the stash, each Rest and the pump room. She takes any, two
+- **The gods** (LN612, LN317, LN564). Two blessings shown at each act's stash, each Rest and the pump room. She takes any, two
   an act and eight a run at most. Each is a debt, and its god's Bailiff collects in the coin it was given (LN577).
 - **Act 4** (LN613, LN614, LN620 to LN622): the pump room, the Last Park, Velvet who stands at 1, the Receiver, and
   *Skate with her*.
@@ -212,7 +212,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 
 ### 2.7 The gods' offer
 
-- **Where** (story 6.5): at Act 1's stash, at every Rest, and at the pump room before the Last Park (LN614).
+- **Where** (story 6.5): on the map after Act 1's second fight and after the first of Acts 2 and 3 (the act's stash), at every
+  Rest, and at the pump room before the Last Park (LN614).
 - **What is shown:** two blessings she does not hold, drawn from the twelve, three a god. Any god's in any act
   (LN632): the act's god speaks the offer, and every kind is on it.
 - **What she takes:** any of those shown, or none (LN317, LN321), two an act and eight a run at most (LN612). The
@@ -224,8 +225,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
 - **The price is on it:** the feat its god asks in his kinds' symbols, the Bailiff who comes until she lands it, and
   that he is gone then (`mechanics/debt/price.ts`, `client/offer.tsx`).
 - **The first selection of a run** (LN545, LN551): at Act 1's stash, three parts drawn at random, of which she takes
-  one. The gods' first offer of two lies beside them, wrapped. The story's 6.4, the screen list's mark and
-  `test/story.test.ts` change with it at T4.
+  one, and then the run's first map. The gods wait until her second fight is won, so that each of the first pages asks one
+  thing (2026-12-23: a stranger met the parts, the gifts and the first choice of a way at once).
 
 ### 2.8 What a debt does to her: the price in the coin it was given (LN577; story 3.3)
 
@@ -291,7 +292,7 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 | Part | The rule | Row |
 |---|---|---|
 | Start | 70 health, 3 energy, five cards a turn, 99 coin; five Ollies, four Braces, a Boneless | LN77 |
-| First selection | three parts drawn at random, pick one; the gods' first offer beside them | LN545, LN551 |
+| First selection | three parts drawn at random, pick one | LN545, LN551 |
 | A fight's coin | 10 to 20; a hard fight 25 to 35; a boss 95 to 105 | LN540, LN541 |
 | A fight's cards | three and a skip: common 60, uncommon 37, rare 3 in a hundred. A hard fight 50, 40, 10 and one part of two. A boss three rares and one part of three | LN541, LN325 |
 | The shop | seven cards (five at a hard fight's odds, two sold only there), three parts, three cans; one removal at 75, 25 more each time, shown when clicked and with a way back out; cards 50, 75, 150; parts 150, 250, 300 | LN538, LN539, LN541 |
@@ -459,7 +460,7 @@ gift) and `chosen` (the same, the gifts the weighing would take, `weigh.ts`). `h
 | **The deck** | symbols a turn of each kind, points, Block, Grip | one of three after a fight, or skip; seven at the shop |
 | **Fixes** | a card's cost, symbols or clause | a Rest, in place of its heal |
 | **Board parts** | a rule of a kind, or of the run | one of three at the start; one of two at a Stash or a hard fight; one of three at a boss; three at the shop |
-| **Blessings** | a large standing power, priced by its debt | two shown at the stash, each Rest and the pump room |
+| **Blessings** | a large standing power, priced by its debt | two shown at each act's stash, each Rest and the pump room |
 | **The road** | spots of her kinds, a bonus a fight | planning a road on the page by the spots' symbols |
 
 Cans are one fight's help and no growth system.
@@ -813,7 +814,7 @@ The line and the debt are two modules of M on a core change of S. The pool is th
 - `mechanics`: `{ defining: "line", risk: "debt" }`.
 - `growth` (5): the deck; fixes; board parts; blessings; the road. Each with how it is reached (5.1).
 - `archetypes` (6 routes): `spin`, `grind`, `hands`, `flip`, `ride`, `gods` (5.2).
-- `hub`: "Act 1's stash", "a Rest", "the pump room".
+- `hub`: "an act's stash", "a Rest", "the pump room".
 - **The risk resource** is the debt: a blessing taken is a debt owed, paid by a feat.
 
 ### 11.2 Promises (`promises`, in this order; a test names each by its number)
@@ -857,7 +858,8 @@ Shared core:
 21. In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.
 22. The line under the bar says what the settlement will do: one function makes both.
 23. When a debt goes by a feat the gods say "yeah, consequences are for other people."
-24. The gods' offer stands at Act 1's stash, at a Rest and at the pump room: two blessings she does not hold, of any
+24. The gods' offer stands at an act's stash (after Act 1's second fight, after the first of Acts 2 and 3), at a Rest and at
+    the pump room, and never on a run's first map: two blessings she does not hold, of any
     god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs
     her later (LN262). Walk on is always listed, and moving on refuses.
 25. A Bailiff never takes a blessing away.
@@ -873,8 +875,8 @@ Shared core:
 31. Hit at 1, the Receiver comes out at full health in the same fight.
 32. *Skate with her* is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and
     eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.
-33. The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer
-    beside them.
+33. The run's first selection is three parts drawn at random, of which she takes one, and nothing else is asked beside
+    them.
 34. A fight's coin is drawn from a range, more for a hard fight and more again for a boss.
 35. The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.
 36. A fix changes a card's cost, its symbols or its clause, never a number alone.

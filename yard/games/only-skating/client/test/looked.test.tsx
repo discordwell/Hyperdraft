@@ -49,7 +49,7 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { sumWords } from "../line.tsx";
+import { rideLines, sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
@@ -108,20 +108,22 @@ const frame = (id: string): GameState => script().frames.find((f) => f.id === id
 
 describe("a moment of the gods", () => {
   // Rules 1, first-timer 2: a let-off held the replay 1.4 s with the owner's line only in the screen reader's region.
-  it("starts a line said at its cue, which holds until the light moves on or the page cuts", () => {
+  it("starts a line said at its cue, which holds until the light moves on, or she acts, or the page cuts", () => {
     const mech = (ev: string): GameEvent => ({ e: "mech", by: DEBT, ev, n: 1 }) as unknown as GameEvent;
     const at = (e: GameEvent, beats: readonly { readonly beat: string }[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
     const said = saidAt(at(mech(DEBT_EV.letGo), [{ beat: "hold" }]), null);
     expect(said).toEqual({ ev: "letGo", n: 1 });
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
-    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
+    // The turn goes on under the line of a debt let go, and it is there to be read until she acts.
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBe(said);
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
-    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said: bailiff }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBe(said);
   });
 
   it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
@@ -236,7 +238,7 @@ describe("the sticker", () => {
 
   // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a
   // priced choice: the sticker says the line's whole price of it, the Grip it spends and the wipe-out, before she rides.
-  it("says the ride's whole price in the line's words, and badges a wipe-out", () => {
+  it("says the ride's whole price in one number, and what it is made of under the pointer, a wipe-out with it", () => {
     const s = edit(game, lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]), (es) => {
       lineIn(game, es.state).grip = 0;
     });
@@ -244,8 +246,11 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    expect(t.tag).toContain(`data-tip-line="${ride.words}`);
-    expect(t.inner).toContain('data-glyph="wipeout"');
+    const lines = rideLines(ride, s.run.hp);
+    expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
+    for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
+    expect(t.inner).toContain(`−${ride.after!.takes}<`);
+    expect(t.inner.match(/−/g)).toHaveLength(1);
   });
 });
 
@@ -304,7 +309,7 @@ describe("the debt's price", () => {
   // The price is written on the blessing: the feat its god asks, drawn at rest for this act, and said once in its tooltip.
   it("is said once on each blessing, in its tooltip, on the debt's keyword and on its chip", () => {
     const means = DEBT_MEANS;
-    for (const id of ["stash", "rest-offer"]) {
+    for (const id of ["run-offer", "rest-offer"]) {
       const m = page(frame(id));
       const shown = tagsWith(m, "data-blessing").filter((t) => t.tag.startsWith("<button"));
       expect(shown.length, id).toBeGreaterThan(0);
@@ -457,14 +462,6 @@ describe("the pages between fights", () => {
     expect(at(views.reward, box1024)).toContain('data-region="reward"');
     // A page phone/pages.tsx does not give is the desk's on a phone too.
     expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
-  });
-
-  // Screen 4: the key named Fight by a star most fights do not wear.
-  it("show a party's face beside the key's Fight", () => {
-    const run = page(frame("run"));
-    const at = run.indexOf('data-region="map-key"');
-    expect(at).toBeGreaterThan(0);
-    expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
-import { action, allEnemies, apply, cycle, defeat, onHard, onceFilled, says, step, stoppedBy, symbols, takesOff, together, wave } from "../../dsl.ts";
+import { action, allEnemies, apply, cycle, defeat, onHard, onceFilled, onTheCase, says, step, symbols, takesOff, together, wave } from "../../dsl.ts";
 import { FLATFOOT, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -26,7 +26,7 @@ const rung = [FLATFOOT, TORPEDO, PRECINCT_DICK, FLATFOOT, TORPEDO, PRECINCT_DICK
 const LINE = "your_own_line";
 const PULLS = 3;
 const rings = action("rings_somebody", "Rings Somebody", [{ op: "call", upTo: HOLDS }]);
-const pulls = stoppedBy({ symbol: "key" }, action("pulls_your_plug", "Pulls Your Plug", [{ op: "call", upTo: HOLDS }, takesOff(PULLS, LINE)]));
+const pulls = onTheCase("key", action("pulls_your_plug", "Pulls Your Plug", [{ op: "call", upTo: HOLDS }, takesOff(PULLS, LINE)]));
 
 const people: readonly EnemyDef[] = [
   // He never swings. Every third turn he has your cord out of the board as he rings, unless you hold on to it; a key you spent on the line last turn is dead.

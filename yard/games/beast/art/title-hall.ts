@@ -24,12 +24,12 @@ const FILE = join(import.meta.dirname, "../client/skin/title-hall.jpg");
 const TAKEN = { width: 2160, height: 900 } as const;
 /** The most it may weigh, for it stands in the first seconds of a slow line. */
 const MOST = 150_000;
-/** The windows it is held against: his own, a small desk's, and a phone's. */
-const HELD: readonly { readonly width: number; readonly height: number }[] = [{ width: 1728, height: 934 }, { width: 1280, height: 800 }, { width: 844, height: 390 }];
+/** The windows it is held against: his own, a small desk's, one little wider than tall, and a phone's. */
+const HELD: readonly { readonly width: number; readonly height: number }[] = [{ width: 1728, height: 934 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 844, height: 390 }];
 /** Of 255: how far the two may be from each other on the whole, and in how much of the picture a point may be far (`FAR`) off. A JPEG of the same picture is 5 to 6 off, and 1 in 100 of its points far. */
 const MEAN = 7, FAR = 40, SHARE = 0.02;
 
-const CANVAS = 'canvas[data-cinema="title"]', STILL = 'img[data-art="bg/title"]';
+const CANVAS = 'canvas[data-cinema="title"]', STILL = 'img[data-art="bg/title"]:not([data-breathes] *)';
 /** Only the one is seen: no words, no dusk, no other picture. */
 const only = (what: string): string => `* { visibility: hidden !important; } ${what} { visibility: visible !important; opacity: 1 !important; }`;
 
