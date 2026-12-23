@@ -395,6 +395,11 @@ export const PATCHES = {
   "foe.step.man": fx(150, -11, (s) => foot(s, 0.3)),
   "foe.step.heavy": fx(420, -6, (s) => foot(s, 1)),
   "foe.step.felt": fx(130, -13, felt),
+  // Many small hard feet, one run of them for a rush.
+  "foe.step.many": fx(150, -15, (s) => {
+    for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(760, 0.1), q: 0.8, attack: 0.004, peak: 0.5 });
+  }),
   // And swings.
   "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
   "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
