@@ -338,6 +338,19 @@ describe("food", () => {
     expect(s.actor(id)!.play).toBeNull();
   });
 
+  // The lead, 2026-12-23: after a death the count stood half a second before any of its food was seen.
+  it("of what dies is counted as it falls out of the body, and never before", () => {
+    const t = played({ hand: ["nip"], food: 4 }, 1, "kin");
+    const counts = new Set<number>();
+    tell(t, 1, (s) => {
+      const said = s.board.food.now - s.owed;
+      counts.add(said);
+      expect(said).toBeLessThanOrEqual(s.pearls.filter((p) => !p.gone).length);
+    });
+    expect(Math.min(...counts)).toBe(4);
+    expect(boardOf(modelOf(t.after))!.food.now).toBeGreaterThan(5);
+  });
+
   it("is on the heap as its number is told, however fast that goes, and what gulps it takes it from there", () => {
     for (const card of ["settle", "stir-the-silt", "gobble"]) for (const speed of [1, 4]) {
       const before = played({ hand: ["settle", "stir-the-silt", "gobble"], floor: ["grouper"], food: 5 }, 1).before;

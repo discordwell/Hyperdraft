@@ -156,5 +156,3 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
   return `<style>${rules}</style>${all}`
 }
 
-/** Every picture a living drawing is made of, by its address. */
-export const picturesIn = (html: string): readonly string[] => [...html.matchAll(/<img [^>]*?src="([^"]+)"/g)].map(m => m[1]!)
