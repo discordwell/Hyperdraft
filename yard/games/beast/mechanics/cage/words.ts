@@ -32,9 +32,9 @@ import { cageOps, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
-import { betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, pairsOff } from "./deals.ts";
+import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -53,12 +53,12 @@ import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import type { OneHandView, RungView } from "./one-hand.ts";
+import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
 import { barsLeftBy, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickLock, pickRunners, pushOf, pairOf, pairsIn, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
-import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
+import { CAGE_POOL, CAGE_TUNING, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
 
@@ -758,6 +758,9 @@ function keptByDuck(duck: CardDef): number {
   return calm?.n ?? 100;
 }
 
+/** What wakes the ones asleep in the cage under Shush Storage, and what they do then: the rule's sentence, and the page's. */
+export const STORED_SAID = `They push nothing until a card of Loud ${STORAGE.loud} or more wakes them, and then each pushes ${STORAGE.push} until your turn ends.`;
+
 /** The rules a deal changes, by id, each from the numbers the deal's file sets; null takes a rule out. */
 export function cageRulesAt(game: Game): readonly MechRule[] {
   const said = new Map<string, string | null>();
@@ -771,6 +774,7 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
     said.set("cage.first-hand", null);
   }
   if (pairsOff(game)) said.set("cage.push", "Heads in the cage pair off in the order they run in, and a pair pushes the bars with its panic alone. Whoever is left over pushes twice as hard, panic too, until the next one runs in. A thing shows what it pushes with now, or what it would once it is in there. Some push harder or softer for what you do or for who is in there with them, and it says how on them. A thing pushes half as hard once a turn, however many cards say so.");
+  if (keepsSleepers(game)) said.set("cage.push", `${CAGE_RULES.find((r) => r.id === "cage.push")!.text} The intern and those you shut in last fight sleep in there all fight, and your cards count each as a head. ${STORED_SAID} No door, dare or prize money counts them.`);
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
   if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its panic", shareOf(keeps, "its panic")));
@@ -898,6 +902,8 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return n === 1 ? "The card you played is back in your hand." : `The ${numberWord(n)} cards you have played are back in your hand.`;
     case "gone":
       return "The card you played is gone for good.";
+    case "woken":
+      return n === 1 ? "The intern asleep in the cage wakes up." : `The ${numberWord(n)} asleep in the cage wake up.`;
     // A thing's own rule is said in its own words as it acts (foes/words.ts); this is the line where they cannot be.
     case "sign":
       return `${it} ${verb("does", "do")} what only ${verb("it does", "they do")}.`;
@@ -1225,6 +1231,8 @@ export type CageThing = {
   readonly wanes?: true;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
   readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true };
+  /** What it asks anywhere else it asks not in this room (types.ts `CaseData.plain`). Absent for one that asks nothing anywhere. */
+  readonly plain?: true;
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
@@ -1247,6 +1255,8 @@ export type CageView = {
   readonly door: DoorForecast;
   /** Under A Cell for Two: the things in the cage as they pair off, by uid, in the order they ran in, the one left over marked (rules.ts `pairsIn`). */
   readonly pairs?: readonly { readonly of: readonly number[]; readonly over?: true }[];
+  /** Under Shush Storage: who sleeps in the cage beside the intern, by enemy id, how many heads that is with his, and, once a card has woken them this turn, what they push with together (deals.ts). */
+  readonly stored?: { readonly who: readonly string[]; readonly heads: number; readonly push: number };
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Megaphone or Go Viral); null
    * while not shown. A maker's or a trophy's Hype in a deck with no reader does nothing, so it is not on the screen: T5 r5
@@ -1424,6 +1434,7 @@ export function cageView(
       ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
       ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...(asksNothingIn(th.enemy, ctx) ? { plain: true as const } : {}),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
@@ -1516,7 +1527,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
@@ -1582,6 +1593,12 @@ function thingLine(x: CageThing): string {
   return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${asks}${marks}${family}`;
 }
 
+/** Who sleeps in the cage and whether they have been woken (`CageView.stored`). */
+export function storedSaid({ heads, push }: Pick<NonNullable<CageView["stored"]>, "heads" | "push">): string {
+  const who = heads === 1 ? "An intern" : `An intern and the ${numberWord(heads - 1)} you shut in last fight`;
+  return push > 0 ? `${who} ${heads === 1 ? "is" : "are"} awake in your cage, and push${heads === 1 ? "es" : ""} ${push} until your turn ends.` : `${who} ${heads === 1 ? "is" : "are"} asleep in your cage. ${STORED_SAID}`;
+}
+
 /** What comes up once he plays the one card he holds, and the odds that it stops him (`CageView.next`). */
 export function nextSaid({ of, stops }: NonNullable<CageView["next"]>): string {
   if (of === 0) return "No card is left to come up this turn.";
@@ -1636,6 +1653,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
   if (v.fight.length > 0) lines.push(`  This fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
+  if (v.stored !== undefined) lines.push(`  ${storedSaid(v.stored)}`);
   if (v.next !== undefined) lines.push(`  ${nextSaid(v.next)}`);
   if (v.nextHand !== undefined) lines.push(`  Your next hand: ${v.nextHand} cards, those that come back among them.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
@@ -1671,8 +1689,14 @@ export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies" | "card">):
   }
 }
 
-/** What the door costs him with one more in the cage (one-hand.ts `OneMore`): nothing, health to hold it, or a burst he cannot hold. */
-export const oneMoreCosts = (costs: number | null): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+/** What the door costs him with one more in the cage (one-hand.ts `AtDoor`): nothing, health to hold it, or a burst he cannot hold. */
+export const oneMoreCosts = (costs: AtDoor["costs"]): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+
+/** The same in the text game, which shows no card's Fright beside a thing: now, and by how many cards more he plays to get it in. */
+function oneMoreLine({ doors: [now, ...later] }: OneMore): string {
+  const said = later.map(({ push, costs }, i) => `${push} after ${numberWord(i + 1)}${costs === 0 ? "" : costs === null ? " (a burst)" : ` (${costs} health)`}`);
+  return `${oneMoreCosts(now!.costs)}${said.length === 0 ? "" : ` But each card you play first tells: it pushes ${nameList([`${now!.push} now`, ...said])}.`}`;
+}
 
 /** A one-hand room in the text game: that it is one, who sleeps, and each sign with whether it is reached. */
 function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
@@ -1685,7 +1709,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
     }),
     ...v.rungs.flatMap((r) => (r.trophies ?? []).map((t) => `  ${t.name}: ${t.text}`)),
-    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreCosts(x.costs)}`])),
+    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreLine(x)}`])),
   ];
 }
 
