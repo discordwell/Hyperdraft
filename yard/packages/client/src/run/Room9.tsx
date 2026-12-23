@@ -167,18 +167,16 @@ export function Room9() {
       </div>
       {phone && kicker}
       {phone ? (
-        <div className="row" style={{ position: "absolute", left: 12, right: 12, bottom: 12, gap: 12, alignItems: "center", flexWrap: "nowrap", padding: "8px 12px", background: "var(--ink)", border: "var(--stroke-hair) solid var(--paper)" }}>
-          <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
-            {line !== null && (
-              <>
-                <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
-                <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
-                  {line}
-                  {under !== null && <span className="room9-proved">{under}</span>}
-                </p>
-              </>
-            )}
-          </div>
+        <div className="row" style={{ position: "absolute", ...(line === null ? {} : { left: 12 }), right: 12, bottom: 12, gap: 12, alignItems: "center", flexWrap: "nowrap", padding: "8px 12px", background: "var(--ink)", border: "var(--stroke-hair) solid var(--paper)" }}>
+          {line !== null && (
+            <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ flex: 1, minWidth: 0, gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
+              <PersonFace person="strand" act={NO_SPOT_ACT} size={44} ring="var(--paper)" />
+              <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "left" }}>
+                {line}
+                {under !== null && <span className="room9-proved">{under}</span>}
+              </p>
+            </div>
+          )}
           {next}
         </div>
       ) : (

@@ -710,7 +710,7 @@ export type BoardView = {
    */
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
-  readonly caller?: { readonly name: string; readonly by: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  readonly caller?: { readonly name: string; readonly by: string; /** The painting of his place, where it is not the player's own room. */ readonly at?: string; readonly says?: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
   /**
    * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
    * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
@@ -1971,7 +1971,7 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
     const act = offers.find((h) => h.offer.payload === callerAct(c, w))?.action;
     return { label: w.label, ...wayWords(game, run, w), ...(w.later === undefined ? {} : { later: w.later }), key: act === undefined ? null : actionKey(act) };
   });
-  return { caller: { name: c.name, by: c.by, ...(c.says === undefined ? {} : { says: c.says }), ways } };
+  return { caller: { name: c.name, by: c.by, ...(c.at === undefined ? {} : { at: c.at }), ...(c.says === undefined ? {} : { says: c.says }), ways } };
 }
 
 /** Who is at the office door this morning, as a field to spread: none when nobody is, or he has sold what he had. */
