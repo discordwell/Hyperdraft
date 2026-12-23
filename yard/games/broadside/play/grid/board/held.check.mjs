@@ -20,7 +20,7 @@ const helpers = () => {
 const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb-panel').hidden, text: document.querySelector('.tb-panel').innerText.slice(0, 60), road: !!document.querySelector('.road') && !document.querySelector('.road').hidden }))
 
 /** A match in which the next End turn takes four off him: his bare stern has Bombers behind it. */
-const [{ lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state
+const [{ lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
 
 const CASES = {
   'both bars say the hull that is left, whether a turn is seen, skipped, taken back or opened again': async (page) => { // (a stranger, 2026-12-23: "0" at his name and 1 in his box)
@@ -29,6 +29,17 @@ const CASES = {
     for (const ms of [null, 0, 900, 1800]) { await page.evaluate((s) => window.table.begin(s), struck); await quiet(); await page.evaluate((ms) => { void window.table.press('end', true); if (ms !== null) setTimeout(() => window.table.skip(), ms) }, ms); await page.waitForTimeout(200); await quiet(); for (const wait of [0, 900]) { await page.waitForTimeout(wait); const bad = await bars(); if (bad) return `${ms === null ? 'seen' : `skipped after ${ms} ms`}: ${bad}` } if (await page.evaluate(() => window.table.seen.him.hull) >= had) return 'nothing hit him' }
     await page.evaluate(() => { const t = window.table, k = t.keys().find((q) => /^(card|send|wheel)/.test(q)); if (k) t.press(k); t.undo() }); await page.waitForTimeout(300); const bad = await bars(); if (bad) return `taken back: ${bad}`
     await page.evaluate(() => { const s = window.table.state, r = window.table.road, q = r.rules.step(window.quay(), 'sail').state; r.state = { ...q, fight: s, match: null } }); await page.waitForTimeout(300); await quiet(); await page.reload(); await page.waitForFunction(() => window.table?.state && document.querySelector('.tb-him b')); await quiet(); const again = await bars(); return !again || `opened again: ${again}`
+  },
+  'on a phone every order she can have lies on the screen, and a finger gives it': async () => { // (a player on the phone, 2026-12-23: "'Swing to starboard now' is wholly off the screen": four ships were out, and the part had cost 60 steel)
+    const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null }))
+    for (const [width, height] of [[844, 390], [844, 340], [667, 375]]) {
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 })
+      const begin = async () => { await page.evaluate((s) => window.table.begin(s), s); await page.waitForTimeout(250); await page.waitForFunction(() => !window.table.busy) }; await begin()
+      const lie = await page.evaluate(() => [...document.querySelectorAll('.tb-orders button, .tag [data-key]')].map((b) => { const r = b.getBoundingClientRect(), least = b.closest('.tag') ? 26 : 40, x = r.x + r.width / 2, y = r.y + r.height / 2; return { key: b.dataset.key, x, y, ok: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.height >= least && r.width >= least && b.contains(document.elementFromPoint(x, y)) } }))
+      const can = await page.evaluate(() => window.table.keys().filter((k) => /^(wheel|tugs|ring|fire|load)/.test(k))); if (can.length !== 12 || !(await page.locator('.outs').isVisible())) return `it should be all seven, five guns to load and the ships that are out: ${can}`
+      for (const k of can) { const b = lie.find((q) => q.key === k); if (!b?.ok) return `${k} at ${width}x${height}: ${JSON.stringify(b)}`; await page.touchscreen.tap(b.x, b.y); if (await page.evaluate((k) => window.table.keys().includes(k), k)) return `a finger on ${k} at ${width}x${height} gave no order`; await begin() }
+      await page.close()
+    } return true
   },
   'Enter held on Sail ends no turn': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.quay() }); await page.waitForTimeout(300)
