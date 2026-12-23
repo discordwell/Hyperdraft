@@ -3,11 +3,11 @@
 // the engine while it is held (`useCardHeld`), and the water is told it, so every number there is that play's.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -187,13 +187,17 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
+/** How far a card rises under the pointer, and stands while it is picked (the owner, 2026-12-23: it answers by a small rise, not by a border alone). Its place under it still takes the pointer. */
+const RISE = 8;
+
 /**
  * What the shared hand has no word for yet: the places lie under the creatures' numbers, so the water under them lets a
- * press through; and a phone's held card over a place is too small for two lines of name and its numbers, which fell out of
- * its foot.
+ * press through; a phone's held card over a place is too small for two lines of name and its numbers, which fell out of its
+ * foot; and a card on its way home is seen there alone, its place as faint as while it was held.
  */
 export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean }) {
   const { card, phone } = props;
+  const home = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
   // Played on the water, or, where no play takes it, told why there: the press is the hand's, not what swims there's.
   const table = card !== null && (card.plays.at.has(DROP.stage) || card.plays.any !== undefined || card.plays.at.size === 0);
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
@@ -202,7 +206,11 @@ export function HandLook(props: { readonly card: CardHeld | null; readonly phone
     <style>{`${card === null || card.view.aims.cards.length > 0 ? "" : "[data-hand] > [data-at-once] { z-index: 2 !important; }"}
 ${under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`}
 ${phone ? `[data-drag-over]:not([data-drag-over="${DROP.stage}"]) [data-card-marks] { display: none !important; }` : ""}
-[data-hand-card] { transition: left .16s ease-out; }`}</style>
+${home === null ? "" : `[data-hand-card="${home.uid}"] { opacity: .35; }`}
+[data-hand-card] { transition: left .16s ease-out; }
+[data-hand-card] > button { transition: translate .12s ease-out; }
+${phone || card?.now.by === "drag" ? "" : `[data-hand-card]:is(:hover, :has([data-selected="true"])) > button { translate: 0 -${RISE}px; }
+[data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -${RISE}px; }`}`}</style>
   );
 }
 

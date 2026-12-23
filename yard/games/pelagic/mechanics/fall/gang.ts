@@ -395,8 +395,9 @@ function wayOffers(game: Game, run: RunState, stop: string, piece: string): HubO
 /** At the shop: each card she can have practised for catch. Sold where the shop takes no card out, so with the collection. */
 function practiceOffers(game: Game, run: RunState, r: FallRun | null): HubOffer[] {
   const price = practicePrice(game, r);
+  const said = `${price} catch, the next ${price + fallTuning(game).practice.more}`;
   if (!fallTuning(game).collection || price > run.gold) return [];
-  return practisable(game, run).map((u) => ({ payload: `practice:${u}`, ...practiceOf(game, run, u), price: `${price} catch` }));
+  return practisable(game, run).map((u) => ({ payload: `practice:${u}`, ...practiceOf(game, run, u), price: said }));
 }
 
 function menu(game: Game, run: RunState, r: FallRun | null, at?: HubAt): readonly HubOffer[] {

@@ -2,6 +2,8 @@
 // on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
 // before the script that adds those rules has come (packages/shell/src/app/early.ts).
 export const harbourStyle = `
+.title-sky { position: absolute; inset: 0; transition: opacity 600ms ease-out; }
+.title-sky[data-gone] { opacity: 0; }
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
 .harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }

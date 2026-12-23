@@ -39,6 +39,8 @@ export type Fish = {
   readonly art: string;
   readonly view: FollowerView;
   readonly order: OrderChoice;
+  /** Its place in the plan: of the guards on one strike, the first of them meets it first. */
+  readonly nth: number;
   /** What its plate says: its numbers now. */
   readonly plate: PlateNumbers;
   /** What they come to this turn by the plan (it eats, it strikes), with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
@@ -69,7 +71,7 @@ export type Fish = {
   readonly cut: number | null;
   /** It strikes at one that lies under the mud, or stands too high for it, and does nothing to it. */
   readonly lost: boolean;
-  /** The hunter eats it as it sinks, and has health back for it. */
+  /** The hunter eats it as it sinks, and has health for it. */
   readonly feeds: boolean;
   /** The power it is left with once its strike has slimed it; null for one that is not slimed by the plan. */
   readonly slimes: number | null;
@@ -283,6 +285,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       art: figureOf("follower", f.kind),
       view: f,
       order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
+      nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
       then: other(comes, f.plate),
       fresh: f.isNew && !f.ready,
@@ -391,8 +394,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     outcome: out,
     ghosts,
     draws: key?.unknown.draws ?? 0,
-    // None comes once the hunt has turned, and the plan that turns it says so.
-    comes: [...(brought.length === 0 ? [] : [{ turn: enc.turn, kin: brought }]), ...(hunter?.own?.turns === true ? [] : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) }))],
+    // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.
+    comes: [...(brought.length === 0 ? [] : [{ turn: enc.turn, kin: brought }]), ...(hunter?.own?.turns === true ? (out?.arrivals ?? []) : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) }))],
     acting: t !== null && fall.followers.some((f) => f.id === acting && f.act?.can === true) ? acting : null,
   };
 }

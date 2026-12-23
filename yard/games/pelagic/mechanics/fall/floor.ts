@@ -250,6 +250,8 @@ const bigGets = (es: EncSim, s: FallState, top: Follower, name: string): number 
 /** Its Gulp now, 0 without: its own, a guest's, a keepsake's, whichever is said to be. */
 export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
+  // One that never eats has none, whoever would give it.
+  if (eatsNothing(es, s, top)) return 0;
   let n = 0;
   let more = 0;
   const read = (x: Follower): void => {

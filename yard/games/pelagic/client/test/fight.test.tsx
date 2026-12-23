@@ -452,7 +452,7 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
       }
   });
 
-  it("stands the spend step's prompt and its BACK over the hand's top edge, beside one another, at every size of both forms (L100)", () => {
+  it("stands the spend step's prompt and its BACK over the hand's top edge, clear of one another, at every size of both forms (L100)", () => {
     // Regression (looker-screen): the prompt stood under Maren's plate ("SP", "RDS"). The hand draws it over everything.
     const spending = stepped(overLimit(engine, firstFight()), KEY.spendOpen);
     for (const { form, sizes } of FORMS)
@@ -469,7 +469,9 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         const u = measureOf(l.stage, form === "phone");
         expect(asked.left!, at).toBeGreaterThan(l.stage.x + u.food.x * u.k + 24);
         expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(l.hand.y);
-        expect(back.left!, at).toBeGreaterThanOrEqual(asked.left! + asked.width!);
+        // Over it on a phone, where a kin's number stands beside it.
+        if (form === "phone") expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(asked.top!);
+        else expect(back.left!, at).toBeGreaterThanOrEqual(asked.left! + asked.width!);
         expect(back.left! + back["min-width"]!, at).toBeLessThan(l.hand.x + l.hand.w);
       }
   });

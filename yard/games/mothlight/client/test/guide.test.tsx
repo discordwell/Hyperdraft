@@ -10,6 +10,7 @@ import { fight, play } from "../../test/table.ts";
 import { engine } from "../engine.tsx";
 import type { Shape } from "../engine.tsx";
 import { tutorial } from "../guide.ts";
+import { slice } from "../slice.tsx";
 
 const seen = (s: GameState, key: string | null = null, before = s, aim: number | null = null) => ({ model: { aim }, obs: engine.observe(s), page: "fight", step: key === null ? null : { key, before: engine.observe(before) }, input: "mouse", again: false }) as unknown as TutorialSeen<Shape>;
 /** The fight after these plays, and what the guide says then, having been at step `from`. */
@@ -49,5 +50,14 @@ describe("the first fight's guide", () => {
 
   it("is silent while a card is held", () => {
     expect(tutorial[0]!.when!(seen(first(), null, undefined, 1))).toBe(false);
+  });
+
+  // Regression (filmed 2026-12-23): the first words stood over the chart, and jumped about until the hand was dealt.
+  it("is silent until the hand of a new fight or a new turn is dealt, and speaks on as a card is played", () => {
+    const step = (s: GameState, key: string) => { const after = play(s, key); return { before: engine.observe(s), after: engine.observe(after), action: engine.legal(engine.observe(s)).find((l) => l.key === key)!.action, shown: [] } as unknown as Parameters<NonNullable<typeof slice.onStep>>[0]; };
+    const s = first(), local = slice.init(), turned = slice.onStep!(step(s, "endTurn:"), local);
+    const says = (waits: boolean) => { const now = seen(s); return tutorial[0]!.when!({ ...now, model: { ...now.model, waits } } as typeof now); };
+    expect([says(true), says(false)]).toEqual([false, true]);
+    expect([turned.waits, slice.onStep!(step(s, "play:1"), local).waits, slice.onSettle!(engine.observe(s), turned).waits]).toEqual([true, false, false]);
   });
 });

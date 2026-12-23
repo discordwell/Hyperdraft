@@ -106,7 +106,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- ink and tricks --------------------------------------------------------------------------------------------
 
   "message-in-a-bottle": keepsake("Message in a Bottle", "common", "The first trick you play each fight costs nothing.", "static firsttrick_free: 1"),
-  "squid-pen": keepsake("Squid Pen", "common", "When you ink, a follower in your hand that costs 2 or less joins, free.", "ink: freejoin(2)"),
+  "squid-pen": keepsake("Squid Pen", "common", "When you ink, the dearest follower in your hand that costs 2 or less joins, free.", "ink: freejoin(2)"),
   squirt: keepsake("Squirt", "uncommon", "When you ink, each foe takes 1 for each ink this fight.", "ink: hit(foes,inks)"),
   cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand, but none you just inked.", "ink: regaintrick()"),
   "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
@@ -128,7 +128,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
-  // `sails`, `dazzles_kin`, `guards_bite`, `coils` and `rejoins` are read by the bot alone, for the turns to come (mechanics/fall/value.ts).
+  // `sails`, `dazzles_kin`, `guards_bite`, `coils` and `rejoins` are read by the bot alone, for the turns to come (mechanics/fall/value.ts; observe.ts `BOT_ONLY`).
   "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
   "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
