@@ -280,6 +280,11 @@ ${PANEL_CSS}
 /* A card on its way to its pile is lit as by Pip's lantern. */
 .played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
+/* A light on its way from a played card to one it helps, and that card's number as it comes in (rises.tsx). */
+.rise-light, .rise-glow { position: absolute; border-radius: 50%; }
+.rise-light { width: 46px; height: 46px; margin: -23px; background: radial-gradient(circle, #fffbea 0 16%, rgba(${LAMP}, 0.95) 32%, rgba(${LAMP}, 0) 70%); }
+.rise-glow { width: 88px; height: 88px; margin: -44px; background: radial-gradient(circle, #fffdf3 0 22%, rgba(${LAMP}, 0.8) 42%, rgba(${LAMP}, 0) 70%); }
+.rise-hop { position: absolute; display: flex; width: 0; height: 0; align-items: center; justify-content: center; line-height: 1; color: #2b1a08; }
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
