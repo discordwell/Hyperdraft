@@ -8,7 +8,7 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
-import { SOUND, begin, hand, tell } from "./index.ts";
+import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
 import type { Sound } from "./sounds.ts";
@@ -29,8 +29,6 @@ if (typeof window !== "undefined") {
   const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -3 }, bed: () => null };
   const player = (mouth = new AudioPlayer<Shape>(audio, world(), settings()));
   pageShown((on) => player.shown(on));
-  // Once the page has drawn itself.
-  setTimeout(() => void begin(), 1500);
   windowPresses(() => player.unlock());
   // A press on a button of the page: undo, or an act of the run. What comes of the act is heard after it (heard.ts).
   // Asked before the page answers it: the page it was pressed on may be gone afterwards.

@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
@@ -72,6 +73,17 @@ export const her = (): Living | null => ship;
 
 /** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
 const HIDDEN = 0.97;
+/** While she is on her way the page is not at rest: what the shell and the game fetch and draw ahead waits for her (2026-12-23, measured: her first picture stood behind a hundred others). */
+let onHerWay: (() => void) | null = askFor("her");
+const waiting: (() => void)[] = [];
+/** Does this once she stands, or where she never will, when the page has nothing else to do. */
+export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
+function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
+/** A moment in which the page has nothing else to do. */
+export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
+/** She is made when the page she is on has been seen: what makes her holds the page up. */
+const seenFirst = (what: () => void): (() => void) => { let later = 0; const frame = requestAnimationFrame(() => { later = window.setTimeout(what); }); return () => { cancelAnimationFrame(frame); clearTimeout(later); }; };
+
 let told = "";
 let growing = false;
 let next: Part[] | null = null;
@@ -81,12 +93,13 @@ function show(parts: Part[]): void {
   const key = JSON.stringify(parts);
   if (key === told) return;
   const it = theShip();
-  if (it === null) return;
+  if (it === null) return stands();
   told = key;
   growing = true;
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
+    stands();
     const later = next;
     next = null;
     if (later !== null) show(later);
@@ -133,12 +146,14 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;
-    const wait = setTimeout(() => {
+    const put = (): void => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
-    }, maybe === null ? 0 : 90);
+    };
+    if (ship === null) return seenFirst(put);
+    const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
