@@ -207,7 +207,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Agnieszka Dudek | night nurse, treated the worst first | Her eyes see in the dark inside us. Where a hand presses on a wound she finds the vessel and ties it off; where none does, she cannot get at it. |
 | The Abernathys | family of six, salvaged drifting cargo | Six people with one mind, on lines, fetch in what drifts; they are small, and what they bring from a wreck fills one container. |
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she nets two loads into one; the net crushes the smaller wreck. |
-| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships fire by the mark, and its own guns do, too, until the paint has burnt off. |
+| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
 | Great-Aunt Ifeoma | retired admiral, wakes in an emergency | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; the next turn they have seen that none came. Her skin is fashion. |
 | Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |

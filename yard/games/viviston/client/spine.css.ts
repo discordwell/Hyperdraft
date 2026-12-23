@@ -33,7 +33,7 @@ export const SPINE = `
 .hf-whole::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--game-rose); }
 
 /* A card: a plane of its own, bone where it is hers, paler slate with cut corners where it was taken. */
-.hf-hide { --fill: var(--game-chalk); --pane: #f3d9cb; } .hf-hide[data-family="start"] { --fill: #f7ebde; --pane: #eedccd; } .hf-hide[data-family="taken"] { --fill: #e6dadd; --pane: #cfc1c8; --sun: #fff8f6; --shade: #77626f; }
+.hf-hide { --fill: var(--game-chalk); --pane: #f3d9cb; } .hf-hide[data-family="start"] { --fill: var(--game-bone); --pane: #eedccd; } .hf-hide[data-family="taken"] { --fill: #efe3e2; --pane: #cfc1c8; --sun: #fff8f6; --shade: #77626f; }
 .hf-hide .fill { fill: var(--fill); } .hf-hide .pane { fill: var(--pane); } .hf-hide .dark { fill: #1a0d1a; } .hf-hide .light { fill: var(--sun); } .hf-hide stop.sun { stop-color: var(--sun); } .hf-hide stop.shade { stop-color: var(--shade); }
 .hf-thing[data-lifted="true"] .hf-hide { --sun: var(--game-lamp); --shade: var(--game-lamp); }
 /* On a picture the number stands on a dark plane in the corner. */

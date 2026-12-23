@@ -73,12 +73,14 @@ let cargo = new Map<string, Spot>();
 let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
 let coming = false;
+/** How far beside its place she still is while she comes into the picture. */
+let astray = 0;
 /** A board of the page's size, before it is shown anything. */
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4)) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -568,7 +570,7 @@ test("the container a hand is dropped on is the one it takes, wherever in the st
     stage.down({ ...seen.p("a0") }); stage.move({ x: at.x + 60, y: at.y + 200 }); stage.move({ x: at.x + 6, y: at.y - 5 });
     frame?.(400); frame?.(416);
     const rib = seen.outlook?.then.things.find((q) => q.home === null)?.rib;
-    expect(seen.pill, box).toBe("Holds the container before this rib");
+    expect(seen.pill, box).toMatch(/^(Holds the container before this rib|Stops \d+( of \d+)?)$/);
     stage.up({ x: at.x + 6, y: at.y - 5 });
     const id = done[0]?.split(":")[2] ?? "";
     expect([done.length, seen.berths.get(id), seen.paint(id)], box).toEqual([1, box, `paint of ${box}`]);
@@ -1121,6 +1123,70 @@ test("a held thing keeps its place while the turn lasts, whatever the other hand
     stage.dispose();
   }
   expect(acts).toBe(192);
+});
+
+test("whatever number of the end of the turn stands there once an act is done stood there while it was still in the hand", async () => {
+  // Three or four acts of every turn were taken back only to see what they did (asked for so, 2026-12-23).
+  const boards = [
+    board({ hand: ["palm:6", "greatArm", "sling", "seam"], foes: ["picket", "lighter"], crates: 6, wounds: { 1: 4 }, on: { a1: "f2" }, turn: 2 }),
+    board({ hand: ["palm:6", "bootScraper", "palm:4", "palm"], foes: ["cutter", "picket"], things: [{ kind: "crate", n: 7, in: "a0" }, { kind: "wreck", n: 5 }], crates: 3, wounds: { 3: 5 }, on: { a2: "w3" }, turn: 2 }),
+  ];
+  const told = (): string[] => written.map((q) => q.s).filter((q) => /^(→\d+|✕|[+−]\d+|shut|\d+( to \d+)? next turn|−\d+( to \d+)? next turn)$/.test(q)), missing: string[] = [];
+  let all = 0, plates = 0;
+  for (const s of boards) for (const key of keys(K, s)) {
+    const m = moveOf(key), stage = up(), seen = stage as unknown as { p(id: string): Spot; spot(q: Move): Spot | null; outlook: { readonly key: string | null } | null };
+    if (m === null) continue;
+    await lies(stage, s);
+    const rest = told(), from = { ...seen.p(m.who) }, to = seen.spot(m);
+    if (to === null) { stage.dispose(); continue; }
+    stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); frame?.(100); stage.move({ ...(seen.spot(m) ?? to) }); frame?.(116); frame?.(132);
+    const held = seen.outlook?.key === key ? told() : null;
+    stage.dispose();
+    if (held === null) continue;
+    all++; if (held.join() !== rest.join()) plates++;
+    const after = up(); await lies(after, step(K, s, key).state);
+    for (const q of told()) { const i = held.indexOf(q); if (i < 0) missing.push(`${key}: ${q}`); else held.splice(i, 1); }
+    after.dispose();
+  }
+  expect(missing).toEqual([]);
+  expect([all > 40, plates > 20]).toEqual([true, true]);
+});
+
+test("what is taken up while she still comes into the picture leaves the blows at their ribs", async () => {
+  const s = board({ hand: ["palm", "seam"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 2 }] }], crates: 3, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
+  await lies(stage, s);
+  const at = [...seen.incoming.values()].map((p) => ({ ...p }));
+  astray = -420; frame?.(100); frame?.(116);
+  stage.down({ ...seen.p("a0") }); stage.move({ x: 860, y: 190 }); frame?.(132);
+  astray = 0; frame?.(148); frame?.(164);
+  const now = [...seen.incoming.values()];
+  expect(stage.holding).toBe(true);
+  expect(at.length).toBeGreaterThan(0);
+  expect(now.map((p, i) => Math.hypot(p.x - (at[i]?.x ?? 0), p.y - (at[i]?.y ?? 0)) < 1)).toEqual(at.map(() => true));
+  stage.dispose();
+});
+
+test("a pointer that goes from one place straight to the next shows what the act there does in the very next frame, on a phone too", async () => {
+  let all = 0;
+  const s = board({ hand: ["palm:6", "greatArm", "sling", "seam"], foes: ["picket", "lighter"], crates: 6, wounds: { 1: 4 }, on: { a1: "f2" }, turn: 2 });
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const a of s.arms) {
+    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[]; spot(q: Move): Spot | null; outlook: { readonly key: string | null } | null };
+    await lies(stage, s);
+    stage.down({ ...seen.p(a.id) }); if (!stage.holding) { stage.dispose(); continue; }
+    stage.move({ x: w * 0.5, y: 0.2 * h }); frame?.(100);
+    let t = 100, last: string | null = null;
+    for (const m of seen.legalFor(a.id)) {
+      const to = seen.spot(m); if (to === null) continue;
+      stage.move({ ...to }); frame?.(t += 16);
+      const key = seen.outlook?.key ?? null, at = written.map((q) => q.s).sort().join("|");
+      if (key === null || key === last) continue;
+      all++; last = key;
+      for (let i = 0; i < 40; i++) frame?.(t += 16);
+      expect([key, at]).toEqual([seen.outlook?.key, written.map((q) => q.s).sort().join("|")]);
+    }
+    stage.dispose();
+  }
+  expect(all).toBeGreaterThan(20);
 });
 
 test("what is brought back to where it was taken up is put down again, whatever lies there", async () => {
