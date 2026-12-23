@@ -61,6 +61,9 @@ const placeOf = (o: SkateObs): Place => (o.screen.view !== "reward" ? o.screen.v
 let had: { readonly deck: number; readonly parts: number; readonly place: Place | null } | null = null;
 
 
+/** How large a part is as it comes to where she keeps them, in design px. */
+const PART = 40;
+
 const knock = (el: Element | null | undefined, ms: number): void => void el?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
 
 /** How many coins fly at most, ms between two, and each one's way; heard.ts lays a tick on each as it lands. */
@@ -101,10 +104,12 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
-    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : (bar.querySelector('[data-region="parts"]') ?? bar.querySelector(`[${ATTR.valueOf}="gold"]`)));
+    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : bar);
     if (goal === null) return;
-    const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : 26) / at.w;
-    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : to.x + to.w + 16, y: to.y + to.h / 2 };
+    const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
+    // Her parts end where the bar's own room does, the newest last.
+    const last = gives === "card" ? 0 : to.x + to.w - Number.parseFloat(getComputedStyle(bar).paddingRight || "0") - PART / 2;
+    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : last, y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
     over.append(thing.copy);

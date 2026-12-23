@@ -908,7 +908,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [blow, ...felled(e.target.uid, cue, at, blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }))];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (isHeroHit(e) && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: ENDS_HER.after, ms: ENDS_HER.ms - ENDS_HER.after }, { beat: "hold", ms: ENDS_HER.ms, press: "ends" }, ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: 0 } as const])];
+      if (isHeroHit(e) && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, { beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: ENDS_HER.after, ms: ENDS_HER.ms - ENDS_HER.after, stays: true }, { beat: "hold", ms: ENDS_HER.ms, press: "ends" }, ...(at.level === "off" ? [] : [{ beat: "pace", rate: 1, nears: 0 } as const])];
       return [hitBeat(e), ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];

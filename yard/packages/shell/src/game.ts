@@ -749,9 +749,10 @@ export type Beat =
    * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
    * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
-   * by itself, many times a turn).
+   * by itself, many times a turn). `stays`: once done it stays so, through a skip too, until another move or a hit: whoever
+   * goes down in it for good is never seen up again.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**

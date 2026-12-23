@@ -252,7 +252,7 @@ type Move = {
   readonly t0: number;
   /** When it is home again by itself. How far through it is is reckoned to this, so a cut to come never hurries it. */
   end: number;
-  /** When it stops: at its `end`, or before it where another move or a hit cuts it. */
+  /** When it stops: at its `end`, before it where another move or a hit cuts it, or never where it `stays`. */
   t1: number;
   /** Its time is its beat's own (`ms`): it runs evenly, whatever it strikes. */
   readonly even: boolean;
@@ -1271,8 +1271,8 @@ export class Director {
       }
       case "pose": {
         const play = () => {
-          this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
-          this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
+          this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as, b.stays);
+          this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows, undefined, b.stays);
         };
         if (this.rigs.has(b.who)) play();
         else this.early.set(b.who, play);
@@ -2238,7 +2238,7 @@ export class Director {
    * (the replay's, `Delivered.blows`): it is halfway as the first lands and home as long after the last as the stage's own
    * walk back would take. `ms`: it runs evenly over that instead.
    */
-  private act(who: FigureId, name: string, t: number, ms: number | null, aim: readonly FigureId[], blows: readonly Landing[], as?: "goes"): void {
+  private act(who: FigureId, name: string, t: number, ms: number | null, aim: readonly FigureId[], blows: readonly Landing[], as?: "goes", stays = false): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
     this.cutMove(r, t);
@@ -2250,7 +2250,7 @@ export class Director {
       const far = Math.abs((this.rigs.get(last.who)?.slot.final() ?? r.slot.final()) - r.slot.final());
       end = last.t + last.dur + (this.reduced ? 0 : plays === "goes" ? Math.max(beat.back, walkMs(far, this.width)) : beat.ret);
     }
-    r.acts = [...r.acts, { name, t0: t, end, t1: end, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
+    r.acts = [...r.acts, { name, t0: t, end, t1: stays ? Number.POSITIVE_INFINITY : end, even: ms !== null, plays, cut: false, aim, blows: mine, spots: new Map() }];
     if (plays !== "goes" || this.reduced) return;
     // The move carries it from here: what the stage had it doing comes to rest before the first blow lands.
     if (r.strikes > 0) r.carried = true;
@@ -2330,7 +2330,7 @@ export class Director {
     if (this.reduced) return 0.5;
     const first = a.blows[0];
     const last = a.blows.at(-1);
-    if (a.even || first === undefined || last === undefined) return (t - a.t0) / Math.max(1, a.end - a.t0);
+    if (a.even || first === undefined || last === undefined) return Math.min(1, (t - a.t0) / Math.max(1, a.end - a.t0));
     if (t < first.t) return (0.5 * (t - a.t0)) / (first.t - a.t0);
     const back = last.t + last.pause;
     return t < back ? 0.5 : 0.5 + (0.5 * (t - back)) / Math.max(1, a.end - back);
@@ -2363,7 +2363,7 @@ export class Director {
   }
 
   /** A figure shows a pose (playing a card): a small lift into it, carried on slowly, then back to rest after it. */
-  showPose(who: FigureId, named: string, t: number, dur: number, as?: string): void {
+  showPose(who: FigureId, named: string, t: number, dur: number, as?: string, stays = false): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
     // A play's pose names its card (game.ts Beat "pose"): a figure with no pose by that name shows `as`.
@@ -2371,12 +2371,12 @@ export class Director {
     r.pose.cut(t, pose);
     const back = t + Math.max(dur, SETTLE_MS);
     if (this.reduced) {
-      r.pose.cut(back, r.rest);
+      if (!stays) r.pose.cut(back, r.rest);
       return;
     }
     // A small beat of doing it, carrying on slowly while it lasts, so it never stands frozen in the pose.
     if (this.env.plays?.(who, named) !== "goes") r.lift.to(t, 90, -8 * this.scale(), ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
-    r.pose.cut(back, r.rest, this.blendMs(r, pose, r.rest));
+    if (!stays) r.pose.cut(back, r.rest, this.blendMs(r, pose, r.rest));
   }
 
   /**
@@ -2846,7 +2846,7 @@ export class Director {
     for (const r of this.rigs.values()) {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
       if (r.took !== null && t < r.took.t + r.took.hs + RISES_MS) return true;
-      if (r.acts.some((a) => a.plays !== false && t < a.t1 + (this.reduced ? 0 : HOME_MS))) return true;
+      if (r.acts.some((a) => a.plays !== false && t < Math.min(a.t1, a.end) + (this.reduced ? 0 : HOME_MS))) return true;
       // A blend into its last pose still under way moves it too.
       if (r.pose.settledAt() > t || r.ink.lastAt() > t || r.stone.lastAt() > t) return true;
       for (const c of channels(r)) if (!c.still(t)) return true;
@@ -2857,8 +2857,9 @@ export class Director {
   /**
    * A snap (a skip to the end, or Instant): the end state with no motion. Every figure stands in its place in its rest
    * pose, a leaving one is gone, no cut, mark, punch or pause is under way, and the light is where the scene says.
+   * `skips`: within a replay, where one whose pose `stays` keeps it.
    */
-  snap(): void {
+  snap(skips = false): void {
     this.snapped = true;
     this.arrivals.clear();
     this.early.clear();
@@ -2891,9 +2892,9 @@ export class Director {
       r.fall = null;
       r.lowUntil = Number.NEGATIVE_INFINITY;
       r.fellAt = null;
-      r.acts = [];
+      r.acts = skips ? r.acts.filter((a) => a.t1 === Number.POSITIVE_INFINITY) : [];
       r.carried = false;
-      r.pose.place(r.rest);
+      r.pose.place(r.acts.length > 0 ? r.pose.final() : r.rest);
       r.ink.reset();
       r.stone.reset();
       r.shake = null;
