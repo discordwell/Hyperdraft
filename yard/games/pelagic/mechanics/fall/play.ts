@@ -298,7 +298,7 @@ function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cau
   if (["first_less", "first_thrice", "first_rise"].some(firstOf)) s.flags[CAST.follower] = 1;
 }
 /** Twin Pearl has had its follower this fight. */
-const TWIN = "twin";
+export const TWIN = "twin";
 
 /** A trick she took hold of this turn, by its card. */
 const TAKEN = "turn.taken.";

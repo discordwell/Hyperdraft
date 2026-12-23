@@ -13,22 +13,24 @@ import { COLOUR_WORD, COLOURS, FALL, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
-import { kinBlocks, strikesOn, turnText } from "./block.ts";
-import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
+import { FIRST, LANDED, kinBlocks, strikesOn, turnText } from "./block.ts";
+import { cardOf, caseOf, faceAt, foeOf, idOf, keepsakeWords, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
 import { floorNow, ownBack, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
+import { CAST, costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
+import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
+import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
+import { SAILS } from "./verbs/index.ts";
 import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
 import { actWord, costWords, countSaid, numberWord } from "./words.ts";
 
@@ -240,6 +242,9 @@ export type HandView = {
 /** A trick that stays in one of her arms. */
 export type KeptView = { readonly card: number; readonly kind: string; readonly name: string; readonly tier: number; readonly text: string; readonly counts: readonly CountNow[] };
 
+/** A keepsake she holds. `spent`: what it does is done once a turn or once a fight, and has been. */
+export type KeepsakeView = { readonly relic: string; readonly name: string; readonly text: string; readonly spent: boolean };
+
 /** The fall's view, as `observe` returns it (plain JSON). */
 export type FallView = {
   readonly followers: readonly FollowerView[];
@@ -308,7 +313,7 @@ export type FallView = {
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
   /** Her keepsakes and what each does: the page tells it where it draws them, the text game here. */
-  readonly keepsakes: readonly { readonly name: string; readonly text: string }[];
+  readonly keepsakes: readonly KeepsakeView[];
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
   /** The fight's deeds: each pays that much catch more if it stands so as she wins, and whether it does now. */
@@ -559,6 +564,31 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   };
 }
 
+/** What a keepsake's standing word is spent by, for each that holds for the first of something alone. */
+const FIRSTS: Readonly<Record<string, (s: FallState) => boolean>> = {
+  first_less: (s) => s.flags[CAST.follower] !== undefined,
+  first_rise: (s) => s.flags[CAST.follower] !== undefined,
+  first_thrice: (s) => s.flags[CAST.follower] !== undefined,
+  firsttrick_free: (s) => s.flags[CAST.trick] !== undefined,
+  trick_less: (s) => s.ledger.turn.tricks > 0,
+  twin: (s) => s.flags[TWIN] !== undefined,
+  firststriker: (s) => s.flags[FIRST] === LANDED,
+  sails: (s) => Object.keys(s.flags).some((k) => k.startsWith(SAILS)),
+};
+/** Standing words that only the bot reads (content/keepsakes.ts). */
+const BOT_ONLY: ReadonlySet<string> = new Set(["dazzles_kin", "guards_bite", "coils", "rejoins"]);
+/** Whether a keepsake does nothing more this turn: each thing it does is done once a turn or once a fight, and has been. */
+function keepsakeSpent(es: EncSim, s: FallState, id: string): boolean {
+  const w = keepsakeWords(es.game, es.run).find((x) => x.key === id);
+  if (w === undefined) return false;
+  const gone = [
+    ...Object.keys(w.statics ?? {}).filter((name) => !BOT_ONLY.has(name)).map((name) => FIRSTS[name]?.(s) ?? false),
+    // The Torn Sail's line keeps its own count, for a fry that sinks first is not the first card.
+    ...Object.values(w.on).flat().filter((l) => !l.calls.has("sail")).map((l) => (l.once === "once" ? (s.ledger.used[`${l.id}@${bearerId(s, null)}`] ?? 0) > 0 : l.once === "oncefight" && s.ledger.spent.includes(`${l.id}@${bearerId(s, null)}`))),
+  ];
+  return gone.length > 0 && gone.every(Boolean);
+}
+
 /** Whether a foe shows Eat this turn. */
 const showsEat = (es: EncSim, e: EnemyState): boolean => {
   if (e.intent === null || e.intent.hesitate || (isKin(es, e) && foeRead(fallOf(es)!, e.uid).dazzled > 0)) return false;
@@ -700,7 +730,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     proposed,
     keepsakes: es.run.relics.map((id) => {
       const def = relicDef(game.content, id);
-      return { name: def.name, text: relicText({ game, combat: null }, def) };
+      return { relic: id, name: def.name, text: relicText({ game, combat: null }, def), spent: keepsakeSpent(es, s, id) };
     }),
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
     deeds: fightDeeds(es).map((d) => ({ says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d) })),
@@ -883,7 +913,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];
   lines.push(`Mana: ${manaWords(v)}. Sources: ${given.length === 0 ? "none" : given.join(", ")}. ${v.lays === 0 ? "You have laid your source this turn" : `You may lay ${v.lays === 1 ? "a source" : `${v.lays} sources`}`}.`);
   lines.push(v.ink.done ? "Ink: done this turn." : `Ink: once a turn, this one takes ${v.ink.takes === 1 ? "1 card" : `${v.ink.takes} cards`} of your hand, and each does what its colour does. ${COLOURS.map((c) => `${COLOUR_WORD[c]}: ${v.ink.does[c]}`).join(". ")}.`);
-  if (v.keepsakes.length > 0) lines.push("Your keepsakes:", ...v.keepsakes.map((k) => `  ${k.name}: ${k.text}`));
+  if (v.keepsakes.length > 0) lines.push("Your keepsakes:", ...v.keepsakes.map((k) => `  ${k.name}${k.spent ? " (spent)" : ""}: ${k.text}`));
   if (v.kept.length > 0) lines.push("In your arms:", ...v.kept.map((k) => `  ${k.name}: ${k.text}${k.counts.length === 0 ? "" : ` (now ${countWords(k.counts)})`}`));
   if (v.aside.length > 0) lines.push(`Set aside: ${v.aside.map((x) => `${x.name}, played on turn ${x.turn}`).join("; ")}.`);
   lines.push(`Your floor, ${v.followers.length} of ${v.floor}:${v.followers.length === 0 ? " empty." : ""}`);
