@@ -166,6 +166,42 @@ describe("whom a card reaches, and with how much", () => {
     expect(marks(twice)).toEqual({ learns: 1 });
     expect(laid.lost(laid.play(twice, "play:3:e1"))[0]! - laid.lost(twice)[0]!).toBe(Math.ceil(blow / 2));
   });
+
+  it("Grey Whiskers takes half while you hold less than 2 energy, once the card is paid for, and its plate counts down to it", () => {
+    let s = laid.withEnergy(fight("1_fog", ["flash", "spark", "flash", "spark", "flash", ...FILL]), 4);
+    const took = [1, 2, 3, 4, 5].map((uid) => { const before = hps(s)[0]!; s = play(s, `play:${uid}:e1`); return [before - hps(s)[0]!, marks(s)["fog"]]; });
+    expect(took).toEqual([[5, 2], [9, 1], [5, 1], [9, 0], [5, 0]]);
+    const dim = play(fight("1_fog", ["fold", "flash", "spark", "sweep", "fold", ...FILL]), "play:1", "play:5");
+    expect(marks(dim)).toEqual({ fog: null });
+    expect(plateOf(dim)["fog"]).toBe("Takes half while you hold less than 2 energy. It takes half now.");
+    expect(hps(dim)[0]! - hps(play(dim, "play:2:e1"))[0]!).toBe(3);
+    expect(hps(dim)[0]! - hps(play(dim, "play:3:e1"))[0]!).toBe(6);
+  });
+
+  it("Grey Whiskers takes in full what lands as your turn starts, for you hold that turn's energy then", () => {
+    const s = laid.fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { room: "1_fog", foes: [900] }), [now, later] = laid.nums("ripples") as [number, number];
+    const once = laid.play(s, "play:3", "play:4", "play:1");
+    expect(laid.lost(once)).toEqual([Math.ceil(now / 2)]);
+    // The second has not been played: its words tell now by halves, and what comes next turn in full.
+    expect([...laid.says(once, "Ripples").matchAll(/\d+/g)].map(Number)).toEqual([Math.ceil(now / 2), later]);
+    expect(laid.lost(laid.play(laid.quiet(once), "endTurn:"))).toEqual([Math.ceil(now / 2) + later]);
+  });
+
+  it("Grey Whiskers sees both halves of a card that happens twice by what is left once it is paid for", () => {
+    for (const energy of [3, 2]) {
+      const s = laid.withEnergy(laid.fight(["twins", "swoop", ...FILL, ...FILL], { room: "1_fog", foes: [900] }), energy), blow = laid.nums("swoop")[0]!;
+      expect(laid.lost(laid.play(s, "play:1", "play:2:e1"))).toEqual([energy === 3 ? 2 * blow : 2 * Math.ceil(blow / 2)]);
+    }
+  });
+
+  it("Grey Whiskers takes half of what a relic does as your turn ends, and END TURN has said so", () => {
+    const foe = laid.lost(laid.play(laid.fight(["fold", "fold", ...FILL], { relics: ["chime"], foes: [900] }), "play:1", "play:2", "endTurn:"))[0]!;
+    for (const [energy, falls] of [[4, true], [3, false]] as const) {
+      const s = laid.play(laid.withEnergy(laid.fight(["fold", "fold", ...FILL, ...FILL], { room: "1_fog", relics: ["chime"], foes: [foe] }), energy), "play:1", "play:2");
+      const told = laid.page(s).incoming.lost, over = laid.play(s, "endTurn:");
+      expect([told === 0, over.screen.screen !== "encounter", 500 - over.run.hp]).toEqual([falls, falls, told]);
+    }
+  });
 });
 
 describe("the number a card shows", () => {
@@ -194,6 +230,18 @@ describe("the number a card shows", () => {
     const sparks = play(met, "play:4:e1");
     expect(page(sparks).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
     expect(hps(sparks)[0]! - hps(play(sparks, "play:5:e1"))[0]!).toBe(6);
+  });
+
+  it("is half in the fog, for a card aimed and one that hits all, as soon as its cost would bring the fog in", () => {
+    const s = fight("1_fog", ["flash", "spark", "sweep", "flash", "spark", ...FILL]);
+    expect(both(s, "play:1:e1")).toEqual([5, 5]);
+    expect(page(s).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 3 damage 3 times.");
+    // It costs 2 of the 3.
+    expect(both(s, "play:3")).toEqual([7, 7]);
+    const next = play(s, "play:2:e1");
+    expect(both(next, "play:1:e1")).toEqual([5, 5]);
+    expect(page(next).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
+    expect(hps(next)[0]! - hps(play(next, "play:5:e1"))[0]!).toBe(6);
   });
 
   it("tells each hit apart where the shell gives way between them", () => {
@@ -452,6 +500,99 @@ describe("the Verger's locks", () => {
     // The second card opens the locks, and what was behind them does what it said there.
     const open = play(twice, "play:2:e1");
     expect([says(s, 1), says(open, 1), lost(open, "play:1:e1")]).toEqual([5, 5, 5]);
+  });
+});
+
+describe("the Two Choirs, and the Abbot who comes when both have fallen", () => {
+  const FLASH = ["flash", "spark", "flash", "sweep", "wisp", "spark", "flash"];
+  /** Seven cards in hand, no Flame anywhere and energy to spare. */
+  const choirs = (deck: readonly string[] = FLASH): GameState => {
+    const s = laid.withEnergy(plain(fight("2_choirs", [...deck, ...FILL, ...FILL], { lit: 1, hp: 500 })), 9), { piles } = laid.enc(s);
+    piles.hand = deck.map((_, i) => ({ ...piles.hand[0]!, uid: cardUid(i + 1) }));
+    piles.unseen = piles.unseen.filter((uid) => !piles.hand.some((h) => h.uid === uid));
+    return s;
+  };
+  const alone = (deck?: readonly string[]): GameState => {
+    const s = choirs(deck);
+    for (const e of foesOf(s)) e.hp = 1;
+    const up = laid.withEnergy(play(s, "play:4"), 9);
+    // Felled in your turn, he is out of reach until the next: here he has been there a while.
+    Object.assign((laid.enc(up).mech as unknown as { foes: object }).foes, { rising: [], last: null });
+    return up;
+  };
+  const deals = (state: GameState, key: string): number[] => { const after = hps(play(state, key)); return hps(state).map((hp, i) => hp - after[i]!); };
+
+  it("one takes half from a card if the last card that hit anyone hit it, for one hit and for several", () => {
+    const s = choirs();
+    expect([names(s), marks(s), marks(s, 1)]).toEqual([["Brother Ebb", "Brother Flow"], { calls: null }, { calls: null }]);
+    expect(deals(s, "play:2:e1")).toEqual([9, 0]);
+    const one = play(s, "play:1:e1");
+    expect([marks(one), marks(one, 1)]).toEqual([{ hushed: null }, { calls: null }]);
+    expect(deals(one, "play:3:e1")).toEqual([3, 0]);
+    expect(deals(one, "play:2:e1")).toEqual([6, 0]);
+    expect(deals(one, "play:2:e2")).toEqual([0, 9]);
+    // Struck half, he is still the last; a card that hits nobody changes nothing; the other's turn opens him again.
+    expect(marks(play(one, "play:3:e1", "play:5"))).toEqual({ hushed: null });
+    const other = play(one, "play:2:e2");
+    expect([marks(other), marks(other, 1)]).toEqual([{ calls: null }, { hushed: null }]);
+  });
+
+  it("a card that hits both counts as the last on both", () => {
+    const one = play(choirs(), "play:1:e1");
+    expect(deals(one, "play:4")).toEqual([7, 13]);
+    const both = play(one, "play:4");
+    expect([marks(both), marks(both, 1)]).toEqual([{ hushed: null }, { hushed: null }]);
+    expect(deals(both, "play:3:e2")).toEqual([0, 3]);
+    expect(marks(play(both, "play:3:e2"))).toEqual({ calls: null });
+  });
+
+  it("whose turn it is holds from one turn of yours to the next", () => {
+    const next = plain(play(laid.quiet(play(choirs(), "play:1:e2")), "endTurn:"));
+    expect([marks(next), marks(next, 1)]).toEqual([{ calls: null }, { hushed: null }]);
+  });
+
+  it("the one left alone loses the rule and burns, and nobody does where both fall to one card", () => {
+    const s = play(choirs(), "play:1:e2");
+    foesOf(s)[0]!.hp = 1;
+    const left = play(s, "play:3:e1"), gains = Number(/gains (\d+) Flame/.exec(plateOf(s)["calls"]!)![1]);
+    expect([names(left), marks(left), foes(left)[0]!.statuses["grit"]]).toEqual([["Brother Flow"], {}, gains]);
+    expect([deals(left, "play:2:e2"), deals(play(left, "play:2:e2"), "play:6:e2")]).toEqual([[9], [9]]);
+    expect(renderObservation(observe(game, left))).not.toContain("Call and answer");
+    const up = alone();
+    expect([names(up), foes(up)[0]!.statuses["grit"] ?? 0]).toEqual([["The Abbot"], 0]);
+  });
+
+  it("the Abbot takes half from an attack played right after an attack, and not after anything else or in a new turn", () => {
+    const s = alone();
+    expect(marks(s)).toEqual({ withdraws: null });
+    const one = play(s, "play:1:e3");
+    expect([deals(s, "play:1:e3"), marks(one)]).toEqual([[5], { drawn: null }]);
+    expect([deals(one, "play:3:e3"), deals(one, "play:2:e3")]).toEqual([[3], [6]]);
+    const between = play(one, "play:5");
+    // The wisp's Flame is on the blow too.
+    expect([marks(between), deals(between, "play:3:e3")]).toEqual([{ withdraws: null }, [5 + page(between).statuses["grit"]!]]);
+    expect(marks(play(laid.quiet(one), "endTurn:"))).toEqual({ withdraws: null });
+  });
+
+  it("both rules take a card that happens twice in full both times, and what comes by itself in full", () => {
+    const twice = laid.withEnergy(laid.fight(["twins", "swoop", "ripples", "ripples", ...FILL, ...FILL, ...FILL], { room: "2_choirs", foes: [900, 900], lit: 1 }), 9), blow = laid.nums("swoop")[0]! + laid.flame(twice);
+    expect(laid.lost(laid.play(twice, "play:1", "play:2:e1"))).toEqual([2 * blow, 0]);
+    // What a card left for this turn neither halves nor changes whose turn it is.
+    const later = laid.nums("ripples")[1]! + laid.flame(twice), swept = laid.play(twice, "play:3"), next = laid.play(laid.quiet(swept), "endTurn:");
+    expect(laid.lost(next).map((n, i) => n - laid.lost(swept)[i]!)).toEqual([later, later]);
+    expect(marks(next)).toEqual({ hushed: null });
+    const up = alone(["twins", "spark", "flash", "sweep", "wisp"]);
+    expect(deals(play(up, "play:3:e3"), "play:2:e3")).toEqual([6]);
+    expect(deals(play(up, "play:1"), "play:2:e3")).toEqual([18]);
+    expect(marks(play(up, "play:1", "play:2:e3"))).toEqual({ drawn: null });
+  });
+
+  it("the number a card shows is what the Abbot then loses to it", () => {
+    const one = play(alone(), "play:1:e3"), text = (state: GameState, uid: number) => page(state).hand.find((c) => c.uid === uid)!.text;
+    expect([text(one, 3), text(one, 2)]).toEqual(["Deal 3 damage. Burns.", "Deal 2 damage 3 times."]);
+    expect([deals(one, "play:3:e3"), deals(one, "play:2:e3")]).toEqual([[3], [6]]);
+    // Over two of them a card that hits all tells what each is dealt.
+    expect(text(play(choirs(), "play:1:e1"), 4)).toBe("Deal 7 or 13 damage to every foe.");
   });
 });
 
@@ -733,7 +874,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_yard", "1_quay", "2_doors", "2_beacon", "2_organ", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
+  it.each(["1_yard", "1_quay", "1_fog", "2_doors", "2_beacon", "2_organ", "2_choirs", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {

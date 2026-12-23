@@ -213,10 +213,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, was === null ? withBehind(es, flags ?? []) : flags);
       delete c.unmet;
     },
-    strikeUp: (amount) => {
+    strikeUp: (amount, most) => {
       if (amount <= 0 || enemyByUid(es, foe as EnemyUid) === null) return;
       c.below = true;
-      dealHit(es, by.source, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true);
+      dealHit(es, by.source, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, [], most);
       delete c.below;
     },
     first: () => blows()[0]?.amount ?? null,

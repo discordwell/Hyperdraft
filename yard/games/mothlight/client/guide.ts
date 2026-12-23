@@ -19,8 +19,8 @@ const flame = (s: Seen): number => enc(s)?.statuses["grit"] ?? 0;
 /** Whether ending the turn there lights the wick. */
 const lights = (e: Page): boolean => e !== null && (wickOf(e)?.ones ?? [1]).includes(e.energy);
 const last = (s: Seen): string => String(s.step?.key ?? "");
-/** The words wait while a card is held: the stage says where it goes then. */
-const when = (s: Seen): boolean => s.model.aim === null && enc(s)?.pending == null;
+/** The words wait until the hand is dealt, and while a card is held: the stage says where it goes then. */
+const when = (s: Seen): boolean => !s.model.waits && s.model.aim === null && enc(s)?.pending == null;
 
 /** What the words never stand on: the plates, and what each foe is about to do. */
 const clear = "[data-plate-of], [data-intent-of]";
