@@ -173,7 +173,7 @@ export default {
   rooms: {
     /** Wind in leaves, the water that falls in the middle of the land, a bird now and then; somebody at a tree, and a stone that rolls. */
     day: {
-      seconds: 37, tail: 3, level: -18,
+      seconds: 37, tail: 3, level: -20,
       draw(s) {
         s.air({ type: 'lowpass', freq: 480, peak: 0.193, sways: { times: 3, by: 0.35, moves: 0.3 } });
         s.from(0.1, () => water(s, 0.056));
@@ -184,7 +184,7 @@ export default {
     },
     /** The same water, a lower wind, crickets on both sides, something that calls from far. */
     night: {
-      seconds: 39, tail: 3, level: -20,
+      seconds: 39, tail: 3, level: -22,
       draw(s) {
         s.air({ type: 'lowpass', freq: 300, peak: 0.24, sways: { times: 2, by: 0.35, moves: 0.25 } });
         s.from(0.1, () => water(s, 0.04));
@@ -194,7 +194,7 @@ export default {
     },
     /** Torches after dark. */
     fire: {
-      seconds: 34, tail: 2, level: -23,
+      seconds: 34, tail: 2, level: -25,
       draw(s) {
         s.air({ type: 'bandpass', freq: 380, q: 0.6, peak: 0.14, sways: { times: 11, by: 0.35 } });
         s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => flame(s, at, 0.5, 0.25))); // a draught
@@ -203,7 +203,7 @@ export default {
     },
     /** Somebody is near the end: a low note that comes and goes, and the ground answers. */
     tight: {
-      seconds: 41, tail: 3, level: -24,
+      seconds: 41, tail: 3, level: -26,
       draw(s) {
         s.air({ type: 'bandpass', freq: 210, q: 1.2, peak: 0.5, sways: { times: 5, by: 0.6, moves: 0.3 } });
         s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.32));

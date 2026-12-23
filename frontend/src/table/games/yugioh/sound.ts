@@ -209,6 +209,18 @@ const voices = {
     clack(s, 0.14, 290, 0.9, 138);
   }),
 
+  right: voice(900, -4, (s) => {
+    clack(s, 0, 260, 0.8, 120);
+    bowl(s, 0, note('E5'), 0.7, 0.55);
+    bowl(s, 0.08, note('B5'), 0.8, 0.5);
+  }, 1),
+  wrong: voice(620, -4, (s) => {
+    clack(s, 0, 170, 1, 96);
+    thud(s, 0, 104, 0.2, 0.7);
+    bowl(s, 0.01, note('Eb4'), 0.35, 0.5);
+    bowl(s, 0.12, note('A3'), 0.45, 0.55);
+  }, 1),
+
   // ---- the turns, and the ends
   begin: voice(1500, -5, (s) => s.hall(0.8, 1200, -11, () => {
     thud(s, 0, 104, 0.4, 0.6);
@@ -315,6 +327,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
       return weather ? [{ voice: weather }] : null;
     }
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
+    case 'guess': return null; // Guessed says it, with the stamp
     case 'up': return [{ voice: 'turnup' }];
     case 'turn': case 'down': return [{ voice: b.stands === 'atk' ? 'turnup' : 'block' }];
     default: return undefined;
