@@ -23,6 +23,11 @@ const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb
 const [{ lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
 
 const CASES = {
+  'a great ship that broke lies broken beside the last page, and so does one whose turn was skipped': async (page) => { // (it was whole again there, 2026-12-23)
+    for (const skip of [false, true]) { await page.evaluate((s) => window.table.begin({ ...s, him: { ...s.him, lights: 1 } }), struck); await page.waitForFunction(() => !window.table.busy); await page.evaluate((skip) => { void window.table.press('end', true); if (skip) for (const ms of [300, 900]) setTimeout(() => window.table.skip(), ms) }, skip)
+      await page.waitForFunction(() => !document.querySelector('.tb-panel').hidden, null, { timeout: 60000 }); if (!await page.evaluate(() => window.table.scene.broken('him'))) return skip ? 'after a skip he is whole' : 'he is whole' }
+    return true
+  },
   'both bars say the hull that is left, whether a turn is seen, skipped, taken back or opened again': async (page) => { // (a stranger, 2026-12-23: "0" at his name and 1 in his box)
     const bars = () => page.evaluate(() => { const v = window.table.seen, n = (q) => Number(document.querySelector(q).textContent); return n('.tb-him b') === v.him.hull && n('.tb-hull b') === v.me.hull ? null : `${n('.tb-him b')} of ${v.him.hull}, ${n('.tb-hull b')} of ${v.me.hull}` }), quiet = () => page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 })
     const had = struck.him.lights
