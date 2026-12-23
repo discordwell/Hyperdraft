@@ -2277,20 +2277,15 @@ export class Fight implements C {
       if (a.on === null) a.limp = false;
     }
   }
-  /** Step 8: the next turn. */
-  dawn(first: boolean): void {
+  /** Up to how many places the hands are filled as a turn begins. `tell` hears each change with whose it is, so that the page can say why fewer hands come, or more. */
+  room(first = false, tell?: (by: string, n: number) => void): number {
     const { s } = this;
-    if (!first) s.turn++;
-    if (!first) this.arrive();
-    this.late();
     let room = s.places.length;
-    // Every change is told with whose it is, so that the page can say why fewer hands come, or more.
     const now = (by: string, n: number): void => {
-      if (n !== room) this.ev.push({ t: "room", by, n: n - room });
+      if (n !== room) tell?.(by, n - room);
       room = n;
     };
     now(s.moreBy, room + s.more);
-    s.more = 0;
     if (first) for (const [by, n] of [["tired", -RULES.begins], ["rested", RULES.begins]] as const) if (s.begins.includes(by)) now(by, room + n);
     for (const a of s.arms) for (const d of [this.def(a), ...a.learned.map((l) => this.def(l))]) if (d.on.room !== undefined) now(a.id, d.on.room(this, a, d.n, room));
     for (const [i, p] of (this.odd ?? NONE).entries()) if (p?.on.room !== undefined) now(`place${i}`, p.on.room(this, null, p.n, room));
@@ -2299,7 +2294,17 @@ export class Fight implements C {
       const k = this.kind(f);
       if (k.hooks.room !== undefined) now(f.id, k.hooks.room(this, f, k.n, room));
     }
-    this.fill(Math.max(RULES.least, room));
+    return Math.max(RULES.least, room);
+  }
+  /** Step 8: the next turn. */
+  dawn(first: boolean): void {
+    const { s } = this;
+    if (!first) s.turn++;
+    if (!first) this.arrive();
+    this.late();
+    const room = this.room(first, (by, n) => this.ev.push({ t: "room", by, n }));
+    s.more = 0;
+    this.fill(room);
     this.aim();
     this.all("turn");
     this.foesAll("turn");

@@ -76,8 +76,8 @@ const BAY = 54, IN = 0.26, forks = (side: -1 | 1) => (t: number): Pose => ({
   open: t < 0 ? (side < 0 ? up(-0.68, -0.3, t) : 1) : 1 - up(IN + 0.2, IN + 0.62, t), late: t < 0 ? (side < 0 ? up(-0.3, -0.03, t) : 1) : 1 - up(IN + 0.04, IN + 0.26, t), out: side < 0 ? 0 : fall(-0.13, 0, t, 1.7), bite: up(-0.02, 0.02, t) * (1 - up(0.12, 0.22, t)),
 });
 export const FORKS = way(0, forks(-1), { ...SWIFT, stays: IN, home: 0.66, lies: -1.42, again: way(0, forks(1), { ...SWIFT, stays: IN, home: 0.66, lies: -1.42 }) });
-/** The two Albatrosses stay up where they are: the line between them is drawn down over a rib, tight, and saws there (asked for so, 2026-12-23). `out`: how far down it is. */
-export const SAWS = way(0, (t) => ({ near: 0, out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(0.5, 0.85, t), bite: up(-0.02, 0.03, t) * (1 - up(0.42, 0.52, t)) }), { stays: 0.5, home: 0.45, still: true });
+/** The two Albatrosses stay up where they are: the line between them is drawn down over a rib, tight, and saws there (asked for so, 2026-12-23). `out`: how far down it is, `open`: how hot. */
+export const SAWS = way(0, (t) => ({ near: 0, out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(0.5, 0.85, t), open: 0.3 * up(-0.3, 0, t) + 0.7 * up(0, 0.32, t) - up(0.55, 1.15, t), bite: up(-0.02, 0.03, t) * (1 - up(0.42, 0.52, t)) }), { stays: 0.5, home: 0.65, still: true });
 /** The Rook flies a loop: down along her in a bend, point first into the rib, and out of it on the other side before a hand could shut. */
 export const DARTS = way(1.5, (t) => ({ ...stoops(t, 0), near: t < 0 ? 1.02 * fall(-0.42, 0, t, 1.5) - 0.02 * up(-0.7, -0.45, t) : 1 - 0.03 * Math.sin(t * 60) * Math.exp(-t * 16) - up(0.1, 0.62, t), aside: t < 0 ? 150 * Math.sin(Math.PI * clamp((t + 0.42) / 0.42)) : -190 * Math.sin(Math.PI * clamp((t - 0.1) / 0.52)), leans: t < 0 ? up(-0.66, -0.2, t) : 1 - up(0.2, 0.62, t), bite: up(-0.02, 0.02, t) * (1 - up(0.07, 0.14, t)) }), { ...SWIFT, stays: 0.1, home: 0.56 });
 /** The Lapwing falls flat on, its whole edge at once, and is drawn along it through what it struck. */
@@ -86,7 +86,10 @@ export const CHOPS = way(0, (t) => ({ ...stoops(t, 0.03), near: t < 0 ? stoops(t
 export const DRILLS = way(1.5, (t) => ({ ...stoops(t, 0.05), near: t < 0 ? stoops(t, 0.05).near : (1 + 0.05 * up(0, 0.3, t) + 0.006 * Math.sin(t * 70) * (1 - up(0.45, 0.5, t))) * (1 - up(0.5, 0.5 + AWAY, t)), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.7, 1.1, t), bite: up(-0.02, 0.03, t) * (1 - up(0.4, 0.5, t)) }), { ...SWIFT, stays: 0.5 });
 /** The Magpie lays its loop round what it strikes, draws it shut there with a jerk, and is gone with it. `open`: how far that is shut. */
 export const NOOSES = way(1.5, (t) => ({ ...stoops(t, 0), near: t < 0 ? stoops(t, 0).near : 1 - 0.05 * up(0.07, 0.13, t) + 0.012 * Math.sin(t * 80) * up(0.1, 0.14, t) * (1 - up(0.22, 0.3, t)) - 0.95 * up(0.3, 0.3 + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.5, 0.9, t), open: up(0, 0.1, t) * (1 - up(0.55, 0.9, t)), bite: up(0.05, 0.1, t) * (1 - up(0.2, 0.3, t)) }), { ...SWIFT, stays: 0.3 });
-/** The Eider goes along her side, softly, with all its edges. */
-export const RUBS: Way = { ...SLIDES, still: true, pose: (t) => ({ ...SLIDES.pose(t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
+/** The Eider goes along her side, softly, with all its edges: they stand up as it comes to her, and lie down again. */
+export const RUBS: Way = { ...SLIDES, still: true, pose: (t) => ({ ...SLIDES.pose(t), open: t < 0 ? up(-0.42, -0.04, t) : 1 - up(WORKS, WORKS + 0.4, t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
+/** The Winter Garden keeps its distance: one spar of its bow swings down until it points at a rib, shoots out until its steel is in her, shakes there, and is drawn in and laid back again. A second one of the same turn does it from below the first (asked for so, 2026-12-23). `late`: how far it points there. */
+const spears = (side: -1 | 1) => (t: number): Pose => ({ near: 0, side, out: t < 0 ? -0.05 * up(-0.5, -0.24, t) + 1.05 * fall(-0.2, 0, t, 1.7) : 1 + 0.008 * Math.sin(t * 60) * Math.exp(-t * 9) - up(0.2, 0.44, t), late: t < 0 ? up(-0.66, -0.28, t) : 1 - up(0.4, 0.8, t), open: t < 0 ? up(-0.74, -0.66, t) : 1 - up(0.8, 0.9, t), bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) });
+export const SPEARS = way(0, spears(-1), { stays: 0.2, home: 0.7, still: true, again: way(0, spears(1), { stays: 0.2, home: 0.7, still: true }) });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));
