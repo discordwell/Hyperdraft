@@ -1,6 +1,6 @@
 // Nobody of weight falls before it has shown what it does: until then no hit takes it below a quarter of its health, and the card,
-// the bar's floor and the sign say so with one number. The hard kings of Act 3 fell on turns one
-// to three before they had acted (2026-12-23).
+// the bar's floor and the sign say so with one number. A stranger killed the Hornet on turn two and wrote "I never saw what it does",
+// and the hard kings of Act 3 fell on turns one to three before they had acted (2026-12-23).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -68,7 +68,15 @@ function falls(state: GameState, uid: number): GameState {
 }
 
 describe("no hit takes it below a quarter", () => {
-  it("before a move of its own: the Lord at the Claw until the claw has come down", () => {
+  it("before a move of its own: the Hornet until it has stung her, the Lord at the Claw until the claw has come down", () => {
+    let state = facing("a1_hornet");
+    const hornet = uidOf(state, "hornet");
+    for (const shows of ["bites", "circles", "sting"]) {
+      expect(enc(state).enemies[0]!.intent!.action).toBe(shows);
+      state = ended(held(state, hornet, "it has stung you or carried you off"));
+    }
+    expect(over(falls(state, hornet))).toBe(true);
+
     let suit = facing("a3_nineteen");
     const claw = uidOf(suit, "lord_claw");
     // His signs stand on the suit's plate, so the words name him.
@@ -114,5 +122,15 @@ describe("no hit takes it below a quarter", () => {
     enc(state).enemies[1]!.hp = 20;
     expect(over(cut(cut(state, one), two))).toBe(true);
     for (const room of ["a3_petitions", "a3_kennels"]) { const other = facing(room); falls(other, uidOf(other, "courser")); }
+  });
+
+  it("no longer than the turn it had for it: what she kept back or fed can fall when that turn is over", () => {
+    const state = facing("a1_hornet"), hornet = uidOf(state, "hornet");
+    let now = ended(ended(state));
+    expect(enc(now).enemies[0]!.intent!.action).toBe("sting");
+    // The sting is lost, as a fed foe's move is: the order goes on without it.
+    enc(now).enemies[0]!.intent = { ...enc(now).enemies[0]!.intent!, hesitate: true };
+    now = ended(now);
+    expect(over(falls(now, hornet))).toBe(true);
   });
 });
