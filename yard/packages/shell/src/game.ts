@@ -245,7 +245,7 @@ export type ShellState = {
   readonly lesson: LessonAt | null;
 };
 
-/** Where the lesson on the page is: its step, from 0, and his wrong tries at it. */
+/** Where the lesson on the page is: its step, from 0 (past the last while its `end` stands), and his wrong tries at it. */
 export type LessonAt = { readonly at: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -1704,11 +1704,17 @@ export type TutorialStep<G extends GameShape = GameShape> = {
  * A lesson (`GameClient.lesson`): positions the game stands up, played on its own fight page by its own engine. It keeps
  * nothing of what is played in it, and his run waits as it stood.
  */
-export type Lesson<G extends GameShape = GameShape> = { readonly steps: readonly LessonStep<G>[] };
+export type Lesson<G extends GameShape = GameShape> = { readonly steps: readonly LessonStep<G>[]; readonly end?: LessonEnd };
 
 /**
- * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`,
- * `clear`), as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
+ * What a lesson done ends on (the coordinator, 2026-12-23: "let it be a moment"): drawn over the picture's window, with
+ * one sentence, until a press or `ms` later; then his run begins. `picture`: the art key it draws, fetched ahead.
+ */
+export type LessonEnd = { readonly says: string; readonly ms: number; readonly picture: string; readonly View: ComponentType<{ readonly w: number; readonly h: number }> };
+
+/**
+ * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`),
+ * as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
  * one he comes with does not serve (`serves`); the first step has one. `done`: whether he has done it. `missed`: whether
  * it can no longer be done from here; the page then goes back to where the step began. `from`: the observation it began
  * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries. `teaches`: the ids of the first
@@ -1718,7 +1724,6 @@ export type LessonStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
   readonly at: string | ((seen: TutorialSeen<G>) => string);
-  readonly clear?: string;
   readonly begins?: () => StateOf<G>;
   serves?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;

@@ -469,7 +469,7 @@ export function App() {
   // controls alone.
   const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
-  const inert = { page: under.page || wikiOpen, panel: under.panel || wikiOpen };
+  const inert = { page: under.page || store.lessonOver() || wikiOpen, panel: under.panel || wikiOpen };
   // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
@@ -512,7 +512,7 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
-      <LessonLayer page={kind} covered={inert.page || waits} frame={frame} />
+      <LessonLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}

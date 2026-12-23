@@ -74,7 +74,7 @@ export function why(m: Model): WhyState | null {
 export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
 /** Every thing and every number of the fight, and the cage: what the guide's words speak about, and never stand on. */
-export const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
+const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
 export const CAGE = "[data-open-cage]";
 
 /**

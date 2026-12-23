@@ -92,7 +92,8 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
     setFlag(readGuide(storage, ns));
   }, [snap.shell.drawer, storage, ns]);
   const inRun = snap.shell.screen === "game" && store.sessionMode() === "run";
-  const fight = inRun && props.page === "fight";
+  // Under the introduction the fight has not begun: the lesson, which opens as that closes, still finds a new device.
+  const fight = inRun && props.page === "fight" && !snap.shell.intro;
   const newRun = snap.shell.screen === "newRun";
   // Its fight left (won, lost, the run left for the title), the guide is done. App.tsx draws this layer on every
   // screen, so it sees the title come.

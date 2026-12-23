@@ -14,9 +14,10 @@ import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { engine } from "./engine.tsx";
+import { lessonEnd } from "./lesson-end.tsx";
 import type { BeastObs, BeastState, Shape } from "./shape.tsx";
 import { cageOf, encounterOf, loudNumber, presentedHand } from "./table.tsx";
-import { AIMED_CARD, CAGE, END_TURN, FIGHT, by, doorAt } from "./wiki.tsx";
+import { AIMED_CARD, CAGE, END_TURN, by, doorAt } from "./wiki.tsx";
 
 type Seen = TutorialSeen<Shape>;
 
@@ -75,20 +76,33 @@ const cardOf = (s: Seen, k: KindKey, or: string): string => {
   return c === undefined ? or : `[data-card-zone="hand"][data-card-uid="${c.uid}"]`;
 };
 
+/** The card he has picked up is of this kind. */
+const held = (s: Seen, k: KindKey): boolean => encounterOf(s.obs)?.hand.some((h) => h.uid === s.model.aim && isKind(h, k)) ?? false;
+
 export const lesson: Lesson<Shape> = {
+  end: lessonEnd,
   steps: [
     {
       id: "aim",
       begins: firstTurn,
       says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : "Now the thing to frighten."),
-      at: (s) => (s.model.aim === null ? AIMED_CARD : `[data-figure-tip="${encounterOf(s.obs)!.enemies[0]!.uid}"]`),
-      clear: FIGHT,
+      // With the card up the page outlines what it can go to.
+      at: (s) => (s.model.aim === null ? AIMED_CARD : ""),
+     
       done: (s, from) => things(s.obs).some((x) => x.fright > 1 + (things(from).find((y) => y.uid === x.uid)?.fright ?? 0)) || caged(s.obs) > 0,
       missed: turned,
       teaches: ["free"],
     },
-    { id: "fill", says: () => "Fill its bar: it runs into your cage.", at: AIMED_CARD, clear: FIGHT, done: (s) => caged(s.obs) > 0, missed: turned, teaches: ["run"] },
-    { id: "loud", says: () => "Loud frightens everything, even in your cage.", at: (s) => cardOf(s, "hello", CAGE), clear: FIGHT, done: shouted, missed: turned, teaches: ["noise"] },
+    { id: "fill", says: () => "Fill its bar: it runs into your cage.", at: AIMED_CARD, done: (s) => caged(s.obs) > 0, missed: turned, teaches: ["run"] },
+    {
+      id: "loud",
+      // A card for the whole room is picked up as any other: where it goes is said once.
+      says: (s) => (held(s, "hello") ? "Now the room: they all hear it." : "Loud frightens everything, even in your cage."),
+      at: (s) => (held(s, "hello") ? "" : cardOf(s, "hello", CAGE)),
+      done: shouted,
+      missed: turned,
+      teaches: ["noise"],
+    },
     {
       id: "bars",
       says: (s) => {
@@ -96,11 +110,11 @@ export const lesson: Lesson<Shape> = {
         return `It pushes ${c.push}. Put up ${c.door.short} ${c.bars > 0 ? "more " : ""}${c.door.short === 1 ? "bar" : "bars"}.`;
       },
       at: (s) => doorAt(s.model),
-      clear: FIGHT,
+     
       done: (s) => caged(s.obs) > 0 && cageOf(s.obs)!.door.short <= 0,
       missed: turned,
     },
-    { id: "door", says: () => "End the turn. The door shuts it in.", at: END_TURN, clear: FIGHT, done: (s, from) => cells(s.obs) > cells(from), missed: turned, teaches: ["door"] },
+    { id: "door", says: () => "End the turn. The door shuts it in.", at: END_TURN, done: (s, from) => cells(s.obs) > cells(from), missed: turned, teaches: ["door"] },
     {
       id: "both",
       begins: secondTurn,
@@ -108,7 +122,7 @@ export const lesson: Lesson<Shape> = {
       says: () => "Shut both in together. It pays double.",
       puzzle: true,
       at: (s) => cardOf(s, "hello", doorAt(s.model)),
-      clear: FIGHT,
+     
       done: (s) => encounterOf(s.obs) === null,
       missed: turned,
     },

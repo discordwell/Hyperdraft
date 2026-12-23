@@ -754,6 +754,8 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
+  /** What the lesson ends on (lesson-end.tsx): two in one shut cell, and him beside it with his thumb up. */
+  together: "panel/together",
 } as const;
 
 /**
