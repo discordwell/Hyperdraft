@@ -4,3 +4,6 @@
 - 12:43 landed ec17ca9bf5: client/letters.ts (the shell's small tokens 16 on a desk, underlined words in lower case), board/measure.ts letter() at least 16 on a desk, cost on a card, UNDO's name, Gang page, one pair of each kind in both practices, keepsakes' longest sentences shorter.
 - Measured at onehand's sizes (onehand, 12:36): seven cards: all 348 faces at 16, 35 with a thin strip of picture.
 - Open: hand size (onehand lands table.tsx), phone list, the boss's rule box is five lines tall at 16 px (its words are in own.ts, value holds that file).
+- 13:09 landed 68f1da387b: a follower's numbers stand at its card's top on a desk, at its foot on a phone. Whole desk run of letters.browser: 31 pages, 0 under 16 (~/play/letters/pages-3.txt).
+- 13:39 landed 8a3f3fe14d: no name under its card's numbers (lead's film, Wreckfish). Cause: client/hand.tsx Names kept 12 px at the title's end whatever stood there. The check is client/test/faces.browser.ts (~/play/letters/facesb.sh runs it on a worker; CSS=" " for the worker's own wide font, else Arial-like). Bone Worm says when it eats.
+- For yardkit: Brief.tsx's fit key leaves out `upgraded` (a face practised in place keeps the plain one's size); Card.tsx paddingLeft 3 of a practised card without a cost is wanted for a title on its own row too.

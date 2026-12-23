@@ -14,3 +14,9 @@ Worktrees ~/wt/octopus (B, mine, pelagic/octopus), ~/wt/octopus-codex (A, pelagi
 - Filmed: 80, 57, 34, 24, 12; two arms going at a blow; guard and no guard; a heal in the den and in a hunt (Sailor's Ledger); Act 3 with the stump; phone 844x390; map, shop, treasure, den. Films in ~/play/octopus/film (hl-0.jpg is heal, then blows).
 - Open: the sound (asked of mix); bite marks stay on an arm that curls and look like large suckers; the owner's Mac not measured.
 12:21 stops, line, water, homing on b30d67ee12: 80 of 80. A stranger read health and what END TURN takes at once, off number and bar, not off the arms (saw five arms, took the white ones for their underside). Page 5831 and camera 5832 stopped.
+
+## Job 3 (13:30 UTC): the practise page, landed fa3ee5fa29
+- client/yard.tsx is the one page (den Study, cleaners' practice, an Unknown's practise step). Saves: ~/play/octopus/saves r34 r-big s34 u0 (Unknown, practise step) uw0 (its ways).
+- The shell's ScrollMore strip stays up when a page is longer than its room for a moment (an animation from below with translate): grow from the top edge instead.
+- saidAs (client/cards.tsx): rewrites the other face's text so that only real changes are marked, both ways; words alike by chance (2 or fewer between two larger changes) count as changed.
+- A fresh agent's look: did not see that a press does it, nor that one of three changes, nor what a card loses. All three said now.

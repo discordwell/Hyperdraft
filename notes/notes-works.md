@@ -54,3 +54,7 @@ Played at 1728x934 with the mouse: Nip, then a source while the Nip fish was sti
 - Bar 4: hand.tsx `meant`: the hand's `rule` is what the card's own marked words mean, three at most, with its number; everyday words left to their own marks (EVERYDAY).
 - ~/wt/works-land is a link to ~/wt/works: never check anything out there. Never edit a file while filming: the page reloads and the camera hangs (re.sh).
 - /tmp/land.txt is written by another lane too: use a name of my own.
+
+## 13:15 to 13:35 UTC
+- A card carried to a foe took the page down (Card nameStep undefined): the hand's `draw` was chosen by handNow (set in a layout effect), the size by the drag. Now `useSmall` asks the drag. Landed 7289b6cb57 at 13:27; broken on the screen since about 13:03. Shell: phoneNameSteps gives undefined steps where nameLeast leaves fewer than two.
+- The cross on the eye: marks `eye:<id>` of every model whose eye something lies on (draw.ts figureOfActor). Filmed on Broadbill for 3 s (scene x1): on the eye in all 16 pictures.

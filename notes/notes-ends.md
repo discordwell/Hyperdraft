@@ -26,3 +26,13 @@ Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the w
 - tools: ~/play/ends/gate.sh BOSS MS STEP 1426 801 "times" (map -> boss), gates.ts makes gate-*.json; gate-plain (hard fight at 768 242).
 - suite2 (a58c4d9c6e): 630 of 631, promised.test timed out on a crowded worker.
 - NEXT: from a boss's death to the next act; o-first / o-second2 stills.
+## 13:17 landed 08a859ba6f (boss's death -> next act; map waits for a moved mouse; she lies whole at the first stop)
+- tools: prizes.ts (prize-*.json = page after a boss), next.sh PRIZE "times" (cards -> act picture -> slope).
+- NOW PIECE 4 (frame.md 4, "who comes along"): lane fallen is dead since 01:20 (agent ae10de43..., transcript silent), taken by me 13:17. Files: stops.tsx Reward/Keepsakes, lying.tsx, turns-won.ts.
+  Conditions: the hunt's water stays, no headline; beaten one lies as he fell; three animals side by side, still while she reads; cards at ONE height, size as now; no word smaller, no more presses; phone; a stranger's 3 s still test; still to ~/coordinator/stills/who.jpg; keep 560x130 free at the foot from x 70 (phone 390x80 right foot) for client/stays.tsx.
+### Piece 4, the design (13:25)
+- The page after a hunt = the hunt's own water, not a picture of another place: client/stilled.tsx (new) lays sea3d(backdrop) + cast3d(act) (glass.ts keeps both canvases) and draws plain Figures: Maren alive at her hunt place (gaze follows the pointer), the beaten one at rest as end.ts leaves him; Ground (sand) at the foot; the hunt's `backdrop` from o.won. Without WebGL castFlat + svg(coast()).
+- Offers: DOM. Each card (size as now, one height) stands in the sand like the hand; over it its animal (ART.crew img, faces left to her) that came out of the weed; a trick/source = its picture in a bubble that drifts in. Pointed at: she looks and holds an arm out. Taken: card and animal go to her deck, the others turn round and swim home (view-transition names pelagic-left-i in turns-won.ts).
+- No headline (REWARD, KEEPSAKE plates go; region aria-label stays). PASS / LEAVE lower right in END TURN's band. Keepsakes (hard, boss): lie before him in the sand, same water; others of beaten.ts `who` (pack, barrel) as extra figures.
+- "won" turn: nothing moves but the hand going down; her gang fades. goesDown/wonTurn's carrying goes.
+- Files: reward.tsx (Reward, Won, cardsUnder), lying.tsx (also the Treasure: keep that place), turns-won.ts, skin/stops/fallen.ts + beaten.ts (what is then unused goes), beaten-at.ts, homing.tsx comesOut (catch from him to the net: keep).
