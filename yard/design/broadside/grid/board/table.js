@@ -14,7 +14,7 @@ import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
-import { heard, meets, unheard } from './voices.mjs'
+import { meets, reads, said as lately, says, unheard } from './voices.mjs'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
@@ -122,13 +122,17 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** One of her people answers, now and then, and never in the way. */
   function speak(o) {
-    if (guide || o.now) return // her people's lines are for an order that takes its time
+    if (guide || o.now || hush.next) return // her people's lines are for an order that takes its time
     const lines = SAID.orders[o.what]?.[{ given: 'given', begins: 'begun', done: o.what === 'fire' ? 'begun' : 'done' }[o.is]]?.filter((l) => typeof l === 'string' || !l.if); if (!lines?.length) return
-    const once = SAID.orders[o.what][{ given: 'given', begins: 'begun', done: 'done' }[o.is]]?.filter((l) => l.if?.first && !heard.has(l.says)) ?? [], l = unheard(once.length ? once : lines, once.length ? 0 : said++), side = o.side ?? (o.by < 0 ? 'port' : 'starboard'), Side = side[0].toUpperCase() + side.slice(1), who = SAID.people[l.who ?? SAID.orders[o.what].who], six = V.me.sides && !/^(port|starboard)$/.test(side), put = (t) => (six ? t.replace(/\bFilling to \{side\}/, 'Filling the {side}').replace(/\bto \{side\}/gi, (m) => `${m.slice(0, 2)} the {side}`) : t).replaceAll('{side}', side).replaceAll('{Side}', Side)
+    const l = unheard(lines, said++, SAID.orders[o.what][{ given: 'given', begins: 'begun', done: 'done' }[o.is]]?.filter((q) => q.if?.first)), side = o.side ?? (o.by < 0 ? 'port' : 'starboard'), Side = side[0].toUpperCase() + side.slice(1), who = SAID.people[l.who ?? SAID.orders[o.what].who], six = V.me.sides && !/^(port|starboard)$/.test(side), put = (t) => (six ? t.replace(/\bFilling to \{side\}/, 'Filling the {side}').replace(/\bto \{side\}/gi, (m) => `${m.slice(0, 2)} the {side}`) : t).replaceAll('{side}', side).replaceAll('{Side}', Side)
     const text = put(l.says ?? l); if (text.includes('{')) return
     const is = meets(who?.name, [road?.state?.at, trip?.leg, V.turn].join()); // for a whole turn: two may speak in one breath, and only the last is seen
-    voice.innerHTML = `<b>${esc(put(who?.name ?? ''))}</b>${is ? `<i>, ${esc(is)}:</i>` : ''} ${esc(text)}`; voice.classList.remove('on'); void voice.offsetWidth; voice.classList.add('on')
+    const html = `<b>${esc(put(who?.name ?? ''))}</b>${is ? `<i>, ${esc(is)}:</i>` : ''} ${esc(text)}`, stands = () => { hush.next = 0; hush.from = performance.now(); hush.pressed = false; voice.innerHTML = html; voice.classList.add('on'); hush.t = setTimeout(quiets, 2 * reads(voice.textContent)) }
+    says(html, text); clearTimeout(hush.t); const wait = voice.classList.contains('on') ? hush.from + reads(voice.textContent) - performance.now() : 0; if (wait > 0) hush.next = setTimeout(stands, wait); else stands() // one after the other
   }
+  /** A line stands until the next press or until it could be read twice, whichever is later. */
+  const hush = { from: 0, t: 0, next: 0, pressed: false }, quiets = () => { if (hush.pressed && !hush.next && performance.now() - hush.from > 2 * reads(voice.textContent) - 50) voice.classList.remove('on') }
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { hush.pressed = true; quiets() }, true)
 
   // ------------------------------------------------ what is painted on the cells
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
@@ -393,7 +397,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${items.some((q) => q[2]) ? `<p class="about">${esc(items.find(([id]) => id === choice[key])?.[2] ?? '')}</p>` : ''}`
     open(`<h2>${esc(words.title ?? 'A fight')}</h2>${road?.line() ?? ''}${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name, (choice.hard === 'hard' && l.hard || l).about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular', words.hard?.regular], ['hard', 'Hard', words.hard?.hard]])}${list('Ship', 'ship', Object.entries(NAMES))}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${options.where ? '<button data-do="where">Where to be</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
   }
-  function how(from = !panel.hidden) { open(`<h2>How a turn goes</h2>${words.first ? `<p class="odd">${esc(words.first)}</p>` : ''}<ol>${words.turn.map((l) => `<li>${esc(l)}</li>`).join('')}</ol><div class="row last"><button data-do="${from ? 'menu' : 'close'}">Back</button></div>`, 'how') }
+  function how(from = !panel.hidden) { open(`<h2>How a turn goes</h2>${words.first ? `<p class="odd">${esc(words.first)}</p>` : ''}<ol>${words.turn.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>${lately.length ? `<h3>Said last</h3>${lately.map((q) => `<p class="says">${q.html}</p>`).join('')}` : ''}<div class="row last"><button data-do="${from ? 'menu' : 'close'}">Back</button></div>`, 'how') }
   /** What is left to draw and what is spent, in no order. (A player pressed "11 to draw" and nothing came, 2026-12-22.) */
   function piles() {
     const list = (ids) => { const n = new Map(); for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1); return `<ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(cards[id]?.text)}</i></li>`).join('')}</ul>` }, { draw, spent } = V.piles.of

@@ -21,7 +21,7 @@ Three things are laid out early and come back whichever way he goes: the sweepin
 
 The bridge is as wide as a market square. The engine telegraph points to STOP, polished until the word is nearly gone. Outside are the harbor's chimneys and washing lines, and behind them the ice. Children put an ear to it before school, and hear somebody sweeping. You have just rung the bell.
 
-> **Una Hale:** "Nine yards. That's what is left of the way in. It was twelve at breakfast."
+> **Una Hale:** "Nine yards, Captain. That's what is left of the way in. It was twelve at breakfast."
 >
 > **Una Hale:** "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."
 

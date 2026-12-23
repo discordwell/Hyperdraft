@@ -6,7 +6,7 @@ import { dice } from './dice.mjs'
 import { fresh, road } from './road.mjs'
 import { choice, DISTRICTS, FIGHT, HARD, QUIET, REFUSED, STOPS, TAKEN_BACK, told, WALL, WRECK } from './table.mjs'
 import { ALONG, WHO, WORDS as SAID } from './words.mjs'
-import { along, heard, meets, unheard } from '../grid/board/voices.mjs'
+import { along, heard, meets, reads, said, says, unheard, unread } from '../grid/board/voices.mjs'
 
 const TOYS = ['fullside', 'sixsides', 'shadow'], ROADS = 200, MOST = 6000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))
@@ -173,7 +173,8 @@ test('at the Chain: the boilers keep one of them away, what was promised comes a
 })
 test('whoever speaks first is named once, and a line that has been heard waits for the others', () => {
   const who = Object.keys(WHO)[0]; assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'a'), WHO[who]); assert.equal(meets(who, 'b'), ''); assert.equal(meets('The tug', 'a'), '')
-  const lines = ['one', { says: 'two' }, 'three'], said = []; for (const n of [0, 0, 0, 2, 2, 2]) { const l = unheard(lines, n); said.push(l.says ?? l) } assert.equal(new Set(said.slice(0, 3)).size, 3); assert.equal(new Set(said.slice(3)).size, 3); heard.clear()
+  const lines = ['one', { says: 'two' }, 'three'], said = []; for (const n of [0, 0, 0, 2, 2, 2]) { const l = unheard(lines, n); said.push(l.says ?? l) } assert.equal(new Set(said.slice(0, 3)).size, 3); assert.equal(new Set(said.slice(3)).size, 3)
+  const once = [{ says: 'first' }]; assert.deepEqual([1, 2].map((n) => unheard(lines, n, once)).map((l) => l.says ?? l), ['first', said[2]], 'what is for the first time comes first, and once'); heard.clear()
 })
 // The second fresh player, 23 December: the same three refused cards came twice more, a hard fight taught a card of no use to her, goodwill had no use, and he heard nothing of the story before stop 8.
 test('no offer shows a card refused at the last two, and where there is nothing else it comes back drilled', () => {
@@ -197,4 +198,18 @@ test('the captain of a hard fight teaches a card of the trade she has most of', 
 test('under way somebody says one line, none twice on a road, and three roads in a row share none', () => {
   const told = { road: 0 }, all = []; for (let seed = 1; seed <= 3; seed++) { const s = goes(R, R.start(seed), 'chain', dice(seed, 'told')), kinds = Array.from({ length: s.at }, (_, at) => R.stopAt(s, at).kind); assert.equal(kinds.length, 10); kinds.forEach((_, i) => all.push(along(kinds.slice(0, i + 1), told)[1])); told.road++ }
   assert.equal(new Set(all).size, 30, all.filter((l, i) => all.indexOf(l) !== i).join('; ')); for (const thread of ALONG.threads) assert.deepEqual(Object.keys(thread), ['1', '5', '9'])
+})
+// The third fresh player, 23 December: "nothing to mend and one watch thrown away"; "they go first" was four districts, and nobody had said so.
+test('in quiet water a watch always buys something, with nothing lost and nothing to answer', () => {
+  let s = to(R, 'quiet', 2); s = { ...s, districts: s.of, deck: s.deck.filter((c) => c !== 'petition') }; assert.deepEqual([...has(R, s, 'mend'), ...has(R, s, 'answer')], []); const day = Array(QUIET.watches / QUIET.ice.watches).fill('ice'), t = press(R, s, ...day); assert.equal(R.see(t).watches.left, 0)
+  assert.equal(R.see(t).then.goodwill - s.goodwill, day.length * QUIET.ice.goodwill); assert.deepEqual(has(R, t, 'ice'), []); assert.equal(R.see(press(R, t, 'not:0')).watches.left, QUIET.ice.watches)
+})
+test('at the Chain it is said what it costs when they go first, and that is what it costs', () => {
+  for (const { id, rules } of toys) {
+    const toy = standIn(rules), R = road(toy), s = to(R, 'chain', 1), { early } = R.see(s), hull = (f) => toy.see(f).me.hull, [plain, first] = ['on', 'ask'].map((a) => press(R, s, `answer:${a}`, 'sail').fight), over = (f) => hull(toy.step(f, 'end').state)
+    assert.equal(early.at, hull(plain) - hull(first), id); assert.equal(early.end, over(plain) - over(first), id); if (id === 'fullside') assert.ok(early.end > 0); assert.equal(s.place, 'stop'); assert.equal(R.see(to(R, 'quiet', 2)).early, undefined)
+  }
+})
+test('what was said last can be read again, and a line is unread until it could be read twice', () => {
+  for (let i = 0; i < 9; i++) says(`<b>Una</b> ${i}`, `${i}`); assert.deepEqual(said.map((q) => q.text), ['8', '7', '6', '5', '4', '3']); assert.equal(unread(), said[0]); said[0].at -= 2 * reads('8'); assert.equal(unread(), null); said.length = 0
 })
