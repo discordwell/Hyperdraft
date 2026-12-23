@@ -404,7 +404,7 @@ describe("beast's cue table on the cage", () => {
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard([key]).map((x) => x.sound), key).toEqual([`enters.${kind}`]);
     expect(heard(["bear"]).map((x) => x.sound)).toEqual(["thing.arrive"]);
-    expect(heard(["grey"])).toEqual([]);
+    expect(heard(["director"])).toEqual([]);
     const crowd = heard(["moth", "bear", "guard", "moth", "chair"]);
     expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.wings", 0], ["thing.arrive", -3], ["enters.person", -3]]);
     expect(new Set(crowd.map((x) => x.at)).size, "each as it is seen to come").toBe(3);
