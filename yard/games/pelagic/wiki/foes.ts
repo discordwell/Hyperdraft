@@ -227,7 +227,7 @@ function mealLines(key: FightKey): string[] {
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
-  if (own.word === "ribbons") return ["One arm is down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn."];
+  if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
   if (own.word === "breath")
     return [
       `It has ${numberWord(own.at)} breaths. One goes as each turn ends, and when the last is gone the hunt is won, whatever health it has left.`,

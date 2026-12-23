@@ -363,7 +363,7 @@ export type FallFoe = {
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it in her turn, and a guard hits it back as it would a kin. In the hunt's turn it is out
  *   of the mud, and what strikes it back then finds it too.
- * - `ribbons`: one more of its `of` arms comes down as each turn ends, but not on one she inked in; it strikes once for each that is down.
+ * - `ribbons`: it has `from` of its `of` arms down as the hunt begins. One more comes down as each turn ends, but not on one she inked in; it strikes once for each that is down.
  * - `breath`: it has `at` breaths. One goes as each turn ends, and one as a guard lives through the first strike of its turn;
  *   with none left it goes up for air, and that is a hunt won.
  * - `cannibal`: a kin that sinks it eats: it leaves no food, and from then on the hunter strikes once more a turn, for `each`, `most` times at the most.
@@ -405,7 +405,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "crowds" }
   | { readonly word: "arms"; readonly each: number; readonly most: number }
   | { readonly word: "buried" }
-  | { readonly word: "ribbons"; readonly of: number }
+  | { readonly word: "ribbons"; readonly of: number; readonly from: number }
   | { readonly word: "breath"; readonly at: number }
   | { readonly word: "feeds"; readonly each: number }
   | { readonly word: "wards"; readonly each: number; readonly kin: string }

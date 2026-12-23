@@ -173,10 +173,10 @@ describe("a hunter's own rule on the page", () => {
       return [wears, will, then];
     };
     const w = water();
-    expect(seen(w)).toEqual([2, 3, 3]);
+    expect(seen(w)).toEqual([3, 4, 4]);
     w.ink("scraps:d");
-    expect(seen(w)).toEqual([2, 2, null]);
-    expect([seen(w.end()), seen(water().end())]).toEqual([[2, 3, 3], [3, 4, 4]]);
+    expect(seen(w)).toEqual([3, 3, null]);
+    expect([seen(w.end()), seen(water().end())]).toEqual([[3, 4, 4], [4, 4, null]]);
   });
 
   it("a guard that will live through the Goosebeak's first strike is seen to cost it a breath, and the turn it goes up on comes nearer", () => {

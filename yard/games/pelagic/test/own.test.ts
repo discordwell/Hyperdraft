@@ -473,13 +473,14 @@ describe("the Hairy Crab's Wavers", () => {
 });
 
 describe("The One That Hasn't Eaten", () => {
-  it("gets 7 health for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
+  const said = (w: Water): number => Number(/\d+/.exec(own(w).says));
+  it("gets the health it says for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
     const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
-    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([6, 14, 2, 2]);
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([20 - 2 * said(w), 2 * said(w), 2, 2]);
   });
 
   // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.
@@ -487,7 +488,7 @@ describe("The One That Hasn't Eaten", () => {
     const w = new Water({ hunt: "a3-unfed", floor: ["goatfish", "ghost"] });
     const { hp, maxHp } = w.es.enc.enemies[0]!;
     w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]);
-    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 14, maxHp: maxHp + 14 }, 14]);
+    expect([w.es.enc.enemies[0], own(w).count!.n]).toMatchObject([{ hp: hp + 2 * said(w), maxHp: maxHp + 2 * said(w) }, 2 * said(w)]);
   });
 });
 
@@ -546,18 +547,18 @@ describe("the Phantom Jelly", () => {
     const stays = "next arm stays up in the ink";
     const [plain, w] = [deep(), deep()];
     const arms = (x: Water): readonly number[] => [own(x).count!.n, own(x).next!, endAhead(x.es, "")!.own!.count!.n];
-    expect(arms(w)).toEqual([2, 3, 3]);
+    expect(arms(w)).toEqual([3, 4, 4]);
     const heard = saidAs(w, () => w.ink("scraps:d"));
     expect(heard.filter((x) => x.includes(stays))).toHaveLength(1);
-    expect(arms(w)).toEqual([2, 2, 2]);
+    expect(arms(w)).toEqual([3, 3, 3]);
     const [without, held]: [number[], number[]] = [[], []];
-    for (let turn = 3; turn <= 5; turn++) {
+    for (let turn = 3; turn <= 4; turn++) {
       for (const x of [plain, w]) x.end();
       without.push(comes(plain).length);
       held.push(comes(w).length);
       expect([own(w).count!.n, own(plain).count!.n]).toEqual([held.at(-1), without.at(-1)]);
     }
-    expect([without, held]).toEqual([[3, 4, 4], [2, 3, 4]]);
+    expect([without, held]).toEqual([[4, 4], [3, 4]]);
     // With all four down there is none left to hold.
     expect(saidAs(plain, () => plain.ink("scraps:d")).filter((x) => x.includes(stays))).toEqual([]);
   });
@@ -593,8 +594,8 @@ describe("the Goosebeak", () => {
     expect(left(w)).toEqual([4, "It goes up for air after turn 6, and you win."]);
   });
   it("goes up the moment its last breath is spent, and shows the turn before that it will", () => {
-    const w = deep().end();
-    for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"]]));
+    const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^9", "wreckfish^9"], health: 400 }).end();
+    for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"], ["leatherback", "g>h2"], ["wreckfish", "g>h2"]]));
     expect([w.es.enc.turn, own(w).now]).toEqual([5, "It goes up for air this turn, and you win."]);
     // The rest of its strikes do not come.
     const [stands, held] = ["", `${w.follower("sperm-whale").id}:g>h`].map((x) => endAhead(w.es, x)!);

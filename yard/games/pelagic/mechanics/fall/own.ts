@@ -250,15 +250,15 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   // It has to come out of the mud to strike.
   buried: { hides: ({ s }) => s.flags[HUNTS] !== 1, bitten: true },
-  // One is down from the start, and does nothing yet.
+  // Those that are down from the start do nothing on turn 1.
   ribbons: {
-    count: ({ s, own }) => ({ n: armsDown(s), of: own.of, what: "arms" }),
-    next: ({ s, own }) => (s.ledger.turn.inked > 0 ? armsDown(s) : Math.min(own.of, armsDown(s) + 1)),
+    count: ({ s, own }) => ({ n: armsDown(s, own.from), of: own.of, what: "arms" }),
+    next: ({ s, own }) => (s.ledger.turn.inked > 0 ? armsDown(s, own.from) : Math.min(own.of, armsDown(s, own.from) + 1)),
     // Its turns are written as they come where she never inks.
-    form: ({ es, s, own }) => (armsDown(s) >= Math.min(own.of, es.enc.turn) ? null : `x${armsDown(s)}`),
-    forms: (_, __, turn) => Array.from({ length: Math.max(0, strikesOf(turn) - 1) }, (_x, i) => `x${i + 1}`),
+    form: ({ es, s, own }) => (armsDown(s, own.from) >= Math.min(own.of, own.from + es.enc.turn - 1) ? null : `x${armsDown(s, own.from)}`),
+    forms: (_, own, turn) => Array.from({ length: Math.max(0, strikesOf(turn) - own.from) }, (_x, i) => `x${own.from + i}`),
     inked: ({ es, s, e, own }) => {
-      if (armsDown(s) < own.of) tell(es, s, FALL_EV.armStays, armsDown(s), { who: { e: e.uid }, cause: ruleCause("own") });
+      if (armsDown(s, own.from) < own.of) tell(es, s, FALL_EV.armStays, armsDown(s, own.from), { who: { e: e.uid }, cause: ruleCause("own") });
     },
     done: (at) => void (at.s.flags[DOWN] = WORDS.ribbons.next!(at)),
   },
@@ -669,9 +669,9 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
 }
 /** The least strike that reaches one that stands taller each turn. */
 export const reachOf = (own: { readonly at: number; readonly each: number }, turn: number): number => own.at + own.each * (turn - 1);
-/** The flag that keeps how many of its arms are down, once that is more than the one it has down from the start. */
+/** The flag that keeps how many of its arms are down, once a turn has ended. */
 const DOWN = "own.down";
-const armsDown = (s: FallState): number => s.flags[DOWN] ?? 1;
+const armsDown = (s: FallState, from: number): number => s.flags[DOWN] ?? from;
 /** The flag that keeps how many breaths it has spent. */
 const SPENT = "own.spent";
 const breathsLeft = (s: FallState, all: number): number => Math.max(0, all - (s.flags[SPENT] ?? 0));

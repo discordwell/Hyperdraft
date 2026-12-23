@@ -405,6 +405,14 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 - **The Wavers** take nothing off Sting, as no shell does. **The Lizardfish** is found by whatever strikes it in its own turn, as the Alarm Jelly's friend does.
 - **Said better.** The forecast names whom a Beckon pulls in its way and off which strike; nothing "hits for 7" after it is defeated; a count of one is "1 follower"; the Rattails' plate gives the food there is now and what there will be as it strikes.
 
+**Mended a fourth time on 2026-12-23: the five hard ones, against 28 decks of whole runs as they came to a hard hunt of this act.** A hard hunt here cost less than one of Act 2 and ended no run. Each was turned by the thing it is about.
+
+- **Four Ribbons.** On a turn she inks no arm comes down. So two are down from the start, and they are the two that go Through: a light 9, and a light 8 that Beckons. The third is a heavy 7 and the last a heavy 8 that Gapes. With one arm down at first, three clouds of ink kept the whole hunt to one harmless strike.
+- **One Breath.** A guard that lives through the first strike of its turn costs it a breath, so a floor with one great guard is done on turn 5. What comes beside the first strike is about half as strong again for it, and the last two turns no harder than turn 5.
+- **Eleven Arms.** An arm is 5, and what it strikes with by itself is 1 or 2 more. With an arm at 5 and no more of its own it was easier than at 3, since then she sends fewer.
+- **The One That Hasn't Eaten.** 9 health for each it sinks, 1 or 2 more on the strikes beside its mouth, and 100 health instead of 108: a hunt lost to its meals is lost sooner, and one without them is not longer.
+- **Long Legs.** It stands one higher from the start, 4 on turn 2, and strikes 1 less for it.
+
 ### They Can Smell It (`a3-rattails`, plain)
 
 **Rattails**, health 88, family slime. **Its strikes are 1 stronger for each food in the fall.**
