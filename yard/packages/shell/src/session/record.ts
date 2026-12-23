@@ -150,8 +150,8 @@ export class RunRecord<G extends GameShape> {
   }
 
   /**
-   * One action the engine took, as `after` stands once it is: `undoable` is whether an undo may take it back now; any
-   * other action settles every action before it.
+   * One action the engine took, as `after` stands once it is: `undoable` is whether it may be taken back now, by an undo
+   * or with its whole turn; any other action settles every action before it.
    */
   commit(key: ActionKey, after: StateOf<G>, undoable: boolean): void {
     if (this.finished) return;
@@ -194,6 +194,26 @@ export class RunRecord<G extends GameShape> {
       // The time runs again from the action before the one taken back, and so does the wait for its replay.
       ...(last.line.wait === undefined ? {} : { wait: last.line.wait }),
     };
+  }
+
+  /** The last `n` actions were never taken: unlike an undo, nothing after them says that they were. */
+  forget(n: number): void {
+    const first = this.s.tentative[this.s.tentative.length - n];
+    if (first === undefined) return;
+    this.s = {
+      ...noWait(this.s),
+      tentative: this.s.tentative.slice(0, -n),
+      undo: first.line.undo ?? [],
+      look: first.line.look ?? [],
+      lastAt: first.lastAt,
+      ...(first.line.wait === undefined ? {} : { wait: first.line.wait }),
+    };
+  }
+
+  /** Every action but the last `n` is settled: nothing takes them back any more. */
+  settle(n: number): void {
+    const from = Math.max(0, this.s.tentative.length - n);
+    if (from > 0) this.s = { ...this.s, lines: [...this.s.lines, ...this.s.tentative.slice(0, from).map((x) => x.line)], tentative: this.s.tentative.slice(from) };
   }
 
   /** The player looked at something: the same look twice in a row counts once; past LOOK_CAP the rest are one "more". */
