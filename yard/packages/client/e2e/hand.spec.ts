@@ -1,0 +1,80 @@
+// The hand under a mouse in a real browser, by the boxes it draws. Going along it, and along the strips over and under
+// it, one card at a time stands up, whole and larger, and covers no more of the others than lay covered before; and a
+// press on the chain between two cards is the press of the card it hangs over.
+//
+// Asked for by the owner of every game, 2026-12-23: "how cards display in the hand". Regression (played, 2026-12-23): the
+// chain took the press on the edge of the card beside it.
+
+import { expect, test } from "@playwright/test";
+import { waitIdle } from "./drive.ts";
+import { hooks, watchErrors } from "./helpers.ts";
+
+test.use({ viewport: { width: 1728, height: 934 } });
+
+type Box = { readonly uid: string; readonly up: boolean; readonly l: number; readonly t: number; readonly r: number; readonly b: number };
+
+test("one card at a time stands up under the pointer, and a chain takes no press", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  const tie = page.locator("[data-pair-tie]");
+  for (let seed = 1; seed <= 12; seed++) {
+    await page.evaluate((seed) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ firstTurn: "somebodys_been_in_her_room", hard: true, seed, cards: ["blackjack"] }), seed);
+    if ((await tie.count()) > 0) break;
+  }
+  await expect(tie.first()).toBeVisible();
+  await waitIdle(page);
+
+  const boxes = (): Promise<readonly Box[]> =>
+    page.locator("[data-hand-uid]").evaluateAll((all) =>
+      all.map((el) => {
+        const q = el.querySelector(".enc-card")!.getBoundingClientRect();
+        return { uid: el.getAttribute("data-hand-uid")!, up: el.getAttribute("data-up") === "true", l: q.left, t: q.top, r: q.right, b: q.bottom };
+      }),
+    );
+  /** How much of `b` lies under `a`, across. */
+  const over = (a: Box, b: Box): number => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(400);
+  const rest = await boxes();
+  const [left, right] = [Math.min(...rest.map((b) => b.l)), Math.max(...rest.map((b) => b.r))];
+  const [top, foot] = [Math.min(...rest.map((b) => b.t)), Math.max(...rest.map((b) => b.b))];
+  const wrong: string[] = [];
+  for (const y of [(top + foot) / 2, top - 8, foot + 8]) {
+    const order: string[] = [];
+    for (let x = left + 3; x < right - 3; x += 12) {
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(150); // longer than a card takes to rise
+      const now = await boxes();
+      const up = now.filter((b) => b.up);
+      if (up.length !== 1) wrong.push(`${up.length} stand up at ${Math.round(x)}, ${Math.round(y)}`);
+      for (const u of up) {
+        if (order.at(-1) !== u.uid) order.push(u.uid);
+        const was = rest.find((b) => b.uid === u.uid)!;
+        if (u.r - u.l < 1.1 * (was.r - was.l)) wrong.push(`${u.uid} is no larger than it lay`);
+        if (u.l < 0 || u.t < 0 || u.r > 1728 || u.b > 934) wrong.push(`${u.uid} leaves the window`);
+        for (const b of now) if (b !== u && over(u, b) > 4) wrong.push(`${u.uid} covers ${Math.round(over(u, b))} px of ${b.uid}`);
+      }
+    }
+    expect(order).toEqual(rest.map((b) => b.uid));
+  }
+  expect(wrong).toEqual([]);
+
+  // Either half of the chain: the card that stands up under the pointer is the one a press takes.
+  for (const share of [0.2, 0.8]) {
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(300);
+    const t = (await tie.first().boundingBox())!;
+    const [x, y] = [t.x + share * t.width, t.y + t.height / 2];
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(300);
+    const up = page.locator('[data-hand-uid][data-up="true"]');
+    const uid = await up.getAttribute("data-hand-uid");
+    await page.mouse.click(x, y);
+    await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveAttribute("data-hand-uid", uid!);
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});

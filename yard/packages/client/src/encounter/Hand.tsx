@@ -124,6 +124,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
     window.addEventListener("pointermove", on);
     return () => window.removeEventListener("pointermove", on);
   }, [places, area.x, area.y, area.w, area.h]);
+  useSyncExternalStore(places.subscribe, places.slides, places.slides);
   const rects = places.of(m);
   const pointed = useSyncExternalStore(places.subscribe, places.pointed, places.pointed);
   // The card that stands up: the one under the pointer, else the one selected; none while a card is carried.

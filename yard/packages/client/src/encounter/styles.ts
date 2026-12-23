@@ -160,6 +160,8 @@ button.enc-block { --tick: 1.05; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
+/* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
+.enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
 .enc-cuff-link, .enc-pair-tie { transition: left calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }

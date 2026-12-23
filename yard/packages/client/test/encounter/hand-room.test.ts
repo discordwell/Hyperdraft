@@ -113,4 +113,35 @@ describe("the hand's room", () => {
           }
     expect(problems.slice(0, 20)).toEqual([]);
   });
+
+  // Regression (filmed, 2026-12-23): three cards drawn with the pointer on the last one lay as slivers beside it until the
+  // pointer left the hand, and going left it met the first cards twice.
+  it("lets the row home as the pointer goes on after cards came in, and meets each card once", () => {
+    for (const [w, h] of WINDOWS)
+      for (const [had, has] of [
+        [4, 5],
+        [5, 8],
+        [6, 9],
+        [9, 10],
+      ] as const)
+        for (const i of [0, had >> 1, had - 1])
+          for (const way of [-4, 4]) {
+            const [before, after] = [model(w, h, upTo(had)), model(w, h, upTo(has))];
+            const p = new HandPlaces();
+            const r = p.of(before).get(uid(i))!;
+            const y = r.y + 100;
+            let x = r.x + r.w / 2;
+            p.move(true, { x, y });
+            p.of(after);
+            const met: (CardUid | null)[] = [p.pointed()];
+            for (; met.at(-1) !== null; x += way) {
+              p.move(true, { x, y });
+              if (p.pointed() !== met.at(-1)) met.push(p.pointed());
+              // By the time the pointer is on the next card to the left, every card has its whole place.
+              if (way < 0 && met.length === 2 && met[1] !== null) expect([...p.of(after).values()].map((b) => Math.round(b.w))).toEqual(after.layout.handCards.map((b) => Math.round(b.w)));
+              else p.of(after);
+            }
+            expect(met.slice(0, -1), `${w}x${h}, ${had} to ${has} cards, on card ${i + 1}`).toEqual(way < 0 ? upTo(i + 1).reverse() : upTo(has).slice(i));
+          }
+  });
 });
