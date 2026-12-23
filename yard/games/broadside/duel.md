@@ -56,7 +56,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Captain | His first three turns | Turn one against him | straight, toward, away |
 |---|---|---|---|
 | Headlong | Far off, bow toward her, nothing between; swings into her way on turn three | Straight on. Swing toward him on turn three, when he has ordered his, or hit his bow: it has two plates | 4.3, 3.1, 3.2; in turn three 4.6, 2.3, 4.8 |
-| Long Fuse | Before her to one side, going her way, slow torpedoes first | Swing away: they come where she would have been | 3.6, 3.4, 2.4 |
+| Long Fuse | Before her to one side, going her way, slow torpedoes first | Flights at home for them; with the Magazine each turns toward her once, so swinging away alone does not do it any more | 3.6, 3.4, 2.4 |
 | Full Side | Beside her from the start, going her way; loads that side and comes closer | Straight on, and be before him or behind him when three guns lie there | 2.3, 4.3, 4.1 |
 | Interceptor | Far off, bow toward her, one patrol out and all else at home | Swing away and lay guns; send nothing out alone | 8.1, 6.9, 5.4 |
 | Held Fire | Goes slowly across her way with a full side | Swing, either way: never come past that side | 2.5, 1.9, 0.9 (he keeps 1.9, 4.9, 8.1 of 10) |
@@ -108,7 +108,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | The Other One | 16 | 55 (46) | 5.9 (3.5) | 18 (7) | 7.4 |
 
 **Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull: Blind Side cost 3.4 and then 2.0, The Other One 3.5 and then 5.9, and nobody had touched them. A replay of single matches is no surer: 48 openings gave Twice Over 4.4 with two sets of decks, 56 others 2.6. Other decks on the same seeds are no second sample. Compare two versions of a captain on the same decks and seeds; believe a cost by itself only after 100 matches or more.
-**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
+**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Since a Magazine lets torpedoes turn he cost 4.9 there; with 10 hull for 12 it is 3.6, 6 of 100 lost. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
