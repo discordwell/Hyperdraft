@@ -338,6 +338,26 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
 }
 
 /**
+ * The fittings a fight paid without asking, each its picture and name (its picture alone where `style` says a phone's
+ * finger, whose row has no room for a second line over the cards). Regression (a player's run, 2026-12-23): the one
+ * the Bum Steer promises went to the bar in silence, and the page of what the fight paid did not show it.
+ */
+export function PaidFittings(props: { readonly won: Won; readonly o: Observation; readonly style?: CSSProperties }) {
+  return props.o.run.relics.filter((r) => props.won.fittings?.includes(r.relic) === true).map((r) => <PaidFitting key={r.relic} relic={r.relic} name={r.name} text={r.text} style={props.style} />);
+}
+function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly style?: CSSProperties | undefined }) {
+  const tip = useTip({ title: props.name, line: props.text });
+  return (
+    <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
+      <span style={{ flex: "none", width: 34, height: 34 }}>
+        <Art artKey={`relic/${props.relic}`} w={34} h={34} fit="contain" alt="" />
+      </span>
+      {props.style === undefined && <span>{props.name}</span>}
+    </span>
+  );
+}
+
+/**
  * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
  * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
  */
@@ -371,6 +391,7 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
         {w.gold > 0 && <Paid glyph="gold" {...payWords(w)} />}
         {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
+        <PaidFittings won={w} o={props.o} />
       </div>
     </div>
   );

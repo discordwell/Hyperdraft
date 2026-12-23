@@ -309,10 +309,10 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
  * fight's name, the scrip and the health healed. `tab`: how much of the scrip what she owes at the Company Store took,
- * where it took any. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
+ * where it took any. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
  * never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[] };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
 export type Msg =
   | { readonly t: "aim"; readonly card: number }

@@ -43,18 +43,20 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   let gold = 0;
   let tab = 0;
   let heal = 0;
+  const fittings: string[] = [];
   for (const e of all.slice(end + 1)) {
     if (e.e === "gold") {
       const { delta } = e as Extract<GameEvent, { e: "gold" }>;
       if (delta > 0) gold += delta;
       else tab -= delta;
     }
+    else if (e.e === "relic") fittings.push((e as Extract<GameEvent, { e: "relic" }>).relic as unknown as string);
     else if (e.e === "hp") {
       const h = e as Extract<GameEvent, { e: "hp" }>;
       if (h.unit.unit === "player" && h.cause === "heal") heal += h.delta;
     }
   }
-  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(before.fight == null ? {} : { train: rode(before) }) };
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }) };
 }
 
 /** What rides on each carriage of a fight, cards laid for the turn's end too. */

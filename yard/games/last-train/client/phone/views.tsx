@@ -31,7 +31,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { trainWon } from "../road.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
@@ -323,6 +323,7 @@ export function PhoneReward(props: Props) {
             </h2>
             {won.gold > 0 && <PaidGold won={won} />}
             {won.heal > 0 && <PaidHeal n={won.heal} />}
+            <PaidFittings won={won} o={o} style={FINGER} />
           </div>
         )}
         <Along past={0} zone={ZONE.reward} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
@@ -391,9 +392,10 @@ function PhoneFind(props: Props) {
           {won === null ? FIND_SAID.title : `${won.fight}: beaten`}
         </h2>
         {won !== null && (won.gold > 0 || won.heal > 0) && (
-          <div data-region="haul" style={{ display: "flex", gap: 8 }}>
+          <div data-region="haul" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {won.gold > 0 && <PaidGold won={won} />}
             {won.heal > 0 && <PaidHeal n={won.heal} />}
+            <PaidFittings won={won} o={o.inner} style={FINGER} />
           </div>
         )}
         {close !== null && (
