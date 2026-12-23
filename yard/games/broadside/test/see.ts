@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { engine } from "../client/engine.ts";
 import { run } from "../content/index.ts";
 import { stateAt } from "../players/at.ts";
-import type { Ask, RunState } from "../rules/types.ts";
+import type { Ask, RunState } from "../../../packages/run/src/types.ts";
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: { form: { type: "string", default: "desk" }, act: { type: "string", default: "1" }, url: { type: "string", default: "http://127.0.0.1:8123/" }, out: { type: "string", default: "/tmp/see" }, wait: { type: "string", default: "900" }, move: { type: "boolean", default: false } } });
 const act = Number(values.act);

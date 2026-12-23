@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { book, fight } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { loose, pick } from "../rules/dice.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const ids = Object.keys(book.cards).filter((id) => book.cards[id]?.rarity !== "curse");

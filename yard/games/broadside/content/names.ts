@@ -5,7 +5,7 @@ import type { CARDS } from "./cards.ts";
 import type { EVENTS } from "./events.ts";
 import type { FOES, GROUPS } from "./foes.ts";
 import type { ODD } from "./shop.ts";
-import type { StopKind } from "../rules/types.ts";
+import type { StopKind } from "../../../packages/run/src/types.ts";
 
 export const TITLE = "Student Driver";
 

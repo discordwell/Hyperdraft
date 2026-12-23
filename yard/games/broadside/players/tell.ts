@@ -6,8 +6,8 @@
 import { book, fight, run, tongue } from "../content/index.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { SIDES } from "../fight/index.ts";
-import { loose } from "../rules/dice.ts";
-import type { CardInDeck, RunState } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import type { CardInDeck, RunState } from "../../../packages/run/src/types.ts";
 import type { Habits } from "./captain.ts";
 import { pilot } from "./run.ts";
 import { turn, type Wheel } from "./wheel.ts";

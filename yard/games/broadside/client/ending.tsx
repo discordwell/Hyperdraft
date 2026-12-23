@@ -9,7 +9,7 @@ import { FOE_NAMES } from "../content/names.ts";
 import { GUESTS, JAM_LINES, JAM_WORDS, LICENSE_WORDS, PAPER_WORDS, RESTRICTIONS, WON } from "../content/seams.ts";
 import { TOWED, TOW_REASONS, VOICE_NAMES } from "../content/voices.ts";
 import { BUTTONS } from "../content/words.ts";
-import type { Observation as Obs } from "../rules/observe.ts";
+import type { Observation as Obs } from "../../../packages/run/src/observe.ts";
 import { guestsOf, restrictionsOf } from "../story/ending.ts";
 import { newStory } from "../story/state.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";

@@ -9,10 +9,10 @@ import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
 import { answer, answers, bearing, blind, covers, inWake, PARTS, plot, tow } from "./plot.ts";
 import type { Block, Due, Ev, Fight, Foe, Gun, Item, Kind, Load, Mine, Plan, Wake } from "./state.ts";
 import { type AtFight, type Count, HELD, type Kit } from "./verbs.ts";
-import { pocket } from "../rules/fight-door.ts";
-import type { FightSetup } from "../rules/fight-door.ts";
-import type { Artifact, CardInDeck, Rank, Use } from "../rules/types.ts";
-import type { Tongue } from "../rules/verbs.ts";
+import { pocket } from "../../../packages/run/src/fight-door.ts";
+import type { FightSetup } from "../../../packages/run/src/fight-door.ts";
+import type { Artifact, CardInDeck, Rank, Use } from "../../../packages/run/src/types.ts";
+import type { Tongue } from "../../../packages/run/src/verbs.ts";
 
 /** Where a driver of a group begins, or on which turn it comes in: x, y, heading, turn. A fight may mirror them all. */
 export type Place = readonly [number, number, number, number?];

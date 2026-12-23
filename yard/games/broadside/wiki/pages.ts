@@ -10,8 +10,8 @@ import { ACT_NAMES, ARTIFACT_NAMES, EVENT_NAMES, NAMES, ODD_NAMES, STOP_NAMES } 
 import { NUMBERS } from "../content/numbers.ts";
 import { ODD } from "../content/shop.ts";
 import { BAR_WORDS, BEGIN_WORDS, BUTTONS, CARD_WORDS, CHART_WORDS, EVENT_WORDS, TERM_WORDS, TITLE_WORDS, UNDO_WORDS } from "../content/words.ts";
-import { ON_ANY_PATH, ROWS } from "../rules/chart.ts";
-import type { Artifact, Card, Happening, Rank, StopKind, Use } from "../rules/types.ts";
+import { ON_ANY_PATH, ROWS } from "../../../packages/run/src/chart.ts";
+import type { Artifact, Card, Happening, Rank, StopKind, Use } from "../../../packages/run/src/types.ts";
 import type { AskPage, CompiledTerms, GameTerm, Question } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, questionLine, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { PAGE_NAMES, PARTS, QUESTIONS, SAYS } from "./words.ts";

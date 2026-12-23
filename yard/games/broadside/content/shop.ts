@@ -1,6 +1,6 @@
 // The odd things only shops have, as data.
 
-import type { Oddity } from "../rules/types.ts";
+import type { Oddity } from "../../../packages/run/src/types.ts";
 import type { RunUse } from "./verbs.ts";
 
 export const ODD = {

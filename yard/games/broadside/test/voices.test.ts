@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
 import { ALWAYS, LINES } from "../content/voices.ts";
-import type { RunEvent, RunState } from "../rules/types.ts";
+import type { RunEvent, RunState } from "../../../packages/run/src/types.ts";
 import { pilot } from "../players/run.ts";
 
 type Step = { readonly from: RunState; readonly to: RunState; readonly key: string; readonly events: readonly RunEvent[] };

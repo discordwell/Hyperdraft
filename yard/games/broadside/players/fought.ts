@@ -3,7 +3,7 @@
 import { fight } from "../content/index.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { SIDES } from "../fight/index.ts";
-import type { CardInDeck, Held, Rank, RunEvent, RunState } from "../rules/types.ts";
+import type { CardInDeck, Held, Rank, RunEvent, RunState } from "../../../packages/run/src/types.ts";
 
 /** Of the times a card was drawn: into a side, to the wheel, or neither; `harm`: what its honks took off drivers. */
 export type Used = { loaded: number; wheel: number; idle: number; harm: number };

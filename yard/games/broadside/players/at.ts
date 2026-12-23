@@ -5,7 +5,7 @@
 
 import { parseArgs } from "node:util";
 import { book, run } from "../content/index.ts";
-import type { Place, RunState } from "../rules/types.ts";
+import type { Place, RunState } from "../../../packages/run/src/types.ts";
 
 /** A run some way in, moved to a place. */
 export function stateAt(where: string, { seed = 1, hull, gold }: { readonly seed?: number; readonly hull?: number | undefined; readonly gold?: number | undefined } = {}): RunState {

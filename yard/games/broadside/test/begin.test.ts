@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { book, fight, tongue } from "../content/index.ts";
 import { FOES } from "../content/foes.ts";
 import type { Fight, Kind } from "../fight/index.ts";
-import type { Begin } from "../rules/types.ts";
+import type { Begin } from "../../../packages/run/src/types.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const groups = Object.entries(book.groups);

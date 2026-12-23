@@ -1,6 +1,6 @@
 // What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
 
-import type { Story } from "../story/state.ts";
+import type { Story } from "../../../games/broadside/story/state.ts";
 import type { Dice } from "./dice.ts";
 
 // ---------------------------------------------------------------------------

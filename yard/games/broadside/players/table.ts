@@ -1,9 +1,9 @@
 // The table that says what a run is like, from the runs played.
 
 import { book, fight, tongue } from "../content/index.ts";
-import { loose } from "../rules/dice.ts";
-import { rulesOf } from "../rules/reckon.ts";
-import type { CardInDeck, Held, Rank, RunState } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import { rulesOf } from "../../../packages/run/src/reckon.ts";
+import type { CardInDeck, Held, Rank, RunState } from "../../../packages/run/src/types.ts";
 import type { FightLog, Used } from "./fought.ts";
 import type { Played } from "./run.ts";
 import { turn, type Wheel } from "./wheel.ts";

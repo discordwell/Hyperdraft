@@ -2,9 +2,9 @@
 // way the maker counts them.
 
 import { expect, test } from "vitest";
-import { BOSS, drawChart, ROWS } from "../rules/chart.ts";
-import { loose } from "../rules/dice.ts";
-import type { Chart, Stop, StopKind } from "../rules/types.ts";
+import { BOSS, drawChart, ROWS } from "../../../packages/run/src/chart.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import type { Chart, Stop, StopKind } from "../../../packages/run/src/types.ts";
 
 function pathsOf(chart: Chart): Stop[][] {
   const by = new Map(chart.stops.map((s) => [s.id, s]));

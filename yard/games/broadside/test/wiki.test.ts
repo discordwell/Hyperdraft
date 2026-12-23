@@ -7,7 +7,7 @@ import { CARDS } from "../content/cards.ts";
 import { EVENTS } from "../content/events.ts";
 import { ask, run, tongue } from "../content/index.ts";
 import { TERM_WORDS } from "../content/words.ts";
-import type { Happening, RunState } from "../rules/types.ts";
+import type { Happening, RunState } from "../../../packages/run/src/types.ts";
 import { PAGES, lookUp, pageAt, partnersOf } from "../wiki/pages.ts";
 import { QUESTIONS } from "../wiki/words.ts";
 

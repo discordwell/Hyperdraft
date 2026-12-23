@@ -5,7 +5,7 @@ import { loadsOf } from "../client/board/loads.ts";
 import { type Loads, type Timed, makeTurn, timeline } from "../client/board/turn.js";
 import { book, fight } from "../content/index.ts";
 import type { Ev } from "../fight/index.ts";
-import { loose, pick } from "../rules/dice.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
 import { act, road } from "./road.ts";
 
 const groups = Object.keys(book.groups).filter((id) => book.groups[id]?.act === 1);

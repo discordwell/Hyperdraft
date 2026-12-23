@@ -73,7 +73,7 @@ help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
-- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
+- the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`packages/run/src/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
 - its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
   chooses as a newcomer does, by looks, and one that knows what things are worth. Write both with the first table of the game's balance: the

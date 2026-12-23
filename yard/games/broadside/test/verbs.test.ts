@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { book, lexicon, tongue } from "../content/index.ts";
-import type { Hands } from "../rules/run-verbs.ts";
-import type { Card, Use } from "../rules/types.ts";
-import { type Look, tongue as makeTongue, verb } from "../rules/verbs.ts";
+import type { Hands } from "../../../packages/run/src/run-verbs.ts";
+import type { Card, Use } from "../../../packages/run/src/types.ts";
+import { type Look, tongue as makeTongue, verb } from "../../../packages/run/src/verbs.ts";
 
 const look = (deck: readonly string[]): Look => ({ act: 1, hull: 50, hullMax: 70, gold: 100, deck: deck.map((id, i) => ({ uid: `c${i}`, id, level: 0 })), artifacts: [] });
 const read = (t: { spans: readonly { text: string; changed: boolean }[] }): string => t.spans.map((s) => (s.changed ? `[${s.text}]` : s.text)).join("");

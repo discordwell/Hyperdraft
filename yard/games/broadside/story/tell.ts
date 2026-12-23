@@ -1,9 +1,9 @@
 // The rule that picks a voice. It listens to every step of a run and says at most one thing at a time: the rarest moment
 // that nobody has spoken of yet. Nothing here changes what the run does.
 
-import type { Book } from "../rules/book.ts";
-import type { Run } from "../rules/run.ts";
-import type { RunEvent, RunState, Stepped } from "../rules/types.ts";
+import type { Book } from "../../../packages/run/src/book.ts";
+import type { Run } from "../../../packages/run/src/run.ts";
+import type { RunEvent, RunState, Stepped } from "../../../packages/run/src/types.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { type Kinds, loadedIn, parkedAt, turnOf, worstOf } from "./moments.ts";
 import { newBout, newStory, type Spoken, type Story } from "./state.ts";

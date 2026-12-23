@@ -1,10 +1,10 @@
 // The game, put together: its content, its fight and the rules of a run. The page imports this.
 
-import type { Book } from "../rules/book.ts";
-import type { Hands } from "../rules/run-verbs.ts";
-import { runOf } from "../rules/run.ts";
+import type { Book } from "../../../packages/run/src/book.ts";
+import type { Hands } from "../../../packages/run/src/run-verbs.ts";
+import { runOf } from "../../../packages/run/src/run.ts";
 import { fightOf } from "../fight/index.ts";
-import { type Lexicon, tongue as makeTongue } from "../rules/verbs.ts";
+import { type Lexicon, tongue as makeTongue } from "../../../packages/run/src/verbs.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 import { CARDS, STARTER } from "./cards.ts";
 import { CLIPBOARD } from "./clipboard.ts";

@@ -4,9 +4,9 @@ import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
 import type { DriverWords, FightWords, ItemWords, RoadsideWords } from "../fight/index.ts";
 import { K } from "../fight/numbers.ts";
-import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin } from "../rules/types.ts";
-import type { Phrases } from "../rules/verbs.ts";
+import type { RunWords } from "../../../packages/run/src/run-verbs.ts";
+import type { Begin } from "../../../packages/run/src/types.ts";
+import type { Phrases } from "../../../packages/run/src/verbs.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `a ${one}` : `${n} ${more}`);
 const nth = (n: number): string => ["", "", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;

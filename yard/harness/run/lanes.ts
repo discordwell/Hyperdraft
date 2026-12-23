@@ -200,7 +200,7 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
   const g = gameDir(game);
   const own: Record<Lane, readonly string[]> = {
     gameplay: [
-      ...["core", "mechanics", "protocol", "sim", "discover", "players", "lint", "lock"].map((p) => `yard/packages/${p}/**`),
+      ...["core", "mechanics", "protocol", "sim", "discover", "players", "lint", "lock", "run"].map((p) => `yard/packages/${p}/**`),
       ...["content", "mechanics", "examples", "bible", "players", "variants"].map((p) => `${g}/${p}/**`),
     ],
     graphics: ["yard/packages/client/**", ...["client", "skin", "art", "style", "audio", "readers"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],

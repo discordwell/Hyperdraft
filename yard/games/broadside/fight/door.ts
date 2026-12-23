@@ -1,9 +1,9 @@
 // The fight behind the run's door, and what the page needs of it: `fightOf(book)`.
 
-import type { FightAct, FightDoor } from "../rules/fight-door.ts";
-import type { Hands } from "../rules/run-verbs.ts";
-import type { Artifact, Json } from "../rules/types.ts";
-import type { Tongue } from "../rules/verbs.ts";
+import type { FightAct, FightDoor } from "../../../packages/run/src/fight-door.ts";
+import type { Hands } from "../../../packages/run/src/run-verbs.ts";
+import type { Artifact, Json } from "../../../packages/run/src/types.ts";
+import type { Tongue } from "../../../packages/run/src/verbs.ts";
 import { type Act, type FightBook, type FightRules, type LineUp, rulesOf } from "./rules.ts";
 import { type DriverWords, tellOf } from "./drivers.ts";
 import type { Clipboard, ItemWords } from "./item.ts";

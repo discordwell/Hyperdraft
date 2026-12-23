@@ -5,10 +5,10 @@
 //            takes every trap's gift, and takes what the build wants.
 
 import { book, tongue } from "../content/index.ts";
-import { ahead, stopOf } from "../rules/chart.ts";
-import { loose } from "../rules/dice.ts";
-import { asked, berthsOf, lookOf, rulesOf } from "../rules/reckon.ts";
-import type { Act, Ask, Rank, RunState, Stop, Use } from "../rules/types.ts";
+import { ahead, stopOf } from "../../../packages/run/src/chart.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import { asked, berthsOf, lookOf, rulesOf } from "../../../packages/run/src/reckon.ts";
+import type { Act, Ask, Rank, RunState, Stop, Use } from "../../../packages/run/src/types.ts";
 
 export type Habits = "careful" | "owner";
 

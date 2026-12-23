@@ -1,7 +1,7 @@
 // The artifacts, as data. What an artifact does is said in verbs; `on` names the moment it waits for (OFTEN in
 // numbers.ts lists them all). A boss's artifact always has a price that changes how you sail.
 
-import type { Artifact, Berth, Hook } from "../rules/types.ts";
+import type { Artifact, Berth, Hook } from "../../../packages/run/src/types.ts";
 import type { AnyUse, RunUse } from "./verbs.ts";
 import type { FightMoment, RunMoment } from "./numbers.ts";
 

@@ -8,7 +8,7 @@
 
 import { book, fight } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { loose } from "../rules/dice.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
 import { columns } from "./table.ts";
 import { turn } from "./wheel.ts";
 

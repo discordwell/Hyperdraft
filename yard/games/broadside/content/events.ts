@@ -3,7 +3,7 @@
 // when it is won. `next` is how the next fight begins; `promise` names the stop that comes first on the next road, and
 // that one has `after`. The bible's numbers are for a hull of 40; here it is 70, so hull costs and mends 1.75 times as much.
 
-import type { Happening } from "../rules/types.ts";
+import type { Happening } from "../../../packages/run/src/types.ts";
 import type { RunUse } from "./verbs.ts";
 
 const HURRY = { v: "next", how: "noBrakes" } as const;

@@ -4,7 +4,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { BAR_WORDS, PILE_WORDS, UNDO_WORDS } from "../content/words.ts";
-import type { Held } from "../rules/types.ts";
+import type { Held } from "../../../packages/run/src/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";

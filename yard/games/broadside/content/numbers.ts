@@ -1,6 +1,6 @@
 // The numbers of the run, tuned on Hard. docs/yard/broadside/run.md says what each is for.
 
-import type { Numbers } from "../rules/book.ts";
+import type { Numbers } from "../../../packages/run/src/book.ts";
 
 export const NUMBERS: Numbers = {
   acts: 3,

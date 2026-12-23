@@ -1,11 +1,11 @@
 // The game's own content with a fight that is over in one press, so that a test can stand on any page of a run.
 
 import { book } from "../content/index.ts";
-import { loose, pick } from "../rules/dice.ts";
-import type { FightDoor, FightSetup } from "../rules/fight-door.ts";
-import type { Page } from "../rules/observe.ts";
-import { runOf } from "../rules/run.ts";
-import type { RunEvent, RunState } from "../rules/types.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
+import type { FightDoor, FightSetup } from "../../../packages/run/src/fight-door.ts";
+import type { Page } from "../../../packages/run/src/observe.ts";
+import { runOf } from "../../../packages/run/src/run.ts";
+import type { RunEvent, RunState } from "../../../packages/run/src/types.ts";
 
 type Quick = { readonly setup: FightSetup; readonly over: "won" | "lost" | null; readonly hull: number };
 const ACTS = [

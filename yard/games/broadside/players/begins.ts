@@ -5,8 +5,8 @@
 import { parseArgs } from "node:util";
 import { book, fight } from "../content/index.ts";
 import type { Fight } from "../fight/index.ts";
-import { loose } from "../rules/dice.ts";
-import type { Begin } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import type { Begin } from "../../../packages/run/src/types.ts";
 import { turn } from "./wheel.ts";
 
 const { values } = parseArgs({ options: { fights: { type: "string", default: "24" }, act: { type: "string", default: "1" }, only: { type: "string" }, from: { type: "string", default: "0" }, json: { type: "boolean" } } });

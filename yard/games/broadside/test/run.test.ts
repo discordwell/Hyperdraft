@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
-import { loose, pick } from "../rules/dice.ts";
-import type { CardOffer, RunState } from "../rules/types.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
+import type { CardOffer, RunState } from "../../../packages/run/src/types.ts";
 import { pilot, play } from "../players/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 

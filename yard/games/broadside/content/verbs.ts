@@ -1,8 +1,8 @@
 // Every verb the game's content may say: the run's, and the fight's.
 
 import { fightVerbs, roadsideVerbs } from "../fight/index.ts";
-import { runVerbs } from "../rules/run-verbs.ts";
-import type { UseOf } from "../rules/verbs.ts";
+import { runVerbs } from "../../../packages/run/src/run-verbs.ts";
+import type { UseOf } from "../../../packages/run/src/verbs.ts";
 import { FIGHT_WORDS, ROADSIDE_WORDS, RUN_WORDS } from "./words.ts";
 
 const run = runVerbs(RUN_WORDS);

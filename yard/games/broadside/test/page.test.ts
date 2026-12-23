@@ -12,7 +12,7 @@ import { Session } from "../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 import { pilot } from "../players/run.ts";
-import type { Difficulty, RunState } from "../rules/types.ts";
+import type { Difficulty, RunState } from "../../../packages/run/src/types.ts";
 
 const game = { id: "broadside", ns: namespaceOf("broadside"), engine };
 
