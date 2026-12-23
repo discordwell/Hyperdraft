@@ -33,7 +33,7 @@ import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, faceOf, foesOn, layoutOf, tellerOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -131,7 +131,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = foesOn(m);
   const l = box.form === "phone" ? phoneFight(box, enemies.map((e) => e.uid)) : layoutOf(box, enemies, framedOf(dress, box, o));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
   const sea = windowIn(box);
@@ -141,7 +141,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { block: v?.block ?? enc.block } : tellsOf(o, v, e) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { block: v?.block ?? enc.block } : tellsOf(tellerOf(m, e.uid) ?? o, v, e) };
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,

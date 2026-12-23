@@ -23,7 +23,7 @@ import { Played, standsOf } from "../flight.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, Mouths, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
-import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
+import { HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, marksOf, presentedHand, tellerOf } from "../table.tsx";
 import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard, Placed } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
@@ -142,7 +142,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = foesOn(m);
   const l = phoneFight(box, enemies.map((e) => e.uid));
   const hand = presentedHand(m)!;
   const inHand = (uid: number | null): HandCard | null => (uid === null ? null : (hand.hand.find((x) => x.uid === uid) ?? null));
@@ -210,7 +210,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
 
       {l.columns.map(({ id, r }) => {
         const e = enemies.find((x) => enemyId(x.uid) === id);
-        const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
+        const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid));
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
         const takes = e === undefined ? null : takesOf(e.uid);
@@ -232,7 +232,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       })}
 
       <KeeperNames m={m} enc={enc} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
-      <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid)).statuses }))} />
+      <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
         {enc.unused?.includes("energy") !== true && <Energy n={v === null || v.turn === 0 ? null : v.energy} l={l} />}
         <Piles held={hand} l={l} />

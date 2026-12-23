@@ -7,6 +7,7 @@ import { LAST_STOP, caseAt, makeMap, newRun, openStops, seed } from "../../../..
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
@@ -15,7 +16,8 @@ import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { namesOf } from "../keeper.tsx";
 import { COMES, makeRises, risen, risesIn } from "../skin/rise.ts";
-import { encounterOf } from "../table.tsx";
+import { HERO, encounterOf, enemyId } from "../table.tsx";
+import { scene } from "../views.tsx";
 
 const keepers = Object.values(game.content.cases).filter((c) => c.tier === "boss");
 const foesIn = (id: string) => game.content.cases[id as keyof typeof game.content.cases]!.enemies.map((x) => x.enemy as string);
@@ -89,6 +91,31 @@ describe("an act's keeper comes", () => {
     expect(off.hidden || instant.hidden).toBe(false);
     expect(off.ms).toBeLessThan(plain.ms);
     expect(instant.ms).toBe(0);
+  });
+});
+
+describe("one who comes in the middle of a fight", () => {
+  // Filmed 2026-12-23: the water lay empty until the whole replay was over, and then it stood there.
+  it.each([["desk", { w: 1440, h: 900 }], ["phone", { w: 844, h: 390 }]] as const)("is on the stage from the moment it comes, on the %s", (form, win) => {
+    const got = form === "desk" ? boxFor(win) : boxOf(win, client.forms ?? [], { top: 0, right: 0, bottom: 0, left: 0 }, true, client.bleeds);
+    if (!got.ok) throw new Error("no room");
+    const box = got.box;
+    const from = chart(keepers.find((c) => foesIn(c.id).includes("moth_3_boss"))!.id), began = client.engine.step(from, client.engine.legal(client.engine.observe(from)).find((l) => l.action.t === "travel")!.key);
+    if (!began.ok || began.state.screen.screen !== "encounter") throw new Error("no fight");
+    const felling = began.state, foe = began.state.screen.enc.enemies[0]!;
+    foe.hp = 1;
+    foe.block = 0;
+    const blow = client.engine.legal(client.engine.observe(felling)).find((l) => { const r = client.engine.step(felling, l.key); return l.action.t === "play" && r.ok && r.state.screen.screen === "encounter" && r.state.screen.enc.enemies.some((e) => e.uid !== foe.uid); })!.key;
+    const t = table(felling);
+    expect(t.store.press(blow)).toBeNull();
+    let since = 0;
+    for (let ms = 0; ms < 8000 && t.store.getSnapshot().shell.busy; ms += 20) {
+      const there = t.model().view!.encounter!.enemies.map((e) => enemyId(e.uid)), drawn = scene(t.model(), box)!.figures.map((f) => f.id as string).filter((id) => id !== HERO);
+      expect(drawn).toEqual(there);
+      if (there.some((id) => id !== enemyId(foe.uid))) since += 20;
+      t.advance(20);
+    }
+    expect(since).toBeGreaterThan(COMES.up);
   });
 });
 
