@@ -325,10 +325,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
     frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 135, how: "reach",
-    own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(16), light(8)], [light(12), light(9)], [heavy(18), light(9)], [light(13), light(10)]],
-    frenzy: [[light(13), light(10)], [heavy(18), light(9)]], grows: 2 },
+  "a3-brisinga": { name: "Brisinga", health: 130, how: "reach",
+    own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
+    turns: [[grow(1)], [light(10), light(7)], [heavy(16), light(9)], [light(13), light(10)], [heavy(18), light(10)], [light(14), light(11)]],
+    frenzy: [[light(14), light(11)], [heavy(18), light(10)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
@@ -338,7 +338,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
-  "a3-phantom": { name: "Phantom Jelly", health: 125, how: "reach",
+  "a3-phantom": { name: "Phantom Jelly", health: 150, how: "reach",
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
