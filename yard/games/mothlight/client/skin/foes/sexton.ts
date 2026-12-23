@@ -12,7 +12,7 @@ const KEPT = 2;
 const STANDS = 8;
 /** Where a card of yours comes to him (outcome.tsx `MOUTHS`). */
 const HANDED: P3 = [-80, 2, 22];
-const GRAVES: readonly (readonly [...P3, number])[] = [[-54, -39, 36, 0.4], [-86, -31, 2, -0.5], [-93, -39, 36, 0.44], [57, -39, 38, -0.42], [-122, -31, 4, 0.46], [77, -32, 10, 0.4]];
+const GRAVES: readonly (readonly [...P3, number])[] = [[-54, -39, 36, 0.4], [-86, -31, 2, -0.5], [-93, -39, 36, 0.44], [57, -39, 38, -0.42], [77, -32, 10, 0.4], [-122, -31, 4, 0.46]];
 
 /** The outline of the shell from above, a horseshoe: `a` round from its brow, its ends drawn out behind it. */
 const rim = (a: number): P2 => {
