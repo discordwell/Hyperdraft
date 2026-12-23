@@ -379,6 +379,6 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
     arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
-    info: () => R.info.render, TAU, get still() { return guest ? !!guest.still : !goes && eye.k === 1 && !blows.busy() && !ridges.busy() }, // the picture has come to where it is going
+    info: () => R.info.render, TAU, get still() { return guest ? !!guest.still : !goes && eye.k === 1 && !waits.size && !blows.busy() && !ridges.busy() }, // the picture has come to where it is going, and nobody waits for the clock
   }
 }
