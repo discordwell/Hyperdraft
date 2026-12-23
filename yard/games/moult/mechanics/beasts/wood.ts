@@ -247,7 +247,7 @@ export const WOOD: Table<WoodRule> = {
 };
 
 export const WOOD_DEEDS = {
-  winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hits(a.order(1)).all },
+  winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all },
   lies: { says: () => "does nothing" },
   spent: { says: () => "does nothing more this turn" },
   body: {
@@ -283,5 +283,5 @@ export const WOOD_DEEDS = {
   },
   trips: { says: () => "you draw 1 card fewer", does(a) { a.s.beasts.fewer = 1; say(a, "trips", 1, "You draw one fewer."); } },
   shut: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "shut", now, null); } },
-  out: { says: (n) => `${n} next turn`, now: (a) => a.hits(a.order(1)).all },
+  out: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
 } satisfies Record<string, DeedOf>;

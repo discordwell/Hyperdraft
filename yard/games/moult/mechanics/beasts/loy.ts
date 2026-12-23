@@ -33,7 +33,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const next = loy.shells[loy.at];
   if (next === undefined) {
     const man = risesAs(a, fallen, MAN, "sits");
-    man.mine.n = a.es.enc.turn;
+    man.mine.done = mine;
     return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   const hp = inCast ? loy.left : maxOf(a, next), rest = running ? a.mine.n : mine ? 1 : 0;
@@ -44,11 +44,16 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   say(up, "shellBroken", loy.at, `${running ? "Loy runs past that one." : "It breaks, and Loy falls out of it."}${inCast ? "" : ` “${SAYS.runs[loy.at - 1] ?? ""}”`}`);
 }
 
+/** The Shell in the cast he would take: the biggest she has left, as long as one lies there. */
+const castFor = (a: At): number => (a.s.cast > 0 ? Math.max(a.s.cast, a.s.beasts.loy?.big ?? 0) : 0);
+/** She has left another. */
+const seesCast = (a: At): void => void (a.s.beasts.loy !== null && (a.s.beasts.loy.big = castFor(a)));
 /** He pulls on the first that is to hand: her cast if it lies there, or else the next of his own. */
 function dresses(a: At): void {
-  const { s, e } = a, loy = s.beasts.loy!, cast = s.cast, into = cast > 0 ? CAST : loy.shells[loy.at]!;
+  const { s, e } = a, loy = s.beasts.loy!, cast = castFor(a), into = cast > 0 ? CAST : loy.shells[loy.at]!;
   if (cast > 0) {
     loy.left = e.hp;
+    loy.big = 0;
     s.cast = 0;
   }
   Object.assign(e, { enemy: into, ...(cast > 0 ? { hp: cast, maxHp: cast } : { maxHp: maxOf(a, into) }) });
@@ -67,6 +72,7 @@ export const LOY: Table<LoyRule> = {
     begins(a) {
       a.s.beasts.loy ??= { shells: [SHELLS.king, broken(a, SHELLS.second), broken(a, SHELLS.first), SHELLS.hers], at: 0, left: 0 };
     },
+    moulted: seesCast,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, (a.e.enemy as string) === CAST)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
@@ -76,8 +82,9 @@ export const LOY: Table<LoyRule> = {
     live: true,
     put: (a) => (a.mine.n > 0 ? "tumbles" : null),
     takes: (a, _r, n) => (a.mine.done ? 0 : n),
-    card: (a) => void (a.mine.done = false),
+    settled: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
+    moulted: seesCast,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
@@ -88,7 +95,7 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      return [a.s.cast > 0 ? { id: "toCast", name: "Runs for your cast", says: "It is the nearest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
+      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for your cast, ${castFor(a)} Shell`, says: "It is the nearest. If you have left several, Loy takes the biggest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
@@ -104,22 +111,26 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "It does half." }]),
   },
-  // n: the turn he sat down in. Nothing touches him until her next, which she has whole.
+  // done: the rest of the blow that broke the last shell is lost, and what it left on him is off again before it can act.
+  // 2026-12-23, the lead, from a stranger who ended his turn here "to see whether sparing him is anything": if she ends her
+  // turn, that one or the next, and has not hit him, he puts the old gauntlet down and goes. Nothing says so beforehand.
   sits: {
     words: null,
-    open: (a) => a.es.enc.turn > a.mine.n,
-    takes: (a, _r, n) => (a.es.enc.turn > a.mine.n ? n : 0),
+    open: (a) => !a.mine.done,
+    takes: (a, _r, n) => (a.mine.done ? 0 : n),
+    settled: rested,
+    turn: rested,
     dusk(a) {
-      // What the card that broke the last shell left on him is off again before it can act.
-      if (a.es.enc.turn <= a.mine.n) return bare(a);
       ends(a, LEFT.alive);
-      say(a, "left", 1, null);
+      say(a, "left", 1, "Loy takes off the old gauntlet, puts it down, and goes.");
       defeatEnemies(a.es, [a.e.uid], "fled");
     },
     fell: (a) => ends(a, LEFT.dead),
   },
 };
-function bare(a: At): void {
+function rested(a: At): void {
+  if (!a.mine.done) return;
+  a.mine.done = false;
   for (const [id, n] of Object.entries(a.e.statuses)) if (n > 0) changeStacks(a.es, unit(a.e), id as StatusKey, -n);
 }
 /** How it ended, for the story. */

@@ -104,7 +104,7 @@ function risesIn(uid: number, e: GameEvent, within: Within): string | null {
  */
 const PLATES: ReadonlySet<string> = new Set([
   "springs", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
-  "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
+  "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
   "sours", "drinksDeep", "seen", "tasted", "trims", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */

@@ -60,11 +60,11 @@ function scratched(a: At): EnemyUid | null {
 }
 
 const ORDERS = [
-  { name: "Nobody strikes", says: "Play an attack and you break it." },
-  { name: "Nobody puts anything on", says: "Gain Shell and you break it." },
-  { name: "Nobody casts", says: "Moult and you break it." },
-  { name: "Three things each", says: "Play a fourth card and you break it." },
-  { name: "Nobody sits there in armour", says: "End the turn with Shell on and you break it." },
+  { name: "Nobody strikes", by: "Play an attack" },
+  { name: "Nobody puts anything on", by: "Gain Shell" },
+  { name: "Nobody casts", by: "Moult" },
+  { name: "Three things each", by: "Play a fourth card" },
+  { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
 const [STRIKES, WEARS, CASTS, THREE, ARMOUR] = [0, 1, 2, 3, 4];
 /** The order of a turn: each of them once before any comes again. */
@@ -77,12 +77,10 @@ function orderOf(a: At, turn: number): number {
   }
   return now;
 }
-/** It is broken, or is if the turn ends now. */
-const disobeys = (a: At): boolean => a.mine.flat || (yourTurn(a.es) && orderOf(a, a.es.enc.turn) === ARMOUR && !soft(a.es));
 function breaks(a: At, order: number | undefined): void {
-  if (a.mine.flat || !yourTurn(a.es) || orderOf(a, a.es.enc.turn) !== order) return;
+  if (a.mine.flat || !a.mine.done || orderOf(a, a.es.enc.turn) !== order) return;
   a.mine.flat = true;
-  say(a, "disobeys", 1, "The guards have seen that.");
+  say(a, "disobeys", 1, "The guards saw that.");
 }
 
 /** The Petitioner has her: at once, on the screen, and she has the rest of the turn to be rid of it. */
@@ -125,7 +123,7 @@ export const KING: Table<KingRule> = {
     },
     acted: (a, r, move) => void (move !== r.on && (a.mine.in = false)),
     marks(a, r) {
-      const next = a.order(1), { n, times } = a.hits(next);
+      const next = a.order(1), { n, times } = a.hitsNext();
       return [
         ...(seesYou(a, r.on) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
         { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
@@ -244,14 +242,16 @@ export const KING: Table<KingRule> = {
   },
 
   // ---- before the King's door ----
-  // n: moves it has made; flat: this turn's order is broken; more: times the guards have come.
+  // n: moves it has made; flat: this turn's order is broken; more: times the guards have come; done: the turn is hers, so what
+  // came to her by itself as it opened broke nothing.
   orders: {
     words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards come with its move: ${r.guards}, and ${r.more} more each time.` },
     live: true,
-    put: (a, _r, picked) => (disobeys(a) ? picked + WITH_GUARDS : null),
-    lunges: (a) => (disobeys(a) ? (LUNGE as string) + WITH_GUARDS : null),
+    put: (a, _r, picked) => (a.mine.flat ? picked + WITH_GUARDS : null),
+    lunges: (a) => (a.mine.flat ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
     turn: (a) => void (a.mine.flat = false),
+    begun: (a) => void (a.mine.done = true),
     card(a, _r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, STRIKES);
       // Asked before this card is counted.
@@ -259,17 +259,21 @@ export const KING: Table<KingRule> = {
     },
     gained: (a) => breaks(a, WEARS),
     moulted: (a) => breaks(a, CASTS),
-    dusk: (a) => void (a.mine.flat = disobeys(a)),
+    dusk(a) {
+      // The forecast is told no more than she is: this order is broken by ending the turn, and she has not ended it.
+      if (!soft(a.es) && a.es.run.ahead !== true) breaks(a, ARMOUR);
+      a.mine.done = false;
+    },
     acted(a, _r, move) {
       if (!move.startsWith(LUNGE)) a.mine.n += 1;
       if (move.endsWith(WITH_GUARDS)) a.mine.more += 1;
       a.mine.flat = false;
     },
-    marks(a) {
+    marks(a, r) {
       const now = ORDERS[orderOf(a, a.es.enc.turn)]!, next = ORDERS[orderOf(a, a.es.enc.turn + 1)]!;
       return [
-        { id: "order", name: now.name, says: disobeys(a) ? "Broken: the guards come." : now.says },
-        { id: "orderNext", name: `Next turn: ${next.name.toLowerCase()}`, says: next.says },
+        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards come." : `${now.by} and you break it: the guards come, for ${r.guards + r.more * a.mine.more}.` },
+        { id: "orderNext", name: `Next turn: ${next.name.toLowerCase()}`, says: `${next.by} then and you break it.` },
       ];
     },
   },

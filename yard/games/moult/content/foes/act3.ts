@@ -140,7 +140,7 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 86, role: "elite",
     moves: [move("lifts", "Lifts the claw", null, winds()), move("falls", "Lets it fall", "club", strikes(30))],
     put: [move("pulls", "Pulls", "club", strikes(15), winds()), move("kneels", "Is on its knees", null, does("still"))],
-    rules: [{ is: "levers", n: 15, grows: { falls: 4 }, draws: true }],
+    rules: [{ is: "levers", n: 15, grows: {}, draws: true }], grows: { falls: 2 },
   }),
   beast("lord_legs", "Lord at the Legs", {
     acts, hp: 86, role: "elite",

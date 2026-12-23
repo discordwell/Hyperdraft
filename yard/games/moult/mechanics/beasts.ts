@@ -58,18 +58,20 @@ const EMPTY: BeastData = { rules: [], grows: {}, blind: [] };
 const dataOf = (es: EncSim, id: EnemyId): BeastData => (enemyDef(es.game.content, id).mech?.[MOULT] as unknown as BeastData | undefined) ?? EMPTY;
 const fresh = (es: EncSim, e: EnemyState): Own => ({ made: {}, n: dataOf(es, e.enemy).rules.reduce((n, r) => n + (answers(r).from?.(r) ?? 0), 0), more: 0, in: false, flat: false, done: false, at: null });
 
-const about = (es: EncSim, s: S, e: EnemyState, mine: Own): At => ({
+/** `cracked`: what of it is on her as the hits in question land. */
+const about = (es: EncSim, s: S, e: EnemyState, mine: Own, cracked = es.enc.player.statuses.exposed): At => ({
   es, s, e, mine,
   show: () => show(es, s),
   order: (ahead = 0) => ordered(enemyDef(es.game.content, e.enemy), e, ahead),
   drew: (ago = 0) => { const def = enemyDef(es.game.content, e.enemy); return e.cursor.taken > ago && def.pattern.actions.some((x) => (x.id as string) === ordered(def, e, -ago) && drawsBack(x)); },
   anew: (now) => about(es, s, now, (s.beasts.foes[now.uid] = fresh(es, now))),
-  hits: (move) => hitsOf(es, s, e, move),
+  hits: (move) => hitsOf(es, s, e, move, cracked),
+  hitsNext: () => hitsOf(es, s, { ...e, statuses: byNextTurn(es, e) }, ordered(enemyDef(es.game.content, e.enemy), e, 1), Math.max(0, es.enc.player.statuses.exposed - (yourTurn(es) ? 2 : 1))),
   after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
   blowOf: (e) => { const move = shows(e); return move === null ? 0 : hitsOf(es, s, e, move).n; },
 });
 /** To read it; to write to what is kept of it. */
-const seen = (es: EncSim, s: S, e: EnemyState): At => about(es, s, e, s.beasts.foes[e.uid] ?? fresh(es, e));
+const seen = (es: EncSim, s: S, e: EnemyState, cracked?: number): At => about(es, s, e, s.beasts.foes[e.uid] ?? fresh(es, e), cracked);
 const at = (es: EncSim, s: S, e: EnemyState): At => about(es, s, e, (s.beasts.foes[e.uid] ??= fresh(es, e)));
 /** Asks each of its rules. */
 const ask = (a: At, what: (rule: RuleOf<Rule>, r: Rule) => void): void => { for (const r of dataOf(a.es, a.e.enemy).rules) what(answers(r), r); };
@@ -123,10 +125,15 @@ function sized(a: At, move: string, amount: number, as: FoeAttack | null): numbe
   ask(a, (rule, r) => void (n = rule.size?.(a, r, move, n, as) ?? n));
   return n;
 }
+/** What stands on it when it strikes next turn: Numb has worn off by one, and the fight may drag on by then. */
+function byNextTurn(es: EncSim, e: EnemyState): EnemyState["statuses"] {
+  const { from, n } = drags(es);
+  return { ...e.statuses, shaken: Math.max(0, e.statuses.shaken - 1), grit: e.statuses.grit + (es.enc.turn + 1 >= from && !young(es, e) ? n : 0) };
+}
 /** The hits of a move as they would land now, statuses and all: the first and how many of it, and all of them together; 0 for a move that does not strike. */
-function hitsOf(es: EncSim, s: S, e: EnemyState, move: string): { readonly n: number; readonly times: number; readonly all: number } {
+function hitsOf(es: EncSim, s: S, e: EnemyState, move: string, cracked = es.enc.player.statuses.exposed): { readonly n: number; readonly times: number; readonly all: number } {
   const ops = enemyDef(es.game.content, e.enemy).pattern.actions.filter((x) => (x.id as string) === move).flatMap((x) => opsIn(x.effect)).flatMap((o) => (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? [{ amount: o.amount, times: o.times, flags: o.flags ?? [] }] : []));
-  const land = (o: FoeAttack): number => computeHit(sized(seen(es, s, e), move, o.amount, o), e.statuses, es.enc.player.statuses, true, undefined, es.game.statuses);
+  const land = (o: FoeAttack): number => computeHit(sized(seen(es, s, e, cracked), move, o.amount, o), e.statuses, { ...es.enc.player.statuses, exposed: cracked }, true, undefined, es.game.statuses);
   const [first] = ops;
   // The rest is worked out only when asked for: what follows a first hit may hang on it.
   return { n: first === undefined ? 0 : land(first), times: first?.times ?? 0, get all() { return ops.reduce((sum, o) => sum + land(o) * o.times, 0); } };
@@ -155,6 +162,7 @@ function strapsUp(s: S): number {
 function climbed(es: EncSim, s: S): void {
   strapsUp(s);
   s.beasts.glued = [];
+  delete s.beasts.gluesNext;
   for (const { uid } of [...es.enc.piles.hand]) if ((defOf(es.game, es.run, uid).id as string) === GRUB) toExhausted(es, uid);
   const off: EnemyUid[] = [];
   askAll(es, s, (rule, r, a) => { if (rule.moulted?.(a, r) === true) off.push(a.e.uid); });
@@ -198,8 +206,12 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   ask(a, (rule, r) => rule.acted?.(a, r, move));
 }
 
-/** A card she drew: a grub bites as it comes up. */
-function drawn(es: EncSim, card: CardUid): void {
+/** A card she drew: the spit is on it, or a grub bites as it comes up. */
+function drawn(es: EncSim, s: S, card: CardUid): void {
+  if (s.beasts.gluesNext === true) {
+    delete s.beasts.gluesNext;
+    s.beasts.glued.push(card);
+  }
   if (!isFavor(es.run, card) && (defOf(es.game, es.run, card).id as string) === GRUB) dealHit(es, { src: "card", card, attack: false }, null, PLAYER, GRUB_BITES, false, [PAST]);
 }
 export const GRUB_BITES = 5;
@@ -269,7 +281,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.acts!,
       menu: (es, s) => (rooted(es, s) === null ? m.acts!.menu(es, s) : []),
       problem: (es, s, payload) => (rooted(es, s) === null ? m.acts!.problem(es, s, payload) : IN_YOU),
-      apply: (es, s, payload) => hearing(es, s, true, () => m.acts!.apply(es, s, payload)),
+      apply: (es, s, payload) => { hearing(es, s, true, () => m.acts!.apply(es, s, payload)); askAll(es, s, (rule, r, a) => rule.settled?.(a, r)); },
     },
     ownOp: {
       apply: (es, s, ev, n, ctx) => (isDeed(ev) ? doneBy(es, s, ev, n, ctx.source.src === "enemy" ? ctx.source.enemy : null) : CLIMBS.has(ev) && rooted(es, s) !== null ? true : hearing(es, s, CLIMBS.has(ev), () => m.ownOp!.apply(es, s, ev, n, ctx))),
@@ -320,8 +332,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
       // Nothing stands between her and the ground.
       const answer = hit.flags.includes(FALL) && slips === 0 ? { pass: hit.amount, block: false } : m.beforeBlock!(es, s, hit);
       s.beasts.missed = s.slip < slips;
-      // A hit that never came to her found nobody thin.
-      if (hit.source.src === "enemy") s.beasts.found = answer.pass > 0 && answer.to === undefined ? found : 99;
+      // A hit that never came to her found nothing on her.
+      if (hit.source.src === "enemy") s.beasts.found = answer.pass > 0 && answer.to === undefined ? found : 0;
       if (s.moults > moults) climbed(es, s);
       return hit.flags.includes(PAST) || hit.flags.includes(FALL) ? { ...answer, block: false } : answer;
     },
@@ -369,7 +381,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
         show(es, s);
       },
       afterDraw: (es, s) => { m.hooks.afterDraw?.(es, s); s.beasts.fewer = 0; },
-      cardDrawn: (es, s, card) => { m.hooks.cardDrawn?.(es, s, card); drawn(es, card); },
+      turnBegun: (es, s) => { m.hooks.turnBegun?.(es, s); askAll(es, s, (rule, r, a) => rule.begun?.(a, r)); },
+      cardDrawn: (es, s, card) => { m.hooks.cardDrawn?.(es, s, card); drawn(es, s, card); },
       blockComing: (es, s, n) => {
         const by = rooted(es, s);
         if (by === null) return m.hooks.blockComing?.(es, s, n) ?? n;
@@ -387,6 +400,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
           s.beasts.last = card;
           askAll(es, s, (rule, r, a) => rule.card?.(a, r, card));
         }
+        askAll(es, s, (rule, r, a) => rule.settled?.(a, r));
         show(es, s);
         m.hooks.cardDone?.(es, s, card, target);
         show(es, s);

@@ -26,16 +26,18 @@ export type Beasts = {
   foes: Record<string, Own>;
   /** Foes that have fallen; the last hit of a foe's missed her; cards fewer she draws next turn. */
   fell: number; missed: boolean; fewer: number;
-  /** The Shell the last hit of a foe's found on her; 99 where it never came to her. */
+  /** The Shell the last hit of a foe's found on her; 0 where it never came to her. */
   found: number;
   /** Cards glued in her hand; what her shell holds less for straps undone. A moult ends both. */
   glued: CardUid[]; undone: number;
+  /** She had none left in her hand to glue: the next card she draws is. */
+  gluesNext?: true;
   /** The last card she played this turn; the first of a pair of claws to be known, a sham or not. */
   last: CardUid | null; sham: boolean | null;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
-  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast. */
-  loy: { readonly shells: readonly string[]; at: number; left: number; asked?: true } | null;
+  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `big`: the biggest cast she has left him. */
+  loy: { readonly shells: readonly string[]; at: number; left: number; asked?: true; big?: number } | null;
 };
 export type S = Fight & { beasts: Beasts };
 
@@ -50,12 +52,14 @@ export type At = {
   readonly drew: (ago?: number) => boolean;
   /** It has become another beast (`e.enemy`): nothing is kept of what it was. */
   readonly anew: (e: EnemyState) => At;
-  /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
+  /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
   readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number };
+  /** The same for the move its order has for next turn, as it will land then. */
+  readonly hitsNext: () => { readonly n: number; readonly times: number; readonly all: number };
 };
 
 export type Coming = { readonly enemy: EnemyId; readonly hp: number };
@@ -99,6 +103,8 @@ export type RuleOf<R> = {
   /** The first turn starts; each of her turns starts. */
   readonly begins?: (a: At, r: R) => void;
   readonly turn?: (a: At, r: R) => void;
+  /** All that comes by itself as her turn opens has come: what happens now is her doing. */
+  readonly begun?: (a: At, r: R) => void;
   /** It is about to make its move. */
   readonly acts?: (a: At, r: R) => void;
   /** Its move is made. */
@@ -115,6 +121,8 @@ export type RuleOf<R> = {
   /** Before it shows its move: between hits, never in the middle of one. */
   readonly between?: (a: At, r: R) => void;
   readonly card?: (a: At, r: R, card: CardUid) => void;
+  /** A card, a jar or a moult of hers has done all it does. */
+  readonly settled?: (a: At, r: R) => void;
   /** The card it kept from doing anything. */
   readonly ate?: (a: At, r: R, card: CardUid) => void;
   /** She has climbed out. True: it is gone with the old shell. */
