@@ -31,7 +31,7 @@ export const CARDS = {
   aboard: { cost: 0, order: 'me' },
   again: { cost: 2, order: 'me' },
   rerun: { cost: 1, order: 'me' },
-  ahead: { cost: 1, order: 'me', go: 4 },
+  ahead: { cost: 1, order: 'me', go: 4 }, // a swing for the next turn can be ordered beside it, on the plain card too (the lead, 23 December 2026: "Full Burn: the drawback goes. She may order a swing in the same turn")
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -65,7 +65,7 @@ up('scramble', { free: 1 })
 up('aboard', { free: 1 }) // and they go out again for nothing this turn
 up('again', { cost: 1 })
 up('rerun', { cost: 0 })
-up('ahead', { wheel: 1, pushes: 2 }) // and the wheel answers next turn as always. pushes: a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
+up('ahead', { pushes: 2 }) // a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('hold', { stays: 1 }) // and what fires then stays loaded

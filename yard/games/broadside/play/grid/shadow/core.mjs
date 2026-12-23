@@ -80,7 +80,7 @@ export function scrapes(s, nums, by) {
 
 /** So many spaces she goes this turn. still: 2 in the turn of a ram, 1 in the next, when the ship that rammed goes nowhere. grip: so many turns a Grapple holds her yet; she goes nowhere, and a swing waits. (A Full Burn took it on at first, and a second ram came before a swing of the other could be done: 23 December, after 9 of 28 rams there was no order that saved her.) */
 export const pace = (s) => (s.still === 1 || s.grip ? 0 : s.dash || s.speed)
-/** Under the upgraded Full Burn, the one that lets her swing: a ram does not stop her (duel.mjs, pushed). */
+/** Under the upgraded Full Burn a ram does not stop her (duel.mjs, pushed). stuck: under the plain one it does. */
 export const drives = (s) => s.dash > 0 && !s.stuck
 const SWEEP = new Map() // the cells of a swing from her middle, by face and way
 /** What the mass leaves of her way: [the swing, the spaces ahead]. She stops before it, and with no room to swing she does not. p: { x, y, face }. */
@@ -223,7 +223,7 @@ export function marksOf(s, id) {
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
   if (now === 'hold') return !s.aim && !s.fire ? ['me'] : []
-  if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || K.wheel && s.helm.in > 1) && s.still !== 1 && !s.grip ? ['me'] : [] // with Swing Now in either order, and drilled with a swing for next turn (the lead, 2026-12-23)
+  if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || s.helm.in > 1) && s.still !== 1 && !s.grip ? ['me'] : [] // with Swing Now in either order, and with a swing for next turn (the lead, 2026-12-23)
   return []
 }
 /** Card i of the hand on bay b, or at `at`, one of marksOf. far: how many spaces out from the bay a mine is to lie. */
@@ -244,12 +244,12 @@ export function lay(s, i, b, at, far = 1) {
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'hold') s.aim = K.stays ? 2 : 1 // 2: what fires next turn stays loaded
-  else if (now === 'ahead') { s.dash = K.go; s.stuck = K.wheel ? 0 : 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by: K.go - s.speed, in: 1, now: true }) }
+  else if (now === 'ahead') { s.dash = K.go; s.stuck = K.pushes ? 0 : 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by: K.go - s.speed, in: 1, now: true }) }
   if (now === 'over') s.gone.push(c.id); else s.pile.push(c.id) // once a fight
   return true
 }
 /** The wheel answers one turn later, near the mass at once. Not while she goes full ahead. */
-export const canWheel = (s) => !s.helm && !s.stuck && !s.over && s.orders > 0
+export const canWheel = (s) => !s.helm && !s.over && s.orders > 0
 export function wheel(s, by) { if (!canWheel(s)) return false; if (quick(s, by)) { s.helm = { by, in: 1 }; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, now: true }); return true } s.helm = { by, in: s.delay }; s.orders--; if (!voice) say({ t: 'order', is: 'given', what: 'wheel', by, in: s.helm.in }); return true } // his is sealed
 /** The wheel answers this turn, once a fight. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => !s.grip && has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= PARTS.bowTugs.cost

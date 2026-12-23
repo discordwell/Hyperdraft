@@ -166,7 +166,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Boarding Pod | 1 | denies for good: a bay or a small ship is taken | 0.8 | 0.5 |
 | Repair Ship | 1 | returns: bombs, fuel and hull without the way home | 1.0 | no hits |
 | Decoy | 0 | denies: a turn of his fire goes into it | 0.9 | no hits |
-| Mine | 0 | denies: a place on his way is dangerous; she lays it up to three spaces out from the bay, and whoever passes over it sets it off | 0.3 of her hull, both hulls together 0.0, give or take 0.6 and 1.0 (40 matches; before, lying at the bay, it was worse than a blank card) | 0.5: a space on his certain way is in reach 0.7 times a match, and every mine that lay on one went off |
+| Mine | 0 | denies: a place on his way is dangerous; she lays it up to three spaces out from the bay, and whoever passes over it sets it off | 0.8 | a space on his certain way is in reach 0.7 times a match, and every mine that lay on one went off: 0.13 a match. In 40 matches 0.3 of her hull, both hulls together 0.0, give or take 0.6 and 1.0; before, lying at the bay, it was worse than a blank card |
 | Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
 | Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
 | Spread | 1 | gives: three torpedoes side by side for one order; with a Magazine each brings 4 and turns | two of them against two blanks in a mixed deck, hull margin a match: +1.4, +3.4, +1.7 in acts 1, 2, 3; in the finished torpedo deck with a Magazine, act 3, 6.9 for −1.4 (48 to 56 matches, 23 December) | |
