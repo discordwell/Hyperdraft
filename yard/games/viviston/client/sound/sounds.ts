@@ -9,26 +9,28 @@ import type { AudioWorld } from "../../../../packages/shell/src/audio/player.ts"
 import { NEW_LOOK } from "../weapons.ts";
 import { stops } from "./band.ts";
 import { BITES } from "./bites.ts";
+import { DEEDS } from "./deeds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { PAGE } from "./page.ts";
+import { PLACES } from "./places.ts";
 import { press } from "./press.ts";
 import { SIGNALS } from "./signals.ts";
 import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
-const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...SIGNALS } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...PLACES, ...DEEDS, ...SIGNALS } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
 /** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one; and what is not drawn before it is asked for. What comes later is drawn later. */
 export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4, asked: 5 } as const;
 export type Near = (typeof NEAR)[keyof typeof NEAR];
 // A signal may be a ship of either of them, and is heard to be.
-const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys(SIGNALS) as (keyof typeof SIGNALS)[])]);
+const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["pull.skin", "palm", "sleeper", "pull.iron", "free.iron", "shadow.look", "harrow.look", "home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys({ ...DEEDS, ...SIGNALS }) as (keyof typeof DEEDS | keyof typeof SIGNALS)[])]);
 /** What the new look has in place of: each look draws its own alone. */
-const REPLACED: ReadonlySet<Sound> = new Set<Sound>(["squeeze.melk", "letGo", "weight.melk", "drill.melk", "missile.melk", "hook", "noose", "net"]);
-const otherLook = (id: Sound): boolean => (NEW_LOOK ? REPLACED.has(id) : id in BITES);
+const REPLACED: ReadonlySet<Sound> = new Set<Sound>(["eat", "squeeze.melk", "letGo", "weight.melk", "drill.melk", "missile.melk", "hook", "noose", "net"]);
+const otherLook = (id: Sound): boolean => (NEW_LOOK ? REPLACED.has(id) : id in BITES || id in PLACES || id in DEEDS);
 export const nearOf = (id: Sound): Near => (otherLook(id) ? NEAR.asked : id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
 /** What a first fight asks for in its first two turns, in that order. */
 const FIRST: readonly Sound[] = [

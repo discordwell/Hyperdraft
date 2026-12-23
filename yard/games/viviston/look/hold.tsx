@@ -23,6 +23,7 @@ import { pace } from "../client/move/pace.ts";
 import type { Will } from "../client/point.ts";
 import { point } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
+import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
 import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
@@ -77,6 +78,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     point.at({ maybe: card === null ? null : { is: "card", card }, card: now === null ? card : null, will: goal !== null ? wills[goal] : card !== null && page.graft.open ? wills.ribs : null });
     return () => point.leave();
   }, [looked?.id, now === null, goal]);
+  useEffect(() => { if (goal === "mouth") sound.gapes(); }, [goal]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
   const leaves = (id: string): { readonly to: Spot | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
