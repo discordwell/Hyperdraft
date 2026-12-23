@@ -61,10 +61,10 @@ export const PEOPLE = {
   pim: {
     tier: "ship", looks: "nerve",
     fight: rule({
-      n: { turns: 2 }, text: "Any hand can throw a container, wreck or slug in the turn it grabs it.",
+      n: { turns: 2 }, text: "Any hand can throw a container, wreck or missile in the turn it grabs it.",
       on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
       asks: {
-        text: "No hand holds a container, wreck or slug for more than {turns:word} turns.",
+        text: "No hand holds a container, wreck or missile for more than {turns:word} turns.",
         on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
       },
     }),
@@ -214,7 +214,7 @@ export const PEOPLE = {
   ngaire: {
     tier: "plain", looks: "net",
     fight: rule({
-      n: {}, text: "A hand with a container, wreck or slug can grab another: they become one, numbers added.",
+      n: {}, text: "A hand with a container, wreck or missile can grab another: they become one, numbers added.",
       on: {
         canAlso: (c, a, _n, id) => c.thing(a.on)?.card === null && c.thing(id)?.card === null,
         grab: (c, a) => {
@@ -231,7 +231,7 @@ export const PEOPLE = {
   lucian: {
     tier: "plain", looks: "tongue",
     fight: rule({
-      n: {}, text: "Slugs and plates she holds when a fight ends pay a container each.",
+      n: {}, text: "Missiles and plates she holds when a fight ends pay a container each.",
       on: {
         fightEnd: (c) => {
           // A Paperweight is a hand and no plate.
@@ -260,7 +260,7 @@ export const PEOPLE = {
   warden: {
     tier: "plain", looks: "plate",
     fight: rule({
-      n: { rib: 2 }, text: "The first shot at the middle rib each turn does nothing.",
+      n: { rib: 2 }, text: "The first blow at the middle rib each turn does nothing.",
       on: {
         blanks: (c, _a, n, rib) => {
           if (rib !== n.rib) return false;
@@ -289,7 +289,7 @@ export const PEOPLE = {
   junho: {
     tier: "plain", looks: "hook",
     fight: rule({
-      n: {}, text: "The first container, wreck or slug each turn that would drift lands in an empty hand, which can throw it at once.",
+      n: {}, text: "The first container, wreck or missile each turn that would drift lands in an empty hand, which can throw it at once.",
       on: {
         drifts: (c, _a, _n, x) => {
           // One that has let go this turn only if there is no other; one that has slipped has no grip to hold it with.
@@ -336,7 +336,7 @@ export const PEOPLE = {
     tier: "plain", looks: "engine",
     // The second sentence asks for nothing, so it is no `asks`.
     fight: rule({
-      n: { turns: 1 }, text: "A ship hit by a thrown ship does nothing this turn. Nor does the thrown one.",
+      n: { turns: 1 }, text: "A ship that another is thrown at does nothing this turn. Nor does the thrown one.",
       on: { threw: (c, _a, n, t) => { if (t.kind === "foe") for (const id of [...t.hit, t.id]) { const f = c.foe(id); if (f) c.still(f, n.turns); } } },
     }),
   },
@@ -390,7 +390,7 @@ export const PEOPLE = {
   wilf: {
     tier: "signal", looks: "lamp", great: true,
     fight: rule({
-      n: { share: 2 }, text: "The first container, wreck or slug thrown each turn comes back to its hand, half as large.",
+      n: { share: 2 }, text: "The first container, wreck or missile thrown each turn comes back to its hand, half as large.",
       on: {
         threw: (c, a, n, t) => {
           if (!t.was || !isFirst(c, "wilf", c.s.turn, t.id)) return;

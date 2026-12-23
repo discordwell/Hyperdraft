@@ -97,7 +97,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
       // Until it has acted it can go over to something else.
       if (a.acted) return else_(`${it} has had its act this turn.`);
       // Which hand holds what: "It holds something already." was read three times (asked for so by the lead, 2026-12-22).
-      const load = a.on, held = e.foe(load)?.kind ?? e.hand(load)?.card, name = held === undefined ? "" : tongue.name(held), holds = `${it} holds ${held !== undefined ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a slug" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
+      const load = a.on, held = e.foe(load)?.kind ?? e.hand(load)?.card, name = held === undefined ? "" : tongue.name(held), holds = `${it} holds ${held !== undefined ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a missile" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
       if (!may(f).includes(`drop:${who}`)) return others.length > 0 ? no(`${holds} Use ${empty.length > 0 ? "an empty" : "another"} hand.`, empty.length > 0 ? empty : others) : no(rules.arm(f, a as unknown as Hand)?.text ?? "This hand is full until it slips.");
       // It could let go for this, and then it would not get it: what it holds is what keeps this one in reach.
       if (foe !== undefined) {
@@ -272,7 +272,7 @@ export const rules: Rules = {
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
-    if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It fires ${f.city} with us as each turn ends, at the ship with the most hull. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
+    if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It burns the ship with the most hull for ${f.city} as each turn ends. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
       const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => [...f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), ...aboard(f, x)], caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);

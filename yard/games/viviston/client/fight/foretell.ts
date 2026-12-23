@@ -38,7 +38,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   const of = (t: string, more: (e: Ev) => boolean): readonly Ev[] => end.events.filter((e) => e.t === t && more(e));
   if (isWound(id)) {
     const rib = +id[1]!, bleeds = sum(of("bleed", (e) => e.rib === rib)), more = sum(of("wound", (e) => e.rib === rib)), shuts = of("knit", (e) => e.rib === rib).at(-1)?.left === 0;
-    return said([bleeds > 0 ? `Bleeds ${bleeds} as the turn ends.` : shuts ? "It closes as the turn ends." : "It bleeds nothing this turn.", more > 0 ? `Then a hit opens it by ${more}.` : ""]);
+    return said([bleeds > 0 ? `Bleeds ${bleeds} as the turn ends.` : shuts ? "It closes as the turn ends." : "It bleeds nothing this turn.", more > 0 ? `Then a blow opens it by ${more}.` : ""]);
   }
   const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
   if (foe !== undefined) {
@@ -55,10 +55,10 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
-    for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Fires ${e.n ?? 0} at ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)}.`); }
+    for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (player five, 2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

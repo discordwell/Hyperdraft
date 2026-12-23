@@ -17,7 +17,7 @@ export const ARMS = {
   shyOne: {
     boss: 1, looks: "eye",
     fight: rule({
-      n: { pays: 2 }, text: "A ship, container, wreck or slug held in it cannot be hit or taken. A wreck in it pays {pays:times}.",
+      n: { pays: 2 }, text: "A ship, container, wreck or missile held in it cannot be struck or taken. A wreck in it pays {pays:times}.",
       on: {
         canStand: (c, a, _n, id) => a === null || !c.held(a).includes(id), safe: () => true,
         // A place is told of the hand in it, though the type has nobody there.

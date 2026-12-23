@@ -24,7 +24,7 @@ export function textOf(p: Part, way: Face): string {
   return fill(said.trim(), { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Slug", plate: "Plate", gun: "Gun", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
@@ -43,7 +43,7 @@ export function nameOf(k: Known, s: State, id: string): string {
     }
     case "w": return `the wound at ${RIB[Number(id[1])]}`;
     case "r": return RIB[Number(id[1])] ?? "a rib";
-    case "x": return "a shot";
+    case "x": return "a blow";
     case "o": return "the spent";
     case "d": return "the deck";
     case "q": return name(id.slice(1));
@@ -89,10 +89,10 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
   switch (x.t) {
-    case "shot": return `Shoots ${x.n}, ${at}${later}.`;
-    case "lob": return `Lobs a slug of ${x.n}, ${at}${later}.`;
+    case "shot": return `Strikes for ${x.n}, ${at}${later}.`;
+    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}.`;
     case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
-    case "load": return x.n === undefined ? "Loads." : `Loads. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it fires ${x.n}.`;
+    case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it strikes for ${x.n}.`;
     case "call": {
       const own = k.foes.get(f.kind);
       return full(k, s, x) ? "" : own?.calls !== undefined ? fill(own.calls, own.n) : x.of === undefined ? "Calls for help." : `Calls ${oneOf(k.book.name(x.of))}.`;
@@ -149,7 +149,7 @@ export function tell(k: Known, s: State, id: string): Told {
   const x = f.thing(id);
   if (x) {
     const held = s.arms.some((a) => heldBy(a).includes(id));
-    const goes = x.land !== null ? `Comes down ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`
+    const goes = x.land !== null ? `Lands ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`
       : x.home !== null || x.stands || held ? "" : x.left !== null && x.left > 0 ? `Drifts. Gone in ${x.left + 1} turns.` : "Drifts. Gone this turn.";
     const words = x.card ? cardText(k, x.card) : x.words ? cardText(k, { ...x.words, learned: [] }) : "";
     return { title: `${title}, ${x.n}`, words, ...(goes === "" ? {} : { now: goes }) };

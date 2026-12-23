@@ -38,7 +38,8 @@ export class Band {
     this.rng = dice(seedOf(name));
     this.out = ctx.createGain();
     this.out.gain.value = loud;
-    this.out.connect(ctx.destination);
+    // All of it is heard through her: the top of it stays outside.
+    this.out.connect(this.filter("highshelf", 2600, 0.7, ctx.destination, -5));
     const room = ctx.createConvolver();
     room.buffer = roomOf(ctx, kind, 2);
     const g = ctx.createGain();
@@ -82,6 +83,15 @@ export class Band {
   }
   pair(wide: number, dry: number, wet: number, through?: (to: AudioNode) => AudioNode): Pair {
     return [this.seat(-wide, dry, wet, through), this.seat(wide, dry, wet, through)];
+  }
+  /** The radio: a narrow band, and hardly any room, since it speaks inside her. */
+  radio(pan: number, dry = 0.7, wet = 0.12): Seat {
+    return this.seat(pan, dry, wet, (to) => [["highpass", 430, 0.8], ["highpass", 430, 0.6], ["lowpass", 2500, 0.7], ["lowpass", 2700, 0.6]].reduce<AudioNode>((next, [type, f, q]) => this.filter(type as BiquadFilterType, f as number, q as number, next), to));
+  }
+  /** Somebody opens the radio from `from` for so long: what is on it when nobody speaks, and the small knock as it opens and as it shuts. */
+  open(seat: Seat, from: number, long: number, loud: number): void {
+    this.hold(this.record({ of: "static", secs: 5 }), [[from, 0], [from + 0.01, loud], [from + long, loud], [from + long + 0.012, 0]], seat);
+    for (const at of [from, from + long]) this.hit("tick", 0, at, loud * 1.6, seat, 3);
   }
   /** A seat whose loudness follows a line that lasts the whole bed. */
   led(seat: Seat, points: Points): Seat {
@@ -166,17 +176,10 @@ export class Band {
       });
     }
   }
-  /** Noise the whole length of the bed, in both ears, its loudness wandering between `least` and `most`. */
-  water(kind: "deep" | "open", least: number, most: number, every: number, seats: Pair): void {
-    seats.forEach((seat, ear) => {
-      const n = Math.round(this.secs / every) + ear;
-      const swell: [number, number][] = [];
-      for (let i = 0; i < n; i++) swell.push([(i * this.secs) / n, i % 2 === 0 ? this.between(least, mix(least, most, 0.3)) : this.between(mix(least, most, 0.5), most)]);
-      swell.push([this.secs, swell[0]![1]]);
-      this.hold(this.record({ of: "wash", kind, secs: this.secs / (24 + ear), take: ear }), swell, seat);
-    });
+  /** The Court's tone, from `at`, for as long as it is told to: on at once, the same all through, and off. */
+  tone(at: number, long: number, loud: number, seat: { readonly to: AudioNode }, rate = 1): void {
+    this.hold(this.record({ of: "steady", hz: 55, secs: 2 }), [[at, 0], [at + 0.06, loud], [at + long - 0.03, loud], [at + long, 0]], seat, rate);
   }
-
   /** Every voice she has on one chord, coming in over `up` seconds and gone `down` after it ends. */
   chord(chord: readonly number[], from: number, long: number, loud: number, seats: Pair, how: Mass, up = 1.8, down = 2.4): void {
     // Once there is a growl in her, there is a fifth on the bottom too, which thickens every chord there is.
@@ -200,9 +203,10 @@ export class Band {
     seats.forEach((seat, ear) => this.note(rec, t, loud * near, seat, 1, ear));
   }
 
-  /** The organ and the squeeze-box, held. */
-  held(kind: "squeeze" | "regal" | "bowed", note: number, at: number, secs: number, loud: number, seat: Seat): void {
-    this.note(this.record({ of: "held", kind, note, secs: Math.round(secs * 100) / 100 }), at, loud, seat);
+  /** Something long and tight that comes to its note from `by` half steps away and stays on it: the Approach is full of them. */
+  sinks(note: number, by: number, at: number, secs: number, loud: number, seat: Seat): void {
+    const long = Math.round(secs * 10) / 10;
+    this.note(this.record({ of: "bend", kind: "line", note, path: [[0, by], [long * 0.12, by], [long * 0.62, 0]], secs: long }), at, loud, seat);
   }
 
   /**

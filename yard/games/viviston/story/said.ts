@@ -50,7 +50,7 @@ export const SHE_SAYS = {
   firstWound: ["Ow. Who was that?", "That's gone right in. Somebody get a hand on it."],
   wound: ["We'd only just mended that.", "It's the left side. It's the right. It's the wet one.", "There's sun coming in now."],
   woundHeld: ["Got it. Don't make us laugh.", "It's stopped. Keep your thumb there.", "Press. Harder. That's somebody's ear."],
-  foeCaught: ["How do you do.", "Got you. Mind your guns.", "Hold still. It's embarrassing for everybody.", "There. Stop pushing."],
+  foeCaught: ["How do you do.", "Got you. Put that down.", "Hold still. It's embarrassing for everybody.", "There. Stop pushing."],
   foeLetGo: ["Off you go, then.", "We needed the hand.", "Stay there. We'll be back for you."],
   foeBroken: ["Was that it? Oh. That was it.", "We didn't mean to do it that hard.", "Sorry. It came off in our hand."],
   bigThrow: ["Whose was that?", "Did you see that? Did everybody see that?"],
@@ -162,7 +162,7 @@ export const THEY_SAY = {
   shortHanded: [
     "There were forty of us here. There is one.",
     "I was not made for this place. He left.",
-    "I have never fired one of these.",
+    "I have never worked one of these.",
     "I am alone in here.",
     "The others went to look at the lights.",
     "Wait. I have to do the other side as well.",
