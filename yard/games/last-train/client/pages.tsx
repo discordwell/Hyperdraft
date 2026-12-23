@@ -726,7 +726,7 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
         />
       )}
       {sells.length > 0 && (
-        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
+        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "", under: SELL_UNDER }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
       )}
     </>
   );
@@ -797,6 +797,8 @@ export function sellsOf(m: Model): readonly Given[] {
 }
 /** Said on the control that opens the deck to sell from, not again on each card. */
 const SELL_LINE = SHE_BUYS;
+/** Said over the cards to sell. Regression (a player's run, 2026-12-23): two of fifteen stood there, and no word of the rest. */
+const SELL_UNDER = "She buys none you started with.";
 /** Whether the deck holds a card she would buy: with none on offer then, she has bought one here. */
 const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => deck.some((c) => c.rarity !== "starter" && c.rarity !== "special");
 

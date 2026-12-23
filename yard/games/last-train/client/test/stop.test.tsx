@@ -370,6 +370,7 @@ describe("which one", () => {
       for (const l of sales) expect(controls(markup, l.key)).toBe(0);
       store.send({ kind: "local", msg: { t: "removing", open: "sell" } });
       const open = redraw(store, size, form).markup;
+      expect(open).toContain("She buys none you started with.");
       for (const l of sales) {
         expect(tagsWith(open, { "data-control": TAKE_OUT.pick(Number(l.key.split("/")[1])) }).length, l.key).toBe(1);
         expect(controls(open, l.key)).toBe(0);
