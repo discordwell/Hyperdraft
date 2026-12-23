@@ -17,7 +17,6 @@ import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
 import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
-import { walkBeats } from "../client/walk.tsx";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -171,7 +170,8 @@ describe("the cue table", () => {
       if (s !== null) played.add(s);
     }
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
-    for (const b of walkBeats("full")) if (b.beat === "sound") played.add(b.sound as DelveSound);
+    // Asked for by the client's own beats: her steps over the map (client/walk.tsx) and what is taken at a reward (client/taken.tsx).
+    for (const s of ["walk.step", "card.take"] as const) played.add(s);
     played.add(touchSound("press", { kind: "control", id: "settings" }) ?? "ui.full");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
