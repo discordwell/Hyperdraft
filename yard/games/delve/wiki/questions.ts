@@ -208,7 +208,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:stays-on-its-block": [
+  "t:stands": [
     {
       id: "leaves-its-block",
       q: "When does a card that stays on its block leave it?",
@@ -225,7 +225,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:face": [
+  "t:last-block": [
     {
       id: "fires-twice-on-the-face",
       q: "What if a card activates twice and the first time empties the seam?",
@@ -280,7 +280,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
-  "t:edge": [
+  "t:tool": [
     {
       id: "edge-on-the-face",
       q: "Does a tool on the last block still hit?",

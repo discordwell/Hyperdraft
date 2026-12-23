@@ -225,7 +225,7 @@ describe("the walls' and stones' marks before Work", () => {
 describe("a card lifted before it stands", () => {
   const TIER = 3;
   const mark = (tier: number, more: string) => `This Work activates it once, at level ${tier} (${tier === 3 ? "lake-iron" : "bluesilver"}). ${more}`;
-  it.each([["motherlode", "×2", "×4", "counts 3 more times"], ["cart", "+1", "+3", "puts 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
+  it.each([["motherlode", "×2", "×4", "count each ore you dig 4 times"], ["cart", "+1", "+3", "brings 3 more"]] as const)("%s shows the count it is lifted to, and stands at it in the Works after", (key, plain, lifted, says) => {
     const { s, hand } = bear(["shim", key, "brace"]);
     const face = (x: DelveState) => rowFace(engine.observe(x), hand[1]!)!.face.text;
     expect(face(act(s, KEY.lay(hand[1]!, 1)))).toContain(plain);
@@ -250,9 +250,9 @@ describe("a card lifted before it stands", () => {
     const o = engine.observe(act(s, KEY.lay(hand[0]!, 0), KEY.lay(hand[1]!, 1), KEY.work)).inner;
     const card = o.run.deck.find((c) => (c.uid as unknown as number) === hand[1])!;
     const said = (lift: number | undefined, firesAt: number | null) => standsDo(card, { uid: hand[1]!, tier: 1, ...(lift === undefined ? {} : { lift }) }, o, firesAt);
-    expect(said(2, null)).toMatch(/^It stands at lake-iron\. .*counts 3 more times/);
-    expect(said(2, 2), "a activate below it changes nothing").toBe(said(2, null));
-    expect(said(2, 4)).toMatch(/^This Work raises it to roots-metal\. .*counts 4 more times/);
+    expect(said(2, null)).toMatch(/^It stands at lake-iron\. .*count each ore you dig 4 times/);
+    expect(said(2, 2), "a time below it changes nothing").toBe(said(2, null));
+    expect(said(2, 4)).toMatch(/^This Work raises it to roots-metal\. .*count each ore you dig 5 times/);
     expect(said(undefined, null)).toBe(card.text);
   });
 });

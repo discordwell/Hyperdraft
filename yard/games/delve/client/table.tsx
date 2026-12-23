@@ -1058,11 +1058,11 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     // with no words of its own, the King's mend at each of his moves drew the "Acts" spark, whose words were the whole
     // move again: "mends 0, unless you have the bucket the King's menders patch him with."
     case "mend":
-      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It mends ${p.amount}.` : `It mends ${p.name} for ${p.amount}.` }];
+      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It heals ${p.amount}.` : `It heals ${p.name} for ${p.amount}.` }];
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     case "mech":
-      if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `It mends ${p.n}.` }];
+      if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `It heals ${p.n}.` }];
       return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
     default:
       return null;
@@ -1330,7 +1330,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
-  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it fires.` } : unlit;
+  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it activates.` } : unlit;
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread"), now: strikes } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
@@ -1929,9 +1929,9 @@ function onNobody(line: string, kind: FoeKind): string {
 
 /** That none of the kind a card names is there: what its words say, and what the mark on its block says of it laid (course.tsx `idleWords`). */
 export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly idle: string }>> = {
-  lit: { words: "No foe is lit now.", idle: "No foe is lit when it fires, so it does nothing." },
-  night: { words: "No night thing is here now.", idle: "No night thing is here when it fires, so it does nothing." },
-  arrived: { words: "Every foe here now was here from the start.", idle: "Every foe here when it fires was here from the start, so it does nothing." },
+  lit: { words: "No foe is lit now.", idle: "No foe is lit when it activates, so it does nothing." },
+  night: { words: "No night thing is here now.", idle: "No night thing is here when it activates, so it does nothing." },
+  arrived: { words: "Every foe here now was here from the start.", idle: "Every foe here when it activates was here from the start, so it does nothing." },
 };
 
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
@@ -1959,8 +1959,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // rings (2026-12-22).
   // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
   // words said "Noise 1" and its face nothing (the owner's fresh player, 2026-12-22). Before the spike's own sign, after
-  // which a number is what it grows by, and last on a wall. Struck Lode's is its ore's.
-  const rings = data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore" ? opLine({ op: "noise", n: 1 }, tier, t) : "";
+  // which a number is what it grows by, and last on a wall.
+  const rings = data.kind === "spike" && data.spike !== undefined ? opLine({ op: "noise", n: 1 }, tier, t) : "";
   if (rings !== "" && data.wall === undefined) parts.push(rings);
   // One that is a light says so by the light's sign, which stands as every light does (2026-12-23: with its second block Light the Room had no room for both).
   if (data.spike !== undefined && (data.spike.grows > 0 || (data.wall === undefined && !data.ops.some((op) => op.op === "light")))) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
@@ -2038,7 +2038,7 @@ const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
 export function faceFor(face: CardFace, names: boolean): CardFace {
   if (!names) return face;
   const tier = face.pinned === undefined ? null : tierPinned(face.pinned);
-  const line = [...(tier === null ? [] : [`tier ${tier}`]), ...face.text.split(" ").filter((x) => x !== "")];
+  const line = [...(tier === null ? [] : [`level ${tier}`]), ...face.text.split(" ").filter((x) => x !== "")];
   return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
 }
 
@@ -2071,8 +2071,8 @@ const WIDTH_GROUP = /^(?:\{glyph:width\})+$/;
 export const withoutWidth = (line: string): string => line.replace(/^(?:\{glyph:width\})+ /, "");
 
 /**
- * With Names on, a card's width and its tier are written as their words and numbers ("Width 2", "tier 1": both keywords,
- * each a tooltip away; the tier first, beside the notches it names), not as marks with a name under each. Every other mark keeps
+ * With Names on, a card's width and its tier are written as their words and numbers ("Width 2", "level 1": both keywords,
+ * each a tooltip away; the level first, beside the notches it names), not as marks with a name under each. Every other mark keeps
  * its name under it. Regression (G2 r2, LN191; looker-screen 3 and 4, looker-rules 2, looker-first-timer F4): each mark's
  * name under it made a line of marks 24 px tall at 11 px, and "Width" and "Tier" alone took the first of a hand face's
  * lines, so at 1024 by 768 and 1280 by 720 every hand and laid face gave its picture's height to its words (the Mattock's,
@@ -2261,8 +2261,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const rise = keeps && strikes ? riseOf(o) : 0;
   const more = !strikes ? 0 : keeps && o.screen.view === "encounter" ? ((o.screen.mech?.[COURSE] as CourseView | undefined)?.hitsMore ?? 0) : hitsMore(held);
   const text = def === undefined || (tier === c.tier + always && back === 0) ? null : cardText(played, def, tier - always, held, own);
-  const higher = (n: number): string => `${n === 1 ? "a tier" : `${n} tiers`} higher for the rest of this fight.`;
-  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const higher = (n: number): string => `${n === 1 ? "a level" : `${n} levels`} higher for the rest of this fight.`;
+  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It is ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
@@ -2276,10 +2276,10 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
 }
 
 /** A card's tier in words, by the notches of its frame (skin.tsx `Notches`), so that what a notch is has its answer where one points (2026-12-23). */
-export const tierSaid = (tier: number): string => `Tier ${tier} (${tierName(tier)}): ${tier === 0 ? "no notch" : tier === 1 ? "one notch" : `${tier} notches`} on its frame.`;
+export const tierSaid = (tier: number): string => `Level ${tier} (${tierName(tier)}): ${tier === 0 ? "no notch" : tier === 1 ? "one notch" : `${tier} notches`} on its frame.`;
 
 /** Why a card's face says a higher tier than its own metal's: the keepsakes held (`faceTiers`). */
-export const liftWords = (n: number): string => `Your keepsakes fire it ${n === 1 ? "a tier" : `${n} tiers`} higher.`;
+export const liftWords = (n: number): string => `Your keepsakes give it ${n === 1 ? "a level" : `${n} levels`}.`;
 
 /**
  * The tier a card of metal `tier` fires at under the keepsakes held, as its face says it outside a fight: the forge's
@@ -2309,7 +2309,7 @@ function honedOn(line: string, data: CourseCardData | null, metal: number, honed
 }
 
 /** What a honed card says of it, on its hover. */
-const honedWords = (n: number): string => `Honed: it gains ${n === 1 ? "a tier" : `${n} tiers`} each time it fires, for the rest of this fight.`;
+const honedWords = (n: number): string => `Honed: it gains ${n === 1 ? "a level" : `${n} levels`} each time it activates, for the rest of this fight.`;
 
 // ---- the course: what fires where, where a card may go, what stands -----------------------------------------------
 
@@ -2363,9 +2363,9 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
 
 /** What a fire mark says of the tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
 const GROWS: Readonly<Record<Grows, string>> = {
-  all: "The higher the tier, the bigger its numbers.",
-  some: "Some of its numbers grow with the tier, and the rest stay as they are.",
-  none: "The tier changes none of its numbers.",
+  all: "The higher the level, the bigger its numbers.",
+  some: "Some of its numbers grow with the level, and the rest stay as they are.",
+  none: "The level changes none of its numbers.",
 };
 
 /**
@@ -2376,12 +2376,12 @@ const GROWS: Readonly<Record<Grows, string>> = {
 export function fireWords(m: FireMark, grows: Grows = "all"): { readonly title: string; readonly line: string } {
   // The tier by the number the mark shows, its metal after it, and what a tier does: the metals' names alone came before
   // the game had shown its ladder (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
-  const at = `tier ${m.tier} (${tierName(m.tier)})`;
-  const title = `Fires at tier ${m.tier}`;
+  const at = `level ${m.tier} (${tierName(m.tier)})`;
+  const title = `Activates at level ${m.tier}`;
   const more = ` ${GROWS[grows]}`;
-  if (m.times <= 1) return { title, line: `This Work fires it once, at ${at}.${more}` };
+  if (m.times <= 1) return { title, line: `This Work activates it once, at ${at}.${more}` };
   const same = (m.first ?? m.tier) === m.tier;
-  return { title, line: (same ? `This Work fires it ${m.times} times, each at ${at}.` : `This Work fires it ${m.times} times, the last at ${at}.`) + more };
+  return { title, line: (same ? `This Work activates it ${m.times} times, each at ${at}.` : `This Work activates it ${m.times} times, the last at ${at}.`) + more };
 }
 
 /**
@@ -2478,11 +2478,11 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it fires, so it hits for ${size * s.times}.`,
+        line: s.count === 0 ? `No Cairn stands on the course when it activates, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it activates, so it hits for ${size * s.times}.`,
       };
     case "countLaid": {
       const more = s.of - s.count;
-      return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} fires ${timesWord(s.times)}. It keeps its count from turn to turn.` };
+      return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} activates ${timesWord(s.times)}. It keeps its count from turn to turn.` };
     }
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
@@ -2497,16 +2497,16 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         : s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
       const more = s.folds === undefined ? "" : s.folds === 1 ? " The other Fold gives its own on top." : " The other Folds give their own on top.";
-      return { title, line: `${stand}: each card you lay just left of a wall mends it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
+      return { title, line: `${stand}: each card you lay just left of a wall heals it ${s.gives * size}${s.hitsNone === true ? "" : `; just right, that wall hits for ${s.gives * size}`}.${more}` };
     }
     case "edgeTier": {
-      const title = `${name}: ${plural(s.count, "edge", "edges")}`;
+      const title = `${name}: ${plural(s.count, "tool", "tools")}`;
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
       // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no edge it counts, so it raises nothing." : `The next card is an edge${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher.`} ${bar}`.trimEnd() };
-      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
-      return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers === 1 ? "a tier" : `${s.tiers} tiers`} higher. ${bar}`.trimEnd() };
+      if (s.next === true) return { title, line: `${s.count === 0 ? "The next card is no tool it counts, so it raises nothing." : `The next card is a tool${s.count === 1 ? "" : ` and counts as ${s.count}`}, so it gains ${s.tiers === 1 ? "a level" : `${s.tiers} levels`}.`} ${bar}`.trimEnd() };
+      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No tool it counts is laid to its right" : "Not enough tools are laid to its right in the turn it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
+      return { title, line: `${s.count === 1 ? "One tool is laid" : `${s.count} tools are laid`} to its right, so each tool laid there gains ${s.tiers === 1 ? "a level" : `${s.tiers} levels`}. ${bar}`.trimEnd() };
     }
   }
 }

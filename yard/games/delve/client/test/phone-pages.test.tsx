@@ -635,7 +635,7 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
-        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "and the next one 1 more" : "activates twice and gains a level");
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "the next one 1 more" : "activates twice and gains a level");
       }
   });
 

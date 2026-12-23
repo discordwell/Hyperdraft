@@ -695,7 +695,7 @@ export const terms: GameTerms = {
       id: T.fold,
       name: "Cards beside walls",
       kind: "keyword",
-      forms: ["Cards beside walls", "[Cc]ards left of walls"],
+      forms: ["left of a wall"],
       short: "Each turn, a card laid just left of a wall adds health to it, and a card laid just right of one has that wall hit the front foe. Both grow with your other walls.",
       page: [
         "While Raise the Fold stands, each card laid just left of a wall adds to that wall's health as it activates.",

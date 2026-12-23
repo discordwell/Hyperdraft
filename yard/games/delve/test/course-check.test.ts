@@ -71,7 +71,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
   });
 
   it("a width that changes with the tier, and a card that takes no block", () => {
-    expect(found(withCard("mattock", json(KINDS.mattock.course), { base: 2, upgraded: 1 }), "width", "does not change with its level")).toBeDefined();
+    expect(found(withCard("mattock", json(KINDS.mattock.course), { base: 2, upgraded: 1 }), "width", "does not change with its tier")).toBeDefined();
     expect(found(withCard("pick", json(KINDS.pick.course), { base: 0, upgraded: 0 }), "width", "every card takes a block")).toBeDefined();
   });
 

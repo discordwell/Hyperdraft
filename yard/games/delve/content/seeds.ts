@@ -82,7 +82,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   // Pass It Down's: what each says is true of the cards as that deal's run plays them.
   swing: [
-    { card: "shim", says: "Lay both first: the whole row activates twice, two levels higher." },
+    { card: "shim", says: "Lay both first: the row activates twice, 2 levels higher." },
     { card: "wedge", says: "The row activates twice, and each of its hits cracks the foe." },
     { card: "barrow", says: "Lay the Wheelbarrow first, and the whole row comes back." },
   ],

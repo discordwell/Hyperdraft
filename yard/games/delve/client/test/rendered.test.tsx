@@ -1850,7 +1850,7 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
     const page = render(s);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(digWords(o.turn!.course, dig)));
-    expect(marks).toContain("Its other activate hits");
+    expect(marks).toContain("The other time it hits");
     expect(marks).not.toContain("instead of hitting");
     // Fired once, it digs instead of hitting, and says so.
     const once = engine.observe(layByName(frame("encounter-delve_fight_2"), [["Mattock", 2]]));
@@ -2278,7 +2278,7 @@ describe("a foe's words, in sentences (looker-rules 1)", () => {
 describe("a wall that fires twice in the Work it is built (looker-rules 3)", () => {
   it("says it gains health each time it fires after it is built, never once a Work", () => {
     expect(wallLine(null)).not.toMatch(/each Work|each later Work/);
-    expect(wallLine(null)).toMatch(/each time it activates after it is built/i);
+    expect(wallLine(null)).toMatch(/each turn after the one it is laid in/);
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].find((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true)!;
     expect(render(frame(walled))).toContain(html(wallLine(null)));
   });

@@ -666,7 +666,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   tooth: `Gain ${KEEP.tooth.rise} Rise each time a foe falls on your turn.`,
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
-  colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. One with both Cracks and Blinded that gains more of either gains ${KEEP.colours.undermined} Undermined.`,
+  colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. Giving Cracks or Blinded to one with both also gives ${KEEP.colours.undermined} Undermined.`,
   // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
   hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less, and your Guard stops them.`,
   saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,

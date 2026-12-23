@@ -88,7 +88,7 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const dark = x.o.turn!.course.foes.filter((f) => !f.lit).length;
     expect(dark).toBeGreaterThan(0);
     const gain = 1 + 2 * dark;
-    expect(x.text(0)).toContain(`{glyph:level}+${gain}`);
+    expect(x.text(0)).toContain(`{glyph:tier}+${gain}`);
     expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
   });
   it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
@@ -122,7 +122,7 @@ describe("a card that names a kind of foe says what it would do to those there n
   it("Ambush with only the foes the fight began with says 0 in the hand and laid, and why; with one that came in, its hit", () => {
     const none = laid([["ambush", 0]]), hand = inHand(none, 0);
     expect([none.text(0).includes(zero("arrive")), hand.face.text.includes(zero("arrive"))]).toEqual([true, true]);
-    expect(hand.said.line).toContain("Hit every foe that came in this fight for 15.");
+    expect(hand.said.line).toContain("Hit every foe that joined this fight for 15.");
     expect(hand.said.line).toContain("Every foe here now was here from the start.");
     expect(rowFace(none.o, none.row[0]!.uid)!.said.line).toContain("Every foe here now was here from the start.");
     expect(none.o.turn!.idle).toEqual([{ at: 0, uid: none.row[0]!.uid, why: "empty" }]);
@@ -248,7 +248,7 @@ describe("a thing beside the course says what its card does there", () => {
       const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
       return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
     };
-    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig puts one more in your pack, silent and not counted as dug."]);
-    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next front foe."]);
+    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig brings one more, silently."]);
+    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next."]);
   });
 });

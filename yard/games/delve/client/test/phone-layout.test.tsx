@@ -206,7 +206,7 @@ describe("the fight on a phone", () => {
 
 describe("a raised card on a phone", () => {
   it(`holds the pool's longest words (${LONGEST.name}, ${LONGEST.text.length} letters with a laid card's lines) at 12 px or more, beside a face at least ${SHEET_FACE_LEAST} wide`, () => {
-    expect(LONGEST.text.length).toBeGreaterThan(200);
+    expect(LONGEST.text.length).toBeGreaterThan(150);
     for (const s of SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 6, 0, {}, 4, 3, true);
       for (const room of [l.phone.sheet, { x: 0, y: 0, w: s.w, h: s.h }]) {

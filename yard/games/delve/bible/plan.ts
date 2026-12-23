@@ -138,13 +138,14 @@ export const plan: Plan = {
   // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
   // the cards as they are worded since 2026-12-23 (course/words.ts), for the gate `mechanic.scales-said`.
   scalesSaid: {
-    [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn/,
-    [SCALES.wall]: /per wall|beside walls give \d+, \d+ with two others/,
-    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
-    [SCALES.edges]: /per edge (?:there|each Work|you lay this Work|in a row to its right)\b/,
+    [SCALES.cairn]: /per Cairn|with (?:each|one) Cairn|your Cairns/,
+    // Raise the Fold says what it gives with no other wall; that more walls give more is its words' tip (wiki/terms.ts `fold`).
+    [SCALES.wall]: /per wall|left of a wall adds \d+/,
+    // A4 r2 (LN456): Temper's steps by the tools to its right, and Tool on Tool's cards of the hand by the tools side by side.
+    [SCALES.edges]: /per tool (?:there|each turn|you lay this turn)\b|for each tool laid/,
     [SCALES.oreDug]: "per ore dug this fight",
-    [SCALES.toppled]: /each hits for their combined health/,
-    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each fire/,
+    [SCALES.toppled]: /each hits for their total health/,
+    [SCALES.turns]: /(?<!Wall \d+), \+\d+ each turn/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
   // Work.

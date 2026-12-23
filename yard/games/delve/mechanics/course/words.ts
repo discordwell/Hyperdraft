@@ -188,7 +188,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Raise the Fold, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [op.who === null ? `cards left of walls add ${gives}` : `cards beside walls: left adds ${gives}, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`];
+      const out = [op.who === null ? `the card left of a wall adds ${gives} to it` : `the card left of a wall adds ${gives} to it, the card right of it hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} `}for ${gives}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -222,7 +222,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   }
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier") {
     // Read the Stones: every card a level, the next one more for each Cairn. Night Eyes: the next card a level, and more for each foe in the dark.
-    if (before.at === "right" && op.at === "next") return `, the next one ${say.n(op.per)} more per ${countWords(op.count, say)}`;
+    if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
   // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.

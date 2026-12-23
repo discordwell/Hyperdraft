@@ -371,7 +371,7 @@ describe("a card's face", () => {
       if (d === null) continue;
       expect(foeWords.has(windowGlyph(d)), `${def.name}: ${windowGlyph(d)}`).toBe(false);
     }
-    expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Farthest foe");
+    expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Last foe");
   });
 
   // Regression (G2 r2, looker-first-timer F5, F6): the forge's tiles draw each card by its picture glyph, and Drystone

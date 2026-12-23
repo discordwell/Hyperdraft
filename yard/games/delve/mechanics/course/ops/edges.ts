@@ -148,7 +148,7 @@ const numberWord = (n: number): string => SMALL[n] ?? String(n);
  * "edge" says it all.
  */
 export function edgeBarWords(t: CourseTuning, starter: Tier): string | null {
-  return t.temperBar === "every" ? null : `Temper counts only the edges ${barWords(t, starter)}`;
+  return t.temperBar === "every" ? null : `Temper counts only the tools ${barWords(t, starter)}`;
 }
 
 export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFromHand" | "asEdge"> = {
@@ -226,7 +226,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         }
       });
     },
-    words: () => "tools left in hand activate too, one per tool right after it",
+    words: () => "tools left in hand activate too: one for each tool laid right after it",
     worth: () => 0,
     scales: () => [EDGES_SCALE],
   },

@@ -166,11 +166,13 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   const words = (k: Parameters<typeof kindId>[0]) => cardText(pack, pack.content.cards[kindId(k)]!, 1)!;
 
   // F6: a Pick laid to finish a wolf behind the Great Tor hit the Tor's Guard; "Hit 5." never said whom.
-  it("F6: every card that hits names the foe it hits", () => {
-    // A3 r2 (the true-text C7): an edge says it is one first.
-    expect(words("pick")).toMatch(/^Tool\. Hit the front foe for \d+\./);
-    expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/^Hit the front foe for \d+, twice with one Cairn/);
+  // 2026-12-23, as asked for plain words: a hit on the front foe is "Hit 5", as somebody who knows the genre reads it, and
+  // the card in the hand lights whom it hits; a card that hits any other foe names it.
+  it("F6: every card that hits another foe than the front one names it", () => {
+    expect(words("pick")).toMatch(/^Hit \d+ or dig \d+\./);
+    expect(words("mattock")).toMatch(/^Hit \d+ or dig \d+\./);
+    expect(words("drive")).toMatch(/^Hit \d+, twice with one Cairn/);
+    expect(words("sledge")).toMatch(/Hit every foe for \d+\./);
     expect(words("chisel")).toMatch(/Hit the last foe for \d+\./);
   });
 

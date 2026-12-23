@@ -16,8 +16,8 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import { STATUS_WORDS } from "../mechanics/types.ts";
 
-/** A sentence that names whom a card hits and for how much: "Hit the front foe for 5.", "Hit every foe for 5, twice." */
-const HIT = /(?<=^|\. )Hit (the front|the farthest|every) foe for (\d+)(, twice)?\./g;
+/** A sentence that says how hard a card hits and whom: "Hit 5." is the front foe, "Hit 5 twice.", "Hit 5 or dig 2.", "Hit every foe for 5, twice." */
+const HIT = /(?<=^|\. )Hit (?:(the last|every) foe for )?(\d+)(,? twice)?(?:\.| or dig \d+\.)/g;
 
 /** The hits a card's words promise, by foe (0 the front, 2 the farthest of three), each sorted. */
 function promised(text: string): number[][] {
@@ -25,7 +25,7 @@ function promised(text: string): number[][] {
   for (const m of text.matchAll(HIT)) {
     const n = Number(m[2]);
     const times = m[3] === undefined ? 1 : 2;
-    const foes = m[1] === "every" ? [0, 1, 2] : m[1] === "the front" ? [0] : [2];
+    const foes = m[1] === "every" ? [0, 1, 2] : m[1] === undefined ? [0] : [2];
     for (let k = 0; k < times; k++) for (const f of foes) out[f]!.push(n);
   }
   return out.map((xs) => xs.sort((a, b) => a - b));
@@ -68,10 +68,10 @@ describe("A4 r2: every card's words that name a hit hit as they say (LN443, LN44
 
 // A4 r3 integrator (2026-12-19; LN482: the new cards' and trophies' words read against the engine). Round 3 added Spalling
 // Hammer and Wedge Cairn, whose words name a status a foe gains; the census holds every such plain sentence in the pool:
-// "The front foe gains 5 Cracks.", "Every foe gains 1 Undermined.", read against the statuses each foe holds after the
+// "Give 5 Cracks.", "Give every foe 1 Undermined.", read against the statuses each foe holds after the
 // Work (`preview`'s state after), the card laid alone as above. A sentence with a condition or a count ("for each
 // light lit") is not a plain one and is read in its card's own test.
-const GAIN = /(?<=^|\. )(The front|The farthest|Every) foe gains (\d+) ([A-Z][a-z]+)\./g;
+const GAIN = /(?<=^|\. )Give (?:(the last|every) foe )?(\d+) ([A-Z][a-z]+)(?: each turn)?\.(?! Every other foe)/g;
 
 /** The statuses a card's words promise each foe (0 the front, 2 the farthest of three), by core status id. */
 function promisedStatus(text: string): Record<string, number>[] {
@@ -80,7 +80,7 @@ function promisedStatus(text: string): Record<string, number>[] {
     const word = STATUS_WORDS.find((w) => w === m[3]!.toLowerCase());
     if (word === undefined) throw new Error(`"${m[3]}" is no status's word`);
     const id = STATUS_ID[word] as string;
-    for (const f of m[1] === "Every" ? [0, 1, 2] : m[1] === "The front" ? [0] : [2]) out[f]![id] = (out[f]![id] ?? 0) + Number(m[2]);
+    for (const f of m[1] === "every" ? [0, 1, 2] : m[1] === undefined ? [0] : [2]) out[f]![id] = (out[f]![id] ?? 0) + Number(m[2]);
   }
   return out;
 }

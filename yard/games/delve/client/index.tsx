@@ -77,16 +77,12 @@ export const words: GameWords = {
   keywords: {
     "Once a fight": "Once it activates, it is gone for the rest of the fight. It is back in your deck for the next.",
     "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a level for good, once for each card on loan.",
-    Width: "The number of blocks a card needs. A card that says none needs one. There’s no energy cost.",
-    Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     level: `From low to high, the levels are ${LADDER}. Most cards' numbers grow with their level.`,
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
     Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
-    // 2026-12-22 (Bright as Day): the word is this game's own, read off what a card does (course/ops/row.ts `isAttack`).
-    attack: "A card that hits a foe and does not stay on its block. Its words say for how much.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore

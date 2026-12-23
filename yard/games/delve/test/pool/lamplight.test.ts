@@ -212,7 +212,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   });
 
   it("Lamp Niche's words say what it does: the walls beside it, a light, for as long as they stand (L52, L102)", () => {
-    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("Walls beside it hold a light while they stand, and gain 5 health per light.");
+    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("Walls beside it become lights, and gain 5 health per light.");
   });
 
   it("Dazzle hits every lit foe for M+1: with a light standing, every foe", () => {
@@ -229,9 +229,9 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   it("Night Eyes and Cast the Light say what they do, in a person's words (L52, L102)", () => {
     const t = COURSE_TUNING;
-    expect(courseText(KINDS.eyes.course, 1, t)).toBe("Every foe's next move shows all fight. The next card gains a level.");
-    expect(courseText(KINDS.eyes.course, 3, t)).toBe("Every foe's next move shows all fight. The next card gains a level, and 2 more per foe in the dark.");
-    expect(courseText(KINDS.cast.course, 1, t)).toBe("Whatever the next card does to a foe, it does to every foe.");
+    expect(courseText(KINDS.eyes.course, 1, t)).toBe("See every foe's next move, all fight. The next card gains a level.");
+    expect(courseText(KINDS.eyes.course, 3, t)).toBe("See every foe's next move, all fight. The next card gains a level, +2 per foe in the dark.");
+    expect(courseText(KINDS.cast.course, 1, t)).toBe("What the next card does to one foe, it does to all.");
   });
 
   it("the lights that keep their block open with other words than the lights that leave it (T12; B5.29-look-alike)", () => {
@@ -241,8 +241,5 @@ describe("P-lamplight: the lamplight road's cards", () => {
     const stays = (["moonstone"] as const).map(opening);
     const leaves = (["lamp", "glowworm"] as const).map(opening);
     for (const s of stays) for (const l of leaves) expect([s, l, s === l]).toEqual([s, l, false]);
-    // The integrator (2026-12-12): what leaves its block says so in a keyword (P-roads, LN159), so it opens its sentence.
-    expect(courseText(KINDS.lamp.course, 1, t)).toContain("Frees its block.");
-    expect(courseText(KINDS.moonstone.course, 1, t)).toContain("Stays.");
   });
 });

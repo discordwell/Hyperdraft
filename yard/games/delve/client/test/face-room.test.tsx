@@ -159,7 +159,7 @@ describe("no card gives its picture away to its signs", () => {
   it("breaks a group too wide for a narrow face at its middle, and loses no sign or number of it", () => {
     const signs = (line: string) => line.replaceAll(/[ \u00a0]/g, "");
     for (const f of PRINTED) expect(signs(loosened(f.text, 6)), f.k).toBe(signs(f.text));
-    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:tool} {glyph:hit}+2×{glyph:cracks}");
+    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:edge} {glyph:hit}+2×{glyph:cracks}");
     expect(loosened("{glyph:hit}5\u00a0far", 6)).toBe("{glyph:hit}5\u00a0far");
     expect(loosened("{glyph:wall}15\u00a0+5\u00a0{glyph:wall}{glyph:guard}+", 6)).toBe("{glyph:wall}15\u00a0+5 {glyph:wall}{glyph:guard}+");
   });

@@ -211,9 +211,9 @@ describe("the terms delve draws", () => {
   // word is a term wherever the card's words stand.
   it("marks each family word a card says, in every card's words and on every page that draws them", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
-      [/^Tool\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
-      [/\bLight\./, "light"], [/\bLies flat\./, "lies-flat"], [/\bDigs \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bWidth \d+\.$/, "width"], [/^Wall \d+/, "wall"],
-      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bbeyond the seam\b/, "beyond-the-seam"], [/\bJoins a hit\b/, "joins-a-hit"], [/\bThrow down\b/, "thrown-down"],
+      [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
+      [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bleft of a wall\b/, "beside-walls"], [/\blevels?\b/, "level"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with the card beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"],
     ];
     const c = compileTerms(terms);
     const said = new Set<string>();
