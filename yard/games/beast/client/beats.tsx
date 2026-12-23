@@ -130,7 +130,7 @@ function letOut(cue: EventCue): readonly number[] {
   return (end < 0 ? next : next.slice(0, end)).flatMap((e) => (e.e === "arrived" && e.was !== undefined ? [e.was as number] : []));
 }
 
-/** Who ran in last before a cue: whom the Night Guard goes to the cage for (mechanics/cage/foes/guard.ts). */
+/** Who ran in last before a cue: whom the Night Guard shuts the cage's door on (mechanics/cage/foes/guard.ts). */
 const justIn = (cue: EventCue): readonly number[] => earlier(cue).flatMap((e) => (isCage(e, "ran") && e.about?.foe !== undefined ? [e.about.foe as unknown as number] : [])).slice(-1);
 
 /** The events of the step's outermost block around a cue's event, before it. */

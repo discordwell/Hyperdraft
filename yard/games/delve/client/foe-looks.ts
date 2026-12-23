@@ -78,6 +78,17 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   }
 }
 
+/** The Hall Miners on her course, by their uids: the block each stands on, whether he came onto it in the turn being replayed, and whether he has been felled in it. */
+export function menOn(course: Pick<CourseView, "foes">, signs: readonly FoeSign[]): ReadonlyMap<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }> {
+  const men = new Map<number, { readonly block: number; readonly came: boolean; readonly gone: boolean }>(course.foes.flatMap((f) => (f.ask === "hallminer" && f.at !== undefined ? [[f.uid, { block: f.at, came: false, gone: false }] as const] : [])));
+  for (const s of signs) {
+    if (s.kind === "steps" && "block" in s.on) men.set(s.foe, { block: s.on.block, came: true, gone: false });
+    const his = s.kind === "topples" ? men.get(s.foe) : undefined;
+    if (his !== undefined) men.set(s.foe, { ...his, gone: true });
+  }
+  return men;
+}
+
 /** A figure's art key with what it does. */
 export const doingArt = (art: string, doing: string | null): string => (doing === null ? art : `${art}+${doing}`);
 
