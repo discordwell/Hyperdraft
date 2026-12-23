@@ -6,7 +6,6 @@ import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { OPENING } from "../content/index.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
@@ -48,7 +47,6 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
     drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,

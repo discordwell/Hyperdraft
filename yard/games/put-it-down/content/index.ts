@@ -2,7 +2,7 @@
 // and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
 
 import type { Book } from "../../../packages/run/src/index.ts";
-import { rows, runOf } from "../../../packages/run/src/index.ts";
+import { lookOf, restsOf, rows, runOf } from "../../../packages/run/src/index.ts";
 import { CARDS } from "../fight/cards.ts";
 import { door } from "../fight/door.ts";
 import { GROUPS } from "../fight/foes.ts";
@@ -10,14 +10,11 @@ import { ARTIFACTS } from "./artifacts.ts";
 import { EVENTS } from "./events.ts";
 import { words } from "./words.ts";
 
-/** The run's opening, a screen: the game's sentence, and what lies ahead. */
-export const OPENING = ["Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.", "It is seven in the morning. At noon everybody comes home."];
-
 /**
  * There is no money: the run's `gold` is what is left of the morning, in minutes, from seven till noon. A stop's things take some of
  * it, and so does every turn of a fight. `late`: it is all gone, people have come home, and each floor has one more of them.
  */
-export type Mine = { readonly gold: true; readonly own: { late: boolean } };
+export type Mine = { readonly gold: true; readonly own: { late: boolean }; readonly place: { readonly at: "rest" } };
 export const MORNING = 300;
 export const TURN_MINUTES = 5;
 
@@ -49,7 +46,22 @@ export const book: Book<Mine> = {
     shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1 }, removal: { price: 20, more: 10 },
   },
   artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 30 }] },
-  rest: [{ id: "sit", does: [{ v: "mend", share: 0.35 }] }, { id: "mend", does: [{ v: "upgrade", n: 1 }] }],
+  // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
+  rest: [{ id: "down", does: [{ v: "pay", n: 20 }, { v: "heal", n: 3 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }],
+  places: {
+    rest: {
+      legal: (book, s) => [...restsOf(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
+      act(w, a) {
+        if (a.do !== "rest") return w.leave();
+        w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
+        w.s.own.late = w.s.gold === 0;
+      },
+      see: (book, s, _at, can) => ({
+        at: "rest",
+        offers: restsOf(book, s).map((r) => ({ id: r.id, words: book.tongue.words(r.does), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
+      }),
+    },
+  },
   events: EVENTS, unknown: { event: 5, fight: 1 },
 };
 
