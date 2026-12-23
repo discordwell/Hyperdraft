@@ -106,7 +106,7 @@ export function runLogFromSave(base: Game, save: SavedRun, ids: Pick<RecorderSta
     ...ids,
     who: { kind: "human" },
     startedAt: null,
-    setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen, ...(run.tuning === undefined ? {} : { tuning: run.tuning }) },
+    setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen, ...(run.deal === undefined ? {} : { deal: run.deal }), ...(run.tuning === undefined ? {} : { tuning: run.tuning }) },
   };
   const built = runLogFromActions(game, init, "save", save.journal.map((e) => ({ key: e.key })), end);
   if (!built.ok) return { ok: false, reason: built.reason, at: built.at };

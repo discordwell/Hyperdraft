@@ -13,8 +13,10 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { aimedFace } from "../shared/ui/card/words.ts";
 import type { DragBack } from "./drag.ts";
 import { BACK_MS, dragOf } from "./drag.ts";
+import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
@@ -48,7 +50,7 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   const p = landed ? { x: home.x, y: home.y } : { x: back.x, y: back.y };
   return (
     <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${p.x}px, ${p.y}px)`, transition: props.reduced ? undefined : `transform ${BACK_MS}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={face} act={m.act} w={home.w} h={home.h} typeWord={false} />
+      <Card face={face} act={m.act} w={home.w} h={home.h} trueSize typeWord={false} />
     </div>
   );
 }
@@ -62,11 +64,11 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
   const { m } = props;
   if (d === null) {
     if (back === null) return null;
-    const slot = back.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === back.uid)] : m.layout.clipSlots[snap.staging.spend.indexOf(back.uid)];
+    const slot = back.from === "hand" ? handPlaces(store).of(m).get(back.uid) : m.layout.clipSlots[snap.staging.spend.indexOf(back.uid)];
     return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
   }
   const l = m.layout;
-  const face = m.faceOf(d.uid);
+  const face = aimedFace(m.faceOf(d.uid), d.zone === "answer" ? null : d.target);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
@@ -97,12 +99,12 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
       )}
       {face !== null && props.parked !== null && (
         <div data-dragged={d.uid} data-parked="true" style={{ position: "absolute", left: props.parked.x, top: props.parked.y, boxShadow: "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
-          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} typeWord={false} />
+          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} trueSize typeWord={false} />
         </div>
       )}
       {face !== null && props.parked === null && (
         <div data-dragged={d.uid} style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
-          <Card face={face} act={m.act} w={l.card.w} h={l.card.h} typeWord={false} />
+          <Card face={face} act={m.act} w={l.card.w} h={l.card.h} trueSize typeWord={false} />
         </div>
       )}
     </div>

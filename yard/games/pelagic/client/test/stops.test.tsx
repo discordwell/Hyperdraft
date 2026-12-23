@@ -1,0 +1,308 @@
+// The stops between fights (the T7 stops unit, round 1): a fight's reward, a boss's keepsake, the Treasure, a Rest and
+// its practice, an Unknown and the cleaners. Each page draws a control for every legal action on it (the cleaners'
+// removals only once the clean-out is pressed, LN2089, which shop.test.tsx holds), on the desk and on a phone; every
+// part of a page stands in the box at every size of the grids (harness/targets.ts); a boss's one keepsake is drawn as
+// itself and taken by a touch (LN2045); an Unknown's ways each say on their button what they cost and give (LN2045);
+// and each claim a page draws is what the engine's step does.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cloneState, legalActions, newRun, relicPool, seed, step } from "../../../../packages/core/src/index.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, Clock, GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
+import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
+import { FIGHTS, STOP } from "../../content/keys.ts";
+import { beaten } from "../../skin/stops/beaten.ts";
+import { stopArt } from "../../skin/stops/index.ts";
+import client from "../index.tsx";
+import type { PgObs, PgState, Shape } from "../shape.tsx";
+import { VALUE } from "../shape.tsx";
+import { STOP_WORDS, stopLayout, unknownNow } from "../stops.tsx";
+import { wonAt } from "./won.ts";
+
+const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
+
+/** The client's state holding a pack's state (the engine's `pack.enter`: the draft proposed). */
+function enter(s: GameState): PgState {
+  const e = client.engine.pack?.enter;
+  if (e === undefined) throw new Error("the engine enters no pack state");
+  return e(s) as PgState;
+}
+
+/** A run of the first seed from `first` whose map has the kind, just come to the first stop of it with catch to spend. */
+function atStop(kind: string, first = 7): GameState {
+  for (let n = first; n < first + 40; n++) {
+    const s = cloneState(newRun(game, { seed: seed(n), difficulty: "regular" }));
+    const map = s.run.map!;
+    const to = map.stops.filter((x) => x.kind === kind).sort((a, b) => a.row - b.row)[0];
+    const from = to === undefined ? undefined : map.stops.find((x) => x.to.includes(to.id));
+    if (to === undefined || from === undefined) continue;
+    Object.assign(map, { at: from.id, taken: [from.id] });
+    Object.assign(s, { screen: { screen: "board" } });
+    Object.assign(s.run, { day: from.row + 2, gold: 300, hp: Math.max(1, s.run.maxHp - 20) });
+    const go = legalActions(game, s).find((l) => l.action.t === "travel" && l.action.stop === to.id);
+    const r = go === undefined ? null : step(game, s, go.action);
+    if (r !== null && r.ok) return r.state;
+  }
+  throw new Error(`no seed comes to a ${kind}`);
+}
+
+/** The state after the legal action whose key passes `is`. */
+function after(s: GameState, is: (key: string) => boolean): GameState {
+  const l = legalActions(game, s).find((x) => is(x.key as string));
+  if (l === undefined) throw new Error("no such action");
+  const r = step(game, s, l.action);
+  if (!r.ok) throw new Error(`refused: ${r.rejected.reason}`);
+  return r.state;
+}
+
+/** A state on a reward of this choice, in the first act, from a fresh run of seed 7. */
+function onReward(choice: { readonly choice: "card"; readonly options: readonly { card: string; tier: number }[] } | { readonly choice: "bossRelic"; readonly options: readonly string[] }): GameState {
+  const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
+  Object.assign(s, { screen: { screen: "reward", queue: [choice], later: [], followUps: [], bossClosed: choice.choice === "bossRelic" } });
+  return s;
+}
+
+/** The client's observation of a pack's state. */
+const obsOf = (s: GameState): PgObs => client.engine.observe(enter(s));
+
+function storeAt(state: GameState): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: false, game: client, clock: still, storage: null, replayer: createReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(enter(state));
+  return store;
+}
+
+function draw(store: Store<Shape>, size: readonly [number, number], form: "desk" | "phone" = "desk"): string {
+  const b = boxFor({ w: size[0], h: size[1] }, form);
+  if (!b.ok) throw new Error(`no box at ${size[0]} by ${size[1]}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+const tags = (markup: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => unescape(m[0]));
+/** The keys the page draws a control for. */
+const keysOn = (markup: string): Set<string> => new Set(tags(markup).flatMap((t) => [...t.matchAll(/ data-action-key="([^"]*)"/g)].map((m) => m[1]!)));
+/** The markup of the button that sends `key`, to its closing tag. */
+function buttonOf(markup: string, key: string): string {
+  const i = unescape(markup).indexOf(`data-action-key="${key}"`);
+  if (i < 0) return "";
+  const s = unescape(markup);
+  return s.slice(s.lastIndexOf("<button", i), s.indexOf("</button>", i));
+}
+
+/** Every stop page, by name: its state, the region it draws, and the keys it leaves to a press of another control. */
+const PAGES: readonly { readonly name: string; readonly state: () => GameState; readonly region: string; readonly behind?: RegExp }[] = [
+  { name: "the cleaners", state: () => atStop(STOP.shop), region: "fence", behind: /^(removeCard|mech:fall:practice):/ },
+  { name: "a Rest", state: () => atStop(STOP.rest), region: "rest" },
+  { name: "a Rest's practice", state: () => after(atStop(STOP.rest), (k) => k === "offDuty:study"), region: "study" },
+  { name: "the Treasure", state: () => atStop(STOP.treasure), region: "treasure" },
+  { name: "an Unknown", state: () => atStop(STOP.unknown), region: "unknown" },
+  { name: "a fight's reward", state: () => onReward({ choice: "card", options: cardsOffered() }), region: "reward" },
+  { name: "a boss's keepsake", state: () => onReward({ choice: "bossRelic", options: bossKeepsakes() }), region: "reward" },
+  { name: "a hard hunter's keepsakes", state: () => wonAt("a1-long"), region: "reward" },
+];
+
+/** Three cards the pack offers (the cleaners' first), as a reward offers them. */
+function cardsOffered(): { card: string; tier: number }[] {
+  const s = atStop(STOP.shop);
+  const o: PgObs = client.engine.observe(enter(s));
+  if (o.screen.view !== "fence") throw new Error("the shop stop is no fence");
+  return o.screen.cards.slice(0, 3).map((c) => ({ card: c.card.card, tier: 0 }));
+}
+
+/** The first act's boss keepsakes, as the pack's pool lists them. */
+function bossKeepsakes(): string[] {
+  const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
+  return [...relicPool(game, s.run, ["boss"])];
+}
+
+describe("each stop's page", () => {
+  for (const p of PAGES) {
+    for (const [form, size] of [
+      ["desk", [1440, 900]],
+      ["desk", [1024, 768]],
+      ["phone", [750, 340]],
+      ["phone", [932, 430]],
+    ] as const) {
+      it(`${p.name} draws a control for every legal action, at ${size[0]} by ${size[1]} (${form})`, () => {
+        const store = storeAt(p.state());
+        const markup = draw(store, size, form);
+        expect(markup).toContain(`data-region="${p.region}"`);
+        const on = keysOn(markup);
+        const missing = store
+          .getSnapshot()
+          .legal.map((l) => l.key as string)
+          .filter((k) => !on.has(k) && !(p.behind?.test(k) ?? false));
+        expect(missing).toEqual([]);
+      });
+    }
+  }
+});
+
+describe("a boss's keepsake (LN2045)", () => {
+  // It can be left as any relic offered can (BRIEF 5.104, 2026-12-22): core lists `leaveRelic` for it, and the foot draws it.
+  it("is one, drawn as itself with what it does in words, taken by a touch, and can be left", () => {
+    const pool = bossKeepsakes();
+    expect(pool.length).toBeGreaterThan(0);
+    const store = storeAt(onReward({ choice: "bossRelic", options: pool }));
+    const o = store.obs()!;
+    if (o.screen.view !== "reward" || o.screen.choice.choice !== "bossRelic") throw new Error("no boss keepsake");
+    const legal = store.getSnapshot().legal.map((l) => l.key as string);
+    expect(legal).toContain("leaveRelic");
+    for (const [form, size] of [
+      ["desk", [1440, 900]],
+      ["phone", [750, 340]],
+    ] as const) {
+      const markup = draw(store, size, form);
+      for (const r of o.screen.choice.options) {
+        const button = buttonOf(markup, `takeRelic:${r.relic}`);
+        expect(button, r.relic).not.toBe("");
+        expect(button).toContain(r.name);
+        // What it does is on the offer, read without a pointer resting on it.
+        expect(button).toContain('data-words="rules"');
+        expect(markup).toContain(`data-thing="r:${r.relic}"`);
+      }
+      expect(buttonOf(markup, "leaveRelic")).toContain(STOP_WORDS.leave);
+    }
+  });
+});
+
+describe("the place a keepsake lies in", () => {
+  it("is where the hunter of the hunt just won went down, each hard one's and each boss's its own", () => {
+    for (const { key, tier } of FIGHTS) if (tier !== "normal") expect(draw(storeAt(wonAt(key)), [1440, 900]), key).toContain(`data-art="stop/fallen-${key}"`);
+  });
+
+  it("is drawn for a hunt that says nothing of how its hunter lies, and every row that does is a hunt's", () => {
+    for (const name of ["a1", "a2-new", "boss-2-new"]) expect(stopArt(`fallen-${name}`)?.({ w: 1440, h: 900 }).body, name).toContain("<use");
+    expect(Object.keys(beaten).filter((key) => !FIGHTS.some((f) => f.key === key))).toEqual([]);
+  });
+});
+
+describe("an Unknown's ways (LN2045)", () => {
+  it("each say on their button what they cost and what they give", () => {
+    const store = storeAt(atStop(STOP.unknown));
+    const o = store.obs()! as PgObs;
+    const now = unknownNow(o);
+    expect(now).not.toBeNull();
+    expect(now!.ways.length).toBeGreaterThanOrEqual(2);
+    const markup = draw(store, [750, 340], "phone");
+    for (const w of now!.ways) {
+      const button = buttonOf(markup, w.key as string);
+      expect(button).toContain(w.name);
+      expect(button).toContain(w.price);
+      if (w.gives !== undefined && w.gives !== "") expect(button).toContain(w.gives);
+    }
+    // The scene the ways are of names the page and is its picture.
+    expect(now!.title).not.toBe("");
+    expect(markup).toContain(`data-art="met/${now!.piece}"`);
+  });
+
+  it("show the cards a way asks for next, each the button that picks it", () => {
+    // The Unknowns of a few runs' first acts, and each way of theirs that asks a card: its cards are each drawn.
+    let met = 0;
+    for (let n = 7; n < 19 && met < 2; n++) {
+      const s = atStop(STOP.unknown, n);
+      const now = unknownNow(obsOf(s));
+      for (const w of now?.ways ?? []) {
+        const r = step(game, s, legalActions(game, s).find((l) => (l.key as string) === (w.key as string))!.action);
+        if (!r.ok) continue;
+        const next = unknownNow(obsOf(r.state));
+        if (next === null || next.cards.length === 0) continue;
+        met++;
+        for (const [form, size] of [
+          ["desk", [1440, 900]],
+          ["phone", [750, 340]],
+        ] as const) {
+          const store = storeAt(r.state);
+          const markup = draw(store, size, form);
+          const on = keysOn(markup);
+          expect(store.getSnapshot().legal.map((l) => l.key as string).filter((k) => !on.has(k))).toEqual([]);
+          expect(markup).toContain(STOP_WORDS.step[next.step!]!);
+        }
+      }
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+});
+
+describe("a page's claims", () => {
+  for (const p of PAGES) {
+    it(`on ${p.name} are what the engine's step does`, () => {
+      const s = p.state();
+      const store = storeAt(s);
+      const markup = draw(store, [1440, 900]);
+      const before = store.obs()!;
+      for (const c of saysIn(markup)) {
+        if ("bad" in c) throw new Error(c.bad);
+        const field = c.of === VALUE.gold ? (o: PgObs) => o.run.gold : c.of === VALUE.hp ? (o: PgObs) => o.run.hp : null;
+        expect(field, `a claim of ${c.of}`).not.toBeNull();
+        for (const key of c.on) {
+          const l = legalActions(game, s).find((x) => (x.key as string) === key);
+          expect(l, key).toBeDefined();
+          const r = step(game, s, l!.action);
+          if (!r.ok) throw new Error(`${key} refused`);
+          const o2 = obsOf(r.state);
+          const moved = c.what === "gains" ? field!(o2) - field!(before) : field!(before) - field!(o2);
+          expect(moved, `${c.what} ${c.of} on ${key}`).toBe(c.n);
+        }
+      }
+    });
+  }
+
+  it("on a Rest say what resting heals", () => {
+    const store = storeAt(atStop(STOP.rest));
+    const o = store.obs()!;
+    if (o.screen.view !== "board") throw new Error("the Rest is no board");
+    expect(o.screen.restHeals).toBeGreaterThan(0);
+    const claims = saysIn(draw(store, [1440, 900])).filter((c) => !("bad" in c) && c.what === "gains" && c.of === VALUE.hp);
+    expect(claims).toHaveLength(1);
+  });
+});
+
+describe("a stop page's parts", () => {
+  const boxes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), ...PHONE_GRID.map(([w, h]) => ({ w, h, form: "phone" as const }))];
+  for (const v of boxes) {
+    it(`stand in the box at ${v.w} by ${v.h} (${v.form})`, () => {
+      const b = boxFor({ w: v.w, h: v.h }, v.form);
+      if (!b.ok) throw new Error("no box");
+      const box = b.box;
+      for (const foot of [true, false]) {
+        const l = stopLayout(box, null, foot);
+        // The body and the foot fill the page under the bar, and nothing stands past its edge.
+        expect(l.body.y + l.body.h + (l.foot?.h ?? 0)).toBe(box.size.h);
+        expect(l.body.x).toBeGreaterThanOrEqual(0);
+        expect(l.body.x + l.body.w).toBeLessThanOrEqual(box.size.w);
+        expect(l.foot !== null).toBe(foot);
+        // A few cards stand whole in the body under the title; a deck's are no larger.
+        expect(l.card.h + l.head + l.gap + 2 * l.pad).toBeLessThanOrEqual(l.body.h);
+        expect(l.small.h).toBeLessThanOrEqual(l.card.h);
+        // Every control a finger's size on a phone, the foot's included.
+        if (v.form === "phone") {
+          expect(l.tap).toBeGreaterThanOrEqual(PHONE.tap);
+          if (l.foot !== null) expect(l.foot.h).toBeGreaterThanOrEqual(PHONE.tap);
+          // A card offered is at least two fingers high, so its face can be read and pressed.
+          expect(l.card.h).toBeGreaterThanOrEqual(2 * PHONE.tap);
+        }
+      }
+    });
+  }
+});
+
+describe("an Unknown's way, in words (T7 r2's fixer, 2026-12-20)", () => {
+  it("says what a way gives as a sentence after its price, never run into it", () => {
+    // Regression (T7 r2's first-timer 14): The Ghost Net's way said "Costs 4 health; gives they will come to the whale."
+    expect(STOP_WORDS.wayTip("Follow it", "4 health", "they will come to the whale").line).toBe("Costs 4 health. They will come to the whale.");
+    expect(STOP_WORDS.wayTip("Take it", "free", "a card.").line).toBe("Free. A card.");
+    expect(STOP_WORDS.wayTip("Leave", "free", undefined).line).toBe("Free.");
+  });
+});

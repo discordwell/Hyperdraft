@@ -26,11 +26,15 @@ describe("a rival's tip that names a Rewrite", () => {
     const e: EncounterView = o.screen;
     const tip = bandOf(e, { shown: [], meter: null, landing: () => 0, preview: null, meanings: o.run.flagMeanings }).meter!.tip.line;
     const op = noir.content.cases[id]!.rival!.result.find((x) => x.op === "rewriteStep")!;
-    if (op.op !== "rewriteStep" || op.step.step !== "key" || !("goals" in op.to)) throw new Error("a rival's Rewrite names its step");
-    const from = caseSteps(noir.content.cases[id]!).find((s) => s.key === (op.step as { key: string }).key)!.name;
+    if (op.op !== "rewriteStep" || op.step.step !== "key") throw new Error("a rival's Rewrite names its step");
+    const step = caseSteps(noir.content.cases[id]!).find((s) => s.key === (op.step as { key: string }).key)!;
+    const from = step.name;
     expect(tip).toContain(`"${from}"`);
     expect(tip).not.toMatch(/(\b[A-Z][^.]*?) turns into \1\b/);
-    if (op.to.name === from) expect(tip).toContain(`"${from}" now asks `);
+    // A step that grows keeps its name and asks so many more.
+    const goal = step.goals[0]!;
+    if ("grow" in op.to) expect(tip).toContain(`"${from}" now asks ${(goal.goal === "symbols" ? goal.count : 0) + op.to.grow} of `);
+    else if (op.to.name === from) expect(tip).toContain(`"${from}" now asks `);
     else expect(tip).toContain(`"${from}" turns into "${op.to.name}" (`);
   });
 

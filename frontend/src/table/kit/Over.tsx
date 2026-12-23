@@ -6,8 +6,10 @@ import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, thing } from './acting';
 import { clearOf } from './clear';
-import { copyOf, within } from './motion';
+import { follow, lean, type Carried } from './carry';
+import { awayBy, copyOf, still, within } from './motion';
 import { CardBack } from './face';
+import { comesFrom, comesUp } from './shown';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -21,57 +23,111 @@ function edge(r: DOMRect, to: { x: number; y: number }): { x: number; y: number 
 const placeOf = (step: Step) => `${step.by === 'foe' ? 'theirs' : 'place'}:${step.placement}`;
 const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-/** The held card under the pointer, or a line from it when what it asks for is a target. */
+const FALL_MS = 120; // let go over its place, it is down there before the answer can have come
+const HOME_MS = 260;
+const FINGER = 0.34; // of its height a card is held above the finger that would cover it
+
+/** What the pointer has been carrying: whose card, on which step, and how it hung there last. */
+interface Hung {
+  id: string;
+  n: number | undefined;
+  at: Carried;
+  w: number;
+  /** How much larger than its own size the game's CSS draws a held card. */
+  drawn: number;
+}
+
+/** The held card on its way with the pointer, or a line from it when what it asks for is a target. */
 export function Held() {
   const play = usePlay();
-  const { hold, by, aim, asked, sent, el, pointer, ways } = play;
-  const card = useRef<HTMLDivElement>(null);
+  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, table: { step, coming } } = play;
+  const box = useRef<HTMLDivElement>(null);
+  const hung = useRef<Hung | null>(null);
+  const told = useRef(notes);
   const source = hold?.source ?? null;
-  const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
   const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e?.getClientRects().length) ?? null : null; // a place that is gone once it is chosen has no edge to start from
-  const drawn = useRef(false); // what was a line stays one while its move is on the way, and nothing is asked any more
-  if (!sent) drawn.current = !!source && (targets || hold!.picked.length > 0);
-  const lines = !!source && drawn.current;
-  const carried = !!source && !lines && !ways && by !== 'tap';
+  const lines = points && !ways && !(play.aimed && !aim);
 
   useLayoutEffect(() => {
-    const box = card.current;
-    if (!box) return;
-    box.replaceChildren();
-    const el0 = source === null ? null : el(thing(source));
-    if (!carried || !el0) return;
-    const copy = copyOf(el0);
+    const own = box.current, was = hung.current, refused = notes !== told.current && !!notes?.at;
+    told.current = notes;
+    if (!own) return;
+    if (!carried || source === null) {
+      hung.current = null;
+      own.replaceChildren();
+      // Not played: it goes home by itself. After a new board everything has gone where it stands (motion.tsx).
+      const home = was && was.n === step?.n && coming?.source !== was.id ? el(thing(was.id)) : null, to = home?.getBoundingClientRect();
+      if (!was || !home || !to?.width || still() || typeof home.animate !== 'function' || home.dataset.ownWay !== undefined) return;
+      const grown = (was.w * was.drawn * was.at.grown) / to.width, scale = String(grown);
+      const { x, y } = awayBy(home, was.at.x - to.left - to.width / 2, was.at.y - to.top - to.height / 2, grown);
+      const stands = (dx: number, offset?: number): Keyframe => ({ translate: `${x + dx}px ${y}px`, scale, opacity: 1, zIndex: 60, ...(offset !== undefined && { offset }) });
+      home.animate(
+        [...(refused ? [stands(0), stands(-11, 0.1), stands(10, 0.22), stands(-7, 0.34), stands(4, 0.43)] : []), { ...stands(0, refused ? 0.5 : 0), easing: 'cubic-bezier(.35,0,.2,1)' }, { translate: '0 0', scale: '1', opacity: 1, zIndex: 60 }],
+        { duration: refused ? HOME_MS * 2 : HOME_MS },
+      );
+      return;
+    }
+    const lies = el(thing(source));
+    if (!lies) return;
+    const copy = copyOf(lies), w = lies.offsetWidth, h = lies.offsetHeight, r = lies.getBoundingClientRect();
     copy.removeAttribute('style');
-    copy.className = `${el0.className} t-held-card`;
-    const w = el0.offsetWidth;
-    const h = el0.offsetHeight;
+    copy.className = `${lies.className} t-held-card`;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
-    box.append(copy);
+    const shadow = document.createElement('span');
+    shadow.className = 't-held-shadow';
+    copy.append(shadow);
+    own.style.transform = '';
+    own.replaceChildren(copy);
+    own.dataset.from = lies.closest('[data-hand]') ? 'hand' : 'table';
+    const drawn = copy.getBoundingClientRect().width / w || 1;
+    hung.current = { id: source, n: step?.n, w, drawn, at: { x: r.left + r.width / 2, y: r.top + r.height / 2, vx: 0, vy: 0, grown: r.width / w / drawn || 1 } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, carried, el]);
 
-  useEffect(() => {
-    if (!carried || sent) return;
-    const box = card.current;
-    let last = pointer.current?.x ?? 0;
-    let tilt = 0;
-    let frame = 0;
-    const put = () => {
-      const p = pointer.current;
-      if (box && p) {
-        tilt += (Math.max(-14, Math.min(14, (p.x - last) * 0.9)) - tilt) * 0.25;
-        last = p.x;
-        box.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${tilt.toFixed(2)}deg)`;
-      }
-      frame = requestAnimationFrame(put);
+  useLayoutEffect(() => {
+    const own = box.current, has = hung.current;
+    if (!carried || !own || !has) return;
+    let frame = 0, last = performance.now();
+    const calm = still();
+    const put = (lies = 1) => {
+      const { x, y, grown } = has.at, tilt = lean(has.at, calm ? 0 : lies);
+      own.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(900px) rotateX(${tilt.x.toFixed(2)}deg) rotateY(${tilt.y.toFixed(2)}deg) rotateZ(${tilt.z.toFixed(2)}deg) scale(${grown.toFixed(3)})`;
     };
-    put();
+    if (sent) {
+      // Down where it will stand, as far as that is seen already; there it waits for the answer.
+      const first = { ...has.at }, began = last;
+      const spot = (el(`ghost:${source}`) ?? (aim?.startsWith('place:') ? el(aim) : null))?.getBoundingClientRect();
+      const size = (own.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0, small = !!spot?.width && spot.width < size * 1.8;
+      const to = small ? { x: spot!.left + spot!.width / 2, y: spot!.top + spot!.height / 2 } : first;
+      const fall = () => {
+        const t = calm ? 1 : Math.min(1, (performance.now() - began) / FALL_MS), down = t * t;
+        has.at = { x: first.x + (to.x - first.x) * down, y: first.y + (to.y - first.y) * down, vx: first.vx * (1 - t), vy: first.vy * (1 - t), grown: first.grown + (1 - first.grown) * down };
+        put(1 - t);
+        if (t < 1) frame = requestAnimationFrame(fall);
+      };
+      fall();
+      return () => cancelAnimationFrame(frame);
+    }
+    const go = () => {
+      const now = performance.now(), p = pointer.current;
+      if (p) {
+        const to = { x: p.x, y: p.y - (p.touch ? ((own.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) * FINGER : 0) };
+        has.at = calm ? { ...has.at, ...to, grown: 1 } : follow(has.at, to, (now - last) / 1000);
+      }
+      last = now;
+      put();
+      frame = requestAnimationFrame(go);
+    };
+    go();
     return () => cancelAnimationFrame(frame);
-  }, [carried, sent, pointer]);
+    // Where it was let go is where it falls: what is aimed at does not change after that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, carried, sent, pointer, el]);
 
   return (
     <>
-      <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
-      {lines && !ways && !(play.aimed && !aim) && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      <div ref={box} className="t-held" data-card={source ?? undefined} data-aimed={aim ? '' : undefined} data-falls={sent ? '' : undefined} hidden={!carried} />
+      {lines && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
         to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
@@ -148,11 +204,12 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 }
 
 /** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
-function standClear(box: HTMLElement, about: DOMRect[]) {
+export function standClear(box: HTMLElement, about: DOMRect[]) {
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
-  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()); // its words may be wider than it is, or hang out of its face
+  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
+  if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
   const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
@@ -161,11 +218,13 @@ function standClear(box: HTMLElement, about: DOMRect[]) {
   for (const { a, at } of comes) a.currentTime = at;
 }
 
+const WAY_MS = 360; // a card out of their hand to where it is read, at the most
+
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
-  const { table, board, game, el } = usePlay();
+  const play = usePlay(), { table, board, game, el } = play;
   const { coming, beats, beat, shows } = table;
-  const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null);
   // What it is aimed at, now and in all that comes of it, is seen beside the card and not under it.
   useLayoutEffect(() => {
     const held = box.current;
@@ -178,6 +237,12 @@ export function Announce() {
     const watch = new ResizeObserver(stand); // it grows once its picture is there
     watch.observe(held);
     return () => watch.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming, shows?.id]);
+  useLayoutEffect(() => {
+    if (!coming || !shows || !box.current || !card.current || el('zone:board')?.querySelector('[data-own-shown]')) return;
+    const from = comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', card.current.offsetWidth);
+    return comesUp({ box: box.current, face: card.current, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
   if (!coming) return null;
@@ -198,7 +263,10 @@ export function Announce() {
     <>
       {held && (
         <div ref={box} className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
-          <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
+          <div ref={card} className="t-announce-face">
+            {face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}
+            {face && <div ref={back} className="t-announce-back" hidden aria-hidden><Face id={held.id} card={undefined} size="large" /></div>}
+          </div>
           {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
@@ -273,7 +341,7 @@ export function Banner({ words }: { words: string | null }) {
   useEffect(() => {
     if (!words) return;
     setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
-    const timer = setTimeout(() => setShown(null), 1300);
+    const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
   return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;

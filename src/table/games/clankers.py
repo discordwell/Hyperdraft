@@ -41,7 +41,7 @@ class Clankers(TableGame):
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "forge", "bulwark"
+        return "forge", "mirth"  # the even one, on Regular (49 of 100) and on Hard (54)
 
     def printed(self) -> dict[str, Any]:
         return C.catalog()

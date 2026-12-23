@@ -15,7 +15,7 @@ describe("the plan against the probe pack", () => {
   const c = game.content;
   const cards = Object.values(c.cards).filter((d) => d.id !== EAR_TAG.id);
 
-  it("counts the pack's cards (the 30 kinds and the Cinder), foes, fights, fittings and acts", () => {
+  it("counts the pack's cards (the kinds, the Cinder and the boxcar), foes, fights, fittings and acts", () => {
     expect({ cards: plan.counts["cards"], enemies: plan.counts["enemies"], encounters: plan.counts["encounters"], relics: plan.counts["relics"], acts: plan.counts["acts"] }).toEqual({
       cards: cards.length,
       enemies: Object.keys(c.enemies).length,

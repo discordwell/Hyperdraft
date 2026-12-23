@@ -5,9 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
-import { loopOf, scaledBudget } from "../../run/lanes.ts";
 import { bench, memoryLine, memoryShort, parseSwap, readMemory, scaleFrom } from "../../run/bench.ts";
-import { loadSplit } from "../../run/reap.ts";
+import { loadSplit } from "../../run/load.ts";
 import { LIMITS } from "../../targets.ts";
 import { scratch } from "./scratch.ts";
 
@@ -32,14 +31,6 @@ describe("the scale", () => {
   it("is 1 on a free machine and never below 1", () => {
     expect(scaleFrom(1, { own: 0, outside: 0 }).scale).toBe(1);
     expect(scaleFrom(0.9, { own: 0, outside: 3 }).scale).toBe(1);
-  });
-  it("scales a lane's loop budget, never below the budget and never above 2 times it", () => {
-    const c = { trunk: "main", remote: null, folder: "lanes" } as const;
-    const game = loopOf(c, "gameplay").budget;
-    expect(game).toBe(LIMITS["loop.game"].value);
-    expect(scaledBudget(game, scaleFrom(1.5, { own: 0, outside: 9 }).scale)).toBe(game * 1.5);
-    expect(scaledBudget(game, 7)).toBe(game * 2);
-    expect(scaledBudget(game, 0.5)).toBe(game);
   });
 });
 

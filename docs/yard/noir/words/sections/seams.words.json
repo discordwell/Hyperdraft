@@ -8,14 +8,14 @@
  {
   "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:2",
   "old": "Her Mark",
-  "new": "Her Mark",
-  "why": "first-run.new.md screen 1: the title, kept by the brief. Cold read r2 took it for Ida's X before the intro showed one, which is the title's job"
+  "new": null,
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark): the old title is shown nowhere, and the line under it is the title now (yard/packages/client/src/shared/theme/skin-a.ts:23:3)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:3",
   "old": "Harrow, 1931",
   "new": "Harrow, 1931",
-  "why": "first-run.new.md screen 1: place and year, plain; it is also what makes \"Harrow\" understood cold later. Stands: cold read r2 found it the one title line it needed, since no other words give the place and year"
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark): the place and year are the title now. Before: first-run.new.md screen 1: place and year, plain; it is also what makes \"Harrow\" understood cold later"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:33",
@@ -28,6 +28,12 @@
   "old": "Start with what I signed.",
   "new": null,
   "why": "first-run.new.md screen 4: a breath of black with no words; a voice from a man never seen (VOICE rule 1); Strand is first seen in Room 9"
+ },
+ {
+  "key": "noirStory.opening.line",
+  "old": "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.",
+  "new": "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.",
+  "why": "the owner, 2026-12-20: the hook told every run in one line, on black beside Augie's face (VOICE rule 3); ten years ago, and no year but 1931 spoken"
  },
  {
   "key": "noirStory.intro[0].line",

@@ -3,8 +3,7 @@
 // renders every final, then only what changed, into the finals the painted route makes; a height the game states is
 // rendered at that size; a scene renders whole at the catalog's size.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
@@ -17,8 +16,9 @@ import { key, loadModel, parseModel } from "./model.ts";
 import { blank, decodePng, encodePng } from "./png.ts";
 import { footing, posedParts, render } from "./render.ts";
 import { EXAMPLE } from "./plant.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-built-test-"));
+const scratch = testDir("yard-built-test-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const palette = (): string => "colour skin #e0b090\ncolour eye #102030\ncolour wood #806040\n";

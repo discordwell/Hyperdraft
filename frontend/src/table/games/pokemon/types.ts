@@ -82,6 +82,8 @@ export interface Side {
   energy_attached_this_turn: boolean;
   supporter_played_this_turn: boolean;
   stadium_played_this_turn: boolean;
+  /** Scorching Earth burned their Stadium: in this turn of theirs, or in the one that comes, they play none. */
+  no_stadium_on_its_turn: boolean;
   retreated_this_turn: boolean;
   [key: string]: unknown;
 }
@@ -95,6 +97,9 @@ export interface Question {
   source: string | null;
   option_words: string[] | null;
   may_stop: string | null;
+  /** It comes again for each of `many` like things to lay down: damage counters of `each`, or Energy. `put`: where the counters
+   * of this attack lie already. */
+  lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
   looked_at: string[];
 }
 
@@ -114,7 +119,7 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'strike' | 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan';
+    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
   seat?: Who;
   on?: string;
   by?: string;
@@ -129,8 +134,12 @@ export interface PkBeat {
   why?: string;
   status?: string;
   prizes?: number;
+  /** Of Prize cards taken: the last one is among them, and the match with it. */
+  last?: boolean;
   arts?: string[];
   names?: string[];
+  /** Of a search that finds nothing: which pile. */
+  where?: 'deck' | 'discard';
   /** Of cards off the top of the deck: none of them could be taken. */
   missed?: boolean;
 }

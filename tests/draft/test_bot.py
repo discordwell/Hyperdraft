@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 
+from src.ai.draft import sure
 from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
@@ -79,3 +80,19 @@ def test_a_handful_of_ninjas_takes_a_fixed_number_of_positions(monkeypatch):
     bot.clock = lambda: 0.0         # nothing but the count holds it
     assert bot.move(s.g) in D.moves(s.g)
     assert copies[0] < 3 * LEVELS["regular"]["swaps"]
+
+
+def test_the_look_for_a_win_ends_in_the_middle_of_a_long_list_of_moves(monkeypatch):
+    """Two cards with two targets each are hundreds of moves among a dozen creatures, and each is followed by the best blocks
+    against everybody. The clock was looked at once for the whole list: half a minute for one move."""
+    s = Scene(hand=("Arc Trail", "Prey Upon"), mine=("Goblin", "Goblin+1", "Goblin+2", "Kiln Fiend", "Kiln Fiend+1", "Vorstclaw"),
+              theirs=("Penumbra Spider", "Penumbra Spider+1", "Penumbra Spider+2", "Soldier", "Soldier+1", "Soldier+2"), colours="RG")
+    assert len(D.moves(s.g)) > 80
+    copies, clone = [0], D.clone
+
+    def counted(g: D.Game) -> D.Game:
+        copies[0] += 1
+        return clone(g)
+    monkeypatch.setattr(D, "clone", counted)
+    assert sure.winning(s.g, 0, 10_000, lambda: copies[0] >= 20) is None
+    assert copies[0] == 20

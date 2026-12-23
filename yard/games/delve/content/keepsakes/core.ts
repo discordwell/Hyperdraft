@@ -21,6 +21,18 @@ const on = (...triggers: Trigger[]): Passives => ({ triggers, statics: [] });
 const atStart = (effect: Trigger["effect"]): Trigger => ({ on: "encounterStart", when: null, effect });
 
 /**
+ * A status every foe gains as it comes into a fight: each foe as the fight opens, and each foe that comes in later (a
+ * wave, the noise's arrival, a summon) as it comes in (core `enemyArrived`). 2026-12-19 (LN466, LN476; the owner:
+ * "Artifact that makes everything cracked doesn't fire on new entrants"): these keepsakes gave it at the opening alone.
+ */
+function everyFoe(status: StatusId, stacks: number): Passives {
+  return on(
+    atStart([{ op: "applyStatus", status, stacks, target: ALL }]),
+    { on: "enemyArrived", when: null, effect: [{ op: "applyStatus", status, stacks, target: { sel: "subject" } }] },
+  );
+}
+
+/**
  * Every Colour of Stone: when a foe gains one of Cracks and Blinded while it holds the other, it gains Undermined. Each
  * trigger is narrowed to the status it hears, so the Undermined it gives sets off neither.
  */
@@ -40,15 +52,15 @@ function colours(): Passives {
 export const CORE_PASSIVES: Readonly<Partial<Record<CourseKeepsake, Passives>>> = {
   crock: on({ on: "caseClosed", when: null, effect: [{ op: "heal", amount: KEEP.crock.mend }] }),
   vest: on(atStart([{ op: "block", amount: KEEP.vest.guard }])),
-  wedgebag: on(atStart([{ op: "applyStatus", status: CRACKS, stacks: KEEP.wedgebag.cracks, target: ALL }])),
+  wedgebag: everyFoe(CRACKS, KEEP.wedgebag.cracks),
   gloves: on(atStart([{ op: "applyStatus", status: RISE, stacks: KEEP.gloves.rise, target: YOU }])),
-  coldchisel: on(atStart([{ op: "applyStatus", status: UNDERMINED, stacks: KEEP.coldchisel.undermined, target: ALL }])),
-  glowglass: on(atStart([{ op: "applyStatus", status: BLINDED, stacks: KEEP.glowglass.blinded, target: ALL }])),
+  coldchisel: everyFoe(UNDERMINED, KEEP.coldchisel.undermined),
+  glowglass: everyFoe(BLINDED, KEEP.glowglass.blinded),
   saddle: { triggers: [], statics: [{ mod: "economy", field: "offerSize", delta: KEEP.saddle.cards }] },
   tooth: on({ on: "enemyDefeated", when: null, effect: [{ op: "applyStatus", status: RISE, stacks: KEEP.tooth.rise, target: YOU }] }),
   coin: on({ on: "caseClosed", when: null, effect: [{ op: "reward", grant: { grant: "gold", amount: KEEP.coin.gold } }] }),
   hobnails: on(atStart([{ op: "draw", n: KEEP.hobnails.cards }])),
   heavypack: { triggers: [], statics: [{ mod: "drawPerTurn", delta: KEEP.heavypack.cards }] },
-  sunstone: on(atStart([{ op: "applyStatus", status: RISE, stacks: KEEP.sunstone.rise, target: ALL }])),
+  sunstone: everyFoe(RISE, KEEP.sunstone.rise),
   colours: colours(),
 };

@@ -4,7 +4,7 @@
 // it reads Drunk as the turn starts, just before drunkTurnStart drops it.
 
 import type { CardFace, EncSim } from "@yard/core";
-import { staticsOf } from "@yard/core";
+import { dealRule, staticsOf } from "@yard/core";
 
 /** The Drunk a face adds when played: the sum of its top-level `drink` operations (lint: at most one). */
 export function drinkOf(face: CardFace): number {
@@ -41,10 +41,10 @@ export function addDrunk(es: EncSim, n: number): void {
   setDrunkTo(es, es.enc.player.drunk + n);
 }
 
-/** Sets Drunk to `n`, kept within 0 and the cap (rules 81, 143); emits `drunk` when it changes. */
+/** Sets Drunk to `n`, kept within 0, or the least the run's deal lets it be, and the cap (rules 81, 143); emits `drunk` when it changes. */
 export function setDrunkTo(es: EncSim, n: number): void {
   const player = es.enc.player;
-  const after = Math.min(es.game.content.tuning.drunkCap, Math.max(0, n));
+  const after = Math.min(es.game.content.tuning.drunkCap, Math.max(dealRule(es.game, "drunkAtLeast") ?? 0, n));
   const delta = after - player.drunk;
   if (delta === 0) return;
   player.drunk = after;

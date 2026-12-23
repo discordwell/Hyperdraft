@@ -1,0 +1,31 @@
+"""Each game's first lesson can still be followed on the real rules, by the deal it is given in (``lesson_play.py``)."""
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from src.table.game import LEVELS
+from tests.table import lesson_play
+
+HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
+
+
+@pytest.mark.parametrize("level", LEVELS)
+@pytest.mark.parametrize("game", lesson_play.taught())
+def test_a_lesson_can_be_followed_to_its_end(game, level):
+    why = "never tried"
+    for _ in range(3):  # the bots think by the clock and do not play the same every time: once is enough to say that it can be done
+        if (why := lesson_play.play(game, level)) is None:
+            break
+    assert why is None, HELP.format(game=game, why=why)
+
+
+@pytest.mark.parametrize("game", lesson_play.taught())
+def test_a_lesson_is_four_to_six_short_sentences(game):
+    """The owner's measure, 2026-12-23: "six small steps on the real board: one thing to do, one sentence"."""
+    lesson = lesson_play.lesson_of(game)
+    assert 4 <= len(lesson["steps"]) <= 6
+    told = [t for step in lesson["steps"] for t in (step, *step.get("else", []))] + lesson.get("else", [])
+    said = [lesson["later"], *(t["say"] for t in told)]
+    assert [s for s in said if len(s.split()) > 12 or len(re.findall(r"[.!?:;]", s)) != 1] == []

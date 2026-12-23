@@ -5,7 +5,7 @@
 
 import type { Action, CaseId, EnemyUid, EventBlock, Game, GameEvent, GameState } from "@yard/core";
 import { createLog, enemyDef, initialRun, legalActions, observe, seed, spendAction, startEncounter, step } from "@yard/core";
-import { noir } from "../../src/index.ts";
+import { noir } from "../verify/helpers.ts";
 
 export type Executed = {
   readonly turn: number;
@@ -191,8 +191,9 @@ function parseEnemyTurn(game: Game, before: EncSnap, blocks: readonly Node[], ou
       if (!enemyTurn) justIn.add(ev["enemy"] as number);
     } else if (ev.e === "defeated") {
       en.delete(ev["enemy"] as number);
-    } else if (ev.e === "intent" && ev["actor"] !== null && !intents.has(ev["actor"] as number)) {
-      // An enemy that came in at the end of your turn (a wave, rules 138, 180) shows its intent then, for the turn after (rule 54).
+    } else if (ev.e === "intent" && ev["actor"] !== null && (!enemyTurn || !intents.has(ev["actor"] as number))) {
+      // An enemy that came in at the end of your turn (a wave, rules 138, 180) shows its intent then, for the turn after
+      // (rule 54); one whose act your spend changed or stopped shows the new one.
       const who = en.get(ev["actor"] as number);
       if (who !== undefined) intents.set(ev["actor"] as number, ev["hesitate"] === true ? "Hesitate" : (enemyDef(game.content, who.enemy as never).pattern.actions.find((a) => a.id === ev["action"])?.name ?? "?"));
     }

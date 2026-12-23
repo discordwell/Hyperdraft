@@ -1,0 +1,613 @@
+// The stops between fights (the T7 stops unit, round 1, 2026-12-20): a fight's reward, the Treasure, a Rest and its
+// practice, and an Unknown, each drawn on one frame (`StopPage`) the cleaners' page (shop.tsx) stands on too. The run
+// page routes to them (views.tsx `route`); these pages read the presented observation alone.
+//
+// The frame: the run bar; under it the page's body, a column that scrolls (with the shell's cue while more is below),
+// its title first; and the
+// foot, the controls that move the run on (SKIP, LEAVE, DONE), always in sight. On a phone held on its side every part
+// is sized to the box (`stopLayout`): a few cards stand whole in the body, every control a finger's size (LN2009).
+//
+// Every legal action has its control on the page: the page's own, and any other the page has no place
+// for, named by the engine in the foot (`othersOf`, `Foot`), so a key a module adds later is never left without one.
+
+import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
+import type { Action, CardDef, CardFaceView, CardId, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
+import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { TERM } from "../content/term-ids.ts";
+import { terms } from "../wiki/terms.ts";
+import { FALL } from "../mechanics/types.ts";
+import { frame } from "../skin/unknowns/frame.ts";
+import { RunBar, barHeight } from "./bar.tsx";
+import { faceOf, upgradesOf } from "./cards.tsx";
+import { StaysHome } from "./deck.tsx";
+import { DRESS } from "./dress.tsx";
+import { nameOf } from "./intro.ts";
+import { Lying } from "./lying.tsx";
+import { Pass } from "./pass.tsx";
+import { SaidLine } from "./said.tsx";
+import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
+import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+
+type Props = ViewProps<Shape>;
+
+// ---- words -------------------------------------------------------------------------------------------------------------
+
+const NAMES = game.words?.dayOffName;
+/** A kind of stop's word, as the map's key says it (content/map.ts `KINDS`). */
+const kindWord = (kind: string, or: string): string => game.content.map?.kinds[kind]?.word ?? or;
+
+/**
+ * Every word these pages say at rest and in their tooltips, in one place (the words unit's table may take them over).
+ * Few at rest (LN2061a): a title, a price, a gain; what a thing does is its tooltip's or its own rules text.
+ */
+export const STOP_WORDS = {
+  reward: "Reward",
+  keepsake: "Keepsake",
+  treasure: kindWord("treasure", "Treasure"),
+  unknown: kindWord("unknown", "Unknown"),
+  rest: NAMES?.rest ?? "Rest",
+  practise: NAMES?.study ?? "Practise",
+  skip: "SKIP",
+  leave: "LEAVE",
+  done: "DONE",
+  back: "BACK",
+  heal: (n: number) => `+${n}`,
+  restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
+  practiseLine: "Improve a card",
+  practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
+  practiseLeft: (n: number) => (n === 1 ? "Pick a card to improve." : `Pick ${n} cards to improve.`),
+  takeCard: (name: string) => ({ title: `Take ${name}`, line: "It joins the gang's deck." }),
+  takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
+  skipTip: { title: "Skip", line: "Take no card, and go on." },
+  leaveKeepsakes: { title: "Leave them", line: "Take no keepsake, and go on." },
+  doneTip: { title: "Done", line: "Go on from the den." },
+  backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
+  /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
+  step: { give: "Pick one to give up.", practise: "Pick a card to practise.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
+  // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
+  // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
+  // to the whale.").
+  wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
+} as const;
+
+// ---- the frame ------------------------------------------------------------------------------------------------------------
+
+/** The offered card's size on the desk, and the small face of a deck, the template's (and the shell's phone bench's). */
+export const CARD: Size = { w: 152, h: 212 };
+export const SMALL: Size = { w: 96, h: 134 };
+
+/** A stop page's parts in the design box. */
+export type StopLayout = {
+  /** The body: under the bar (or the dress's window), over the foot. It scrolls. */
+  readonly body: Rect;
+  /** The foot, with the controls that move the run on; null on a page with none. */
+  readonly foot: Rect | null;
+  readonly pad: number;
+  readonly gap: number;
+  /** The title row's height. */
+  readonly head: number;
+  /** A few cards offered side by side, each whole in the body under the title. */
+  readonly card: Size;
+  /** A deck's cards, many to a row. */
+  readonly small: Size;
+  /** The least side of a control: a finger's on a phone (`screen.phone-press-size`). */
+  readonly tap: number;
+};
+
+/** The largest face a stop draws on the desk, where he reads a card for the first time: half as large again as `CARD`. */
+const LARGE_H = 320;
+/** The width of a page from which the desk is drawn as a wide one: its decks' faces, its keepsakes and its choices larger. */
+const WIDE = 1500;
+/** Whether this box is a wide desk's. */
+export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.size.w >= WIDE;
+
+const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
+
+/**
+ * A stop page's parts in this box: the bar's height (bar.tsx), the foot where the page has controls that move on, and
+ * the cards sized so a row of them stands whole in the body under its title (on a phone held on its side, 340 high at
+ * the least, they are smaller than the desk's).
+ */
+export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean): StopLayout {
+  const phone = box.form === "phone";
+  const pad = phone ? PHONE.edge : 24;
+  const gap = phone ? PHONE.gap : 16;
+  const tap = phone ? PHONE.tap : 40;
+  const head = phone ? 28 : 36;
+  const footH = foot ? tap + 2 * (phone ? PHONE.gap : 12) : 0;
+  const bar = barHeight(box, o);
+  const top = DRESS?.frame.window(box) ?? { x: 0, y: bar, w: box.size.w, h: box.size.h - bar };
+  const body = { x: top.x, y: top.y, w: top.w, h: Math.max(0, top.h - footH) };
+  const room = body.h - 2 * pad - head - gap;
+  const card = sized(Math.max(0, Math.min(CARD.h, room)));
+  const small = phone ? sized(Math.min(SMALL.h, card.h * 0.75)) : SMALL;
+  return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, gap, head, card, small, tap };
+}
+
+/**
+ * The faces of `n` things offered on this page: on a desk, the largest at which all of them stand in the body at once,
+ * between the printed size and `LARGE_H`; a deck too long for that takes the printed size (a step larger on a wide
+ * desk), and the body scrolls. `under`: what else the body holds beside them, in px; `each`: what stands under each
+ * card; `pair`: each is two faces with an arrow between.
+ */
+export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
+  if (box.form === "phone") return l.card;
+  const w = l.body.w - 2 * l.pad;
+  const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
+  for (let face = LARGE_H; face >= CARD.h; face -= 4) {
+    const size = sized(face);
+    const across = (opts.pair === true ? 2 * size.w + PAIR_ROOM : size.w) + l.gap;
+    const down = face + (opts.each ?? 0) + l.gap;
+    const rows = Math.ceil(n / Math.max(1, Math.floor((w + l.gap) / across)));
+    if (across - l.gap <= w && rows * down - l.gap <= h) return size;
+  }
+  return sized(isWide(box) ? 256 : CARD.h);
+}
+/** A pair's arrow, its gaps and its button's edge, beside its two faces. */
+const PAIR_ROOM = 44;
+
+export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
+
+/**
+ * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
+ * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
+ */
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
+  if (props.o === null) return null;
+  const w = props.box.size.w;
+  const h = props.box.size.h - props.top;
+  return (
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+      <Art artKey={props.behind?.art ?? placeOf(props.o)} w={w} h={h} fit="cover" />
+    </div>
+  );
+}
+
+/** A place's picture behind a page, by its art key: dim, or lit where the page is that place. */
+export type Behind = { readonly art: string; readonly lit?: boolean };
+
+/** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
+type Met = MetLayout & { readonly art: string };
+
+/**
+ * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
+ * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
+ */
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
+  const o = pageObs(props.m);
+  const l = stopLayout(props.box, o, props.foot !== null);
+  const met = props.met;
+  return (
+    <>
+      <Water o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
+      {met !== undefined && (
+        <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
+          <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
+        </div>
+      )}
+      <RunBar m={props.m} box={props.box} send={props.send} />
+      <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
+          {/* Centred where it is short, from its top where it scrolls. */}
+          <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
+            {props.head}
+            {props.children}
+          </div>
+        </div>
+        <ScrollMore list={list} name={props.region} />
+      </div>
+      {l.foot !== null && (
+        <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: props.box.form === "phone" ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap" }}>
+          {props.foot}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * A page's title: the mark of its stop where the map has one, and its word. A title that names a thing of the game's
+ * words (`thing`, a term's page) carries the term's own line as its explanation and its way to the wiki (LN496, LN2094;
+ * T7 r2's looker-screen: the shop's heading showed nothing on a hover or a right click).
+ */
+export function Title(props: { readonly glyph?: GlyphName; readonly word: string; readonly thing?: string | undefined; readonly box: DesignBox; readonly children?: ReactNode }) {
+  const phone = props.box.form === "phone";
+  const look: CSSProperties = { margin: 0, display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", minHeight: phone ? 28 - 4 : 36 - 4 };
+  const face = (
+    <>
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={phone ? 22 : 28} />}
+      {props.word}
+    </>
+  );
+  return (
+    <div data-region="title" className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+      {props.thing === undefined ? (
+        <h2 className="display" style={look}>
+          {face}
+        </h2>
+      ) : (
+        // On a phone the heading is an anchor a finger opens, so its box is a tap's high (LN4011), standing where it stood,
+        // over the line under it, which stood over 8 px of its room (the gate's screen.phone-press-size, T7 r2: the shop's
+        // heading gave a finger 39 px).
+        <TitleOf page={props.thing} word={props.word} style={phone ? { ...look, ...pressRoom({ w: PHONE.tap, h: 28 - 4 }), position: "relative", zIndex: 1 } : look}>
+          {face}
+        </TitleOf>
+      )}
+      {props.children}
+    </div>
+  );
+}
+
+/** A title that is a thing with a page: the heading carries the term's line and its page. */
+function TitleOf(props: { readonly page: string; readonly word: string; readonly style: CSSProperties; readonly children: ReactNode }) {
+  const term = props.page.startsWith("t:") ? termShortOr(props.page.slice(2)) : null;
+  const tip = useTip({ title: props.word, line: term ?? "" }, { page: props.page });
+  return (
+    <h2 {...tip} className="display" style={props.style}>
+      {props.children}
+    </h2>
+  );
+}
+
+/** A term's line by its id, or null where the game's terms have none. */
+function termShortOr(id: string): string | null {
+  return terms.terms.find((t) => t.id === id)?.short ?? null;
+}
+
+// ---- the legal actions --------------------------------------------------------------------------------------------------
+
+/** The pack's action a legal entry sends, or null for one of this client's own keys. */
+export const packOf = (l: Legal<Shape>): Action | null => (l.action.t === "pack" ? l.action.action : null);
+
+/** The first legal key whose pack action passes `is`, or null. */
+export function keyWhere(legal: readonly Legal<Shape>[], is: (a: Action) => boolean): ActionKey | null {
+  for (const l of legal) {
+    const a = packOf(l);
+    if (a !== null && is(a)) return l.key;
+  }
+  return null;
+}
+
+/** The settings between fights, which are the gang's own page's: no other page draws them. */
+export function gangKeys(o: PgObs | null): ReadonlySet<string> {
+  return new Set((o?.gang?.settings ?? []).map((s) => s.key as string));
+}
+
+/** The legal keys a page draws no control of its own for, and the gang's page does not either: each gets one in the foot. */
+export function othersOf(m: Model, drawn: ReadonlySet<string>): readonly ActionKey[] {
+  const gang = gangKeys(pageObs(m));
+  return m.legal.map((l) => l.key).filter((k) => !drawn.has(k) && !gang.has(k));
+}
+
+/** An action's control by the engine's own name for it. */
+function Named(props: { readonly k: ActionKey; readonly tap: number }) {
+  const store = useStore();
+  return (
+    <ActionButton actionKey={props.k} style={{ minHeight: props.tap, textTransform: "none" }}>
+      {store.nameOf(props.k)}
+    </ActionButton>
+  );
+}
+
+/** The foot's controls: each other legal action by its name, then the page's own that move on, last at the right. */
+export function Foot(props: { readonly box: DesignBox; readonly children?: ReactNode; readonly others: readonly ActionKey[] }) {
+  const tap = props.box.form === "phone" ? PHONE.tap : 40;
+  return (
+    <>
+      {props.others.map((k) => (
+        <Named key={k} k={k} tap={tap} />
+      ))}
+      {props.children}
+    </>
+  );
+}
+
+/** A control that moves the run on: SKIP, LEAVE, DONE, BACK, held whole in sight in the foot. */
+export function MoveOn(props: { readonly k: ActionKey; readonly word: string; readonly moveOn: string; readonly tip: { readonly title: string; readonly line: string }; readonly box: DesignBox }) {
+  const tip = useTip(props.tip);
+  const tap = props.box.form === "phone" ? PHONE.tap : 40;
+  return (
+    <ActionButton actionKey={props.k} tip={tip} moveOn={props.moveOn} style={{ minHeight: tap, minWidth: 2 * tap }}>
+      {props.word}
+    </ActionButton>
+  );
+}
+
+// ---- cards offered ----------------------------------------------------------------------------------------------------------
+
+/** A card offered on a page: its face, the key that takes it (null: it cannot be taken now), and anything under it. */
+export type Offer = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly tip: { readonly title: string; readonly line: string } | null; readonly under?: ReactNode };
+
+/**
+ * Cards offered, each the button that takes it, in rows that wrap: drawn as the hand draws them, with its wiki page on
+ * the button that carries its words (`useTip`'s `page`) and what it does when pointed at or held.
+ */
+export function Offered(props: { readonly cards: readonly Offer[]; readonly zone: string; readonly size: Size; readonly gap: number }) {
+  return (
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", alignItems: "flex-start", gap: props.gap, flexWrap: "wrap", width: "100%" }}>
+      {props.cards.map((c) => (
+        <OfferedCard key={c.uid} c={c} zone={props.zone} size={props.size} />
+      ))}
+    </div>
+  );
+}
+
+function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size }) {
+  const c = props.c;
+  const tip = useTip(c.tip ?? { title: c.face.name, line: "" }, { page: THING.card(c.face.card) });
+  // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
+  // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
+  const tips = useForm() !== "phone";
+  return (
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+        {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} />
+      </ActionButton>
+      {c.under}
+    </span>
+  );
+}
+
+/** A card at its plain tier as the pack prints it, for a card offered by its id alone (an Unknown's "Take" step). */
+export function printedView(card: string): CardFaceView | null {
+  const def = game.content.cards[card as CardId] as CardDef | undefined;
+  if (def === undefined) return null;
+  const head = mechCardHead(game, def, 0);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: null, ...(head === null ? {} : { head }), symbols: [], upgraded: false, tier: 0, tierMark: tierMark(game, def, 0), text: mechCardText(game, def, 0) ?? "", upgrade: null };
+}
+
+// ---- a fight's reward, and the Treasure ------------------------------------------------------------------------------------
+
+/** A keepsake offered: what it is, and the key that takes it. */
+export type KeepsakeOffer = { readonly relic: string; readonly name: string; readonly text: string; readonly key: ActionKey | null };
+
+/** The keepsakes a reward offers, each with the key that takes it. */
+function keepsakeOffers(m: Model, options: readonly { readonly relic: string; readonly name: string; readonly text: string }[]): readonly KeepsakeOffer[] {
+  return options.map((r) => ({ ...r, key: keyWhere(m.legal, (a) => a.t === "takeRelic" && a.relic === r.relic) }));
+}
+
+/**
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave, which
+ * lies where that hunter went down (skin/stops/beaten.ts), as a Treasure's lie in their hoard (lying.tsx).
+ */
+export function Reward(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null || o.screen.view !== "reward") return null;
+  if (o.screen.choice.choice === "prizeRelic") return <Treasure {...props} />;
+  const choice = o.screen.choice;
+  const takes = choice.choice === "card" ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
+  const offers = keepsakeOffers(m, relicsOffered(choice));
+  // SKIP a card, or LEAVE a keepsake.
+  const on = keyWhere(m.legal, (a) => a.t === (choice.choice === "card" ? "skipCard" : "leaveRelic"));
+  const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
+  const others = othersOf(m, drawn);
+  // Where the foot has no control, the line stands in the same place.
+  const alone = on === null && others.length === 0;
+  const row = stopLayout(props.box, o, true).foot;
+  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={alone} />;
+  if (choice.choice !== "card") {
+    return (
+      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`fallen-${o.won ?? `a${o.run.act}`}`)} bank={choice.choice !== "bossRelic"} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
+        {said}
+      </Lying>
+    );
+  }
+  const l = stopLayout(props.box, o, !alone);
+  const foot = alone ? null : (
+    <Foot box={props.box} others={others}>
+      {on !== null && (choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} />)}
+    </Foot>
+  );
+  return (
+    <>
+      <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={choice.take ?? STOP_WORDS.reward} box={props.box} />}>
+        <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
+      </StopPage>
+      {said}
+    </>
+  );
+}
+
+/** The Treasure (screens.json: an old octopus den's hoard): one of the keepsakes that lie in it, or none (LEAVE). */
+export function Treasure(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null || o.screen.view !== "reward" || o.screen.choice.choice === "card") return null;
+  const offers = keepsakeOffers(m, relicsOffered(o.screen.choice));
+  const leave = keyWhere(m.legal, (a) => a.t === "leaveRelic");
+  const others = othersOf(m, new Set<string>([...offers.map((r) => r.key), leave].flatMap((k) => (k === null ? [] : [k]))));
+  return <Lying m={m} box={props.box} send={props.send} region="treasure" art={ART.stop(`treasure-${o.run.act}`)} title={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />} offers={offers} leave={leave} others={others} />;
+}
+
+// ---- an Unknown ---------------------------------------------------------------------------------------------------------------
+
+/** One of an Unknown's ways: its key, its name, what it costs and what it gives, in the module's words. */
+export type Way = { readonly key: ActionKey; readonly name: string; readonly price: string; readonly gives: string | undefined };
+/** A step after a way that asks a card: the card's face, and the key that picks it. */
+export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; readonly uid: number; readonly name: string };
+
+/** What an Unknown shows: its piece and scene where its ways say it, the ways, or the step a way asked for. */
+export type UnknownNow = {
+  readonly piece: string | null;
+  readonly title: string;
+  /** What is said there, by who says it (null: nobody): its opening, and what is said back. */
+  readonly lines: readonly { readonly by: string | null; readonly text: string }[];
+  readonly ways: readonly Way[];
+  readonly step: string | null;
+  readonly cards: readonly StepCard[];
+};
+
+const MECH = `mech:${FALL}:`;
+
+/** The fall's offer a hub key is (`way:a1-net:0`, `practise:12`), or null for another module's. */
+const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.slice(MECH.length) : null);
+
+/**
+ * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
+ * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
+ * piece names the story's scene (bible/story.ts), its title and what is said there. Null where the hub lists neither.
+ */
+export function unknownNow(o: Observation): UnknownNow | null {
+  if (o.screen.view !== "board") return null;
+  const hub: readonly HubView[] = o.screen.hub ?? [];
+  const ways: Way[] = [];
+  const cards: StepCard[] = [];
+  let piece: string | null = null;
+  let step: string | null = null;
+  for (const h of hub) {
+    const p = fallPayload(h.key as string);
+    if (p === null) continue;
+    // Core's key and the shell's are the same string, branded apart.
+    const key = h.key as string as ActionKey;
+    const [verb, a, b] = p.split(":");
+    if (verb === "way" && a !== undefined && b !== undefined) {
+      piece ??= a;
+      ways.push({ key, name: h.name, price: h.price, gives: h.gives });
+    } else if ((verb === "give" || verb === "practise" || verb === "out") && a !== undefined) {
+      const c = o.run.deck.find((x) => x.uid === Number(a));
+      if (c === undefined) continue;
+      step ??= verb;
+      cards.push({ key, face: c, uid: c.uid, name: h.name });
+    } else if (verb === "take" && a !== undefined) {
+      const f = printedView(a);
+      if (f === null) continue;
+      step ??= verb;
+      cards.push({ key, face: f, uid: 3000 + cards.length, name: h.name });
+    }
+  }
+  if (ways.length === 0 && cards.length === 0) return null;
+  const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
+  const lines = [scene?.opening, ...(scene?.lines ?? [])].flatMap((l) => (l === undefined || l.text === "" ? [] : [{ by: l.by === "narrator" ? null : nameOf(l.by), text: l.text }]));
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, lines, ways, step, cards };
+}
+
+/** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
+export type MetLayout = { readonly picture: Rect; readonly words: Rect; readonly over: boolean };
+
+/**
+ * The picture fills a wide desk's body, the words over its last third, where it has only water (skin/unknowns/frame.ts).
+ * A narrower box, a phone's among them, has that third cut away and the words beside the picture. No box is upright
+ * (packages/shell/src/layout/screens.ts `FORMS`).
+ */
+export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
+  const { x, y, w, h } = body;
+  const told = frame.story / frame.h;
+  const free = Math.round(Math.min(480, w - 0.92 * frame.story * Math.max(w / frame.w, h / frame.h) - 2 * pad));
+  if (box.form !== "phone" && free >= 320) return { picture: body, words: { x: x + w - free - pad, y: y + pad, w: free, h: h - 2 * pad }, over: true };
+  const wide = Math.round(Math.min(told * h, w - (box.form === "phone" ? 300 : 340)));
+  const high = Math.round(Math.min(h, wide / told));
+  return { picture: { x, y: y + Math.round((h - high) / 2), w: wide, h: high }, words: { x: x + wide, y, w: w - wide, h }, over: false };
+}
+
+/**
+ * An Unknown (screens.json "Event"): the picture of its story, what is said there, and two or three ways, each saying on its button
+ * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
+ * each beside what it becomes.
+ */
+export function Unknown(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null) return null;
+  const now = unknownNow(o);
+  const drawn = new Set<string>([...(now?.ways ?? []).map((w) => w.key as string), ...(now?.cards ?? []).map((c) => c.key as string)]);
+  const others = othersOf(m, drawn);
+  const l = stopLayout(props.box, o, others.length > 0);
+  const phone = props.box.form === "phone";
+  const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
+  const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
+  if (now?.step === null && now.piece !== null) {
+    return (
+      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
+        {now.lines.map((s) => (
+          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: !phone ? "var(--fs-lg)" : now.lines.length > 1 ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: phone && now.lines.length > 1 ? 1.2 : 1.35 }}>
+            {s.by !== null && <span className="display">{s.by}: </span>}
+            {s.text}
+          </p>
+        ))}
+        {now.ways.map((w) => (
+          <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
+        ))}
+      </StopPage>
+    );
+  }
+  const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
+  return (
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title}>
+      {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
+      {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
+    </StopPage>
+  );
+}
+
+/** A way's button: its name, then what it costs and what it gives, said on it (LN2045), all of it seen without a pointer. */
+function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean }) {
+  const w = props.w;
+  const tip = useTip(STOP_WORDS.wayTip(w.name, w.price, w.gives));
+  return (
+    <ActionButton actionKey={w.key} tip={tip} control="way" style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+      <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
+        {w.name}
+      </span>
+      {/* A space, drawn as nothing in the flex box, so the way's name and its price read apart ("Lead them a while50 catch"). */}{" "}
+      <span style={{ fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
+        <span data-way="price">{w.price}</span>
+        {w.gives !== undefined && w.gives !== "" && (
+          <>
+            {" → "}
+            <span data-way="gives">{w.gives}</span>
+          </>
+        )}
+      </span>
+    </ActionButton>
+  );
+}
+
+/** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
+export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
+  return (
+    <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
+      {props.cards.map((c) => {
+        const up = upgradesOf(faceOf(c.face, c.uid))?.[0];
+        const was = c.face as CardView;
+        return up === undefined ? (
+          <Offered key={c.key} zone="unknown" size={props.size} gap={props.gap} cards={[{ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }]} />
+        ) : (
+          <PracticePair key={c.key} was={was} up={up} k={c.key} name={c.name} size={props.size} />
+        );
+      })}
+    </div>
+  );
+}
+
+function PracticePair(props: { readonly was: CardView; readonly up: PgFace; readonly k: ActionKey; readonly name: string; readonly size: Size }) {
+  const tip = useTip({ title: props.name, line: props.up.text }, { page: THING.card(props.was.card) });
+  const tips = useForm() !== "phone";
+  return (
+    <span style={{ display: "inline-flex" }}>
+      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} />
+        <span aria-hidden="true" className="display">
+          →
+        </span>
+        <StaysHome uid={props.was.uid} />
+        <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+      </ActionButton>
+    </span>
+  );
+}

@@ -1,214 +1,396 @@
-// The landing (unit line-turn; 2.2, 2.3; promises 1, 4, 6, 11, 12's event): the line counted as it lands, every reader
-// reading the whole line whatever the order of play, times
-// its spin (fork step-720's arm through `step720`), Patchwork Deck's quarter on four kinds, Air's quarter on a line
-// that has ridden, less the lord's sand; then the `landed` and `spun` events, in that order (so a screen and the text
-// game say the landing before its hits); then hit on the foe named and carried on through each next foe's Block, left
-// to right (core `dealHit`); then the line emptied. While she is Grabbed she names only the grabber (payload.ts). `landingOf` is the same
-// reckoning without a write: what `observe` shows and what the step deals (promise 3).
+// The landing: what it deals, item by item, and dealing it (synthesis 2.3, 2.10; promises 1, 3, 5, 11, 12, 17, 30, 52).
+// `landingOf` is the one reckoning: `observe` shows it and `deal` deals the same number (promise 3). Unit `line-bar`.
 //
-// A hit of the landing is an attack, so a Rattled foe takes half again of it (core `computeHit`, the game's takes-more
-// factor), and the landing that reaches a Rattled foe takes its Rattled away (13.4). `deals` is the number the named foe
-// is hit for, its Rattled included, before its Block: the `landed` event's `n` and `observe`'s `lands` for that foe.
+// The sum, in order (2.3): trick points times the line's multiplier (spin's figure, its spot curve at a
+// spin spot, the 720 its jump at four; and on top of it the additions for each trick and for the kinds, LN665 and LN666),
+// and plain points after; Trench Wheels' points for each ride she paid for, the Strongbox's for her coin and the Cleaver's for the landings before it; then Blood In and the Dark God's Wheels as shares of the whole; then what the landing counts under Encore (`boards.ts`); rounded down
+// once; then the marks last, the Bought's fifth and the lord's sand. Edge counts one more spin. A part's or a blessing's flat points are no trick's, so spin does
+// not multiply them; a card's own (Shrine Nose, Cracked Deck) are its trick points, added as it is played (`cardop.ts`).
+//
+// A landing is an attack on each foe it reaches (core `computeHit`, `dealHit`): it hits the foe named, and what fells a
+// foe carries on through the next foe's Block, to its right and then round from the left. Velvet's health stops at her
+// floor, and nothing carries past her, at her floor or above it: the line brings no foe in. The Receiver comes out when
+// she is hit at 1 (`payload.ts` reads `landedOn`).
 
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { changeStacks, computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { STATUS, part } from "../../content/keys.ts";
-import { giftSizes, giftWorks, giftsHeld } from "../state.ts";
-import type { Landing, LineCount, LineState, LineTrick, LineTuning } from "../types.ts";
-import { LINE, LINE_EV } from "../types.ts";
-import { cardLineOf } from "./data.ts";
-import { readerAt } from "./scales.ts";
-import { freshLine } from "./state.ts";
+import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { blessingsCounted, blessingWorks } from "../state.ts";
+import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
+import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
+import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
+import { encoreTimes } from "./boards.ts";
+import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
+import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
+import { partNow } from "./fit.ts";
+import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
+import { partDid } from "./parts.ts";
+import { beforeBlow, withTrick } from "./spots.ts";
+import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
-/** The source the line's hits are made by (core `EffectSource`; the narration names it by the module's `cause`). */
+/** The line's own source in the narration: "loses 25 to the line". */
 export const LINE_SOURCE: EffectSource = { src: "module", id: LINE };
 
-/**
- * The multiplier of `half` half turns: 1 + a quarter each below the 720; four times at it; a half more each past it.
- * Fork step-720's other arm (13.3), "three times, on a curve", starts at the built arm's quarter a half turn and bends
- * up to `curveAt720` at the 720, and keeps bending past it: 1 + a·h + b·h², a = `spinStep`, b set so that h = `seven20`
- * lands at `curveAt720` (1.3125, 1.75, 2.3125, 3, 3.8125 at one to five half turns on the draft numbers).
- */
-export function spinTimes(t: LineTuning, half: number): number {
-  if (half <= 0) return 1;
-  if (t.step720 === "curve") {
-    const b = (t.curveAt720 - 1 - t.spinStep * t.seven20) / (t.seven20 * t.seven20);
-    return 1 + t.spinStep * half + b * half * half;
-  }
-  return half < t.seven20 ? 1 + t.spinStep * half : t.at720 + t.pastStep * (half - t.seven20);
+/** The Bought's mark (2.12): her next landing is a fifth smaller. */
+export const MARK_TAKES = 1 / 5;
+
+/** One rounding, at the end; the nudge keeps an exact product (21 x 20/3) from flooring a hair under. */
+const floorOf = (x: number): number => Math.floor(x + 1e-9);
+
+/** A multiplier as the Land button says it: "1.5", "4", "4.67". */
+const said = (x: number): string => String(Math.round(x * 100) / 100);
+
+/** Whether a foe is Velvet, whose health the line stops at her floor (2.10). */
+export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
+  const e = enemyByUid(es, uid);
+  return e !== null && foeLineOf(es.game, e.enemy)?.role === "velvet";
 }
 
-/** The half turns the line lands with: those wound into it, and each Wind Up's while it holds a spin trick (section 8). */
-export function landingHalf(s: LineState): number {
-  return s.half + (s.tricks.some((t) => t.kind === "spin") ? s.windUps : 0);
-}
+/** What a landing counts of the line: its tricks' points, its plain cards', and the tricks left out in somebody's frame. */
+export type Counted = { readonly tricks: number; readonly plain: number; readonly framed: ReadonlySet<LineCard> };
 
 /**
- * The gifts of the gods she holds (Owe It, "for each gift of the gods you have"; Cracked Deck, "for each gift of the gods
- * you have"): let off for good, or owed with its debt, a gift whose Bailiff stands among them (2.5: while he stands his
- * gift does not work, and it is hers until he is beaten). The T4 verifier's finding 6: the count left those out, where
- * the cards' words and the page say hold.
+ * What of the line a landing on `foe` counts: every card but a trick another foe has in a frame while he stands
+ * (`LineCard.framed`); with no foe named, every card no one has in a frame.
  */
-export function giftsYouHold(es: EncSim): number {
-  return giftsHeld(es).length;
+export function counted(es: EncSim, s: LineState, foe: number | null): Counted {
+  const framed = new Set(s.cards.filter((c) => c.framed !== undefined && c.framed !== foe && (enemyByUid(es, c.framed as EnemyUid)?.hp ?? 0) > 0));
+  return { tricks: Math.max(0, s.trickPoints - [...framed].reduce((n, c) => n + c.points, 0)), plain: s.plainPoints, framed };
 }
 
-/** A count of the line as a reader reads it now (types.ts `LineCount`). */
-export function countOf(es: EncSim, s: LineState, count: LineCount): number {
-  switch (count) {
-    case "grinds":
-      return s.tricks.filter((t) => t.kind === "grind").length;
-    case "flips":
-      return s.tricks.filter((t) => t.kind === "flip").length;
-    case "ridden":
-      return s.ridden;
-    case "spinning":
-      return landingHalf(s);
-    case "kinds":
-      return new Set(s.tricks.flatMap((t) => (t.kind === null ? [] : [t.kind]))).size;
-    case "bails":
-      return s.bails;
-    case "gifts":
-      return giftsYouHold(es);
-  }
+/** What each card of the line put on the bar that is still there: what decay has taken is taken from the oldest cards that put it there. */
+export function heldPuts(s: LineState): Bar[] {
+  const bar = { ...s.bar };
+  return [...s.cards].reverse().map((c) => {
+    const put = emptyBar();
+    for (const k of KINDS) {
+      put[k] = Math.min(bar[k], c.put[k]);
+      bar[k] -= put[k];
+    }
+    return put;
+  }).reverse();
 }
 
 /**
- * What one trick in the line is worth now: its number as played and its reader's count read now, never below 0. The
- * reader's step is read where its words read it (scales.ts `readerAt`, under the game's tuning: fork quick-line's
- * `seven` arm), so what a card says and what its landing counts cannot differ.
+ * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
+ * once each card was in it (`heldPuts`); what is on the bar and
+ * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
+ * own points and parts.
  */
-export function trickWorth(es: EncSim, s: LineState, t: LineTrick): number {
-  const uid = t.uid as CardUid;
-  const data = es.run.deck[uid] === undefined ? null : cardLineOf(es.game, defOf(es.game, es.run, uid));
-  const r = data?.reader;
-  if (data === null || r === undefined) return Math.max(0, t.adds);
-  const read = readerAt(lineTuning(es.game), data, t.tier)!;
-  const n = countOf(es, s, r.count);
-  return Math.max(0, t.adds + (read.once ? (n > 0 ? read.per : 0) : read.per * n));
-}
-
-/** The line's count before spin: every trick's number and every reader's count, read now. */
-export function lineCount(es: EncSim, s: LineState): number {
-  let n = 0;
-  for (const t of s.tricks) n += trickWorth(es, s, t);
-  return n;
-}
-
-/** What the line deals before any foe's statuses and Block: its count times spin, Patchwork Deck and Air, less the sand. */
-function rawLanding(es: EncSim, s: LineState, count: number, half: number): number {
+export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], line: Counted): readonly TallyStep[] {
   const t = lineTuning(es.game);
-  let mult = spinTimes(t, half);
-  if (es.run.relics.includes(part("patchwork_deck")) && countOf(es, s, "kinds") >= t.parts.patchworkKinds) mult *= 1 + t.parts.patchworkMore;
-  if (s.ridden > 0 && giftWorks(es, "air")) mult *= 1 + giftSizes(es.game).air.lands;
-  // One rounding, at the end; the small nudge keeps an exact product (21 x 4) from flooring a hair under.
-  return Math.max(0, Math.floor(count * mult + 1e-9) - s.sand);
+  const spot = spotPays(s, "spin");
+  const bar = { ...s.bar };
+  const puts = heldPuts(s);
+  for (const put of puts) for (const k of KINDS) bar[k] -= put[k];
+  let tricks = 0;
+  let plain = 0;
+  return s.cards.map((c, i) => {
+    for (const k of KINDS) bar[k] += puts[i]![k];
+    if (c.plain) plain += c.points;
+    else if (!line.framed.has(c)) tricks += c.points;
+    const last = i === s.cards.length - 1;
+    const read = barLanded(es, bar);
+    const spins = spinsCounted(es, s, read);
+    const parts = last ? whole : timesParts(t, read, spins, spot, timesMore(es, s, read, spins, s.cards.slice(0, i + 1)));
+    return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? s.plainPoints : plain };
+  });
 }
 
-/** What a hit of `base` from the line is on this foe: core's own reckoning (a Rattled foe takes half again), as `dealHit` makes it. */
+/** What the line's multiplier is made of as the bar stands, its line empty or not. */
+export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
+  const t = lineTuning(es.game);
+  const bar = barLanded(es, s.bar);
+  const spins = spinsCounted(es, s, bar);
+  return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
+}
+
+/**
+ * The landing on `foe` as it stands: trick points times the multiplier, plain
+ * points after, the 720, blessings (Edge, Blood In) and parts (the Wheels, Trench Wheels), then sand
+ * and the mark last; the foes it fells in carry order, Velvet stopping at 1; Dead Hang's held hit it would pay; and the
+ * spot's trick where it does it. With no `foe` it is on the thing in the row (spots.ts), and each of them gets `share` of it.
+ */
+export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 1): Landing {
+  const t = lineTuning(es.game);
+  const items: LandingItem[] = [];
+  const bar = barLanded(es, s.bar);
+  const spins = spinsCounted(es, s, bar);
+  const parts = timesNow(es, s);
+  const times = timesOf(parts);
+  const seven20 = spins >= t.seven20;
+  const line = counted(es, s, foe);
+  items.push({ what: "tricks", n: line.tricks, words: String(line.tricks) });
+  if (times !== 1) items.push({ what: "spin", n: times, words: `× ${said(times)}` });
+  if (seven20) items.push({ what: "seven20", n: t.spin[spotPays(s, "spin") ? "spot" : "plain"].at720, words: "a 720" });
+  if (s.plainPoints > 0) items.push({ what: "plain", n: s.plainPoints, words: `+ ${s.plainPoints}` });
+  let sum = line.tricks * times + s.plainPoints;
+
+  if (holds(es, "trench_wheels") && s.ridden > 0) {
+    const n = t.parts.trenchWheels * s.ridden;
+    sum += n;
+    items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
+  }
+  // The Best Trick Medal: her biggest trick is counted once more, at what the line multiplies by.
+  const best = holds(es, "best_trick_medal") ? Math.floor(Math.max(0, ...s.cards.filter((c) => !c.plain && !line.framed.has(c)).map((c) => c.points)) * times) : 0;
+  if (best > 0) {
+    sum += best;
+    items.push({ what: "part", n: best, words: `+ ${best} for the biggest trick`, by: "best_trick_medal" });
+  }
+  // The Strongbox: the coin in her pocket as she lands.
+  const boxed = holds(es, "strongbox") ? partNow(es, "strongbox") : 0;
+  if (boxed > 0) {
+    sum += boxed;
+    items.push({ what: "part", n: boxed, words: `+ ${boxed} for the coin`, by: "strongbox" });
+  }
+
+  // The Cleaver: each landing of the fight hits harder than the last.
+  const cleaved = holds(es, "cleaver") ? t.parts.cleaver * s.landings : 0;
+  if (cleaved > 0) {
+    sum += cleaved;
+    items.push({ what: "part", n: cleaved, words: `+ ${cleaved} for the Cleaver`, by: "cleaver" });
+  }
+
+  if (blessingWorks(es, "bloodIn")) {
+    const share = blessingSize(es, "bloodIn", "share", 1 / 3);
+    sum *= 1 + share;
+    items.push({ what: "blessing", n: 1 + share, words: `× ${said(1 + share)} for Blood In` });
+  }
+  const held = holds(es, "gods_wheels") ? blessingsCounted(es) : 0;
+  if (held > 0) {
+    const n = 1 + t.parts.wheelsShare * held;
+    sum *= n;
+    items.push({ what: "part", n, words: `× ${said(n)} for the blessings`, by: "gods_wheels" });
+  }
+  // An encore is so many of the whole landing, rounded as it was.
+  const encore = encoreTimes(es.game, s);
+  if (encore > 1) items.push({ what: "board", n: encore, words: `× ${encore} for the encore` });
+  let deals = floorOf(sum) * encore;
+  if (s.marked) {
+    const before = deals;
+    deals = floorOf(deals * (1 - MARK_TAKES));
+    items.push({ what: "mark", n: before - deals, words: `- ${before - deals} for the mark` });
+  }
+  if (s.sand > 0) {
+    const n = Math.min(deals, s.sand);
+    deals -= n;
+    items.push({ what: "sand", n, words: `- ${n} sand` });
+  }
+  if (share !== 1) {
+    deals = floorOf(deals * share);
+    items.push({ what: "thing", n: share, words: `${shareWord(share)} on each` });
+  }
+
+  const carry = reckon(es, s, foe as EnemyUid | null, deals);
+  const landing: Landing = {
+    deals,
+    trickPoints: line.tricks,
+    plainPoints: s.plainPoints,
+    times,
+    parts,
+    tally: tallyOf(es, s, parts, line),
+    seven20,
+    items,
+    fells: carry.fells,
+    up: carry.up,
+    takes: carry.takes,
+    endsFight: carry.endsFight,
+    heldLands: carry.endsFight ? 0 : s.held,
+  };
+  return withTrick(es, s, foe, landing, carry.clears);
+}
+
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5). None for a foe not on the board. */
+export function carryOrder(es: EncSim, at: EnemyUid): EnemyUid[] {
+  const uids = es.enc.enemies.map((e) => e.uid);
+  const i = uids.indexOf(at);
+  return i < 0 ? [] : [...uids.slice(i), ...uids.slice(0, i)];
+}
+
+/** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
 function hitOn(es: EncSim, foe: EnemyUid, base: number): number {
   const e = enemyByUid(es, foe);
   if (e === null) return base;
   return computeHit(base, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
 }
 
-/** What landing on `foe` would deal now, and with what spin (promise 3). Reads, never writes. */
-export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
-  const t = lineTuning(es.game);
-  const count = lineCount(es, s);
-  const half = landingHalf(s);
-  const raw = rawLanding(es, s, count, half);
-  return { deals: hitOn(es, foe as EnemyUid, raw), count, half, times: spinTimes(t, half), seven20: half >= t.seven20, raw };
-}
-
-/** The least of `left` that hits this foe for `need` or more (its health and Block): `hitOn` grows with what it is given. */
-function leastFelling(es: EncSim, foe: EnemyUid, left: number, need: number): number {
+/** The least of `left` that hits this foe for `need` or more: 0 for no need (`hitOn` grows with what it is given). */
+function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number {
+  if (need <= 0) return 0;
+  if (hitOn(es, foe, left) < need) return left;
   let lo = 0;
   let hi = left;
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
+    // Past 2^53 two neighbours have no number between them.
+    if (mid <= lo || mid >= hi) break;
     if (hitOn(es, foe, mid) >= need) hi = mid;
     else lo = mid;
   }
   return hi;
 }
 
-/** Whether she is Grabbed by a foe still on the board. */
-export function grabber(es: EncSim, s: LineState): EnemyUid | null {
-  const g = s.grabbedBy;
-  return g !== null && enemyByUid(es, g as EnemyUid) !== null ? (g as EnemyUid) : null;
-}
-
-/** The foes a landing on `at` reaches, in order: `at`, the foes on its right, then on round from the left (promise 6). */
-export function spillOrder(es: EncSim, at: EnemyUid): EnemyUid[] {
-  const uids = es.enc.enemies.map((e) => e.uid);
-  const i = uids.indexOf(at);
-  return i < 0 ? [at, ...uids] : [...uids.slice(i), ...uids.slice(0, i)];
+/**
+ * One foe's part of a landing of `left` (base, before its Block): what is dealt to it, whether it falls, and what goes
+ * on. Velvet takes no more than takes her to her floor, and nothing goes on past her.
+ */
+function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
+  const e = enemyByUid(es, uid)!;
+  const less = seenShare(es, s, uid, reaches);
+  const left = floorOf(reaches / less);
+  const amount = hitOn(es, uid, left);
+  const through = amount - Math.min(e.block, amount);
+  const floor = isVelvet(es, uid) ? lineTuning(es.game).velvetFloor : 0;
+  if (floor > 0 && through >= e.hp - floor) {
+    const room = Math.max(0, e.hp - floor);
+    return { dealt: through > room ? leastFor(es, uid, left, room + e.block) : left, fells: false, on: 0 };
+  }
+  if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
+  if (through < e.hp) return { dealt: left, fells: false, on: 0 };
+  const used = leastFor(es, uid, left, e.hp + e.block);
+  // Kicker: what carries on is doubled, at each foe it carries on past.
+  return { dealt: used, fells: true, on: (reaches - used * less) * (holds(es, "kicker") ? lineTuning(es.game).parts.kicker : 1) };
 }
 
 /**
- * The cards behind a landing, each by its share (core `MechAbout.shares`; ask T5-strength-credit, closed by harness HY-b
- * with the game's half left here): each trick its number as it is read now, and the spin's part of the landing (its
- * count times the multiplier less one) to the spin tricks by the half turns each wound in. A trick held by no card (what
- * Wire Pads kept from a bail) is no card's.
+ * The health a foe the landing does not fell stands at once a landing of `deals` reaches it first: what its Block lets
+ * through comes off, Velvet stops at her floor (promise 30), and one it does not impress loses nothing. Reads, never writes; for the Land button's words.
  */
-export function landingShares(es: EncSim, s: LineState, count: number, half: number): { readonly card: CardUid; readonly share: number }[] {
-  const mult = spinTimes(lineTuning(es.game), half);
-  const halfOf = (t: LineTrick): number => (es.run.deck[t.uid as CardUid] === undefined ? 0 : (cardLineOf(es.game, defOf(es.game, es.run, t.uid as CardUid))?.half ?? 0));
-  const wound = s.tricks.reduce((n, t) => n + halfOf(t), 0);
+export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number): number {
+  const e = enemyByUid(es, uid)!;
+  if (shrugsOff(es, uid, deals)) return e.hp;
+  const amount = hitOn(es, uid, floorOf(deals / seenShare(es, s, uid, deals)));
+  const through = amount - Math.min(e.block, amount);
+  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
+  return Math.max(floor, e.hp - through);
+}
+
+/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly clears: boolean; readonly endsFight: boolean } {
+  const fells: EnemyUid[] = [];
+  const up: EnemyUid[] = [];
+  const forGood = keepsDown(es, s);
+  let left = deals;
+  let takes = 0;
+  for (const uid of at === null ? es.enc.enemies.map((e) => e.uid) : carryOrder(es, at)) {
+    if (left <= 0) break;
+    const r = onFoe(es, s, uid, left);
+    const e = enemyByUid(es, uid)!;
+    takes += r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
+    if (r.fells) {
+      fells.push(uid);
+      const back = getsUpWith(es, s, e);
+      if (back > 0 && !forGood) up.push(uid);
+      else takes += back;
+    }
+    if (at === null) continue;
+    left = r.on;
+    if (isVelvet(es, uid)) break;
+  }
+  const clears = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0;
+  return { fells, up, takes, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0) };
+}
+
+/**
+ * The cards that made the landing, by share of its points (MechAbout.shares): each card its points as it joined the
+ * line, and spin's part of the landing (the trick points times the multiplier less one) to the cards that print spin,
+ * by the spins each prints. A card no longer in the run's deck is no card's.
+ */
+export function landingShares(es: EncSim, s: LineState): { readonly card: CardUid; readonly share: number }[] {
+  const t = lineTuning(es.game);
+  const parts = timesNow(es, s);
+  const spinAdds = parts.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
+  const printOfCard = (uid: number, tier: number) => {
+    const def = es.run.deck[uid as CardUid] === undefined ? null : defOf(es.game, es.run, uid as CardUid);
+    const d = def === null ? null : cardLineOf(es.game, def);
+    return d === null ? null : symbolsAt(d, tier);
+  };
+  const spinsOf = (uid: number, tier: number): number => printOfCard(uid, tier)?.spin ?? 0;
+  const symbolsOf = (uid: number, tier: number): number => {
+    const p = printOfCard(uid, tier);
+    return p === null ? 0 : KINDS.reduce((n, k) => n + p[k], 0);
+  };
+  const spun = s.cards.reduce((n, c) => n + spinsOf(c.uid, c.tier), 0);
+  const printed = s.cards.reduce((n, c) => n + symbolsOf(c.uid, c.tier), 0);
+  const extra = s.trickPoints * spinAdds;
+  // The additions (LN665) go to the cards that put symbols on the bar, by the symbols each prints.
+  const mixed = s.trickPoints * (parts.reduce((n, p) => n + p.adds, 0) - spinAdds);
   const byCard = new Map<CardUid, number>();
-  for (const t of s.tricks) {
-    const uid = t.uid as CardUid;
+  for (const c of s.cards) {
+    const uid = c.uid as CardUid;
     if (es.run.deck[uid] === undefined) continue;
-    const spin = wound > 0 ? (halfOf(t) / wound) * count * (mult - 1) : 0;
-    byCard.set(uid, (byCard.get(uid) ?? 0) + trickWorth(es, s, t) + spin);
+    const spin = spun > 0 ? (spinsOf(c.uid, c.tier) / spun) * extra : 0;
+    const mix = printed > 0 ? (symbolsOf(c.uid, c.tier) / printed) * mixed : 0;
+    byCard.set(uid, (byCard.get(uid) ?? 0) + c.points + spin + mix);
   }
   return [...byCard].filter(([, n]) => n > 0).map(([card, share]) => ({ card, share }));
 }
 
-/** Lands the line on `foe`: emits `landed` then `spun`, hits and carries on, empties the line. */
-export function land(es: EncSim, s: LineState, foe: number): void {
-  const at = foe as EnemyUid;
-  const count = lineCount(es, s);
-  const half = landingHalf(s);
-  let left = rawLanding(es, s, count, half);
-  // Both events name the cards behind the landing: the measures credit the hits after an event to the cards it names.
-  const shares = landingShares(es, s, count, half);
-  const about = shares.length === 0 ? { foe: at } : { foe: at, shares };
-  emitMech(es, LINE, LINE_EV.landed, hitOn(es, at, left), undefined, about);
-  if (half > 0) emitMech(es, LINE, LINE_EV.spun, half, undefined, about);
-  const held = grabber(es, s);
-  // The named foe first, then the next standing on its right, then on round from the left (promise 6; T5 finding 7:
-  // every seat read "the next foe" as the one after it, and the line went to the leftmost). While Grabbed she names
-  // only the grabber (the menu, payload.ts), and if he falls the rest carries on as from any foe (the T4 verifier's
-  // finding 18).
-  const order = spillOrder(es, at);
-  const reached: EnemyUid[] = [];
-  for (const uid of order) {
+/** Deals the landing `landingOf` gives through each foe's Block, carrying on; Velvet's health stops at 1 and nothing carries past her (promise 30). Returns it. */
+export function deal(es: EncSim, s: LineState, foe: number): Landing {
+  const l = landingOf(es, s, foe);
+  beforeBlow(es, s, l);
+  // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
+  // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  let left = l.deals;
+  s.keeps = keepsDown(es, s);
+  for (const uid of carryOrder(es, foe as EnemyUid)) {
     if (left <= 0 || es.enc.outcome !== null) break;
-    const e = enemyByUid(es, uid);
-    if (e === null) continue;
-    const amount = hitOn(es, uid, left);
-    const through = amount - Math.min(e.block, amount);
-    const hp = e.hp;
-    reached.push(uid);
-    // A foe the landing fells is hit for what fells it, and the rest is told on the next foe (T5 r2, looker-screen S6:
-    // "Bailiff is hit for 30 and it takes 30" on 20 health, then the 10 told again on the Pay Wagon).
-    dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, through >= hp ? leastFelling(es, uid, left, hp + e.block) : left, true);
-    const still = enemyByUid(es, uid);
-    const down = e.maxHp - (still === null ? 0 : Math.max(0, still.hp));
-    while (s.mostTaken.length < uid) s.mostTaken.push(0);
-    s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, down);
-    const rattled = still === null ? 0 : ((still.statuses as Record<string, number>)[STATUS.rattled] ?? 0);
-    if (rattled > 0) changeStacks(es, { unit: "enemy", uid }, STATUS.rattled, -rattled);
-    // What is left after a foe falls goes on (promise 6); a foe that stands takes all of it.
-    left = through >= hp ? through - hp : 0;
+    if (enemyByUid(es, uid) === null) continue;
+    const velvet = isVelvet(es, uid);
+    left = hitWith(es, s, uid, left).on;
+    if (velvet) break;
   }
-  // Every foe the landing reached: the Owing's push reads it.
-  for (const uid of reached) if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-  // A landing on the grabber shakes her free, here and nowhere else: a grab he puts on her in their turn holds.
-  if (held !== null) s.grabbedBy = null;
-  s.sand = 0;
-  freshLine(es, s);
+  return l;
+}
+
+/** Deals the landing on the thing in the row (`landingOf` with no foe): each of them its share of it, against his own Block. Returns it. */
+export function dealThing(es: EncSim, s: LineState, share: number): Landing {
+  const l = landingOf(es, s, null, share);
+  beforeBlow(es, s, l);
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  s.keeps = keepsDown(es, s);
+  for (const { uid } of [...es.enc.enemies]) {
+    if (es.enc.outcome !== null) break;
+    if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals);
+  }
+  return l;
+}
+
+/** One foe takes its part of a landing of `left`: whether it falls, and what goes on to the next. */
+function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { readonly fells: boolean; readonly on: number } {
+  const e = enemyByUid(es, uid)!;
+  const r = onFoe(es, s, uid, left);
+  const had = e.hp;
+  if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
+  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.keptDown.push(uid);
+  if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
+  if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
+  // One that fell lost all it had, whether or not it got back up.
+  const leaves = r.fells ? 0 : Math.max(0, enemyByUid(es, uid)?.hp ?? 0);
+  while (s.biggestOn.length < uid) s.biggestOn.push(0);
+  s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
+  while (s.mostTaken.length < uid) s.mostTaken.push(0);
+  s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - leaves);
+  landedOnHabit(es, uid, had - leaves);
+  return r;
+}
+
+/**
+ * Deals the line to every foe standing, each the whole landing against its own Block: nothing carries on. One landing:
+ * Blood In is paid once, and the foes it fells are all of them it fells.
+ */
+export function dealAll(es: EncSim, s: LineState): Landing {
+  const each = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+  beforeBlow(es, s, each[0]!.landing);
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  const fells: EnemyUid[] = [];
+  for (const { uid, landing } of each) {
+    if (es.enc.outcome !== null) break;
+    if (enemyByUid(es, uid) === null) continue;
+    const r = hitWith(es, s, uid, landing.deals);
+    if (r.fells) fells.push(uid);
+  }
+  return { ...each[0]!.landing, fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
 }

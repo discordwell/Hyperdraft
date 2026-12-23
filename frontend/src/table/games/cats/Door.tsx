@@ -1,11 +1,11 @@
 /** Pictures outside a match: the door, a deck's head, and the two of the introduction. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Deck } from '../../types';
-import { FIRST } from './bake';
-import { catsAhead, makeAhead, windowBox } from './Board';
-import { Cat, Drawing, Num, Painted, dense, pxFor } from './Drawn';
+import { FIRST, LATER, bake } from './bake';
+import { catsAhead, makeAhead } from './Board';
+import { Cat, Drawing, Num, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
-import { layoutOf } from './layout';
+import { layoutOf, windowBox } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { BOWL_BOX, type Sign } from './paint/signs';
@@ -55,6 +55,7 @@ const Plate = ({ n, x, y, h, sick, className = '' }: { n: number; x: number; y: 
 // On a phone the picture is nearly square: a higher room, and everything in it larger.
 const SMALL = typeof window !== 'undefined' && window.innerWidth < 700, HIGH = SMALL ? 1400 : 894, ROOM = layoutOf(1728, HIGH), BIG = SMALL ? 1.5 : 1;
 
+
 /** The odd thing first, in the room itself: two cats meet on the sill, and both lie down where the one who led said, in the house of the winner. */
 export function TrickPicture() {
   const { you, stand } = ROOM, sun = you.touch.sunbeam, beam = { x: 800, y: sun.y + sun.h * 0.72 }, sill = stand.you.y;
@@ -89,9 +90,11 @@ const ROUND: [string, number, number, PoseName, PoseName, boolean][] = [
   ['landlord', 252, 214, 'eatfront', 'curl', false], ['ottoman', 392, 214, 'eatfront', 'sprawl', true], ['biscuit', 178, 274, 'eat', 'belly', false], ['pomf', 462, 274, 'eat', 'sprawl', true],
 ];
 
+const IN_ROUND = 1.35, KIND_U = SMALL ? 0.94 : 0.86, PATCH = SMALL ? 66 : 50;
+
 /** The four patches, each on a cat that does what its kind does: it leads better, it goes home, the small one wins, nobody sees it. */
 function Kinds({ w, h }: { w: number; h: number }) {
-  const floor = h - (SMALL ? 46 : 42), u = SMALL ? 0.94 : 0.86, mid = SMALL ? w * 0.62 : w * 0.56;
+  const floor = h - (SMALL ? 46 : 42), u = KIND_U, mid = SMALL ? w * 0.62 : w * 0.56;
   const sits = (k: string, x: number, n: number, won: boolean, size = u) => (
     <span className="cats-at" style={{ left: x, top: floor }}><Cat k={k} pose="sit" mood={won ? 'up' : 'back'} u={size} first /><Tag r={21 * size + 2} won={won} style={{ left: 0, top: -46 * size }}>{n}</Tag></span>
   );
@@ -99,7 +102,7 @@ function Kinds({ w, h }: { w: number; h: number }) {
     <div className="cats-kinds" data-kind={of} style={{ width: w, height: h }}>
       <i style={{ top: floor - 16 }} />
       {children}
-      <Patch of={of} size={SMALL ? 66 : 50} style={{ position: 'absolute', left: 8, top: 8 }} />
+      <Patch of={of} size={PATCH} style={{ position: 'absolute', left: 8, top: 8 }} />
       <b>{rules.kinds[of]}</b>
     </div>
   );
@@ -117,18 +120,44 @@ function Kinds({ w, h }: { w: number; h: number }) {
   );
 }
 
+/** The pages of the introduction, painted while the person is still at the door: a page that is turned to stands there whole. */
+function introAhead() {
+  for (const what of ['room', 'hedge'] as const) void bake({ what, at: ROOM, px: 0.75 }, LATER);
+  const cat = (k: string, u: number, pose: PoseName = 'sit', mood: Mood = 'up') => void bake(catJob(k, pose, u, mood), LATER);
+  const sign = (name: Sign, u: number, n?: number) => void bake({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) }, LATER);
+  cat('delilah', 2.5 * BIG, 'sit', 'back');
+  cat('brigadier', 2.5 * BIG);
+  cat('delilah', 1.9 * BIG, 'curl');
+  cat('brigadier', 1.7 * BIG, 'stretch');
+  sign('sunbeam', (190 * BIG) / 118);
+  for (const [k, , , well, ill] of ROUND) {
+    cat(k, IN_ROUND, well);
+    cat(k, IN_ROUND, ill, 'sick');
+  }
+  cat('eduardo', IN_ROUND, 'belly', 'sick');
+  for (const [fill, sick] of [[1, false], [1.5, true]] as const) void bake({ what: 'bowl', fill, sick, px: pxFor(186 / 150) }, LATER);
+  cat('brigadier', KIND_U);
+  cat('brigadier', KIND_U * 0.92, 'sit', 'back');
+  cat('earl', KIND_U * 0.92);
+  cat('biscuit', KIND_U * 0.84, 'leap');
+  cat('biscuit', KIND_U * 0.72, 'curl');
+  sign('couch', KIND_U);
+  sign('blanket', KIND_U);
+  for (const of of ['sleek', 'fluffy', 'scrappy', 'sneaky'] as const) sign(of, PATCH / 100, of === 'sleek' ? rules.leads : undefined);
+}
+
 /** What each patch says; and what the bowl holds, and what one cat more does to everybody there. */
 export function HousePicture() {
   const W = 640, H = SMALL ? 522 : 340, row = SMALL ? 162 : 176, z = SMALL ? 0.68 : 0.57;
   const back = ROUND.slice(0, 2), front = ROUND.slice(2);
-  const well = ([k, x, y, pose, , flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={1.35} pose={pose} flip={flip} />;
-  const ill = ([k, x, y, , pose, flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={1.35} pose={pose} flip={flip} mood="sick" />;
+  const well = ([k, x, y, pose, , flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={IN_ROUND} pose={pose} flip={flip} />;
+  const ill = ([k, x, y, , pose, flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={IN_ROUND} pose={pose} flip={flip} mood="sick" />;
   const side = (left: number, children: ReactNode) => <div style={{ position: 'absolute', left, top: H - 340 * z, width: W, height: 340, transform: `scale(${z})`, transformOrigin: '0 0' }}>{children}</div>;
   return (
     <Scene w={W} h={H} cover className="cats-intro">
       <div className="cats-intro-floor" />
       {side(-322 * z + 136, <>{back.map(well)}<BowlAt x={322} y={262} w={186} fill={1} />{front.map(well)}</>)}
-      {side(-322 * z + 456, <>{back.map(ill)}<BowlAt x={322} y={262} w={186} fill={1.5} sick />{front.map(ill)}<Sat k="eduardo" x={330} y={330} u={1.35} pose="belly" mood="sick" /></>)}
+      {side(-322 * z + 456, <>{back.map(ill)}<BowlAt x={322} y={262} w={186} fill={1.5} sick />{front.map(ill)}<Sat k="eduardo" x={330} y={330} u={IN_ROUND} pose="belly" mood="sick" /></>)}
       <Plate n={rules.holds * rules.bowl} x={274} y={H - 128} h={SMALL ? 60 : 48} />
       <Plate n={(rules.holds + 1) * rules.sick} x={592} y={H - 128} h={SMALL ? 60 : 48} sick />
       <Kinds w={SMALL ? W / 2 : W / 4} h={row} />
@@ -148,7 +177,10 @@ const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Pr
 /** The door opens on the room itself, at dusk; it is painted here, and so are the cats of the two decks, and all is there when the match begins. */
 export function DoorPicture({ you, foe }: { you: string; foe: string }) {
   const [at] = useState(() => { const { w, h } = windowBox(); return layoutOf(w, h); });
-  useEffect(makeAhead, []);
+  useEffect(() => {
+    makeAhead();
+    introAhead();
+  }, []);
   useEffect(() => {
     let live = true;
     void decks().then((of) => live && catsAhead(of.get(you) ?? [], of.get(foe) ?? []));

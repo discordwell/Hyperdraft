@@ -27,7 +27,7 @@ export interface Layout {
   row: Two<Row>;
   /** The same while a fight fills the middle. */
   aside: Two<Row>;
-  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; short: [number, number, number] };
+  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number] };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
 }
@@ -37,6 +37,9 @@ export interface Row {
   y: number;
   rise: number;
   k: number;
+  /** While there is room for it they stand as large as this, but no higher than so many units. */
+  few?: number;
+  tall?: number;
 }
 
 function desk(w: number, h: number): Layout {
@@ -49,9 +52,9 @@ function desk(w: number, h: number): Layout {
     life: { foe: { x: 22, y: 12, s: 1 }, you: { x: 22, y: H - 436, s: 1 } },
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
-    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1 } },
+    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 138, rise: 0, k: 0.5 } },
-    lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, short: [290, 520, 474] },
+    lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
   };
@@ -67,9 +70,9 @@ function phone(w: number, h: number): Layout {
     life: { foe: { x: 2, y: 0, s: 0.47 }, you: { x: 2, y: H - 244, s: 0.47 } },
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
-    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k } },
+    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
     aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k }, you: { x0: 6, x1: 384, y: at(552), rise: 0, k: 0.36 * k } },
-    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, short: [at(256), at(384), at(362)] },
+    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)] },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
   };
@@ -95,22 +98,27 @@ export interface Spot extends Foot {
   room?: number;
 }
 
-const SQUEEZE = 0.87; // figures may overlap a little: their edges are never full
+/** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
+const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
 const BEHIND = 17;
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
-export function line(list: Body[], { x0, x1, y, k: most }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
-  const room = x1 - x0, own = (b: Body, k: number) => Math.max(b.w * SQUEEZE * k + (b.ids.length - 1) * BEHIND, b.tag);
-  const wide = (k: number) => list.reduce((sum, b) => sum + own(b, k), 0);
-  let k = most;
-  while (k > most * 0.34 && wide(k) > room) k -= 0.02;
-  const full = wide(k), fit = Math.min(1, room / Math.max(1, full)), spots: [string, Spot][] = [];
+export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
+  let k = Math.max(few, most), close = APART;
+  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), y / b.h); // its head stays on the board
+  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, b.tag);
+  const wide = () => list.reduce((sum, b) => sum + own(b), 0);
+  while (k > most * 0.34 && wide() > room) {
+    if (k <= most && close > SQUEEZE) close -= 0.02;
+    else k -= 0.02;
+  }
+  const full = wide(), fit = Math.min(1, room / Math.max(1, full)), spots: [string, Spot][] = [];
   let x = (x0 + x1) / 2 - (full * fit) / 2;
   list.forEach((b, i) => {
-    const w = own(b, k) * fit;
+    const w = own(b) * fit;
     b.ids.forEach((id, n) => {
       const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: Math.min(k, y / b.h) /* its head stays on the board */, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room }]);
+      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room }]);
     });
     x += w;
   });

@@ -510,8 +510,8 @@ owner's ritual rule (BRIEF 5.14), in this world's things.
   is full, the player chooses which piece to leave behind for it (LN54's change 4, as the player's choice). If the kit
   holds fewer than two pieces when Wren reaches the hoard, "his coils give up what's caught in them" and tops it to
   two. So every run ends with three or four pieces, the scale-pick counted, and **no run carries all four kinds**: at
-  least one of his moves is live in every last fight, and two in a thin run (LN54: on the build the owner played,
-  every run reached him holding the whole kit and he dealt nothing).
+  least one of his moves is live in every last fight, and two in a thin run (LN54: a run that reaches him holding the
+  whole kit meets a boss who deals nothing).
 - **What each piece does at the last fight.** Each kind takes one of his moves off his side for the fight. The lines
   are fixed; the numbers are T3's and A4's, and T3 may change which move each takes, not the kinds.
 
