@@ -159,7 +159,7 @@
 .t-read-words p { margin: 0; white-space: pre-line; }
 .t-read-name { font: 700 20px/1.08 var(--t-display); }
 .t-read-line { margin-top: -4px; font-size: 14px; opacity: .72; }
-.t-read-why { color: var(--t-bad); font-weight: 700; }
+.t-read-why { color: var(--t-bad); font-weight: 700; } .t-read-why[data-again] { animation: t-no .34s; }
 .t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 14px; line-height: 1.26; opacity: .86; }
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
 .t-read-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
@@ -170,6 +170,7 @@
 .t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
 .t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: calc(-1 * var(--read-top, 0px)) calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
 [data-look][data-read] { z-index: 2; }
+@keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }
 
 /* ---- a card held up to be read, in the games that do not do it themselves yet */

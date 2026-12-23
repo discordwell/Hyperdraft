@@ -4,7 +4,7 @@ import { POINTER, usePlay } from '../here';
 import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
-import { TABLE, thing } from './acting';
+import { TABLE, refusalOf, thing } from './acting';
 import { clearOf } from './clear';
 import { follow, lean, type Carried } from './carry';
 import { within } from './flies';
@@ -306,7 +306,8 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer } = usePlay();
+  const { notes, el, pointer, game, looking, hold, table } = usePlay();
+  const said = !!notes && !!game.says && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -317,7 +318,7 @@ export function Notes() {
   }, [notes, el, pointer]);
   return (
     <div role="status" aria-live="polite">
-      {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
+      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
     </div>
   );
 }
