@@ -19,6 +19,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -45,7 +46,7 @@ import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, pl
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Looking } from "./looking.tsx";
-import { useAway } from "./offered.tsx";
+import { AskLook, useAway } from "./offered.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -445,10 +446,18 @@ export function Fight(props: Props) {
     ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
+  // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
+  // which go is seen at a glance, and a press puts one back.
+  const stood = slots.map((s, i) => {
+    const c = cards[i];
+    // A held card's light lies over the water down to the hand: under that the marked ones keep.
+    const by = c?.picked === true ? (phone ? 12 : 34) : c !== undefined && card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : 0;
+    return by === 0 ? s : { ...s, y: s.y - by };
+  });
   const last = slots[row.length - 1];
   const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
-  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
+  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40 - (phone ? 0 : 30), w: 210 };
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
   const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
@@ -498,6 +507,7 @@ export function Fight(props: Props) {
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <AskLook settings={m.shell.settings} />
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK
@@ -534,7 +544,7 @@ export function Fight(props: Props) {
         onUp={(uid) => send({ kind: "local", msg: uid === null ? { t: "drop" } : { t: "hand", card: uid } })}
         onGive={give}
         row={l.hand}
-        spots={slots}
+        spots={stood}
         table={{ rect: l.stage, says: "the water", ...(idle ? { line: "Nothing would change now. Press the water to play it all the same." } : {}) }}
         places={placesOf({
           board, u, stage: l.stage, fall, held: card, given: m.local.arms.length, planning: t !== null && !looking, pool: l.sources,
@@ -548,7 +558,7 @@ export function Fight(props: Props) {
         digits={false}
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-        // 2026-12-23, from a film of a hand (232 of 413 faces stood at 11 px in a hand of seven): the picture gives its height
+        // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
         // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
         least={HAND_WORDS}
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
