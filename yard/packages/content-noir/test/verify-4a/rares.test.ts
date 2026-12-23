@@ -28,24 +28,9 @@ describe("rare cards", () => {
     expect(my(s, "grit")).toBe(3);
     expect(my(end(s), "grit")).toBe(6);
   });
-  it("Bad Temper+: 4 a turn, and an enemy's status gives it nothing", () => {
+  it("Bad Temper+: 1 for each turn of the case, and an enemy's status gives it nothing", () => {
     const s = end(play(begin("v4_grab", [up("bad_temper")]), 1));
-    expect(my(s, "grit")).toBe(4);
-  });
-
-  // "Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card."
-  it("Back Alley Rules: a Jab kill refunds the energy and draws a card", () => {
-    let s = begin("v4_frail", ["back_alley_rules", "jab", "f_none", "f_none", "f_none"]);
-    s = play(play(s, 1), 2, 1);
-    expect(energy(s)).toBe(2);
-    expect(hand(s).length).toBe(4);
-  });
-  it("Back Alley Rules: an enemy that bleeds out in the enemy turn gives nothing", () => {
-    let s = begin("v4_frail", ["back_alley_rules", "mark", "f_none", "f_none", "f_none"]);
-    s = end(play(play(s, 1), 2, 1));
-    expect(enc(s).enemies.length).toBe(2);
-    expect(hand(s).length).toBe(5);
-    expect(energy(s)).toBe(3);
+    expect(my(s, "grit")).toBe(2);
   });
 
   // "Whenever you scry, gain 2 Grit." (2026-12-06)
@@ -86,32 +71,15 @@ describe("rare cards", () => {
     expect(hand(s)).toEqual([7, 6, 5, 4, 3]);
   });
 
-  // "If your window holds 3 or more cards, your spend limit is 1 higher." (2026-12-06: 3, not 4)
-  it("Case Board: a window of 3 makes the spend limit 3", () => {
-    let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
-    s = play(s, 1);
-    expect(spendLimit(s)).toBe(2);
-    s = scryDrop(play(s, 2), 1);
-    expect(windowOf(s).length).toBe(3);
-    expect(spendLimit(s)).toBe(3);
-  });
-  it("Case Board: a window of 1 leaves the spend limit at 2", () => {
-    let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
-    s = play(play(s, 1), 2);
-    s = scryDrop(s, 3);
-    expect(windowOf(s).length).toBe(1);
-    expect(spendLimit(s)).toBe(2);
-  });
-
-  // "Whenever you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
-  it("Con Artist: Get Under His Skin applies two statuses, so 10 damage (not an attack, so Exposed adds nothing)", () => {
-    let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
-    s = play(play(s, 1), 2, 1);
+  // "Each time you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
+  it("Con Artist: two statuses put on one man, so 10 damage (not an attack, so Exposed adds nothing)", () => {
+    let s = begin("v4_two", ["con_artist", "get_under_his_skin", "sweet_talk"]);
+    s = play(play(play(s, 1), 2, 1), 3, 1);
     expect(hp(s, 1)).toBe(190);
     expect(hp(s, 2)).toBe(200);
   });
-  it("Con Artist+: Rumor Mill's two statuses on all enemies deal 10 to each", () => {
-    let s = begin("v4_two", [up("con_artist"), "rumor_mill"]);
+  it("Con Artist+: Buy Him a Drink+'s two statuses on all enemies deal 10 to each", () => {
+    let s = begin("v4_two", [up("con_artist"), up("buy_him_a_drink")]);
     s = play(play(s, 1), 2);
     expect([hp(s, 1), hp(s, 2)]).toEqual([190, 190]);
   });
@@ -128,7 +96,7 @@ describe("rare cards", () => {
     expect(my(s, "bleeding")).toBe(0);
   });
 
-  // "Change every enemy's intent to Hesitate. Exhaust."
+  // "Make every enemy Hesitate. Exhaust."
   it("Everybody Freeze: three Biters do nothing this enemy turn, then bite again next turn", () => {
     let s = begin("v4_biters", ["everybody_freeze"], { hp: 70 });
     s = play(s, 1);
@@ -156,7 +124,7 @@ describe("rare cards", () => {
     expect(paired(s).length).toBe(5);
   });
 
-  // "At the start of your turn, draw cards equal to the number of Paired cards in your hand." (2026-12-06)
+  // "Each turn, after you draw your hand, draw 1 card for each Paired card in it." (2026-12-06)
   it("On the Payroll: a turn-2 hand with two Paired cards draws 2 more", () => {
     const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_key", "f_key", "f_boot", "f_lens", "f_lips", "f_none", "f_none", "f_none"] }), 1));
     expect(paired(s)).toEqual([6, 7]);
@@ -221,7 +189,7 @@ describe("rare cards", () => {
     expect(placed(t)).toEqual([5]);
   });
 
-  // "Both. Deal 8 damage."
+  // "Deal 8 damage. Has Both."
   it("Smoking Gun: 8 damage, and its boot and lens are placed with two spent cards (4 kinds: Hunch)", () => {
     let s = begin("v4_post", ["smoking_gun", "f_lips", "f_key", "f_none", "f_none"]);
     s = play(s, 1, 1);
@@ -230,39 +198,11 @@ describe("rare cards", () => {
     s = end(s, [2, 3]);
     expect(placed(s)).toEqual([5]);
   });
-  it("Smoking Gun+: 12 damage, and with no spends its symbols alone are placed", () => {
+  it("Smoking Gun+: 8 damage for nothing, and with no spends its symbols alone are placed", () => {
     let s = begin("v4_post", [up("smoking_gun")]);
     s = end(play(s, 1, 1));
-    expect(hp(s, 1)).toBe(188);
+    expect(hp(s, 1)).toBe(192);
     expect(placed(s)).toEqual([2]);
-  });
-
-  // "Your spend limit is 2 higher this turn. Exhaust."
-  it("Double Shift: spend limit 4 this turn, 2 the next", () => {
-    let s = begin("v4_post", ["double_shift", "f_boot", "f_lens", "f_lips", "f_key"]);
-    s = play(s, 1);
-    expect(spendLimit(s)).toBe(4);
-    s = end(s, [2, 3, 4, 5]);
-    expect(placed(s)).toEqual([4 + 1]);
-    expect(spendLimit(s)).toBe(2);
-  });
-  it("Double Shift+: costs 0 and is Exhausted", () => {
-    let s = begin("v4_post", [up("double_shift")]);
-    s = play(s, 1);
-    expect(energy(s)).toBe(3);
-    expect(enc(s).piles.exhausted).toContain(cardUid(1));
-  });
-
-  // "Gain energy equal to the number of cards you played this turn. Exhaust."
-  it("Snap Judgment after two free cards gives 2 energy", () => {
-    let s = begin("v4_post", ["f_none", "f_none", "snap_judgment"]);
-    s = play(play(play(s, 1), 2), 3);
-    expect(energy(s)).toBe(4);
-  });
-  it("Snap Judgment played first gives 0", () => {
-    let s = begin("v4_post", ["snap_judgment"]);
-    s = play(s, 1);
-    expect(energy(s)).toBe(2);
   });
 
   // "At the end of your turn, if you have 1 or more energy, Fill 1."
@@ -277,20 +217,6 @@ describe("rare cards", () => {
     expect(placed(s)).toEqual(["done", 0, 0]);
   });
 
-  // "Draw 1 more card each turn. Your spend limit is 1 lower."
-  it("Night Shift: spend limit 1 once played, and 6 cards next turn", () => {
-    let s = begin("v4_post", ["night_shift"]);
-    expect(spendLimit(s)).toBe(2);
-    s = play(s, 1);
-    expect(spendLimit(s)).toBe(1);
-    s = end(s);
-    expect(hand(s).length).toBe(6);
-    expect(spendLimit(s)).toBe(1);
-  });
-  it("Night Shift+ costs 0", () => {
-    const s = play(begin("v4_post", [up("night_shift")]), 1);
-    expect(energy(s)).toBe(3);
-  });
 });
 
 

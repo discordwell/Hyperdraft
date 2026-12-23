@@ -6,8 +6,10 @@
 
 import type { CardDef, Game } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
-import type { Arm, DeckKind, Pilot, Played, Who } from "./reading.ts";
-import { ALIKE, came, candidates, hints } from "./reading.ts";
+import type { Arm, BySeed, DeckKind, Pilot, Played, Who } from "./reading.ts";
+import { bestDeck, came, candidates, deckFacts, hints } from "./reading.ts";
+import { ALIKE } from "./reading-since.ts";
+import { mixString } from "./model.ts";
 import { linesOf } from "./run-policy.ts";
 
 /** A few runs of one arm, played by one process. `file` names them. */
@@ -24,13 +26,19 @@ export const SHAPE = {
   /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
   plainUntil: 0.4,
   drawnUntil: 0.75,
-  /** However much time is gone, each player gets this many runs of this build and of the one before, before any other kind starts: they are the first lines. */
+  /**
+   * However much time is gone, so many come first of each in turn: each player's runs of this build and of the one before,
+   * each kind of deck there is time for, and the kind that did best once more on other seeds.
+   */
+  first: 20,
+  /** Then these and the kinds of deck go up together to so many, the one behind next. */
   plainLeast: 40,
   /** Runs of each player on the build before. */
   beforeEach: 80,
-  /** Runs of each kind of deck, forced: this many whatever the clock says, and up to so many. */
-  deckLeast: 40,
+  /** Runs of each kind of deck, forced, at the most. */
   deckEach: 80,
+  /** A kind of deck is begun only where there is time to bring it, and those begun before it, to so many: fewer tell nothing of it. */
+  deckLeast: 15,
   deckUntil: 0.55,
   /** Runs enough: 200 leave 7 in 100 either way. */
   plainEach: 200,
@@ -43,6 +51,9 @@ export const SHAPE = {
   /** Seconds of play in one chunk, about. */
   chunkSeconds: 45,
   chunkRuns: 20,
+  /** Runs of the kind of deck that did best, once more, from this far into the seeds: past any a kind was picked on. */
+  again: 40,
+  againFrom: 80,
   /** Fewer at once of a kind of deck, so that a reading cut short has as many of each. */
   deckChunk: 10,
   /** Where in its pool each kind of run starts: the set runs' seeds are nobody else's. */
@@ -102,6 +113,15 @@ export function deckKinds(game: Game, names: readonly string[], files: readonly 
   return { kinds: all.filter((k) => k.cards.length >= LEAST), unmarked: all.filter((k) => k.cards.length < LEAST).map((k) => k.name) };
 }
 
+/**
+ * The kinds in the order they are begun. Where a game is slow and has many, a reading has time for some of them, so which
+ * come first goes by the build's commit: the readings of one build after another do not all try the same few.
+ */
+export function inTurn(kinds: readonly DeckKind[], commit: string): readonly DeckKind[] {
+  const from = kinds.length === 0 ? 0 : mixString(commit) % kinds.length;
+  return [...kinds.slice(from), ...kinds.slice(0, from)];
+}
+
 // ---- always and never ----------------------------------------------------------------------------------------------
 
 const odd = (x: number): boolean => x.toString(2).replaceAll("0", "").length % 2 === 1;
@@ -138,15 +158,38 @@ export type Ask = {
   /** The choice between the strongest player and its quick form (reading.ts `pilotOf`), once it is made. */
   readonly pilot: Pilot | null;
   readonly design: Design | null;
-  /** Whether this build is the same game as the one before is to be found out first: that one's page would stand. */
-  readonly alike: boolean;
-  /** The build before this one is to be played too: there is one, and no reading of it by the same players. */
+  /**
+   * Whether this build is the same game as the one before. "ask": to be found out first, by the strongest player in its
+   * quick form or not; `both`: the old build's page kept no runs, so it is played too. "same": it is, so that one's page
+   * stands and only the kinds of deck are left to play. "no": it is another, or there is no page.
+   */
+  readonly alike: { readonly is: "ask"; readonly quick: boolean; readonly both: boolean } | { readonly is: "same" } | { readonly is: "no" };
+  /** The build before this one is to be played too: there is one, and what is known of it is not enough. */
   readonly before: boolean;
+  /** How many of that build's runs by a player in a form are there already, from its own page. They began at the first seed. None, until some played again show that those of an older kit count too. */
+  readonly known: (who: Who, quick: boolean) => number;
+  /** Where the page of the build before stands: the runs of the player's own choice of deck that it kept. */
+  readonly own?: readonly BySeed[];
   /** Where `before`: the two are to be compared with cards drawn at random, since what the player holds the cards worth changed between them. */
   readonly byDrawn: boolean;
   /** The share of the time that is gone. */
   readonly gone: number;
+  /** How many runs more end in the time that is left, about, on all the slots there are. Missing: any number. */
+  readonly fits?: number;
 };
+
+/** Minutes after which a run is given up at the most, and at the least. */
+const LONGEST = 15;
+export const SHORTEST = 5;
+/**
+ * After how many minutes a run is given up: three times the slowest of its kind so far, that none is given up for being a
+ * long one, but no more than a fifth of the reading's time, or one that never ends holds its slot for half of it.
+ * `seconds`: what the runs of its kind took.
+ */
+export function patience(seconds: readonly number[], minutes: number): number {
+  const most = Math.max(SHORTEST, Math.min(LONGEST, Math.floor(minutes / 5)));
+  return seconds.length < 5 ? most : Math.max(SHORTEST, Math.min(most, Math.ceil((3 * Math.max(...seconds)) / 60)));
+}
 
 /** The player whose wins are nearest half its runs: where nearly all are won, or nearly none, a card's doing hardly shows. */
 export function nearestHalf(whos: readonly Who[], played: readonly Played[], quick: boolean): Who {
@@ -179,8 +222,10 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   const given = (arm: Arm["arm"], who?: Who, quick?: boolean): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who) && (quick === undefined || c.arm.quick === quick));
   const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
   const rows = (arm: Arm["arm"], who?: Who, quick?: boolean): KitRow[] => a.played.filter((p) => p.arm.arm === arm && (who === undefined || p.arm.who === who) && (quick === undefined || p.arm.quick === quick)).map((p) => p.row);
+  /** The seeds that are covered, from the first on: those of the build before by its page too. */
+  const asIs = (arm: "plain" | "before", who: Who, quick: boolean): number => Math.max(arm === "before" ? a.known(who, quick) : 0, ...given(arm, who, quick).map((c) => c.from + c.runs));
   const asItIs = (arm: "plain" | "before", who: Who, quick: boolean, most: number): Chunk => {
-    const from = count(given(arm, who, quick));
+    const from = asIs(arm, who, quick);
     const like = [...rows("plain", who, quick), ...rows("before", who, quick)];
     return { file: `${arm}-${who}${quick ? "-quick" : ""}-${from}`, arm: { arm, who, quick }, seeds: "confirm", from, runs: Math.max(1, Math.min(most - from, chunkSize(like))) };
   };
@@ -194,10 +239,10 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
     return { file: `${arm === "before" ? "before-" : ""}drawn-${from}`, arm: { arm, who, quick, take: SHAPE.take }, seeds: "dev", from, runs: Math.min(most - from, chunkSize(like.length > 0 ? like : rows("plain", who, quick))) };
   };
 
-  if (a.alike) {
-    // By the quick player: one step that differs shows whoever plays.
-    const arm = least(["before", "plain"] as const, (x) => count(given(x, "strongest", true)));
-    if (count(given(arm, "strongest", true)) < ALIKE) return asItIs(arm, "strongest", true, ALIKE);
+  if (a.alike.is === "ask") {
+    const { quick, both } = a.alike;
+    const arm = least(both ? (["before", "plain"] as const) : (["plain"] as const), (x) => count(given(x, "strongest", quick)));
+    if (count(given(arm, "strongest", quick)) < ALIKE.runs) return asItIs(arm, "strongest", quick, ALIKE.runs);
   }
   if (a.pilot === null) {
     // Once enough of the slow ones are out, the processors that wait for them play quick ones, which will be of use if kept.
@@ -208,28 +253,46 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
   const { quick } = a.pilot;
 
-  const early = a.design === null && (a.byDrawn || given("drawn").length === 0);
-  if (early) {
-    const [fewest, fewestBefore] = [least(a.whos, (w) => count(given("plain", w, quick))), least(a.whos, (w) => count(given("before", w, quick)))];
-    const [plain, before] = [count(given("plain", fewest, quick)), count(given("before", fewestBefore, quick))];
-    const time = a.gone < SHAPE.plainUntil;
-    if (plain < SHAPE.plainLeast) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-    if (a.before && !a.byDrawn && before < Math.min(plain, SHAPE.beforeEach) && (time || before < SHAPE.plainLeast)) return asItIs("before", fewestBefore, quick, SHAPE.beforeEach);
-    if (a.before && a.byDrawn) {
-      const [now, then] = [count(given("drawn")), count(thenDrawn)];
-      if (Math.min(now, then) < (time ? SHAPE.beforeEach : SHAPE.plainLeast)) return drawing(then <= now ? "before" : "drawn", quick, SHAPE.beforeEach);
-    }
-    if (time && plain < SHAPE.plainEach) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-  }
+  type Part = { readonly has: number; readonly most: number; readonly until: number; readonly chunk: () => Chunk };
+  const its = (arm: "plain" | "before", most: number): Part[] => a.whos.map((w) => ({ has: asIs(arm, w, quick), most, until: SHAPE.plainUntil, chunk: () => asItIs(arm, w, quick, most) }));
+  const [now, then] = [count(given("drawn")), count(thenDrawn)];
+  const before: Part[] = !a.before
+    ? []
+    : !a.byDrawn
+      ? its("before", SHAPE.beforeEach)
+      : (["before", "drawn"] as const).map((arm) => ({ has: arm === "drawn" ? now : then, most: SHAPE.beforeEach, until: SHAPE.plainUntil, chunk: () => drawing(arm, quick, SHAPE.beforeEach) }));
+  const who = a.whos[0]!;
+  const kinds = (a.kinds.length > 1 ? a.kinds : []).map((k): Part => {
+    const from = count(given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name && !c.arm.again));
+    const like = rows("deck").length > 0 ? rows("deck") : rows("plain", who, quick);
+    return { has: from, most: SHAPE.deckEach, until: SHAPE.deckUntil, chunk: () => ({ file: `deck-${k.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who, quick, deck: k.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) }) };
+  });
+  const plain = its("plain", SHAPE.plainEach);
+  /** The best of them once more, as soon as there is one to name: it stays that one, and no other kind is begun. */
+  const once = given("deck").flatMap((c) => (c.arm.arm === "deck" && c.arm.again ? [c] : []));
+  const begun = kinds.filter((k) => k.has > 0);
+  const toCome = begun.reduce((s, k) => s + Math.max(0, SHAPE.deckLeast - k.has), 0);
+  // One kind alone could be set beside no other, so the first is begun where there is time for two.
+  const room = once.length === 0 && toCome + SHAPE.deckLeast * (begun.length === 0 ? 2 : 1) <= (a.fits ?? Infinity);
+  const kindsNow = [...begun, ...(room ? kinds.filter((k) => k.has === 0).slice(0, 1) : [])];
+  const best = once[0]?.arm.arm === "deck" ? once[0].arm.deck : kindsNow.length > 1 && kindsNow.every((k) => k.has >= SHAPE.first) ? bestDeck(deckFacts(a.played, quick, a.own), kindsNow.length) : null;
+  const from = count(once);
+  const again: Part[] = best === null ? [] : [{ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) }];
+  /** Until the best is known no kind gets more: a reading that ends there has runs to name it by and none to say what it wins. */
+  const more = best === null ? [] : [...kindsNow, ...again];
+  const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
 
-  const [first] = a.kinds.length > 1 && early ? a.whos : [];
-  if (first !== undefined) {
-    const its = (k: DeckKind): Chunk[] => given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name);
-    const kind = least(a.kinds, (k) => count(its(k)));
-    const from = count(its(kind));
-    const like = rows("deck").length > 0 ? rows("deck") : rows("plain", first, quick);
-    // All kinds as many, however little the time: the next chunk takes the one behind no further than the rest.
-    if (from < SHAPE.deckLeast || (from < SHAPE.deckEach && a.gone < SHAPE.deckUntil)) return { file: `deck-${kind.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who: first, quick, deck: kind.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) };
+  if (a.design === null && (a.byDrawn || given("drawn").length === 0)) {
+    if (a.alike.is === "same") return (behind(kindsNow, SHAPE.first) ?? behind(again, SHAPE.first) ?? behind([...kindsNow, ...again], SHAPE.plainLeast))?.chunk() ?? null;
+    const next =
+      behind(plain, SHAPE.first) ??
+      behind(before, SHAPE.first) ??
+      behind(kindsNow, SHAPE.first) ??
+      behind(again, SHAPE.first) ??
+      // As many of each, however little the time: the next chunk takes the one behind.
+      behind([...plain, ...before, ...more], SHAPE.plainLeast) ??
+      behind([...before, ...plain, ...kindsNow, ...again].filter((p) => a.gone < p.until), SHAPE.plainEach);
+    if (next !== undefined) return next.chunk();
   }
 
   const drawn = count(given("drawn"));
@@ -238,10 +301,23 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   if (a.design === null) return "design";
   const { cards, size } = a.design;
   const set = given("set").length;
-  if (cards.length === 0 || set * size >= SHAPE.set) return null;
+  // Where too little was drawn to name a card, the time that is left goes to whatever has the fewest runs.
+  if (cards.length === 0) return behind([...plain, ...before, ...kindsNow, ...again], Infinity)?.chunk() ?? null;
+  if (set * size >= SHAPE.set) return null;
   // Two mixes that follow one another are opposites, and are played on the same seeds.
   const table = mixes(cards);
   return { file: `set-${set}`, arm: { arm: "set", who: a.design.who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
+}
+
+/**
+ * How many of `runs` more runs, one after the other, end in the time that is left, by how long each took so far. Runs cut
+ * by the clock would be the long ones, and leaving those out makes the count of wins wrong, so the last of them has the time
+ * of the longest there was, and half as much again while few are known.
+ */
+export function fitting(runs: number, left: number, took: readonly number[]): number {
+  const longest = Math.max(...took) * (took.length < SHAPE.first ? 1.5 : 1);
+  if (left < longest) return 0;
+  return Math.min(runs, 1 + Math.floor(((left - longest) * took.length) / took.reduce((s, x) => s + x, 0)));
 }
 
 // ---- how the runner is asked ---------------------------------------------------------------------------------------
@@ -257,12 +333,14 @@ export function forced(kinds: readonly DeckKind[], deck: string): readonly [read
 
 /**
  * The runner's flags for an arm (bin/play-build.ts). The habits pass over some rewards by themselves; where a card is
- * drawn or set, that would stand in for the draw, so there the player keeps only the habits that leave rewards alone.
+ * drawn or set, that would stand in for the draw, so there the player has them all but that one. Every run goes its
+ * player's own way: a route is taken up for one form of the player on one build, and the runs of a reading are set beside
+ * one another and beside the build before.
  */
 export function flagsOf(arm: Arm, kinds: readonly DeckKind[]): string[] {
-  const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" ")];
+  const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" "), "--route", "own"];
   if (arm.arm === "plain" || (arm.arm === "before" && arm.take === undefined)) return player(arm.who);
-  const habits = arm.who === "habits" ? ["--habits", "bold"] : [];
+  const habits = arm.who === "habits" ? ["--habits", "full-pass"] : [];
   if (arm.arm === "drawn" || arm.arm === "before") return [...player("strongest"), ...habits, "--draft", `random:${arm.take}`];
   const [always, never] = arm.arm === "deck" ? forced(kinds, arm.deck) : [arm.always, arm.never];
   return [...player("strongest", ...always.map((c) => `--prefer ${c}`), ...never.map((c) => `--omit ${c}`)), ...habits];

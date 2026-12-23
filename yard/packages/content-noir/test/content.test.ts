@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content, noir } from "../src/index.ts";
+import { content, noir, noirStory } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
@@ -141,13 +141,22 @@ function flagReads(): { flag: FlagId; where: string }[] {
   return out;
 }
 
-/** Rules 104, 118, 185: setFlag operations, consequence leads and the act's calendar. */
+/** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
+/** Exhibits no case sets: a kind of lead's and a caller's. */
+const givenExhibits = [...cases.flatMap((c) => (c.pays ?? []).flatMap((w) => (w.gives ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : g.grant === "oneOf" ? g.of.flatMap((x) => (x.gives === "exhibit" ? [x.flag] : [])) : [])))), ...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
+
+/** The flags no operation sets: a caller's answer (content `CallerGift` sets), and a case's own rule (Old Tuesday taken off you). */
+const stringsIn = (x: unknown): string[] => (typeof x === "string" ? [x] : x !== null && typeof x === "object" ? Object.values(x).flatMap(stringsIn) : []);
+const setElsewhere = [...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("sets" in g ? [g.sets] : [])))), ...cases.flatMap((c) => stringsIn(c.mech).filter((s): s is FlagId => s in content.flags))];
+
+/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the exhibits a kind of lead or a case's own pay gives. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
   for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
   // Rule 185: the act's calendar.
   for (const act of content.acts) for (const c of act.calendar ?? []) out.push({ flag: c.flag, where: `act ${act.act} calendar day ${c.from}` });
+  for (const flag of [...givenExhibits, ...setElsewhere]) out.push({ flag, where: "a kind of lead, a caller or a case's rule" });
   return out;
 }
 
@@ -155,6 +164,7 @@ function flagWrites(): { flag: FlagId; where: string }[] {
 function goalsText(goals: StepGoals): string {
   const one = (g: Goal): string => {
     if (g.goal === "symbols") return `${g.count} of ${g.accepts.join(" or ")}`;
+    if (g.goal === "deed") return g.says;
     return `Defeat ${typeof g.enemy === "object" ? g.enemy.cast : enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
   };
   return goals.map(one).join(", or ");
@@ -359,8 +369,15 @@ describe("noir content integrity", () => {
     }
     return bad;
   }
+  /** Named by two ways in, and still never two of him: each with why. */
+  const NEVER_AGAIN: Readonly<Record<string, string>> = {
+    "election_night/recount_the_cut: hale_1929": "the three Hales come one after another, and with the third down every step is done",
+    "the_wrong_husband/the_wrong_one_goes_down: the_wrong_one": "he gets up as the room clears or as the second beat opens, and that brings nobody where he already stands",
+  };
   it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
-    expect(cases.flatMap(defeatsOfManyEnemies)).toEqual([]);
+    const bad = cases.flatMap(defeatsOfManyEnemies);
+    expect(bad.filter((b) => !(b in NEVER_AGAIN))).toEqual([]);
+    for (const k of Object.keys(NEVER_AGAIN)) expect(bad, k).toContain(k);
   });
   it("rule 35 catches a Defeat named on an enemy a beat brings in twice, or also summons by other means", () => {
     const house = cases.find((c) => c.id === "the_ashworth_house_bell_candle")!;
@@ -372,12 +389,15 @@ describe("noir content integrity", () => {
 
   // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
   // the symbols." A Defeat step of an elite or boss stands in a beat with a symbol step, so a spend counts during the fight.
-  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step", () => {
+  // Soldier Dace asks his symbols first, in two steps a blow can also close, and then the man himself.
+  const SYMBOLS_FIRST: readonly string[] = ["soldier_dace"];
+  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step, or after the beats that ask them", () => {
     const bad: string[] = [];
+    for (const id of SYMBOLS_FIRST) expect(caseOf(id).beats.slice(0, -1).every((b) => b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))), id).toBe(true);
     for (const c of cases.filter((x) => x.tier !== "normal")) {
       for (const b of c.beats) {
         const defeatOnly = b.steps.filter((st) => st.goals.every((g) => g.goal === "defeat"));
-        if (defeatOnly.length > 0 && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
+        if (defeatOnly.length > 0 && !SYMBOLS_FIRST.includes(c.id) && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
       }
     }
     expect(bad).toEqual([]);
@@ -400,8 +420,8 @@ describe("noir content integrity", () => {
     }
   });
 
-  it("section 3.2: every lead is open 2, 4 or 6 days", () => {
-    for (const lead of leads) expect([2, 4, 6], lead.id).toContain(lead.lifespan);
+  it("section 3.2: every lead is open 2, 3, 4 or 6 days", () => {
+    for (const lead of leads) expect([2, 3, 4, 6], lead.id).toContain(lead.lifespan);
   });
 
   it("every flag in the table is read or written somewhere", () => {
@@ -430,9 +450,9 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
   });
 
-  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Whenever you gain Grit, gain 1 Grit.'", () => {
+  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Each time you gain any Grit, gain 1 Grit.'", () => {
     const loop: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "gainGrit", n: 1 }] };
-    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Whenever you gain Grit, gain 1 Grit.");
+    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Each time you gain any Grit, gain 1 Grit.");
     expect(triggerFeedsItself(loop)).toBe(true);
     expect(triggerFeedsItself({ ...loop, effect: [{ op: "block", amount: 3 }] })).toBe(false);
   });
@@ -493,23 +513,23 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
+  it("lint 2: a case's last beat asks for 2+ symbols or deeds or holds a Defeat step, after any Rewrite too (the wine cellar and the door that takes one knock at a time excepted)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
       const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => ("goals" in r.op.to ? r.op.to.goals : grownStep(s, r.op.to, null).goals))]);
       return ways.reduce<StepGoals[][]>((acc, w) => acc.flatMap((a) => w.map((g) => [...a, g])), [[]]);
     };
-    const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
+    const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "defeat" ? 0 : g.count), 0) < 2;
     const bad: string[] = [];
-    for (const c of cases) if (c.id !== "wine_cellar" && shapes(c).some(fails)) bad.push(c.id);
-    expect(bad).toEqual([]);
-    expect(shapes(caseOf("wine_cellar")).some(fails), "the exception is still needed").toBe(true);
+    for (const c of cases) if (shapes(c).some(fails)) bad.push(c.id);
+    expect(bad.sort()).toEqual(["knock_three_times", "wine_cellar"]);
   });
 
   it("lint 4: each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts", () => {
     const bad: string[] = [];
-    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep");
+    // One that moves a step's count by so many (`grow`) does as much each time (the Tin Derby's crank); one that gives it a new goal does nothing twice.
+    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep" && !("grow" in op.to));
     const once = (where: string, p: PatternDef | null) => {
       if (p === null) return;
       for (const a of p.actions.filter(rewrites)) {
@@ -565,7 +585,10 @@ describe("authoring lints (part 1 section 5)", () => {
   /** Read by every ordinary case of its act (`ActDef.joins`), not by one the run model can name. */
   const joins = new Set<string>(content.acts.flatMap((a) => (a.joins === undefined ? [] : [a.joins.flag])));
   const joined = (write: string): boolean => joins.has(write.split(" @ ")[0]!);
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write);
+  /** What a case's own closing words tell apart (`CaseStory.swap`): a flag it sets as it is played and reads as it is told. */
+  const told = new Set<string>(noirStory.cases.flatMap((c) => (c.swap ?? []).flatMap((w) => w.when.flatMap((x) => (x.cond === "flag" ? [x.flag] : [])))));
+  const toldApart = (write: string): boolean => told.has(write.split(" @ ")[0]!);
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write) || toldApart(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -579,18 +602,21 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(flagReads().map((f) => f.flag as string).filter((f) => !writes.has(f))).toEqual([]);
   });
 
-  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
+  // The sweeps, and the finding they were made for (R16, 54 s by itself), play every order of every act's leads: with the content of 2026-12-23 they had not ended after
+  // 17 minutes, and every builder who ran the pack's tests waited for them. FLAGS=whole runs them; the act-by-act sample below
+  // finds a write nobody reads and a read nobody writes in milliseconds, and always runs.
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
     expect(dead(runs().writes).filter((w) => !laterAct(w))).toEqual([]);
     // The exemptions are still needed: each matches a write no run reads.
     for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs().writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
   });
 
-  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
     expect(dead(runs().reads)).toEqual([]);
     expect(dead(runs().bosses)).toEqual([]);
   });
 
-  it("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
+  it.skipIf(process.env["FLAGS"] !== "whole")("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
     // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
@@ -603,14 +629,14 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
   });
 
-  // `pnpm game`'s sample of the two sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
-  // an Act 3 case closed passed every fast test). Each act's model alone takes milliseconds. A run never goes back an
+  // `pnpm game`'s sample of the sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
+  // an Act 3 case closed passed every fast test). It asks each act's model only what reads and writes are there, not what a run reaches. A run never goes back an
   // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
   // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site in more
   // than one act (an enemy's) passes when one of its acts has what it needs.
   it("lint 6, act by act (pnpm game's sample): every write of a flag has a reader in its act or a later one, and every read a writer in its act or an earlier one", () => {
     const actOnly = (n: number) => <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === n));
-    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }) }));
+    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }, false) }));
     expect(models.length).toBe(3);
     type Pick = (m: FlagRuns) => ReadonlyMap<string, boolean>;
     const flagOf = (site: string) => site.split(" @ ")[0]!;
@@ -623,8 +649,8 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
-    expect(unwritten.map(([site]) => site)).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site) && !toldApart(site))).toEqual([]);
+    expect(unwritten.map(([site]) => site).filter((site) => ![...givenExhibits, ...setElsewhere].some((f) => f === flagOf(site)))).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });
@@ -654,9 +680,9 @@ describe("authoring lints (part 1 section 5)", () => {
     });
   });
 
-  it("lint 9: Pocket appears on at most 4 cards", () => {
+  it("lint 9: Pocket appears on at most 5 cards", () => {
     const pocket = Object.values(content.cards).filter((c) => c.type !== "junk" && (c.base.keywords.includes("pocket") || c.upgraded.keywords.includes("pocket")));
-    expect(pocket.length).toBeLessThanOrEqual(4);
+    expect(pocket.length).toBeLessThanOrEqual(5);
   });
 
   it("rule 105: a lead lists every flag its case reads when the encounter starts, and only those", () => {
@@ -745,9 +771,9 @@ describe("section 6.1 to 6.3 tables", () => {
     });
   });
 
-  it("section 5: three Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
+  it("section 5: the Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
     const junk = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [[c.id, c.leaves]] : []));
-    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", chalked_palm: "act" });
+    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", signed_statement: "shop", sealed_letter: "shop", chalked_palm: "act" });
     expect(content.hardJunk).toBe("hangover");
   });
 
@@ -775,15 +801,12 @@ describe("section 6.4: seven enemies", () => {
     expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 72, butler: 18, chorister: 48 });
   });
 
-  // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
-  it("rule 60: the Butler Feed the Fire (Advance 1), Turn Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feed the Fire every turn, and never attacks", () => {
-    expect(sequence("butler", 5)).toEqual(["Feed the Fire", "Turn Down the Lamps", "Feed the Fire", "Feed the Fire", "Feed the Fire"]);
-    const [feeds, lamps] = enemyOf("butler").pattern.actions;
+  it("rule 60: the Butler reaches for the bell and feeds the fire by turns, so the study's meter of 2 fills on enemy turn 4, and he never attacks", () => {
+    expect(sequence("butler", 4)).toEqual(["Reach for the Bell", "Feed the Fire", "Reach for the Bell", "Feed the Fire"]);
+    const [bell, feeds] = enemyOf("butler").pattern.actions;
+    expect(bell!.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 2 }]);
     expect(feeds!.effect).toEqual([{ op: "advance", n: 1 }]);
-    expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
-    const rw = lamps!.effect[1]!;
-    expect(rw.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "search_the_study" });
-    expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
+    expect(caseOf("ashworth_study").rival).toMatchObject({ meter: 2, advancedBy: ["butler"] });
   });
 
   it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (14) and Hold the Note", () => {
@@ -828,21 +851,19 @@ describe("section 6.5: four encounters", () => {
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
+  it("the Ashworth Study: the Butler, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
     const c = caseOf("ashworth_study");
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
-    expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
+    expect(steps(c.id)).toEqual(["Search the study: 5 of lens or key", "The locked cabinet: 3 of key"]);
     expect(c.opening).toBeNull();
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 
-  it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 3 of book and sets letter_burned", () => {
+  it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 4 of book and sets letter_burned", () => {
     const rival = caseOf("ashworth_study").rival;
-    expect(rival?.meter).toBe(4);
-    expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
     expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_locked_cabinet" });
-    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("3 of book");
+    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of book");
     expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
   });
 
@@ -852,16 +873,9 @@ describe("section 6.5: four encounters", () => {
     ]);
   });
 
-  it("rule 48: the Ashworth Study's Scene does nothing; the lights go out as the Butler's second action", () => {
+  it("rule 48: the Ashworth Study's Scene does nothing", () => {
     expect(caseOf("ashworth_study").scene.pattern).toBe(null);
   });
-
-  it("rule 60: the Butler's meter fills on enemy turn 4, his lamps feeding it too, so a 3-turn case wins the race", () => {
-    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch", "wave/1": "later" });
-    expect(run.meter).toEqual([1, 2, 3, 4]);
-    expect(run.meter.findIndex((m) => m >= 4) + 1).toBe(4);
-  });
-
 });
 
 describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () => {
@@ -876,7 +890,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     const shape = (id: string) => [lead(id).kind, lead(id).lifespan, lead(id).cold];
     expect(shape("a1_1_wine_cellar")).toEqual(["pool", 4, { cold: "vanish" }]);
     expect(shape("a1_6_ninth_street")).toEqual(["pool", 4, { cold: "vanish" }]);
-    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The Jungle Under the Viaduct gets one more enemy." }]);
+    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "One of the men who set it turns up at a big case later." }]);
     expect(shape("a1_9_big_sal")).toEqual(["elite", 4, { cold: "sour" }]);
   });
 

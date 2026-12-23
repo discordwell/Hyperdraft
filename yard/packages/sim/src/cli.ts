@@ -19,6 +19,9 @@
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
+//   --route priced --route-numbers FILE   its way to the hard fights chosen by their price, on a map or a lead board
+//                               (route-price.ts `ROUTES`; rests: it rests where the way on needs it, and only there;
+//                               priced-rests: both); FILE holds the player's own numbers on the build (bin/route-numbers.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
 //   --habits full               all of that person's habits, on a map or a board of leads: those three at a person's shares,
@@ -30,6 +33,8 @@
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
+//   --ahead L,S,N[,T]           each turn's best L lines that leave different things standing are played T turns on (one), on the same S
+//                               samples, each of those turns searched in N steps, and the line whose last turn ends best is played (off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -61,9 +66,13 @@ import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
 import type { HabitsName } from "./habits.ts";
 import { HABITS, isHabits } from "./habits.ts";
+import type { RouteName, RouteNumbers } from "./route-price.ts";
+import { ROUTES, isRoute, numbersName, readRouteNumbers } from "./route-price.ts";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
 import type { RunKind } from "./lookahead.ts";
+import type { Ahead } from "./next-turn.ts";
 import { RUN_KINDS } from "./lookahead.ts";
 
 export type Config = {
@@ -152,11 +161,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
   let line: string | undefined;
-  let route: "random" | undefined;
+  let route: "random" | RouteName | undefined;
+  let routeNumbers: RouteNumbers | undefined;
   let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number; ahead?: Ahead } = {};
   let rollouts: number | undefined;
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
@@ -245,13 +255,16 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--route": {
         const v = next();
-        if (v !== "random") throw new Error("--route takes random");
+        if (v !== "random" && !isRoute(v)) throw new Error(`--route takes random, ${Object.keys(ROUTES).join(", ")}`);
         route = v;
         break;
       }
+      case "--route-numbers":
+        routeNumbers = readRouteNumbers(readFileSync(resolve(next()), "utf8"));
+        break;
       case "--habits": {
         const v = next();
-        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}`);
+        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift)`);
         habits = v;
         break;
       }
@@ -283,6 +296,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         t2.maxSteps = int(flag, next());
         if (t2.maxSteps < 1) throw new Error("--max-steps needs a whole number of 1 or more");
         break;
+      case "--ahead": {
+        const n = next().split(",").map((x) => int(flag, x));
+        if (n.length < 3 || n.length > 4 || n[0]! < 2 || n.slice(1).some((x) => x < 1)) throw new Error("--ahead needs LINES,SAMPLES,STEPS[,TURNS]: 2 lines or more, 1 or more of each other");
+        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]!, ...(n[3] === undefined ? {} : { turns: n[3] }) };
+        break;
+      }
       case "--chance-shrink": {
         const v = Number(next());
         if (!Number.isFinite(v) || v < 0) throw new Error("--chance-shrink needs a number of 0 or more");
@@ -378,6 +397,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     }
   }
   if (line !== undefined && archetype !== undefined) throw new Error("--line and --archetype each set the arm a run drafts by: give one");
+  const priced = route === undefined || route === "random" || routeNumbers === undefined ? undefined : { route, numbers: routeNumbers };
+  if (priced === undefined && (routeNumbers !== undefined || (route !== undefined && route !== "random"))) throw new Error(`--route ${Object.keys(ROUTES).join(" or ")} and --route-numbers FILE go together (bin/route-numbers.ts writes the file)`);
   const spec: BotSpec = {
     bot,
     ...(archetype === undefined ? {} : { archetype }),
@@ -385,7 +406,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
-    ...(route === undefined ? {} : { route: { salt } }),
+    ...(route === "random" ? { route: { salt } } : {}),
+    ...(priced === undefined ? {} : { priced }),
     ...(habits === undefined ? {} : { habits, ...(habits === "full" && salt !== 17 ? { habitsSalt: salt } : {}) }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
@@ -398,6 +420,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(draft === undefined ? {} : { draft: draft.kind === "random" ? { ...draft, salt } : draft }),
   };
   const game = manifestOf(gameId ?? DEFAULT_GAME);
+  if (routeNumbers !== undefined && routeNumbers.game !== game.id) throw new Error(`the route's numbers are ${routeNumbers.game}'s, and the game is ${game.id}`);
   return { game: gameRefOf(game), gameId: game.id, spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
@@ -459,10 +482,11 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.route !== undefined) parts.push("route=random");
+  if (s.priced !== undefined) parts.push(`route=${s.priced.route}:${numbersName(s.priced.numbers)}`);
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   if (s.habitsSalt !== undefined) parts.push(`salt=${s.habitsSalt}`);
-  if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
+  if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${typeof v === "object" ? Object.values(v).join("/") : v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   if (s.bossC3 !== undefined) parts.push(`boss-c3=${s.bossC3.width},${s.bossC3.rollouts},${s.bossC3.horizon}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);

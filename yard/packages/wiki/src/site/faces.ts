@@ -47,22 +47,28 @@ export function symbolChips(model: Model, from: string, symbols: readonly string
  * 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication"): an uncommon's small pale blue corner
  * with a diamond, a rare's large gold corner with a star. A common, a starter or a special card is plain.
  */
-const RARITY_MARK: Readonly<Record<string, { readonly title: string; readonly glyph: string; readonly path: string }>> = {
-  uncommon: { title: "Uncommon: a small blue corner, a diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
-  rare: { title: "Rare: a large gold corner, a star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
+const RARITY_MARK: Readonly<Record<string, { readonly size: string; readonly ink: string; readonly sign: string; readonly glyph: string; readonly path: string }>> = {
+  uncommon: { size: "small", ink: "blue", sign: "diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
+  rare: { size: "large", ink: "gold", sign: "star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
 };
 
+/** The words for a rarity's corner, its ink named as the game's look has it (look.ts): "Uncommon: a small blue corner, a diamond". */
+function rarityTitle(model: Model, rarity: string, m: (typeof RARITY_MARK)[string]): string {
+  return `${cap(rarity)}: a ${m.size} ${model.look?.rarity[rarity as "uncommon" | "rare"].name ?? m.ink} corner, a ${m.sign}`;
+}
+
 /** The printed corner, for a face's top right; nothing for an unmarked rarity. */
-export function rarityCorner(rarity: string): string {
+export function rarityCorner(model: Model, rarity: string): string {
   const m = RARITY_MARK[rarity];
   if (m === undefined) return "";
-  return `<span class="rarity-corner" data-rarity-mark="${rarity}" role="img" aria-label="${esc(m.title)}" title="${esc(m.title)}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0H10V10Z"/><path class="g" d="${m.path}" transform="translate(5.1 0.9) scale(0.4)"/></svg></span>`;
+  const title = esc(rarityTitle(model, rarity, m));
+  return `<span class="rarity-corner" data-rarity-mark="${rarity}" role="img" aria-label="${title}" title="${title}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0H10V10Z"/><path class="g" d="${m.path}" transform="translate(5.1 0.9) scale(0.4)"/></svg></span>`;
 }
 
 /** The rarity in a fact: its glyph in its ink, then its name. */
-export function rarityName(rarity: string): string {
+export function rarityName(model: Model, rarity: string): string {
   const m = RARITY_MARK[rarity];
-  return m === undefined ? esc(cap(rarity)) : `<span class="rarity-glyph" data-rarity="${rarity}" title="${esc(m.title)}" aria-hidden="true">${m.glyph}</span> ${esc(cap(rarity))}`;
+  return m === undefined ? esc(cap(rarity)) : `<span class="rarity-glyph" data-rarity="${rarity}" title="${esc(rarityTitle(model, rarity, m))}" aria-hidden="true">${m.glyph}</span> ${esc(cap(rarity))}`;
 }
 
 /**
@@ -70,8 +76,8 @@ export function rarityName(rarity: string): string {
  * tier's name gets no + and no second face (W1 r1 p1, looker-screen 4: on 63 of the fourth game's cards the + changed
  * nothing but the metal in the title).
  */
-export function upgradeShows(c: CardFacts): boolean {
-  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head);
+export function upgradeShows(c: Pick<CardFacts, "text" | "upgraded" | "cost" | "upgradedCost" | "head" | "upgradedHead" | "symbols" | "upgradedSymbols">): boolean {
+  return c.upgraded !== null && (c.upgraded !== c.text || c.upgradedCost !== c.cost || c.upgradedHead !== c.head || c.upgradedSymbols.join() !== c.symbols.join());
 }
 
 /**
@@ -85,12 +91,12 @@ export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boo
   // Named as every screen names it at that tier (core cardLabel, X4c): "Jab+", "Pick (bluesilver)".
   const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name);
   const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
-  return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
+  return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(model, c.def.rarity)}
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>
 ${picture(c.art, "", "cf-art")}
 <div class="cf-type">${head === null ? esc(c.typeName) : rich(head, roPlay(model, from))}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
 <p class="cf-text">${rich(text, roPlay(model, from))}</p>
-<div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
+<div class="cf-syms">${symbolChips(model, from, upgraded ? c.upgradedSymbols : c.symbols)}</div>
 </article>`;
 }
 
@@ -153,13 +159,16 @@ export function hpSaid(model: Model, e: EnemyFacts): string {
   return `${regular} ${healthSaid(model.game)}${hard === null ? "" : `, ${hard} on Hard`}`;
 }
 
+/** What kind of foe it is, in the game's own words where it has them (own.ts `foe`), else its role. */
+export const foeKind = (model: Model, e: EnemyFacts): string => model.own.foe?.(e.def.id)?.role ?? roleSaid(model.game, e.def.role);
+
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
 export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
 ${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
-<span class="te-meta">${esc(roleSaid(model.game, e.def.role))} · ${esc(hpSaid(model, e))}</span>
-<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
+<span class="te-meta">${esc(foeKind(model, e))} · ${esc(hpSaid(model, e))}</span>${model.own.foe !== undefined ? "" : `
+<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>`}
 </a>`;
 }
 

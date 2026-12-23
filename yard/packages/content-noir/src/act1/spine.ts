@@ -7,7 +7,7 @@ import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "./people.ts";
 import { DOT } from "../act2/people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "./flags.ts";
-import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
+import { action, apply, call, cycle, defeat, exposes, fleeAll, heHesitates, inOrder, LAST_WAVE_TURN, later, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -47,7 +47,7 @@ const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: f
 export const somebodysBeenInHerRoom: CaseDef = {
   id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
   place: dotsRoom,
-  opening: { who: { by: "person", person: LANDLADY }, says: "Two fellas went up an hour ago. Said they were her cousins." },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
   // should have slight animation ... while still being clear that they're not interactable with."
   people: [{ who: LANDLADY, at: 0.04 }],
@@ -95,12 +95,13 @@ export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
   place: courtroom,
   // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): June Lacey is held, so she is in the dock, not on the bench.
-  opening: { who: { by: "person", person: DESK_SERGEANT }, says: "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way." },
+  opening: { who: { by: "person", person: DESK_SERGEANT }, says: "This girl saw Dot Pruitt run, and the Ragman's lawyer is on his way." },
   // The desk sergeant stands at the left, so his line comes from someone in the picture (VOICE.md rule 1; the words
   // build's screen look, 2026-12-09: it came from a bubble in the corner).
   people: [{ who: DESK_SERGEANT, at: 0.05 }, { who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
+  mech: says("The desk sergeant is watching. You can't lay a hand on the Nightbird until June has told her story.", "Hear June's story first", { rule: { id: "under_his_eye", who: NIGHTBIRD, until: stepKey("junes_story") } }),
   scene: { name: "Night Court", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: June tells what she saw before she goes anywhere with
@@ -129,7 +130,7 @@ export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/fulton_street_at_dawn", mirror: false, ways: [] },
   // BUILD-WORDS W2 (2026-12-09): Dot's old crew says it from the stoop, never Augie.
-  opening: { who: { by: "enemy", enemy: PICKPOCKET }, says: "Dot ain't here, mister, and we don't know nothing." },
+  opening: null,
   people: [],
   // tune-attrition (2026-12-05): a cold open met by the starting deck. The Mugger now swings from his first turn and grows
   // (enemies.ts), so he comes back down the street on turn 2, shown a turn ahead, and the rest of the crew are another
@@ -178,7 +179,7 @@ const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: f
 export const theJungleUnderTheViaduct: CaseDef = {
   id: THE_JUNGLE_UNDER_THE_VIADUCT, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
   place: jungle,
-  opening: { who: { by: "person", person: TUESDAY }, says: "They can tell a cop by his shoes, Sloane." },
+  opening: null,
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.06 }],
@@ -206,7 +207,6 @@ export const theJungleUnderTheViaduct: CaseDef = {
         // the set piece cost it 4.2 HP with a P90 of 9 at 4: at 5 the bulls are met (5.2, P90 10).
         step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, pose: "lips" }),
       ],
-      line: { who: { by: "person", person: TUESDAY }, says: "Hers is the third bedroll from the fire." },
     },
   ],
   // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
@@ -240,14 +240,9 @@ const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);
 
 /** "On fill of Read the debts, every Debtor walks out and he calls no more" (the swap is the Ragman's own, boss.ts). */
 const readTheDebts = (at: number, count = 3): CaseStepDef => step(READ_THE_DEBTS, "Read out their debts", [symbols(count, "lips", "book")], { at, pose: "lips", onFill: [fleeAll(DEBTOR)] });
+/** The book chained to his wrist: he has to let go of the pole to keep it. */
+const hisBook = (key: string, at: number, count: number, onFill: CaseStepDef["onFill"]): CaseStepDef => step(key, "The book on his wrist", [symbols(count, "lens", "book")], { at, pose: "book", onFill });
 const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at, pose: "boot" });
-
-/**
- * The Ragman's line as every form of the boss opens (STORY.md 5.1 [Arrival], the words table; owner-lines.md, day 12:
- * "from the ladder as the fight opens, Dot behind the vault's bars at the back"): "this one" is Dot, staged behind his
- * bars, wire or loft in each form, and the stove is intro panel 4's.
- */
-const ragmanArrives = { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." } as const;
 
 /**
  * STORY v3 5.1 item 2 (act1.read.md screen 87, act1.pictures.md; story v2 C1, Her Mark 4d): once the gate step fills
@@ -270,14 +265,13 @@ const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: 
  * reaches him (rule 178). Read the tickets first and he comes down
  * to his shields standing, three of them, so his Foreclose counts three; put the
  * guards down first and he comes down to none, and his Open the Ledger brings
- * one. Then the debts and the Ragman together, and out by the loft stairs against
- * his pickers. Encounter v2 mirrored the plate so the door would be on Augie's
+ * one. Then the debts and the Ragman together, and the case ends with him
+ * (core Content.fallEndsCase). Encounter v2 mirrored the plate so the door would be on Augie's
  * side; the door is painted at the centre, its wheel left of the fight line
  * either way, and unmirrored its swinging edge faces him. Measured against lints
  * 1 and 8 (game2-b3 notes): encounter v2's two Debtors with no Ragman show 6 a
  * turn, under the boss band's 10; three Debtors and the rat show 11 a turn; with
- * a picker in place of the rat (14, 9, 14), or the loft stairs at encounter v2's
- * 4, a deck of only book closed it on fewer than half its seeds.
+ * a picker in place of the rat (14, 9, 14) a deck of only book closed it on fewer than half its seeds.
  */
 export const sorkinsVault: CaseDef = {
   id: SORKINS_VAULT, name: "The Ragman's Vault", act: 1, tier: "boss", street: false,
@@ -285,7 +279,7 @@ export const sorkinsVault: CaseDef = {
   // He speaks from the dark at the back, where he waits until the noise brings him down (his wave's `waits`), and Dot
   // stands behind her bars in the left corner, clear of where Augie works the vault (person.dot_vault; at 0.36 Augie
   // stood over her face, the fix's graphics loop).
-  opening: ragmanArrives,
+  opening: null,
   people: [{ who: DOT, at: { x: 0.06, lift: 0.08 }, figure: "person.dot_vault" }],
   enemies: [debtor, debtor, debtor, slot(SEWER_RAT)],
   // He comes down on turn 4 or 5 if nothing has brought him sooner: the noise of the heist reaches the loft. With no
@@ -310,9 +304,7 @@ export const sorkinsVault: CaseDef = {
     { steps: [step("the_tickets", "The tickets", [symbols(3, "lens", "book")], { at: 0.3, pose: "book", onFill: [call] })], people: [dotBehindAugie] },
     // In the room: the Ragman among his Debtors. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and also resolve
     // the symbols." Together: the debts are read to the faces in front of him while he swings, or he is put down first.
-    { steps: [readTheDebts(0.3, 4), defeatTheRagman(0.36)], line: { who: { by: "enemy", enemy: RAGMAN }, says: "Reading my tickets, Mr. Sloane? Every one's a debt." } },
-    // In the room: up the loft stairs and out, his pickers in the way, by fist or by talk.
-    together(step("the_loft_stairs", "The loft stairs", [symbols(3, "boot", "lips")], { at: 0.14, pose: "boot" })),
+    { steps: [readTheDebts(0.3, 4), defeatTheRagman(0.36)] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -327,17 +319,14 @@ const roofs: Place = { plate: "bg/case/the_roofs", mirror: false, ways: [] };
  * before the confrontation, so his line opens it. The chase across the pigeon
  * lofts comes first, with him in the fight, his Debtors standing and his Foreclose
  * counting them; across the lofts the camera turns round (the reverse shot), and
- * the debts and the Ragman are done together; then the ledger's last page, which
- * he carries, read together with the way down the fire escape, against his
- * pickers. The lofts ask encounter v2 6.6's 4 of boot or key; its last page of 5
- * is a page of 3 and the fire escape down of 2, so the case keeps section 3.3's
- * five steps and 12 symbols with the climb up as the opening.
+ * the debts, the book he carries and the Ragman are done together, and the case
+ * ends with him (core Content.fallEndsCase).
  */
 export const theRoofs: CaseDef = {
   id: THE_ROOFS, name: "The Roofs", act: 1, tier: "boss", street: false,
   place: roofs,
   // Dot in the last pigeon loft on its legs at the centre (person.dot_loft).
-  opening: ragmanArrives,
+  opening: null,
   people: [{ who: DOT, at: { x: 0.49, lift: 0.4 }, figure: "person.dot_loft" }],
   // tune-fights (2026-12-06): warned, he has both his Debtors on the roof with him and swings from his first turn
   // (boss.ts) (the maintainer's ruling 29: the warned Ragman must not be the easiest of his three forms; measured on the
@@ -345,42 +334,27 @@ export const theRoofs: CaseDef = {
   enemies: [debtor, debtor, slot(RAGMAN)],
   waves: [hisPickers],
   scene: { ...loft, name: "The Roofs" },
-  // In order: he is caught across the lofts before anything is read to him, and his ledger is read once he is down or
-  // talked bare.
+  // In order: he is caught across the lofts before anything is read to him.
   beats: [
     // In the room: over the pigeon loft after him in the rain, his Debtor in the way.
-    // tune-fights (2026-12-06): 3 (was 4), the debts 5 (was 3) and the last page 2 (was 3), so the case keeps section
-    // 3.3's 12 symbols and the debts are read while he swings.
+    // tune-fights (2026-12-06): 3 (was 4) and the debts 5 (was 3), so the debts are read while he swings.
     together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the pigeon loft", at: { x: 0.45, lift: 0.35 } } })),
     // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
-    // also resolve the symbols." Together: talk his Debtors away first, or put him down first.
+    // also resolve the symbols." Together: talk his Debtors away first, have the book off his wrist, or put him down first.
     // Over the lofts, Dot is out of the last one and stands behind him (dotBehindAugie).
-    { steps: [readTheDebts(0.3, 5), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
-    // In the room: the ledger off his wrist, read in the rain, and down the fire escape with it while his pickers come
-    // over the roofs. Together: two jobs in one place, done in either order.
-    // Screen's look at the frames (Her Mark 4d): here Augie lunges left for the escape (to about 0.16) and reads the book
-    // facing right (to about 0.25), so no mark left of both is clear: at 0.04 his figure covered hers. Dot stands a step
-    // upstage, right of both his spots and short of the pickers (about 0.55).
-    {
-      steps: [
-        step("the_ledgers_last_page", "The book on his wrist", [symbols(2, "lens", "book")], { at: 0.2, pose: "book" }),
-        // The fire escape goes down off the roof's left edge.
-        step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the fire escape", at: 0 } }),
-      ],
-      people: [{ who: DOT, at: { x: 0.3, lift: 0.15 } }],
-    },
+    { steps: [readTheDebts(0.3, 5), hisBook("the_ledgers_last_page", 0.2, 2, [exposes(RAGMAN, 2)]), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
 /**
- * The Act 1 boss's default case, staged by hand under encounter v2 6.5 (2026-12-04): four beats in the Ragman's loft.
+ * The Act 1 boss's default case, staged by hand under encounter v2 6.5 (2026-12-04): three beats in the Ragman's loft.
  * Read the debts comes first because it is the scene's heart: Augie talks the people this run met out of fighting for
  * the Ragman, and the main fight is against his second pattern (the maintainer's ruling 1). The cage is a gate,
  * because the page is inside it, so it is reached by the reverse shot: the camera turns round and the cage is on
  * Augie's side. The Ragman's defeat and Dot's page go together: the page can be found through the wire while he still
- * swings (rule 35 counts a kill made in an earlier beat). The rag chute is the escape, under his pickers: his last
- * wave, which comes the moment his room is cleared and again each time after (rules 180, 182).
+ * swings (rule 35 counts a kill made in an earlier beat). The case ends with him (core Content.fallEndsCase); his
+ * pickers, his last wave, come only when his room is cleared before that scene, and again each time after (rules 180, 182).
  */
 const loftReversed: Place = { plate: "bg/case/the_ledger_cage", mirror: true, ways: [] };
 
@@ -388,15 +362,14 @@ export const theLedgerCage: CaseDef = {
   id: THE_LEDGER_CAGE, name: "The Ragman's Loft", act: 1, tier: "boss", street: false,
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
   // Dot behind the wire of his cage at the right (person.dot_cage).
-  opening: ragmanArrives,
+  opening: null,
   people: [{ who: DOT, at: { x: 0.92, lift: 0.1 }, figure: "person.dot_cage" }],
   enemies: ragmanEnemies,
   waves: [hisPickers],
   scene: loft,
   beats: [
     together(readTheDebts(0.22)),
-    // tune-fights (2026-12-06): the cage 2, Dot's page 5 and the chute 2 (were 3, 3 and 3), so the page is found while
-    // he swings and the case keeps section 3.3's 12 symbols.
+    // tune-fights (2026-12-06): the cage 2 and Dot's page 5 (were 3 and 3), so the page is found while he swings.
     // The camera turned round, the cage on Augie's side: Augie works its wire where Dot stood, so she is not drawn behind
     // him (at 0.12 he covered her face, the fix's graphics loop); the first frame showed her in it.
     { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [] },
@@ -407,13 +380,11 @@ export const theLedgerCage: CaseDef = {
         // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
         // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
         // At 0.18, was 0.12: there his coat covered half of Dot behind him at both sizes (the 4d look).
-        step("dots_page", "The book on his wrist", [symbols(5, "lens", "book")], { at: 0.18, pose: "book" }),
+        hisBook("dots_page", 0.18, 5, [heHesitates(RAGMAN), exposes(RAGMAN, 3)]),
         defeatTheRagman(0.3),
       ],
       people: [dotBehindAugie],
     },
-    // A kick at the hatch in the cage floor: a boot step on an object (the maintainer's ruling 4).
-    together(step("out_the_rag_chute", "Out the rag chute", [symbols(2, "boot", "key")], { at: 0.16, pose: "force", subject: { thing: "the hatch in the cage floor", at: 0.22 } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

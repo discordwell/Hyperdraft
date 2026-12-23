@@ -59,8 +59,7 @@ export type StageLook = {
   readonly props: readonly StageProp[];
 };
 
-/** `copy`: which part of the plate stands here again, as shares of it, cut to the outline of its frame, and where on screen. */
-export type LitWindow = { readonly lit: boolean; readonly glass: readonly Point[]; readonly copy: { readonly from: Rect; readonly to: Rect; readonly outline: readonly Point[] } | null };
+export type LitWindow = { readonly lit: boolean; readonly glass: readonly Point[] };
 
 export type StageProp = { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly tilt: number };
 
@@ -116,24 +115,16 @@ const LAMPS: Readonly<Record<string, readonly (readonly [number, number])[]>> = 
   ],
 };
 
-/** A painted window as shares of its plate: its whole frame's box, the frame's outline and its glass. */
-type Pane = { readonly box: Rect; readonly outline: readonly (readonly [number, number])[]; readonly glass: readonly (readonly [number, number])[] };
-/** The courtroom's window nearest the bench, which stands again, smaller, for the two the painting lacks. */
-const COURT_PANE: Pane = {
-  box: { x: 0.775, y: 0, w: 0.0693, h: 0.3566 },
-  outline: [[0.7755, 0.0787], [0.836, 0], [0.8436, 0], [0.8436, 0.3566], [0.7822, 0.3566], [0.7822, 0.1117]],
-  glass: [[0.7971, 0.1117], [0.835, 0.066], [0.835, 0.3426], [0.7971, 0.354]],
+/** An arched window's glass, as shares of the plate: its left and right sides, the top of its arch and its sill, on a plate 16 by 9. */
+const arched = (x0: number, x1: number, top: number, sill: number): readonly (readonly [number, number])[] => {
+  const r = (x1 - x0) / 2;
+  const arch = Array.from({ length: 9 }, (_, i) => [x0 + r - r * Math.cos((i * Math.PI) / 8), top + r * (16 / 9) * (1 - Math.sin((i * Math.PI) / 8))] as const);
+  return [[x0, sill], ...arch, [x1, sill]];
 };
 
-/** A case's windows on its plate, left to right: a painted one's glass, or where the pane stands again (its box). */
-const WINDOWS: Readonly<Record<string, readonly (Pane["glass"] | Rect)[]>> = {
-  "bg/case/night_court": [
-    { x: 0.645, y: 0.0745, w: 0.0478, h: 0.246 },
-    { x: 0.7095, y: 0.0565, w: 0.0583, h: 0.3 },
-    COURT_PANE.glass,
-    [[0.8735, 0.028], [0.9143, 0], [0.9143, 0.3173], [0.8735, 0.33]],
-    [[0.9543, 0], [1, 0], [1, 0.288], [0.9543, 0.3033]],
-  ],
+/** A case's windows on its plate, left to right, painted with the light on: a lit one glows, and one put out is dark glass. */
+const WINDOWS: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>> = {
+  "bg/case/pruitt_against_the_ashworth_trust": [arched(0.2085, 0.2583, 0.169, 0.4325), arched(0.339, 0.3895, 0.169, 0.4325), arched(0.4705, 0.5213, 0.169, 0.4325), arched(0.6035, 0.6548, 0.169, 0.4325), arched(0.736, 0.7867, 0.169, 0.4325)],
 };
 
 /** Which rival meter is read as what in the picture, by its name in content. */
@@ -216,14 +207,7 @@ export function lookOf(i: LookInput): StageLook {
   const lampsAt = as === "lamps" ? (LAMPS[i.plateKey] ?? []) : [];
   const lamps = lampsAt.slice(0, meter?.filled ?? 0).map(([x, y]) => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h, r: pic.h * 0.07 }));
   const onPic = ([x, y]: readonly [number, number]): Point => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h });
-  const windows = (WINDOWS[i.plateKey] ?? []).slice(0, i.windows.length).map((w, n): LitWindow => {
-    const lit = i.windows[n]!;
-    if (!("w" in w)) return { lit, glass: w.map(onPic), copy: null };
-    const p = COURT_PANE;
-    const there = ([x, y]: readonly [number, number]) => onPic([w.x + ((x - p.box.x) / p.box.w) * w.w, w.y + ((y - p.box.y) / p.box.h) * w.h]);
-    const [a, b] = [onPic([w.x, w.y]), onPic([w.x + w.w, w.y + w.h])];
-    return { lit, glass: p.glass.map(there), copy: { from: p.box, to: { x: Math.min(a.x, b.x), y: a.y, w: Math.abs(b.x - a.x), h: b.y - a.y }, outline: p.outline.map(there) } };
-  });
+  const windows = (WINDOWS[i.plateKey] ?? []).slice(0, i.windows.length).map((glass, n): LitWindow => ({ lit: i.windows[n]!, glass: glass.map(onPic) }));
   // The rite's pieces stand where they were set while the room is seen as it was set (the reverse shot behind the glass
   // looks the other way: none there).
   const pieces = i.mirror

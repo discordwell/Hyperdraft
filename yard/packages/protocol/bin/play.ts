@@ -16,7 +16,7 @@ import { buildExampleState, newRun, observe, seed, step, withNamedTuning } from 
 import { gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Difficulty, Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
-import { RunRecorder, actionNames, narrate, parseCommand, renderIntro, renderObservation } from "../src/index.ts";
+import { RunRecorder, actionNames, aheadText, narrate, parseCommand, renderIntro, renderObservation, settingDone } from "../src/index.ts";
 
 type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly start: string | null; readonly tuning: string | null; readonly runlog: string | null; readonly who: Who };
 
@@ -111,7 +111,7 @@ export async function main(argv: readonly string[]): Promise<void> {
 
   if (!opts.json) {
     const what = example === null ? `${opts.start === null ? "Seed" : `Start ${opts.start}, seed`} ${opts.seed}${opts.hard ? ", hard" : ""}${opts.tuning === null ? "" : `, ${opts.tuning}`}` : `Example ${example.title}, with its stated rolls`;
-    out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, or "quit".`);
+    out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, "try" and an action to see what it would do, or "quit".`);
   }
   // A new run opens on the pack's introduction, as the shell's does, so a seat never meets the story cold.
   const intro = example === null && start === null ? renderIntro(game.content.intro) : null;
@@ -122,6 +122,11 @@ export async function main(argv: readonly string[]): Promise<void> {
     const cmd = line.trim();
     if (cmd === "quit" || cmd === "exit") break;
     if (cmd === "") continue;
+    // "try play Nip": what it would do, changing nothing.
+    if (cmd.startsWith("try ")) {
+      for (const l of aheadText(game, state, cmd.slice(4))) out(opts.json ? JSON.stringify({ ahead: l }) : l);
+      continue;
+    }
     const parsed = parseCommand(cmd, named, obs, game);
     if (!parsed.ok) {
       complain(parsed.error);
@@ -137,7 +142,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     state = result.state;
     if (state.screen.screen === "over") rec?.finish(state, new Date().toISOString());
     flush();
-    named = show(narrate(result.events, before, observe(game, state)));
+    const after = observe(game, state);
+    named = show([...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after, { content: game.content })]);
     if (state.screen.screen === "over") break;
   }
   lines.close();

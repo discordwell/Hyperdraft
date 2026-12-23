@@ -1,14 +1,10 @@
-// The debt's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (round 5:
-// sections 2.7, 2.8, 2.10, 3) and each attempt's rules (attempts/session/rules.json, attempts/codex/rules.json). The
-// pack states every key under `content.tuning.mech.debt`; the module reads them through `debtTuning`. Owned by the T4
-// architect.
+// The debt's numbers and switches. The pack states every key under `content.tuning.mech.debt`; the module reads them through
+// `debtTuning`.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { DebtTuning, SkateGameTuning } from "../types.ts";
 
 export const DEBT_TUNING: DebtTuning = {
-  // The switch (synthesis 3, LN636): `session` is built first and the checks read it until ask T3-arm-read is answered.
-  bargain: "session",
   // LN321, LN322, LN324: an offer she may leave; the measuring players weigh it (fork arms `always` and `never` are T5's).
   offer: "weighed",
   // 2026-12-19, LN612: two blessings an act and eight a run at most, built as given; two shown at each offer (2.7).
@@ -17,26 +13,28 @@ export const DEBT_TUNING: DebtTuning = {
   perRun: 8,
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
-  // Synthesis 3, the session arm: health by act, a first hit by act, 35% more for each blessing she held when she took
-  // his, doubling each turn he stands.
-  // Act 1's Bailiff is 20 health and hits for 2 (2026-12-22): at 30 and 4, taking a second gift lost 22 of 41 runs in Act 1,
-  // most in the fight right after it; at these numbers, 1 of 10.
-  // Act 4's hits for 4, not that attempt's 16 (2026-12-22): the last two blessings, which the secret ending needs, are taken
-  // at the pump room and their Bailiffs stand at the park from its first turn. At 16 they hit 50 and 55 before she had two
-  // hands of tricks, and no line of any deck lived to the 8x4. At 4 they hit 12 and 14 and still double: the owner's "kind
-  // of weak, but they scale very quickly" (LN621).
-  bailiff: { hp: [20, 60, 120, 180], hit: [2, 6, 8, 4], perBlessing: 0.35, times: 2 },
+  // Health by act; a first hit by act, as hard again for each blessing she held when she took his; doubling each turn he
+  // stands: the owner's "kind of weak, but they scale very quickly" (LN621). Act 1's is weak because two may come after
+  // her in the first fights (at 30 health and a hit of 4, a second gift lost 22 of 41 runs there). One gift she can pay
+  // for costs little; it is the fourth and the sixth, unpaid, that hurt.
+  // `door`, how many of them stand there as a fight opens: the act's number. A fight of the later acts is won in three
+  // turns, so with one at the door no health or hit of his was felt (every gift won 50 runs of 100 on Hard at any of
+  // them, none 35); two at the door, small, were felled with the room. Large and together they are the price (2026-12-23).
+  // `room`: those a fight has in its own room come for no debt, and three of them stand in *The Bailiffs*, so they are
+  // smaller. Regression (2026-12-23, a fresh player owing nothing): sized as a debt's own, they hit for 90 on turn 1 of a
+  // plain fight, all the health there was. At 360 and 14 six decks of nine out of whole runs still fell there at 60
+  // health; at 160 and 10, turn 1 waited out, the fight costs about 5.
+  // Act 4's hits less than Act 3's: the last two gifts, which the secret ending needs, are taken at the pump room, and
+  // their Bailiffs come at the park, where she needs the turns to build an 8x4.
+  bailiff: { hp: [20, 180, 600, 500], hit: [2, 10, 30, 12], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
-  // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.
-  cut: { maxHp: 4, floor: 30 },
-  // Synthesis 3, the codex arm: 6 health and 6 most health at taking; a toll of 10, 14, 18, 20; his line of hands of
-  // three, five hands at most, hitting 3, 4, 5, 4 by act and 2, 3, 4, 9 more a ride. Waits on asks T3-judge-line,
-  // T3-rest-service and T3-reward-first.
-  codex: { priceHp: 6, priceMaxHp: 6, toll: [10, 14, 18, 20], handSize: 3, hands: 5, lineHit: [3, 4, 5, 4], lineHitPerRide: [2, 3, 4, 9] },
+  // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to
+  // nothing at her first landing, and more at every one after it, as fast as her own deck is.
+  yours: { per: [3, 6, 10, 12] },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
   park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
-  // The session arm's twelve blessings (attempts/session/rules.json `gods.blessings`), each one's numbers.
+  // The twelve blessings, each one's numbers.
   blessings: {
     frenzy: { energy: 1 },
     edge: { spins: 1 },
@@ -47,25 +45,27 @@ export const DEBT_TUNING: DebtTuning = {
     more: { cards: 2 },
     again: { times: 2 },
     afterglow: { saves: 1, energy: 1 },
-    foresight: { grip: 1 },
-    loophole: { late: 2 },
+    foresight: { grip: 1, block: 2 },
+    loophole: { late: 2, bailiffs: 1 },
     upTheSleeve: { less: 1 },
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
-  // that makes it. T5 r7 read it again on the levelled acts (content/level.ts; LN640): the reference player drafting by
-  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's.
+  // that makes it. Read from the player of strong habits who walks past every gift, 22 runs on Hard, a lost fight at all
+  // the health it began with.
   weigh: {
     fightCost: {
-      "1": { plain: 5, hard: 8, boss: 7 },
-      "2": { plain: 6, hard: 16, boss: 14 },
-      "3": { plain: 15, hard: 14, boss: 8 },
-      "4": { plain: 0, hard: 0, boss: 60 },
+      "1": { plain: 4, hard: 9, boss: 6 },
+      "2": { plain: 5, hard: 5, boss: 16 },
+      "3": { plain: 3, hard: 5, boss: 10 },
+      "4": { plain: 0, hard: 0, boss: 21 },
     },
-    // T5 r7: one turn. On the levelled acts the reference player's fights with a Bailiff in Act 1 took 4.3 health a
-    // fight from his hits (108 fights, 100 dev seeds; his first hit is 4): the landing that carries through the foes fells
-    // him, or pays his feat, in her first turn. At two the weighing priced every Act 1 offer below its debt for the run
-    // policy (0 of 164 taken over 20 seeds) while the lookahead's rollouts took 24 (hub.test, promise 24's run).
-    bailiffTurns: 1,
+    // Read from what 440 fights took with debts owed and with none: he waits a fight's first turn out, and her Block or
+    // the landing that pays or fells him stops most of what is left.
+    through: [0.3, 0.15, 0.08, 0.12],
+    // Her line holds this many times an average hand's symbols by the turn she lands it: she rides, draws and picks.
+    reach: 3.5,
+    // A Bailiff on her side ends a fight sooner: this share of what it would have cost her.
+    yours: 0.15,
     margin: 0,
   },
 };

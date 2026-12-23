@@ -23,21 +23,22 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "./card.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import { raisesFrom } from "../mechanics/course/forge.ts";
 import { cardText, tierName } from "../mechanics/course/words.ts";
-import type { SheetNote } from "./phone/sheet.tsx";
+import type { Raised, SheetNote } from "./phone/sheet.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import type { Model, Msg } from "./shape.tsx";
+import type { Change } from "./event.ts";
+import { changes } from "./found.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceFor, faceOf, playedGame, raisesTo } from "./table.tsx";
+import { faceFor, faceOf, playedGame, raisedTier, raisesTo } from "./table.tsx";
 
 /** The forge's raise of a card that rises more than a tier (`CardFaceView.upgrade` is one tier's); undefined for any other. */
 function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; readonly text: string } | undefined {
   const g = playedGame(o);
   const def = g.content.cards[c.card];
-  const tier = raisesFrom(g, c.card, c.tier)[0];
-  if (def === undefined || tier === undefined || tier === c.tier + 1) return undefined;
+  const tier = raisedTier(c, o);
+  if (def === undefined || tier === c.tier + 1) return undefined;
   const text = cardText(g, def, tier, o.run.relics.map((r) => r.relic));
   return text === null ? undefined : { tier, text };
 }
@@ -48,14 +49,14 @@ function risesPast(c: CardFaceView, o: Observation): { readonly tier: number; re
  * metal it would be raised to; its line is the raised card's words. `to`: the tier and words of the raise on offer; with
  * none, the forge's own (Keld's Heirloom rises two tiers).
  */
-export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { readonly tier: number; readonly text: string }): Faced | null {
+export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { readonly tier: number; readonly text: string }): Raised | null {
   if (c.upgrade === null || !raisesTo(c)) return null;
   to ??= risesPast(c, o);
   const tier = to?.tier ?? c.tier + 1;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
   // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
   const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
-  return { face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
+  return { tier, face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
 }
 
 /** Where a peek stands by its card. */
@@ -292,8 +293,9 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
  * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
  * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
+ * `change`: what a press on it does to the deck, for the found cards' sign on the bar (found.tsx).
  */
-export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly change?: Change | undefined; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
@@ -357,7 +359,6 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   // While a drawer is open, a card of the page under it draws no peek over the drawer. Where the card is drawn is read
   // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
   const under = snap.shell.drawer !== null && !drawn;
-  const tier = props.card.tier + 1;
   // Drawn alone (a test's markup), the sheet stands in the wrapper, in the room of the box the page is drawn in.
   const sheet = (r: Rect) => <PhoneSheet room={r} uid={props.uid} tier={props.card.tier} faced={faceOf(props.card, props.uid, props.o)} raised={faced} close={() => send(null)} box={(el) => (peek.current = el)} {...(props.note === undefined ? {} : { note: props.note })} />;
   const face = phone ? (
@@ -367,14 +368,15 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
       sheet(room ?? { x: 0, y: 0, w: box?.size.w ?? 0, h: box?.size.h ?? 0 })
     )
   ) : faced === null || under ? null : at !== null ? (
-      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
+      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={faced.tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
     ) : (
-      <RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />
+      <RaisedFace faced={faced} uid={props.uid} tier={faced.tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />
     );
   return (
     <span
       ref={wrap}
       data-peekable={String(props.uid)}
+      {...(props.change === undefined ? {} : changes(props.change))}
       data-peek-open={open ? "true" : undefined}
       style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >

@@ -34,35 +34,40 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
-import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { Held } from "../mechanics/line/parts.ts";
+import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Chance } from "./chance.ts";
+import type { Best, Left } from "./end.tsx";
+import type { Road } from "./hindsight.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
+import type { Country, SpotId } from "./spots.ts";
+import { LEVELS, SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
 export { KINDS };
 
 // ---- keys ---------------------------------------------------------------------------------------------------------------
 
-/** The pack's ends of the turn (mechanics/line/payload.ts): a landing on a foe, a ride (an empty line's too), a skate with Velvet. */
+/** The pack's ends of the turn (mechanics/line/payload.ts): a landing on a foe or on the spot's thing, a ride (an empty line's too), a skate with Velvet. */
 export const END = {
   land: (uid: number): ActionKey => `endTurn:land:${uid}` as ActionKey,
+  /** The line landed on the spot's thing (its trick's `target`), which is no foe. */
+  thing: "endTurn:thing" as ActionKey,
   ride: "endTurn:ride" as ActionKey,
   skate: (uid: number): ActionKey => `endTurn:skate:${uid}` as ActionKey,
 } as const;
 
-export type EndKind = "land" | "ride" | "skate";
+export type EndKind = "land" | "thing" | "ride" | "skate";
 
 /** An end of the turn read back from its key (types.ts `parsePayload`), or null for any other key. */
-export function readEnd(key: string): { readonly t: "land" | "skate"; readonly foe: number } | { readonly t: "ride" } | null {
+export function readEnd(key: string): { readonly t: "land" | "skate"; readonly foe: number } | { readonly t: "ride" | "thing" } | null {
   if (!key.startsWith("endTurn:")) return null;
   return parsePayload(key.slice("endTurn:".length));
 }
-
-/** Every blessing id of both arms (types.ts `BLESSINGS_OF`): what a take key may name. */
-const BLESSING_IDS: ReadonlySet<string> = new Set([...BLESSINGS_OF.session, ...BLESSINGS_OF.codex]);
 
 /** The gods' offer's acts (mechanics/debt/hub.ts): take a blessing shown, or walk on (LN597). */
 export const HUB = {
@@ -71,14 +76,13 @@ export const HUB = {
 } as const;
 
 /**
- * An act of the gods' offer read back from its key: a blessing taken, Walk on, or another act of theirs (the session
- * arm's handing back at a Rest), which the page draws by the hub's own name and price; null for a key no act of theirs.
+ * An act of the gods' offer read back from its key: a blessing taken, or Walk on; null for a key no act of theirs.
  */
-export function readHub(key: string): { readonly t: "take"; readonly id: BlessingId } | { readonly t: "walk" } | { readonly t: "other" } | null {
+export function readHub(key: string): { readonly t: "take"; readonly id: BlessingId } | { readonly t: "walk" } | null {
   if (key === HUB.walk) return { t: "walk" };
-  if (!key.startsWith("mech:debt:")) return null;
   const m = /^mech:debt:take:([A-Za-z]+)$/.exec(key);
-  return m !== null && BLESSING_IDS.has(m[1]!) ? { t: "take", id: m[1] as BlessingId } : { t: "other" };
+  const id = BLESSINGS.find((b) => b === m?.[1]);
+  return id === undefined ? null : { t: "take", id };
 }
 
 // ---- what a player may see --------------------------------------------------------------------------------------------
@@ -89,9 +93,10 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
  */
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
- * fell, and `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart.
+ * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
+ * health one that fell got back up with.
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -101,13 +106,15 @@ export type Took = { readonly uid: number; readonly hp: number; readonly falls: 
 export type End = {
   readonly key: ActionKey;
   readonly kind: EndKind;
-  /** The foe a landing or a skate names; null for a ride. */
+  /** The foe a landing or a skate names; null for a ride, and for a landing on the spot's thing. */
   readonly foe: number | null;
   /** Its name, the pack's (`Observation.endTurnNames`). */
   readonly name: string;
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
-  /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`); null for a ride or a skate. */
+  /** The spot's trick, where this end does it: its name, and what comes of it. */
+  readonly trick?: { readonly name: string; readonly says: string };
+  /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
   readonly ultimates: readonly Kind[];
@@ -121,7 +128,8 @@ export type End = {
   readonly took: readonly Took[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), the
-   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. Null when an
+   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
+   * would be all her health, and Bail Money pays; the health she stands up at. Null when an
    * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
    */
   readonly after: {
@@ -130,6 +138,7 @@ export type End = {
     readonly grip: number;
     readonly wipeOut: boolean;
     readonly held: number;
+    readonly bail?: number;
   } | null;
 };
 
@@ -137,7 +146,7 @@ export type End = {
 export type LineTurn = {
   /** Every end open now, in the pack's order of legal actions. */
   readonly ends: readonly End[];
-  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled, Grabbed). */
+  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled). */
   readonly sticker: ActionKey | null;
   /** Why she cannot ride now, in a person's words ("The Greedygut has you: land on him."), or null. */
   readonly noRide: string | null;
@@ -152,8 +161,11 @@ export type Gods = DebtView;
 /** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name (the line's state; ask the line for its view). */
 export type Seized = { readonly by: number; readonly card: string };
 
-/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[] };
+/** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
+export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
+
+/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace; /** On a lost run's last page, as the step that lost it left: what would have kept her up (chance.ts). */ readonly chance?: Chance; /** On a won run's last page: the tricks the run counted. */ readonly tally?: RunTally };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -166,31 +178,43 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut" | "hangs" | "receiver"; readonly n: number };
+/** `n`: the debt's id, or for a Bailiff come over to her his god's place in `KINDS`. */
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
-/** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
-export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
+/** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
+export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
+
+/**
+ * The spot's trick done, or a thing of the place moved, as it happens (slice.tsx `onCue`; spot-board.tsx): what it paid,
+ * the foe it was done to or who went by it, and when, on which replay's clock. `thing`: what moves whole, by its name on
+ * the stage (spots.ts `moves`). `to`: the row's own thing has only moved, so far along, and nothing is paid yet.
+ */
+export type Paid = { readonly pays: readonly SpotPay[]; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
 
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
+
+/** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
+export type Beaten = { readonly enemy: string; readonly name: string };
 
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
  * healed, shown on its own page until the next step. `scene`: the pictures of the scenes the run plays now that the
  * player has gone on from (views.tsx `over`). `said`: the gods' moment said over the stage now, until the light moves
- * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step. `seam`:
+ * on or the page cuts. `seam`:
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
- * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
- * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
+ * reward pages (a hard fight's part and then its card) until a step leaves them. `turned`: the Bailiffs who have come
+ * over to her in the step replayed, on the stage before the page knows it. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
- * that did, the last few. `greeted`: the golden
- * hand is on the stage (line/hand.ts), and nothing is said over it.
+ * that did, the last few; `fallen`: the foe that is getting back up, or was kept down. `greeted`: the golden
+ * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
+ * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -199,6 +223,8 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
  * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
+/** A Bailiff come over to her: his debt and his god. */
+export type Turned = Pick<DebtView["yours"][number], "id" | "god">;
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
 
 export type Model = {
@@ -213,18 +239,24 @@ export type Model = {
   readonly scene: number;
   readonly said?: Said | null;
   readonly landed?: Landed | null;
-  readonly answer?: Answer | null;
+  readonly fallen?: Fallen | null;
+  readonly paid?: Paid | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
-  readonly cut?: number | null;
-  /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
-  readonly told?: string | null;
+  /** The Bailiffs who have come over to her in the step replayed (`Local.turned`). */
+  readonly turned?: readonly Turned[];
+  readonly beaten?: Beaten | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
   readonly fired?: Fired | null;
   /** The parts of hers that did something last (`pops.tsx`). */
   readonly pops?: readonly PartPop[];
+  /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
+  readonly best?: Best | null;
+  readonly left?: Left | null;
+  /** What is said of a run just lost (hindsight.ts). */
+  readonly hindsight?: string | null;
   readonly shell: ShellState;
 };
 
@@ -268,6 +300,8 @@ export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) =>
 export const FIG = {
   hero: "hero" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
+  /** A Bailiff on her side, by the debt he came for. */
+  yours: (debt: number): FigureId => `y${debt}`,
 } as const;
 
 /** The foe a figure id names, or null. */
@@ -279,16 +313,18 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
-/** A place a fight stands in: every place but the home and the pump room. */
-export type FightPlace = Exclude<Place, "home" | "pump-room">;
+/** A place a fight stands in: a spot of its own (spots.ts), or its act's place, which is every place but the home and the pump room. */
+export type FightPlace = Country | SpotId;
 
 /**
  * Each place's plate, by its art key. The 2D stage and every page picture draw it by vigil's final (the art run's name
  * for `bg/city/stair` is `bg.city.stair`); the Theatre's world is chosen by the same key (`StageScene.backdrop`), which
  * client/skin/world.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
- * handoff), and a fight stands in its act's place.
+ * handoff), and a fight stands in its act's place. A spot's key (spots.ts) is its set's alone: with no 3D it is drawn by
+ * its country's plate (`flatPlate`).
  */
-export const PLATE: Readonly<Record<Place, string>> = {
+export const PLATE: Readonly<Record<Place | SpotId, string>> = {
+  ...(Object.fromEntries(SPOT_IDS.map((id) => [id, plateOfSpot(id)])) as Record<SpotId, string>),
   "holy-ground": "bg/city/stair",
   "no-mans-land": "bg/front/trench",
   "deep-end": "bg/dome/pool",
@@ -298,13 +334,24 @@ export const PLATE: Readonly<Record<Place, string>> = {
   undercity: "bg/city/drain",
 };
 
+/** The picture a backdrop is drawn by where nothing is built of it: a spot's is its country's plate, any other its own. */
+export function flatPlate(key: string): string {
+  const spot = spotOfPlate(key);
+  return spot === null ? key : PLATE[spotOf(spot).in];
+}
+
+/** The place a spot's sky and skyline are of; a place that is no spot is its own. */
+export const countryOf = (place: FightPlace): Country => (place in SPOTS ? spotOf(place as SpotId).in : (place as Country));
+
 /**
- * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
+ * The place a fight stands in: the spot that is its own (spots.ts), else the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
  * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
  * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
   const key = caseId.replace(/_/g, "-");
+  const spot = spotOfFight(key);
+  if (spot !== null) return spot;
   if (key === PARK || act >= 4) return "last-park";
   if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
@@ -329,13 +376,7 @@ export type Share = { readonly x: number; readonly y: number };
  */
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
 
-export const SET: Readonly<Record<FightPlace, SetLevels>> = {
-  "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
-  "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
-  "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
-  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
-  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
-};
+export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 
 /**
  * From a contact to `StageFigure.feet` (packet section 4): the shell centres a figure over the point it is given, so the
@@ -375,8 +416,6 @@ export const ART = {
   plate: (act: number, caseId = ""): string => PLATE[placeOfFight(act, caseId)],
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
-  /** The zine's page an act is travelled on (RunMap's backdrop), drawn in code. */
-  map: (act: number): string => `map/act${act}`,
 } as const;
 
 /**
@@ -399,11 +438,15 @@ export const ZONE = {
   fix: "study",
   line: "line",
   inPlay: "in-play",
+  /** The Wood Chipper: what it eats flies there, and what comes out flies from there. */
+  chipper: "chipper",
 } as const;
 
-/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */
+/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land). */
 export const DROP = {
   stage: "stage",
+  chipper: "chipper",
+  thing: "thing",
   foe: (uid: number): string => `e${uid}`,
 } as const;
 
@@ -411,6 +454,7 @@ export const DROP = {
 export const CONTROL = {
   endTurn: "end-turn",
   playHere: "play-here",
+  feed: "feed",
   line: "line",
   deck: "deck",
   map: "map",
@@ -455,6 +499,7 @@ export const VALUE = {
   blessingsOf: (god: Kind): string => `blessings:${god}`,
   restHeal: "rest-heal",
   lands: (uid: number): string => `lands:e${uid}`,
+  landsThing: "lands:thing",
 } as const;
 
 /**
@@ -468,19 +513,27 @@ export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
+  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
+  // what a hit that grows by itself will be the next time
+  "grows",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
+  "worm", "put_by", "stamped", "chip",
+  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
+  "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts
-  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect",
+  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
+  // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
+  "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
-  // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell
-  "sack_hit", "broom_hit", "bell_hit",
+  // a hit by the party's want, each titled "Hit": the Levy's blade, with a coin under it where it takes coin; a polish the broom, the penance the bell
+  "bayonet", "bayonet_coin", "broom_hit", "bell_hit",
   // the map: each kind of stop, and each spot's shape
   "fight", "hard", "stash", "shop", "boss", "stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor",
 ] as const;
@@ -582,6 +635,7 @@ export const TERM = {
   blessing: "blessing",
   bailiff: "bailiff",
   skate: "skate-with-her",
+  crowd: "the-crowd",
   spot: "spot",
   // Things on the page with a meaning and no rule word (LN496; T7 r5 p1, looker-rules 1 and 9).
   health: "health",

@@ -107,9 +107,11 @@ function statue(kit: Kit) {
     [3, -11], [2, -16], [1, -11], [-5, -9], [-6, -13], [-6.5, -9], [-13, -6]], 12.24);
 
   // Neither the turn nor the flinch from the kit may move the stone between cuts.
-  let grab = false, step = 0;
+  let grab = false, step = 0, still = false;
   move((time, attack) => {
-    const cycle = (time + 1.9) % 9;
+    // Looked at, it stands in the middle of a step, and nothing of it moves (foe-acts.ts `STANCES`).
+    still = kit.stands('watched', time) > 0;
+    const cycle = still ? 4 : (time + 1.9) % 9;
     step = Math.floor(cycle / 3);
     grab = attack > .54;
     const turn = grab ? .9 : [.23, .41, -.1][step]!;
@@ -138,9 +140,14 @@ function statue(kit: Kit) {
     }
     move(time => {
       const age = ((time + 1.9) % 3) / .55;
-      puff.visible = age < 1 && !grab;
+      puff.visible = age < 1 && !grab && !still;
       puff.position.set(s * (14 + 10 * Math.min(1, age)), -44 + 8 * Math.min(1, age), 10);
       puff.scale.setScalar(puff.visible ? sin(PI * age) : 0);
+    });
+    move(() => {
+      const steps = still && s < 0;
+      leg.rotation.set(steps ? -.62 : 0, 0, steps ? .1 : 0);
+      leg.position.y = steps ? -17 : -21;
     });
     leg.cord(0x857869, .49, [-4, -12, 8], [-1, -13, 10], [-2, -15, 9], [1, -18, 7]);
     const shoulder = joint(trunk, s * 12, 21), elbow = joint(trunk), palm = joint(trunk);
@@ -215,14 +222,17 @@ function shyGuy(kit: Kit) {
     chin.ball(alabaster, x, .5 + .14 * i ** 2, 15 - .13 * i ** 2, .77, 1.3, .72, i * .15);
   }
 
-  let scream = 0, hide = 0, peek = 0, sob = 0;
+  let scream = 0, hide = 0, peek = 0, sob = 0, sits = 0;
   move((time, attack, hit) => {
     hide = Math.min(1, hit * 3);
-    scream = attack * (1 - hide);
-    peek = Math.max(0, sin(time * 1.23)) ** 16 * (1 - hide) * (1 - scream);
+    // It sits until he aims a card at it, and then its face is bare and its mouth open (foe-acts.ts `STANCES`).
+    sits = kit.stands('sobs', time);
+    scream = Math.max(attack, .52 * kit.stands('seen', time)) * (1 - hide);
+    peek = Math.max(0, sin(time * 1.23)) ** 16 * (1 - hide) * (1 - scream) * (1 - sits);
     sob = (.3 + .7 * Math.max(0, sin(time * 3))) * sin(time * 24) * (1 - attack);
     body.rotation.z = -.07 * hit;
-    back.rotation.set(.17 - .25 * scream + .15 * hide, .08 * peek, .12 + .19 * scream - .18 * hide + .018 * sob);
+    body.position.y = -43 * sits;
+    back.rotation.set(.17 - .25 * scream + .15 * hide + .2 * sits, .08 * peek, .12 + .19 * scream - .18 * hide + .018 * sob);
     back.scale.y = 1 + .014 * sin(time * 5) - .14 * hide;
     skull.position.set(-3 - 3 * scream, 35 + 9 * scream - 2 * hide + .51 * sob, 15 + 3 * scream);
     skull.rotation.set(.03 - .2 * peek - .16 * scream, .14 - .12 * scream + .11 * peek, -.08 - .1 * scream + .13 * peek);
@@ -235,14 +245,20 @@ function shyGuy(kit: Kit) {
 
   for (const s of sides) {
     const knee = s < 0 ? -14 : 12, heel = s < 0 ? -14 : 18;
-    body.shape(alabaster, sculpt([[-56, 0], [-55, 2.8, 3, heel], [-50, 2.4, 3, heel],
+    // Sitting, its legs are out in front of it along the floor.
+    const leg = joint(body);
+    move(() => {
+      leg.rotation.x = -1.36 * sits;
+      leg.position.set(0, -4 + 4 * cos(leg.rotation.x), 4 * sin(leg.rotation.x));
+    });
+    leg.shape(alabaster, sculpt([[-56, 0], [-55, 2.8, 3, heel], [-50, 2.4, 3, heel],
       [-45, 2.8, 3.2, heel - .5, 1.7], [-41, 3.6, 4, .73 * heel + .27 * knee, 3.2],
       [-37, 3.5, 4, .45 * heel + .55 * knee, 5.4], [-33, 3, 3.8, .2 * heel + .8 * knee, 8],
       [-31, 3.7, 4.6, knee, 9], [-29, 4, 4.7, knee, 9], [-26, 3.8, 4, knee - .5 * s, 8],
       [-19, 4.4, 5, s * 10, 5], [-12, 5.1, 5, s * 8, 2], [-8, 5.5, 5, s * 6], [-4, 4, 4, s * 5], [-2, 0]]), 0, 0, 0);
-    body.ball(alabaster, knee, -29.8, 11.35, 2.68, 3.65, 2.36, s * .13);
-    body.ball(tendon, heel + 1.4 * s, -52, 1, 1.66, 2, 1.9);
-    const foot = joint(body, heel, -55);
+    leg.ball(alabaster, knee, -29.8, 11.35, 2.68, 3.65, 2.36, s * .13);
+    leg.ball(tendon, heel + 1.4 * s, -52, 1, 1.66, 2, 1.9);
+    const foot = joint(leg, heel, -55);
     foot.rotation.y = s * .58;
     foot.ball(alabaster, 0, 0, 4, 4.4, 3, 9);
     for (let i = 0; i < 4; i++) foot.ball(alabaster, (i - 1.5) * s * 2.12, -1, 12 - i, 1.62 - i * .14, 1.65, 3.3);
@@ -484,6 +500,11 @@ function littleBear(kit: Kit) {
     button(eye, s < 0 ? ink : mustard, s < 0 ? cream : cocoa, s < 0 ? 5.3 : 8.1);
     eye.rotation.y = s * .36;
     move((time, attack, hit) => { eye.rotation.z = s * (.6 + .22 * sin(time * 6) + attack * 2 + hit * 3); });
+    // Asleep, a stitch where each button is.
+    const shut = joint(head, s * 14, s < 0 ? 3 : 0, 17.4);
+    shut.rotation.y = s * .36;
+    kit.line(shut, cocoa, [0, 0, 0], 13);
+    kit.lids(eye, shut);
     const leg = joint(chest, s * 11, -10);
     leg.ball(s < 0 ? mustard : rose, s * 2, -8, 4, 11, 10, 13);
     leg.ball(s < 0 ? cream : cocoa, s * 2, -8, 13, 7.7, 7, 5);
@@ -546,9 +567,11 @@ function littleBear(kit: Kit) {
     head.position.y = 25 + 2 * attack;
     ear.rotation.z = .5 + .25 * cos(time * 7) - .31 * attack;
     paw.rotation.z = -1.54 + .39 * cos(time * 7) - .32 * attack;
-    arm.rotation.set(.69 + .07 * beat + .39 * attack, 0, 1.81 + .08 * beat - .94 * attack + .38 * hit, 'ZXY');
-    can.position.y = 14 + 11 * attack;
-    lid.rotation.z = -.06 - .21 * bounce - 2.39 * attack - 1.34 * hit;
+    // Before a blow its can is up over its head.
+    const up = kit.stands('cocks', time);
+    arm.rotation.set((.69 + .07 * beat) * (1 - up) + .39 * attack, 0, (1.81 + .08 * beat) * (1 - up) - .94 * attack + .38 * hit + .12 * up, 'ZXY');
+    can.position.y = 14 + 11 * attack + 9 * up;
+    lid.rotation.z = -.06 - .21 * bounce * (1 - up) - 2.39 * attack - 1.34 * hit - .25 * up;
   });
   stuffing(kit, chest, 8);
 }

@@ -26,8 +26,10 @@
 // A card that targets is played on a copy for each enemy you could choose; a
 // sentence every target agrees on is shown as it lands. Where they differ, it
 // is read with no target: a hit before the target's own statuses, and the
-// counts after a part on the target as their rule. A Habit's passive text and
-// a Spent: text happen later, so their counts print as their rule too.
+// counts after a part on the target as their rule. What it reads aimed at each
+// of them goes beside it (`against`), for the card while it is aimed. A Habit's
+// passive text and a Spent: text happen later, so their counts print as their
+// rule too.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { Op } from "../ops.ts";
@@ -35,8 +37,8 @@ import type { EffectCtx } from "../state.ts";
 import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
-import { defOf, encSim, faceOf } from "../engine/lookup.ts";
-import { namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
+import { defOf, encSim } from "../engine/lookup.ts";
+import { faceNow, namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
@@ -45,22 +47,28 @@ import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
 
-/** The card's text, its numbers as playing it now would give them. */
-export function handCardText(es: EncSim, uid: CardUid): string {
+/** What a card reads aimed at one enemy, where that is not its text. */
+export type TextAgainst = { readonly target: EnemyUid; readonly text: string };
+
+/** The card's text, its numbers as playing it now would give them; `against`: what it reads aimed at each enemy it does otherwise to. */
+export function handCardText(es: EncSim, uid: CardUid): { readonly text: string; readonly against: readonly TextAgainst[] } {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
-  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid });
-  if (words !== null) return words;
+  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
+  if (words !== null) return { text: words, against: [] };
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
-  const face = faceOf(es.game, es.run, uid);
-  if (face === null) return cardText(later, def, upgraded);
+  const face = faceNow(es, uid);
+  if (face === null) return { text: cardText(later, def, upgraded), against: [] };
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
-  const each = aimed ? targetsOf(es, uid, face).map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
+  const targets = aimed ? targetsOf(es, uid, face) : [];
+  const each = aimed ? targets.map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
-  return cardText(later, def, upgraded, body);
+  const text = cardText(later, def, upgraded, body);
+  const against = targets.map((target, i) => ({ target, text: cardText(later, def, upgraded, each[i]!) })).filter((a) => a.text !== text);
+  return { text, against };
 }
 
 /**
@@ -71,6 +79,16 @@ export function handCardText(es: EncSim, uid: CardUid): string {
 export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
   const at = playParts(es, uid, null);
   return (part) => at(part).combat!.es;
+}
+
+/**
+ * The same as text contexts, for a module that words its cards itself: who plays, whether a number can still be told
+ * (`countsUnknown`), and the only enemy there is as the target, where there is one alone.
+ */
+export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
+  const face = faceNow(es, uid);
+  const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
+  return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
 }
 
 /**
@@ -142,7 +160,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
     const enc = sim.enc;
     unknown = blind || enc.pending !== null || enc.outcome !== null || enc.piles.unseen.length < before.unseen || enc.shuffles !== before.shuffles;
   });
-  return (i) => at[i]!;
+  return (i) => ({ ...at[i]!, inHand: true });
 }
 
 /**

@@ -3,6 +3,7 @@
 // the hand is re-ordered and a fast-check command can be an index into
 // legalActions without going stale.
 
+import type { PieceKind } from "./content.ts";
 import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId } from "./ids.ts";
 
 export type Action =
@@ -45,12 +46,18 @@ export type Action =
   | { readonly t: "takeCard"; readonly card: CardId }
   | { readonly t: "skipCard" }
   | { readonly t: "takeRelic"; readonly relic: RelicId }
-  /** A prize stop's relics left, none taken (run/map.ts; content `StopDoes` prize). */
+  /** A choice of relics or of a stop's things left, none taken. */
   | { readonly t: "leaveRelic" }
+  /** A full kit and a new piece (rule 190): the one of this kind stays behind, the new one too if it is that. */
+  | { readonly t: "leavePiece"; readonly kind: PieceKind }
+  /** The `at`-th of the things a prize stop holds, one of which is taken (content `StopDoes` prize `oneOf`). */
+  | { readonly t: "takeThing"; readonly at: number }
   // The Fence (rules 126-127)
   | { readonly t: "buyCard"; readonly card: CardId }
   | { readonly t: "buyRelic"; readonly relic: RelicId }
   | { readonly t: "removeCard"; readonly card: CardUid }
+  /** A card of the deck given for one on a trade shelf (content `FenceDef.trade`). */
+  | { readonly t: "tradeCard"; readonly give: CardUid; readonly card: CardId }
   | { readonly t: "leaveFence" }
   // Study (rule 110)
   | { readonly t: "upgrade"; readonly card: CardUid }

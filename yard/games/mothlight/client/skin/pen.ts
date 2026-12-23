@@ -149,6 +149,9 @@ export function makePen(most = 1800, longest = 4200) {
   bands.renderOrder = 59;
   root.add(marks, bands);
   let n = 0, v = 0;
+  // Nothing drawn, for the first frames: a mark and a band of no size, so the brush is built as the scene opens and not in
+  // the middle of the first blow, where the page stood still for it.
+  let unbuilt = 4;
 
   function put(shape: Shape, x: number, y: number, w: number, h: number, turn: number, [r, g, b]: Tint, alpha: number, add = 1, u = 0, z = 3) {
     if (n >= most || alpha < 0.004 || w === 0 || h === 0) return;
@@ -191,12 +194,14 @@ export function makePen(most = 1800, longest = 4200) {
     root, put, band, sheet,
     start(time: number) { n = v = 0; clock.value = time; },
     end() {
-      quads.instanceCount = n;
-      strip.setDrawRange(0, v);
+      if (n > 0 || v > 0) unbuilt = Math.min(unbuilt, 0);
+      const first = unbuilt-- > 0;
+      quads.instanceCount = first ? 1 : n;
+      strip.setDrawRange(0, first ? 3 : v);
       for (const a of [place, size, color, how]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = n > 0; }
       for (const a of [point, dye, way]) { a.clearUpdateRanges(); a.addUpdateRange(0, v * a.itemSize); a.needsUpdate = v > 0; }
-      marks.visible = n > 0;
-      bands.visible = v > 0;
+      marks.visible = first || n > 0;
+      bands.visible = first || v > 0;
     },
     /** Drawn into the water's picture, whose light is linear. */
     mirror(on: boolean) { mirrored.value = on ? 1 : 0; },

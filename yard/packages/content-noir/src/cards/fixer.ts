@@ -8,7 +8,7 @@
 
 import type { CardDef, Count, Effect, HabitFace, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired, perAttacker } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired, perAttacker, shows } from "../dsl.ts";
 
 const rainyDayFund: Passives = {
   triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: 3, of: { count: "energy" } })] }],
@@ -39,32 +39,29 @@ export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("pick_the_lock"), name: "Pick the Lock", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key"],
     base: face(0, [ifPaired([draw(2)], [draw(1)])]),
-    upgraded: face(0, [ifPaired([draw(3)], [draw(2)])]),
+    upgraded: face(0, [{ op: "thisTurn", rule: "paired" }, ifPaired([draw(2)], [draw(1)])]),
   },
   {
     id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
     base: face(1, [block(7), ifPaired([gainEnergy(1)])]),
-    upgraded: face(1, [block(10), ifPaired([gainEnergy(1)])]),
+    upgraded: shows(["lens", "key", "wild"], face(1, [block(7), ifPaired([gainEnergy(1)])])),
   },
   {
     id: cardId("sleeve_card"), name: "Sleeve Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "book"],
     base: face(1, [block(perAttacker(5))], ["pocket"]),
-    upgraded: face(1, [block(perAttacker(8))], ["pocket"]),
+    upgraded: face(1, [block({ base: 0, per: 5, of: { count: "blows" } })], ["pocket"]),
   },
   {
-    // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then
-    // spends. It was a Block card on the "Block plus per X" template (act1-rulings 16-17).
-    id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "attack", symbols: ["wild"],
-    // The one tuning's dial (2026-12-08, BRIEF 5.19, the owner: "find the cards that are over-tuned by themselves and make
-    // them a little bit less so"): 3 a hit (4 upgraded), loose's, from extra loose's 4 (5): the one common over its
-    // rarity's spread in Acts 1 and 2 (robust z +3.0 / +3.8 and +3.4 / +2.9 on HP / damage a turn; notes/one-tuning-design.md 3.1).
-    base: face(1, [damage(3, { times: { base: 2, per: 1, of: paired } })]),
-    upgraded: face(1, [damage(4, { times: { base: 2, per: 1, of: paired } })]),
+    // It takes back what you gave up: pitch the cards you want tomorrow, and they are a Paired hand. A turn is short of
+    // pitches and not of cards (docs/yard/four-dollars/acts.md), so the room to pitch one of them again comes with them.
+    id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "skill", symbols: ["wild"],
+    base: face(1, [{ op: "takeBack" }, raise]),
+    upgraded: face(1, [{ op: "takeBack", free: true }, raise]),
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: { ...face(1, [draw(2)]), spent: nextTurn(raise) },
-    upgraded: { ...face(1, [draw(3)]), spent: nextTurn(raise) },
+    upgraded: { ...face(1, [draw(2)]), spent: [{ op: "delay", effect: [raise], turns: 3 }] },
   },
   {
     id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
@@ -74,14 +71,14 @@ export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
     base: face(1, [{ op: "giveBoth" }, draw(1)]),
-    upgraded: face(1, [{ op: "giveBoth" }, draw(2)]),
+    upgraded: face(1, [{ op: "thisTurn", rule: "both" }, draw(1)], ["exhaust"]),
   },
   {
     id: cardId("under_the_table"), name: "Under the Table", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips"],
     // 2026-12-03 maintainer's ruling on loops: Exhaust, so it declares one fight turn. Repeated, two copies gave
     // 1 energy and 1 card a play and drew each other back for ever.
     base: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(2)], ["exhaust"]),
-    upgraded: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(3)], ["exhaust"]),
+    upgraded: face(1, [gainEnergy(2), draw(2)], ["exhaust"]),
   },
   {
     id: cardId("rainy_day_fund"), name: "Rainy Day Fund", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
@@ -90,8 +87,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("marked_bill"), name: "Marked Bill", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "wild"],
-    base: { ...face(0, [ifPaired([gainEnergy(1)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
-    upgraded: { ...face(0, [ifPaired([gainEnergy(2)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
+    base: face(0, [ifPaired([gainEnergy(2)])], ["pocket", "exhaust"]),
+    upgraded: face(0, [gainEnergy(2)], ["pocket", "exhaust"]),
   },
   {
     id: cardId("master_plan"), name: "Master Plan", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["key", "key"],
@@ -117,7 +114,7 @@ export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("pass_the_hat"), name: "Pass the Hat", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: face(1, [block({ base: 4, per: 4, of: paired })]),
-    upgraded: face(1, [block({ base: 4, per: 7, of: paired })]),
+    upgraded: face(1, [block({ base: 0, per: 4, of: { count: "inHand" } })]),
   },
   {
     // A Fixer card that drinks: cards kept in hand are never marked by Drunk.
@@ -129,7 +126,7 @@ export const fixerCards: readonly CardDef[] = [
     // The fourth and last Pocket place (lint 9). Form F0: a hit aimed at an enemy that is gone lands on the next one.
     id: cardId("blackjack"), name: "Blackjack", rarity: "common", archetype: "fixer", type: "attack", symbols: ["boot", "key"],
     base: face(1, [ifPaired([damage(5, { times: 3 })], [damage(5)])], ["pocket"]),
-    upgraded: face(1, [ifPaired([damage(5, { times: 4 })], [damage(5)])], ["pocket"]),
+    upgraded: face(1, [ifPaired([damage(7, { times: 3 })], [damage(7)])], ["pocket"]),
   },
   {
     // The Fixer's second power (economy.powers).

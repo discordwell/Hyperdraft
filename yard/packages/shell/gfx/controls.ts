@@ -304,6 +304,9 @@ export const wayIn = (via: NonNullable<ControlsRead["controls"][number]["via"]>)
 /** The controls of a `via` in words: one by its selector, more in the order they are pressed. */
 export const wayWords = (via: readonly string[]): string => via.join(", then ");
 
+/** A way as one of its kind: the ways through each card of an opened deck (`pick-out:12`) are one, whichever card. */
+export const wayKind = (via: readonly string[]): string => wayWords(via.map((v) => v.replace(/([:"])\d+(?="\])/g, "$1*")));
+
 /** The fault of a legal action behind a click with neither its control nor any control of its `via` drawn. */
 export const neitherDrawn = (key: string, at: string, via: readonly string[], kind: string | null): string =>
   `${key} is legal and neither its control ${at} nor ${via.length === 1 ? `${via[0]}, which opens it,` : `any of ${wayWords(via)}, which open the way to it,`} is drawn on the ${kind} page (in it, with a box, and not hidden)`;

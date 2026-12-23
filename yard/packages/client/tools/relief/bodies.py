@@ -11,6 +11,7 @@ The cuts are SAM 2.1's (hiera small, Meta, Apache 2.0, as ONNX: vision_encoder.o
 
     venv/bin/pip install onnxruntime numpy pillow scipy opencv-python-headless
     venv/bin/python bodies.py <paintings> <readings of relief.py> <SAM folder> <public/bodies> [<id> | char.<id>.<pose> ...]
+    venv/bin/python bodies.py --acts <public/bodies> <id | char.<id>.<pose>> ...
     venv/bin/python bodies.py --cuts <folder> <paintings> <readings> <SAM folder> <id | char.<id>.<pose>> ...
 """
 import glob
@@ -167,6 +168,11 @@ def drawn(line, H, W):
     return q > 0
 
 
+def folded(side, j):
+    """Whether his forearm is a piece of its own (cast/README.md): the arm is then only what is above the elbow."""
+    return j.get("hand" + side) == "lo" + side
+
+
 def chain_of(part, j):
     """The line of joints a part lies along: an arm's or a hand's own, the neck and up through the head."""
     if part == "head":
@@ -174,6 +180,8 @@ def chain_of(part, j):
     if part[:3] == "leg":
         return j[part]
     side = part[-1]
+    if part[:3] == "arm" and folded(side, j):
+        return j[side][:2]
     return j[side][:2] + j[side][1:] if part[:3] == "arm" else j[side][2:]
 
 
@@ -204,8 +212,12 @@ def cut(cutter, name, spec):
         for o in parts.values():
             m &= ~o
         parts[part] = m
+    # What stays his though a limb closes round it: a flap of his jacket under his hand.
+    his = np.zeros((H, W), bool)
+    for line in spec["parts"].get("body", {}).get("polys", []):
+        his |= drawn(line, H, W)
     # A fingertip, a ring, a link or a fold the cut left out, in a notch of what it belongs to.
-    free = solid & ~(sum(parts.values(), np.zeros((H, W), int)) > 0)
+    free = solid & ~his & ~(sum(parts.values(), np.zeros((H, W), int)) > 0)
     for part in parts:
         if is_limb(part):
             g = (cv2.morphologyEx(parts[part].astype(np.uint8), cv2.MORPH_CLOSE, disc(14 if part[:3] == "leg" else 6)) > 0) & free
@@ -216,7 +228,7 @@ def cut(cutter, name, spec):
         rest &= ~m
     # Slivers of him between fingers or along a sleeve go with that hand or sleeve: left on him they are crumbs when it lifts.
     limbs = sum((m for p, m in parts.items() if is_limb(p)), np.zeros((H, W), bool)) > 0
-    thin = rest & ~(cv2.morphologyEx(rest.astype(np.uint8), cv2.MORPH_OPEN, disc(4)) > 0) & grow(limbs, 9)
+    thin = rest & ~his & ~(cv2.morphologyEx(rest.astype(np.uint8), cv2.MORPH_OPEN, disc(4)) > 0) & grow(limbs, 9)
     _, lab, st, _ = cv2.connectedComponentsWithStats(thin.astype(np.uint8))
     for i in range(1, len(st)):
         if st[i, 4] < 12:
@@ -237,6 +249,8 @@ def cut(cutter, name, spec):
         if i == big or st[i, 4] > 4000 or any(lab[y, x] == i for x, y in spec["parts"].get("body", {}).get("in", [])):
             continue
         piece = lab == i
+        if (piece & his).sum() > 0.5 * st[i, 4]:
+            continue
         ring = cv2.dilate(piece.astype(np.uint8), np.ones((7, 7))) > 0
         touch = {k: int((m & ring).sum()) for k, m in parts.items()}
         k = max(touch, key=touch.get)
@@ -389,11 +403,17 @@ def along(P, chain):
     return seg, t, [np.hypot(*(chain[i + 1] - chain[i])) for i in range(len(chain) - 1)]
 
 
-def weigh(part, P, j, tall, foot, skirt=False):
-    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
+def lying(j):
+    """One whose back runs more across than up (a beast, a man on his hands)."""
+    return abs(j["chest"][0] - j["hip"][0]) > abs(j["chest"][1] - j["hip"][1])
+
+
+def weigh(part, P, j, tall, foot, skirt=False, nods=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with
+    them. `nods`: his head is not cut free, so it is moved as one piece with him."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
-    # One whose back runs more across than up (a beast, a man on his hands) is bent along it.
-    lies = abs(chest - hip)[0] > abs(chest - hip)[1]
+    # He is bent along his back, whichever way it runs.
+    lies = lying(j)
 
     def trunk():
         o = np.zeros((len(P), len(BONES)))
@@ -410,14 +430,14 @@ def weigh(part, P, j, tall, foot, skirt=False):
         w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
         return w
 
-    def leg(side):
-        """Hip, knee, ankle: his seat stays with him, his shin and shoe go together."""
+    def leg(side, seated=True):
+        """Hip, knee, ankle: his seat stays with him (`seated`), his shin and shoe go together."""
         o = np.zeros((len(P), len(BONES)))
         hip, knee, ankle = (np.array(q, float) for q in j["leg" + side])
         # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
         up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
         bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
-        top = ramp(0.09 * tall, 0.02 * tall, up)
+        top = ramp(0.09 * tall, 0.02 * tall, up) * seated
         o[:, BONE["hips"]], o[:, BONE["leg" + side]], o[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
         return o
 
@@ -425,12 +445,18 @@ def weigh(part, P, j, tall, foot, skirt=False):
         w = trunk()
         if skirt and not lies:
             # A coat's skirts, a robe or a gown go with the legs under them: each side with its own, and the cloth between
-            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks.
+            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks. It gives
+            # way slowly down from his hips, or its edge has a kink in it whenever he stands with his knees a little bent.
             at = [np.interp(P[:, 1], [q[1] for q in j[k]], [q[0] for q in j[k]]) for k in ("legA", "legB")]
             b = ramp(0, 1, (P[:, 0] - at[0]) / np.maximum(at[1] - at[0], 0.04 * tall))[:, None]
             low = max(j["legA"][0][1], j["legB"][0][1])
             t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
-            w = w * (1 - t) + t * ((1 - b) * leg("A") + b * leg("B"))
+            w = w * (1 - t) + t * ((1 - b) * leg("A", False) + b * leg("B", False))
+        if nods:
+            up = np.array(j["crown"], float) - j["neck"]
+            t = ramp(0, 0.6 * np.hypot(*up), (P - j["neck"]) @ up / np.hypot(*up))
+            w *= 1 - t[:, None]
+            w[:, BONE["head"]] += t
         return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
@@ -459,6 +485,9 @@ def weigh(part, P, j, tall, foot, skirt=False):
             w[idx, b[i - 1]] += 1 - a
         if i < 2:
             w[idx, b[i + 1]] += e * a
+    if part[:3] == "arm" and folded(side, j):
+        w[:] = 0
+        w[:, b[0]] = 1
     if part[:3] == "arm":
         # A sleeve's root stays with the shoulder it comes out of.
         k = ramp(0.05 * tall, 0, np.hypot(*(P - np.array(j[side][0], float)).T)) * 0.7
@@ -512,15 +541,18 @@ def reaches(part, parts, m, z, over, j, tall):
     above = beside & np.where(over, (gap > -40) | (shut if part == "body" else False), gap > 25)
     cloth = sum((q for p, q in parts.items() if p == "body" or p[:4] == "coat"), np.zeros((H, W), bool)) > 0
     under = above & (cloth | (shoulder & grow(m, 14)) | shut | grow(m, 6))
+    if part == "head":
+        # A face goes on behind a hand laid over it, never out behind the sleeve or the collar beside it.
+        under &= over
     if part[:3] == "leg":
-        # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows below the knee.
+        # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows above the shoe.
         _, _, far = reach_of(j[part], H, W)
-        low = far[m & (yy > j[part][1][1])]
+        low = far[m & (yy < j[part][2][1])]
         arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
         beside = under & grow(m, 6)
-        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < (max(0.03 * tall, 1.1 * np.percentile(low, 90)) if low.size else 0.055 * tall))
         # Not at the coat's very edge, or it looks out beside the coat as he walks; and the two never part along their seam while he stands.
-        under &= shrink(solid, 14)
+        under &= inside(solid) > max(14, 0.02 * tall)
         under |= beside
     if part[:3] == "arm" and m.any():
         # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.
@@ -550,18 +582,28 @@ def reaches(part, parts, m, z, over, j, tall):
 
 def joined(m, parts, part):
     """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
-    out = np.zeros_like(m)
     _, bits = cv2.connectedComponents(m.astype(np.uint8))
     near = grow(m, 4)
+    breaks = []
     for p, q in parts.items():
         if p == part or not (q & near).any():
             continue
         ends = m & grow(q, 5)
-        if len(np.unique(bits[ends])) < 2:
+        ids = np.unique(bits[ends])
+        if len(ids) < 2:
             continue
         hull = np.zeros(m.shape, np.uint8)
         cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
-        out |= (hull > 0) & ~m
+        breaks.append((int(((hull > 0) & ~m).sum()), p, ids, hull > 0))
+    # The smallest first, and once two pieces are joined nothing else joins them: a shovel is broken by the fist on it, not by
+    # the shawl it lies on from end to end.
+    out, piece = np.zeros_like(m), {i: i for i in range(1, bits.max() + 1)}
+    for _, _, ids, hull in sorted(breaks, key=lambda b: b[:2]):
+        if len({piece[i] for i in ids}) < 2:
+            continue
+        old, new = {piece[i] for i in ids}, piece[ids[0]]
+        piece = {i: new if k in old else k for i, k in piece.items()}
+        out |= hull & ~m
     return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 
@@ -591,12 +633,13 @@ def seat(parts, j, tall):
     H, W = parts["body"].shape
     yy, xx = np.mgrid[:H, :W]
     both = parts["legA"] | parts["legB"]
-    # Where they part: the first row under the hips with a gap between them; a tenth of him down where they never do.
+    # Where they part: the first row under the hips with a gap between them, and a tenth of him down at most: wide trousers
+    # that meet at the knee would hang a cloth between his thighs as he walks.
     top = min(j[p][0][1] for p in legs)
     a, b = (int(j[p][0][0]) for p in legs)
     solid = sum(parts.values(), np.zeros((H, W), int)) > 0
     gaps = [y for y in range(int(top), int(min(top + 0.25 * tall, H - 1))) if not solid[y, min(a, b) : max(a, b)].all()]
-    fork = gaps[0] if gaps else min(top + 0.11 * tall, H - 1)
+    fork = min([*gaps[:1], top + 0.11 * tall, H - 1])
     # Round below, so it never looks out beside a thigh.
     mid, half = (a + b) / 2, abs(a - b) / 2 + 0.03 * tall
     down = np.clip((yy - top) / max(1, fork - top), 0, 1)
@@ -633,9 +676,10 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
+def solid_part(part, full, m, z, low, rgb, whole, same, unlike, only=None):
     """One part's depth in front, behind and along its outline over its box, and its colours in front and behind.
-    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like."""
+    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like.
+    `only`: where the hand is that holds it, for a thing that keeps one line from end to end: it leans back from there behind what lies over it, so it swings free unbent."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -645,7 +689,20 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
     front = np.where(full, front, on)
     if part[:4] == "prop":
         front = stiff(np.where(core, z, on), m, full)
-        front = np.where(m, front, np.minimum(front, low - 3))
+        if only is not None and (full & ~m).any():
+            yy, xx = np.mgrid[: m.shape[0], : m.shape[1]]
+            away = np.hypot(xx - only[0], yy - only[1])
+            hid, near = full & ~m, away < 45
+            lift = lambda q: max(0.0, float(np.percentile((front - low + 3)[q], 90))) if q.any() else 0.0
+            front = front - lift(hid & near)
+            far = hid & ~near
+            if far.any():
+                # Only on the side of the hand where it goes in behind him: the end that sticks out past his fist stays there.
+                to = np.array([xx[far].mean() - only[0], yy[far].mean() - only[1]])
+                t = np.maximum(0, ((xx - only[0]) * to[0] + (yy - only[1]) * to[1]) / (to @ to))
+                front = front - lift(far) * t
+        else:
+            front = np.where(m, front, np.minimum(front, low - 3))
     d = inside(full)
     rim = full & (d <= 2.5)
     share = np.maximum(ndi.uniform_filter(full.astype(np.float32), 5), 0.04)
@@ -677,7 +734,7 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
-        paint = np.where((hidden & same)[..., None], rgb, paint)
+        paint = np.where((same & ~m)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -760,7 +817,9 @@ def build(name, spec, cutter, readings, out):
                 far = np.where(hand, ndi.distance_transform_edt(~m), 1e9)
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
-        under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        # With `only`, a part goes on where its `under` is drawn and nowhere else.
+        only = spec["parts"].get(part, {}).get("only", False)
+        under = np.zeros((H, W), bool) if j.get(part) == "root" or only else reaches(part, parts, m, z, over, j, tall)
         for line in spec["parts"].get(part, {}).get("under", []):
             under |= drawn(line, H, W) & visible & ~m
         over = over | m
@@ -775,9 +834,10 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
+        same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c], np.array(j[part[-1]][2]) - (x0, y0) if only and part[:4] == "prop" else None)
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
@@ -801,7 +861,7 @@ def build(name, spec, cutter, readings, out):
         points.append(np.c_[G, np.r_[zf, zb]])
         back_.append(np.r_[np.zeros(n), np.ones(len(P2))])
         other_.append(np.r_[hid, np.zeros(len(P2))])
-        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts))
+        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts, "head" not in parts))
         whose.append(np.full(len(G), len(tiles) - 1))
         triangles.append(np.r_[T, T2[:, [0, 2, 1]] + n] + base)
         base += len(G)
@@ -809,8 +869,11 @@ def build(name, spec, cutter, readings, out):
 
     shadow, pad = shade(im[..., 3] / 255.0, tall)
     sheet, places, spot = lay(tiles, shadow)
-    three = np.argsort(-w, axis=1, kind="stable")[:, :3]
-    w = np.take_along_axis(w, three, 1)
+    # A corner hangs on three joints. Each gives up what the fourth would have had, so none drops out from one corner to the
+    # next: that shears a gown across at the knee and tears a coat's hem.
+    four = np.argsort(-w, axis=1, kind="stable")[:, :4]
+    three, w = four[:, :3], np.take_along_axis(w, four, 1)
+    w = np.where(w[:, :1] - w[:, 3:] > 1e-3, w - w[:, 3:], w)[:, :3]
     w = np.rint(w / w.sum(1, keepdims=True) * 50)
     three[w == 0] = 0
 
@@ -831,7 +894,7 @@ def build(name, spec, cutter, readings, out):
         ],
         # Where each hand (with what it holds) and the head point, and which hand holds his weapon.
         "tips": [[float(q) for q in j["A"][3]], [float(q) for q in j["B"][3]], [round(float(np.mean(xs)), 1), round(float(np.mean(ys)), 1)]],
-        "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "clasp") if k in spec},
+        **moves(spec),
         # Where each leg cut free of him has its ankle, or null.
         "ankles": [[float(q) for q in j["leg" + side][2]] if parts.get("leg" + side) is not None and parts["leg" + side].any() else None for side in "AB"],
         # The arms that were cut free of him, and so can be moved.
@@ -839,15 +902,36 @@ def build(name, spec, cutter, readings, out):
         "soles": soles(visible, tall),
         "sheet": [sheet.shape[1], sheet.shape[0]], "tiles": places, "shade": [*spot, SHADE, pad],
     }
-    raw = pack(P, back, other, who, three, w, F)
-    text = json.dumps(head, separators=(",", ":"), default=float).encode()
-    text += b" " * ((4 - len(text) % 4) % 4)
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, name + ".bin"), "wb") as f:
-        f.write(struct.pack("<I", len(text)) + text + zlib.compress(raw, 9))
+    write(os.path.join(out, name + ".bin"), head, zlib.compress(pack(P, back, other, who, three, w, F), 9))
     Image.fromarray(sheet).save(os.path.join(out, name + ".webp"), quality=80, method=6)
     size = [os.path.getsize(os.path.join(out, name + e)) // 1024 for e in (".bin", ".webp")]
     print(name, len(P), "corners", len(F), "triangles", *size, "KB", flush=True)
+
+
+MOVES = ("strike", "acts", "clasp", "rest", "stirs", "runs")
+
+
+def moves(spec):
+    """What the cast's file says of how he moves, which the stage reads as it stands there."""
+    return {"holds": spec.get("holds", ""), **{k: spec[k] for k in MOVES if k in spec}}
+
+
+def write(path, head, raw):
+    text = json.dumps(head, separators=(",", ":"), default=float).encode()
+    text += b" " * ((4 - len(text) % 4) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<I", len(text)) + text + raw)
+
+
+def move(name, spec, out):
+    """Writes how he moves into a body baked before, and leaves its mesh."""
+    path = os.path.join(out, name + ".bin")
+    with open(path, "rb") as f:
+        b = f.read()
+    size = struct.unpack("<I", b[:4])[0]
+    head = {k: v for k, v in json.loads(b[4 : 4 + size]).items() if k not in MOVES}
+    write(path, {**head, **moves(spec)}, b[4 + size :])
 
 
 def pack(P, back, other, who, bones, w, F):
@@ -963,6 +1047,10 @@ def main():
         to, art, _, models, *names = args[1:]
         specs = people(names)
         show_cuts(to, Cutter(art, models), specs, list(specs) or names)
+        return
+    if args[:1] == ["--acts"]:
+        for name, spec in people(args[2:]).items():
+            move(name, spec, args[1])
         return
     art, readings, models, out, *names = args
     cutter = Cutter(art, models)

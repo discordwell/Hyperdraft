@@ -26,9 +26,52 @@ export function asIfNoneCame<T>(draw: () => T): T {
   }
 }
 
+/** A scene painted in code, as pixels: rows from the top, each pixel its red, green and blue. */
+export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array };
+
+/**
+ * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build
+ * writes them into the page (node/early.ts), and one still on its way stands in its copy, not in a drawing of it.
+ * Regression (2026-12-22, measured on a line of 80 KB a second): until the script had come and asked for them, for nine
+ * seconds, one title showed a rough drawing of its hero and another half a page of plain blue.
+ */
+let stills: Readonly<Record<string, string>> = {};
+export function keepStills(by: Readonly<Record<string, string>>): void {
+  stills = by;
+}
+
+/** What a page's pictures and painted scenes tell of themselves while the build asks what its title shows (`asking`). */
+export type Asks = { picture(url: string, across: number): void; painting(name: string, paint: () => Painted): void };
+let asks: Asks | null = null;
+export function asking<T>(who: Asks, draw: () => T): T {
+  asks = who;
+  try {
+    return draw();
+  } finally {
+    asks = null;
+  }
+}
+
+/** The small copy of a picture drawn `across` design px wide, or null for one with none. */
+export function stillOf(url: string, across: number): string | null {
+  asks?.picture(url, across);
+  return stills[url] ?? null;
+}
+
+/** The small copy of a scene painted in code, or null in a page that paints it itself, as every page with its script does. */
+export function paintedStill(name: string, paint: () => Painted): string | null {
+  asks?.painting(name, paint);
+  return stills[name] ?? null;
+}
+
 /** Says a picture has landed. */
 export function hasLanded(url: string): void {
   landed.add(url);
+}
+
+/** Says a picture asked for did not come: one that was here before is here no more. */
+export function hasGone(url: string): void {
+  landed.delete(url);
 }
 
 /** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
@@ -86,8 +129,9 @@ export function quiet(waits: () => readonly string[] = awaited): Promise<void> {
   });
 }
 
-/** Forgets what has landed and what is asked for, for tests. */
+/** Forgets what has landed, what is asked for and the small copies, for tests. */
 export function forgetComing(): void {
+  stills = {};
   landed.clear();
   asked.clear();
 }

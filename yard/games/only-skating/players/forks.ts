@@ -1,4 +1,4 @@
-// The chunk command of only-skating's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
+// The chunk command of only-skating's forks job (bible/forks.json `job`):
 // one arm of one fork on its population, for the fork's players, on a range of a seed pool.
 //
 //   node games/only-skating/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>] [--lift <file>]
@@ -32,15 +32,15 @@ import { isPoolName, makeBot, mix, mixString, parseFlags, seedsOf } from "../../
 import { withSlots } from "../../../packages/lock/src/index.ts";
 import { withDead } from "../../../packages/discover/src/census.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { measuringRung, rungsOf } from "../../../harness/jobs/ladder.ts";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 import { featsOn } from "../mechanics/feats.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import type { Arm as Bargain, BlessingId, DebtRun, DebtTuning, LineView, Symbols } from "../mechanics/types.ts";
-import { BLESSINGS_OF, DEBT } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, DebtTuning, LineView, Symbols } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT } from "../mechanics/types.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Act, CensusDeck, PlanName, Waiter } from "./decks.ts";
 import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, TWO_SPINS, WAITERS, cardRead, kitBlessings, kitDeck, kitParts, planPick, planTakes, waiterPlan } from "./decks.ts";
@@ -305,8 +305,8 @@ export const WAIT_TURNS = 8;
 
 const first = (seeds: readonly Seed[], n: number): readonly Seed[] => seeds.filter((s) => s.at < n);
 
-/** What a population knows of the arm it is built for: the arm's name, its bargain, and the fights its content holds. */
-export type PopCtx = { readonly arm: string; readonly bargain: Bargain; readonly cases: ReadonlySet<string> };
+/** What a population knows of the arm it is built for: the arm's name, and the fights its content holds. */
+export type PopCtx = { readonly arm: string; readonly cases: ReadonlySet<string> };
 
 type RunOpts = Omit<Extract<Unit, { kind: "run" }>, "kind" | "tag" | "seed" | "player"> & { readonly player?: PlayerName };
 const runsOf = (seeds: readonly Seed[], tag: string, o: RunOpts = {}): Unit[] => seeds.map((s): Unit => ({ kind: "run", tag, seed: s.seed, player: "reference", ...o }));
@@ -328,9 +328,9 @@ const waits = (seeds: readonly Seed[]): Unit[] =>
     ),
   );
 
-/** The 540 census's decks (LN512, LN646), Long Rail's only in the codex arm. */
-const census540 = (c: PopCtx, seeds: readonly Seed[]): Unit[] =>
-  CENSUS.filter((d) => d !== "long-rail" || c.bargain === "codex").flatMap((d) => runsOf(first(seeds, SEEDS_OF.census), `census:${d}`, { census: d }));
+/** The 540 census's decks (LN512, LN646). */
+const census540 = (seeds: readonly Seed[]): Unit[] =>
+  CENSUS.flatMap((d) => runsOf(first(seeds, SEEDS_OF.census), `census:${d}`, { census: d }));
 
 /** Each deck plan's whole runs on the pool's first `SEEDS_OF.plan` seeds. */
 const plans = (seeds: readonly Seed[]): Unit[] => PLANS.flatMap((p) => runsOf(first(seeds, SEEDS_OF.plan), `plan:${p}`, { plan: p }));
@@ -352,7 +352,7 @@ export type Population = {
 export const POPULATIONS: Readonly<Record<string, Population>> = {
   bargain: {
     about:
-      "whole runs by the reference player under the weighing, taking every offer and never; the power with no debt (each blessing woken and its debt dropped as taken); the staller; the lookahead's rollouts in the weighing's place; each blessing forced alone from the start, offers refused after; each deck plan's kit placed free and clear at each act's boss and the Last Park",
+      "whole runs by the reference player under the weighing, taking every offer and never; the power with no debt (each blessing's debt dropped as taken); the staller; the lookahead's rollouts in the weighing's place; each blessing forced alone from the start, offers refused after; each deck plan's kit placed free and clear at each act's boss and the Last Park",
     units: (c, seeds) => [
       ...base(seeds),
       ...runsOf(seeds, "offer-always", { offer: "always" }),
@@ -360,15 +360,15 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...runsOf(seeds, "unbound", { unbound: true }),
       ...runsOf(first(seeds, SEEDS_OF.stall), "stall", { stall: true }),
       ...runsOf(first(seeds, SEEDS_OF.lookahead), "lookahead", { player: "lookahead" }),
-      ...(BLESSINGS_OF[c.bargain] as readonly BlessingId[]).flatMap((b) => runsOf(first(seeds, SEEDS_OF.forced), `forced:${b}`, { forced: b, offer: "never" })),
+      ...BLESSINGS.flatMap((b) => runsOf(first(seeds, SEEDS_OF.forced), `forced:${b}`, { forced: b, offer: "never" })),
       ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).filter((a) => has(c, BOSS_OF[a])).map((a): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: BOSS_OF[a] })))),
     ],
   },
   // No fork: which kind of deck wins, read on the game as it stands, with the waiters and the 540 census beside it.
   decks: {
     about:
-      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place, two 540s, and in the codex arm Long Rail in its place, each taking no card after (LN512, LN646)",
-    units: (c, seeds) => [...base(seeds), ...plans(seeds), ...waits(seeds), ...census540(c, seeds)],
+      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place and two 540s, each taking no card after (LN512, LN646)",
+    units: (_c, seeds) => [...base(seeds), ...plans(seeds), ...waits(seeds), ...census540(seeds)],
   },
 };
 
@@ -419,24 +419,19 @@ export class Seats {
   }
 }
 
-/** A new run with a blessing forced on it as if taken at Act 1's stash: its debt owed, and in the codex arm its price paid. */
+/** A new run with a blessing forced on it as if taken at Act 1's stash: its debt owed. */
 export function forcedStart(game: Game, runSeed: number, blessing: BlessingId): GameState {
   const state = newRun(game, { seed: seedOf(runSeed), difficulty: "hard" });
-  const t = debtTuning(game);
   const r = debtRunOf(state.run);
-  const god = blessingDef(t.bargain, blessing).god;
+  const god = blessingDef(blessing).god;
   const id = r.nextId;
   const next: DebtRun = {
     ...r,
-    blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id, awake: false }],
+    blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id }],
     owed: [...r.owed, { id, god, blessing, act: 1, from: "stash" }],
     nextId: id + 1,
   };
   state.run.mech = { ...state.run.mech, [DEBT]: next as never };
-  if (t.bargain === "codex") {
-    state.run.maxHp -= t.codex.priceMaxHp;
-    state.run.hp = Math.min(state.run.maxHp, state.run.hp - t.codex.priceHp);
-  }
   return state;
 }
 
@@ -465,7 +460,7 @@ export function playUnit(seats: Seats, u: Unit): Played {
       const hp = maxHpOf(g);
       const start = fightStart(g, {
         caseId: fight(u.fight), deck: kitDeck(g, u.plan, ACT_SIZE[u.act]), parts: kitParts(u.plan, u.act),
-        debt: freeAndClear(kitBlessings(debtTuning(g).bargain, u.plan, u.act), u.act), hp, maxHp: hp, seed: fightSeed(u.seed, u.fight),
+        debt: freeAndClear(kitBlessings(u.plan, u.act), u.act), hp, maxHp: hp, seed: fightSeed(u.seed, u.fight),
       });
       return playFight(seat, start, { tag: "placed", deck: u.plan, player: "reference", seed: u.seed }).record;
     }
@@ -501,7 +496,7 @@ export function lookup(forkId: string, armName: string): { fork: ForkDef; arm: A
 }
 
 /** What a population is built from for an arm's game. */
-export const popCtx = (arm: string, game: Game): PopCtx => ({ arm, bargain: debtTuning(game).bargain, cases: new Set(Object.keys(game.content.cases)) });
+export const popCtx = (arm: string, game: Game): PopCtx => ({ arm, cases: new Set(Object.keys(game.content.cases)) });
 
 /** The chunk's seeds of a pool, each with its place in it. */
 export const seedsAt = (pool: PoolName, from: number, to: number): Seed[] => seedsOf(pool, to - from, from).map((seed, i) => ({ seed, at: from + i }));

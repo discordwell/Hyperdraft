@@ -1,0 +1,117 @@
+/** The boats cut out of their paintings, all with the bow to the right, and how each looks in light, in the dark and as a shadow. */
+import type { Card } from '../board';
+import META from '../hulls/hulls.json';
+
+const FILES = import.meta.glob<string>('../hulls/*.webp', { eager: true, query: '?url', import: 'default' });
+
+export interface Hull {
+  art: string;
+  w: number;
+  h: number;
+  /** Its length against an ordinary boat's. */
+  long: number;
+  /** Where along its height the middle of the hull lies, and where the water cuts it when it is up. */
+  mid: number;
+  line: number;
+}
+
+const HULLS = new Map<string, Hull>(Object.entries(META as Record<string, Omit<Hull, 'art' | 'line'> & { line: number | null }>)
+  .map(([art, m]) => [art, { ...m, art, line: m.line ?? m.mid - 0.12 }]));
+const PLAIN = HULLS.get('stalker_sub')!;
+
+export const hullOf = (card: Pick<Card, 'art'>): Hull => HULLS.get(card.art?.split('/').pop()?.replace(/\.\w+$/, '') ?? '') ?? PLAIN;
+export const hullUrl = (hull: Hull): string => FILES[`../hulls/${hull.art}.webp`];
+
+export interface Dress {
+  lit: HTMLCanvasElement;
+  dark: HTMLCanvasElement;
+  shade: HTMLCanvasElement;
+}
+
+export const canvas = (w: number, h: number): HTMLCanvasElement => {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+};
+
+const pictures = new Map<string, Promise<HTMLImageElement | null>>();
+export function picture(url: string): Promise<HTMLImageElement | null> {
+  let known = pictures.get(url);
+  if (!known) {
+    known = new Promise((ok) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => ok(null);
+      i.src = url;
+    });
+    pictures.set(url, known);
+  }
+  return known;
+}
+
+/** How far the shadow of a hull reaches beyond it, as a share of its length: the canvas of the shade is that much larger. */
+export const SOFT = 0.06;
+
+function dressed(img: HTMLImageElement, px: number): Dress {
+  const w = Math.min(px, img.width * 1.5);
+  const h = (w * img.height) / img.width;
+  const make = (paint: (g: CanvasRenderingContext2D) => void) => {
+    const c = canvas(w, h);
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0, c.width, c.height);
+    paint(g);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  };
+  const wash = (g: CanvasRenderingContext2D, mode: GlobalCompositeOperation, stops: [number, string][]) => {
+    const r = g.createLinearGradient(0, 0, 0, h);
+    for (const [at, colour] of stops) r.addColorStop(at, colour);
+    g.globalCompositeOperation = mode;
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, h);
+  };
+  const lit = make((g) => wash(g, 'soft-light', [[0, 'rgba(252,244,206,.9)'], [0.55, 'rgba(170,204,180,.25)'], [1, 'rgba(8,46,58,.6)']]));
+  const dark = make((g) => {
+    wash(g, 'multiply', [[0, 'rgb(122,176,190)'], [1, 'rgb(52,100,128)']]);
+    wash(g, 'soft-light', [[0, 'rgba(196,230,236,.6)'], [1, 'rgba(4,20,40,.4)']]);
+  });
+  const room = w * SOFT;
+  const shade = canvas(w + 2 * room, h + 2 * room);
+  const s = shade.getContext('2d')!;
+  const off = shade.width * 2;
+  s.shadowColor = '#020b13';
+  s.shadowOffsetX = off;
+  for (const blur of [w * 0.045, w * 0.014, w * 0.014]) {
+    s.shadowBlur = blur;
+    s.drawImage(img, room - off, room, w, h);
+  }
+  return { lit, dark, shade };
+}
+
+/** Fetches every hull while nothing else is asked for: a boat that is found has its painting at once. */
+export function fetchHulls(): void {
+  const left = [...HULLS.values()];
+  const next = () => {
+    const hull = left.pop();
+    if (hull) void picture(hullUrl(hull)).then(next);
+  };
+  next();
+  next();
+}
+
+/** Every hull at the size it is drawn, made when it is first asked for. */
+export class Dresses {
+  private made = new Map<string, Dress | null>();
+
+  get(hull: Hull, px: number): Dress | null {
+    const size = Math.ceil(px / 48) * 48;
+    const key = `${hull.art}@${size}`;
+    const known = this.made.get(key);
+    if (known !== undefined) return known;
+    this.made.set(key, null);
+    void picture(hullUrl(hull)).then((img) => img && this.made.set(key, dressed(img, size)));
+    return null;
+  }
+}

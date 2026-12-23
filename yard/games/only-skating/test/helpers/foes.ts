@@ -59,6 +59,7 @@ const say = (ev: LineFoeEv, n: number): Op => ({ op: "mech", id: LINE, ev, n });
  */
 const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: number; readonly act: readonly Op[]; readonly boss?: true }>> = {
   polish: { party: "keepers", hp: 70, act: [hit(4), say("polish", 1)] },
+  pocket: { party: "collectors", hp: 70, act: [hit(4), say("pocket", 1)] },
   rope: { party: "keepers", hp: 70, act: [hit(4), say("rope", 1)] },
   grab: { party: "brutes", hp: 70, act: [hit(4), say("grab", 1)] },
   whistle: { party: "officers", hp: 70, act: [hit(4), say("whistle", 1)] },

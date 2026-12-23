@@ -2,7 +2,7 @@
 // `plan` there, whole. A game on core exports `own`: what its pack leaves out (core.ts `OwnPlan`; `{}` where that is
 // nothing), and the rest is read from the pack. And the page of it, written beside a build.
 
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "@yard/core";
@@ -49,8 +49,19 @@ export async function loadPlan(m: Manifest, wiki?: WikiGame): Promise<GamePlan |
 const besideWiki = (t: Thing): string => (t.picture === undefined ? "" : `<img src="wiki/${esc(t.picture)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`);
 
 /**
- * Writes `<dist>/plan.html` for a game that has a plan, in the colours of its skin. What is wrong with a plan is said, a
- * line each, and stops no build: a page that cannot be drawn is left out. The page's path, or null.
+ * The faces the game's own page brings with it (packages/shell/node/early.ts `faceCss`), as that page names them: the plan
+ * stands beside it, so their files are found from there too. Regression (2026-12-22): opened inside a game with letters
+ * of its own, the plan was written in the browser's plain ones.
+ */
+export const facesBeside = (dist: string): string => {
+  const page = join(dist, "index.html");
+  return existsSync(page) ? (readFileSync(page, "utf8").match(/@font-face\s*\{[^}]*\}/g) ?? []).join("\n") : "";
+};
+
+/**
+ * Writes `<dist>/plan.html` for a game that has a plan, in the colours of its skin and the letters of its page. What is
+ * wrong with a plan is said, a line each, and stops no build: a page that cannot be drawn is left out. The page's path,
+ * or null.
  */
 export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | null, say: (line: string) => void = console.error): Promise<string | null> {
   try {
@@ -58,7 +69,7 @@ export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | nu
     if (got === null) return null;
     for (const f of planFaults(got.plan)) say(`${m.id}'s plan: ${f}`);
     const file = join(dist, PLAN_PATH);
-    writeFileSync(file, planPage(got.plan, { look: { ...(skin === null ? {} : lookOf(skin)), ...got.look }, ...(got.css === undefined ? {} : { css: got.css }), art: besideWiki, back: { href: "index.html", name: m.title } }));
+    writeFileSync(file, planPage(got.plan, { look: { ...(skin === null ? {} : lookOf(skin)), ...got.look }, css: `${facesBeside(dist)}\n${got.css ?? ""}`, art: besideWiki, back: { href: "index.html", name: m.title } }));
     return file;
   } catch (e) {
     say(`${m.id}'s plan has no page: ${e instanceof Error ? e.message : String(e)}`);

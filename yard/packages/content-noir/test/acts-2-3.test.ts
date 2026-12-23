@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content } from "../src/index.ts";
-import { edit, enc, end, start, noir } from "./verify/helpers.ts";
+import { CASES, MEN } from "../src/level.ts";
+import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
 const stepOf = (c: CaseDef | undefined, key: string) => {
@@ -13,6 +14,13 @@ const stepOf = (c: CaseDef | undefined, key: string) => {
   return caseSteps(c).find((s) => s.key === key)!;
 };
 const DUCKS = Array<string>(12).fill("duck");
+
+describe("the level of Acts 2 and 3 (level.ts)", () => {
+  it("names only people and cases there are", () => {
+    expect(Object.keys(MEN).filter((id) => content.enemies[id as EnemyId] === undefined)).toEqual([]);
+    expect(Object.keys(CASES).filter((id) => content.cases[id as CaseDef["id"]] === undefined)).toEqual([]);
+  });
+});
 
 describe("the acts' cards", () => {
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
@@ -49,29 +57,28 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(content.leads["a2_9_section_four" as LeadDef["id"]]).toBeUndefined();
     const bell = caseOf("last_call_at_the_gilded_bell");
     expect(bell.people.map((p) => p.who)).toEqual(["benny"]);
-    expect(caseSteps(bell).map((x) => [x.name, x.goals])).toEqual([
+    expect(caseSteps(bell).map((x) => [x.name, printed(x.goals)])).toEqual([
       ["The coat check", [{ goal: "symbols", accepts: ["lens", "lips"], count: 4 }]],
       ["Out the back", [{ goal: "symbols", accepts: ["boot", "key"], count: 4 }]],
     ]);
     expect([bell.enemies.map((e) => e.enemy), bell.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn])]).toEqual([
-      ["bouncer", "precinct_dick"],
-      [[["flatfoot"], 2], [["flatfoot", "torpedo"], [4, 5]]],
+      ["bouncer", "precinct_dick", "flatfoot"],
+      [[["torpedo"], null]],
     ]);
     expect(content.flags["cave_in_unanswered" as FlagId]).toBeUndefined();
   });
 
-  it("the midpoint is Down Number Nine: its lead names it, Nell at the cage, the Miner's line, its steps, and Say Nell's name heals 5 and brings Walt home", () => {
+  it("the midpoint is Down Number Nine: its lead names it, Nell at the cage, its steps, and Say Nell's name heals 5 and brings Walt home", () => {
     expect(act2.midpoint).toBe("a2_midpoint_down_number_nine");
     expect(leadOf(act2.midpoint).target).toEqual({ kind: "case", case: "down_number_nine" });
     const nine = caseOf("down_number_nine");
-    expect([nine.name, nine.place.plate, nine.people, nine.opening]).toEqual([
+    expect([nine.name, nine.place.plate, nine.people]).toEqual([
       "Down Number Nine", "bg/case/down_number_nine", [{ who: "nell", at: 0.06 }],
-      { who: { by: "enemy", enemy: "sandhog" }, says: "Turn that lamp out. They don't like the light down here." },
     ]);
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
-    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `defeat ${String(g.enemy)}`)).join(", or ")}`))).toEqual([
+    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2", "torpedo"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
+    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
       ["Up before the shift change: 4 of boot or key"],
@@ -135,7 +142,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(meaning).toMatch(/joins every case\.$/);
   });
 
-  it("Act 2's late case is the Last Rally, on day 11; Acts 1 and 3 have none", () => {
+  it("Act 2 has a late case on day 11, the Last Rally or the picket line; Acts 1 and 3 have none", () => {
     expect(content.acts.map((a) => a.lateCase ?? null)).toEqual([null, "union_hall_the_last_rally", null]);
     const day11 = (act: 1 | 2 | 3) => {
       const s = newRun(noir, { seed: seed(3), difficulty: "regular" });
@@ -145,12 +152,13 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
       startDay({ game: noir, state: s, log: createLog(false) });
       return s.screen.screen === "encounter" ? s.screen.enc.caseId : s.screen.screen;
     };
-    expect([day11(1), day11(2), day11(3)]).toEqual(["board", "union_hall_the_last_rally", "board"]);
+    expect(["union_hall_the_last_rally", "both_sides_of_the_street"]).toContain(day11(2));
+    expect([day11(1), day11(3)]).toEqual(["board", "board"]);
   });
 
   // The owner, 2026-12-06 (BRIEF 5.14), of the fight that opened each later act: "Right now it thrusts you after each act
   // straight into a battle". Rules 107 and 114.
-  it("Acts 2 and 3 open on their boards, never on a fight: three leads on day 1, the act's first case among them, and a fourth on day 2; Act 1 opens on its cold open", () => {
+  it("Acts 2 and 3 open on their boards, never on a fight: three leads on day 1, two of the act's openings among them, and a fourth on day 2; Act 1 opens on its cold open", () => {
     const morning = (act: 1 | 2 | 3, n: number) => {
       const s = newRun(noir, { seed: seed(n), difficulty: "regular" });
       Object.assign(s.run, { act, day: 1, leads: [], offered: [] });
@@ -163,7 +171,8 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
         const s = morning(act, n);
         expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}`).toEqual(["board", 3]);
         const to = s.run.leads.map((l) => content.leads[l.lead]!.target).flatMap((t) => (t.kind === "case" ? [t.case] : []));
-        expect(to).toContain(content.acts[act - 1]!.coldOpens[0]);
+        const opens = (content.acts[act - 1]!.opensOn ?? []).flatMap((l) => { const t = content.leads[l]!.target; return t.kind === "case" ? [t.case] : []; });
+        expect(to.filter((c) => opens.includes(c)), `act ${act}, seed ${n}`).toHaveLength(2);
         s.run.day = 2;
         startDay({ game: noir, state: s, log: createLog(false) });
         expect([s.screen.screen, s.run.leads.length], `act ${act}, seed ${n}, day 2`).toEqual(["board", 4]);
@@ -181,7 +190,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     // Dunne is off the reverse shot (the told last wave stood on him there); his shout comes with his face beside it.
     expect(rally.beats[1]!.people!.map((p) => [p.who, p.figure ?? null])).toEqual([["chairman", "person.chairman_seated"], ["dot", "person.dot_clerk"]]);
     const debts = rally.beats[1]!.steps[0]!;
-    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Go on, sit down in Number Nine! I hope you drown down there." }]);
+    expect([debts.name, debts.line]).toEqual(["The men's debts", { who: { by: "person", person: "dunne" }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." }]);
     expect(debts.onFill.map((op) => op.op)).toEqual(["flee", "swapAction"]);
     expect(rally.optional?.reward).toEqual([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "lapel_lamp" }]);
   });

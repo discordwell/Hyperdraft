@@ -77,7 +77,8 @@ export function wordsIn(host: Element | null, r: Rect, skip: Element | null): Li
   const seen = new Set<string>();
   const found: { readonly y: number; readonly x: number; readonly row: Listed }[] = [];
   for (const el of host.querySelectorAll<HTMLElement>("[data-tip]")) {
-    if (skip?.contains(el) === true || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
+    // The folded signs' own mark says how many: the column lists the signs themselves.
+    if (skip?.contains(el) === true || el.matches("[data-more-signs]") || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
     const title = el.getAttribute("data-tip") ?? "";
     if (title === "") continue;
     const q = el.getBoundingClientRect();
@@ -116,7 +117,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
   const face = faceOf(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
   const peekTip = useSaid(raised === null ? { title: "", line: "" } : { title: raised.said.title, line: "Click it to read it made better. Click the card to read it as it is." });
-  const shown = up && raised !== null ? { title: raised.said.title, text: raised.face.text } : { title: face.title, text: face.text };
+  const shown = up && raised !== null ? { title: raised.said.title, text: raised.face.text, was: raised.face.was?.text } : { title: face.title, text: face.text };
   const px = sheetHolds(s.words, shown.title, shown.text) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
@@ -145,7 +146,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
         </div>
         <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{up ? "Made better" : "As it is now"}</div>
         <div data-sheet-line="" style={{ fontSize: Math.max(12, px), lineHeight: 1.32 }}>
-          <RulesText text={shown.text} size={Math.max(12, px)} tips />
+          <RulesText text={shown.text} size={Math.max(12, px)} tips was={shown.was} />
         </div>
       </div>
       {raised !== null && (

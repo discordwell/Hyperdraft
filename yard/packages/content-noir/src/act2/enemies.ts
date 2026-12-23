@@ -6,7 +6,7 @@
 import type { EnemyDef } from "@yard/core";
 import { cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, stoppedBy, summon } from "../dsl.ts";
+import { action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, stoppedBy, summon } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -39,7 +39,7 @@ const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply(
 const spray = action("spray", "Spray", [attack(4, 3), apply("grit", 1, self)], "gun");
 const reload = action("reload", "Reload", []);
 const pick = action("pick", "Pickaxe", [attack(11)], "club");
-const shoreUp = action("shore_up", "Shore Up", [gainBlock(10)]);
+export const SHORE_UP = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
 export const CALL_THE_LINE = action("call_the_line", "Call a Miner Over", [summon(SANDHOG, 1, 1)]);
 export const SIGN = action("sign", "Picket Sign", [attack(10)], "club");
@@ -52,7 +52,7 @@ const bounce = stoppedBy({ symbol: "key" }, action("bounce", "Bounce", [attack(1
 const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
 const ledgerSwat = stoppedBy({ symbol: "book" }, action("ledger_swat", "Ledger Swat", [attack(10)], "club"));
 const dig = action("dig", "Dig", [attack(12)], "club");
-const hum = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
+export const HUM = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
 const crawlerBite = action("bite_and_bleed", "Bite", [attack(12), apply("bleeding", 1, player)], "bite");
 const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(12)]);
 // Ruling 10 (Her Mark 4d, 2026-12-11): the move's name and STORY v3 say a Diver stands between Augie and Hale, so its
@@ -63,13 +63,16 @@ const shove = action("shove", "Shove", [attack(9)], "fist");
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
 // expert 90 HP over its fights against Act 1's 47, and Act 3 only 66: each act should cost more than the last.
+/** Benny's, every other turn: with one in three a deck that blocks sat out eight turns with him and paid nothing. */
+const pistolWhip = action("pistol_whip", "Pistol-Whip", [attack(18), apply("shaken", 2, player)], "club");
+
 export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
   { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
   { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
-  { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, shoreUp]), triggers: [] },
+  { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, SHORE_UP]), triggers: [] },
   // Grows: the room's Grit, every third turn.
   { id: PICKET_CAPTAIN, name: "Union Man", acts: [2], role: "caller", hp: 24, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
   // Grows: 1 Grit with every envelope he collects.
@@ -83,7 +86,7 @@ export const act2Enemies: readonly EnemyDef[] = [
     triggers: [],
   },
   // Grows: the room's Grit every other turn, and you Shaken. Not talked down (story v2 C4, first pass: 32 HP, Dig 10).
-  { id: DEEP_SHIFT, name: "Deep Shift", acts: [2], role: "bruiser", hp: 32, pattern: cycle([], [dig, hum]), triggers: [] },
+  { id: DEEP_SHIFT, name: "Deep Shift", acts: [2], role: "bruiser", hp: 32, pattern: cycle([], [dig, HUM]), triggers: [] },
   // Grows: Bleeding on you. Story v2 C4's Act 2 numbers, first pass (34 HP, Bite 10 and 1 Bleeding, 12 Block); Act 3's
   // coal cellar keeps its own. The moves keep Act 3's names for the same kind's same moves (the split's ruling 4).
   { id: PALE_CRAWLER_ACT2, name: "Pale Crawler", acts: [2], role: "bruiser", hp: 34, pattern: cycle([], [crawlerBite, crawlerSinks]), triggers: [] },
@@ -100,6 +103,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   },
 ];
 
+const callItIn = action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]);
 const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
 
 export const act2Elites: readonly EnemyDef[] = [
@@ -112,18 +116,19 @@ export const act2Elites: readonly EnemyDef[] = [
   // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
   {
     id: GUS, name: "Gus the Bricklayer", acts: [2], role: "elite", hp: 80,
-    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")]),
+    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")], [onceFilled("get_the_men_out_of_the_forms", pour)]),
     triggers: [],
   },
-  // Grows: 2 Grit every third turn. His opener is a drink that helps you now and bills you next turn (rule 144).
+  // Grows: 2 Grit every fourth turn. His opener is a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
-      action("pistol_whip", "Pistol-Whip", [attack(18), apply("shaken", 2, player)], "club"),
-      // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
-      action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
+      pistolWhip,
       action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
-    ]),
+      pistolWhip,
+      // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
+      callItIn,
+    ], [onceFilled("out_of_the_bell", callItIn)]),
     triggers: [],
   },
 ];

@@ -55,11 +55,14 @@ describe("the generator, on any game", () => {
 
   // looker-screen 4: on 63 cards the + changed nothing a reader could see but the metal in the title.
   it("shows an upgraded face only where its words or its cost differ", () => {
-    const card = (text: string, upgraded: string | null, cost: number | null = null, upgradedCost: number | null = null) => ({ text, upgraded, cost, upgradedCost }) as unknown as CardFacts;
-    expect(upgradeShows(card("Hit 6.", "Hit 6."))).toBe(false);
-    expect(upgradeShows(card("Hit 6.", null))).toBe(false);
-    expect(upgradeShows(card("Hit 6.", "Hit 9."))).toBe(true);
-    expect(upgradeShows(card("Hit 6.", "Hit 6.", 2, 1))).toBe(true);
+    type Face = Parameters<typeof upgradeShows>[0];
+    const card = (upgraded: string | null, up: Partial<Face> = {}): Face => ({ text: "Hit 6.", upgraded, cost: 2, upgradedCost: 2, head: null, upgradedHead: null, symbols: ["lens"], upgradedSymbols: ["lens"], ...up });
+    expect(upgradeShows(card("Hit 6."))).toBe(false);
+    expect(upgradeShows(card(null))).toBe(false);
+    expect(upgradeShows(card("Hit 9."))).toBe(true);
+    expect(upgradeShows(card("Hit 6.", { upgradedCost: 1 }))).toBe(true);
+    // A better face may show another symbol at its foot and say the same words (Harrow, 2026-12-22).
+    expect(upgradeShows(card("Hit 6.", { upgradedSymbols: ["lens", "lens"] }))).toBe(true);
   });
 
   // looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle", the second Roll read as another move.
@@ -106,6 +109,21 @@ describe("the generator, on any game", () => {
     expect(rich("Call Another Debtor.", opts)).toContain('data-tip="e:debtor"');
     // The first game's own move of a card's name: the Pickpocket's Duck Away opens no card.
     expect(firstPage("examples/grit-and-shaken.html")).not.toContain('data-tip="c:duck">Duck</a> Away');
+  });
+
+  // Regression (2026-12-22, a reader of Delve!): "Foes whose own rule names Cracks: Risen Stone, The Thaw, Standing Stone"
+  // led to the card of that name, and so did the foe's own row of the manual.
+  it("a name a card and a foe share is the foe's in a list of foes and in a foe's own row, and the card's elsewhere", () => {
+    const named = (key: string, name: string) => ({ key, name, path: `${key}.html`, matchers: entityMatchers(name, key.startsWith("e:")) });
+    const entities = [named("c:stone", "Standing Stone"), named("c:wall", "Stone Wall"), named("e:thaw", "The Thaw"), named("e:stone", "Standing Stone"), named("e:hound", "Hound"), named("e:twin", "Twin"), named("c:twin", "Twin")];
+    const led = (text: string, foe = false): string[] => [...rich(text, { from: "x.html", terms: [], book: loadRules(), entities, ...(foe ? { foe } : {}) }).matchAll(/data-tip="([^"]+)"/g)].map((m) => m[1]!);
+    expect(led("First met here: The Thaw, Standing Stone and Hound.")).toEqual(["e:thaw", "e:stone", "e:hound"]);
+    expect(led("Standing Stone, or Hound.")).toEqual(["e:stone", "e:hound"]);
+    // Two such names in a row are told by the foe that ends the list.
+    expect(led("Standing Stone, Twin, Hound.")).toEqual(["e:stone", "e:twin", "e:hound"]);
+    expect(led("Stone Wall and Standing Stone.")).toEqual(["c:wall", "c:stone"]);
+    expect(led("Lay a Standing Stone. The Thaw comes.")).toEqual(["c:stone", "e:thaw"]);
+    expect(led("Standing Stone", true)).toEqual(["e:stone"]);
   });
 
   // looker-screen 6, looker-rules F14: the King's "unless you have the King's horn" was plain text, and the horn's entry
@@ -294,7 +312,7 @@ describe("the fourth game's wiki data (games/delve/wiki)", async () => {
     expect(run).toMatch(/Events in Act 1/);
     expect(visibleText(page("manual.html"))).not.toMatch(/Events in Act [23]/);
     const fights = [...files].filter(([p]) => p.startsWith("cases/") && p !== "cases/index.html");
-    expect(fights.every(([, h]) => /When the dark hears you here, an? .+ comes in\./.test(visibleText(h)))).toBe(true);
+    expect(fights.every(([, h]) => /The (?:first|second|third|fourth) time the dark hears you here, an? .+ wakes and comes in\./.test(visibleText(h)))).toBe(true);
   });
 
   // looker-screen 7, looker-rules F17, F20: the People page showed four empty frames, and Keld was on no page.

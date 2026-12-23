@@ -770,8 +770,8 @@ Tier 0 check).
 - **Rules 150 and 161, the profile.** `Profile` is `{ runsPlayed,
   coldOpensSeen }`, the two facts the cold-open choice reads; Room 9 adds what
   it needs when it is built. A replay's named variant wins, then the profile's
-  first unseen variant in listed order, and once all are seen the variant at
-  `runsPlayed` mod 3. With no profile, `rngKeys.coldOpen` rolls it, and a
+  first unseen variant in listed order, and once all are seen the one started
+  longest ago, runs given up included (`withOpenStarted`; 2026-12-22). With no profile, `rngKeys.coldOpen` rolls it, and a
   forced `index` can state it. `profileAfterRun` is the client's update after a
   run ends. The sim passes no profile, so its runs now open on all three.
 - **Hidden-intent samples.** `publicSample` already rolls a hidden intent again
@@ -915,6 +915,22 @@ rerun after any content change. The results and recommendations are in
   Block each hit meets, Block gained at the end of the turn or during the
   enemy turn (Rainy Day Fund, Mouthguard) included. An enemy that arrives at
   the end of your turn and acts that enemy turn adds its hits to Incoming.
+- **What an end of the turn costs (2026-12-22).** The number a page puts on
+  END TURN is the forecast's `lost`: all the health gone by the start of the
+  next turn, whatever took it (hits past Block, Bleeding, what a module takes
+  as the turn ends or the next one starts), less what heals. The forecast
+  opens the next turn on its copy to read it (`openPlayerTurn`), up to the
+  draw. `foes` is each foe as it stands then, by id, with its Block. With
+  anything in `unknown` both are the known part, so a page says "at least".
+  `observe` gives `incoming.lost` for the bare END TURN (a game whose end
+  carries a payload: the first it offers), `endTurnPlan(...).lost` for any
+  other end.
+- **"At the end of your turn" (2026-12-22).** Core fires the turnEnd triggers
+  of relics and Powers for every game, before the modules' own turn end, with
+  the energy and the hand still there; a wave that waits for the turn end
+  (`WaveDef.afterTurnEnd`) waits past them. A module whose own order needs
+  them elsewhere fires them itself and says so (`Mechanic.firesTurnEnd`: the
+  first game's spend, Mothlight's wick).
 - **The plan after a staged spend (screen T0, 2026-12-04).** `endTurnPlan`
   (`core/src/plan.ts`) runs the same forecast with the spend the screen has
   staged and returns where its symbols land (the ghost pips), whether the case

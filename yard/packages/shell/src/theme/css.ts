@@ -161,7 +161,7 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
-${TOUCH_CSS}
+${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.fonts.faces.card}; letter-spacing: normal; }\n`}${TOUCH_CSS}
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
@@ -183,8 +183,18 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .tip { background: var(--tip); color: var(--on-tip); }
 .paper, .ink, .plate, .tip { border-radius: var(--radius); }
 .small { font-size: var(--fs-xs); }
+/* A run bar whose game reckons its row (ui/RunBar.tsx \`gap\`): no item is squeezed; the unsaved line stands in two rows. */
+[data-bar-whole] > * { flex: none; }
+[data-bar-whole] > .small { width: 190px; line-height: 1.2; }
+/* One page gives way to the next (app/turn.ts, which writes each turn's time): the picture of the page that goes takes no press from the page that comes. */
+:root { --turn-ms: 220ms; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
+/* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
+@keyframes yard-lifts { from { transform: scale(.96); } }
+@keyframes yard-home { from { transform: rotate(-3deg); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

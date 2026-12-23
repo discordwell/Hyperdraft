@@ -3,12 +3,12 @@
 // says otherwise.
 //
 // A foe's hit is read with the Strength its earlier moves gave it (`blow`). Two of a kind start a move apart, so of two
-// Heelers or two Committee Men the second is a move ahead of the first, and of two Rustlers the first is.
+// Heelers the second is a move ahead of the first, and of two Rustlers the first is.
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, Game, MechCheck } from "../../../../packages/core/src/index.ts";
 import { runExample } from "../../../../packages/core/src/index.ts";
-import { FOES, startOf } from "../../content/foes.ts";
+import { FOES, PRESS, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey, FittingKey, FoeKey } from "../../content/keys.ts";
 import { CINDER, fight, fitting, foe } from "../../content/keys.ts";
@@ -18,16 +18,16 @@ import { c, exampleOf, play, seen } from "../helpers/proof.ts";
 
 export const HP = 80;
 
-/** What the hit of a foe's move takes on this turn (from 1), before Block, the foe the `nth` of its kind (from 0) in the room. */
+/** What a foe's move takes on this turn (from 1), before Block: its hit, or 0 when it makes none. The foe is the `nth` of its kind (from 0) in the room. */
 export function blow(k: FoeKey, turn: number, nth = 0): number {
   const f = FOES[k];
   const opens = [f.waits, f.first].flatMap((m) => (m === undefined ? [] : [m]));
   const at = (i: number) => opens[i] ?? f.cycle[(i - opens.length) % f.cycle.length]!;
   const from = startOf(k, nth);
   const hit = at(from + turn - 1).does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0];
-  if (hit === undefined) throw new Error(`${k}'s move on turn ${turn} hits nothing`);
+  if (hit === undefined) return 0;
   let grown = 0;
-  for (let i = from; i < from + turn - 1; i++) grown += at(i).grow ?? 0;
+  for (let i = from; i < from + turn - 1; i++) grown += at(i).grow === undefined ? 0 : at(i).grow! + Math.floor(grown / PRESS);
   return hit + grown;
 }
 
@@ -38,14 +38,14 @@ export const spare = (n: number, from = 1): DeckEntry[] => Array.from({ length: 
 /** The fittings bolted on. */
 export const bolted = (...keys: FittingKey[]): Partial<ExampleSetup> => ({ relics: keys.map(fitting) });
 
-/** Two cards that together fell a Rustler, a Heeler or a wounded foe, and a third that fells the Hook Car or the Yard Bull with them, for a turn's energy. */
+/** Two cards that together fell a Rustler, a Heeler, the Hook Car or a wounded foe, and a third that fells the Yard Bull with them, for a turn's energy. */
 export const STRIKE: readonly DeckEntry[] = [c("Coal", "coal_shovel", true), c("Strike", "steam_hammer", true)];
 export const BLAST: readonly DeckEntry[] = [...STRIKE, c("Cook", "kitchen_car", true)];
 export const strikes = (target: string): Step[] => [play("Coal"), play("Strike", target)];
 export const blast = (target: string): Step[] => [...strikes(target), play("Cook", target)];
 /** A whole hand and a turn's energy, Blowdown's with it, that fells any foe but the last act's hard fight and boss. */
-export const KILLER: readonly DeckEntry[] = [c("Steam", "blowdown"), c("Coal1", "coal_shovel", true), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Firebox", "firebox_blast", true)];
-export const kill = (target: string): Step[] => [play("Steam"), play("Coal1"), play("Coal2"), play("Boiler"), play("Firebox", target)];
+export const KILLER: readonly DeckEntry[] = [c("Steam", "blowdown"), c("Coal", "coal_shovel", true), c("Boiler1", "runaway_boiler", true), c("Boiler2", "runaway_boiler", true), c("Firebox", "firebox_blast", true)];
+export const kill = (target: string): Step[] => [play("Steam"), play("Coal"), play("Boiler1"), play("Boiler2"), play("Firebox", target)];
 
 // ---- a room no fight of the pack deals ---------------------------------------------------------------------------------
 

@@ -4,5 +4,5 @@
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 
 export const own: OwnPlan = {
-  taken: "No case has gone sour, and what you find by an extra step is not counted.",
+  taken: "No case has gone sour, a case that pays by how it ends is ended for its cards, and neither what you find by an extra step nor what a morning's visitor asks or gives is counted.",
 };

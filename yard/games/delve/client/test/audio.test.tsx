@@ -16,10 +16,10 @@ import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { audioOf, bedsOf, eventSound } from "../audio.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const table = client.audio as GameAudio<Shape>;
 

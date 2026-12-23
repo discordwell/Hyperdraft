@@ -13,8 +13,8 @@
 // kills, it arms in two presses (§6.8). Every number and symbol is the plan's
 // (plan.ts, core's endTurnPlan).
 
-import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -33,12 +33,14 @@ import { tips, useHoldUnder, useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
-import { poolWords, receiptRows } from "./plan.ts";
+import { hunchWith, kindsOf } from "./hunch.ts";
+import { lostWhy, poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { PaysNow, SaysShort } from "./Says.tsx";
+import { GoneNow, PaysNow, SaysShort, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -122,10 +124,11 @@ function Receipt(props: Planned) {
 
 /**
  * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
- * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06.
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A mouse's press on it is a
+ * press on a button that waits, and opens no page: the wiki came out over the scry's own DONE.
  */
 function EndTurnWaits() {
-  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
+  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." }, { holderClicks: true });
   return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
 }
 
@@ -146,6 +149,33 @@ function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readon
       {pad.node}
     </span>
   );
+}
+
+/** The smallest the rows under the slots are drawn. */
+const ROWS_LEAST = 0.6;
+
+/**
+ * The rows' size on a desk, where they have the room between the slots and END TURN and no more: whole, or as much smaller
+ * as they have to be to stand in it. Regression (a player's log, 2026-12-23): END TURN's cloth cut the line that says
+ * what the case pays, and the row of symbols lost.
+ */
+function useRowsFit(room: boolean): RefObject<HTMLDivElement | null> {
+  const rows = useRef<HTMLDivElement>(null);
+  useFontsIn();
+  useLayoutEffect(() => {
+    const el = rows.current;
+    if (el === null || el.parentElement === null) return;
+    let k = 1;
+    const size = () => (el.style.zoom = String(k));
+    size();
+    if (!room) return;
+    const most = el.parentElement.getBoundingClientRect().height + 0.5;
+    while (k > ROWS_LEAST && el.getBoundingClientRect().height > most) {
+      k -= 0.04;
+      size();
+    }
+  });
+  return rows;
 }
 
 /** Symbols a staged spend will not place, each drawn as the card draws it: `held` on a dashed tray, `lost` struck. */
@@ -196,7 +226,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
       <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
-        <Art assetKey={`card/${face.card}`} act={m.act} />
+        <Art assetKey={`card/${face.card}`} act={m.act} within={{ w: r.w - 6, h: r.h - band }} />
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
         {face.symbols.map((s, k) => (
@@ -280,11 +310,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
-  const kinds = new Set<SymId>();
-  for (const uid of staged) for (const sym of m.faceOf(uid)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
+  const kinds = new Set<SymId>(kindsOf(m, staged));
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
+  const near = f === null || staged.length === 0 ? null : hunchWith(m, store.currentSession(), staged, store.spendable());
+  const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
   const armed = guard === "kills" && snap.endArmed === "kills";
@@ -302,6 +333,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
   const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
+  const lostSays = s === null || lost === null ? "" : lostWhy(s, enc, poolWords(lost));
   const sym = Math.max(16, 22 * u);
   // Rule 29: the Floor's wilds a step takes are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
@@ -312,16 +344,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
-      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
+      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 8, alignContent: "flex-start" };
+  const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
+      {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      <Words text="End without spending? Your hand is discarded." />
+      <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
   return (
@@ -332,14 +366,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
-      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
+      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,
+          from its right end so the widest case leaves them clear. */}
       {layout.phone === true && (
-        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.band.x + layout.band.w + 4, top: layout.runBar.y + layout.runBar.h - 6 }}>
+        <div data-region="clip-rule" className="enc-rule" style={{ right: layout.backdrop.w - right(layout.runBar) + 4, maxWidth: right(layout.runBar) - right(layout.band) - 8, top: layout.runBar.y + layout.runBar.h }}>
           {rule}
         </div>
       )}
-      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", overflow: "hidden", zIndex: 2, ...({ "--cut": "var(--panel)" } as object) }}>
+        <div ref={rows} style={{ flex: "0 0 100%", minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: rowsAt.justifyContent, gap: 6 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1 }}>
         {layout.phone !== true && rule}
+        {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
+        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} reduced={reduced} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
@@ -361,7 +399,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ page: "t:spend", title: "Lost", line: `No step left in this case takes ${poolWords(lost)}.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ page: "t:spend", title: "Lost", line: lostSays }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}
@@ -373,6 +411,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             ))}
             <span data-preview="true" style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
               +{s.hunch}
+              <Sym name="wild" size={sym} />
+            </span>
+          </Part>
+        )}
+        {near !== null && (
+          // One card short of a Hunch, and the hand holds it: the kinds staged, those it would add ringed, and the wilds waiting.
+          <Part tip={{ page: "t:hunch", title: "One card from a Hunch", line: `Spend ${m.faceOf(near.card)!.name} too and you get ${near.wilds} wild.` }} reduced={reduced} family="board" u={u} attrs={{ "data-hunch-near": near.card }} style={{ borderStyle: "dashed" }}>
+            {KINDS.map((k) => (
+              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ opacity: kinds.has(k) ? 1 : adds.has(k) ? 0.75 : 0.25, ...(adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
+            ))}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: 0.6 }}>
+              +{near.wilds}
               <Sym name="wild" size={sym} />
             </span>
           </Part>
@@ -393,6 +443,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </div>
         )}
         {layout.phone !== true && question}
+        </div>
       </div>
       {/* On a phone the foes' marks share the row over the clip, so the question stands over them on the forecast's paper,
           under their HP (the hosted phone build, 2026-12-20: its first half lay under the forecast). */}

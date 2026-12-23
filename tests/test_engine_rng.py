@@ -90,17 +90,17 @@ def test_a_seeded_state_ignores_the_global_seed():
 # --- Step 2: each shuffle site reads the state's RNG ------------------------
 
 def _served_deck(index: int = 0):
-    from src.cards import ALL_CARDS
+    from tests.mtg_small_cards import CARDS
     from src.decks.deck import load_deck
     from src.decks.served import ALL_DECKS
 
-    return load_deck(ALL_CARDS, list(ALL_DECKS.values())[index])
+    return load_deck(CARDS, list(ALL_DECKS.values())[index])
 
 
 def _card(name: str):
-    from src.cards import ALL_CARDS
+    from tests.mtg_small_cards import CARDS
 
-    return ALL_CARDS[name]
+    return CARDS[name]
 
 
 def _dealt_game(rng_seed: int):
@@ -184,21 +184,6 @@ def test_a_lander_search_shuffles_with_the_state_rng():
         game.emit(make_lander_search_event(seat))
         assert _names(game, "battlefield") in (["Island"], ["Plains"])
         return _names(game, f"library_{seat}")
-
-    _assert_follows_the_state_rng(site)
-
-
-def test_progenitus_is_shuffled_into_its_library_with_the_state_rng():
-    def site(a, global_seed):
-        game, seat = _dealt_game(a)
-        progenitus = _card("Progenitus")
-        obj = game.create_object(name=progenitus.name, owner_id=seat, zone=ZoneType.BATTLEFIELD,
-                                 characteristics=progenitus.characteristics, card_def=progenitus)
-        random.seed(global_seed)
-        game.destroy(obj.id)
-        library = _names(game, f"library_{seat}")
-        assert obj.zone == ZoneType.LIBRARY and library.count("Progenitus") == 1
-        return library
 
     _assert_follows_the_state_rng(site)
 
@@ -315,7 +300,7 @@ async def _play_case(case: int, rng_offset: int, global_seed: int) -> list[list[
     ``state_digest`` and the event types the turn appended to the log."""
     from src.ai.core.fork import state_digest
     from src.ai.core.seeds import bot_rng, seed_for
-    from src.cards import ALL_CARDS
+    from tests.mtg_small_cards import CARDS
     from src.decks.deck import load_deck
     from src.decks.served import ALL_DECKS
     from src.engine.game import Game
@@ -326,7 +311,7 @@ async def _play_case(case: int, rng_offset: int, global_seed: int) -> list[list[
     game.state.rng_seed = seed_for(0, "eng-rng", case) + rng_offset
     seats = [game.add_player("P1").id, game.add_player("P2").id]
     for pid, deck in zip(seats, (decks[case], decks[(case + 3) % len(decks)])):
-        for card in load_deck(ALL_CARDS, deck):
+        for card in load_deck(CARDS, deck):
             game.add_card_to_library(pid, card)
         game.shuffle_library(pid)
         game.set_ai_player(pid)

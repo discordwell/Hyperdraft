@@ -128,16 +128,16 @@ export function phoneLine(_box: DesignBox): Rect {
  * The slots of a hand of `n` in a row `room` px wide on a phone (at least `least` of them, so the hand stands the same
  * each turn): side by side at the card's size while they fit, their gap closing first; else fanned, every card but the
  * last drawn by its spine and every spine at least a tap wide (`screen.phone-press-size` reads a fanned card by what of
- * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines.
+ * it is in sight), the last card narrower where the row asks. Only a row too short for that draws narrower spines. A
+ * card drawn narrower keeps its height: a hand of ten at 750 by 340 stood 60 px tall, its second row of icons under its foot.
  */
 export function phoneHandRow(n: number, room: number, card: { readonly w: number; readonly h: number }, least = 0): readonly HandSlot[] {
   const k = Math.max(least, n, 1);
   const lay = (w: number, step: number): readonly HandSlot[] => {
-    const h = Math.round((card.h * w) / card.w);
     const x0 = Math.round((room - (step * (k - 1) + w)) / 2);
     return Array.from({ length: k }, (_, i) => {
       const spine = step < w && i < k - 1;
-      return { x: Math.round(x0 + i * step), y: card.h - h, w: Math.round(w), h, spine, inSight: Math.round(spine ? step : w) };
+      return { x: Math.round(x0 + i * step), y: 0, w: Math.round(w), h: card.h, spine, inSight: Math.round(spine ? step : w) };
     });
   };
   if (k === 1) return lay(card.w, 0);
@@ -178,6 +178,11 @@ export function perchOf(box: DesignBox, foes: readonly { readonly uid: number; r
   return lead === undefined || perch === undefined ? null : { uid: lead.uid, perch };
 }
 
+/** From so many foes on, a phone's crowd stands in even rooms, nobody on a perch, and every second one's intent a row lower. */
+export const CROWDED = 7;
+/** A row of intents drawn, and the room to the next. */
+const INTENT_ROW = INTENT_CHIP.drawn + 2;
+
 type Placed = { readonly uid: number; readonly x: number; readonly contact: number; readonly drawn: number };
 
 /**
@@ -195,6 +200,10 @@ function standAt(
   scale: ReadonlyMap<number, number>,
   span: ReadonlyMap<number, { readonly left: number; readonly right: number }>,
 ): readonly Placed[] {
+  if (perched === null && floor.length >= CROWDED) {
+    const each = (part.to - part.from) / floor.length;
+    return floor.map((f, i) => ({ uid: f.uid, x: part.from + each * (i + 0.5), contact: floorY, drawn: u * scale.get(f.uid)! }));
+  }
   const out: Placed[] = [];
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   let segments = [{ lo: part.from, hi: part.to }];
@@ -279,7 +288,9 @@ export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => lai
  */
 export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace): { readonly uid: number; readonly perch: Share } | null {
   const perch = perchOf(box, foes, place);
-  if (perch === null) return null;
+  // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
+  // lay over each other either side of it (2026-12-23).
+  if (perch === null || foes.length >= CROWDED) return null;
   return laidOut(box, foes, place, perch).hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
 }
 
@@ -327,6 +338,8 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
   const heroPlateW = Math.round(Math.min(HERO_PLATE_W, part.from - PHONE.gap - PHONE.edge));
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
+  const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
+  const lower = new Set(foes.length >= CROWDED ? order.filter((_, i) => i % 2 === 1).map((p) => p.uid) : []);
   const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (order[i - 1]!.x + p.x) / 2, hi: i === order.length - 1 ? part.to : (p.x + order[i + 1]!.x) / 2 }]));
   const counters: Rect = { x: 0, y: bandTop, w: PHONE.edge + COUNTERS_W, h: H - bandTop };
   const endColumn: Rect = { x: W - PHONE.edge - END_W, y: bandTop, w: END_W, h: H - bandTop };
@@ -338,8 +351,8 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
     foes: foes.map((f) => {
       const p = byUid.get(f.uid)!;
       const { lo, hi } = bounds.get(f.uid)!;
-      const plateW = Math.round(Math.max(PHONE.tap, Math.min(PLATE_W, hi - lo - PHONE.gap)));
-      const plateX = Math.round(clamp(p.x - plateW / 2, Math.max(part.from - PHONE.gap, lo + PHONE.gap / 2), Math.min(part.to, hi - PHONE.gap / 2) - plateW));
+      const plateW = Math.round(Math.max(PHONE.tap, Math.min(PLATE_W, hi - lo - apart)));
+      const plateX = Math.round(clamp(p.x - plateW / 2, Math.max(part.from - PHONE.gap, lo + apart / 2), Math.min(part.to, hi - apart / 2) - plateW));
       const landX = clamp(p.x, plateX + LAND_HALF, plateX + plateW - LAND_HALF);
       return {
         uid: f.uid,
@@ -348,7 +361,7 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
         plate: { x: plateX, y: plateY(p.contact), w: plateW, h: PLATE_H },
         // Over its landing's ring, which stands on its plate (phone/fight.tsx `FootStack`): a plate too narrow for its
         // health and bar on one row stands two rows high. Never over the run bar.
-        intent: { x: Math.round(p.x), y: Math.round(Math.max(stage.y + TOP_ROOM + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, plateY(p.contact) - PLATE_CHIP_SLACK - (plateW < PLATE_ONE_ROW ? PLATE_CHIPPED + PHONE_PLATE_ROW_GAP : 0) - RING_ROOM - RING_BADGE - INTENT_CHIP.below))) },
+        intent: { x: Math.round(p.x), y: (lower.has(f.uid) ? INTENT_ROW : 0) + Math.round(Math.max(stage.y + TOP_ROOM + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, plateY(p.contact) - PLATE_CHIP_SLACK - (plateW < PLATE_ONE_ROW ? PLATE_CHIPPED + PHONE_PLATE_ROW_GAP : 0) - RING_ROOM - RING_BADGE - INTENT_CHIP.below))) },
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, plateY(p.contact)) - LAND_HALF) },
       };
     }),

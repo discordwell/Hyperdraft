@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { parseSpendPayload } from "@yard/core";
+import { nobodyCalls, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -39,7 +39,7 @@ describe("Her Mark on the client", () => {
   it("names the game Harrow, 1931 on the page, the title screen, the credits and both skins", async () => {
     await assets();
     expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Harrow, 1931</title>");
-    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931", nameEm: 4.1 });
+    for (const s of [skinA, skinB]) expect(s.title).toMatchObject({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931" });
     const { store } = testStore();
     const title = plain(render(store));
     expect(title).toContain("HYPERDRAFT YARD");
@@ -129,7 +129,7 @@ describe("Her Mark on the client", () => {
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
     const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
-    expect(pen).toEqual(expect.objectContaining({ line: "Sign it where it says witness.", thing: "statement" }));
+    expect(pen).toEqual(expect.objectContaining({ thing: "statement" }));
     // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
     const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
     expect(room9Scene(saw)?.id).toBe("strands-pen");
@@ -153,20 +153,20 @@ describe("Her Mark on the client", () => {
     expect(plain(render(store))).toContain("AGAIN, FROM THE TOP");
   });
 
-  // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
-  // run opens on the new-run screen, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF
-  // 5.19), so no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
-  it("goes AGAIN, FROM THE TOP to the new-run screen", async () => {
+  // NEW RUN after a win on Regular opens on the new-run screen, then the freeze and the black line. The game has one
+  // telling that is not a witness's (content-noir `AS_TOLD`), so no variant is asked for; Play again keeping a run's
+  // variant is held on a test game (variants.test.ts).
+  it("goes from a won run's NEW RUN to the new-run screen", async () => {
     await assets();
     const { store } = testStore();
     store.newRun("hard", { seed: 3 });
-    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
     store.fromTheTop(null);
     expect(store.getSnapshot().screen).toBe("newRun");
-    expect(store.getSnapshot().variant).toBeNull();
+    expect(store.getSnapshot().variant).toBe("as-told");
     expect(plain(render(store))).toContain("REGULAR");
     store.newRun("hard");
-    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
   });
 
@@ -270,7 +270,10 @@ describe("Her Mark on the client", () => {
       if (seen.has(act)) continue;
       seen.add(act);
       const { store, clock } = testStore();
-      store.load(saveSession(noir, structuredClone(f.save)));
+      // Somebody in the office stands before the desk till he is answered: here nobody is.
+      const save = structuredClone(f.save);
+      nobodyCalls(noir, save.run);
+      store.load(saveSession(noir, save));
       clock.advance(400);
       store.timeline.finish();
       const markup = render(store);

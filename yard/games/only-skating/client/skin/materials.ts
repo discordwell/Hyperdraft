@@ -103,7 +103,8 @@ export const atmosphere = `
     return mix(air,vec3(.38,.455,.542)*(1.-.26*push)+dust.b*.078,mist*.60);
   }
 `;
-export function finish(root: T.Object3D, distance: number, step: Step, noon = false) {
+/** Sets how far off everything under `root` is painted. `look`: how much of its light it keeps, and the light that edges it from behind, where they are not the act's own. */
+export function finish(root: T.Object3D, distance: number, step: Step, noon = false, look: { readonly light?: number; readonly rim?: readonly [number, number, number] } = {}) {
   const surfaces = new Map<T.ShaderMaterial, T.ShaderMaterial>();
   root.traverse(o => {
     if (!(o instanceof T.Mesh)) return;
@@ -115,6 +116,8 @@ export function finish(root: T.Object3D, distance: number, step: Step, noon = fa
       d.uniforms['distant']!.value = distance;
       d.uniforms['push']!.value = +(step === 'beyond');
       if (noon) d.defines = { NOON: 1 };
+      if (look.light !== undefined) d.uniforms['light']!.value = look.light;
+      if (look.rim !== undefined) { d.defines = {}; d.uniforms['horizon']!.value = new T.Vector3(...look.rim); }
       surfaces.set(m, d);
     }
     o.material = surfaces.get(m)!;
@@ -131,7 +134,8 @@ export function paint(c: Paint) {
       porcelain: { value: +(c === P.alabaster || c === P.aged) },
       olive: { value: +[ P.green, P.darkGreen, P.lightGreen].includes(c) },
       uniformCoat: { value: +[P.drab, P.fern, P.blue, P.dusk].includes(c) },
-      push: { value: 0 }, relicMetal: { value: +(c === P.tomb || c === P.rubbed) },
+      // How much of the light a figure stands in (the shell's `Cast`): a batch of its own takes it, never the shared paint.
+      light: { value: 1 }, push: { value: 0 }, relicMetal: { value: +(c === P.tomb || c === P.rubbed) },
       distant: { value: 0 }, horizon: { value: new T.Vector3(1, .187, .534) }, dye: { value: rgb(c) }, grit: { value: soot() },
       hard: { value: metals.has(c) ? 1 : c === P.silk ? .46 : c === P.velvet ? .36 : .018 },
       ply: { value: +(c === P.maple || c === P.wood) }, lit: { value: +fire.has(c) }, skin: { value: +(c === P.green || c === P.face || c === P.skin) }
@@ -160,7 +164,7 @@ export function paint(c: Paint) {
     }`,
     fragmentShader: `
     ${atmosphere}
-    uniform float push,distant;
+    uniform float push,distant,light;
     uniform vec3 horizon;
     #ifdef RIGID
       varying vec4 tone,properties;
@@ -178,7 +182,7 @@ export function paint(c: Paint) {
         float hard=tone.a,lit=properties.r,skin=properties.g,ply=properties.b,relicMetal=properties.a;
         float uniformCoat=weave.y,olive=weave.z,porcelain=weave.w;
       #endif
-      if(lit>.5){gl_FragColor=vec4(dye*(1.-.15*distant),1.);return;}
+      if(lit>.5){gl_FragColor=vec4(dye*(1.-.15*distant)*light,1.);return;}
       vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.);
       vec2 uv=Q.xy+Q.z*vec2(-.49,.42);
       vec3 g=texture2D(grit,uv*.011).rgb-.5;
@@ -298,7 +302,7 @@ export function paint(c: Paint) {
       #ifdef UNDER
         col*=vec3(.82,.84,.9);
       #endif
-      gl_FragColor=vec4(col,1.);
+      gl_FragColor=vec4(col*light,1.);
     }`
   }));
   return library.get(c)!;

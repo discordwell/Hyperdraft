@@ -1,4 +1,6 @@
-// Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts.
+// Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts, and the dark
+// gods' gifts, each held out in their hands, by its row in ../giftshots.ts (`gift_<blessing>`), and what a part stands on
+// the stage, cut out (../chippershots.ts `thing.<name>`).
 //
 //   node games/only-skating/client/skin/render/parts.ts <key,key,... | new | all> [--draft]      from yard/
 //
@@ -12,6 +14,8 @@ import { ROOT, openStudio } from "./studio.ts";
 
 /** Twice the largest a part's picture is drawn (where one is offered at the desk). */
 const SIZE = 320, MOST = 14_000;
+/** The file a picture is kept in: a part's by its key, a cut-out's by its own name. */
+const fileOf = (id: string): string => `${id.includes(".") ? id : `relic.${id}`}.webp`;
 const FINAL = join(ROOT, "art-runs/yard-only-skating/final/vigil"), SHEETS = "/tmp/parts";
 const draft = process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "new";
 
@@ -22,13 +26,13 @@ try {
   page.on("console", (m) => { if (m.type() === "error") console.error(m.text().slice(0, 600)); });
   await page.goto(studio.url); await page.waitForFunction("window.__parts !== undefined", undefined, { timeout: 120_000 });
   const all = (await page.evaluate("window.__parts.ids()")) as string[];
-  const ids = asked === "all" ? all : asked === "new" ? all.filter((id) => !existsSync(join(FINAL, `relic.${id}.webp`))) : asked.split(",");
+  const ids = asked === "all" ? all : asked === "new" ? all.filter((id) => !existsSync(join(FINAL, fileOf(id)))) : asked.split(",");
   const cells: string[] = [];
   for (const id of ids) {
     if (!all.includes(id)) throw new Error(`no such part: ${id}`);
     const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${SIZE}, ${MOST})`)) as string;
     const file = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-    if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, `relic.${id}.webp`), file); }
+    if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, fileOf(id)), file); }
     console.log(`${id}: ${(file.length / 1000).toFixed(1)} KB`);
     cells.push(`<div style="margin:6px;width:200px;display:flex;align-items:end;gap:8px"><img src="${url}" width=160 height=160><img src="${url}" width=24 height=24 style="border-radius:50%"></div>`);
   }

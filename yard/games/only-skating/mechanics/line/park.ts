@@ -4,7 +4,9 @@
 // turn of it is the Receiver's interest (its habit, `n` on every hit), whether it is in her or out. So she never hangs
 // there safely: a turn more for a bigger line, or for the 8x4, is a turn of its growing.
 //
-// It takes the Block she has left (its moves' `collect`) and wears it, so a wall that stands turn after turn is its own.
+// It takes the Block she has left after each of its hits (its moves' `collect`), and what she keeps as it comes out, and
+// wears it, and it hits harder by half the Block it wears: a wall that stands turn after turn comes back at her, unless she
+// breaks it off it first.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef, loseBlock, opsIn } from "../../../../packages/core/src/index.ts";
@@ -13,6 +15,9 @@ import { LINE, LINE_EV } from "../types.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { lineTuning } from "./tuning.ts";
+
+/** How much Block it wears for each 1 its hit is harder: half of it comes back at her (words.ts `line.receiver`, content/park.ts). */
+const WORN_PER_HARDER = 2;
 
 /** A foe's number on the run's setting: its habit's own on Hard, where it states one. */
 export const habitN = (es: EncSim, h: FoeHabit): number => (es.run.difficulty === "hard" ? (h.hard ?? h.n) : h.n);
@@ -28,9 +33,12 @@ export function heldUp(es: EncSim): EnemyState | null {
   return v !== null && v.hp <= lineTuning(es.game).velvetFloor ? v : null;
 }
 
+const RECEIVER = new WeakMap<Game, EnemyId | null>();
 /** The game's Receiver, who stands up out of her, or null. */
 export function receiverOf(game: Game): EnemyId | null {
-  return Object.values(game.content.enemies).find((d) => foeLineOf(game, d.id)?.role === "receiver")?.id ?? null;
+  let id = RECEIVER.get(game);
+  if (id === undefined) RECEIVER.set(game, (id = Object.values(game.content.enemies).find((d) => foeLineOf(game, d.id)?.role === "receiver")?.id ?? null));
+  return id;
 }
 
 /** What its hits have grown by, `reached` turns in. */
@@ -51,12 +59,37 @@ export function armOut(es: EncSim): void {
   if (arm !== undefined) for (const a of actions) if (a !== arm) es.enc.swaps.push({ actor, from: a.id, to: arm.id });
 }
 
-/** Her turn starts: with the Receiver at her, in Velvet or out, its interest goes up. */
+/** Her turn starts: with the Receiver at her, in Velvet or out, its interest goes up; just come out, it takes the Block she kept. */
 export function interestAtTurnStart(es: EncSim, s: LineState): void {
-  const who = heldUp(es) ?? es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "receiver");
+  const who = atHer(es);
   if (who === undefined) return;
   s.reached += 1;
-  setStacks(es, who, FOE_STATUS.interest, interest(es, s));
+  if (s.cameOut) collect(es, who.uid);
+  s.cameOut = false;
+  weigh(es, s);
+}
+
+/**
+ * The Receiver's hits as they stand: its interest, and half the Block it wears on top, shared over a move's hits. It is
+ * worked out again wherever that Block may have changed (her turn's start and end, a landing in the middle of it, Block
+ * she gains), so breaking the Block takes it off the hit it shows.
+ */
+export function weigh(es: EncSim, s: LineState): void {
+  const who = atHer(es);
+  if (who === undefined || s.reached === 0) return;
+  const next = who.intent === null ? undefined : enemyDef(es.game.content, who.enemy).pattern.actions.find((a) => a.id === who.intent!.action);
+  const hits = opsIn(next?.effect ?? []).reduce((n, o) => n + (o.op === "attack" && typeof o.times === "number" ? o.times : 0), 0);
+  setStacks(es, who, FOE_STATUS.interest, interest(es, s) + Math.floor(who.block / WORN_PER_HARDER / Math.max(1, hits)));
+}
+
+/** The one the Receiver acts through: Velvet held up, or itself once it is out. */
+const atHer = (es: EncSim): EnemyState | undefined => heldUp(es) ?? es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "receiver");
+
+/** What a foe's hits gain with each turn from here: the interest of the one the Receiver acts through, once it has reached; 0 for any other. */
+export function interestOn(es: EncSim, s: LineState, uid: EnemyUid): number {
+  const id = receiverOf(es.game);
+  const h = id === null ? undefined : foeLineOf(es.game, id)?.habit;
+  return s.reached > 0 && h?.does === "interest" && atHer(es)?.uid === uid ? habitN(es, h) : 0;
 }
 
 /** The Block she has left goes on the foe who collects. */
@@ -74,9 +107,9 @@ export function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void 
   const wore = enemyByUid(es, velvet)?.block ?? 0;
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.receiver = true;
+  s.cameOut = true;
   emitMech(es, LINE, LINE_EV.receiver, uid as number, undefined, { foe: uid });
   addBlock(es, { unit: "enemy", uid }, wore);
-  const it = enemyByUid(es, uid);
-  if (it !== null) setStacks(es, it, FOE_STATUS.interest, interest(es, s));
   defeatEnemies(es, [velvet], "fled");
+  weigh(es, s);
 }

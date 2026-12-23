@@ -20,7 +20,7 @@ const filled = (name: SymbolName) => words(name, Object.fromEntries(slots(name).
 describe("the symbol table", () => {
   // The words table (2026-12-09) cut the line where the title says it: the same "{n} damage to you, before your Block."
   // under eight weapons' titles, a relic among the pay, the Log (chrome.words.json; BUILD-WORDS W7).
-  const TITLE_ONLY = new Set<string>(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "relic", "log"]);
+  const TITLE_ONLY = new Set<string>(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "hatchet", "reach", "relic", "log"]);
 
   it("gives every symbol a name, a title and one line (or the title alone where it says it all), and fills every template", () => {
     for (const name of SYMBOL_NAMES) {

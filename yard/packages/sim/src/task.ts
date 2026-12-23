@@ -28,6 +28,8 @@ import { WatchedBot, widerSpec } from "./player-cause.ts";
 import { FirstTimer } from "./first-timer.ts";
 import type { HabitsName } from "./habits.ts";
 import { HabitBot } from "./habits.ts";
+import type { RouteName, RouteNumbers } from "./route-price.ts";
+import { PricedRoute } from "./route-price.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
 import type { RunSearchParams } from "./run-search.ts";
@@ -72,6 +74,8 @@ export type BotSpec = {
   readonly runSearch?: Partial<RunSearchParams>;
   /** On a map, goes on along a path at random (route-gain.ts `RandomRoute`), everything else as the bot would. */
   readonly route?: { readonly salt: number };
+  /** Its ways steered by the price of the fights on them, by these numbers of its own runs (route-price.ts), everything else as the bot would. */
+  readonly priced?: { readonly route: RouteName; readonly numbers: RouteNumbers };
   /**
    * Each turn the searching player searched is read again by a search `width` times as wide on the same sample, and a
    * turn it beat by more than `margin` HP is kept (player-cause.ts WatchedBot; RunRow.watch). The plays are unchanged.
@@ -158,6 +162,10 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.route !== undefined) {
     const { route, ...own } = spec;
     return new RandomRoute(makeBot(game, own), route.salt);
+  }
+  if (spec.priced !== undefined) {
+    const { priced, ...own } = spec;
+    return new PricedRoute(game, makeBot(game, own), priced.numbers, priced.route);
   }
   const o: BotOptions = { ...botOptions(spec, game), draft: spec.draft === undefined ? null : makeDrafter(game, spec.draft) };
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy" || spec.bot === "p4")) {

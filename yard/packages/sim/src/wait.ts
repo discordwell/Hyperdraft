@@ -26,6 +26,7 @@ import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel, simIn } from "./model.ts";
+import { isMove, moveWords } from "./moves.ts";
 
 /**
  * Whether a step ends anything: a foe out, the fight won, a step of the case filled, a module's progress raised; and, in
@@ -99,7 +100,7 @@ export class Waiter implements Bot {
     }
     const s = model.sample(0);
     const next = this.rest.shift();
-    const planned = next === undefined ? undefined : obs.legal.find((l) => l.key === actionKey(next));
+    const planned = next === undefined ? undefined : this.takes(obs, s, next);
     const pick = this.mode === "safe" ? this.safest(obs, s) : (planned ?? this.search(obs, s) ?? this.oneStep(obs, s));
     if (planned === undefined && next !== undefined) this.rest = [];
     // Nothing that holds back: every step ends something, so it plays as the plain player would.
@@ -107,6 +108,11 @@ export class Waiter implements Bot {
     const said = lineOf(this.game, s, pick.action);
     this.line.set(said, (this.line.get(said) ?? 0) + 1);
     return { key: pick.key, steps: 0, search: null };
+  }
+
+  /** The legal action this is now, or undefined: one the screen lists, or a move its module takes unlisted. */
+  private takes(obs: Observation, s: GameState, a: Action): LegalAction | undefined {
+    return obs.legal.find((l) => l.key === actionKey(a)) ?? (isMove(a) ? (legalAction(this.game, s, actionKey(a)) ?? undefined) : undefined);
   }
 
   /** The best plan of the turn search whose every step ends nothing; its first action, the rest kept to follow. */
@@ -125,7 +131,7 @@ export class Waiter implements Bot {
         }
         at = r.state;
       }
-      const first = ok ? obs.legal.find((l) => l.key === actionKey(actions[0]!)) : undefined;
+      const first = ok ? this.takes(obs, s, actions[0]!) : undefined;
       if (first === undefined) continue;
       this.rest = actions.slice(1);
       return first;
@@ -147,10 +153,10 @@ export class Waiter implements Bot {
     const plays: { l: LegalAction; v: number; leaf: number }[] = [];
     const ends: { l: LegalAction; hp: number; leaf: number }[] = [];
     for (const l of obs.legal) {
-      if (l.action.t !== "play" && l.action.t !== "endTurn") continue;
+      if (!isMove(l.action) && l.action.t !== "endTurn") continue;
       const r = step(this.game, s, l.action, { events: true });
       if (!r.ok || advances(this.game, s, r.state, flat(r.events))) continue;
-      if (l.action.t === "play") plays.push({ l, v: r.state.screen.screen === "encounter" ? coming(r.state) : 0, leaf: leaf(this.game, r.state) });
+      if (isMove(l.action)) plays.push({ l, v: r.state.screen.screen === "encounter" ? coming(r.state) : 0, leaf: leaf(this.game, r.state) });
       else ends.push({ l, hp: r.state.run.hp, leaf: leaf(this.game, r.state) });
     }
     const play = plays.filter((p) => p.v < now).sort((a, b) => a.v - b.v || b.leaf - a.leaf)[0];
@@ -163,20 +169,20 @@ export class Waiter implements Bot {
     const now = leaf(this.game, s);
     const held: { l: LegalAction; v: number }[] = [];
     for (const l of obs.legal) {
-      if (l.action.t !== "play" && l.action.t !== "endTurn") continue;
+      if (!isMove(l.action) && l.action.t !== "endTurn") continue;
       const r = step(this.game, s, l.action, { events: true });
       if (!r.ok || advances(this.game, s, r.state, flat(r.events))) continue;
       held.push({ l, v: leaf(this.game, r.state) });
     }
-    const plays = held.filter((h) => h.l.action.t === "play" && h.v > now).sort((a, b) => b.v - a.v);
+    const plays = held.filter((h) => isMove(h.l.action) && h.v > now).sort((a, b) => b.v - a.v);
     const ends = held.filter((h) => h.l.action.t === "endTurn").sort((a, b) => b.v - a.v);
     return (plays[0] ?? ends[0])?.l ?? null;
   }
 }
 
-/** A step as the waiter's line names it: the card's name, or the turn's end with its payload. */
+/** A step as the waiter's line names it: the move in words, or the turn's end with its payload. */
 function lineOf(game: Game, s: GameState, a: Action): string {
-  if (a.t === "play") { const id = s.run.deck[a.card]?.card; return (id === undefined ? undefined : game.content.cards[id]?.name) ?? "a card"; }
+  if (isMove(a)) return moveWords(simIn(game, s), a);
   if (a.t === "endTurn") return `end the turn (${a.payload === "" ? "nothing" : a.payload})`;
   return a.t;
 }
@@ -275,8 +281,19 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
   // began, at full health; a boss the runs did reach is read as they reached it.
   const reached = starts.filter((s) => s.screen.screen === "encounter" && s.screen.enc.tier === "boss").length;
   if (o.bosses !== undefined && reached < o.bosses) starts.push(...actStarts.flatMap((s, i) => bossStart(game, s, o.difficulty, o.seeds[i % o.seeds.length]!)));
+  return readWaits(game, starts, makePlain, arm, { turns: o.turns, cap: o.cap, contentHash: o.contentHash, runs: o.seeds.length });
+}
+
+/**
+ * Plays every fight of `starts` by the plain player and by the waiter, and reads each tier. `until`: begins no fight past
+ * that moment of the clock (`performance.now()`), so what it read by then is the reading. `modes`: the waiters that try
+ * each fight (default both); safety first alone is some five times quicker, and where it loses little there is a safe
+ * place to wait all the same.
+ */
+export function readWaits(game: Game, starts: readonly GameState[], makePlain: () => Bot, arm: string, o: { readonly turns: number; readonly cap: number; readonly contentHash: string; readonly runs: number; readonly until?: number; readonly modes?: readonly WaitMode[] }): WaitReading {
   const by = new Map<string, { plain: WaitPlay[]; waiter: WaitPlay[]; line: Map<string, number>; lostByPlain: number }>();
   for (const start of starts) {
+    if (o.until !== undefined && performance.now() >= o.until) break;
     if (start.screen.screen !== "encounter") continue;
     const tier = start.screen.enc.tier;
     const row = by.get(tier) ?? { plain: [], waiter: [], line: new Map<string, number>(), lostByPlain: 0 };
@@ -291,7 +308,7 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
     }
     row.plain.push(p);
     // The safest slow line the players find: each waiter plays the fight, and the one that loses less is kept.
-    const tries = (["safe", "search"] as const).map((mode) => {
+    const tries = (o.modes ?? (["safe", "search"] as const)).map((mode) => {
       const w = new Waiter(game, makePlain(), o.turns, mode);
       w.reset();
       return { w, play: playWaitFight(game, start, w, o.cap) };
@@ -323,5 +340,5 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
   const order = ["normal", "elite", "boss"];
   tiers.sort((a, b) => (order.indexOf(a.tier) + 9) % 9 - (order.indexOf(b.tier) + 9) % 9);
   const from = waitsFrom(game);
-  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, ...(from === 1 ? {} : { from }), runs: o.seeds.length, tiers };
+  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, ...(from === 1 ? {} : { from }), runs: o.runs, tiers };
 }

@@ -81,5 +81,5 @@ describe("C3's rollouts", () => {
     }
     expect(compared).toBeGreaterThan(10);
     expect(uneven).toEqual([]);
-  }, 60_000);
+  });
 });

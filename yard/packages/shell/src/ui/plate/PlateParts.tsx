@@ -15,6 +15,7 @@ import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
+import { Fill } from "./Fill.tsx";
 import { termNamed, termPage, useTerms } from "../../wiki/terms.ts";
 
 /** The fields a plate's numbers show, as the game's `FactsTable.truth` names them. */
@@ -36,7 +37,7 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const cuts = props.part === undefined ? [] : Array.from({ length: Math.ceil(max / props.part) - 1 }, (_, i) => (i + 1) * props.part!);
   return (
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * left) / max}%`, background: `var(--hp-${props.owner})` }} />
+      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
       {props.soon !== undefined && (
         <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />
@@ -179,10 +180,10 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   // chip stands in a control (a plate that takes an aim), whose click is its own; its held explanation has a way there
   // (ui/Tip.tsx `useTip`, `clickGoesToPage`; the kit's GRAMMAR.md rules 4 and 6).
   const terms = useTerms();
-  const term = termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null;
-  const page = term === null ? null : termPage(term.id);
+  const term = c.page !== undefined ? null : (termNamed(terms, title) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null);
+  const page = c.page ?? (term === null ? null : termPage(term.id));
   const tip = useTip({ title, line: c.tip }, page === null ? {} : { page });
-  const toPage = page === null ? {} : { "data-term-of": term!.id };
+  const toPage = term === null ? {} : { "data-term-of": term.id };
   // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);

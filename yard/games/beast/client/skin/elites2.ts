@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Stance } from './foe-acts.ts';
 import { coat, cream, ink, pool, sides, steel, white } from './kit.ts';
 
 // Act 2's Hard rooms (LN703, LN709). The owner, 2026-12-21:
@@ -135,6 +136,13 @@ function doctor(kit: Kit) {
     hand.rotation.set(0, .94 * (1 - a) * (1 - lift), -.84 * (1 - a) - lift * .75);
     finger.rotation.z = (.6 - lift * 1.84) * (1 - a);
     bag.rotation.z = .045 * (1 + sin(t * 2)) + .18 * a - .08 * h;
+    // Writing a full slip down (2026-12-23; mechanics/cage/foes/scp_049.ts): his beak over it, his finger along its lines.
+    const writes = kit.wears('writes', t);
+    head.rotation.x += .3 * writes;
+    head.rotation.y += -.12 * writes;
+    hand.position.x += (-7 + 4.5 * sin(t * 9)) * writes;
+    hand.position.y += (9 + 1.6 * sin(t * 23) - 5 * (.5 + .5 * sin(t * 1.4))) * writes;
+    hand.rotation.z += .5 * writes;
   });
   const upper = span(kit, body, shoulder, elbow), lower = span(kit, body, elbow, hand);
   upper.ball(cloth, 0, 10, 0, 6, 15, 6);
@@ -143,12 +151,12 @@ function doctor(kit: Kit) {
   lower.ring(brass, 0, 17, 0, 7.3, .63, PI / 2);
 }
 
-// The Cured Patient, one of the office staff. His sock trails a beat behind the good shoe.
-// He pitches after his dangling hands, then reels back with tie and pass flying.
+// The Cured Patient, one of the office staff, grey, with his eyes sewn shut. He stands straighter than anybody stands, his
+// arms at his sides, and does nothing till he strikes; then both arms come up level, and nothing else of him moves (2026-12-22).
 function patient(kit: Kit) {
   const { body, joint, move } = kit;
   const skin = 0xa2afb2, shade = 0x667482, shirt = 0xece8d9, pants = 0x403550;
-  const hair = 0x502c30, thread = 0x140e22, tie = 0xce3552, strap = 0x067779;
+  const hair = 0x39262c, thread = coat(0x140e22, 0, 0), tie = 0xce3552, strap = 0x067779;
   kit.turn(.46);
   const chest = joint(body, 0, -13);
   chest.shape(shirt, loft([[-4, 0, 0, 0, 0], [-1, 0, 1, 13, 10], [4, 0, 2, 16, 12],
@@ -162,36 +170,22 @@ function patient(kit: Kit) {
   head.shape(skin, loft([[-17, -1, 5, 0, 0], [-16, -1, 5, 8, 8], [-13, -1, 4, 12, 10], [-7, 0, 2, 15, 13],
     [1, 0, 0, 17.5, 15], [10, 0, 0, 17, 14], [15, 0, 0, 13, 11], [18, 0, 0, 0, 0]], 32), 0, 0, 0);
   head.ball(hair, 0, 9, -4, 18, 11, 13);
-  head.ball(hair, -6, 15, 6, 14, 6.5, 10, .29);
-  head.ball(hair, 11, 12, 5, 7, 6, 8, -.4);
-  head.shape(hair, loft([[14, 0, 0, 5, 7], [19, 0, 1, 5.4, 5], [22, 4, 2, 3, 4],
-    [23, 8, 3, 1.8, 2.4], [22.5, 11, 5, 0, 0]]), 0, 0, 0);
-  head.ball(0x814439, -6, 16.4, 15.36, 6.7, .78, 1.14, .32);
-  const eyes = joint(head);
+  head.ball(hair, 0, 14, 3, 15.4, 5.4, 11.4);
   for (const s of sides) {
     head.ball(skin, s * 16.2, -2.5, 1, 3.5, 4.6, 3.1);
     head.ball(shade, s * 17, -2.4, 3.1, 1.7, 2.7, 1.5);
-    head.ball(hair, s * 15, 7, 4, 2.8, 8.7, 5.6, s * .17);
-    const x = s * 7, y = s * .72;
-    head.ball(shade, x, y - 1, 13.1, 6.1, 6.1, 2.2);
-    const eye = joint(eyes, x, y, 14);
-    eye.rotation.y = s * .35;
-    eye.ball(thread, 0, 0, 0, 5.6, 5.3, 2.6);
-    eye.ball(white, 0, -.27, .6, 4.85, 4.16, 2.43);
-    eye.ball(ink, -1.55, -.5, 2.7, 1.31, 1.73, .86);
-    eye.ball(skin, 0, 3, 1.5, 5.2, 1.96, 2.5, -s * .22);
-    head.ball(hair, x, y + 5.5, 14.4, 4, .94, 1, -s * .3);
+    head.ball(hair, s * 15, 7, 0, 2.8, 6.7, 6.6, s * .1);
+    // Each lid is down over the eye and sewn to the cheek, in stitches a player can count.
+    const lid = joint(head, s * 7.2, -.4, 13.2);
+    lid.rotation.y = s * .35;
+    lid.ball(shade, 0, 0, -1.4, 6.3, 6, 2);
+    lid.ball(skin, 0, .8, -.4, 5.7, 4.9, 2.2);
+    lid.cord(thread, .75, [-5.4, -1.8, 1.4], [0, -3, 2.7], [5.4, -1.8, 1.4]);
+    for (let i = -2; i <= 2; i++) lid.ball(thread, i * 2.3, -2.7 + i * i * .22, 2.5 - i * i * .26, .82, 3.5, 1);
   }
-  head.ball(0x938892, -.6, -3.7, 15.8, 3.2, 3.1, 3.8, -.32);
-  const mouth = joint(head, -2, -10.8, 14);
-  mouth.ball(thread, 0, 0, 0, 4.6, 3.6, 1.6, -.19);
-  mouth.box(cream, 1.1, 1.8, 1.2, 2.7, 2.15, 1, -.22);
-  head.cord(thread, .66, [3, -14, 12], [8, -10, 12.8], [12, -7, 10.2], [16, -4, 5]);
-  for (const [x, y, z] of [[5, -12.4, 12.8], [8.4, -9.7, 12.8], [11.6, -7.4, 10.6], [14.4, -5.4, 7.5]] as Point[]) {
-    head.ball(thread, x, y, z, .89, 2.6, 1.2, .62);
-  }
-  head.cord(thread, .68, [-13, 6, 9.4], [-5, 8, 14], [5, 10, 13.6], [12, 13, 8]);
-  for (let i = -2; i <= 2; i++) head.ball(thread, i * 3, 9 + i * .68, 14 - i * i * .26, .81, 2.1, 1, .28);
+  head.ball(skin, -.3, -4.6, 13.6, 2, 4.2, 3.2);
+  // His mouth is one line, shut.
+  head.cord(thread, .62, [-6, -11.4, 11.4], [0, -11.6, 13.8], [6, -11.4, 11.4]);
 
   const necktie = joint(chest, 0, 22, 11);
   necktie.box(tie, 0, 0, 0, 6.5, 5.5, 4, -.14);
@@ -226,37 +220,27 @@ function patient(kit: Kit) {
     leg.shape(pants, loft([[-26, 3 * s, 1, 0, 0], [-26, 3 * s, 1, 6.2, 6.4], [-22, 3 * s, 2, 6, 6],
       [-14, s * 2, 6, 5.8, 6.8], [-9, s, 4, 6.1, 7], [0, 0, 0, 7, 7], [4, 0, 0, 5, 5]]), 0, 0, 0);
     const foot = joint(leg, 3 * s, -27, 1);
-    if (s < 0) {
-      foot.shape(thread, turn([0, -7], [6.7, -7], [7.8, -6.4], [7.8, -4], [7, -3.5], [0, -3.5])
-        .scale(1, 1, 1.81), 0, 0, 4);
-      foot.ball(ink, 0, -2, 5, 7.4, 4.7, 13);
-      foot.ball(ink, 0, .5, 0, 7, 6, 8);
-      for (const z of [6, 9]) foot.box(shade, 0, 2.5, z, 8, 1.4, 1.3);
-    } else {
-      foot.ball(cream, 0, -.4, 0, 4.7, 7.8, 5);
-      foot.ball(cream, 0, -5, 4.5, 5, 3.3, 10);
-      foot.ball(tie, 0, -5, 11.2, 4.6, 3.26, 4.5);
-      foot.ring(tie, 0, -1.3, 0, 4.7, .76, PI / 2);
-    }
+    foot.shape(thread, turn([0, -7], [6.7, -7], [7.8, -6.4], [7.8, -4], [7, -3.5], [0, -3.5])
+      .scale(1, 1, 1.81), 0, 0, 4);
+    foot.ball(ink, 0, -2, 5, 7.4, 4.7, 13);
+    foot.ball(ink, 0, .5, 0, 7, 6, 8);
+    for (const z of [6, 9]) foot.box(shade, 0, 2.5, z, 8, 1.4, 1.3);
     move((t, a, h) => {
-      const step = sin(t * 3.4);
-      arm.rotation.set(s * .37 - a * (.37 - s * .12) + .08 * step + h * .53, -.68 - s * .17 - a * .13, s * .14);
-      arm.scale.z = 1 + (s > 0 ? .06 + a * .14 : 0);
-      palm.rotation.set(2.77 - a * 1.39 + .2 * sin(t * 3.4 + s), -.35 + .24 * s, s * .25 * a);
-      leg.rotation.set(s * (.27 + step * .14 + a * (s < 0 ? .21 : .49)), 0, s * .13 + (s > 0 ? .45 * a : 0));
-      foot.rotation.x = s > 0 ? .34 + .2 * step + .11 * a : .31 + .05 * step;
-      leg.position.y = -16 + Math.max(0, s * step) * 2 + (s > 0 ? 8 + 2 * a : -2 * a);
+      // Before a blow both his arms are up over his head; else they hang, and a blow of his brings them up level.
+      const up = kit.stands('cocks', t), hang = (1 - up) * (1 - a);
+      arm.rotation.set(1.5 * hang - 1.75 * up * (1 - a) - .12 * a - .5 * h * hang, s * .45 * up - a * .1, s * .06);
+      palm.rotation.set(1.57 - .1 * up, 0, 0);
+      leg.rotation.x = -s * .24 * a;
+      leg.position.y = -16;
     });
   }
   move((t, a, h) => {
-    const step = sin(t * 3.4);
-    chest.rotation.z = .19 + .07 * step + a * .32 - .53 * h;
-    head.rotation.z = .24 + sin(t * 3.4 - 1) * .12 - a * .57 + .46 * h;
-    head.rotation.y = .08 - .17 * step;
-    mouth.scale.y = .86 + .23 * step + .3 * a;
-    eyes.scale.y = 1 - .93 * h;
-    pass.rotation.set(-.28 - .34 * a - .72 * h, .19, .32 * step + .53 * a);
-    necktie.rotation.set(-.23 - .5 * a, 0, -.04 + .12 * step - h);
+    chest.rotation.x = .1 * a - .24 * h;
+    chest.scale.y = 1 + .006 * sin(t * .9);
+    // Once in a while his head goes a little over to one side, and stays there, and comes back.
+    head.rotation.z = -.3 * Math.min(1, Math.max(0, 1.6 * sin(t * .55) - .5)) * (1 - a) - .2 * h;
+    pass.rotation.set(-.5 * a - .72 * h, .19, 0);
+    necktie.rotation.set(-.4 * a - .3 * h, 0, 0);
   });
 }
 
@@ -399,6 +383,14 @@ function oldMan(kit: Kit) {
       palm.ball(fold, x * 1.48, 19, 0, 2.4, 2.65, 2.4);
       for (const z of sides) palm.cord(fold, .93, [x * .38, 0, 3.4 * z], [x * .95, 10, 4.4 * z], [x * 1.24, 15, 1.5 * z]);
     }
+    // Behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts), his near arm is in the wall up to the elbow:
+    // a hole of rot stands open in the air where it goes in.
+    const hole = joint(stain);
+    if (left) {
+      hole.ball(0x9f502e, 0, 0, 0, 8.4, 19, 9);
+      hole.ball(0x421d31, .6, 0, 1.4, 7.2, 17, 9);
+      hole.ball(pit, 1.2, 0, 2.8, 5.8, 14.6, 9);
+    }
     move((t, a) => {
       const low = dive(a), rise = Math.max(0, (a - .31) / .69), sway = sin(t * 2 + s);
       shoulder.position.set(8 + s * 16, 49 * back.scale.y, 1);
@@ -411,6 +403,12 @@ function oldMan(kit: Kit) {
       palm.scale.setScalar(size);
       const sweep = left ? .53 + .65 * rise : -.15 + .39 * low + .45 * rise;
       palm.rotation.set(.27 + (left ? .17 + .18 * sway : 2.81 * (1 - low)), -.21 - .15 * sway, sweep + .12 * sway);
+      const gone = left ? kit.wears('in_wall', t) * (1 - low) : 0;
+      wrist.position.lerp(new THREE.Vector3(elbow.position.x - 6, elbow.position.y + 3, elbow.position.z), gone);
+      palm.scale.multiplyScalar(1 - .999 * gone);
+      hole.visible = gone > .02;
+      hole.position.set(elbow.position.x - 7, elbow.position.y + 2, elbow.position.z);
+      hole.scale.setScalar(Math.max(.01, gone * (1 + .05 * sway)));
       upper.scale.x = upper.scale.z = 1 - .999 * low ** 3;
       upper.visible = low < 1;
       lower.scale.x = lower.scale.z = .44 + .56 * size;
@@ -627,6 +625,9 @@ function clockworks(kit: Kit) {
     }
   });
   const knob = joint(body, 0, -14, 21);
+  // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its output is ajar, or gapes.
+  const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
+  let dial: number | null = null;
   knob.box(red, 0, 8, .6, 4.6, 13, 3);
   knob.shape(red, new THREE.ConeGeometry(5.7, 7.8, 4), 0, 13.3, 1);
   disc(knob, bronze, 0, 0, 2, 10.3, 5);
@@ -651,9 +652,19 @@ function clockworks(kit: Kit) {
     small.position.z = 2 + 7 * sin(PI * h);
     drive.rotation.z = rightAngle + PI + (20 * rightAngle + travel - PI) / 14;
     pulley.rotation.z = drive.rotation.z;
+    // It turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes to and fro.
     const select = Math.min(1, a * 1.55);
-    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select;
-    output.rotation.y = 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
+    let held = 0, sum = 0;
+    for (const [so, at] of settings) {
+      const part = kit.stands(so, t);
+      held += part;
+      sum += part * at;
+    }
+    if (held > 0) dial = sum / held;
+    knob.rotation.z = dial === null ? -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select : -step * dial;
+    // On 1:1 its output stands open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
+    const open = .62 * kit.stands('ajar', t) * (1 + .07 * sin(t * 9)) + 1.9 * kit.stands('gapes', t);
+    output.rotation.y = Math.max(open, 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2);
     body.rotation.z += .066 * a ** 3 - .01 * sin(t * 12);
   });
 }

@@ -23,16 +23,19 @@ import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
-import { COURSE, NOISE } from "../mechanics/types.ts";
-import { GETS_UP, TAKES_TOLL } from "./foe-looks.ts";
-import { playOf } from "./plays.ts";
+import { COURSE } from "../mechanics/types.ts";
+import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
+import { IN_HOLE, type LastBeat } from "./plan.ts";
+import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
-import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { VILLAIN, courseOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -51,6 +54,8 @@ const HOLD = {
   strike: 100,
   /** A wall takes a hit. */
   wall: 160,
+  /** A stone flies from a wall to the foe the wall hits (2026-12-22): short, since under a Fold every wall may hit at every card. */
+  wallHits: 110,
   /** The seam's face is dug. */
   dig: 240,
   /**
@@ -63,12 +68,46 @@ const HOLD = {
   packed: 160,
   /** A spike rings. */
   ring: 160,
-  /** Something stirs past the light. */
-  told: 300,
   /** A foe moves, takes or lays down something on her course (2026-12-22). */
   moves: 340,
   /** A Mender gets a fallen foe up (2026-12-22). */
   up: 640,
+  /** A blow lands and takes nothing: as long as one that takes something (packages/shell/src/stage/timing.ts `hit`). */
+  stopped: 240,
+  /** A Fieldstone rolls down to its block, and is there (2026-12-22). */
+  rolls: 420,
+  /** A Digger is at the seam, and its pick is in it; a felled one's ore goes to her (2026-12-22). */
+  digs: 560,
+  /** A Root Gnawer is at the thing and has shaken it loose (2026-12-22). */
+  gnaws: 620,
+  /** The Great Digger is home from its blow and has dug itself in; it is up through the block, and stands there (2026-12-22). */
+  under: 940,
+  comesUp: 640,
+  /** From one of the things a foe's act opens with to the next (2026-12-22). */
+  next: 70,
+  /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
+  freezes: 640,
+  spills: 480,
+  /** The Cracks of one that fell have run on to another, whose count then goes up (2026-12-22). */
+  cracksOn: 420,
+  /** A foe's last act, from its fall to its blow (2026-12-22): a Crawler up its thread and down on Wren, a Watch's spear, and a Lake Eel into the water and to her, with so much for each block it runs over. It has begun under the blow that felled it. */
+  letsGo: 270,
+  hurls: 270,
+  /** A Hall Miner has gone over onto the King (2026-12-22). */
+  topples: 270,
+  runsBack: 300,
+  runsOver: 70,
+  /** A boss strikes from where he stands (The King out of the dark, or down on the whole course; and the Great Tor's Hail; 2026-12-22): no longer than his way to her and back would take. */
+  bossStays: 540,
+  hails: 420,
+  /** The King's staff is down, and the blow has run under the floor, up through the block it cracked and to her (2026-12-23). */
+  heaves: 540,
+  /** The Mason has the course in tow: his blow comes as its things lie where he dragged them (2026-12-22). */
+  hauls: 340,
+  /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
+  bossFalls: 2600,
+  bossFallsLeast: 1200,
+  leaves: 350,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
 } as const;
@@ -95,6 +134,13 @@ const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? 
 function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: number } {
   const list = cue.within.at(-1)?.children ?? [cue.event];
   return { list, i: list.indexOf(cue.event) };
+}
+
+/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts). */
+function wokenHere(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
+  return said !== undefined && !isBlock(said) && said.e === "mech" && !cue.within.some((b) => b.block === "turnStart");
 }
 
 /** The events after a cue's event in its block, up to the next block of the course that fires. */
@@ -207,6 +253,94 @@ function actDef(uid: number, act: Block<DelveEvent>, at: At): EnemyDef | undefin
 
 // ---- the beats -----------------------------------------------------------------------------------------------------
 
+/** The block a rock faced as the Work began. */
+const facedBy = (foe: number, at: At): number => courseOf(at.before ?? at.obs)?.foes.find((f) => f.uid === foe)?.at ?? 0;
+
+/** The block a thing of hers stands on as the foes act: one set in this Work is where it was laid. */
+const standsAt = (uid: number, at: At): number | undefined => at.view.row.find((l) => l.uid === uid)?.at ?? courseOf(at.before ?? at.obs)?.blocks.find((b) => b.stands?.uid === uid)?.at;
+const where = (n: number | undefined): { readonly n?: number } => (n === undefined ? {} : { n });
+
+/** Every sign a foe's act tells, in order. */
+const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMap((e) => (e.e === "mech" ? signIn(e) ?? [] : []));
+
+/**
+ * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
+ * stands there, a Digger digs the seam, a Root Gnawer goes for what has stood longest, the Great Digger comes up through
+ * the block it cracked, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
+ */
+function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
+  if ("level" in at && at.level === "off") return null;
+  const signs = signsOf(act);
+  for (const { kind, foe, on } of signs) {
+    const who = foeFigure(foe);
+    // He comes up his steps before he heaves, each a blow of its own (`signBeats`).
+    if (kind === "treads") return [];
+    if (KING_FIRST.has(kind) && actDef(foe, act, at)?.id === VILLAIN) return [];
+    if (kind === "pushes" || (kind === "throws" && actDef(foe, act, at)?.id === MASON)) return [{ beat: "own", move: MASON_HAULS, who, ms: HOLD.hauls }];
+    if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
+    if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
+    if (kind === "bursts" && "block" in on) return [{ beat: "own", move: COMES_UP, who, n: on.block, ms: HOLD.comesUp }];
+    if (kind === "gnaws" && "card" in on) return [{ beat: "own", move: GNAWS, who, ...where(standsAt(on.card, at)), ms: HOLD.gnaws }];
+    if (kind === "frost") return [{ beat: "own", move: FREEZES, who, ms: HOLD.freezes }, ...signs.flatMap((s): Beat[] => (s.kind === "frost" && "block" in s.on ? [{ beat: "own", move: COLD_TO, who, n: s.on.block, ms: HOLD.freezes }] : []))];
+  }
+  return null;
+}
+/** What The King does before he strikes: he opens his fist, his blow comes up through the block his staff cracked, and he takes a card of hers and its block. */
+const KING_FIRST: ReadonlySet<string> = new Set(["hands", "gives", "heaves", "holds", "takes"]);
+/** The King's blow up through the course, told by the event before a hit: at her, or on the wall that holds it, where she feels nothing of it. */
+const cameUp = (prev: DelveEvent | undefined): "heaves" | "holds" | null => {
+  const kind = prev?.e === "mech" ? signIn(prev)?.kind : undefined;
+  return kind === "heaves" || kind === "holds" ? kind : null;
+};
+/** The King's blow on its way under the floor and up through the block. */
+const heaveBeat = ({ kind, foe, on }: FoeSign): readonly Beat[] => (kind === "heaves" || kind === "holds" ? [{ beat: "own", move: kind === "heaves" ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }] : []);
+/** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
+/** The signs an act opens with, in order. The Mason lays his steps once he has struck, so his stones are none of them. */
+const openersOf = (act: Block<DelveEvent>, at: At): readonly FoeSign[] => signsOf(act).filter((s) => OPENS.has(s.kind) && !(s.kind === "stone" && actDef(s.foe, act, at)?.id === MASON));
+const opens = (act: Block<DelveEvent>, at: At): boolean => {
+  const first = goesFirst(act, at);
+  return first !== null && !(first[0]?.beat === "own" && first[0].move === ROLLS_INTO);
+};
+/** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
+function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
+  // The whole course goes with the Mason's one heave, and nothing on it waits for the next.
+  const hauled = goesFirst(act, at)?.[0], trod = trodIn(act), all = trod || (hauled?.beat === "own" && hauled.move === MASON_HAULS);
+  // Once he has trodden his steps he heaves as the first thing goes.
+  const heave: readonly Beat[] = trod && openersOf(act, at)[0] === sign ? [{ beat: "own", move: MASON_HAULS, who: foeFigure(sign.foe), ms: HOLD.hauls }] : [];
+  // The King's next blow winds up as the one up through the course has landed (`goesOn`).
+  const rises = heaveBeat(sign);
+  if (rises.length > 0) return rises;
+  if (!lastOpener(act, sign, at)) return all ? heave : [{ beat: "hold", ms: HOLD.next }];
+  // What a Gnawer brings down is all it does, but where it bites as well.
+  const blow = sign.kind === "gnaws" && !flat(act).some(isHeroHit) ? [] : strikesIn(act, sign.foe, at);
+  return blow.length === 0 ? [...heave, { beat: "hold", ms: HOLD.moves }] : [...heave, ...blow];
+}
+/** Whether the Mason comes up steps of his in this act. */
+const trodIn = (act: Block<DelveEvent>): boolean => signsOf(act).some((s) => s.kind === "treads");
+/** The hits on Wren in an act that come over the course: The King's up through it is none of them, nor those of the steps the Mason trod, a step's being what follows it up to the next sign. */
+function overCourse(evs: readonly DelveEvent[]): number {
+  let hits = 0, treads = false;
+  for (const [i, e] of evs.entries()) {
+    if (isMech(e, COURSE, "sign")) treads = signIn(e as Of<"mech">)?.kind === "treads";
+    else if (isHeroHit(e) && !treads && cameUp(evs[i - 1]) === null) hits++;
+  }
+  return hits;
+}
+/** The Mason comes up one of his steps: a blow of its own. With nothing on the course to heave after the last, he goes on into the blow of his move. */
+function treadBeats(sign: FoeSign, act: Block<DelveEvent>, hits: number, at: At): readonly Beat[] {
+  const signs = signsOf(act), later = signs.slice(signs.indexOf(sign) + 1);
+  if (later.some((s) => s.kind === "treads") || openersOf(act, at).length > 0) return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: "blow", weight: "medium" }];
+  return strikesIn(act, sign.foe, at, hits);
+}
+/** Whether a sign is the last of those a foe's act opens with. */
+const lastOpener = (act: Block<DelveEvent>, sign: FoeSign, at: At): boolean => openersOf(act, at).at(-1) === sign;
+/** The blow that comes over the course after the one up through it, where nothing else is told between the two. */
+function goesOn(cue: EventCue, at: At): readonly Beat[] {
+  const prev = before(cue)[0], sign = prev === undefined || prev.e !== "mech" ? null : signIn(prev), act = cue.within.at(-1);
+  return sign !== null && cameUp(prev) !== null && act !== undefined && opens(act, at) && lastOpener(act, sign, at) ? strikesIn(act, sign.foe, at) : [];
+}
+
 /**
  * A foe's act: the light moves to it, and it attacks Wren as often as its act hits her. An act that only guards, rises
  * or calls is a step into the light; a foe that lost its move does nothing.
@@ -214,18 +348,77 @@ function actDef(uid: number, act: Block<DelveEvent>, at: At): EnemyDef | undefin
 function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
   if (uid === null) return [];
+  const first = goesFirst(act, at);
+  return [{ beat: "turn", who: foeFigure(uid) }, ...(first ?? strikesIn(act, uid, at))];
+}
+function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
   const evs = flat(act);
-  const hits = evs.filter(isHeroHit).length;
+  const hits = struck ?? overCourse(evs);
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
-  const turn: Beat = { beat: "turn", who };
-  if (hits === 0 && !acts) return [turn];
   const d = actDef(uid, act, at);
-  return [turn, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) }];
+  if (hits === 0 && !acts && !(d?.id === VILLAIN && onlyCalls(d, uid, at))) return [];
+  const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
+  const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
+  if (move === undefined) return [blow];
+  const stays = hits > 0 ? FROM_HOME.get(move) : undefined;
+  return [{ beat: "own", move, who, ms: stays ?? 0 }, stays !== undefined ? { ...blow, swing: "sweep" } : blow];
+}
+
+const MASON = "delve_maren", TOR = "delve_tor";
+/** Each boss's moves by their names in the rules (content/foes.ts, content/act2/foes.ts, content/act3/foes.ts). */
+const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  [TOR]: { Slam: TOR_SLAMS, Gather: TOR_GATHERS, Batter: TOR_RAMS, Hail: TOR_HAILS },
+  [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
+  [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
+};
+/** What a boss does from where he stands, and how long (ms) it takes to go to her by itself. */
+const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.bossStays], [KING_CRASHES, HOLD.bossStays], [TOR_HAILS, HOLD.hails]]);
+/** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
+type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean };
+/** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */
+const BY_DEED: Readonly<Record<string, (d: Did) => string>> = {
+  [TOR]: (d) => (d.guard > 0 ? TOR_GATHERS : d.hits > 1 ? TOR_HAILS : TOR_SLAMS),
+  [MASON]: (d) => (d.guard > 16 ? MASON_STANDS : d.guard > 0 ? MASON_STEPS : d.called ? MASON_CALLS : d.loosened ? MASON_BREAKS : MASON_SPEARS),
+  [VILLAIN]: (d) => (d.guard > 0 ? KING_DARKENS : d.rise > 0 || d.hits === 0 ? KING_CALLS : d.stood ? KING_STRIKES : KING_CRASHES),
+};
+/** A foe as the page had it when Work was pressed. */
+function asShown(uid: number, at: At) {
+  const s = at.before?.inner.screen;
+  return s?.view === "encounter" ? s.enemies.find((e) => (e.uid as unknown as number) === uid) : undefined;
+}
+/** The move of a boss the page kept from the turn before, or showed as Work was pressed; undefined where it knew none, or he has lost it. */
+function moveKept(d: EnemyDef, uid: number, at: At): string | undefined {
+  const shown = asShown(uid, at)?.intent, id = at.view.moves?.[uid] ?? (shown?.hesitate === true ? undefined : shown?.action);
+  return BOSS_MOVES[d.id]?.[d.pattern.actions.find((a) => a.id === id)?.name ?? ""];
+}
+/**
+ * Whether an act of The King's with nothing in its log is his call, which on turn one brings nobody and raises nothing
+ * (content/act3/foes.ts `opener`). Where the page kept no move, it is unless he was seen to have lost his.
+ */
+function onlyCalls(d: EnemyDef, uid: number, at: At): boolean {
+  if (at.view.moves?.[uid] !== undefined) return moveKept(d, uid, at) === KING_CALLS;
+  const was = asShown(uid, at);
+  return was !== undefined && was.intent?.hesitate !== true;
+}
+/**
+ * Which of his moves a boss makes. An act's own move is not in its log, and the page may not say it before he makes it: the
+ * view keeps what the turn before ended on (engine.tsx `fold`). On the first turn after a save is opened it is what the page
+ * showed as Work was pressed, or, where the dark hid that, told by what it does.
+ */
+function bossMove(d: EnemyDef | undefined, evs: readonly DelveEvent[], uid: number, at: At): string | undefined {
+  if (d === undefined || BOSS_MOVES[d.id] === undefined) return undefined;
+  const named = moveKept(d, uid, at);
+  if (named !== undefined) return named;
+  const his = (u: UnitRef): boolean => u.unit === "enemy" && (u.uid as unknown as number) === uid, sum = (ns: readonly number[]) => ns.reduce((n, x) => n + Math.max(0, x), 0);
+  return BY_DEED[d.id]!({
+    guard: sum(evs.flatMap((e) => (e.e === "block" && his(e.unit) ? [e.delta] : []))), rise: sum(evs.flatMap((e) => (e.e === "status" && e.status === RISE && his(e.unit) ? [e.delta] : []))),
+    hits: overCourse(evs), called: evs.some((e) => e.e === "arrived"), loosened: evs.some((e) => e.e === "mech" && signIn(e)?.kind === "loosens"), stood: (asShown(uid, at)?.block ?? 0) > 0,
+  });
 }
 
 /**
- * Wren's attack for one fire of the course: every hit the fire lands on a foe, the foes in the order they are struck.
+ * Wren's attack for one fire of the course: every hit of hers the fire lands on a foe, the foes in the order they are struck.
  * Her pick is raised in the wind-up and comes down on the first hit's cue. A fire that passes the front foe by (a far
  * hit) is thrown over it: she stepped in through the front wolf's body to strike the one behind it (T7 r1 p1 fixer,
  * 2026-12-09, looker-screen 8). A fire that strikes more than one foe (a light, a spike, the Pail) is a sweep from where
@@ -234,11 +427,11 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
  * is thrown at too (T7 r9, 2026-12-11, ask T4-beside).
  */
 function wrensBlow(cue: EventCue, at: At): Beat | null {
-  const struck = restOfFire(cue).filter(isFoeHit);
+  const struck = herBlows(restOfFire(cue)).map((e) => struckBy(e)!);
   if (struck.length === 0) return null;
-  const targets = [...new Set(struck.map((e) => foeFigure(e.target.uid)))];
+  const targets = [...new Set(struck.map(foeFigure))];
   const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
-  const passes = front !== undefined && !struck.some((e) => e.target.uid === front.uid);
+  const passes = front !== undefined && !struck.includes(front.uid as unknown as number);
   // A fire that turns its foe to stone is the Pail's daylight, thrown from where she stands, never a pick's blow (T7 r6
   // fixer, 2026-12-09, looker-first-timer F9: for the Pail on one Risen Stone she walked to it and swung her pick).
   const thrown = isBesideFire(cue.event) || restOfFire(cue).some((e) => isMech(e, COURSE, "stoned"));
@@ -257,10 +450,52 @@ function subjectOf(cue: EventCue, struckNext: boolean): number | null {
   return null;
 }
 
-/** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Guard and walls took it all. */
-function hitBeat(e: Of<"hit">): Beat {
-  const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  return { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
+/**
+ * A blow of hers that takes nothing from the foe it lands on: a thud, and no number (2026-12-22, the coordinator: "A blow
+ * that takes nothing shows no figure: the card stuck in the stone is the answer. Hold that for every foe."). The shell
+ * writes a number for every `hit`, so this is no `hit`.
+ */
+const takesNothing = (foe: number, at: At): readonly Beat[] => [
+  { beat: "own", move: STOPPED, who: foeFigure(foe), ms: "level" in at && at.level === "off" ? 0 : HOLD.stopped },
+  { beat: "sound", sound: "hit.guarded" },
+];
+
+/**
+ * The ring turns under the blow that sends a Standing Stone to its back (2026-12-22, the coordinator: "the ring's 0.3 s
+ * more a hit goes"): it starts as the blow lands and the replay waits for none of it. The rules' sign comes after the hit.
+ */
+function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1);
+  const till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x)));
+  const turns = rest.slice(0, till < 0 ? undefined : till).some((x) => !isBlock(x) && x.e === "mech" && ((s) => s?.kind === "rounds" && s.foe === foe)(signIn(x)));
+  return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
+}
+
+/** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. */
+const lands = (who: FigureId, amount: number, through: number): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null });
+
+/** What of a hit on Wren comes from behind her (mechanics/course/behind.ts), which the rules say on the line before it; 0 for one whole from the front. */
+const rearOf = (cue: EventCue): number => {
+  const said = before(cue).find((x) => isHeroHit(x) || isMech(x, COURSE, "behind"));
+  return said?.e === "mech" ? said.n : 0;
+};
+
+/**
+ * A hit. One that a part of comes from behind (2026-12-23, as asked: "the second blow lands from the left") is two blows,
+ * and this is the second, which her Guard meets first and no wall does: it throws her to the right.
+ */
+function hitBeat(e: Of<"hit">, rear: number): Beat {
+  if (rear > 0) return { ...lands(HERO, rear, rear - Math.min(rear, e.absorbed)), toward: 1 };
+  return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed);
+}
+
+/** The first of the two: the foe's own blow, from the front, on what Guard is left and her walls. Then what is in the hole strikes, where she stands before it. */
+function frontOf(rear: number, cue: EventCue): readonly Beat[] {
+  const { list, i } = placeOf(cue), hit = list.slice(i + 1).flatMap(flat).find(isHeroHit);
+  if (hit === undefined) return [];
+  const front = hit.amount - rear, home = cue.within.some((x) => x.block === "enemyAct");
+  return [lands(HERO, front, front - (hit.taken ?? 0) - Math.max(0, hit.absorbed - rear)), ...(home ? [{ beat: "attack", who: IN_HOLE, at: [HERO], hits: 1, swing: "sweep", weight: "medium" } as const] : [])];
 }
 
 /** The foe whose sign of `kind` on the card `uid` is told next, before any other sign; null where there is none. */
@@ -276,10 +511,20 @@ const givenLast = (view: At["view"], uid: number): number | null =>
 /** The foe that takes a card as it leaves her hand. */
 const takerNext = (cue: EventCue, uid: number): number | null => signNext(cue, "takes", uid);
 
+/** The stone the card `uid` stuck in this turn, and whether that split it. */
+function stuckIn(view: At["view"], uid: number): { readonly foe: number; readonly split: boolean } | null {
+  const said = (view.signs ?? []).flatMap((s) => (s.turn === turnIn(view) ? [s.sign] : []));
+  const by = said.find((s) => s.kind === "sticks" && "card" in s.on && s.on.card === uid);
+  return by === undefined ? null : { foe: by.foe, split: said.some((s) => s.kind === "splits" && s.foe === by.foe) };
+}
+
 /** A card moving between the chassis's zones. A laid card leaves the hand from its block; one that stands does not fly. */
 function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   const laid = e.from === "hand" ? at.view.row.find((l) => l.uid === e.card) : undefined;
   if (laid !== undefined) {
+    // One that stuck in a stone has left its block already: it stays in the stone, or comes out of the one it split (2026-12-22).
+    const stuck = stuckIn(at.view, laid.uid);
+    if (stuck !== null) return stuck.split && e.to === "discard" ? [{ beat: "card", uid: e.card, from: ZONE.box(stuck.foe), to: ZONE.discard }] : [];
     // A card that stands leaves the hand for the course as the Work builds it; one used up leaves the fight.
     const to = e.to === "resolving" ? (restOfFire(cue).some((x) => isMech(x, COURSE, "built")) ? undefined : ZONE.exhausted) : ZONE_OF[e.to];
     return to === undefined ? [] : [{ beat: "card", uid: e.card, from: ZONE.block(laid.at), to }];
@@ -298,30 +543,57 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts"]);
 
-/** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
-const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick"]);
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "drops" || s.kind === "runs" || s.kind === "topples";
+
+/** A felled foe's last act (2026-12-22): from the blow that fells it to its own is one move, which its fall's beat is a part of. */
+function lastBeat(sign: FoeSign): LastBeat {
+  const who = foeFigure(sign.foe), run = sign.kind === "runs" && "block" in sign.on ? Array.from({ length: (sign.on.to ?? sign.on.block) - sign.on.block + 1 }, (_, i) => (sign.on as { readonly block: number }).block + i).reverse() : [];
+  if (sign.kind === "topples" && "foe" in sign.on) return { beat: "own", move: TOPPLES, who, ms: HOLD.topples, run, onto: foeFigure(sign.on.foe) };
+  const [move, ms] = sign.kind === "drops" ? [LETS_GO, HOLD.letsGo] : sign.kind === "runs" ? [RUNS_BACK, HOLD.runsBack + run.length * HOLD.runsOver] : [HURLS, HOLD.hurls];
+  return { beat: "own", move, who, ms, run };
+}
+/** The act of the foe a blow fells begins as the blow lands: `n`, how long it goes on once it has fallen. */
+function beginsLast(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1), till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x))), soon = rest.slice(0, till < 0 ? undefined : till).flatMap(flat);
+  const fell = soon.findIndex((x) => x.e === "defeated" && (x.enemy as unknown as number) === foe), last = fell < 0 ? null : lastActOf(soon.slice(fell + 1), foe);
+  if (last === null) return [];
+  const beat = lastBeat(last);
+  return [{ ...beat, n: beat.ms, ms: 0 } as LastBeat];
+}
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
   if (sign === null) return [];
-  const { list, i } = placeOf(cue);
+  const { list, i } = placeOf(cue), act = cue.within.at(-1);
+  const hitsNext = (): number => {
+    const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
+    return list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
+  };
+  if (act !== undefined && sign.kind === "treads") return treadBeats(sign, act, hitsNext(), at);
+  if (act !== undefined && openersOf(act, at).includes(sign) && opens(act, at)) return opened(act, sign, at);
   if (MOVES.has(sign.kind)) {
     // Everything the one foe does so is seen at once, and the replay waits on the last of it.
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
     return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
   }
-  if (!STRIKES.has(sign.kind)) return [];
-  const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
-  const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
+  const off = "level" in at && at.level === "off";
+  if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
+  if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
+  if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
+  if (!strikes(sign)) return [];
+  // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
+  if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return off ? [{ beat: "hold", ms: HOLD.moves }] : [];
+  const hits = hitsNext();
   const d = standing(sign.foe, at);
-  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
-  if (e.by === NOISE) return e.ev === "told" ? [{ beat: "hold", ms: HOLD.told }] : [];
   if (e.by !== COURSE) return [];
   switch (e.ev) {
     case "fired":
@@ -344,13 +616,34 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
       return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
     }
-    case "walled":
-      return [{ beat: "hold", ms: HOLD.wall }];
+    case "walled": {
+      // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
+      // Crawler's three took two seconds and a half.
+      const { list, i } = placeOf(cue);
+      return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
+    }
+    case "wallHits": {
+      const { foe, block } = e.about ?? {};
+      if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];
+      // A shut shell says once a Work what it stops of one thing (mechanics/course/foes/shell.ts), so a wall's second stone
+      // has neither hit nor sign after it: it is stopped as plainly as the first.
+      const { list, i } = placeOf(cue);
+      const next = list.slice(i + 1).find((x) => !isBlock(x) && (isFire(x) || isFoeHit(x) || isMech(x, COURSE, "wallHits") || isMech(x, COURSE, "sign")));
+      const met = next !== undefined && !isBlock(next) && (isFoeHit(next) || isMech(next, COURSE, "sign"));
+      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met ? [] : takesNothing(foe as unknown as number, at))];
+    }
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
       return [{ beat: "hold", ms: HOLD.loosed }];
     case "packed":
+      if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
       return [{ beat: "hold", ms: HOLD.packed }];
+    case "passedOn": {
+      const to = e.about?.foe as number | undefined;
+      const { list, i } = placeOf(cue);
+      const fell = list.slice(0, i).flatMap(flat).findLast((x) => x.e === "defeated");
+      return to === undefined ? [] : [{ beat: "own", move: CRACKS_ON, who: foeFigure(fell?.e === "defeated" ? (fell.enemy as number) : to), n: to, ms: "level" in at && at.level === "off" ? 0 : HOLD.cracksOn }];
+    }
     case "rang": {
       const prev = before(cue)[0];
       return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];
@@ -366,8 +659,11 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       if (hit === undefined) return [];
       const uid = hit.target.uid;
       const d = standing(uid, at);
-      return [{ beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
+      const own: readonly Beat[] = d?.id !== TOR || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: TOR_SNAPS, who: foeFigure(uid), ms: 0 }];
+      return [...own, { beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
     }
+    case "behind":
+      return frontOf(e.n, cue);
     case "sign":
       return signBeats(e, cue, at);
     case "stoned":
@@ -404,7 +700,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      return [hitBeat(e)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...goesOn(cue, at)];
+      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...beginsLast(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
@@ -414,9 +711,20 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
-      return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
-    case "defeated":
-      return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];
+      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in, as a turn starts.
+      if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
+      const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
+      const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
+      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
+    case "defeated": {
+      const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
+      if (last !== null) return [lastBeat(last), { beat: "sound", sound: "case.floor" }];
+      const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
+      const was = at.before?.inner.screen, boss = was?.view === "encounter" && was.enemies.some((x) => x.uid === e.enemy && BOSS_MOVES[x.enemy] !== undefined);
+      if (!boss || falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
+      const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
+      return [falls, { beat: "own", move: BOSS_FALLS, who: falls.who, ms: 0 }, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
+    }
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
@@ -431,9 +739,13 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
+/** What strikes Wren in her own Work finds her out in her row, and not at home over her plate. */
+const whereSheIs = (beats: readonly Beat[]): readonly Beat[] =>
+  beats.map((b) => (b.beat === "hit" && b.who === HERO ? { ...b, who: HERO_OUT } : b.beat === "attack" && b.at.includes(HERO) ? { ...b, at: b.at.map((who) => (who === HERO ? HERO_OUT : who)) } : b));
+
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
-    if (cue.t === "event") return eventBeats(cue, at);
+    if (cue.t === "event") return "level" in at && at.level !== "off" && !cue.within.some((x) => x.block === "enemyAct") ? whereSheIs(eventBeats(cue, at)) : eventBeats(cue, at);
     if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     return [];
   },

@@ -3,9 +3,9 @@
 // where their W gains cross; on a map and on Harrow's lead board, each read from a real observation.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { CaseId, Game, GameState, LeadId, MapState, MapStop, MechanicId, Observation, RelicId, RngKey } from "@yard/core";
-import { LAST_STOP, caseDef, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
+import { LAST_STOP, caseDef, dealtAct, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
 import type { Along, ChainInputs, Choice, FightAt, Leave, LossDist, RouteChain, Walk } from "../src/route-chain.ts";
 import { boardWalk, chainEconomy, lossDist, mapWalk, routeChain, startAt } from "../src/route-chain.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -258,7 +258,8 @@ describe("the lead board's rules hold on its later days", () => {
     f.tier !== "boss" && f.case !== undefined && f.case === lethal ? lossDist(["lost"]) : lossDist(f.tier === "boss" ? [20, 28, 36] : [4, 6, 8]);
 
   it("a lead that must be followed is followed by its last day, so a lethal one leaves no way to live", () => {
-    const act = noir.content.acts[0];
+    // The run's own midpoint: an act has more than one for the place, and the run is dealt which (core run/deal.ts).
+    const act = dealtAct(noir.content.acts[0], newRun(noir, { seed: seed(1), difficulty: "regular" }).run);
     const caseOf = (lead: LeadId): CaseId => {
       const t = leadDef(noir.content, lead).target;
       return t.kind === "case" ? t.case : t.routes[0]!.case;

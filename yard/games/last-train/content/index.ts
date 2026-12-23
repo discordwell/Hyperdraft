@@ -1,4 +1,4 @@
-// The game: 39 card kinds and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
+// The game: the cards and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
 // (defining) and `ash` (risk), the run travelled on the chart of the line (content/map.ts). The Slag Run, a fight opened
 // alone, starts from content/starts.ts.
 //
@@ -25,11 +25,13 @@ import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { CHART } from "./map.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
+import { FLAGS } from "./flags.ts";
 import { EAR_TAG, words } from "./words.ts";
-import { RELICS } from "./fittings.ts";
+import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
 import { ENEMIES, STATUSES } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";
+import { offerWeight } from "./lean.ts";
 import { trainTunings } from "../variants/index.ts";
 
 const CARDS: readonly CardDef[] = [...CARD_DEFS, EAR_TAG];
@@ -47,12 +49,12 @@ const economy: Economy = {
   bossHealMissing: { regular: 10000, hard: 9000 },
   // Section 11: Water heals a third, or takes one card a tier.
   restHeal: 3333,
-  // LN286: a plain fight pays 15 scrip, what a Pick-up's riders pay a train at its cap, as each tier's middle.
+  // LN286: a plain fight pays 15 scrip, what a rider brings a train at its cap in place of a carriage, as each tier's middle.
   gold: { normal: 15, elite: 30, boss: 100 },
   // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
   // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
   goldSpread: { normal: 5, elite: 5, boss: 5 },
-  // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
+  // The shop's prices, by rarity; what the Devil and the Cash Cow pay for a card of yours is read off them (mechanics/road/ask.ts).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 220, rare: 280 },
   removal: { base: 75, step: 25 },
@@ -60,7 +62,7 @@ const economy: Economy = {
   // The shop stays open until the player leaves it. Regression (two players' looks, 2026-12-21): it shut by itself once
   // nothing on it could be paid for.
   // One of the five hits. Regression (a player's run, 2026-12-22): the first two shops sold ten cards and none did.
-  fence: { cards: 5, relics: 2, halfPrice: 0, stays: "open", attacks: 1 },
+  fence: { cards: 5, relics: 3, halfPrice: 0, stays: "open", attacks: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 2500, 5000],
@@ -98,6 +100,8 @@ const tuning: TrainGameTuning = {
   waveOffset: 0,
   topTier: 1,
   starterTier: 0,
+  // Rattled takes a quarter off a foe's hits, as its words say; the chassis's own takes a third.
+  shakenBps: 7500,
   mech: { train: TRAIN_TUNING, ash: ASH_TUNING },
 };
 
@@ -115,13 +119,10 @@ const content: Content = {
   // her name. Regression (A1 unit chart): The First Switch printed her "Where does it go?" as narration.
   narration: "marked",
   leads: indexById(LEADS),
-  flags: {},
+  flags: indexById(FLAGS),
   acts: ACTS,
   starterDeck: STARTER.map(card),
   hardJunk: EAR_TAG.id,
-  // A hard fight's fittings can be left, as a Find's can. Regression (a player's run, 2026-12-22): both offered would have
-  // hurt his train, and one had to be taken.
-  leaveRelics: "any",
   // A day with one way on and nothing else goes straight on to its fight, as a boss's day does (core content.ts
   // `oneWay`; `content.board-ways`, row B5.21-one-way-board).
   oneWay: "on",
@@ -132,5 +133,12 @@ const content: Content = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+/** The train, and how this pack's offers lean (lean.ts). */
+const defining = held({ ...train, offerWeight });
+
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash,
+ * and its variants (variants/: as decided, and each fork T5 kept open). `anyBuild`: a run an earlier build saved goes on in
+ * this one (client/engine.tsx `goesOn`).
+ */
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining, risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };

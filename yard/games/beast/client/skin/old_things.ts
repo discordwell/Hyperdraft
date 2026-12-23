@@ -82,7 +82,7 @@ function chalkHand(part: Piece) {
   part.shape(white, new THREE.CylinderGeometry(1.8, 1.9, 2, 12), 11, 6, 2, -.62);
 }
 
-// The Thing in the White Room curls its spine round a scratched-on face.
+// The Thing in the White Room curls its spine round a long head with no face, only marks.
 // It counts with the worn ends of its fingers and draws the last stroke across the Beast.
 function whiteRoom(kit: Kit) {
   const { body, joint, move } = kit;
@@ -107,19 +107,11 @@ function whiteRoom(kit: Kit) {
   const head = joint(back, -21, 42, 7);
   head.ball(porcelain, 0, 0, 0, 15.5, 21, 13);
   const skin: Surface = (x, y) => [x, y, 13 * Math.sqrt(1 - (x / 15.5) ** 2 - (y / 21) ** 2)];
-  five(head, (x, y) => skin(x - 5, y + 11), 1.85);
-  five(head, (x, y) => skin(x + 4.6, y + 12), 1.68);
-  five(head, (x, y) => skin(x + 11, y + 5), 1.32);
-  five(head, (x, y) => skin(x + .4, y - 15), 1.31, false);
-  for (const s of sides) {
-    const eye: Surface = (x, y) => skin(s * 6 + x, y - 1);
-    for (let i = 0; i < 4; i++) {
-      score(head, eye, 1.1, [-4, 5 - i], [-2, 2 - i], [.2, -.3 - i * .3], [2, -2 - i * .4], [4, -5 - i * .5]);
-      score(head, eye, 1, [-4, -6 + i], [-2, -1 - i * .4], [-.6, -1 + i], [1, 1 + i], [3, 6]);
-    }
-  }
-  score(head, skin, 1, [-10, -6], [-7, -9], [-1, -10], [3, -9], [7, -7], [11, -6]);
-  score(head, skin, .48, [-10, -8], [-6, -10], [2, -9], [6, -9], [10, -5]);
+  // It has no face: where its eyes would be there is a five and a five, and where its mouth would be the four that are left
+  // over, waiting for one more (2026-12-22, for the crosses and the smile scratched on it before).
+  five(head, (x, y) => skin(x, y + 13.4), 1.3);
+  for (const s of sides) five(head, (x, y) => skin(x + s * 6.2, y + 1.6), 1.72);
+  five(head, (x, y) => skin(x, y - 11.4), 1.7, false);
   const elbow: Point = [30, 13, 13], grip: Point = [1, 16, 21];
   const humerus = bone(kit, back, [8, 46, 4], elbow, 4.3, 2);
   const radius = bone(kit, back, elbow, grip, 3.9, 2);
@@ -146,30 +138,32 @@ function whiteRoom(kit: Kit) {
   });
   const tip = new THREE.Vector3();
   move((time, attack, hit) => {
-    const beat = time * 1.82 % 5;
-    const count = sin(PI * (beat % 1)) ** 4 * (beat < 4 ? 1 : 0) * (1 - attack) * (1 - hit);
+    const beat = time * 1.1 % 5;
+    const count = sin(PI * (beat % 1)) ** 4 * (beat < 4 ? 1 : 0) * (1 - attack) * (1 - hit) * (1 - kit.stands('cocks', time));
     const arc = sin(attack * PI);
-    back.rotation.z = .035 * sin(time) + .135 * attack - .22 * hit;
-    head.rotation.z = .42 + .15 * sin(time * 2) - .64 * attack + hit * .6;
+    back.rotation.z = .02 * sin(time * .8) + .135 * attack - .22 * hit;
+    // Before a blow both its hands are up, one to a side, and it has turned from its wall.
+    const up = kit.stands('cocks', time);
+    head.rotation.z = .42 - .64 * attack + hit * .6 - .42 * up;
     head.rotation.y = -.16 * count + attack * .22;
-    const out: Point = [30 + 7 * attack - 9 * hit, 13 + 20 * attack, 13];
-    const inHand: Point = [1 + 32 * attack + 4 * hit, 16 + 1.2 * sin(time * 2.1) + 4 * arc - 11 * attack + 18 * hit, 21];
+    const out: Point = [30 + 7 * attack - 9 * hit + 14 * up, 13 + 20 * attack + 32 * up, 13 - 7 * up];
+    const inHand: Point = [1 + 32 * attack + 4 * hit + 41 * up, 16 + 4 * arc - 11 * attack + 18 * hit + 56 * up, 21 - 12 * up];
     humerus([8, 46, 4], out);
     radius(out, inHand);
     folded.position.set(...inHand);
-    folded.rotation.z = 2.26 + attack * 1.35 - 1.64 * hit;
+    folded.rotation.z = 2.26 + attack * 1.35 - 1.64 * hit - 2.5 * up;
     shoulder.set(-2, 47, -4).applyQuaternion(back.quaternion).add(back.position);
-    const bend: Point = [-24 + 12 * attack + 17 * hit, 33 - 10 * arc - 9 * attack, 5 + 20 * attack];
+    const bend: Point = [-24 + 12 * attack + 17 * hit - 12 * up, 33 - 10 * arc - 9 * attack + 22 * up, 5 + 20 * attack];
     const cut = Math.min(1, Math.max(0, (attack - .23) / .46));
     const raise = Math.min(1, attack / .23);
     bars.scale.setScalar(raise);
     stroke.scale.setScalar(cut);
-    hand.rotation.z = -.23 + .14 * count + raise * .52 + cut * .82 - 1.42 * hit;
+    hand.rotation.z = -.23 + .14 * count + raise * .52 + cut * .82 - 1.42 * hit + .55 * up;
     tip.set(-9.56, 19, 1).applyQuaternion(hand.quaternion);
     // Aim the worn tip at the end of the stroke as the palm turns.
     const wrist: Point = [
-      (-42 - 2 * count + 22 * hit) * (1 - raise) + (-15 - 32 * cut - tip.x) * raise,
-      (66 - 8 * count + 12 * hit) * (1 - raise) + (48 - 32 * cut - tip.y) * raise, 10 + 23 * raise + 16 * hit];
+      (-42 - 2 * count + 22 * hit - 6 * up) * (1 - raise) + (-15 - 32 * cut - tip.x) * raise,
+      (66 - 8 * count + 12 * hit + 20 * up) * (1 - raise) + (48 - 32 * cut - tip.y) * raise, 10 + 23 * raise + 16 * hit];
     upper([shoulder.x, shoulder.y, shoulder.z], bend);
     lower(bend, wrist);
     hand.position.set(...wrist);
@@ -255,7 +249,10 @@ function sameThing(kit: Kit) {
   });
   const head = joint(shade, -30, 65, 9);
   head.ball(voidBlue, 0, 0, 0, 14, 16.6, 11);
-  keyhole(head, -1, -1, 10.9, 1.4);
+  const slit = joint(head, -1, -1, 10.9), shut = joint(head, -1, -1, 10.9);
+  keyhole(slit, 0, 0, 0, 1.4);
+  kit.line(shut, dawn, [0, 0, .4], 13);
+  kit.lids(slit, shut);
   const far = joint(frame, 23, 97, 4);
   far.ball(voidBlue, 0, 0, 0, 7, 6, 6);
   for (let i = -1.5; i < 2; i++) {
@@ -269,7 +266,10 @@ function sameThing(kit: Kit) {
   }
   const palm = joint(frame, -31, 38, 10);
   palm.ball(voidBlue, 0, 3, 0, 6.7, 8, 4);
-  keyhole(palm, 0, 3, 3.9, .66);
+  const spy = joint(palm, 0, 3, 3.9), shutToo = joint(palm, 0, 3, 3.9);
+  keyhole(spy, 0, 0, 0, .66);
+  kit.line(shutToo, dawn, [0, 0, .2], 6.5);
+  kit.lids(spy, shutToo);
   for (let i = -1.5; i < 2; i++) {
     const x = i * 3.5, h = 21 - i * i * 2;
     const finger = joint(palm, x, 7, 0);
@@ -290,9 +290,11 @@ function sameThing(kit: Kit) {
     head.rotation.z = .36 + .49 * peek * (1 - attack) - 2.24 * attack + .45 * hit;
     head.rotation.y = -.17 * sin(time * 1.57) + .26 * attack;
     shade.rotation.z = .06 * peek + .29 * attack - .47 * hit;
-    palm.position.set(-30 - 6 * attack + 36 * hit, 41 + 3 * peek - 13 * attack + 23 * hit, 12 + 16 * attack);
-    palm.rotation.z = 2.72 + .17 * sin(2 * time) - 1.44 * Math.min(1, attack * 1.42) - 1.5 * hit;
-    palm.scale.setScalar(1.03 + .32 * attack);
+    // Before a blow its near hand is off the frame, up and open.
+    const up = kit.stands('cocks', time);
+    palm.position.set(-30 - 6 * attack + 36 * hit - 14 * up, 41 + 3 * peek * (1 - up) - 13 * attack + 23 * hit + 34 * up, 12 + 16 * attack + 6 * up);
+    palm.rotation.z = 2.72 + .17 * sin(2 * time) - 1.44 * Math.min(1, attack * 1.42) - 1.5 * hit - 2.4 * up;
+    palm.scale.setScalar(1.03 + .32 * attack + .3 * up);
     front.position.set(-5, 54, 6).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
     rear.position.set(1, 54, 5).multiply(shade.scale).applyQuaternion(shade.quaternion).add(shade.position);
   });
@@ -434,22 +436,24 @@ function oldWing(kit: Kit) {
     const pose = new THREE.Euler(), turn = new THREE.Quaternion();
     move((time, attack, hit) => {
       const grabNow = swing ? Math.min(1, attack * (1.62 - .072 * i)) : 0;
-      const rustle = sin(1.84 * time + i * 1.32);
-      const theta = from + ((swing ?? from) - from) * grabNow;
-      const phi = to + ((grab ?? to) - to) * grabNow + (swing ? -side * 1.55 * hit : 0);
+      // Before a grab every bough is up and out to its side, its hand open.
+      const up = kit.stands('cocks', time);
+      const rustle = sin(1.84 * time + i * 1.32) * (1 - .6 * up);
+      const theta = from + ((swing ?? from) - from) * grabNow + side * .4 * up;
+      const phi = to + ((grab ?? to) - to) * grabNow + (swing ? -side * 1.55 * hit : 0) + side * (2.25 - .1 * i * side) * up;
       upper.rotation.set(-(i === 1 ? 1.05 : .68) * grabNow, 0, theta + .038 * rustle + side * hit * .17, 'ZXY');
       lower.quaternion.setFromEuler(pose.set(-(i === 1 ? 1.1 : .67) * grabNow, 0, phi + .045 * rustle - side * .65 * hit, 'ZXY'));
       // Set each angle in trunk space, then undo its parent so the fingers can still hang vertically.
       palm.quaternion.copy(lower.quaternion).invert();
       lower.quaternion.premultiply(turn.copy(upper.quaternion).invert());
-      palm.quaternion.multiply(turn.setFromEuler(pose.set(.15 * rustle, 0, -.25 * rustle - (2.08 - i * .26) * grabNow - (swing ? side * 2.4 : side) * hit)));
+      palm.quaternion.multiply(turn.setFromEuler(pose.set(.15 * rustle, 0, -.25 * rustle - (2.08 - i * .26) * grabNow - (swing ? side * 2.4 : side) * hit + side * 2.7 * up)));
       palm.scale.setScalar(1 + .24 * grabNow);
     });
   });
 }
 
 const fleece = 0xe6c5de, felt = 0xac83bf, piping = 0x603969;
-const rose = 0xde7496, peach = 0xffb599, wine = 0x6b2f5a, silence = coat(0x09061b, 0, .02);
+const wine = 0x6b2f5a, silence = coat(0x09061b, 0, .02);
 
 // A flared ear trumpet. The bell widens at the top and folds back into a smaller ear.
 function trumpet(ear: Piece, s: number) {
@@ -465,14 +469,14 @@ function trumpet(ear: Piece, s: number) {
   }
   shell(felt, [0, -20], [9, -18], [17, -13], [23, -5], [26, 2], [26, 7], [25, 11]);
   shell(fleece, [25, 11], [23, 14], [20, 15], [17, 14], [15, 11]);
-  shell(rose, [15, 11], [14, 9], [13, 6], [11, 3], [9, 0]);
+  shell(piping, [15, 11], [14, 9], [13, 6], [11, 3], [9, 0]);
   shell(wine, [9, 0], [6, -3], [0, -6]);
   ear.ball(silence, 4 * s, 24, 2, 7, 9, 3);
   ear.ball(wine, 4 * s, 24, 3.9, 4.5, 6, 1.8);
-  sweep(ear, peach, [[0, 12, 9, 5], [10 * s, 25, 9, 4.5], [17 * s, 43, 10, 4.6], [9 * s, 49, 9, 4.1],
+  sweep(ear, piping, [[0, 12, 9, 5], [10 * s, 25, 9, 4.5], [17 * s, 43, 10, 4.6], [9 * s, 49, 9, 4.1],
     [0, 43, 10, 3], [0, 36, 9, 2.7], [5 * s, 35, 9, 2.26], [7 * s, 39, 8, .3]], 14, 55);
   ear.ball(fleece, -4 * s, 17, 12, 6.8, 10, 6, -s * .42);
-  ear.ball(rose, 0, 26, 10, 4, 6, 4, s * .6);
+  ear.ball(wine, 0, 26, 10, 4, 6, 4, s * .6);
   for (let i = -4; i <= 4; i++) {
     const a = i * .19 + .38;
     const x = (r: number) => s * (5 + r * (sin(a) * (.92 + .009 * r * cos(a)) + .19 * cos(a)));
@@ -480,14 +484,15 @@ function trumpet(ear: Piece, s: number) {
   }
 }
 
-// The Quiet Thing, all velvet ears and a sewn-up mouth. It cups its ears,
-// opens once to swallow the noise and folds down under a blow.
+// The Quiet Thing, all velvet ears and a sewn-up mouth. It keeps still to listen, and turns one ear to him and then the
+// other; it opens once to swallow the noise and folds down under a blow.
 function quietThing(kit: Kit) {
   kit.turn(.16);
   const { body, joint, move } = kit;
   const bundle = joint(body);
   let gape = 0;
-  move((time, attack) => { gape = THREE.MathUtils.smoothstep(attack, .13, .83); });
+  // Before a blow its seam has parted half way.
+  move((time, attack) => { gape = Math.max(THREE.MathUtils.smoothstep(attack, .13, .83), .6 * kit.stands('looms', time)); });
   bundle.ball(piping, 0, 10, 0, 40, 11, 28);
   bundle.ball(felt, 0, 17, 1, 43, 16, 32, -.05);
   bundle.ball(0xab86bf, 0, 35, 1, 40, 32, 29.3);
@@ -509,23 +514,21 @@ function quietThing(kit: Kit) {
     arm.ball(felt, 8 * s, 3, 5, 12, 11, 12);
     arm.ball(piping, 11 * s, 6, 10, 10, 9, 9);
     const hand = joint(arm, 13 * s, 10, 16);
-    hand.ball(fleece, 0, 2, 0, 9, 10, 6);
-    hand.ball(0xeaa1b5, 0, 1, 4.6, 5.6, 5.8, 2);
-    hand.ball(rose, 0, 1, 5.3, 4.2, 4.1, 1.6);
-    for (const i of [-1, 0, 1]) {
-      hand.ball(fleece, i * 5, 10 - i * i * 2, 0, 3.5, 7, 4, -i * .34);
-      hand.ball(0xeaa1b5, i * 5.4, 12 - i * i * 2, 3.2, 1.87, 2.65, 1.1, -i * .34);
-    }
-    hand.ball(fleece, -8 * s, 4, 3, 4.2, 6.3, 4, s * .69);
+    // Long flat hands of the same velvet, laid on the floor to feel for a step; they come up as its seam parts.
+    hand.ball(piping, 0, 2, 0, 7.6, 9.6, 4.4);
+    for (const i of [-1, 0, 1]) hand.ball(piping, i * 4.8, 14 - i * i * 2, 0, 2.7, 10.5, 3, -i * .16);
+    hand.ball(piping, -7.4 * s, 5, 2, 2.9, 7.4, 3, s * .5);
     move((time, attack, hit) => {
-      const tilt = sin(time * 1.78 + s);
+      // One ear comes round to him and stays, then the other.
+      const tilt = Math.min(1, Math.max(-1, 3 * sin(time * .7 + (s > 0 ? PI : 0))));
       ear.rotation.set(.03 + .18 * tilt, -.18 + .24 * tilt, -s * ((small ? .8 : -.12) + .13 * tilt + (small ? -.6 : .45) * gape + .26 * hit));
-      arm.position.y = 26 + 4 * sin(2 * time + s) + 4 * gape + 29 * hit;
+      arm.position.y = 11 + 19 * gape + 44 * hit;
       arm.position.x = s * (30 + 1.5 * gape - 5 * hit);
+      hand.rotation.x = 1.25 * (1 - gape) * (1 - hit);
       hand.rotation.z = s * (.33 - .96 * gape + .58 * hit);
       hand.rotation.y = -s * (.38 + .27 * tilt - .33 * gape);
       ear.scale.setScalar((small ? .77 : 1.12) * (1 - .21 * hit));
-      arm.rotation.z = -s * (.23 + .28 * sin(time * 2.4 + s) - .06 * gape + .14 * hit);
+      arm.rotation.z = -s * (.23 - .06 * gape + .14 * hit);
     });
   }
   // Stitches drawn in halves part along the seam. Successively darker folds lead into the throat.
@@ -586,14 +589,15 @@ function quietThing(kit: Kit) {
       const thread = joint(lip, x, 0, 39 - .014 * x * x);
       thread.ball(0x472245, 0, 0, -.6, 2.35, 2.35, 2.2);
       thread.ball(cream, 0, 0, 1.25, 1.19);
+      // As its mouth opens the stitches hold: each is drawn out straight across the dark, and none of them is a tooth (2026-12-22).
+      const strand = joint(thread);
       for (const sign of sides) {
-        thread.cord(cream, 1.06, [0, 0, 1.25], [1.4 * sign, -2 * s, 2], [3.88 * sign, -5.46 * s, 1.9 - x * sign * .1]);
+        strand.cord(cream, 1.06, [0, 0, 1.25], [1.4 * sign, -2 * s, 2], [3.88 * sign, -5.46 * s, 1.9 - x * sign * .1]);
       }
       move(() => {
         thread.position.y = (4 - i * i * .81) * (1 - gape) + s * (4.68 + (21 * y - 1.44) * gape);
         thread.position.z = 38.3 - .014 * x * x + 3.2 * Math.min(1, gape * 5);
-        thread.rotation.z = -s * i * .18 * gape;
-        thread.scale.y = 1 - .18 * gape;
+        strand.scale.set(1 - .86 * Math.min(1, gape * 2.5), Math.max(1, (4.68 + (21 * y - 1.44) * gape) / 5.2), 1);
       });
     }
   }
@@ -603,10 +607,10 @@ function quietThing(kit: Kit) {
     seam.position.z = -9 * Math.min(1, Math.max(0, gape - .08) * 8);
     lip.scale.set(1 + .03 * gape, 1 + .13 * gape, 1);
     lip.position.y = 33 + 2 * gape;
-    bundle.scale.y = 1 + .025 * sin(time * 2) - hit * .32;
-    bundle.rotation.z = .052 * sin(time * 2.14) + .052 * gape;
+    bundle.scale.y = 1 + .012 * sin(time * 1.1) - hit * .32;
+    bundle.rotation.z = .052 * gape;
     bundle.rotation.y = -.14 * gape;
-    bundle.scale.x = 1 - .025 * sin(time * 2) + .025 * hit - .04 * gape;
+    bundle.scale.x = 1 - .012 * sin(time * 1.1) + .025 * hit - .04 * gape;
   });
 }
 
