@@ -10,6 +10,11 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - The picture goes only once the page that comes is on the glass, however long its first frame took, and so does whatever else
   the turn moves. The page's clock stands until then, so its replay and its stage begin at their beginning too.
 - `__yard.idle()` is false until the turn is over.
+- **A page that is being left shows none of the next one's moves.** While a step plays that leads to another page, the
+  model's `legal` holds only what stood on this page already and does the same on both (the other cards of a shop). The rest
+  comes as the picture changes: with a `cut` beat, else at the end of the step. In a fight that goes on every move is there
+  at once, for the next card is played in the middle of the last one's blow. A page that lists whatever else is legal needs
+  no rule of its own for it.
 
 ## A turn in the game's own manner
 
