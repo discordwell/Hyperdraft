@@ -488,8 +488,8 @@ describe("a click or a tap never spends a card", () => {
     const page = t.draw();
     const slot = pathTo(page, handCard(card))!;
     const from = page.indexOf(slot[slot.length - 1]!);
-    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
-    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    expect(page.indexOf('class="card-over"', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/ data-loud="\d+"/g, "") + page.slice(from), '[data-loud="1"]')!;
     const win = new EventTarget();
     vi.stubGlobal("window", win);
     vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));

@@ -81,7 +81,6 @@ import {
   HALF_PRICE,
   OPEN_TAKE_OUT,
   OWN_SHELF,
-  NARROW_FACE,
   RESTED_WORDS,
   SHOP_BODY,
   SHOP_HEADING,
@@ -107,7 +106,6 @@ import {
   route,
   scenePictures,
   shopParts,
-  small,
   cardsWord,
   finishWords,
   studyHeading,
@@ -1096,17 +1094,6 @@ describe("the pages between fights", () => {
     }
     // A Stores room's trophy may be left: its leave is the one plain button.
     expect(rewardParts(modelOf(page("prizeRelic"))).plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
-  });
-
-  // Regression (the first-timer, T7 r1 p1, 2026-12-11): at the Shop, 128 px wide, the Loud chip left the name too
-  // little room: "EVERYBOD / Y BACK IN" and "MEGAPHO / NE". A narrow face off the hand keeps its title bar to its name.
-  it("draws a card offered off the hand narrower than a hand card with its whole name", () => {
-    const face = { uid: 1, title: "Everybody Back In", text: "Loud 2.", kind: "skill", rarity: "common", art: null, glyph: "loud", cost: 2, upgraded: false } as unknown as Parameters<typeof small>[0];
-    expect(small(face, 128).cost).toBeNull();
-    expect(small(face, NARROW_FACE).cost).toBe(2);
-    const markup = renderPage(PAGES.get("fence")!, 1024, 768);
-    const shop = markup.split('data-zone="shop"')[1]!;
-    expect(shop).toContain("data-card=");
   });
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): I Bet I Can's rules were cut at the foot of its narrow face in the

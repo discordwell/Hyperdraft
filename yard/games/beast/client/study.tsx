@@ -11,7 +11,6 @@ import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { LoudOver } from "./fight.tsx";
 import { RaisedFace } from "./raised.tsx";
 import { PALETTE, TAG_ABOVE } from "./skin.tsx";
 import { ease, leap, swell } from "./skin/foe-pose.ts";
@@ -21,7 +20,7 @@ import { STOPS } from "./stops.ts";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, readAgainst } from "./table.tsx";
 import { SHORT } from "./trays.tsx";
-import { ASPECT, MadeMark, PAGE_WORK, evenRow, keptWhy, madeTip, small, workOf } from "./views.tsx";
+import { ASPECT, MadeMark, PAGE_WORK, evenRow, keptWhy, madeTip, workOf } from "./views.tsx";
 
 /**
  * The widest a card stands on Ruth's page, and the narrowest. At 184 the words of every better card in the pack stand at
@@ -53,21 +52,11 @@ export function nowOf(o: Observation | null, uid: number): BeastFace | null {
   return now === undefined ? null : faceOf(now, uid, o);
 }
 
-/** A card on Ruth's page at its size, its Loud chip over its picture where its name leaves it no room (fight.tsx `LoudOver`). */
-function Drawn(props: { readonly face: BeastFace; readonly w: number; readonly h: number; readonly zone?: string; readonly tips?: boolean }) {
-  const face = small(props.face, props.w);
-  return (
-    <LoudOver face={face} w={props.w} h={props.h}>
-      <Card face={face} w={props.w} h={props.h} zone={props.zone} tips={props.tips === true} />
-    </LoudOver>
-  );
-}
-
 /** What a card on Ruth's page says when it is pointed at: the card as it is now, whole, as large as the better one it stands beside (the shell's `TipWords.beside`). */
 export const nowTip = (now: BeastFace, better: BeastFace, w: number, h: number): TipWords => ({
   title: `Now: ${now.title}`,
   line: `${now.text} Made better: ${better.text}`,
-  beside: { key: `${now.uid}|${now.title}|${now.text}|${w}`, node: <Drawn face={now} w={w} h={h} tips /> },
+  beside: { key: `${now.uid}|${now.title}|${now.text}|${w}`, node: <Card face={now} w={w} h={h} tips /> },
 });
 
 /** A card on Ruth's page, the button that makes it so, what is new on it marked. One made better on this visit stands in its place, marked as done; one his deck keeps has lost its colours and says why. */
@@ -83,7 +72,7 @@ export function StudyCard(props: { readonly card: CardFaceView; readonly uid: nu
     return (
       <span {...tip} role="img" aria-label={madeTip(face).title} style={{ position: "relative", display: "flex", flex: "none" }}>
         <span style={{ display: "flex", opacity: 0.6 }}>
-          <Drawn face={face} w={w} h={h} zone="study" />
+          <Card face={face} w={w} h={h} zone="study" />
         </span>
         <MadeMark />
       </span>
@@ -91,7 +80,7 @@ export function StudyCard(props: { readonly card: CardFaceView; readonly uid: nu
   if (why !== null)
     return (
       <span {...tip} data-kept="" role="img" aria-label={`${face.title}. ${why}`} style={{ display: "flex", flex: "none", ...SHORT }}>
-        <Drawn face={face} w={w} h={h} zone="study" />
+        <Card face={face} w={w} h={h} zone="study" />
       </span>
     );
   return (
@@ -99,7 +88,7 @@ export function StudyCard(props: { readonly card: CardFaceView; readonly uid: nu
       <RaisedFace card={props.card} uid={uid} o={o} w={w} h={h}>
         {/* Pointed at anywhere, its Loud chip and its tag too, it is the card that is asked about. */}
         <span style={{ display: "block", ...(now === null ? {} : { pointerEvents: "none" }) }}>
-          <Drawn face={face} w={w} h={h} zone="study" />
+          <Card face={face} w={w} h={h} zone="study" />
         </span>
       </RaisedFace>
     </ActionButton>
@@ -224,15 +213,15 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
       <div data-hers="card" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, visibility: "hidden" }}>
         {better !== null && (
           <span style={whole}>
-            <Drawn face={better} w={w} h={h} zone="stamped" />
+            <Card face={better} w={w} h={h} zone="stamped" />
           </span>
         )}
         <span data-hers="was" style={{ ...whole, ...(on.on === "tears" ? { clipPath: HALVES[0] } : {}) }}>
-          <Drawn face={now} w={w} h={h} zone="held" />
+          <Card face={now} w={w} h={h} zone="held" />
         </span>
         {on.on === "tears" ? (
           <span data-hers="half" style={{ ...whole, clipPath: HALVES[1] }}>
-            <Drawn face={now} w={w} h={h} zone="half" />
+            <Card face={now} w={w} h={h} zone="half" />
           </span>
         ) : (
           <>

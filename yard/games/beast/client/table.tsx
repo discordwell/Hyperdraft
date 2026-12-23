@@ -1,6 +1,6 @@
 // What the fight page and the stage read off the model (the T7 fight unit; round 10 on the cage, 2026-12-15): the
 // figures by id (`hero`, `e<uid>`, `fallen:<n>`), where each stands in the design box, the open cage and its plate, a
-// thing's intent as chips, the hand as the replay folds it, and a card's face with its Loud number in the cost slot.
+// thing's intent as chips, the hand as the replay folds it, and a card's face with its Loud number.
 // One layout for the stage, the page, the cage's parts and the facts (shape.tsx `Layout`), so a line always stands where
 // its figure's place is. Section numbers are docs/yard/beast/mechanic/synthesis.md's; "the packet" is
 // docs/yard/beast/style/packet-gloss.md.
@@ -1327,7 +1327,7 @@ function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
 
 /**
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
- * the run's trophies, or null for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
  * said 1 and its words Loud 2.
  */
@@ -1652,53 +1652,15 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
 export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", skill: "skill", power: "power", junk: "junk" };
 
 /**
- * The longest title that shares the card's top with the Loud number: a longer one needs three lines beside it, which the
- * shell's frame cuts (screen.clipping, the integrator 2026-12-11). Such a card says its Loud number in its text alone.
- */
-export const LOUD_TITLE_MOST = 20;
-
-/**
- * Whether a hand card's title stands beside its Loud chip: its longest word, in capitals at the title's least size (11
- * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
- * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
- * And its words take no more than the three lines a title may have, at the least size it is drawn at. Regression (the
- * sweep of every card at 1280 by 800, 2026-12-22): beside its chip The Crowd Goes Wild lost its last word.
- */
-export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
-  const room = w - LOUD_TITLE_ROOM;
-  // A better card's "+" stands beside both of its title's lines.
-  if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room && titleLines(title, Math.floor(room / TITLE_CAP_LEAST) - (upgraded ? 1 : 0)) <= 3;
-}
-/** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
-const GROWN_CAP = HAND_WORDS * 0.8;
-/** How many lines a title's words take, `most` letters to a line; a word longer than a line, more than any title may. */
-const titleLines = (title: string, most: number): number =>
-  title.split(/\s+/).reduce(
-    (a, x) => (x.length > most ? { n: 99, at: 0 } : a.n > 0 && a.at + 1 + x.length <= most ? { n: a.n, at: a.at + 1 + x.length } : { n: a.n + 1, at: x.length }),
-    { n: 0, at: 0 },
-  ).n;
-const TITLE_CAP = 11 * 0.68;
-/** The same at the least size a title is drawn at, on three lines (the shell's `nameSteps`). */
-const TITLE_CAP_LEAST = 9 * 0.68;
-const LOUD_TITLE_ROOM = 71;
-
-/**
- * A face with its Loud number kept beside the cost slot (`loud`): a face whose title or width leaves its chip no room
- * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7
- * r5, 2026-12-12): a Loud 1 card wore no Loud chip anywhere.
- */
-/**
  * The beast's face: the shell's, its Loud, and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
 export type BeastFace = CardFace & { readonly loud: number | null; readonly id: string; readonly tier: number };
 
 /**
- * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
- * number) when its title leaves room for it, its picture where the style painted one for it, and what it mainly does as
- * its glyph. An offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's
- * tuning.
+ * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
+ * `loudOver`), its picture where the style painted one for it, and what it mainly does as its glyph. It has no cost. An
+ * offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's tuning.
  */
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): BeastFace {
   const { word, plus } = c.tierMark;
@@ -1713,7 +1675,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     rarity: c.rarity,
     art: cardPicture(c.card as string),
     glyph: cardGlyph(o, { ...c, uid }),
-    cost: title.length > LOUD_TITLE_MOST ? null : loud,
+    cost: null,
     loud,
     upgraded: plus > 0,
     id: c.card as string,
@@ -1723,9 +1685,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
 
 /** A card made better as it is read against the card it was: the shell marks the words that are new on it, and the skin its Loud number (skin.tsx `Loud`). */
 export const readAgainst = (up: BeastFace, was: BeastFace): BeastFace => ({ ...up, was: { text: was.text, cost: was.loud } });
-
-/** The face its Loud chip is drawn from: its Loud number in the cost slot, wherever the chip stands. */
-export const loudFace = (f: CardFace): CardFace => ({ ...f, cost: (f as Partial<BeastFace>).loud ?? f.cost });
 
 // ---- a thing's statuses and its intent ------------------------------------------------------------------------------------
 

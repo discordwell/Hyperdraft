@@ -16,7 +16,7 @@ import client from "../index.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
 import { DECK_LEAST, deckFit } from "../views.tsx";
 import type { FightLayout } from "../table.tsx";
-import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
+import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -67,20 +67,6 @@ describe("the hand in a wide window", () => {
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
     for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900]] as const) expect(slotOf(boxAt(w, h).size), `${w}x${h}`).toEqual(SLOT);
-  });
-
-  // At 1728 by 934 the Loud chip beside "Everybody Back In" and "Megaphone" stepped their names to 12 px over words of 14.
-  it("takes the Loud chip off a title that would go under its words' size beside it", () => {
-    const { w } = slotOf(box.size);
-    expect([loudBesideTitle("Bump", w), loudBesideTitle("Jump Scare", w)]).toEqual([true, true]);
-    expect([loudBesideTitle("Megaphone", w), loudBesideTitle("Everybody Back In", w)]).toEqual([false, false]);
-  });
-
-  // Regression (every card laid in the hand at 1280 by 800, 2026-12-22): The Crowd Goes Wild read "The Crowd Goes".
-  it("takes it off a title of more lines than a narrow card's top holds beside it", () => {
-    const { w } = slotOf(boxAt(1280, 800).size);
-    expect(w).toBeLessThanOrEqual(SLOT.w);
-    expect([loudBesideTitle("The Crowd Goes Wild", w), loudBesideTitle("Go Viral", w), loudBesideTitle("Go Viral", w, true)]).toEqual([false, true, true]);
   });
 });
 

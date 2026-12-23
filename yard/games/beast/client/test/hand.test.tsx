@@ -6,6 +6,7 @@
 // card read as a missing card). From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/hand.test.tsx
 
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -29,9 +30,12 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
-import { PICK_LIFT, Peek, besideLoud, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
+import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
+import { Card } from "../pictured.tsx";
+import type { BeastFace } from "../table.tsx";
+import { cardFace, upgradesOf } from "../wiki.tsx";
+import { SLOT, framedOf, layoutFrom, revealed, slotOf } from "../table.tsx";
 
 /** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
 function withHand(n: number, deck: readonly KindKey[]): GameState {
@@ -226,22 +230,38 @@ describe("the peek over the hand", () => {
   });
 });
 
+// Regression (asked for, 2026-12-23): the Loud mark stood beside the name on one card and over the picture on the next, so
+// it had to be looked for on each.
+describe("a card's Loud mark", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  const drawn = (el: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
+  const wide = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow);
+  if (!wide.ok) throw new Error("no box");
+  const hand = slotOf(wide.box.size);
+
+  it("stands over the picture's corner on every card of the pack, in the hand and as a card is offered, and never by its name", () => {
+    const faces = Object.keys(game.content.cards).flatMap((id) => [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]);
+    expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(200);
+    for (const { w, h } of [hand, SLOT, { w: 200, h: 279 }])
+      for (const face of faces) {
+        const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
+        const [picture, words] = rest.split('class="card-text"') as [string, string];
+        const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
+        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud === null ? undefined : String(face.loud), undefined]);
+      }
+  });
+
+  it("stands at the top of a spine, in the strip a fan leaves in sight", () => {
+    const face = cardFace(kindId("air_horn") as string)!;
+    const [bar, rest] = drawn(createElement(Card, { face, w: SLOT.w, h: SLOT.h, spine: true })).split('class="card-window"') as [string, string];
+    expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
+  });
+});
+
 // Regression (LN400, screen.hand-veiled, G2 r1, 2026-12-17): the frames runner opens each frame on the same page, and the
 // hand's places were kept by the room and turn alone, so `pick-hundred` (three cards in the moths' room on turn 1) kept
 // the seven slots an earlier frame of that room and turn had laid: drawn as a fan at 1024 and 1280, A Hundred Days
 // picked under its own peek. A new session (a run, a save, a frame) lays its hand afresh; an undo keeps the places.
-// Regression (2026-12-22): at 1280 the Loud chip lay over the edge of Thumbnail Face's sign and of Speaker Stack's.
-describe("a card's sign under its Loud chip", () => {
-  it("stands clear of the chip and inside its picture, and in its middle where there is room for both", () => {
-    for (const [picture, sign, chip] of [[110, 35, 61], [110, 48, 59], [155, 48, 104], [90, 40, 44]] as const) {
-      const right = (picture + sign) / 2 - besideLoud(picture, sign, chip);
-      expect(right, `${picture} wide`).toBeLessThan(chip);
-      expect(right - sign, `${picture} wide`).toBeGreaterThan(0);
-    }
-    expect(besideLoud(155, 40, 106)).toBe(0);
-  });
-});
-
 describe("the hand's places", () => {
   it("are laid afresh in a new session on the same room and turn, and kept through the session", () => {
     const seven = keepPlaces(null, placesKey(1, "beast_moths", 1), [1, 2, 3, 4, 5, 6, 7]);

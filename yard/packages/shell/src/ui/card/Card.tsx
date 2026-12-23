@@ -662,6 +662,9 @@ export const NARROW_UNDER = 136;
  */
 const PLUS_CLEAR = "0 3px 2px";
 
+/** The line round the picture's window, inside its height (style.ts `.card-window`, `--stroke-hair`). */
+const WINDOW_LINE = 1.5;
+
 /** What a face keeps round its parts. */
 const padOf = (w: number): number => (w < NARROW_UNDER ? 5 : 7);
 
@@ -855,6 +858,7 @@ export function Card(props: CardProps) {
   // A card's picture is twice as wide as tall, a painting or its stand-in, and a taller window cuts its sides: a stand-in
   // drawn at the window's own shape was stretched to it where its game draws one on a grid of fixed cells.
   const pictureW = Math.max(artW, 2 * artH);
+  const over = props.spine === true ? null : (slots?.over?.(f, artH - 2 * WINDOW_LINE) ?? null);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
@@ -870,6 +874,8 @@ export function Card(props: CardProps) {
           {slots.cost(f)}
         </span>
       )
+    ) : props.spine === true && slots?.over !== undefined ? (
+      slots.over(f, null)
     ) : f.cost === null ? null : (
       <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} data-new={f.was !== undefined && f.was.cost !== f.cost ? "" : undefined} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
         {f.cost}
@@ -939,14 +945,15 @@ export function Card(props: CardProps) {
                 )}
               </span>
             </div>
-            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
+            <div ref={windowRef} className="card-window" data-over={over === null ? undefined : f.art !== null ? "picture" : "sign"} style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
               {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
               {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH >= GLYPH_WINDOW && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
-              {props.kindWord !== false && (
-                <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind" data-at={slots?.kind}>
+              {props.kindWord !== false && slots?.kind !== "none" && (
+                <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind">
                   {f.kind}
                 </span>
               )}
+              {over !== null && <span className="card-over">{over}</span>}
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}

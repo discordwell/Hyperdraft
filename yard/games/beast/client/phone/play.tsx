@@ -1014,7 +1014,7 @@ function HeldFace(props: { readonly card: HandCard; readonly o: BeastObs; readon
   return (
     <div data-region="held-face" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 5)", pointerEvents: "none" }}>
       <div style={box(at)}>
-        <Card face={faceOf(props.card, props.card.uid, props.o)} w={at.w} h={at.h} zone="held" kindWord={false} />
+        <Card face={faceOf(props.card, props.card.uid, props.o)} w={at.w} h={at.h} zone="held" />
       </div>
       {props.dead !== null && (
         <span style={{ position: "absolute", left: at.x + at.w + 6, top: at.y, maxWidth: 230, padding: "4px 10px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)", fontSize: 14, lineHeight: 1.3 }}>

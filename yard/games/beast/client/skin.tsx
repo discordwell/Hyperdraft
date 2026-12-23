@@ -6,12 +6,14 @@
 //
 // Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts): the shell's tokens, the
 // game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
-// and the card's two slots (the Loud number and the punched tag), which draw in them.
+// and the card's two marks (the Loud number and the punched tag), which draw in them.
 
 import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { NamedUnder } from "./named.tsx";
+import type { BeastFace } from "./table.tsx";
 
 /**
  * The packet's inks (its style kit, `art-runs/yard-beast/style/gloss/compose/kit.py` and `frame.py`, by the names they
@@ -162,7 +164,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} />, kind: "left" },
+  card: { over: loudOver, rarity: (f) => <Tag face={f} />, kind: "none" },
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
@@ -190,15 +192,20 @@ export function speakerSvg(loud: number): string {
   return cone + arcs;
 }
 
+/** A face's Loud number, or null for a card with none (Hard's junk) and a face the shell or a test makes. */
+export const loudOf = (f: CardFace): number | null => (f as Partial<BeastFace>).loud ?? null;
+
+/** The same face without it, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`, `FaceNumbers`). */
+export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud"> => ({ ...f, loud: null });
+
 /**
- * The Loud number in the cost slot: a speaker and the number in the ink, on paper. The cage spends no energy (every card
- * is free), so the slot carries the card's Loud, which the fight's table puts in the face's `cost`. A quiet card (0)
- * draws the speaker alone; a card with no number (Hard's junk, never played) draws nothing. Its tooltip says what the
- * number does, as the cage's rule says it (mechanics/cage/words.ts `cage.loud`: "When a card has done its act,
- * everything not shut in takes its Loud number as Fright, in the cage or out").
+ * The Loud number: a speaker and the number in the ink, on paper. A quiet card (0) draws the speaker alone; a card with
+ * no number (Hard's junk, never played) draws nothing. Its tooltip says what the number does, as the cage's rule says it
+ * (mechanics/cage/words.ts `cage.loud`: "When a card has done its act, everything not shut in takes its Loud number as
+ * Fright, in the cage or out").
  */
 export function Loud(props: { readonly face: CardFace; readonly small?: boolean; /** Over a picture: an edge of paper round it. */ readonly edged?: boolean }) {
-  const n = props.face.cost;
+  const n = loudOf(props.face);
   const quiet = n !== null && n <= 0;
   const tip = useTip(quiet ? { title: "Quiet", line: "It frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `Once it has done its job, everything not shut in takes ${n ?? 0} Fright, in the cage or out.` }, { focusable: false });
   if (n === null) return null;
@@ -219,6 +226,21 @@ export function Loud(props: { readonly face: CardFace; readonly small?: boolean;
       {!quiet && <span>{n}</span>}
     </span>
   );
+}
+
+/** The Loud chip's height, with a hair's room over it and under; and its name's under it, with NAMES on. */
+const LOUD_ROOM = 26;
+const LOUD_NAMED_ROOM = 38;
+
+/**
+ * Where a card wears its Loud number: over its picture's lower right corner, on every whole face, in the hand and off it
+ * (asked for, 2026-12-23: beside the title on one card and over the picture on the next, it had to be looked for). A
+ * picture its words left too low for the chip wears none, and the words say it. On a spine it stands at the top.
+ */
+function loudOver(f: CardFace, room: number | null) {
+  if (loudOf(f) === null || (room !== null && room < LOUD_ROOM)) return null;
+  const chip = <Loud face={f} edged={room !== null} />;
+  return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
 }
 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */
