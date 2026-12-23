@@ -1,5 +1,5 @@
 /* The court. `--s` is a unit of it in pixels (Board.tsx); a block's box and its faces come from layout.ts. */
-@font-face { font-family: Nib; src: url('./nib.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: Nib; src: url('./nib.woff2') format('woff2'); font-display: block; font-weight: 400 700; }
 
 .yg, .yg-piece, .yg-story {
   --yg-bone: #f3ecdf; --yg-ink: #1c2140; --yg-red: #b8202f; --yg-blue: #1f3585; --yg-chip: #f6eedd; --yg-gold: #f0bf4c;
@@ -158,7 +158,7 @@
 .yg-pad-top span[data-tone=attack] { color: var(--yg-red); }
 .yg-pad-top span[data-tone=guard] { color: var(--yg-blue); }
 .yg-pad-top .yg-sign { width: .6em; height: .6em; }
-.yg-pad-top small { padding: .05em .4em .1em; background: var(--yg-chip); font: 600 max(14px, .36em)/1.2 var(--t-font); color: var(--yg-ink); }
+.yg-pad-top small { padding: .24em .4em .1em; background: var(--yg-chip); font: 400 max(15px, .4em)/1 Nib, var(--t-font); text-transform: uppercase; white-space: nowrap; color: var(--yg-ink); }
 .yg-pad[data-row=backs] .yg-pad-top { grid-auto-flow: column; align-items: center; gap: 0; }
 .yg-pad[data-row=backs] small { padding: .22em .5em .26em .1em; font-size: max(14px, calc(21 * var(--s))); }
 .yg-pad[data-aimed] .yg-pad-top { background: rgb(255 208 98 / .72); }
@@ -364,9 +364,9 @@
 .yg-question > * { pointer-events: auto; }
 .yg-question .yg-says { max-width: calc(760 * var(--s)); }
 .yg-question .yg-says:not([data-reads]) { max-width: calc(400 * var(--s)); text-align: right; text-wrap: balance; }
-.yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
+.yg .yg-says { padding: .5em .8em .36em; background: #f3ecdf; color: #1c2140; font: 400 max(17px, calc(27 * var(--s)))/1.12 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 calc(9 * var(--s)) 0 #cabda8, 0 calc(17 * var(--s)) calc(14 * var(--s)) rgb(20 20 50 / .36); }
+.yg .yg-says[data-reads] { font: 600 max(15px, calc(23 * var(--s)))/1.3 var(--t-font); text-transform: none; } /* a card's own words are read, not called */
 .yg-stops { position: absolute; z-index: 12; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; animation: yg-in .12s; }
-.yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
 .yg-answer .t-fate { display: none; }
 .yg-answers { display: flex; align-items: flex-end; justify-content: center; gap: calc(26 * var(--s)); }
 .yg-answer { width: calc(150 * var(--s)); border-radius: 0; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; transition: transform .16s; }
@@ -409,7 +409,7 @@
 .yg-turns-up .yg-sign { font-size: 17px; color: var(--yg-red); }
 .yg-turns-up small { font-size: 15px; line-height: 1.25; opacity: 1; text-wrap: balance; }
 .yg-guess small { font-size: 12.5px; opacity: .75; }
-.t-choice:has(.yg-guess:not(.yg-turns-up) small)::before { content: 'What does it answer?'; font: 700 18px var(--t-display); }
+.t-choice:has(.yg-guess:not(.yg-turns-up) small)::before { content: 'What does it answer?'; font: 400 24px/1 Nib, var(--t-font); text-transform: uppercase; }
 .t-choice:has(.yg-guess:not(.yg-turns-up) small)::after { content: var(--yg-guess); font-size: 14px; }
 .yg-verdict { position: absolute; z-index: 16; width: 0; height: 0; pointer-events: none; }
 .yg-shown { position: absolute; left: calc(var(--shown) / -2); top: calc(var(--shown) * -.66); width: var(--shown); height: calc(var(--shown) * 1.32); --shown: calc(230 * var(--s)); filter: drop-shadow(0 calc(14 * var(--s)) calc(18 * var(--s)) rgb(20 16 40 / .5)); }
@@ -422,16 +422,18 @@
 /* ---- cards held out to be picked from */
 /* Not drawn, but it stands: how a picked monster comes is asked right under this point, over your set cards. */
 .yg-buried { position: absolute !important; left: 50%; top: 41%; width: 0; height: 0; visibility: hidden; }
-.yg-tray { position: absolute; left: 50%; top: 50%; z-index: 18; display: grid; gap: 12px; width: max-content; max-width: min(1100px, calc(100% - 16px)); max-height: 82%; padding: 14px 20px 20px; overflow: auto; transform: translate(-50%, -54%); background: rgb(28 33 64 / .95); color: #fff6e2; box-shadow: 0 20px 60px rgb(10 10 40 / .5); animation: yg-in .16s; }
+.yg-tray { position: absolute; left: 50%; top: 50%; z-index: 18; display: grid; gap: 12px; width: max-content; max-width: min(1100px, calc(100% - 16px)); max-height: 82%; padding: 14px 20px 20px; overflow: auto; transform: translate(-50%, -54%); background: #e3d8c4 url(./grain.webp) 0 0 / 180px; background-blend-mode: soft-light; color: #1c2140; box-shadow: inset 0 0 0 1px #fffaf0, 0 10px 0 #b9ad9a, 0 24px 40px rgb(10 10 40 / .45); animation: yg-in .16s; }
 /* While your own card is held the cards to pick from stay over the river: what you hold, and where it could be set, stay free. */
 .yg-tray[data-held] { top: 0; max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-clear] { top: var(--yg-from); max-height: calc(var(--yg-room) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
 .yg-tray-head { display: flex; align-items: center; gap: 12px; }
-.yg-tray-head strong { font-size: 19px; }
+.yg-tray-head strong { font: 400 27px/1 Nib, var(--t-font); text-transform: uppercase; }
+.yg-tray-head > span:not(.yg-tray-ways) { font: 400 21px/1 Nib, var(--t-font); text-transform: uppercase; }
+:is(.yg-tray-head strong, .yg-asks b) { color: #1f3585; font-weight: 400; }
 .yg-tray-ways { display: flex; gap: 8px; margin-left: auto; }
-.yg-tray-ways .t-button { flex: none; min-height: 34px; background: rgb(255 246 226 / .14); color: inherit; }
+.yg-tray-ways .t-button, .yg-asks .t-button { flex: none; min-height: 36px; padding: .42em .8em .26em; border-radius: 0; background: #1f3585; color: #fff8e8; font: 400 19px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 5px 0 #131f52; }
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }
@@ -439,9 +441,8 @@
 .yg-pick::after { display: none; }
 .yg-pick .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 4px 0 3px var(--front); }
 .yg-pick:hover .yg-face, .yg-pick[data-aimed] .yg-face { box-shadow: 0 0 0 5px #ffe08a, 0 4px 0 5px var(--front); }
-.yg-pick .yg-answer-name { margin-top: 9px; padding: 0; background: none; font-size: 14px; }
+.yg-pick .yg-answer-name { margin-top: 9px; padding: 0; background: none; color: inherit; font-size: 14px; }
 .yg-asks { position: absolute; left: 50%; bottom: calc(224 * var(--s)); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translateX(-50%); white-space: nowrap; }
-.yg-asks .t-button { min-height: 38px; }
 
 /* ---- their cards nobody has seen */
 .yg-unknown { display: grid; gap: 16px; }
@@ -459,6 +460,14 @@
 .yg-tile i { left: 0; bottom: 0; display: flex; gap: 4px; }
 
 /* ---- how the frame's own pieces look here */
+.t-table:has(.yg-door) .t-door-head h1 { font: 400 clamp(56px, 8.6vw, 132px)/.86 Nib, var(--t-display); letter-spacing: 0; text-shadow: 0 .035em 0 #131f52, 0 .09em .16em rgb(10 12 40 / .5); }
+.t-table:has(.yg-door) .t-seat-words strong { font: 400 clamp(27px, 3.5vw, 48px)/.98 Nib, var(--t-display); text-transform: uppercase; }
+.t-table:has(.yg-door) .t-door-v { font: 400 40px/1 Nib, var(--t-display); text-transform: uppercase; }
+.t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
+.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
+.t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
+@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 16px; } }
+.t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
 .t-table:has(.yg-door) .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px #f0bf4c; }
@@ -531,7 +540,7 @@
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }
 /* Over your hand, or over your monsters when a card of the hand is asked for. */
-.yg[data-phone] .yg-asks { bottom: 14px; flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
+.yg[data-phone] .yg-asks { bottom: 14px; flex-wrap: wrap; gap: .2em .5em; font-size: 15px; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
@@ -541,7 +550,8 @@
 .yg[data-phone] .yg-tray[data-clear] .yg-pick { display: flex; align-items: center; gap: 12px; width: calc(50% - 8px); }
 .yg[data-phone] .yg-tray[data-clear] .yg-pick .yg-face { flex: none; width: 84px; }
 .yg[data-phone] .yg-tray[data-clear] .yg-answer-name { margin: 0; text-align: left; }
-.yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
+.yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 7px 12px; }
+.yg[data-phone] .yg-tray-head strong { flex: 1; font-size: 21px; }
 .yg[data-phone] .yg-tray-head > span:not(.yg-tray-ways) { order: 1; flex-basis: 100%; }
 
 /* ---- the last blow: the loser's half of the court breaks */
@@ -582,6 +592,33 @@
 .yg-story-blows b { font: 400 21px/1 Nib, var(--t-font); }
 .yg-story-blows small { grid-column: 1 / -1; font-size: 12.5px; text-align: center; white-space: nowrap; }
 
+/* ---- the first words: two slabs on the court (Opening.tsx) */
+.yg-opening { position: absolute; inset: var(--t-strip) 0 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 34px; padding: 10px 26px 30px; overflow: auto; }
+.yg-lessons { display: flex; gap: 44px; }
+.yg-lesson {
+  position: relative; box-sizing: content-box; width: var(--wide); padding: 14px 14px 22px; background: #f3ecdf url(./grain.webp) 0 0 / 180px; background-blend-mode: soft-light; color: #1c2140;
+  box-shadow: inset 0 0 0 1px #fffaf0, 0 16px 0 #d6cbb8, 22px -14px 0 rgb(30 34 78 / .34), 0 30px 30px rgb(20 20 50 / .3);
+}
+.yg-lesson-shows { position: relative; overflow: hidden; box-shadow: 0 0 0 1px rgb(28 33 64 / .35), 0 0 0 2px rgb(255 255 255 / .9); }
+.yg-lesson-shows > div { position: absolute; width: max-content; transform-origin: 0 0; }
+.t-table .yg-lesson h2 { margin: 18px 8px 0; font: 400 calc(var(--wide) * .064)/1 Nib, var(--t-font); letter-spacing: 0; text-align: center; text-transform: uppercase; }
+.yg-lesson p { margin: 10px 14px 0; font: 400 calc(var(--wide) * .041)/1.26 Nib, var(--t-font); text-align: center; text-wrap: balance; }
+.yg-begin { flex: none; min-width: 250px; padding: .5em 1em .36em; border: 0; background: #1f3585; color: #fff8e8; font: 400 44px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 13px 0 #131f52, 0 24px 18px rgb(20 20 50 / .4); cursor: pointer; animation: yg-in .2s .5s backwards; transition: transform .1s; }
+.yg-begin:hover { background: #2a45a6; }
+.yg-begin:active { transform: translateY(8px); }
+.t-table:has(.yg-opening) .yg-corner { visibility: hidden; } /* one button at a time */
+.yg-opening[data-waits] > * { visibility: hidden; animation: none; }
+.yg-opening[data-goes] > * { opacity: 0; transform: translateY(16px) scale(.97); transition: opacity .19s, transform .19s ease-in; }
+.yg-opening .yg-piece * { animation-iteration-count: 1 !important; }
+@media (max-width: 700px) {
+  .yg-opening { gap: 24px; padding: 10px 16px 22px; }
+  .yg-lessons { flex-direction: column; gap: 26px; }
+  .yg-lesson { padding: 10px 10px 12px; box-shadow: inset 0 0 0 1px #fffaf0, 0 9px 0 #d6cbb8, 10px -8px 0 rgb(30 34 78 / .34), 0 18px 18px rgb(20 20 50 / .3); }
+  .t-table .yg-lesson h2 { margin: 11px 0 0; font-size: 25px; }
+  .yg-lesson p { margin: 5px 0 0; font-size: 16.5px; line-height: 1.2; }
+  .yg-begin { min-width: 190px; font-size: 32px; box-shadow: 0 8px 0 #131f52, 0 15px 12px rgb(20 20 50 / .4); }
+}
+
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
 .t-intro-picture:has(> .yg-piece) { grid-template: 100% / 100%; } /* cut on both sides alike where there is less room */
@@ -601,9 +638,6 @@
 .yg-comes .yg-crack { animation: yg-pic-crack 5.6s infinite both; }
 .yg-comes .yg-crack path, .yg-target .yg-crack path { animation: none; }
 .yg-lies .yg-body { animation: yg-pic-lies 5.6s infinite both; }
-.yg-price { position: absolute; left: calc(712 * var(--s)); top: calc(622 * var(--s)); z-index: 10; display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: rgb(28 33 64 / .92); color: #fff6e2; font-size: 14px; white-space: nowrap; }
-.yg-price-falls { color: #ff8d84; font-size: 20px; }
-.yg-price i { padding: 3px 6px 0; background: #b8202f; font: 400 20px/1 Nib, var(--t-font); }
 .yg-strikes { z-index: 5; }
 .yg-strikes .yg-body { animation: yg-pic-strikes 4.6s infinite both cubic-bezier(.4, 0, .3, 1); }
 .yg-target .yg-body { animation: yg-pic-falls 4.6s infinite both; }
