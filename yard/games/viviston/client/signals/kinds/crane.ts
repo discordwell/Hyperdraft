@@ -1,5 +1,6 @@
-// The crane of a dock. Its joint gives, and what it holds hangs askew; or it hangs there as it was left, and the surgeon's
-// craft comes, shut. Units: from the lower left corner of the room, x to the right and y down, some 860 across.
+// The crane of a dock: a jointed arm that comes out of the station's closed hull through a round collar. Its joint gives,
+// and what it holds hangs askew; or it hangs there as it was left, and the surgeon's craft comes, shut. No wall, no mast,
+// no line (asked for so, 2026-12-23). Units: from the lower left corner of the room, x to the right and y down, some 860 across.
 
 import { picture } from "../../fight/foes.ts";
 import { closed } from "../closed.ts";
@@ -9,132 +10,119 @@ import type { G, Palm, Place, Shows, Spot } from "../scene.ts";
 import { AFTER, clamp, comes, falls, hangs, mix, nearest, nears, passes, rings, soft } from "../scene.ts";
 import type { Happens } from "../table.ts";
 
-/** Points of the station's painting (`art/dock/station.webp`) to a unit. */
-const FINE = 2;
-/** Its left end with one tower on the deck, and a beam between two towers. */
-const SIDE = { w: 1106, h: 1200, deck: 384, tower: [612, 758] } as const, BEAM = { x: 770, y: 8, w: 1050, h: 78 } as const;
-/** Where the dock ends, how high its deck lies, and how far its wall goes on. */
-const END = 344, DECK = -74, LEFT = END - SIDE.w / FINE, TOP = DECK - SIDE.deck / FINE;
-/** The mast is the tower; the boom leaves it here, has its joint there, and is so long from there on. */
-const FOOT = { x: 164, y: -226 }, JOINT = { x: 372, y: -240 }, OUTER = 226, HEAD = { x: 134, y: -308 };
-const HELD = { w: 114, line: 32, legs: 20 } as const;
-const IRON = { dark: "#12191b", shade: "#2c393c", plain: "#51625f", lit: "#8d9d98", edge: "#c9d2c8", rust: "#7d4a35" } as const;
-
-type Sheets = { readonly fine: number; readonly side: HTMLCanvasElement; readonly wall: HTMLCanvasElement; readonly beam: HTMLCanvasElement };
-let sheets: Sheets | null = null;
-const sheet = (w: number, h: number): readonly [HTMLCanvasElement, G] => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); const g = c.getContext("2d") as G; g.imageSmoothingQuality = "high"; return [c, g]; };
-/** The pieces of the painting, cut once for this size: `fine` dots to a unit; null while it is not here. */
-export function cut(fine: number): Sheets | null {
-  const im = picture("dock/station"), s = Math.min(1, fine / FINE);
-  if (im === null || (sheets !== null && sheets.fine >= s * 0.95 && sheets.fine <= s * 1.6)) return im === null ? null : sheets;
-  const [side, a] = sheet(SIDE.w * s, SIDE.h * s), [beam, b] = sheet(BEAM.w * s, BEAM.h * s), [wall, c] = sheet(SIDE.w * s, (SIDE.h - SIDE.deck) * s);
-  a.scale(s, s); a.drawImage(im, 0, 0, SIDE.w, SIDE.h, 0, 0, SIDE.w, SIDE.h);
-  // Without the beams that join it to the next tower.
-  a.clearRect(0, 0, SIDE.tower[0], 306); a.clearRect(SIDE.tower[1], 0, SIDE.w, SIDE.deck);
-  // It goes down into the dark, where the page has its buttons.
-  a.globalCompositeOperation = "source-atop";
-  const deep = a.createLinearGradient(0, SIDE.deck, 0, SIDE.deck + 330);
-  deep.addColorStop(0, "rgba(9,15,18,0)"); deep.addColorStop(1, "rgba(9,15,18,.72)"); a.fillStyle = deep; a.fillRect(0, SIDE.deck, SIDE.w, SIDE.h);
-  c.drawImage(side, 0, -SIDE.deck * s);
-  b.scale(s, s); b.drawImage(im, BEAM.x, BEAM.y, BEAM.w, BEAM.h, 0, 0, BEAM.w, BEAM.h);
-  sheets = { fine: s, side, wall, beam };
-  return sheets;
+type Tone = readonly [number, number, number];
+/** Its metal from the shade to the light, and the paler one of the collar's pads: the colours of the dock (`art/dock`). */
+const STEEL: readonly Tone[] = [[17, 23, 26], [42, 54, 58], [82, 101, 104], [131, 150, 149], [186, 199, 192]], PALE: readonly Tone[] = [[38, 34, 28], [92, 84, 68], [150, 140, 115], [196, 186, 156], [226, 218, 192]];
+/** The sun stands at the upper left, a little on our side. */
+const SUN = { x: -0.5, y: -0.66, z: 0.56 } as const;
+const tone = (ramp: readonly Tone[], light: number, dim = 1): string => { const q = clamp(light) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(q)), a = ramp[i]!, b = ramp[i + 1]!; return `rgb(${a.map((v, k) => Math.round(mix(v, b[k]!, q - i) * dim)).join(",")})`; };
+/** A round thing across, from one side of its axis (-1) to the other (1), where that other side looks to `nx, ny`. */
+function round(g: G, from: Spot, to: Spot, nx: number, ny: number, ramp = STEEL, dim = 1): CanvasGradient {
+  const f = g.createLinearGradient(from.x, from.y, to.x, to.y);
+  for (let i = 0; i <= 10; i++) { const s = i / 5 - 1, z = Math.sqrt(Math.max(0, 1 - s * s)); f.addColorStop(i / 10, tone(ramp, 0.1 + 0.86 * Math.max(0, (nx * SUN.x + ny * SUN.y) * s + SUN.z * z), dim)); }
+  return f;
+}
+/** A smooth thick link from `a` to `b`, so wide at each end. */
+function link(g: G, a: Spot, b: Spot, ra: number, rb: number, ramp = STEEL): void {
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, r = Math.max(ra, rb), way = Math.atan2(ny, nx);
+  g.beginPath(); g.moveTo(a.x + nx * ra, a.y + ny * ra); g.lineTo(b.x + nx * rb, b.y + ny * rb); g.arc(b.x, b.y, rb, way, way - Math.PI, true); g.lineTo(a.x - nx * ra, a.y - ny * ra); g.arc(a.x, a.y, ra, way - Math.PI, way - 2 * Math.PI, true); g.closePath();
+  g.lineWidth = 1.8; g.strokeStyle = "#141b1e"; g.stroke();
+  g.fillStyle = round(g, { x: a.x - nx * r, y: a.y - ny * r }, { x: a.x + nx * r, y: a.y + ny * r }, nx, ny, ramp); g.fill();
+}
+/** A sleeve round a link: so far along it, so long. */
+function sleeve(g: G, a: Spot, b: Spot, at: number, long: number, r: number, ramp = STEEL): void {
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (b.x - a.x) / d, y = (b.y - a.y) / d, p = { x: a.x + x * at, y: a.y + y * at }, q = { x: p.x + x * long, y: p.y + y * long }, nx = -y, ny = x;
+  g.beginPath(); g.moveTo(p.x + nx * r, p.y + ny * r); g.lineTo(q.x + nx * r, q.y + ny * r); g.lineTo(q.x - nx * r, q.y - ny * r); g.lineTo(p.x - nx * r, p.y - ny * r); g.closePath();
+  g.lineWidth = 2; g.strokeStyle = "#0c1113"; g.stroke(); g.fillStyle = round(g, { x: p.x - nx * r, y: p.y - ny * r }, { x: p.x + nx * r, y: p.y + ny * r }, nx, ny, ramp); g.fill();
+}
+/** A ball or a boss, lit from the upper left. */
+function ball(g: G, c: Spot, r: number, ramp = STEEL): void {
+  const f = g.createRadialGradient(c.x - r * 0.42, c.y - r * 0.5, r * 0.06, c.x - r * 0.1, c.y - r * 0.12, r * 1.12);
+  [0.98, 0.8, 0.55, 0.3, 0.1].forEach((v, i) => f.addColorStop(i / 4, tone(ramp, v)));
+  g.fillStyle = "#0c1113"; g.beginPath(); g.arc(c.x, c.y, r + 1.4, 0, 7); g.fill(); g.fillStyle = f; g.beginPath(); g.arc(c.x, c.y, r, 0, 7); g.fill();
+}
+/** The cover of a joint: a flat round plate with a rim. */
+function cover(g: G, c: Spot, r: number, turn = 0): void {
+  ball(g, c, r); g.fillStyle = tone(STEEL, 0.5); g.beginPath(); g.arc(c.x, c.y, r * 0.74, 0, 7); g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = tone(STEEL, 0.94); g.beginPath(); g.arc(c.x, c.y, r * 0.74, 0.2, 2.6); g.stroke(); g.strokeStyle = tone(STEEL, 0.12); g.beginPath(); g.arc(c.x, c.y, r * 0.74, 3.3, 5.9); g.stroke();
+  g.fillStyle = tone(STEEL, 0.16); for (let i = 0; i < 6; i++) { const a = turn + (i / 6) * Math.PI * 2; g.beginPath(); g.arc(c.x + Math.cos(a) * r * 0.55, c.y + Math.sin(a) * r * 0.55, r * 0.075, 0, 7); g.fill(); }
 }
 
-const flat = (g: G, color: string, pts: readonly (readonly [number, number])[]): void => { g.fillStyle = color; g.beginPath(); pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); g.closePath(); g.fill(); };
-/** A round plate of iron with a bolt in it, the light on it from the upper left. */
-function plate(g: G, x: number, y: number, r: number, bolt = true): void {
-  g.fillStyle = IRON.dark; g.beginPath(); g.arc(x, y, r + 1.6, 0, 7); g.fill();
-  g.fillStyle = IRON.shade; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  g.fillStyle = IRON.plain; g.beginPath(); g.arc(x - r * 0.1, y - r * 0.12, r * 0.84, 0, 7); g.fill();
-  g.strokeStyle = IRON.edge; g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, r - 0.6, 2.7, 5.1); g.stroke();
-  g.fillStyle = IRON.dark; g.beginPath(); g.arc(x, y, r * 0.4, 0, 7); g.fill();
-  if (bolt) { g.fillStyle = IRON.lit; g.beginPath(); g.arc(x - 0.6, y - 0.8, r * 0.27, 0, 7); g.fill(); }
+/** The end of the station that is seen: a closed round body from beyond the left edge, `END` its last plate; and where the arm comes out. */
+const END = 92, MID = -158, HIGH = 146, DOME = 44, OUT = { x: 126, y: -176 };
+const JOINT = { x: 336, y: -236 }, OUTER = 214, HELD = { w: 116, grab: 34 } as const;
+function hull(g: G, left: number): void {
+  const x0 = left - 60, body = (): void => { g.beginPath(); g.moveTo(x0, MID - HIGH); g.lineTo(END - 50, MID - HIGH); g.bezierCurveTo(END + DOME * 0.7, MID - HIGH, END + DOME, MID - HIGH * 0.62, END + DOME, MID); g.bezierCurveTo(END + DOME, MID + HIGH * 0.62, END + DOME * 0.7, MID + HIGH, END - 50, MID + HIGH); g.lineTo(x0, MID + HIGH); g.closePath(); };
+  body(); g.lineWidth = 1.8; g.strokeStyle = "#141b1e"; g.stroke(); g.fillStyle = round(g, { x: 0, y: MID - HIGH }, { x: 0, y: MID + HIGH }, 0, 1, STEEL, 0.8); g.fill();
+  g.save(); body(); g.clip();
+  // The end is turned from the sun.
+  const turns = g.createLinearGradient(END - 90, 0, END + DOME, 0); turns.addColorStop(0, "rgba(10,14,16,0)"); turns.addColorStop(1, "rgba(10,14,16,.66)"); g.fillStyle = turns; g.fillRect(END - 90, MID - HIGH, 200, 2 * HIGH);
+  // Where its plates meet: bent round it, dark, with the light on the far lip.
+  const seam = (x: number, w: number): void => { for (const [off, color] of [[0, "rgba(9,13,15,.85)"], [w, "rgba(196,208,200,.26)"]] as const) { g.lineWidth = w; g.strokeStyle = color; g.beginPath(); g.ellipse(x + off, MID, 26, HIGH, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); } };
+  for (let x = END - 74; x > x0 - 40; x -= 128) seam(x, 2);
+  // A pale band runs round it, as the collars of the dock have.
+  g.globalAlpha = 0.6; g.lineWidth = 17; g.strokeStyle = round(g, { x: 0, y: MID - HIGH }, { x: 0, y: MID + HIGH }, 0, 1, PALE, 0.9); g.beginPath(); g.ellipse(END - 50, MID, 26, HIGH, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); g.globalAlpha = 1;
+  g.restore();
 }
-/** A steel line through these places, hanging `slack` out of the straight in its middle. */
-function steel(g: G, a: Spot, b: Spot, slack: number, w = 2.4): void {
-  for (const [wide, color, off] of [[w + 2, IRON.dark, 0.5], [w, "#77848a", 0], [w * 0.4, "#d3dbdc", -0.6]] as const) {
-    g.lineWidth = wide; g.strokeStyle = color; g.beginPath(); g.moveTo(a.x + off, a.y + off); g.quadraticCurveTo((a.x + b.x) / 2 + off, (a.y + b.y) / 2 + slack * 2 + off, b.x + off, b.y + off); g.stroke();
-  }
+/** The round collar the arm comes out of: a thick ring, seen a little from the side, with its pads. */
+function collar(g: G): void {
+  const { x, y } = OUT, ring = (dx: number, rx: number, ry: number, fill: string | CanvasGradient): void => { g.fillStyle = fill; g.beginPath(); g.ellipse(x + dx, y, rx, ry, 0, 0, 7); g.fill(); };
+  const lit = round(g, { x: x - 30, y: y - 66 }, { x: x + 30, y: y + 66 }, 0.4, 0.9);
+  ring(-16, 31, 69, "#0c1113"); ring(-15, 29, 67, lit); ring(-3, 29, 65, "#11181a"); ring(-1, 28, 63, lit); ring(3, 20, 49, "#0a0f11"); ring(6, 17, 44, "#151d20");
+  for (let i = 0; i < 6; i++) { const a = 0.35 + (i / 6) * Math.PI * 2, px = x - 1 + Math.cos(a) * 24, py = y + Math.sin(a) * 56; g.save(); g.translate(px, py); g.rotate(Math.atan2(Math.sin(a) * 2.2, Math.cos(a))); g.fillStyle = "#0c1113"; g.fillRect(-4.6, -7.6, 9.2, 15.2); g.fillStyle = tone(STEEL, clamp(0.56 - 0.28 * Math.cos(a) - 0.36 * Math.sin(a))); g.fillRect(-3.4, -6.4, 6.8, 12.8); g.restore(); }
 }
-/** A length of beam from 0, 0 to the right, thinner at its end. */
-function beam(g: G, m: Sheets, from: number, long: number, high: number): void {
-  const s = m.beam.width / BEAM.w, zoom = high / BEAM.h;
-  g.drawImage(m.beam, from * s, 0, (long / zoom) * s, m.beam.height, 0, -high / 2, long, high);
-}
-const from = (o: Spot, a: number, along: number, over = 0): Spot => ({ x: o.x + Math.cos(a) * along + Math.sin(a) * over, y: o.y + Math.sin(a) * along - Math.cos(a) * over });
+const along = (o: Spot, a: number, far: number): Spot => ({ x: o.x + Math.cos(a) * far, y: o.y + Math.sin(a) * far });
 
-/** The dock and its crane at this moment of its breaking (`AFTER`: broken), and where the end of its boom is. `holds`: the container's picture. */
-function broken(g: G, m: Sheets, t: number, now: number, left: number, holds: HTMLImageElement | null): { readonly box: Spot; readonly tip: Spot } {
-  for (let x = LEFT - SIDE.w / FINE + 46; x + SIDE.w / FINE > left; x -= SIDE.w / FINE - 46) g.drawImage(m.wall, x, DECK, SIDE.w / FINE, (SIDE.h - SIDE.deck) / FINE);
-  // The end of the dock is turned from the sun.
-  flat(g, "#0d1416", [[END - 1, DECK + 1], [END + 15, DECK + 8], [END + 15, 420], [END - 1, 420]]);
-  g.drawImage(m.side, LEFT, TOP, SIDE.w / FINE, SIDE.h / FINE);
-  const base = Math.atan2(JOINT.y - FOOT.y, JOINT.x - FOOT.x), down = falls(AT.gives, AT.hung, t, 1.9);
+/** A finger of the grab: from the hub out, down, and in again. `open` 0 to 1. */
+function finger(g: G, side: number, open: number, wide: number, long: number): void {
+  const out = side * wide * mix(1, 1.25, open), tip = side * wide * mix(0.9, 0.62, open);
+  for (const [w, color] of [[13, "#0c1113"], [10, tone(STEEL, side > 0 ? 0.36 : 0.6)], [3, tone(STEEL, side > 0 ? 0.58 : 0.9)]] as const) { g.lineWidth = w; g.strokeStyle = color; g.lineCap = "round"; g.lineJoin = "round"; const o = w === 3 ? -2.4 : 0; g.beginPath(); g.moveTo(side * 8 + o, 2 + o); g.quadraticCurveTo(out + o, 4 + o, out + o, long * 0.5); g.lineTo(tip + o, long); g.stroke(); }
+}
+
+/** The dock and its crane at this moment of its breaking (`AFTER`: broken), and where the end of its arm is. `holds`: the container's picture. */
+function broken(g: G, t: number, now: number, left: number, holds: HTMLImageElement | null): { readonly box: Spot; readonly tip: Spot } {
+  const base = Math.atan2(JOINT.y - OUT.y, JOINT.x - OUT.x), down = falls(AT.gives, AT.hung, t, 1.9);
   // It falls a little further than it stays, and is thrown back.
-  const jerk = t < AT.hung ? down : rings(AT.hung, 520, t, 2), bends = mix(-0.02, 0.48, down) + 0.05 * jerk, dips = 0.012 * down + 0.02 * jerk;
-  const a = base + dips, joint = from(FOOT, a, Math.hypot(JOINT.x - FOOT.x, JOINT.y - FOOT.y)), b = a + bends, tip = from(joint, b, OUTER);
-  // What stands on the tower holds the boom by two lines; the longer one tears.
-  flat(g, IRON.dark, [[112, TOP - 7], [178, TOP - 7], [178, TOP + 5], [112, TOP + 5]]);
-  flat(g, IRON.plain, [[113, TOP - 6], [177, TOP - 6], [177, TOP + 1], [113, TOP + 1]]);
-  flat(g, IRON.shade, [[HEAD.x + 2, HEAD.y - 5], [HEAD.x + 7, HEAD.y - 5], [164, TOP - 6], [153, TOP - 6]]);
-  flat(g, IRON.plain, [[HEAD.x - 5, HEAD.y - 5], [HEAD.x + 4, HEAD.y - 5], [HEAD.x + 5, TOP - 6], [HEAD.x - 6, TOP - 6]]);
-  flat(g, IRON.edge, [[HEAD.x - 5, HEAD.y - 5], [HEAD.x - 3.6, HEAD.y - 5], [HEAD.x - 4.6, TOP - 6], [HEAD.x - 6, TOP - 6]]);
-  steel(g, HEAD, from(joint, a, -26, 15), 0);
-  const holdsIt = from(joint, b, OUTER * 0.62, 12);
-  if (t < AT.gives) steel(g, HEAD, holdsIt, 0);
+  const jerk = t < AT.hung ? down : rings(AT.hung, 520, t, 2), a = base + 0.014 * down + 0.02 * jerk, joint = along(OUT, a, Math.hypot(JOINT.x - OUT.x, JOINT.y - OUT.y)), b = mix(0.06, 0.62, down) + 0.05 * jerk, tip = along(joint, b, OUTER);
+  hull(g, left);
+  // What hangs from it is left behind as it falls, and swings back and out, twice, less each time.
+  const late = AT.hung - 40, swing = -0.28 * (t < late ? falls(AT.gives, late, t, 1.6) : rings(late, 1000, t, 2)) + 0.012 * Math.sin(now * 0.9) * soft(AT.hung, AT.hung + 1200, t), askew = 0.2 * comes(AT.hung, AT.hung + 130, t);
+  const turn = holds === null ? swing : swing + askew, h = HELD.w * 0.76, mid = { x: tip.x - Math.sin(turn) * (HELD.grab + h / 2), y: tip.y + Math.cos(turn) * (HELD.grab + h / 2) };
+  collar(g);
+  // It comes out of the opening: what is further in is not seen.
+  g.save(); g.beginPath(); g.ellipse(OUT.x + 6, OUT.y, 17, 44, 0, 0, 7); g.rect(OUT.x + 6, -900, 1200, 1800); g.clip(); link(g, along(OUT, a, -30), joint, 25, 20); g.restore(); sleeve(g, OUT, joint, 46, 15, 28, PALE); sleeve(g, OUT, joint, 150, 12, 24);
+  link(g, joint, tip, 18, 12); sleeve(g, joint, tip, 44, 11, 20); sleeve(g, joint, tip, 168, 10, 15.5, PALE);
+  // The joint: whole, and then without its cover, and open to the dark inside.
+  ball(g, joint, 31);
+  const flies = t - AT.gives, lies = { x: joint.x + 1, y: joint.y };
+  if (flies < 0) cover(g, lies, 25);
   else {
-    const swing = 0.5 * rings(AT.gives, 1500, t, 2.2), long = 104, hang = 1.42 + swing;
-    steel(g, HEAD, { x: HEAD.x + Math.cos(hang) * long, y: HEAD.y + Math.sin(hang) * long }, 9 * swing);
-    const whip = 1 - comes(AT.gives, AT.gives + 420, t);
-    steel(g, holdsIt, from(holdsIt, mix(0.95, -0.9, whip), 44), -7 * whip);
-  }
-  // The outer part hangs under the inner one.
-  g.save(); g.translate(joint.x, joint.y); g.rotate(b); beam(g, m, 430, OUTER, 29); g.restore();
-  g.save(); g.translate(FOOT.x - 8, FOOT.y); g.rotate(a); beam(g, m, 0, Math.hypot(JOINT.x - FOOT.x, JOINT.y - FOOT.y) + 10, 36); g.restore();
-  // A short line over the joint catches it: loose until then.
-  const near = from(joint, a, -44, 17), far = from(joint, b, 40, 14);
-  steel(g, near, far, -(1 - down) * 15 + 3 * jerk, 3);
-  plate(g, near.x, near.y, 4.5, false); plate(g, far.x, far.y, 4.5, false);
-  plate(g, joint.x, joint.y, 17, t < AT.gives); plate(g, FOOT.x, FOOT.y, 13); plate(g, tip.x, tip.y, 9);
-  // Its bolt.
-  const flies = t - AT.gives;
-  if (flies >= 0 && flies < 1400) {
-    const q = comes(0, 1400, flies), x = joint.x + 34 + 128 * q, y = joint.y - 12 - 92 * q;
-    g.save(); g.globalAlpha = 1 - soft(900, 1400, flies); g.translate(x, y); g.rotate(q * 9);
-    flat(g, IRON.dark, [[-8, -6], [7, -6], [7, 6], [-8, 6]]); flat(g, IRON.lit, [[-7, -5], [-1, -5], [-1, 5], [-7, 5]]); flat(g, IRON.plain, [[-1, -3], [6, -3], [6, 3], [-1, 3]]); g.restore();
-    for (let i = 0; i < 12; i++) {
-      const w = i * 2.399, r = (12 + 54 * ((i * 0.618) % 1)) * comes(0, 900, flies), size = 1.3 + 2 * ((i * 0.38) % 1);
-      g.fillStyle = i % 3 === 0 ? `rgba(206,190,166,${0.8 * (1 - soft(300, 900, flies))})` : `rgba(125,74,53,${0.95 * (1 - soft(300, 900, flies))})`; g.fillRect(joint.x + Math.cos(w) * r, joint.y + Math.sin(w) * r, size, size);
+    g.fillStyle = "#080c0e"; g.beginPath(); g.arc(joint.x, joint.y, 22, 0, 7); g.fill(); g.lineWidth = 2; g.strokeStyle = tone(STEEL, 0.9); g.beginPath(); g.arc(joint.x, joint.y, 22, 0.3, 2.5); g.stroke();
+    // What should have held it is torn through, and turned with the outer link.
+    g.save(); g.translate(joint.x, joint.y); g.rotate(b); g.fillStyle = tone(STEEL, 0.34); g.beginPath(); g.moveTo(20, -8); g.lineTo(3, -6); g.lineTo(8, -1); g.lineTo(-2, 3); g.lineTo(6, 8); g.lineTo(20, 8); g.closePath(); g.fill(); g.restore();
+    if (flies < 1500) {
+      const q = comes(0, 1500, flies); g.save(); g.globalAlpha = 1 - soft(1000, 1500, flies); g.translate(lies.x + 150 * q, lies.y - 88 * q); g.rotate(-0.5 + 1.2 * q); g.scale(1, Math.max(0.16, Math.abs(Math.cos(q * 5.2)))); cover(g, { x: 0, y: 0 }, 25, q * 3); g.restore();
     }
   }
-  // What hangs from it is left behind as it falls, and swings back and out, twice, less each time.
-  const late = AT.hung - 40, swing = -0.28 * (t < late ? falls(AT.gives, late, t, 1.6) : rings(late, 1000, t, 2)) + 0.012 * Math.sin(now * 0.9) * soft(AT.hung, AT.hung + 1200, t), hook = { x: tip.x - Math.sin(swing) * HELD.line, y: tip.y + Math.cos(swing) * HELD.line };
-  steel(g, tip, hook, 0);
-  const askew = 0.2 * comes(AT.hung, AT.hung + 130, t), turn = swing * 0.8 + askew, h = HELD.w * 0.76;
-  const mid = { x: hook.x - Math.sin(turn) * (HELD.legs + h / 2), y: hook.y + Math.cos(turn) * (HELD.legs + h / 2) };
-  if (holds !== null) {
-    const corner = (x: number): Spot => ({ x: mid.x + Math.cos(turn) * x + Math.sin(turn) * h * 0.43, y: mid.y + Math.sin(turn) * x - Math.cos(turn) * h * 0.43 });
-    painting(g, holds, mid.x, mid.y, h, h, turn);
-    steel(g, hook, corner(-HELD.w * 0.4), 0, 2); steel(g, hook, corner(HELD.w * 0.4), 0, 2);
-  } else {
-    // An empty claw of iron, half open.
-    for (const s of [-1, 1]) { g.save(); g.translate(hook.x, hook.y); g.rotate(swing); g.scale(s, 1); flat(g, IRON.dark, [[1, 2], [15, 13], [13, 32], [4, 38], [7, 29], [8, 17], [0, 11]]); flat(g, s < 0 ? IRON.lit : IRON.plain, [[2, 4], [13, 14], [11.4, 30], [8, 33], [9.4, 17], [1, 9]]); g.restore(); }
-  }
-  plate(g, hook.x, hook.y, 6);
+  // The grab: a hub, and three fingers of plain metal round what it holds.
+  g.save(); g.translate(tip.x, tip.y); g.rotate(turn);
+  const open = holds === null ? 1 : 0, wide = holds === null ? 26 : 30, long = holds === null ? 46 : HELD.grab + 20;
+  if (holds !== null) { finger(g, -1, open, wide, long); finger(g, 1, open, wide, long); painting(g, holds, 0, HELD.grab + h / 2, h, h, 0); }
+  else { finger(g, -1, open, wide, long); finger(g, 1, open, wide, long); }
+  finger(g, 0.12, open, wide, long * 0.96); g.restore();
+  ball(g, tip, 16);
   return { box: mid, tip };
 }
 
 const unit = (at: Place): number => Math.min(at.k, (at.room.bottom - at.room.top) / 312, (at.room.right - at.room.left) / 860);
 export const crane = (what: Extract<Happens, { readonly is: "crane" }>): Shows => (at, t, behind) => {
-  const { room, k } = at, u = unit(at), m = cut(u * Math.min(2, devicePixelRatio)), gives = what.does === "gives";
-  if (m === null) return [];
-  behind.save(); behind.translate(room.left, room.bottom); behind.scale(u, u); behind.globalAlpha = soft(0, 160, t);
-  const { box, tip } = broken(behind, m, gives ? t : AFTER, at.now, -room.left / u, gives ? picture(`box/${3}`) : null);
+  const { room, k } = at, u = unit(at), floor = room.bottom - 16 * u, gives = what.does === "gives";
+  behind.save(); behind.translate(room.left, floor); behind.scale(u, u); behind.globalAlpha = soft(0, 160, t);
+  const { box, tip } = broken(behind, gives ? t : AFTER, at.now, -room.left / u, gives ? picture(`box/${3}`) : null);
   behind.restore();
   if (gives) {
     // Nobody has asked her yet: her hand stops half way.
-    const x = room.left + box.x * u, y = room.bottom + (box.y - HELD.w * 0.38) * u, arm = nearest(at, room.left + tip.x * u), hang = hangs(at, arm), root = at.roots[arm];
+    const x = room.left + box.x * u, y = floor + (box.y - HELD.w * 0.38) * u, arm = nearest(at, room.left + tip.x * u), hang = hangs(at, arm), root = at.roots[arm];
     if (hang === null || root == null) return [];
     return [passes(hang, { arm, x: mix(root.x, x, 0.56), y: mix(root.y, y, 0.6), size: 17 * clamp(u / k, 0.6), shut: 0, on: { x, y, r: 30 * u } }, soft(AT.hung + 30, AT.half, t))];
   }

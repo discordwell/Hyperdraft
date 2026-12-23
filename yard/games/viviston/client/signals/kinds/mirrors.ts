@@ -8,70 +8,30 @@ import { AT } from "../moments.ts";
 import type { G, Place, Shows, Spot } from "../scene.ts";
 import { clamp, comes, mix, nears, rings, soft } from "../scene.ts";
 import type { Happens } from "../table.ts";
+import type { Cloth, Lamp } from "./cloth.ts";
+import { HIGH, LONG, WIDE, cloth } from "./cloth.ts";
 import { windows } from "./ships.ts";
 
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, G] => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return [c, c.getContext("2d") as G]; };
-/** A number that is always the same for these two, from 0 to 1. */
-const some = (a: number, b: number): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/* ---- what lies wrapped ---- */
-
-/** Its half height along its length, from the left; where the bands are it is drawn in. One sees that it is long and hard, and not what it is. */
-const GIRTH = [[0, 0.3], [0.03, 0.44], [0.1, 0.56], [0.24, 0.66], [0.36, 0.98], [0.5, 1], [0.62, 0.9], [0.68, 0.66], [0.84, 0.6], [0.95, 0.5], [0.985, 0.4], [1, 0.26]] as const;
-const BANDS = [0.13, 0.39, 0.63, 0.87] as const, BAND = 0.03;
-const girth = (u: number): number => { for (let i = 1; i < GIRTH.length; i++) { const [b, y] = GIRTH[i]!, [a, x] = GIRTH[i - 1]!; if (u <= b) return mix(x, y, (u - a) / (b - a)); } return GIRTH.at(-1)![1]; };
-/** Its cuts: at both edges of every band, and between two bands where the cloth folds. */
-const CUTS: readonly { readonly u: number; readonly band: boolean }[] = [0, ...BANDS, 1].flatMap((b, i, all) => {
-  const next = all[i + 1], own = i > 0 && next !== undefined ? [{ u: b - BAND / 2, band: true }, { u: b + BAND / 2, band: false }] : [{ u: b, band: false }];
-  if (next === undefined) return own;
-  const n = Math.max(2, Math.round((next - b) / 0.075));
-  return [...own, ...Array.from({ length: n - 1 }, (_, j) => ({ u: mix(b, next, (j + 1) / n) + 0.012 * (some(i, j) - 0.5), band: false }))];
-});
-/** How many planes it has round the half that is seen, and how large it is in units: half its height is 1. */
-const ROUND = 6, LONG = 6.6;
-type V3 = readonly [number, number, number];
-const unit = ([x, y, z]: V3): V3 => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-function corner(i: number, j: number): V3 {
-  const { u, band } = CUTS[i]!, tied = band || CUTS[i - 1]?.band === true, a = (j / ROUND) * Math.PI, r = girth(u) * (tied ? 0.93 : 1);
-  // Nearly square, as something in a frame; between the bands the cloth has its folds.
-  const c = Math.cos(a), s = Math.sin(a), q = 1 / Math.max(Math.abs(c), Math.abs(s) * 0.92, 0.76), fold = tied || i === 0 || i === CUTS.length - 1 ? 0 : 0.17 * (some(i, j + 9) - 0.5);
-  return [(u - 0.5) * LONG + (tied ? 0 : 0.1 * (some(i + 3, j) - 0.5)), -c * r * q * (1 + fold * 0.5), s * r * q * 0.8 + fold];
-}
-/** Which way the light of each mirror comes, and along which stretch of it. */
-const LIGHTS: readonly { readonly way: V3; readonly on: number }[] = [{ way: unit([0.62, -0.62, 0.48]), on: 0.9 }, { way: unit([0.5, -0.44, 0.75]), on: 0.66 }, { way: unit([0.3, -0.8, 0.52]), on: 0.45 }, { way: unit([0.7, -0.3, 0.65]), on: 0.22 }, { way: unit([0.45, -0.7, 0.55]), on: 0.06 }];
-const CLOTH = [150, 139, 116] as const, STRAP = [138, 98, 66] as const;
-
-/** It as it hangs in the dark, and what each mirror adds to it; `fine` dots to a unit. */
-let bundle: { readonly fine: number; readonly sheets: HTMLCanvasElement[] } = { fine: 0, sheets: [] };
-const PAD = 0.3, WIDE = LONG + 2 * PAD, HIGH = 2.5 + 2 * PAD;
-/** Makes them for this size, one in every picture; false: some are still to come. */
+/** Which way the light of each mirror comes to what is wrapped, and along which stretch of it. */
+const LIGHTS: readonly Lamp[] = [{ way: [0.62, -0.62, 0.48], on: 0.9 }, { way: [0.5, -0.5, 0.7], on: 0.68 }, { way: [0.34, -0.8, 0.5], on: 0.47 }, { way: [0.68, -0.4, 0.6], on: 0.26 }, { way: [0.5, -0.7, 0.5], on: 0.08 }];
+let bundle: Cloth | null = null;
+/** Makes a little of it in every picture; false: some is still to come. It is soft, and needs no more than `64` dots to a unit. */
 function wrapped(fine: number): boolean {
-  if (Math.abs(bundle.fine / fine - 1) > 0.12) bundle = { fine, sheets: [] };
-  if (bundle.sheets.length > LIGHTS.length) return true;
-  const draw = (color: (n: V3, u: number, band: boolean, seed: number) => string | null): HTMLCanvasElement => {
-    const [c, g] = sheet(WIDE * fine, HIGH * fine);
-    g.setTransform(fine, 0, 0, fine, (WIDE / 2) * fine, (HIGH / 2) * fine); g.lineJoin = "round"; g.lineWidth = 0.9 / fine;
-    for (let i = 0; i + 1 < CUTS.length; i++) for (let j = 0; j < ROUND; j++) {
-      const a = corner(i, j), b = corner(i + 1, j), d = corner(i, j + 1), e = corner(i + 1, j + 1), band = CUTS[i]!.band;
-      for (const [k, tri] of ((i + j) % 2 === 0 ? [[a, b, e], [a, e, d]] : [[a, b, d], [b, e, d]]).entries()) {
-        const [p, q, r] = tri as [V3, V3, V3], s: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], t: V3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
-        const n = unit([s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]]), out = n[2] < 0 ? ([-n[0], -n[1], -n[2]] as const) : n;
-        const paint = color(out, (p[0] + q[0] + r[0]) / 3 / LONG + 0.5, band, some(i * 7 + j, k));
-        if (paint === null) continue;
-        g.fillStyle = paint; g.strokeStyle = paint; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineTo(r[0], r[1]); g.closePath(); g.fill(); g.stroke();
-      }
-    }
-    return c;
-  };
-  const of = ([r, g, b]: readonly [number, number, number], much: number): string => `rgb(${Math.round(r * much)},${Math.round(g * much)},${Math.round(b * much)})`;
-  // Before that there is only the far sun, on its upper left edges.
-  const light = LIGHTS[bundle.sheets.length - 1];
-  bundle.sheets.push(light === undefined ? draw((n, _, band, seed) => of(band ? STRAP : CLOTH, 0.13 + 0.05 * seed + 0.2 * Math.max(0, -0.55 * n[0] - 0.8 * n[1] - 0.35))) : draw((n, u, band, seed) => {
-    // In few steps, as planes are painted.
-    const { way, on } = light, pool = Math.exp(-(((u - on) / 0.17) ** 2)), much = Math.max(0, n[0] * way[0] + n[1] * way[1] + n[2] * way[2]), step = Math.round((much ** 1.5 * pool * 0.92 + 0.05 * (seed - 0.5)) * 7) / 7;
-    return step <= 0 ? null : of(band ? STRAP : CLOTH, step);
-  }));
-  return bundle.sheets.length > LIGHTS.length;
+  const want = Math.min(64, Math.max(24, fine));
+  if (bundle === null || Math.abs(bundle.fine / want - 1) > 0.2) bundle = cloth(want, LIGHTS);
+  return bundle.done();
+}
+
+let mask: readonly [HTMLCanvasElement, G] | null = null;
+/** A light on its way over it, from the end that is nearest to the mirrors, with a soft edge. */
+function running(lit: HTMLCanvasElement, q: number): HTMLCanvasElement {
+  if (mask === null || mask[0].width !== lit.width || mask[0].height !== lit.height) mask = sheet(lit.width, lit.height);
+  const [c, g] = mask, front = mix(1, -0.3, q) * c.width, edge = g.createLinearGradient(front, 0, front + 0.3 * c.width, 0);
+  edge.addColorStop(0, "rgba(0,0,0,0)"); edge.addColorStop(1, "#000");
+  g.globalCompositeOperation = "copy"; g.drawImage(lit, 0, 0); g.globalCompositeOperation = "destination-in"; g.fillStyle = edge; g.fillRect(0, 0, c.width, c.height);
+  return c;
 }
 
 /* ---- the mirrors ---- */
@@ -116,12 +76,16 @@ const small = (at: Place): number => Math.min(at.k, (at.room.bottom - at.room.to
 const unitOf = (at: Place): number => Math.min((at.room.right - at.room.left) * 0.66 / LONG, (at.room.bottom - at.room.top) * 0.24);
 const gift: Shows = (at, t, g) => {
   const { room } = at, u = unitOf(at), r = 12 * small(at), sway = Math.sin(at.now * 0.32), mid = { x: mix(room.left, room.right, 0.42), y: mix(room.top, room.bottom, 0.63) + 3 * at.k * sway }, turn = -0.05 + 0.006 * sway;
-  const [dark, ...lit] = bundle.sheets, place = (x: number): Spot => ({ x: mid.x + Math.cos(turn) * (x - 0.5) * LONG * u, y: mid.y + Math.sin(turn) * (x - 0.5) * LONG * u - 0.35 * u });
-  if (dark === undefined) return [];
+  const m = bundle, place = (x: number): Spot => ({ x: mid.x + Math.cos(turn) * (x - 0.5) * LONG * u, y: mid.y + Math.sin(turn) * (x - 0.5) * LONG * u - 0.35 * u });
+  if (m === null) return [];
   g.save(); g.globalAlpha = soft(0, 160, t); g.translate(mid.x, mid.y); g.rotate(turn);
-  const lay = (c: HTMLCanvasElement): void => g.drawImage(c, (-WIDE / 2) * u, (-HIGH / 2) * u, WIDE * u, HIGH * u);
-  lay(dark); g.globalCompositeOperation = "lighter";
-  lit.forEach((c, i) => { const much = lights(t, AT.five[i]!) * (1 + 0.25 * flash(t, AT.five[i]!)); if (much > 0) { g.globalAlpha = Math.min(1, much); lay(c); } });
+  const lay = (c: HTMLCanvasElement): void => g.drawImage(c, (-WIDE / 2) * u, (-HIGH / 2) * u, WIDE * u, HIGH * u), all = g.globalAlpha;
+  lay(m.dark); g.globalCompositeOperation = "lighter";
+  m.lit.forEach((c, i) => {
+    const run = clamp((t - AT.five[i]!) / 240);
+    if (run <= 0) return;
+    g.globalAlpha = Math.min(1, all * (1 + 0.22 * flash(t, AT.five[i]!))); lay(run < 1 ? running(c, 1 - (1 - run) ** 2) : c);
+  });
   g.restore();
   g.save(); g.globalAlpha = soft(0, 160, t);
   FIVE.forEach((f, i) => shaft(g, spot(at, f), r * f[4], place(LIGHTS[i]!.on), 0.5 * u, beam(t, AT.five[i]!)));
