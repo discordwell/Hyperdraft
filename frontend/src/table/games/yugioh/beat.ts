@@ -1,5 +1,6 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
+import { great } from './towers';
 import { weatherOf } from './weather';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
 
@@ -15,6 +16,8 @@ interface Happened {
   said?: string;
   /** A card sent back: "hand", or "deck" for the top of it. */
   to?: string;
+  /** The pile of its owner that a monster comes out of; null for one that a card has made. */
+  from?: 'hand' | 'deck' | 'extra' | 'grave' | null;
   right?: boolean;
   attack?: number;
   against?: number;
@@ -35,6 +38,11 @@ const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
 
 /** One swallows another (maw.ts): it is torn loose, drawn into the eye, and gone; what is pointed at is seen in that again, so the line to it is short. */
 const SWALLOWS = 1.35, POINTED = 0.75;
+
+/** One of 2500 and more (towers.ts): it is seen a little longer before it falls, and what it did to the court is seen before anything else begins. */
+const TOWERS = 1.2, QUAKES = { you: 1.5, foe: 2.2 };
+/** Those that a card makes hop out of it one close after the other. */
+const MADE = 0.65;
 
 /** A card that takes something goes there itself first (cast.ts). */
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
@@ -99,6 +107,10 @@ function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<C
   return set;
 }
 
+/** One of theirs that comes by a choice, or that another card brings, is held up to be read like any that is summoned; yours you know, and
+ *  you have just chosen it. */
+const isShown = (b: Happened, step: Step<DuelBoard>): boolean => b.who === 'foe' && !!b.from && b.card !== step.source;
+
 /** What happens in the order it is seen: who falls in a fight breaks under the blow, and then the life goes down. */
 export function inSight(all: readonly Happened[]): readonly Happened[] {
   const out = [...all];
@@ -126,10 +138,12 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
     return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
-  const held: Partial<Beat> = id === step.source ? { down: true } : {}; // the very card that was held up goes to its place
+  // The very card that was held up goes to its place.
+  const up = all[at - 1]?.what === 'comes' && isShown(all[at - 1], step), held: Partial<Beat> = id === step.source || up ? { down: true } : {};
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
-    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), held);
+    case 'comes': return isShown(b, step) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
+    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
     case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';
