@@ -57,6 +57,17 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     await again(); await rest(); must(JSON.stringify(await mine()) === JSON.stringify(after), 'the fight did not open where it stood'); await shot('before Undo'); await press('[data-do=undo]', `${where(after)}, Undo after the page was read again`); await page.waitForTimeout(400)
     must(JSON.stringify((await mine()).fight) === before, 'Undo after the page was read again did not take the order back'); must(await T(() => document.querySelector('[data-do=undo]').disabled), 'more could be taken back than was ordered'); await agree('after Undo'); say(`${where(after)}: ${key} was given, the page read again, and Undo took it back`)
   }
+  /** The look back from whatever page stands there: one turn is played, it is closed, and the page stands there again. */
+  async function looksBack(at, stands) {
+    const is = JSON.stringify(await saved()); await press('.tb-panel [data-do=review]', `${at}, Look back`); await until(() => !!document.querySelector('.tb-guide.back'), null, `${at}, the look back`); await page.waitForTimeout(500); if (!done.back) await shot('look back')
+    await press('.back [data-go=play]', `${at}, the look back, Play`); await page.waitForTimeout(300); await T(() => void window.table.skip()); await rest(); await press('.back [data-go=out]', `${at}, the look back, Done`); await until(stands, null, `${at} after the look back`)
+    must(JSON.stringify(await saved()) === is && await T(() => !document.querySelector('.back')), 'the look back has changed the run'); done.back = true; say(`${at}: the look back opened, one turn played, closed, and what comes after it stands there`)
+  }
+  /** The page of a match that is over: Go on leads on. The first of them is looked back over, and then the run goes on by itself. */
+  async function ended(name) {
+    const at = `the end of the match, ${name}`, stands = () => !!document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); await until(stands, null, at); const text = await T(() => document.querySelector('.tb-panel').innerText); must(!/undefined|NaN|\[object/.test(text), `${at} says ${text}`)
+    if (!done.page) { done.page = true; await page.waitForTimeout(300); await shot('end of a match'); await looksBack(at, () => { const r = document.querySelector('.road'); return (!r.hidden && !r.matches('.unseen')) || !!document.querySelector('.tb-panel:not([hidden]) [data-road=new]') }) } else await press('.tb-panel [data-do=on]', `${at}, Go on`)
+  }
   /** Turn by turn to its end. Gives how it ended. */
   async function fights(s) {
     const name = R.lineup(s.fighting).name, t0 = Date.now(); let turns = 0
@@ -67,29 +78,27 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
       for (const key of keys) { if (fight.over(f)) break; await T((k) => void window.table.press(k), key); f = fight.step(f, key).state }
       if (!fight.over(f)) await press('[data-do=end]', `${where(s)}, ${name}, turn ${turns}, End turn`); await page.waitForTimeout(80); await T(() => void window.table.skip()); fine(`${where(s)}, ${name}, turn ${turns}, ${keys.join(' ')}`)
     }
-    await rest(); const q = await saved(), last = q.log.at(-1), ends = q.end === 'lost' && fight.see(R.replay(last.match).at(-1).state), how = q.end === 'lost' ? 'lost' : last.away ? 'got away' : 'won'; done.match += +!!s.fight.captain
+    await rest(); if (s.fight.captain) await ended(name); const q = await saved(), last = q.log.at(-1), ends = q.end === 'lost' && fight.see(R.replay(last.match).at(-1).state), how = q.end === 'lost' ? 'lost' : last.away ? 'got away' : 'won'; done.match += +!!s.fight.captain
     say(`${where(s)}, ${name}: ${how} in ${turns} turns, ${how === 'lost' ? `she came with ${last.before} of ${s.of} hull, he has ${ends.him ? `${ends.him.hull} of ${ends.him.hullMax}` : 'no ship'}` : `${last.left} of ${s.of} hull left`}, ${((Date.now() - t0) / turns / 1000).toFixed(1)} s a turn`); if (ends) lost.push(`${where(s)}, ${name}, turn ${ends.turn}: she came with ${last.before} of ${s.of} hull${ends.him ? `, he had ${ends.him.hull} of ${ends.him.hullMax} left` : ''}`); return q
   }
   /** The run's last page: the last match is looked back over, and then the page stands there again. */
   async function last() {
-    const ends = () => !document.querySelector('.tb-panel').hidden && !!document.querySelector('.tb-panel [data-road=new]'); await until(ends, null, 'the last page'); await page.waitForTimeout(300); const is = JSON.stringify(await saved()); await shot(`last page ${JSON.parse(is).end}`); const words = JSON.parse(is).end === 'won' ? 'All three gaps are open' : 'She has stopped', text = await T(() => document.querySelector('.tb-panel').innerText); must(text.startsWith(words) && !/undefined|NaN|\[object/.test(text), `the last page says ${text}`)
-    await press('.tb-panel [data-do=review]', 'the last page, Look back'); await until(() => !!document.querySelector('.tb-guide.back'), null, 'the look back'); await page.waitForTimeout(500); await shot('look back')
-    await press('.back [data-go=play]', 'the look back, Play'); await page.waitForTimeout(300); await T(() => void window.table.skip()); await rest(); await press('.back [data-go=out]', 'the look back, Done'); await until(ends, null, 'the last page after the look back')
-    must(JSON.stringify(await saved()) === is && await T(() => !document.querySelector('.back')), 'the look back has changed the run'); done.back = true; say('the last page, the look back opened, one turn played, closed, and the last page again')
+    const ends = () => !document.querySelector('.tb-panel').hidden && !!document.querySelector('.tb-panel [data-road=new]'); await until(ends, null, 'the last page'); await page.waitForTimeout(300); const is = JSON.stringify(await saved()); await shot(`last page ${JSON.parse(is).end}`); const words = JSON.parse(is).end === 'won' ? 'All three gaps are open' : 'She is beaten.', text = await T(() => document.querySelector('.tb-panel').innerText); must(text.startsWith(words) && !/undefined|NaN|\[object/.test(text), `the last page says ${text}`)
+    await looksBack('the last page', ends); done.last = true
   }
 
   const first = begun ? await saved() : dealt(seed, act, from); if (!begun) await again(first); say(`${begun ? 'she goes on' : 'put in'} at ${where(first)}: ${first.hull} of ${first.of} hull, ${first.deck.length} cards, ${first.parts.join(', ') || 'no parts'}, ${first.steel} steel`); let sunk = null
   for (let s = await saved(); s.act === act && !s.end && (s.at < to || s.place === 'fight');) {
     await visits(s); if (s.place === 'stop') { await stop(s); s = await saved(); continue }
     if (s.fight.captain) sunk = s; const q = await fights(s); if (q.end !== 'lost') { if (!q.end) await until(stopped, null, `${where(s)}, after the fight`, 15000); await agree('after a fight'); s = q; continue }
-    if (!done.back && s.fight.captain) await last() // she goes on as if she had won it, with half her hull
+    if (!done.last && s.fight.captain) await last() // she goes on as if she had won it, with half her hull
     // The last match of all is not taken as won, for the page of a run that is won comes after it: it is fought again, and he has 1 hull.
     s = s.act === 2 && s.at > R.rows(s) ? { ...sunk, hull: s.of, fight: { ...sunk.fight, lights: s.of, him: { ...sunk.fight.him, lights: 1 } } } : easy.stands(s, { ...s.fight, lights: Math.ceil(s.of / 2), over: 'won' }, true); await again(s)
   }
-  const s = await saved(); if (s.end === 'won') await last(); else if (!done.back && sunk && !begun) { await again({ ...sunk, hull: 1, fight: { ...sunk.fight, lights: 1 } }); await rest(); for (let i = 0; i < 40 && (await saved()).place === 'fight' && !(await saved()).end; i++) { await press('[data-do=end]', 'End turn'); await page.waitForTimeout(80); await T(() => void window.table.skip()); await rest() } if ((await saved()).end) await last() }
+  const s = await saved(); if (s.end === 'won') await last(); else if (!done.last && sunk && !begun) { await again({ ...sunk, hull: 1, fight: { ...sunk.fight, lights: 1 } }); await rest(); for (let i = 0; i < 40 && (await saved()).place === 'fight' && !(await saved()).end; i++) { await press('[data-do=end]', 'End turn'); await page.waitForTimeout(80); await T(() => void window.table.skip()); await rest() } if ((await saved()).end) { await ended('her last'); await last() } }
   const over = s.act > act || s.end === 'won'; fine('at the end')
   done.lost = [...done.lost ?? [], ...lost]; if (begun) return over
-  console.log(`${over ? `act ${act + 1} done` : `act ${act + 1}, stop ${from} to ${s.at}: done`}, ${phone ? 'by touch' : 'on the desk'}, ${Math.round((Date.now() - began) / 1000)} s, ${done.match} matches${lost.length ? `, lost and taken as won: ${lost.join('; ')}` : ', none lost'}; Undo after a reload ${done.undo ? 'held' : 'NOT TRIED'}, the look back ${done.back ? 'opened and closed' : 'NOT TRIED'}`)
+  console.log(`${over ? `act ${act + 1} done` : `act ${act + 1}, stop ${from} to ${s.at}: done`}, ${phone ? 'by touch' : 'on the desk'}, ${Math.round((Date.now() - began) / 1000)} s, ${done.match} matches${lost.length ? `, lost and taken as won: ${lost.join('; ')}` : ', none lost'}; Undo after a reload ${done.undo ? 'held' : 'NOT TRIED'}, the look back ${done.last ? 'opened and closed' : 'NOT TRIED'}`)
 }
 
 /** The first lessons, every order and every End turn given where the finger gives it. */
