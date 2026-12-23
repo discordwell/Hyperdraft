@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { StampsOver } from "../cage.tsx";
 import { NumbersOf } from "../fight.tsx";
-import { freeAt, numberPx, numbers } from "../numbers.tsx";
+import { boxOf, freeAt, inItsRow, numberPx, numbers } from "../numbers.tsx";
+import type { Rect } from "../../../../packages/shell/src/game.ts";
 
 it("writes a heavier blow larger, twice as large at 20 as at 3, and none too small to read on a phone", () => {
   const px = [1, 3, 5, 9, 14, 20, 30, 80, 200].map((n) => numberPx("hit", n, 300));
@@ -41,4 +42,16 @@ it("leaves a number clear of the stamp that comes down with it, on a thing out o
   const plate = { x: 400, y: 300, w: 120, h: 50 };
   const [over] = marks(renderToStaticMarkup(createElement(StampsOver, { figure: "e1" })), "data-numbers-of");
   expect(freeAt(size, { x: 460, y: plate.y - 0.35 * burst }, room, [plate]).y).toBeGreaterThanOrEqual(stamp({ y: plate.y + over!.y, h: over!.h }).foot);
+});
+
+// Regression (filmed on a phone, 2026-12-23): five spiders got 63 back at once, and one of the five numbers was put up among the stamps.
+it("keeps what a whole row gets back in one row, over plates as narrow as a phone's", () => {
+  const plates = [0, 1, 2, 3, 4].map((i): Rect => ({ x: 313 + 48 * i, y: 280, w: 47, h: 38 }));
+  const row = (px: number) => plates.reduce<Rect[]>((laid, p) => [...laid, freeAt(boxOf("heal", 63, px), { x: p.x + p.w / 2, y: p.y - 0.35 * px }, { x: 6, y: 6, w: 832, h: 378 }, [...plates, ...laid])], []);
+  const rows = (px: number) => new Set(row(px).map((r) => r.y)).size;
+  expect(rows(33)).toBeGreaterThan(1);
+  const px = inItsRow("heal", 63, 33, plates[0]!.w);
+  expect(px).toBeGreaterThanOrEqual(20);
+  expect(rows(px)).toBe(1);
+  expect(inItsRow("hit", 63, 90, plates[0]!.w)).toBe(90);
 });

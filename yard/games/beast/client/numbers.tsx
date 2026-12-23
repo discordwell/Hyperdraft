@@ -26,8 +26,10 @@ export function numberPx(of: NumberOf, n: number, his: number): number {
 
 const signed = (of: NumberOf, n: number): string => (of === "hit" || of === "blocked" ? `-${n}` : `+${n}`);
 const shielded = (of: NumberOf): boolean => of === "blocked" || of === "guard";
-/** The box a number of this size stands in: its signs as the display face sets them, Block's shield before them. */
-const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; readonly h: number } => ({ w: px * (0.56 * signed(of, n).length + (shielded(of) ? 0.95 : 0) + 0.1), h: px * 0.9 });
+/** How wide a number is for each px it is written large: its signs as the display face sets them, Block's shield before them. */
+const wideOf = (of: NumberOf, n: number): number => 0.56 * signed(of, n).length + (shielded(of) ? 0.95 : 0) + 0.1;
+/** The box a number of this size stands in. */
+export const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; readonly h: number } => ({ w: px * wideOf(of, n), h: px * 0.9 });
 
 // ---- where it stands ----------------------------------------------------------------------------------------------
 
@@ -35,6 +37,13 @@ const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; reado
 const KEEPS = '[data-plate-of], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
 const GAP = 5, STEP = 6;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+
+/**
+ * What is got back is written no wider than the plate it stands over, so those of a whole row stand in a row. Regression
+ * (filmed, 2026-12-23): on a phone five plates stand 48 px apart, a "+63" was 60 wide, and the third was put up among the stamps.
+ */
+export const inItsRow = (of: NumberOf, n: number, px: number, plate: number | undefined): number =>
+  plate === undefined || of === "hit" || of === "blocked" ? px : Math.min(px, Math.max(LEAST, (plate - GAP - 1) / wideOf(of, n)));
 
 /** The free place for a number nearest to `at`, its middle, above it sooner than under it; over the wound itself with none in reach. */
 export function freeAt(size: { readonly w: number; readonly h: number }, at: { readonly x: number; readonly y: number }, room: Rect, taken: readonly Rect[]): Rect {
@@ -64,9 +73,9 @@ const landsOn = (who: string): Rect | undefined => seen(`[data-lands-on="${who}"
 
 function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   if (said.n <= 0) return null;
-  const on = landsOn(said.who), at = on === undefined ? said.at : { x: on.x + on.w / 2, y: on.y };
+  const on = landsOn(said.who), plate = seen(`[data-plate-of="${said.who}"]`)[0], at = on === undefined ? said.at : { x: on.x + on.w / 2, y: on.y };
   const his = seen(`[data-figure-tip="${HERO}"]`)[0]?.h ?? HIS;
-  const px = numberPx(said.of, said.n, his);
+  const px = inItsRow(said.of, said.n, numberPx(said.of, said.n, his), plate?.w);
   const page = seen('[data-region="app"]')[0] ?? { x: 0, y: 0, w: 1440, h: 900 };
   return freeAt(boxOf(said.of, said.n, px), { x: at.x, y: at.y - 0.35 * px }, { x: 6, y: 6, w: page.w - 12, h: page.h - 12 }, [...seen(KEEPS), ...taken]);
 }

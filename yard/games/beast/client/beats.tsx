@@ -1236,7 +1236,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
-      return cardBeats(e, cue, at);
+      // The card he kept flew out of its box over the ending's first picture (filmed, 2026-12-23).
+      return wonRun(cue) ? [] : cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
