@@ -53,7 +53,7 @@ import { DIE, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
-import { isWays, waysBeats } from "./ways.ts";
+import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -776,6 +776,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     if (cue.t === "event") return eventBeats(cue, at);
+    if (cue.t === "panel") return panelBeats(cue);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
@@ -785,5 +786,5 @@ export const cues: CueTable<Shape> = {
     }
     return [];
   },
-  panels: () => [],
+  panels: waysPanels,
 };
