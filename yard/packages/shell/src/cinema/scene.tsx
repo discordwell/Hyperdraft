@@ -160,7 +160,8 @@ export function mover(model: Cast) {
     root.scale.copy(built.size);
     const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
-    if ((act?.began ?? null) !== began) {
+    // More of a way home than it had is a move that began and ended between two frames: it was never seen anywhere else.
+    if ((act?.began ?? null) !== began || away > was) {
       began = act?.began ?? null;
       left.across = drawn.across - across;
       left.up = drawn.up - up;
