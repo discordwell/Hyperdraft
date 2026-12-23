@@ -548,7 +548,7 @@ const ON_ITS_WAY = 820;
 /** How large its words are on a desk: nothing one has to read is under 16 px at the owner's size. */
 const NOTE_WORDS = 18;
 /** How high the bank it lies on is with one line on it, and how much each more adds on a desk. */
-export const NOTE_HIGH = { desk: 60, phone: 58 } as const;
+export const NOTE_HIGH = { desk: 60, phone: 72 } as const;
 const NOTE_MORE = 42;
 
 /** What the note says now: who stays home for a card, who came back, and who grew; null with nothing to say, or while she is asked who stays, for whoever may stands there then (stays.tsx). */
@@ -575,15 +575,16 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
   const lines = back.length > 0 ? 1 + grew.length + out.length : grew.length + out.length;
+  // LEAVE stands under it.
   const under = phone && !map ? PHONE.tap + PHONE.gap : 0;
-  const high = under + (phone ? NOTE_HIGH.phone : NOTE_HIGH.desk + NOTE_MORE * (lines - 1));
-  const wide = phone ? 480 : 520;
-  const place: CSSProperties = phone ? { right: -40, padding: `10px ${40 + PHONE.edge}px ${under}px 70px` } : map ? { left: 0, padding: `10px 90px 0 ${byHerCards("board").left + 14}px` } : { left: byHerCards(o.screen.view).left - 26, padding: "10px 90px 0 70px" };
+  const high = phone ? NOTE_HIGH.phone + under - (map ? 0 : 14) : (NOTE_HIGH.desk + NOTE_MORE * (lines - 1));
+  const wide = !phone ? 520 : map ? props.box.size.w + 80 : 480;
+  const place: CSSProperties = phone ? { right: map ? -80 : -40, padding: `${map ? 16 : 10}px ${(map ? 80 : 40) + PHONE.edge}px 0 70px`, justifyContent: "flex-end" } : map ? { left: 0, padding: `10px 90px 0 ${byHerCards("board").left + 14}px` } : { left: byHerCards(o.screen.view).left - 26, padding: "10px 90px 0 70px" };
   const word: CSSProperties = { fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: phone ? "normal" : "nowrap" };
   const uids = (cards: readonly CardView[]): string => cards.map((c) => c.uid).join(" ");
   return (
     <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
-      <Bank o={o} w={wide} h={high} open={!phone && map} />
+      <Bank o={o} w={wide} h={high} open={map} />
       {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck!.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;

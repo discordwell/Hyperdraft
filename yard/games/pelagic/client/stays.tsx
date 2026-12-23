@@ -37,7 +37,7 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
 /** At the most from one to the next, how large one is, how large it is written, how wide the question stands, and where its card is drawn. */
 const LAY = {
   desk: { every: 150, one: { w: 104, h: 68 }, name: 18, head: 24, ask: 132, high: 112, card: { w: 200, h: 279 } },
-  phone: { every: 170, one: { w: 52, h: 36 }, name: 18, head: 24, ask: 124, high: 72, card: { w: 132, h: 184 } },
+  phone: { every: 170, one: { w: 52, h: 36 }, name: 18, head: 24, ask: 132, high: 72, card: { w: 132, h: 184 } },
 } as const;
 /** ms at Normal: the bank comes up once the card taken has set out, and one after another out of her cards on it; one swims off home; one goes back in; the bank sinks behind them. */
 const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 240, sinks: 320 } as const;
@@ -102,7 +102,7 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
             </span>
           </span>
         </span>
-        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: lay.name, marginTop: 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
+        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: lay.name, marginTop: phone ? 2 : 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
       </ActionButton>
     </span>
   );
@@ -145,11 +145,11 @@ export function placeOfRow(box: DesignBox, view: string): Place {
   const lay = layOf(box);
   const map = view === "board";
   if (box.form === "phone") {
-    const high = lay.high + (map ? 0 : PHONE.tap + 2);
-    const x = map ? PHONE.edge + 8 : 196;
+    const high = lay.high + (map ? 0 : PHONE.tap - 1);
+    const x = map ? PHONE.edge + 8 : 176;
     const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / 4));
-    const y = h - high + (map ? 7 : 5);
-    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: 128, y: h - high, w: w - 128 + 80, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
+    const y = h - high + (map ? 7 : 4);
+    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
   }
   const x = byHerCards(view).left + (map ? 14 : 34);
   const every = Math.min(lay.every, Math.floor((w * 0.72 - x - lay.ask) / 4));

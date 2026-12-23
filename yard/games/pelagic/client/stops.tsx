@@ -215,6 +215,9 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
   return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
 }
 
+/** On a phone the arrow to what lies below stands left of the sand and not under it. */
+const MORE_BY_SAND = "[data-scroll-more] { justify-content: flex-start !important; padding-left: 22px; }";
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -245,6 +248,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
             {props.children}
           </div>
         </div>
+        {sand > 0 && <style>{MORE_BY_SAND}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (
