@@ -20,7 +20,8 @@ import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, atStation, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
-import { berthOfCard } from "./bench.tsx";
+import { Behind, HowMany } from "./ticket.tsx";
+import { berthOfCard, kindsOf } from "./bench.tsx";
 import { DRAWER_GAP, drawerFace } from "./faces.ts";
 import { BERTH_FOOT, BerthMark, BillOn } from "./marks.tsx";
 import { castName } from "./said.ts";
@@ -172,19 +173,23 @@ export function trainBuilt(m: Model): readonly string[] {
 
 /** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
-  const o = props.model.obs?.inner;
+  const o = pageObs(props.model);
   const phone = props.box.form === "phone" ? phoneDrawerFace(props.box.size) : null;
   const face = phone ?? drawerFace(props.box);
+  const by = phone === null ? { x: 5, y: 8 } : { x: 3, y: 5 };
+  const stacks = o === null ? [] : kindsOf(o, keptDeck(o.inner.run.deck).map((c) => c.uid as unknown as number));
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
-      {keptDeck(o?.run.deck ?? []).map((c) => {
-        const berth = berthOfCard(pageObs(props.model), c.uid as unknown as number);
-        const billed = pageObs(props.model)?.billed?.includes(c.uid as unknown as number) === true;
-        const card = <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />;
-        return berth === undefined && !billed ? card : (
-          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
-            {card}
-            {billed && <BillOn h={face.h} />}
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, columnGap: phone === null ? DRAWER_GAP : 6, rowGap: (phone === null ? DRAWER_GAP : 6) + by.y, marginTop: 8 + by.y }}>
+      {stacks.map((copies) => {
+        const c = o!.inner.run.deck.find((x) => (x.uid as unknown as number) === copies[0])!;
+        const berth = berthOfCard(o, copies[0]!);
+        return (
+          <span key={c.uid} data-stack={copies.length} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
+            {copies.length > 1 && <Behind w={face.w} h={face.h} by={by} phone={phone !== null} />}
+            <HowMany.Provider value={copies.length}>
+              <Card face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
+            </HowMany.Provider>
+            {o!.billed?.includes(copies[0]!) === true && <BillOn h={face.h} />}
             {berth !== undefined && <BerthMark flatcar={berth} name={c.name} />}
           </span>
         );

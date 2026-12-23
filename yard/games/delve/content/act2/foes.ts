@@ -106,11 +106,13 @@ export const FOES_TWO = {
   // Cracks of 25 and 11 Edges of 33, and only Light passed. As asked: "the Spear strikes twice, so let a standing wall take
   // the first of the two and the second come through", and "The jabs of Call the Watch and Stand and Jab meet walls like
   // any blow". His Break is answered by her ore (course/foes/maren.ts).
+  // 2026-12-23, asked for at about 22 health on Hard from 16: most of what he took was that second hit, on his third turn,
+  // so it is 26 on Hard from 15. Her walls do not meet it and it is on his head all turn: Guard answers it, or felling him.
   maren: {
     name: "The Mason", hp: [355, 431], night: false, role: "boss",
     opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 3])),
     moves: [
-      move("Spear", "reach", hit([11, 15]), reach([11, 15])),
+      move("Spear", "reach", hit([11, 15]), reach([11, 26])),
       move("Call the Watch", "club", hit([6, 8]), call("watch", 1)),
       move("Stand and Jab", "club", hit([6, 8]), guard(24), rise([3, 4])),
       move("Break", "club", batter(BREAKS_FOR)),

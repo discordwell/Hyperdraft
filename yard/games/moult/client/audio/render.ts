@@ -19,7 +19,7 @@ import { Filter } from "./matter.ts";
 import { foldTail, roundOf } from "../../../../packages/shell/src/audio/player.ts";
 import { BEDS } from "./beds.ts";
 import type { Drawn } from "./desk.ts";
-import { SOUNDS } from "./table.ts";
+import { SOUNDS } from "./apart.ts";
 
 const { OfflineAudioContext } = createRequire(new URL("../../../../packages/client/package.json", import.meta.url))("node-web-audio-api") as { readonly OfflineAudioContext: typeof globalThis.OfflineAudioContext };
 

@@ -704,7 +704,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
             <Words text={berthTitle(props.berth, props.o)} />
           </span>
         </BerthHead>
-        {!riding && <span style={{ fontSize: 15, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
+        {!riding && <span style={{ fontSize: 16, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
         <BerthAnother berth={props.berth} />
       </div>
       <div ref={list} data-zone="berth" style={riding ? { display: "flex", justifyContent: "center", gap: 28, minHeight: 0 } : rowsStyle(lay)}>
@@ -736,9 +736,10 @@ const underMap = (parts: RunParts, size: DesignBox["size"]): number => (parts.be
 
 /** One thing the run owes or is owed, his bills under their own sign. */
 export function Owes(props: { readonly said: string }) {
+  const phone = useForm() === "phone";
   const bill = props.said.includes("bill of sale");
   return (
-    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 14, lineHeight: "18px" }}>
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: phone ? 14 : 15.5, lineHeight: phone ? "18px" : "19px" }}>
       {bill && <Standing art={BILL} h={18} style={{ flex: "none" }} />}
       <span>
         <Words text={props.said} />
@@ -764,7 +765,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
           And {more.length} more
         </span>
       )}

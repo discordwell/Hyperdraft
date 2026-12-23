@@ -602,7 +602,7 @@ describe("promise 21: the dare writes none of the cage's state", () => {
     const v = await contractCheck.run(withRisk(dare), ctx);
     expect(v.faults ?? []).toEqual([]);
     expect(v.state).toBe("pass");
-  }, 60_000);
+  });
 });
 
 describe("dare.check: every dare card names one bet, is used up and tells the cage", () => {

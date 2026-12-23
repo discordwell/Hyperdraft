@@ -61,7 +61,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "gnaws":
       return `${foe} brings down ${at}.`;
     case "past":
-      return `${foe}'s pick comes up from under ${at}, which does not meet it.`;
+      return `${foe} strikes from under ${at}, which does not meet it.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":

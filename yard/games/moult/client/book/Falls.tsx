@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { INK } from "../inks.ts";
-import { swept } from "./chips.ts";
+import { swept } from "./tells.ts";
 import { leftAlone, useMoves } from "./light.ts";
 
 /** The painter's sheet of a ground, which is laid as wide as the picture and stands on its foot. */

@@ -4,28 +4,30 @@
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import type { ViewProps, Views } from "../../../../packages/shell/src/game.ts";
+import type { Engine, ViewProps, Views } from "../../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Model, Shape } from "../engine.tsx";
 import type { Lesson } from "./engine.ts";
 import { PHONE_EDGE, underSlip } from "../pages/frame.ts";
-import { LOOK, lessonOf, startOf } from "./engine.ts";
+import { whenRead } from "../pages/whenread.ts";
+import { LOOK, lessonOf, readies, startOf } from "./engine.ts";
 import type { Deed } from "./steps.ts";
 import { OVER, SHUT, STEPS, cardOf, isEnd } from "./steps.ts";
-import { begin, comes, isDue, isKept, leave } from "./way.ts";
+import { begin, comes, isDue, isKept, isNext, leave } from "./way.ts";
 
 type Props = ViewProps<Shape>;
 
 // ---- there and back ---------------------------------------------------------------------------------------------------
 
 const onRoad = (Road: ComponentType<Props>) => (props: Props): ReactNode => {
-  const store = useStore(), due = isDue(store);
-  // Under the opening the road is already here. As the opening closes the lesson comes in the same breath, before a page is
+  const store = useStore(), due = isDue(store), next = isNext(store);
+  // Under the opening the road is already here, but for one who goes to the lesson from it. As the opening closes the lesson comes in the same breath, before a page is
   // drawn, so that the page turns from the King's picture straight to it. A road that opens with no opening over it: at once.
   useEffect(() => store.subscribe(() => { if (isDue(store)) comes(store); }), [store]);
   useLayoutEffect(() => { if (due) comes(store); }, [due, store]);
-  return due ? null : <Road {...props} />;
+  useEffect(() => (next ? whenRead(...readies(store.game.engine as unknown as Engine<Shape>, startOf(1))) : undefined), [next, store]);
+  return next ? null : <Road {...props} />;
 };
 
 /** The way to the lesson from the "?", at the foot of its first page. The shell's panel has no place for a game's own control, so it is put there. */

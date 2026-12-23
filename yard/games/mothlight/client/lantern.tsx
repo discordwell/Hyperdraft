@@ -36,20 +36,22 @@ export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.jo
 type Won = NonNullable<WickView["won"]>;
 export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
 
-export function stakeTip(wick: WickView | null): { readonly title: string; readonly line: string } {
-  const won = wick?.won ?? null, kept = won !== null && keeps(won), beacon = (wick?.beacon ?? 0) > 0;
+/** `act`: what the dark costs is said from the act on in which it costs something. */
+export function stakeTip(wick: WickView | null, act: number): { readonly title: string; readonly line: string } {
+  const won = wick?.won ?? null, beacon = (wick?.beacon ?? 0) > 0;
   const pays = won !== null && won.pays > 0 ? ` You pay ${buttons(won.pays)}.` : "";
-  return { title: !kept ? "Win with exactly 1 energy left" : beacon ? "Win now and the beacon takes your lights" : "Win now and the lantern stays lit", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule} ${darkRule}`}${pays}` };
+  return { title: "Win with exactly 1 energy left", line: `${beacon ? beaconRule : `${wick?.everyWin === true ? KEEP_IT_LIT.face : carryRule}${act > 1 ? ` ${darkRule}` : ""}`}${pays}` };
 }
 
 /**
  * What a win would do, a line for each way it can go, and whether it is the way it would go now: Flame for the next fight
  * on the right energy (at a beacon, the most health it gives for the lights), or the health the lights give as they go out.
- * In one order always, so only the light on them moves.
+ * In one order always, so only the light on them moves. The words stay as well: "Win now" stood there on 1 energy, and a
+ * card that costs 1 would have won on none (a stranger, 2026-12-23).
  */
 export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern): readonly { readonly says: string; readonly glyph?: string; readonly now: boolean }[] {
   const now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
-  if (warms === 0) return [{ says: now ? "Win now" : "Win on 1", now }, { says: beacon > 0 ? `+${most} max health` : `+${flame} next fight`, now }];
+  if (warms === 0) return [{ says: "Win on 1 energy", now }, { says: beacon > 0 ? `+${most} max health` : `+${flame} next fight`, now }];
   // A beacon's line says "max" as well, and with "Win" before it stands wider than its column.
   const win = beacon > 0 ? "On 1" : "Win on 1";
   return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
@@ -76,8 +78,8 @@ export function stakeOf(wick: WickView | null, would: Won | null, lantern: Lante
 }
 
 /** By the end of the turn: what winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
-export function LanternStake({ lantern, wick, would }: { readonly lantern: Lantern; readonly wick: WickView | null; readonly would: Won | null }) {
-  const stake = stakeOf(wick, would, lantern), tip = useTip(stakeTip(wick));
+export function LanternStake({ lantern, wick, would, act }: { readonly lantern: Lantern; readonly act: number; readonly wick: WickView | null; readonly would: Won | null }) {
+  const stake = stakeOf(wick, would, lantern), tip = useTip(stakeTip(wick, act));
   if (stake === null) return null;
   const { kept, turns, lines } = stake;
   return (
@@ -127,7 +129,6 @@ export const ASKS: Readonly<Record<string, string>> = {
   moth_flint: "Strike first, and strike hard.",
   moth_coal: "Burn your own cards.",
   moth_storm: "Wait, and end your turns on 1.",
-  moth_dark: "Give up the light for energy.",
   moth_paper: "Play many small cards.",
 };
 

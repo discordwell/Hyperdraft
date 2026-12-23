@@ -33,6 +33,7 @@ import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { BILLED_CARD } from "./faces.ts";
 import { CutTitle } from "./kit.tsx";
+import { SENTENCE, WORDS_HEAVY } from "./letters.ts";
 import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
@@ -234,7 +235,7 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
         <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} />
       </span>
       {w.short !== undefined && (
-        <span data-way-short="" className="display" style={{ fontSize: px.words, lineHeight: 1.2 }}>
+        <span data-way-short="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: px.words, lineHeight: 1.2 }}>
           <Words text={w.short} />
         </span>
       )}
@@ -253,7 +254,7 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
             </span>
           )}
           {text !== "" && (
-            <span style={{ fontSize: px.words, lineHeight: 1.28 }}>
+            <span style={{ ...SENTENCE, fontSize: px.words, lineHeight: 1.28 }}>
               <Words text={text} />
             </span>
           )}
@@ -286,7 +287,7 @@ export function Choice(props: { readonly way: Way; readonly page: string; readon
 export function WayPast(props: { readonly way: Way; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.way.name.replace(/"/g, ""), line: "Leave it all as it is, and roll on." });
   return (
-    <ActionButton actionKey={wayKey(props.way)} tip={tip} moveOn="past" attrs={{ "data-way": "road" }} style={{ textTransform: "none", whiteSpace: "nowrap", ...props.style }}>
+    <ActionButton actionKey={wayKey(props.way)} tip={tip} moveOn="past" attrs={{ "data-way": "road" }} style={{ whiteSpace: "nowrap", ...props.style }}>
       {props.way.name}
     </ActionButton>
   );
@@ -415,7 +416,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
 /** What is said at a stop, and nothing where nobody speaks. */
 const Calls = (props: { readonly lines: readonly Said[]; readonly style?: CSSProperties }) =>
   props.lines.length === 0 ? null : (
-    <span data-region="stop-said" style={{ display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
+    <span data-region="stop-said" style={{ ...SENTENCE, display: "block", minWidth: 0, maxWidth: 620, ...props.style }}>
       <Captions lines={props.lines} words="story" by={{ words: "screen" }} style={{ alignItems: "flex-start" }} />
     </span>
   );

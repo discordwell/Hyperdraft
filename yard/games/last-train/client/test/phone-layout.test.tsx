@@ -24,8 +24,11 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { signRows } from "../ticket.tsx";
+import { phoneHookRect } from "../fight.tsx";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { rowFit } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { bossName, mapOf } from "../chart.tsx";
@@ -264,6 +267,28 @@ describe("a foe's plate on a phone, with the chips that hang under it", () => {
           if (f.plate.y + PLATE_H > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
         }
       }
+    expect(faults.slice(0, 20)).toEqual([]);
+  });
+  // Regression (a picture at 667 by 375, 2026-12-23): the card on the Hangman's hook hid the sign of the hook car's blow.
+  it("has the cards on a hook clear of what the hook car means to do", () => {
+    const foes: LayoutInput["foes"] = [{ uid: 1, kind: "hangman", place: { at: "alongside" } }, { uid: 2, kind: "hook_car", place: { at: "alongside" } }];
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes }, aspectOf);
+      const car = l.foes[1]!;
+      const chips: Rect = { x: car.intent.x - INTENT.w / 2, y: car.intent.y - INTENT.h, w: INTENT.w, h: INTENT.h };
+      expect(meets(phoneHookRect(car, 1), chips), `${size.w}x${size.h}`).toBe(false);
+    }
+  });
+  // Regression (pictures at 667 by 375, 2026-12-23): what the turn leaves the hearse stood under the next plate, and a
+  // heeler's bar ran out of its plate over the lever once it had Block.
+  it("holds its health, its Block and what the turn leaves it, no number under the phone's least", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights())
+        for (const f of phoneTrainLayout(box(size), input, aspectOf).foes) {
+          const { u } = rowFit(f.plate.w, 99, PHONE.u, (px) => Math.max(PHONE.text, px));
+          if (22 * u < PHONE.text) faults.push(`${size.w}x${size.h} ${name}: ${f.id} ${Math.round(f.plate.w)} wide, ${u.toFixed(2)}`);
+        }
     expect(faults.slice(0, 20)).toEqual([]);
   });
 });

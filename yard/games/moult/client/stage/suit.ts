@@ -29,15 +29,13 @@ export const inSuit = (foe: string, all: readonly { readonly enemy: string }[]):
 export const onKnees = (foes: readonly EnemyView[]): boolean => foes.some((e) => lordOf(e.enemy as string) !== undefined && e.intent?.action === "kneels");
 /** How high his sign is, over his health. */
 const SIGN_H = 40;
-/** A phone's plate has its numbers so much farther down. */
-const PHONE_UP = -9;
 /** Where the page has a lord whose suit it has placed: his slip, his sign on it, and what of the suit is his; his face lower and farther forward while it is on its knees. */
 export function lordAt(id: Placed["id"], foe: string, suit: Placed, kneels: boolean, phone = false): Placed {
   const l = LORDS[foe]!, h = suit.height, wide = phone ? 104 : 132, x = suit.feet.x, y = suit.feet.y;
   const mid = Math.round(x - l.slip[0] * h - Math.sign(l.slip[0]) * (wide / 2 + 7)), top = Math.round(y - (phone ? Math.max(l.slip[1], 0.5) : l.slip[1]) * h);
   return {
     id, feet: { x, y: Math.round(y - l.body.from * h) }, height: Math.round((l.body.to - l.body.from) * h), before: l.body.before * h, behind: l.body.behind * h,
-    intent: { x: mid, y: top + SIGN_H }, plate: { x: Math.round(mid - wide / 2), y: top + SIGN_H + (phone ? PHONE_UP : 5), w: wide, h: 26 },
+    intent: { x: mid, y: top + SIGN_H }, plate: { x: Math.round(mid - wide / 2), y: top + SIGN_H + (phone ? 1 : 5), w: wide, h: 26 },
     face: { x: Math.round(x - (l.face[0] + (kneels ? 0.14 * l.face[1] ** 2 : 0)) * h), y: Math.round(y - l.face[1] * (kneels ? 0.83 : 1) * h) },
   };
 }

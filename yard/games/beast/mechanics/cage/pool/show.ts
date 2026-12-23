@@ -61,7 +61,7 @@ export const SHOW_KINDS = {
   // The owner's words, his example of how much a better face should add (LN734, 2026-12-21): "Something like Live Stream
   // that gives +1 hype--yeah, giving +2 hype would be a bit powerful". So its better face is one step of its engine: 1 Hype
   // each turn whatever is On Camera (2026-12-22).
-  live_stream: { name: "Live Stream", group: "show", route: "show", role: "reader", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(1, c("stream", 1), c("hype", 2)), upgraded: face(1, c("hypeTurn", 1), c("stream", 1), c("hype", 2)) },
+  live_stream: { name: "Live Stream", group: "show", route: "show", role: "reader", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(1, c("stream", 1), c("hype", 2)), upgraded: face(1, c("hype", 2), c("hypeTurn", 1), c("stream", 1)) },
   // A3 r1 (synthesis 3, B1): not used up; it doubles Hype every time it comes round.
   go_viral: { name: "Go Viral", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(4, c("doubleHype")), upgraded: face(4, c("hype", 2), c("doubleHype")) },
   // A3 r1 (synthesis 5.4, d2 200): Hype now, and 2 Hype for each thing a door shuts on.

@@ -1,4 +1,4 @@
-// The hand as this client lays it (the shell's ui/hand/lay.ts at layout.tsx `HAND_LAY`): a hand of the largest size the
+// The hand as this client lays it (the shell's ui/hand/lay.ts, by layout.tsx `handSpots`): a hand of the largest size the
 // game can hold (its content's `economy.handCap`) stands inside the hand's row at every size of the grid, and a card
 // with a name's room in sight keeps its name (asks T7-fan-names, T7-names-width). A slot a played card left draws
 // nothing (ask T7-hand-wells). The client template's hand test, on this client's fight page (fight.tsx), drawn
@@ -15,7 +15,6 @@ import type { ActionKey, DesignBox, GameClient, GameShape } from "../../../../pa
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +22,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { HAND_LAY, trainLayout } from "../layout.tsx";
+import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { faceOf } from "../shape.tsx";
@@ -105,7 +104,7 @@ describe("a hand of the most cards the game holds", () => {
     for (const [w, h] of SIZE_GRID) {
       const l = trainLayout(box(w, h), { flatcars: 3, cars: {}, foes: [] }, aspectOf);
       const at = `${most} cards at ${w}x${h}`;
-      for (const s of layHand(most, l.hand.w, HAND_LAY)) {
+      for (const s of handSpots(most, l.hand.w)) {
         expect(s.x, at).toBeGreaterThanOrEqual(0);
         expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
       }
@@ -147,22 +146,22 @@ describe("the marks on a card too narrow for its words", () => {
   // were marked as one, and the burn a card gives its own driver as a hit it deals.
   it("say what its words give, played and coupled", () => {
     expect(marks("buckshot")).toBe("hit 2×5 / couple, hit 1×3");
-    expect(marks("clinkers_rake")).toBe("hit 9, draw 1, … / couple, hit 7, draw 1, …");
-    expect(marks("runaway_boiler")).toBe("heat ×2, …");
-    expect(marks("cow_tipping")).toBe("hit =, guard, … / couple, hit =, guard ½, …");
+    expect(marks("clinkers_rake")).toBe("…, hit 9 / couple, …, hit 7");
+    expect(marks("runaway_boiler")).toBe("…, heat ×2");
+    expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
     expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
-    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, cows 1, …");
+    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 5, …");
     expect(marks("open_her_up")).toBe("highball / couple, fire, …");
     expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
-    expect(marks("condenser", 1)).toBe("heat ×2, … / couple, …");
-    expect(marks("beef_up")).toBe("guard +1, … / couple, guard +2, …");
-    expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, …");
-    expect(marks("calving_season", 1)).toBe("cows ×3, … / couple, …");
-    expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, …");
-    expect(marks("mad_cow")).toBe("hit 4, … / couple, hit 5, cows 1, …");
-    expect(marks("return_ticket", 1)).toBe("draw 1, … / couple, …");
-    expect(marks("till_the_cows_come_home")).toBe("highball, … / couple, …");
-    expect(marks("insurance_job")).toBe("energy 2, draw 2, … / couple, energy 1, draw 1, …");
+    expect(marks("condenser", 1)).toBe("heat ×2, … / couple, heat, …");
+    expect(marks("beef_up")).toBe("…, guard +1 / couple, …, guard +2");
+    expect(marks("dine_and_dash")).toBe("energy 2, draw 1, … / couple, draw, …");
+    expect(marks("calving_season", 1)).toBe("…, cows ×3 / couple, flatcar, …");
+    expect(marks("cow_pie")).toBe("hit 3, shaken 1 / couple, guard, …");
+    expect(marks("mad_cow")).toBe("hit 4, … / couple, …, hit 5");
+    expect(marks("return_ticket", 1)).toBe("…, draw 1 / couple, draw, …");
+    expect(marks("till_the_cows_come_home")).toBe("…, highball / couple, highball, …");
+    expect(marks("insurance_job")).toBe("…, energy 2 / couple, …, energy 1");
   });
 
   // Regression (a player's run, 2026-12-23): in a hand of ten Emergency Brake was "14 Block" and no more: no pass next turn,
@@ -172,6 +171,13 @@ describe("the marks on a card too narrow for its words", () => {
     expect(marks("crankshaft")).toBe("hit 4, … / couple, hit 2, …");
     expect(marks("headbutt")).toBe("hit 6 / couple, hit 2");
     expect(marks("cinder")).toBe("");
+  });
+
+  // Regression (a stranger's look at a hand of ten, 2026-12-23): Graze said "10 Block" for what comes with every third card.
+  it("put the dots where the words were left out: before what waits for something, after what goes on", () => {
+    expect(marks("graze")).toBe("guard 7, … / couple, …, guard 10");
+    expect(marks("rivet_gun")).toBe("hit 5, … / couple, hit 3, …");
+    expect(marks("powder_car")).toBe("hit 6, … / couple, …, hit 18");
   });
 
   it("are on every card that can be played", () => {

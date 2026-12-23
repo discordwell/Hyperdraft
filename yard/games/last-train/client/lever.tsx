@@ -330,8 +330,13 @@ const CSS = `
 .lever .notch[data-poor] .price{color:${ink("bone")}}
 .lever .notch[data-poor] .price text{fill:${ink("bone")}}
 .lever[data-past~=end] .notch[data-notch=end] .face,.lever[data-past~=highball] .notch[data-notch=highball] .face,.lever[data-past~=wide] .notch[data-notch=wide] .face,.lever[data-past~=on] .notch[data-notch=on] .face{fill:${ink("lemon")}}
+.lever[data-rest] .notch[data-notch] .face{fill:${ink("slate")};stroke:${ink("plum")}}
+.lever[data-rest] .notch :is(.gloss,.hearth){display:none}
+.lever[data-rest] .notch text,.lever[data-rest] .notch .price text{fill:${ink("steel")}}
+.lever[data-rest] .notch .price,.lever[data-rest] .notch .tag{color:${ink("steel")}}
 .lever .hurry path{fill:${ink("plum")};stroke:${ink("plum")};stroke-width:5;stroke-linejoin:round;animation:lever-hurry .8s infinite}
 .lever .hurry path:nth-child(2){animation-delay:.16s}
+.lever[data-rest] .hurry path{fill:${ink("bone")};stroke:${ink("bone")}}
 @keyframes lever-hurry{0%,70%,100%{opacity:.35}20%,45%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.lever .blaze>g{animation:none}.lever .hurry path{animation:none}}
 `;
@@ -540,8 +545,12 @@ export type LeverProps = {
   readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
+  /** The turn is not hers: nothing is asked of the lever, so no notch of it is lit. */
+  readonly rest?: boolean;
 };
 
+/** How long after a pull its notch stays lemon before the lever goes to rest, in ms: the pull is seen first. */
+const PULL_SEEN = 520;
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
 let stood = 0, drawn = 0;
 
@@ -562,6 +571,12 @@ export function Lever(props: LeverProps) {
   const run = useRef(0);
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
+  const [rests, setRests] = useState(props.rest === true);
+  useEffect(() => {
+    if (props.rest !== true) return setRests(false);
+    const timer = setTimeout(() => setRests(true), PULL_SEEN);
+    return () => clearTimeout(timer);
+  }, [props.rest]);
   const press = useRef<LastPress>({ at: null });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
   const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
@@ -745,7 +760,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>
@@ -860,7 +875,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
                 <clipPath id={id}>
                   <path d={FACES.wide} />
                 </clipPath>
-                <g clipPath={`url(#${id})`}>
+                <g className="hearth" clipPath={`url(#${id})`}>
                   {props.lit ? (
                     <path className="f-white lined" d={FLAME} transform={flameAt(0.85, 0.9)} />
                   ) : (

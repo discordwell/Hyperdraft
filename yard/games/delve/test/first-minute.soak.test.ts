@@ -20,7 +20,7 @@ describe("the Fell's first minute, the second fight's decks (LN110)", () => {
     expect(m.fights).toBe(420);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
-  }, 300_000);
+  });
 
   // T5 r3 looker-rules R3: the Fell on Hard read 44.4% before T5 r3 sized it.
   it.fails("on Hard, with Hard's Rubble in every deck, the same two lines hold", async () => {
@@ -28,7 +28,7 @@ describe("the Fell's first minute, the second fight's decks (LN110)", () => {
     expect(m.fights).toBe(420);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
-  }, 300_000);
+  });
 });
 
 describe("the Fell's sizing (LN32 (1))", () => {
@@ -39,19 +39,19 @@ describe("the Fell's sizing (LN32 (1))", () => {
       expect(recs).toHaveLength(100);
       expect(recs.filter((r) => r.won && r.turns.length === 1).map((r) => [difficulty, r.deck, r.seed])).toEqual([]);
     }
-  }, 300_000);
+  });
 
   const won = (rs: readonly { readonly won: boolean }[]) => rs.filter((r) => r.won).length / rs.length;
 
   // Regression: a row laid in a careless order won the Great Tor in 98% of fights, as the reference player did in 100%.
   it("a careless row loses the Great Tor more often than not, at Regular and Hard", () => {
     for (const difficulty of ["regular", "hard"] as const) expect([difficulty, won(carelessTor({ seeds: 20, difficulty })) < 0.5]).toEqual([difficulty, true]);
-  }, 300_000);
+  });
 
   // LN109's starter: with the meadow's decks alone at full health and no forge, the reference player wins the Tor in 14%
   // of fights at Regular and none on Hard (T5 r8 fixer). In whole Hard runs the strong player that takes its road's
   // cards clears the meadow in 93.5% to 100% of runs. Held as a known failure until the line is ruled on.
   it.fails("the reference player wins the Great Tor more often than not with the meadow's decks alone, at Regular and Hard", () => {
     for (const difficulty of ["regular", "hard"] as const) expect([difficulty, won(fellRecords({ fights: [fightId(7)], seeds: 20, difficulty })) > 0.5]).toEqual([difficulty, true]);
-  }, 300_000);
+  });
 });

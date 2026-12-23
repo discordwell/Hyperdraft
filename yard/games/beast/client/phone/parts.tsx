@@ -138,7 +138,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
       style={{ ...box(s.box), zIndex: props.zIndex ?? "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
-        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} tips />
+        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" tips />
       </div>
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
@@ -151,7 +151,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
       </div>
       {raised !== null && (
         <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} tips />
+          <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -12, width: 24, height: 24, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="raised" size={16} />
           </span>

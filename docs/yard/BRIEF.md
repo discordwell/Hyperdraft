@@ -5268,3 +5268,49 @@ What it asks, for every game:
 - **For every game:** a scene that is told by signs, banners and labels is built
   in 3D and photographed, not painted by an image tool: its words are right, and
   one can change them. And a joke is told once; the game does not live on it.
+
+### 5.120 The hand of cards, and every list of cards (2026-12-23)
+
+> minor thing that we shoud fix across all games is how cards display in the hand. See latest screenshot when I hovered over governor. Beast was particularly susceptible because I was constantly drawing cards, but there are a few games where seeing the list of cards (e.g. when to upgrade) just doesn't work very well.
+
+The screenshot: nine cards; the raised one lies over both its neighbours; the
+others overlap unevenly and say "+1 ...", "2 ...", "...".
+
+What it asks, for every game:
+
+- A raised card comes up whole, above the row, and its neighbours move aside.
+  Nobody's cost or name is covered by it.
+- What answers to the pointer is a card's place in the row, not the raised card.
+- All lie evenly. Words stand there whole or not at all: never three dots.
+- While cards are drawn and played, the card under the pointer stays there.
+- In a list (upgrade, remove, sell, copy, a pile, the deck) every card is read
+  without pointing at it. The one pointed at stands large in a fixed place
+  beside the list, before and after side by side.
+- Each game keeps its own hand: these are its manners, not its look.
+
+### 5.121 HOLD FAST: harbour cranes, and who a terrato is (2026-12-23)
+
+> Holdfast styles: I like the hands that behave like harbor cranes. In her ribs and held close are probably my favorite.
+>
+> Terratos look better and I like them playing poker, but it's too much "human head on top of random tentacles. It has to make sense; they have bodies and mouths and eyes all over (remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying a F150 with their first roofing paycheck.
+>
+> like they can be offputting! They *are* offputting to our normal human eyes. They look kinda like lovecraftian horrors! In the context of this world they are completely normal and we should make an effort to show them doing ordinary human things. Sitting at a table playing cards is a perfect example.
+>
+> [...] They should be drawn with an eye for toughness and efficiency; the in-universe premise is that humans, being peerless bioengineers, instead of accepting that space was just hostile to life and zero-gravity hard vacuum industry was either going to be brutally dangerous or left to robots, decided to lock in and harden the fuck up.
+>
+> A human face on a terrato body is fine; I don't like the "human bodies making up the ship" aesthetic but terratos take a variety of forms, some more recognizably human than others.
+
+On a terrato who waxes himself as others wax their truck:
+
+> okay this is kinda silly they're going to use soap but a terrato in a shower using a clearly feminine haircare product to wash themselves is pretty great IMO.
+
+What it asks, for this game and for every world with strange people in it:
+
+- **A strange body has a reason and a job,** and one sees both: tough, efficient,
+  nothing for show, a different build for different work.
+- **What is a horror to us is a neighbour to them.** Strange people are shown
+  doing what everybody does, with one true small detail. Nobody in the picture
+  minds.
+- **Who somebody is, is a hint and not a costume.** "The sort who buys a big
+  truck" says how he lives; it does not put a truck into the picture.
+- The ship is a whale with crane arms and not put together out of people.

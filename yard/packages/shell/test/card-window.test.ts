@@ -5,7 +5,8 @@
 // one-block cards of its course). The words as drawn, in the browser: gfx/input/wide-card.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, FACE_ASPECT, GLYPH_WINDOW, TALL_STEPS, WORDS_AIR, tallStep, tallWindow, windowHeight } from "../src/ui/card/Card.tsx";
+import { ART_STEPS, FACE_ASPECT, GLYPH_WINDOW, WORDS_AIR, tallStep, tallWindow, windowHeight } from "../src/ui/card/Card.tsx";
+import { TALL_STEPS } from "../src/ui/card/tall.ts";
 
 const pad = (w: number) => (w < 136 ? 5 : 7);
 const win = (w: number, h: number, step = 0) => windowHeight(w - 2 * pad(w), h, pad(w), step);

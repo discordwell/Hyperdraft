@@ -23,6 +23,9 @@
 // fault of the game's repeats, and one of a loaded machine's does not. A part that runs out of time twice, or whose
 // failure is the machine's (no disk, no browser, a signal), says nothing of the game: the test is not answered
 // (`machine`), and is asked again.
+//
+// Before a build goes out, one thing is asked that only the next one would show: whether a run of today is carried into it as
+// it stands (`carry`, loops/carried.ts). What differs is advice.
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -30,6 +33,7 @@ import { dirname, join, relative } from "node:path";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
 import { type Touched, holds } from "../../loops/touch-lines.ts";
+import { type Carried, carriedSaid } from "../../loops/carried.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import { parseWalk } from "../../packages/sim/bin/walk-run.ts";
 import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
@@ -73,7 +77,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-export type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch" | "sound";
+export type PartName = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -192,6 +196,13 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     // The walk's own command failed before it wrote: the pack does not load.
     if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${whyOf(t, 3)}`, again: `${own ? "node loops/own-walk.ts" : "pnpm sim:walk"} --game ${m.id}` }], said: null, advice: [] };
     return { findings: r.findings.map((f) => ({ kind: f.kind, where: f.where, what: f.what, again: f.again })), said: r.said, advice: [] };
+  };
+
+  const carry = async (): Promise<PartOut> => {
+    const t = await run("carry", node, ["loops/carried.ts", "--game", m.id, "--out", outFile("carry")], limitMs);
+    const r = read<Carried>("carry");
+    if (r === null) return { ...nothing(), advice: [{ code: "carry.unread", path: m.client!, message: `whether a waiting run outlives the next build was not tried: ${t.hung ? "it took too long" : whyOf(t, 2)}` }] };
+    return { ...nothing(r.said || null), advice: r.differs.slice(0, MOST_ASKED).map((d) => ({ code: "carry.differs", path: m.client!, message: `THE NEXT BUILD CHANGES A RUN THAT WAITS: ${carriedSaid(d)}. See it: node loops/carried.ts --game ${m.id} (games/README.md, "A run that outlives its build")` })) };
   };
 
   /** The site's own build of the game, once there is one. */
@@ -314,7 +325,10 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const drawn = m.client !== undefined;
     const shell = drawn && MODULE.test(m.client!);
     // Side by side first, each asked once; what needs a second asking is asked after, alone.
-    const first = await Promise.all([asks("types") ? early("types", types()) : nothing(), asks("walk") ? early("walk", walk()) : nothing(), asks("build") ? early("build", drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))) : nothing()]);
+    const typed = asks("types") ? early("types", types()) : Promise.resolve(nothing());
+    // After the types and beside the walk, which takes longer than both.
+    const carries = shell && asks("carry") ? typed.then(() => early("carry", carry())) : null;
+    const first = await Promise.all([typed, asks("walk") ? early("walk", walk()) : nothing(), asks("build") ? early("build", drawn ? build() : Promise.resolve(nothing("the text game: it names no client yet"))) : nothing()]);
     /** The part, whose first answer is in already. */
     const asked = (one: PartOut, part: () => Promise<PartOut>): (() => Promise<PartOut>) => {
       let given = false;
@@ -335,6 +349,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
         }),
       },
       { name: "build", out: await twice("build", asked(first[2], build)) },
+      ...(carries === null ? [] : [{ name: "carry" as const, out: await carries }]),
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {

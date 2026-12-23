@@ -28,7 +28,7 @@ import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
 import { HAND_KEYS, handNow, takeHandKeys } from "./now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "./plays.ts";
-import { ARROWS, NO_MARKS, TABLE, aimedSpot, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
+import { ARROWS, NO_MARKS, TABLE, aimedSpot, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
 
 /** How a card stands in its row now, for a game that draws its own. */
 export type CardState = { readonly playable: boolean; readonly up: boolean; readonly picked: boolean };
@@ -59,6 +59,8 @@ export type HandProps = {
   readonly digits?: boolean;
   /** The question the hand is asked now ("Exhaust 2 cards"), said on the row's top edge: its cards answer it (`HandCard.answer`). */
   readonly ask?: ReactNode;
+  /** What is asked where a card with several places is let go on the open table ("Which foe?"): it stays up. Absent: nothing is said there. */
+  readonly which?: string;
   /** Where the question stands, where the row's top edge has something of the game's on it. */
   readonly askAt?: Pick<Rect, "x" | "y" | "w">;
   /** The look's size where it stands by its card; or the page's own drawing of the card read, in its own place (a phone's strip). */
@@ -375,8 +377,9 @@ export function Hand(props: HandProps) {
       const card = cardAt(uid);
       if (card === null) return "none";
       const m = markedOf(uid);
-      const then = dropCard(card, spotsOf(card, wanted(card), m), over, { up: props.up === uid, marked: m });
+      const spots = spotsOf(card, wanted(card), m), then = dropCard(card, spots, over, { up: props.up === uid, marked: m });
       settle(uid, then);
+      if (props.which !== undefined && asksWhich(spots, over, then)) refuse(props.which, at);
       if (then.t === "back" && then.why !== undefined) refuse(then.why, at);
       return then.t === "back" ? "none" : "taken";
     },
@@ -435,16 +438,6 @@ export function Hand(props: HandProps) {
   });
   useLayoutEffect(() => takeHandKeys((e) => latest.current.key(e)), []);
   useLayoutEffect(() => () => handNow.set(null), []);
-  // A card dragged and let go in a flick is a fling to Chromium, which then makes no click of the next tap: that tap is lost.
-  // A finger's moves on a card that can be dragged are the page's alone, so the browser finds no fling in them.
-  useLayoutEffect(() => {
-    const el = root.current;
-    const keep = (e: TouchEvent) => {
-      if (e.cancelable && e.target instanceof Element && e.target.closest<HTMLElement>("[data-hand-card]")?.style.touchAction === "none") e.preventDefault();
-    };
-    el?.addEventListener("touchmove", keep, { passive: false });
-    return () => el?.removeEventListener("touchmove", keep);
-  }, []);
 
   // The pointer and the keys each read the card they last went to: a key that goes to a card ends the pointer's reading,
   // and the pointer's next move on a card (never the page moving under it) begins it again.

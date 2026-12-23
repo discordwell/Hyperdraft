@@ -68,6 +68,26 @@ const MODELS = {
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
   /** A Hall Miner on her course, with his pick, as he stands on the stage. */
   man: at(-7, 0, m => standIn(m, "enemy/delve_hallminer", "idle")),
+  /** The hole a King's Miner digs under a wall of hers: its mouth at the wall's foot on her side, no higher than half the wall. */
+  hole: m => {
+    const b = m.add.bind(m);
+    b(I.coal, -18,0,0, 37,13,1);
+    b(I.coal, -15,13,0, 31,4,1);
+    b(I.coal, -10,17,0, 20,2,1);
+    for (const [x, y, w, h, tone] of [[-21,0,5,5,1],[-20,5,4,5,2],[-18,11,5,4,0],[-13,16,5,3,1],[7,17,6,3,2],[13,13,5,4,0],[17,7,4,5,1],[17,0,5,6,2]] as const) b(tone === 0 ? I.stone : I.granite, x,y,-3, w,h,4, "rock", tone);
+  },
+  /** A King's Miner's pick as it comes out of that hole, its point toward her. */
+  "pick-under": m => {
+    const b = m.add.bind(m);
+    b(I.oak, -2,2,-3, 20,3,3, "grain");
+    b(I.brass, -4,1,-4, 5,5,5, "steel");
+    b(I.iron, -4,6,-4, 4,6,4, "steel");
+    b(I.iron, -7,11,-4, 5,3,4, "steel");
+    b(I.rime, -11,13,-4, 5,2,3, "steel");
+    b(I.iron, -4,-3,-4, 4,4,4, "steel");
+    b(I.iron, -7,-5,-4, 5,3,4, "steel");
+    b(I.rime, -11,-6,-4, 5,2,3, "steel");
+  },
   /** A King's Miner's pick, its point driven in and its haft up. */
   pick: m => {
     const b = m.add.bind(m);

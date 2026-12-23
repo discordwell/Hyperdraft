@@ -9,7 +9,7 @@ import { parseFlags } from "../src/cli.ts";
 import { boldOf } from "../src/road.ts";
 import { readRouteNumbers } from "../src/route-price.ts";
 import type { Strongest, Tried } from "../src/strongest.ts";
-import { draftTakenUp, flagsTakenUp, routeTakenUp, strongestOf, wonMore } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, measuredAs, routeTakenUp, strongestOf, wonMore } from "../src/strongest.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const all = Object.entries((JSON.parse(readFileSync(join(YARD, "packages/sim/players/strongest.json"), "utf8")) as { games: Record<string, Strongest> }).games);
@@ -28,6 +28,13 @@ describe("the strongest players", () => {
       if (t.numbers !== undefined) expect(readRouteNumbers(readFileSync(join(YARD, "packages/sim/players", t.numbers), "utf8"))).toMatchObject({ game: id, difficulty: "hard" });
       else if (t.laid.startsWith("--route ") && boldOf(t.laid.slice("--route ".length)) === null) expect(wonMore(t), `${t.laid} on ${t.build} won more: its numbers are kept, or nobody can play by it`).toBe(false);
     }
+  });
+
+  it("play a game as they were measured on it, where the bare name would not", () => {
+    // Last Train, 2026-12-23: by the bare names neither ended a run, so no person's run there had anybody beside it.
+    expect(["strongest", "habits", "expert", "--bot greedy"].map((n) => measuredAs(YARD, "last-train", n))).toEqual(["strongest --bot t2 --max-steps 5000", "habits --bot t2 --max-steps 5000", "expert", "--bot greedy"]);
+    // Flags that are taken up are laid on by the command, once.
+    expect(["only-skating", "delve", "no-such-game"].map((g) => measuredAs(YARD, g, "strongest"))).toEqual(["strongest", "strongest", "strongest"]);
   });
 
   it("drafts by trials on every build of a game where that very player won more by it, until a later trial says otherwise", () => {

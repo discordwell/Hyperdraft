@@ -43,6 +43,7 @@ import { figuresOf, sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
+import { TicketFace } from "../ticket.tsx";
 import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { trainLayout } from "../layout.tsx";
@@ -124,6 +125,8 @@ function present(s: LtState): LtView {
   return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t) };
 }
 
+/** The game's cards are its tickets, as its page wears them (index.tsx). */
+const worn = { ...skins.skins[0]!, card: { whole: TicketFace } };
 /** The stub client the store renders the page with: the test's engine, the game's own art, glyphs and skin. */
 const client = {
   id: "last-train",
@@ -152,7 +155,7 @@ const client = {
     seedIfOver: () => null,
     profiles: { fresh: {}, parse: () => ({}), started: (p: unknown) => p, afterRun: (p: unknown) => p },
   },
-  skin: skins,
+  skin: { skins: [worn], pick: () => worn },
   art,
   glyphs,
   views: { stage: (m: Model, box: DesignBox) => sceneOf(m, box, aspectOf) },
@@ -839,7 +842,7 @@ describe("the piles' names with Names on", () => {
 // T7 r2 looker-screen 5: at 0 energy every hand card kept its frame, picture and words at full strength; only the cost
 // disc's ring turned dashed and the tooltip said it could not be played.
 describe("a hand card that can be neither played nor laid", () => {
-  it("wears a slash over its cost, and a card that can be played wears none", () => {
+  it("wears its cost as a dim ring, and a card that can be played as a lemon disc", () => {
     const broke = structuredClone(first);
     if (broke.screen.screen !== "encounter") throw new Error("no fight");
     broke.screen.enc.player.energy = 0;
@@ -847,9 +850,31 @@ describe("a hand card that can be neither played nor laid", () => {
     const none = drawn(storeOf({ inner: broke, seam: [] }), box);
     const cant = (none.match(/data-cant="true"/g) ?? []).length;
     expect(cant).toBeGreaterThan(0);
-    expect((none.match(/data-cant-play=""/g) ?? []).length).toBe(cant);
+    expect((none.match(/data-price="no"/g) ?? []).length).toBe(cant);
     const some = drawn(storeOf(firstTurn), box);
-    expect(some).not.toContain("data-cant-play");
+    expect(some).not.toContain('data-price="no"');
+    expect(some).toContain('data-price="can"');
+  });
+
+  // Regression (filmed, 2026-12-23): the hand went into the shade as the turn ended, and each card flew to the pile, and the
+  // next hand out of it, at full light: the shade lay on the hand, and what flies is a copy of the ticket alone.
+  it("wears the shade itself while the turn is not hers, so that its copy flies in it", () => {
+    for (const { name, box } of boxes) {
+      const tickets = (behind: number) => {
+        const store = storeOf(firstTurn);
+        const m = store.getSnapshot().model as Model;
+        const enc = m.view!.inner.encounter!;
+        const model = { ...m, view: { ...m.view!, inner: { ...m.view!.inner, encounter: { ...enc, turn: enc.turn - behind } } } } as Model;
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
+        return { all: (html.match(/data-ticket=/g) ?? []).length, rest: (html.match(/data-ticket="[a-z]+"[^>]* data-rest=/g) ?? []).length, prices: new Set([...html.matchAll(/data-price="([a-z]+)"/g)].map((x) => x[1])) };
+      };
+      const [hers, theirs] = [tickets(0), tickets(1)];
+      expect(hers.all, name).toBeGreaterThan(0);
+      expect(hers.rest, name).toBe(0);
+      expect(hers.prices.has("rest"), name).toBe(false);
+      expect(theirs.rest, name).toBe(theirs.all);
+      expect([...theirs.prices], name).toEqual(["rest"]);
+    }
   });
 });
 

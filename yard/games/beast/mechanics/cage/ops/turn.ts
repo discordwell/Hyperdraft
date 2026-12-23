@@ -23,7 +23,7 @@ import type { CardUid, EncSim, Game, Json } from "../../../../../packages/core/s
 import { defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
-import { putInBox } from "../box.ts";
+import { STAYS, putInBox } from "../box.ts";
 import { BAR, BLOCK, FOE_HP, cageCardWorth } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -286,7 +286,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "scareByDrawn":
       return `frighten ${who} ${num} ${DRAWN}`;
     case "barsByDrawn":
-      return `put up ${q(barsNoun)} for each drawn after your five`;
+      return `put up ${q(barsNoun)} for each past your five`;
     case "barsNext":
       return `put up ${q(barsNoun)} ${NEXT}`;
     case "barsAfter":
@@ -312,7 +312,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "blockByLeft":
       return `${LEFT}${num} ${said.block}`;
     case "leftBack":
-      return "each card in hand joins your next five";
+      return `each card in hand ${STAYS}`;
     case "creepByQuiet":
       return `give every loose thing Creeped Out 1, +1 for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     default:
@@ -475,7 +475,7 @@ export const turn: Family = {
   shown: (s, _ctx, say) => {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]]];
-    const waits = t.waits > 0 ? [`${bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards))} and joins your next five`] : [];
+    const waits = t.waits > 0 ? [`${bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards))} and ${STAYS}`] : [];
     return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
   },
 };

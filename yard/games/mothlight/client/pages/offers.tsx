@@ -245,7 +245,7 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>
-      <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined}>
+      <i data-pours={props.to} data-counted={props.counted === true ? "" : undefined} style={{ "--of": props.n } as CSSProperties}>
         {props.counted !== true ? <Art artKey={props.art} w={72} h={72} fit="contain" /> : Array.from({ length: props.n }, (_, i) => <b key={i} data-one=""><Art artKey={props.art} w={72} h={72} fit="contain" /></b>)}
       </i>
       <span>+{props.n}</span>
@@ -275,13 +275,14 @@ function Things(props: PageProps & { readonly choice: Choice }) {
     <Shore
       {...props}
       region="reward"
-      // Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+      // Regression (750 by 340, 2026-12-23): the middle lantern stood over the first words of a run.
       strip={phone && roomOf(props.box, true, false).h < THING_H}
       open
       stand="quay"
       goes={lanterns && sea ? lampOn(props.box) : undefined}
       wide={lanterns && !sea}
-      head={lanterns ? "Choose your lantern" : one ? "Something on the shore" : "Take one with you"}
+      // Not "Choose your lantern": the lantern a win lights is another, and two strangers took them for one (2026-12-23).
+      head={!lanterns && one ? "Something on the shore" : "Take one with you"}
       left={o === null || lanterns ? null : <LanternStand o={o} told inHand={sea} />}
       right={lanterns ? null : <Paid model={props.model} />}
       foot={

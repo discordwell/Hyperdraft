@@ -4,8 +4,9 @@
 // He is asked one thing at a time: first the hand, one scene in six manners (1 to 6); then, in the hand he took, the thing the
 // game is about in six designs (7 to 12); then the fight, the map, one card and the people. Six orders that told one scene
 // in full came back as one drawing coloured six times, and its "warships" as ships at sea (2026-12-23). So every thing in an
-// order is told by its parts and by what it must not be taken for, and every picture is seen by somebody who was told
-// nothing before he sees it: his page holds only what they saw rightly.
+// order is told by its parts and by what it must not be taken for. A picture is on his page as soon as it is painted, marked
+// new; what somebody who was told nothing takes it for stands under it when they have said it (the owner's side, 2026-12-23:
+// to hold one back only costs them that). Nothing more is painted in its hand before they saw it rightly, or he liked it.
 //
 // All of it stands in art-runs/yard-<id>/world/: a page and a list of orders for each of the three. A picture's file is named
 // for its order as well as its number, so other words paint beside the older pictures and never over them. Every set after
@@ -35,13 +36,13 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
                                     - <its name>: <its parts>; no <what it must not be taken for>
                                   The first line is the thing the game is about: say what is always true of it, not its whole
                                   shape. The others: every thing in the scene that somebody made
-  --take <1 to 6>                 in the hand of that picture, the thing the game is about in six designs, pictures 7 to 12
+  --take <1 to 6>                 in the hand of that picture, the thing the game is about in six designs, pictures 7 to 12.
+                                  One that was seen rightly; or any that he took himself, with --liked
   --take <7 to 12>                that picture is the game's key picture (games/<id>/key.png), and the fight, the map, one card
                                   and the people are painted in its hand, pictures 13 to 16
   --right "<number>: <words>"     what somebody who was told nothing, and was shown that picture alone, says it is and where;
-  --wrong "<number>: <words>"     and whether that is the thing. As often as there are pictures. When all are answered, his
-                                  page is written, with those that were seen rightly. Mend the words for the others and
-                                  make the same call again: only they are painted again
+  --wrong "<number>: <words>"     and whether that is the thing. As often as there are pictures. It stands on his page then.
+                                  Mend the words for the wrong ones and make the same call again: only they are painted
   --set <table>                   every set after that, the people, the cards, the foes: a table with a row for each picture,
                                     | name | is | does | eye | distance | moment | light | format | brush |
                                   "is" tells a body by what it is for ("changed for work in free fall, four enormous arms,
@@ -74,7 +75,7 @@ with any of them:
   --ask "<question>"  what had to be invented, as a question to him under the page (up to three)
 
   --orders            writes the list of orders and paints nothing: for a machine with no painter, where every try takes minutes
-                      to fail. They are painted elsewhere, and the same call without it goes on from there
+                      to fail. They are painted elsewhere; the same call again puts on his page what is there by then
 
 A call made again paints only what is missing or was seen wrongly.`;
 
@@ -269,7 +270,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   const yes = { type: "boolean" } as const;
   const { values: o } = parseArgs({
     args: [...argv],
-    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, set: one, place: one, at: one, orders: yes, help: yes },
+    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, set: one, place: one, at: one, liked: yes, orders: yes, help: yes },
   });
   if (o.help === true || argv.length === 0) {
     console.log(USAGE);
@@ -309,20 +310,17 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
     const missing = (): readonly string[] => jobs.filter((j) => !existsSync(join(sets, j.out))).map((j) => j.row);
     if (missing().length > 0) {
-      if (o.orders === true) {
-        console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
-        return 0;
-      }
-      paint(yard, list);
+      if (o.orders === true) console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+      else paint(yard, list);
     }
-    if (missing().length > 0) {
-      console.error(`yard picture: not painted: ${missing().join(", ")}; the lines above say why. The same call paints what is missing. The orders are in ${list}`);
-      return 1;
-    }
+    const lost = missing();
+    const code = lost.length > 0 && o.orders !== true ? 1 : 0;
+    if (code === 1) console.error(`yard picture: not painted: ${lost.join(", ")}; the lines above say why. The same call paints what is missing. The orders are in ${list}`);
+    if (lost.length === jobs.length) return code;
     const sheet = join(sets, `${name}.jpg`);
-    await writeSet(sheet, jobs.map((j) => ({ file: join(sets, j.out), cut: j.transparent === true })));
+    await writeSet(sheet, jobs.flatMap((j, i) => (lost.includes(j.row) ? [] : [{ n: i + 1, file: join(sets, j.out), cut: j.transparent === true }])));
     console.log(`The set on one sheet, first in black, then in colour, numbered as in the table: ${sheet}\nShow it to somebody who has seen none of them: which neighbours could swap heads and nobody would notice? Change the row of one of the two, and the same call paints that one again`);
-    return 0;
+    return code;
   }
 
   if ((o.ask?.length ?? 0) > 3) return refuse("three questions at most: he answers three, and not ten");
@@ -358,10 +356,8 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   else if (o.take !== undefined) {
     const at = /^\d+$/.test(o.take) ? numbered(Number(o.take)) : null;
     if (at?.round === "four") return refuse("the last four are looked at, and none of them is taken");
-    if (at === null || kept[at.round]!.saw[at.i]?.right !== true) {
-      const his = (["six", "designs"] as const).flatMap((r) => (kept[r]?.saw ?? []).flatMap((s, i) => (s?.right === true ? [ROUNDS[r] + i] : [])));
-      return refuse(his.length === 0 ? "nothing is on his page yet to take: --scene <file> comes first, then what somebody saw in each picture" : `picture ${o.take} is not on his page: ${listed(his)}`);
-    }
+    if (at === null) return refuse(`picture ${o.take} is not painted`);
+    if (kept[at.round]!.saw[at.i]?.right !== true && o.liked !== true) return refuse(`nobody who was told nothing has seen rightly what picture ${o.take} is, and more would be painted like it. Ask one (--right "${o.take}: <what they said>"), or, where he took it himself: --liked`);
     const { out } = kept[at.round]!.jobs[at.i]!;
     from = { file: out, is: createHash("sha256").update(readFileSync(join(world, out))).digest("hex") };
     name = at.round === "six" && kept.six!.order.designs === undefined ? "designs" : "four";
@@ -426,41 +422,33 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
       if (his[0] !== oneLine(message)) console.log('If he says it better elsewhere, stop this now and give those words with --his "<his words>": given later, they paint it all again');
     }
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
-    if (o.orders === true) {
-      console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
-      return 0;
-    }
-    paint(yard, list);
+    if (o.orders === true) console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+    else paint(yard, list);
   }
   const lost = numbers((s) => !painted(s.job));
-  if (lost.length > 0) console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${listed(lost)} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same call paints what is missing. The orders are in ${list}: painted elsewhere, each goes to its \`out\` beside that list, and the same call goes on from there`);
-  if (lost.length === slots.length) return 1;
+  const code = lost.length > 0 && o.orders !== true ? 1 : 0;
+  if (code === 1) console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${listed(lost)} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same call paints what is missing. The orders are in ${list}: painted elsewhere, each goes to its \`out\` beside that list, and the same call goes on from there`);
+  if (lost.length === slots.length) return code;
 
-  // Nobody has looked at these yet: he is not shown them.
-  const unseen = numbers((s) => painted(s.job) && s.saw === null);
-  if (unseen.length > 0) {
-    // The paths in the game's own folder tell what it is.
-    const bare = mkdtempSync(join(tmpdir(), "pictures-"));
-    for (const n of unseen) cpSync(join(world, jobs[n - ROUNDS[name]]!.out), join(bare, `${n}.png`));
-    console.log(`Not for him yet. Show each of these alone to somebody who has been told nothing, and ask: what is this, and where is it?\n${unseen.map((n) => `  ${join(bare, `${n}.png`)}`).join("\n")}\nThen, for each: --right "<number>: <what they said>", or --wrong where that is not the thing`);
-    return lost.length > 0 ? 1 : 0;
-  }
-  const wrong = numbers((s) => s.saw?.right === false);
-  if (wrong.length > 0) console.log(`Not on his page: ${wrong.map((n) => `${n} ("${slots[n - ROUNDS[name]]!.saw!.said}")`).join(", ")}. Mend the words that did it, and make the call that painted ${wrong.length === 1 ? "it" : "them"} again: only ${wrong.length === 1 ? "that one is" : "those are"} painted`);
-  const shown = numbers((s) => s.saw?.right === true);
-  if (shown.length === 0) {
-    console.log("None was seen rightly, so there is nothing to show him");
-    return 1;
-  }
   const html = join(world, `${name}.html`);
   const jpg = await writeSheet(html, {
     title: `${id}: ${TITLES[name]}`,
     his, asks,
     ...(name === "four" ? { key: order.from!.file } : {}),
-    pictures: shown.map((n) => ({ n, file: jobs[n - ROUNDS[name]]!.out, said: slots[n - ROUNDS[name]]!.saw!.said })),
+    pictures: numbers((s) => painted(s.job)).map((n) => ({ n, file: jobs[n - ROUNDS[name]]!.out, said: slots[n - ROUNDS[name]]!.saw?.said ?? null })),
   });
-  console.log(`His page: ${html}\nThe same as one picture: ${jpg}`);
-  return lost.length > 0 ? 1 : 0;
+  console.log(`His page, for him now: ${html}\nThe same as one picture: ${jpg}`);
+
+  const unseen = numbers((s) => painted(s.job) && s.saw === null);
+  if (unseen.length > 0) {
+    // The paths in the game's own folder tell what it is.
+    const bare = mkdtempSync(join(tmpdir(), "pictures-"));
+    for (const n of unseen) cpSync(join(world, jobs[n - ROUNDS[name]]!.out), join(bare, `${n}.png`));
+    console.log(`Meanwhile, show each of these alone to somebody who has been told nothing, and ask: what is this, and where is it?\n${unseen.map((n) => `  ${join(bare, `${n}.png`)}`).join("\n")}\nThen, for each: --right "<number>: <what they said>", or --wrong where that is not the thing. It stands on his page then`);
+  }
+  const wrong = numbers((s) => painted(s.job) && s.saw?.right === false);
+  if (wrong.length > 0) console.log(`Taken for something else: ${wrong.map((n) => `${n} ("${slots[n - ROUNDS[name]]!.saw!.said}")`).join(", ")}. Mend the words that did it, and make the call that painted ${wrong.length === 1 ? "it" : "them"} again: only ${wrong.length === 1 ? "that one is" : "those are"} painted`);
+  return code;
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
