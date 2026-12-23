@@ -318,6 +318,7 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     const land = landScene(m, box, 0, false);
     return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
   }
+  if (page === "run" && m.stands === true && m.before !== undefined) return nearScene({ ...m, obs: m.before, shown: null }, box);
   if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study")) return nearScene(m, box);
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0, m.obs !== o ? m.obs : null);
 }

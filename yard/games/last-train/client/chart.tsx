@@ -895,7 +895,7 @@ export function stripOf(m: Model, box: DesignBox): number {
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
-  useOpens(chart, m);
+  useOpens(chart, m, "strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);

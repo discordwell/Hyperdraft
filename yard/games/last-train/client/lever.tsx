@@ -564,17 +564,17 @@ export function Lever(props: LeverProps) {
   const [home, setHome] = useState(pulled === null);
   const press = useRef<LastPress>({ at: null });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
-  const stood = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
-  usePointerMoves((p) => (strays(press.current, p), strays(stood.current, p, GONE)));
+  const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
+  usePointerMoves((p) => (strays(press.current, p), strays(pressed.current, p, GONE)));
   /**
    * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
    * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.
    */
   const presses = (e: PointerEvent): void => {
-    const lost = props.offered === true && hurries(stood.current, e.pointerType);
+    const lost = props.offered === true && hurries(pressed.current, e.pointerType);
     const at = { x: e.clientX, y: e.clientY };
     press.current.at = at;
-    stood.current = { at, lost };
+    pressed.current = { at, lost };
     if (!lost) return;
     e.stopPropagation();
     props.onLost?.();
@@ -717,7 +717,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current.at = stood.current.at = { x: e.clientX, y: e.clientY };
+    press.current.at = pressed.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -745,7 +745,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && stood.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>
