@@ -28,3 +28,4 @@ The captain (match.mjs, captain.mjs, chairs.mjs), 23 December:
 - A player who never sends on the ships that are out (`forgets`) passes act 1 in 1 of 24, the same player who does in 19 of 24.
 - A card a captain leaves always, and nothing else changed, brought no plan together (0 of 44 for torpedoes, guns and the ram). A plan needs its cards offered oftener, not one card more.
 - A count of runs that is cut short lies: the runs that end early come in first. Compare whole roads only (the same seeds for every sailor).
+- 23 December: a torpedo that waits in its bay until he comes before it was built, counted and taken out again (COUNTS.md 11:25): twice as many hit, fewer than half as many leave. One that turns toward him once (`seeks` on the Magazine, or in RULES) stands in the rules switched off until the lead has said yes. The player sees it: `flies` in chairs.mjs asks the rules which way it goes on.

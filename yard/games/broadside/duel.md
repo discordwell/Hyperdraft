@@ -141,7 +141,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Bombers | 1 | returns, when they come aboard or lie by a Repair Ship | 1.1 | 4.2 (3.0), 0.4 bays |
 | Fighters | 1 | saves; denies (a torpedo or a flight taken out) | 1.1 | 1.5 (1.2), 0.4 bays |
 | Lead Flight | 1 | saves, and more for every ship beside it | 0.7 | 1.7 (1.2) |
-| Guard Flight | 1 | denies: one torpedo or flight a turn | 0.9 | no hits |
+| Guard Flight | 1 | denies: the first hit a turn on one ship, or on her | 0.9 as it was before | no hits |
 | Pusher | 1 | denies: a small ship is out of its place, he is a space from where he aimed | 1.2 | no hits |
 | Boarding Pod | 1 | denies for good: a bay or a small ship is taken | 0.8 | 0.5 |
 | Repair Ship | 1 | returns: bombs, fuel and hull without the way home | 1.0 | no hits |
@@ -158,7 +158,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
 | Scramble | 0 | gives two cards | 0.5 | |
 | Full Burn, Swing Now | 1, 2 | give a move, or the turn a swing waits | 1.2, 0.5 | no hits; or a ram: he is hit for 5 |
-| Grapple | 1 | denies one ship two turns | 0.5 | |
+| Grapple | 1 | denies one ship two turns, or keeps the other great ship where it lies (23 December) | 0.5 before that | |
 | Seal the Bays | 1 | denies: a turn of his small hits does nothing | 0.8 | 0.5 hull |
 
 | Part | Does | Worth a match, in hull |

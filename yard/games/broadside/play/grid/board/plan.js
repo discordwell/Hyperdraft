@@ -15,7 +15,7 @@ export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LON
 /** What each of his takes of her hull when this turn ends, by its id: that burns, and what comes to nothing is thin. (The lead, 2026-12-23: on a full board it is what one must see first.) */
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
 /** A way that burns: heavier than anything else on the board, with a glow round it. */
-const blaze = (low, [a, b]) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line([a, b], 22, HARM, 0.22, { y: 1.2 }); low.line([a, b], 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
+const blaze = (low, way) => { const [a, b] = way.slice(-2), d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line(way, 22, HARM, 0.22, { y: 1.2 }); low.line(way, 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
 /** Three or more of one side that lie beside each other are a heap, and it says one number; whoever of it is pointed at says its own. (The phone player, 2026-12-23: at her bow the numbers lay over one another, and nobody could say which ship was whose.) */
 function heaps(ships, focus) {
   const all = ships.filter((q) => q.cell && q.bay == null), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
@@ -95,19 +95,20 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
 }
 /** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
 export function track(t, q, burn = 0, left = undefined) {
-  const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null
+  const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null, face = q.face
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
     for (const { at: c, n } of leg.broken ?? []) t.tag(at(c), 4, `${n}${leg.in > 1 ? `<i>in ${leg.in}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`) // a Torpedo+ goes on over whoever it breaks: its number at each of them (the lead's letter 30, 2026-12-23)
-    if (burn && leg.in === 1) blaze(low, [at(from), at(end)]); else low.line([at(from), at(end)], leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
+    const way = [at(from), ...(leg.turns ?? []).map((b) => at(b.at)), at(end)]; face = leg.turns?.at(-1).face ?? face // it bends where it turns
+    if (burn && leg.in === 1) blaze(low, way); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
     if (leg.meets) { met = leg; break }
-    const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
+    const a = sc.face(face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
-  const last = met ?? q.run.at(-1), n = last.in; if (!burn) low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
+  const last = met ?? q.run.at(-1), n = last.in; if (!burn) low.tip(at(from), sc.face(face), 17, color, 1, 1)
   if (!met?.n) return // two torpedoes take each other out: no number
   if (burn) return void t.tag(at(from), sc.UP, toll(burn, left), 'burns')
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
-  const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, q.face, sc.g.dirs)].armor
+  const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, face, sc.g.dirs)].armor
   if (great?.armor && n === 1) return
   t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.n}${stops ? `<s>${stops}</s>` : ''}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
 }
