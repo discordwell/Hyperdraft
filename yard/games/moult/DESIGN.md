@@ -13,9 +13,10 @@ potions, rests, hard fights, bosses. Nothing else is new. No board, no second ha
 ## The rules that are ours
 
 1. **Shell** stops damage, and what is left of it stays on from turn to turn. A shell holds **30** at most; what would go over
-   is lost. She walks into every fight wearing **12**.
-2. **Moult**: once a turn, for 1 energy, she sheds all her Shell. **1 Might for every 5 Shell shed.** Her shell holds **5 more**
-   for the rest of the fight. Limbs she has lost grow back.
+   is lost. She walks into every fight wearing **15**.
+2. **Moult**: once a turn, for 1 energy, she sheds all her Shell. **1 Might for every 5 Shell shed.** Shell still on from last
+   turn counts double (since 2026-12-23): what was on her when the foes' turn ended has hardened, what she put on since has
+   not. Her shell holds **5 more** for the rest of the fight. Limbs she has lost grow back.
 3. **Might**: each hit of hers deals that much more, for the rest of the fight.
 4. **They smell it.** When she moults, any foe that was going to do something other than attack drops it and goes for her this
    turn. It is seen at once, over its head. So no moult is free, and a moult into a foe's wind-up breaks the wind-up and
@@ -28,8 +29,11 @@ potions, rests, hard fights, bosses. Nothing else is new. No board, no second ha
 Marks, few of them: **Cracked** (hits on it deal half as much again, falls by 1 a turn), **Numb** (its hits deal a third less,
 falls by 1 a turn), **Leaking** (loses that much health as its turn starts, then 1 less). They can stand on her too.
 
-What the rule comes to: in the way of a blow of B, a moult now instead of after it costs B health and gives B/5 more Might, a
-turn sooner. Health against strength, which are unlike things, so no sum answers it.
+What the rule comes to: Shell kept on through a blow pays twice, Shell the blow takes pays nothing, so what the foe is about to
+do says whether to go now or wait. Without the double the first moult was right on turn 1 in 83 of 100 late hands and waiting
+in 4, whatever the foe did (82 hands, each dealt on four times, with the moult forced and forbidden). With it 40 and 12, the
+rest no odds. Tried and left: a moult that leaves her bare until her next turn (54 and 7), foes that answer a moult (83 and 2:
+an answer that always costs the same is a tax), double after a turn without a moult (45 and 12).
 
 ## Words
 
