@@ -89,7 +89,7 @@ const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'hom
 /** No more of hers may be out. (The lead's words, 2026-12-23.) */
 const crowd = (s) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][out(s)]} ships are out${out(s) < mayOut(s) ? `, ${mayOut(s)} may be, and these are two` : ''}. One has to come home first.`
 /** Why Fire cannot be ordered, in a few words, or null. */
-const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
+const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : 'Close Guns fire by themselves')
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }

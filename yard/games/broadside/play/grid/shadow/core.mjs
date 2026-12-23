@@ -15,7 +15,7 @@ export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, midOf, settle, sizeOf, trip
 export const W = 44, H = 44 // two great ships that have passed each other and turn lie up to thirty apart
 export const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle of the window before it follows
 export const RULES = {
-  reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
+  reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 1, run: 3, told: 2, mass: 3, // mass: so near the dark mass of act 3 pulls. told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
   armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 5, ramCost: 1, lasts: 12, hunts: 16, apart: 26, kept: 28, scrape: 2, // a match: ./duel.mjs
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
@@ -240,9 +240,9 @@ export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; 
 const gunOn = (s, b) => (s.bays[b]?.what === 'gun' ? CARDS[s.bays[b].card] : null)
 export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
 /** What the gun on bay b brings. 0: there is none. */
-export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return K ? (K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0)) * (fullSide(s, q) ? RULES.full : 1) : 0 }
-export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.orders > 0 && s.bays.some((c, b) => gunOn(s, b) && !gunOn(s, b).itself)
-export function fire(s) { if (!canFire(s)) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
+export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return K ? K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0) + (fullSide(s, q) ? RULES.full : 0) : 0 }
+export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.bays.some((c, b) => gunOn(s, b) && !gunOn(s, b).itself)
+export function fire(s) { if (!canFire(s)) return false; s.fire = 1; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 
 // ---------------------------------------------------------------- END: her ships work, torpedoes run, they fire, they go, she goes and fires, her bays open, they aim
 /** weigh: only what the board is worth afterwards, for the players that look ahead: nobody aims, draws or says where they go next. */
