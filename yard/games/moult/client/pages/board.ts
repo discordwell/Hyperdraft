@@ -41,7 +41,7 @@ const PIN = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><ci
 /** A slit that is a hair at the one end and wide at the other: how much there is of it. */
 const SLIT = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M2 10.6L294 3.8Q300 10.6 294 17.4Z" fill="${pressed}"/><path d="M2 10L294 3Q300 10 294 16.6Z" fill="${INK.iron}"/></svg>`);
 
-const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, SLIDES = `${S} .row:has(> input[type="range"])`;
+const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, SLIDES = `${S} .row:has(> input[type="range"])`, NAMED = `${S} fieldset:has(> [data-control="rules"], > [data-control="credits"])`;
 const slides = (of: string, how: string): string => ["-webkit-slider-", "-moz-range-"].map((by) => `${S} input[type="range"]::${by}${of === "track" && by === "-webkit-slider-" ? "runnable-track" : of} { ${how} }`).join("\n");
 
 /** One under another they are not cut alike. Where there is no room for all of its holes beside one another it is two straps. */
@@ -57,9 +57,9 @@ ${PHONE}[role="dialog"] { --round: 15px; padding: calc(var(--round) + 3px) calc(
 ${S} .col:has(> fieldset) { gap: 0 !important; padding: 0 !important; }
 ${S} fieldset { display: grid !important; grid-template-columns: 138px minmax(0, 1fr); align-items: center; gap: 2px 14px !important; padding: 9px 0 !important; border-top: 1.5px solid ${INK.line}88 !important; }
 ${S} legend { float: left; grid-area: 1 / 1; font-size: 20px !important; font-weight: 600; white-space: nowrap; }
-${S} fieldset > .small { grid-area: 2 / 2; font-size: 16px !important; line-height: 1.25; padding-left: 10px; }
+${S} fieldset > .small { grid-area: 2 / 2; font-size: 17px !important; line-height: 1.22; padding-left: 10px; }
 ${S} fieldset > .row, ${S} fieldset > button { grid-column: 2; grid-row: 1; justify-self: start; }
-${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; padding: 5px 0 !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 14px !important; }
+${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; padding: 5px 0 !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 15px !important; }
 @media (max-height: 820px) { ${S}:not([data-sheet]) fieldset { padding: 5px 0 !important; } }
 
 ${SET}, ${SLIDES} { gap: 0 !important; margin-left: -9px; padding: 0 16px 0 21px; transition: translate .12s ease-out; }
@@ -90,5 +90,8 @@ ${S} input[type="range"]:focus-visible { outline: 2.5px solid ${INK.iron}; outli
 ${S} > [data-scroll-more] { background: none !important; }
 /* What leads somewhere is a word with its line, as on every page. */
 ${S} fieldset > button[data-control], ${S} fieldset > button[data-control]:is(:hover, :active) { min-height: ${HIGH}px; padding: 0 10px 5px; background: none; border: none; box-shadow: none; color: ${INK.iron}; font-size: 20px; text-decoration: underline ${INK.horn} 2px; text-underline-offset: 6px; } ${S} fieldset > button[data-control]:hover { text-decoration-thickness: 4px; }
+/* Where the link says all that the row's name does, it stands alone, at the left; the name is there for whoever has the page read out. */
+${NAMED} { display: flex !important; gap: 0 26px !important; } ${NAMED} > button[data-control][data-control] { padding-left: 0; padding-right: 0; }
+${NAMED} > legend { position: absolute; width: 1px; height: 1px; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
 ${S}:has([data-setting="motion-reduced"][aria-checked="true"]) :is(.row, button, button::before, button::after) { transition: none; }
 `;
