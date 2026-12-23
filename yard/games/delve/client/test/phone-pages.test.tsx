@@ -723,7 +723,7 @@ describe("what the second touch player left open (delve-merge)", () => {
           const head = tagsWith(markup, { "data-head-of": f.id });
           if (head.length > 0) {
             const chips = [...innerDiv(markup, markup.indexOf(head[0]!)).matchAll(/data-chip-glyph="([^"]*)"/g)].map((m) => m[1]!);
-            expect(chips.length === 1 || chips.every((g) => ["hit", "behind", "unread"].includes(g)), `${what}: ${chips.join(" ")}`).toBe(true);
+            expect(chips.length === 1 || chips.every((g) => ["hit", "reach", "behind", "unread"].includes(g)), `${what}: ${chips.join(" ")}`).toBe(true);
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
           // Every sign it counts is in its column.

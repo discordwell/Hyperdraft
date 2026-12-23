@@ -401,10 +401,15 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls };
 }
 
+/** A keepsake's row `w` wide: the room its words have, and how high it is with `chars` letters of them. */
+function relicRow(w: number, chars: number): { readonly words: number; readonly h: number } {
+  const words = w - RELIC_PIC - TAKE_W - 3 * 8, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
+  return { words, h: Math.max(56, lines * lineH(12) + 10) };
+}
+
 /** The keepsakes offered in `room`, a row each, and their parts: its picture, its name and words at 12 px, and the control that takes it. */
 function relicParts(room: Rect, n: number, chars: number): { readonly parts: Part[]; readonly scrolls: boolean } {
-  const words = room.w - RELIC_PIC - TAKE_W - 3 * 8, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
-  const h = Math.max(56, lines * lineH(12) + 10), parts: Part[] = [part("offer", "area", room)];
+  const { words, h } = relicRow(room.w, chars), parts: Part[] = [part("offer", "area", room)];
   for (let i = 0; i < n; i++) {
     const y = room.y + i * (h + GAP);
     if (y + h > room.y + room.h + 0.5) break;
@@ -426,7 +431,9 @@ export const WON_SILL = 18;
  */
 function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
   const col = column(size), c = content(size, true), parts: Part[] = [], row = TILE.h + 4;
-  const ledge = need.tiles > 0 && c.h - Math.ceil(READ_FACE_LEAST * 1.4) - GAP >= row;
+  // A boss's three keepsakes, their words beside her plate, may need more than a card does.
+  const kept = need.relics * (relicRow(c.w - NARROW - GAP, need.relicChars).h + GAP) - GAP;
+  const ledge = need.tiles > 0 && c.h - Math.max(Math.ceil(READ_FACE_LEAST * 1.4), kept) - GAP >= row;
   // Her plate at her boots, its row's first.
   const plate: Rect = { x: c.x, y: c.y + c.h - row + (row - TAP) / 2, w: NARROW, h: TAP };
   parts.push(part("health", "explain", plate, { px: 12 }));
