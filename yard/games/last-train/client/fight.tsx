@@ -44,6 +44,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -59,6 +60,7 @@ import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { EDGE, HAND_LAY, INTENT, NUMBER, PLATE, RACK, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
+import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import type { LaidPlace } from "./laid.tsx";
@@ -1029,6 +1031,7 @@ export function Fight(props: Props) {
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
           onRead={setReads}
           hurry={hurry}
+          offered={m.lesson?.missed !== undefined}
           over={heldUid !== null}
         />
       )}
@@ -1037,11 +1040,12 @@ export function Fight(props: Props) {
       <LessonOn
         step={settled && !sheetUp ? speaks : null}
         missed={lesson?.missed !== undefined}
-        done={m.lesson?.done ?? []}
+        done={m.lesson === undefined ? [] : punched(m.lesson)}
         see={sees}
         taken={takenOf({ l, phone, drawn, lever, beside: besideLever, box: box.size, pulls: speaks === "end" || speaks === "highball" || speaks === "wide" })}
         size={box.size}
         phone={phone !== null}
+        still={levelOf(m.shell.settings.motion) === "off"}
         kind={kind}
         says={{ highball: fight?.pulls.highball.energy ?? 1, rides: cars.some((f) => f.marked !== null) }}
         held={heldUid === null ? null : places.map((p) => p.rect)}
