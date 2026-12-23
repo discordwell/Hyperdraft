@@ -109,6 +109,8 @@ export type EndOffer = {
   readonly doors: DoorsDo | null;
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
   readonly endsRun: boolean;
+  /** The card SCP-106 takes with him as this end is pressed (mechanics/cage/foes/scp_106.ts), by its name; absent where he takes none. */
+  readonly sinks?: { readonly card: number; readonly name: string };
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
@@ -385,6 +387,9 @@ export type CageTold = {
   readonly shut?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
+  readonly sunk?: readonly number[];
+  readonly gaveBack?: readonly number[];
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -486,6 +491,8 @@ export const ZONE = {
   exhausted: "exhausted",
   /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
   box: "box",
+  /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
+  wall: "wall",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -690,6 +697,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overflows: "scare",
   comesUp: "hiding",
   caught: "scare",
+  sinks: "hiding",
   ticks: "exact",
   blots: "cut",
   fills: "exact",
