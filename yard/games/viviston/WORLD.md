@@ -156,7 +156,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | thankYouForWaiting | Auditor | Court | hammer | a long row of pile hammers; with each act of ours one more is raised, and at the end of the turn all that are raised fall, one after the other, evenly | a long wall with a row of square pile hammers in their guides |
 | monitor | Eclipse | Court | guillotine | slides one slab after the other between the city and its light; its edge is what it strikes us with, in passing | one enormous square slab on rails, moved in front of a far bright mirror |
 | oyster | Conclave | Court | press | a shut block; it opens like a vault, closes on the rib, and is shut again unless a hand is in the door | a windowless cube with one hair line, which is where the two halves part |
-| relief | Successor | Court | none | does nothing; when another breaks it takes over that one's weapon and work, and hooks its wreck | a smooth block with one empty frame where a weapon would be |
+| relief | Successor | Court | scoop | does nothing; when another breaks it takes over that one's weapon and work, and scoops up its wreck | a smooth block with one empty frame where a weapon would be |
 | blockship | Barrier | Court | none | stands there | a wall, a dam, nobody on it |
 | duellist | Champion | Court | lance | one lance, level; receives one hand a turn, waits, and thrusts; left alone, it goes | a narrow keep with one long level lance |
 | lightsOutAtNine | Curfew | Court | weight | a pendulum of a weight swings, slowly, very evenly; the hands that have held on longest fall asleep, and at the end of its swing it strikes | a tall frame like a clock case, a great square weight on a long rod in it |
