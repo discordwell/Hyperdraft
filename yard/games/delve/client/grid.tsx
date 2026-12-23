@@ -25,11 +25,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
-import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape } from "./shape.tsx";
+import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
 import { mapWho } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
 import { WaitMark } from "./waits.tsx";
+import { Arrives } from "./walk.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -246,8 +247,9 @@ export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<
  * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake by
  * "Harder" or a plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined }) {
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
   const { map, places, w, h } = props, { signs, rooms, size, beside } = places;
+  const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
   const drawn: MapDrawn = {
     at: (id) => signs.get(id) ?? { x: 0, y: 0 },
@@ -263,6 +265,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
     <div data-region="act-map" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
       <RunMap map={map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} who={mapWho(props.heads)} here="" legend={false} direction="down" drawn={drawn} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
+      {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
       {/* Who waits with the boss stands at his right hand, on the floor of his hall. */}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(Math.min(beside.h, size * 1.2))} style={{ position: "absolute", left: beside.x, bottom: h - beside.y - beside.h, zIndex: 1 }} />}
       {props.atNext?.stops.map((id) => {

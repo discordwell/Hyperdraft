@@ -29,13 +29,16 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
-import { COURSE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
+import { heardBeats, noiseBeats } from "./heard.ts";
 import { IN_HOLE, type LastBeat } from "./plan.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { VILLAIN, courseOf } from "./table.tsx";
+import { gainBeats } from "./taken.tsx";
+import { walkBeats } from "./walk.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
@@ -136,7 +139,7 @@ function placeOf(cue: EventCue): { readonly list: Log<DelveEvent>; readonly i: n
   return { list, i: list.indexOf(cue.event) };
 }
 
-/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts). */
+/** Whether the foe a cue brings in is who the noise of the Work just done woke: the noise says it as he comes in (one who waited comes in as a turn starts, or says he steps `forward`). */
 function wokenHere(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const said = list.slice(i + 1).find((x) => !isBlock(x) && (x.e === "arrived" || isMech(x, "noise", "arrived")));
@@ -599,6 +602,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
+  if (e.by === NOISE) return noiseBeats(e, at);
   if (e.by !== COURSE) return [];
   switch (e.ev) {
     case "fired":
@@ -619,7 +623,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const dig = before(cue)[0];
       // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
-      return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
+      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), { beat: "hold", ms: HOLD.dig }, ...heardBeats(e, at)];
     }
     case "walled": {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
@@ -651,7 +655,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     }
     case "rang": {
       const prev = before(cue)[0];
-      return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];
+      return [...(prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring } as const]), ...heardBeats(e, at)];
     }
     case "beside": {
       const moved = movedBeside(cue, at);
@@ -702,6 +706,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   if (e.e === "row") return dropped || e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   switch (e.e) {
+    case "walk":
+      return walkBeats(at.level ?? "light");
+    case "cardGained":
+    case "relic":
+      return gainBeats(e, at.before, at.level ?? "light");
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
@@ -716,7 +725,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
-      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in, as a turn starts.
+      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in.
       if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
