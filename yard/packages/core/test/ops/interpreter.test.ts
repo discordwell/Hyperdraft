@@ -148,6 +148,9 @@ describe("amounts (section 8)", () => {
     expect(of({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })).toBe(9);
     expect(of({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })).toBe(12);
     expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(1);
+    // The optional step is a step too (a player's log, 2026-12-22: Airtight Case+ dealt 3 with it filled, not 6).
+    es.enc.progress.optional = { def: { key: stepKey("extra"), name: "Extra", goal: { goal: "symbols", count: 1, symbols: ["boot"] }, reward: [] } as never, placed: 1, filled: true };
+    expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(2);
     expect(of({ base: 0, per: 5, of: { count: "enemiesNamed", enemy: GOON } })).toBe(10);
   });
 

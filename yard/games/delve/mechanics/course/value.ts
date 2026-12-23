@@ -231,7 +231,7 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
   // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
-  const extra = (c.extra ?? 0) + oreCarried(c.foes);
+  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
@@ -335,7 +335,7 @@ function givenAt(r: Reading): number {
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const given = givenAt(r) * foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
-  return FOE_HP * given * targets(op.who, r.b) + Math.min(given, r.b.threat);
+  return (op.who === null ? 0 : FOE_HP * given * targets(op.who, r.b)) + Math.min(given, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */

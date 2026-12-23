@@ -28,7 +28,7 @@ export type PoolTag = DelveArchetype | "starter" | "neutral";
 export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
 
 /** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
-export type CardField = "feedsAs" | "footing" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "fall" | "bites" | "guards" | "healthPer";
+export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "fall" | "bites" | "guards" | "healthPer";
 
 /** One card of the decided pool. */
 export type CardSkeleton = {
@@ -78,7 +78,7 @@ export const POOL = {
   pick: { name: "Pick", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, M); digs 1. As built." },
   mattock: { name: "Mattock", part: "P-rules", arch: "starter", rarity: "starter", width: 2, kind: "edge", type: "attack", shape: ["hit"], digs: true, for: ["any"], decided: "hit(front, 2M+2); digs 2. As built." },
   chisel: { name: "Chisel", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "edge", type: "attack", shape: ["hit", "tier"], for: ["any"], decided: "hit(farthest, M), tier(next, 1). As built; keeps its tier (B14)." },
-  brace: { name: "Brace", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "move", type: "skill", shape: ["guard", "guardIfDigs"], for: ["any"], decided: "guard(M+1). 2026-12-22: and guardIfDigs(next, M+1): the first deck's order to find." },
+  brace: { name: "Brace", part: "P-rules", arch: "starter", rarity: "starter", width: 1, kind: "move", type: "skill", shape: ["guard", "guardIfDigs"], for: ["any"], decided: "guard(M+1). 2026-12-22: and guardIfDigs(next, M+1), paid as that card digs ore: the first deck's order to find." },
   wall: { name: "Drystone Wall", part: "P-rules", arch: "mason", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, for: ["mason"], decided: "wall(2M, M); feeds wall. As built; the bench makes it." },
   lamp: { name: "Lampstone", part: "P-rules", arch: "lamplight", rarity: "starter", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work. As built; the bench makes it. 2026-12-22: as you lay it, status(front, blinded, 0/0/1/2/3)." },
   drive: { name: "Drive Home", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["hitStanding"], seed: true, for: ["cairn"], decided: "hitStanding(front, M, cairn, base 1): 1 + rise(c) separate hits of M, each on the front foe as it stands (B2, S22; P-roads builds the separate hits); a first-morning seed." },
@@ -89,7 +89,7 @@ export const POOL = {
   wedgecairn: { name: "Wedge Cairn", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["status"], feeds: "cairn", for: ["cairn", "quarry"], decided: "A4 r3 (LN467): status(front, cracks, M) at every Work; feeds cairn: a Cairn that cracks the front foe, Standing Stone's shape with Cracks in place of Guard." },
   heaped: { name: "Heaped Cairn", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", fields: ["feedsAs"], for: ["cairn"], decided: "tier(next, 1); counts as two Cairns (feedsAs 2, S10). 2026-12-22: tier(next, 1/1/2/3/4)." },
   guide: { name: "Guide Stone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["twice", "tier"], feeds: "cairn", for: ["cairn"], decided: "twice(next); feeds cairn. 2026-12-22: and tier(next, LIFT)." },
-  foot: { name: "Set the Foot", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier"], fields: ["footing"], for: ["cairn"], decided: "a footing: for the Work it is laid in it counts as a Cairn, and so does everything else standing (S14); the next card gains the forge's tiers (the cards round, 2026-12-22)." },
+  foot: { name: "Rocking Stone", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["hitPer"], feeds: "cairn", fields: ["onBuild"], for: ["cairn"], decided: "2026-12-22: as you lay it, widen(1); hitPer(front, cairn, M) at every Work; feeds cairn: a Cairn that brings its own block and hits. It was Set the Foot, a footing (S14) for one Work." },
   capstone: { name: "Capstone", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tierPer", "tier"], for: ["cairn"], decided: "tierPer(right, cairn, 1): every card to its right fires a tier higher for each Cairn standing; not itself a Cairn. 2026-12-22: and tier(next, LIFT)." },
   landslide: { name: "Landslide", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "move", type: "attack", shape: ["cairnfall"], for: ["cairn"], decided: "cairnfall(every, 2M): throws down every Cairn standing; every foe takes rise(c) separate hits of 2M; the Cairns go to the discard pile and free their blocks (S23)." },
   behindstones: { name: "Stand Behind the Stones", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardRise"], for: ["cairn"], decided: "guardRise(cairn, M, base 1): Guard M x (1 + rise(c))." },
@@ -132,7 +132,7 @@ export const POOL = {
   cast: { name: "Cast the Light", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["spread", "tier"], for: ["lamplight", "cairn"], decided: "spread(next): the next card's hits strike every foe. 2026-12-22: and tier(next, LIFT)." },
   pail: { name: "False Dawn", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["stone"], usedUp: true, for: ["lamplight"], decided: "stone(night, 2M) (cap 6: sized by M; was 10); used up." },
   eyes: { name: "Night Eyes", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["reveal", "tier", "tierPer"], for: ["any", "dark"], decided: "reveal: every foe's next move shows for the fight. 2026-12-22: tier(next, 1), tierPer(next, dark, LIFT): and L more for each foe in the dark." },
-  burst: { name: "Burst the Vein", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["loose", "hitPer"], seed: true, for: ["lode"], decided: "loose(1), and hitPer(every, oreBeyond, M): one hit on every foe of M for each ore dug beyond the seam's own this fight (LN167 R5; cap 6: per M). 2026-12-22: after this Work, and for each ore dug in it, once each; and it climbs: 0.4 M (2 at stone) for the first ore, and that much more for each than for the one before." },
+  burst: { name: "Burst the Vein", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["loose", "hitPer"], seed: true, for: ["lode"], decided: "loose(1), and hitPer(every, oreBeyond, M): one hit on every foe of M for each ore dug beyond the seam's own this fight (LN167 R5; cap 6: per M). 2026-12-22: after this Work, and for each ore dug in it, once each; and it climbs: 0.4 M (2 at stone) for the first ore, and that much more for each than for the one before; and half the ore of its Work, rounded up, goes up in the blast." },
   lode: { name: "Struck Lode", part: "P-lode", arch: "lode", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["hitPer", "loose", "oreHits"], spike: "grows", for: ["lode", "ahead"], decided: "as built (LN80)." },
   muffle: { name: "Muffle", part: "P-lode", arch: "lode", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier", "muffle"], for: ["lode"], decided: "tier(next, 1), muffle(right): the card to its right fires a tier up and quietly (A6 r1, LN749). 2026-12-22: tier(next, 1/1/2/3/4); ore shaken loose is no dig, so it is still heard (LN563)." },
   auger: { name: "Auger", part: "P-lode", arch: "lode", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit"], digs: true, fields: ["deep"], for: ["lode", "edge"], decided: "hit(front, M); digs 2; deep: on the face it digs from a seam of any metal (S30)." },
@@ -387,7 +387,7 @@ export const RUN_POOL = {
   seedsDraw: 3,
   // 2026-12-22 (BRIEF 5.95): the cards that feed each scaler, one of which the run lays out with it.
   partners: {
-    drive: ["heaped", "waymark", "cairn"],
+    drive: ["foot", "wedgecairn", "cairn"],
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["hatchet", "drawedge", "adze"],
     lightroom: ["glowworm", "ineyes", "dazzle"],
@@ -502,11 +502,11 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
       "yard/games/delve/test/pool/rules.test.ts",
     ],
     builds:
-      "the run's rules the pool sets: the starter's kinds at rarity starter (LN77), caps 2 and 9 (the hand's ten, plays a turn), B12's distinct-reward draw (drawPerFound), the offers, the rare's pity and a boss's rares (B5.14-rarity-boss), Keld's bench, the seeds until ask A3-seeds, Pack Saddle's offerSize, the keepsakes wired into the content (relics) and the course's call of each keepsake hook (../keepsakes.ts), a footing and a Rubble's draw, the forge's forgeStep and forgeFree, and the players' fit and decks for the pool (LN166)",
+      "the run's rules the pool sets: the starter's kinds at rarity starter (LN77), caps 2 and 9 (the hand's ten, plays a turn), B12's distinct-reward draw (drawPerFound), the offers, the rare's pity and a boss's rares (B5.14-rarity-boss), Keld's bench, the seeds until ask A3-seeds, Pack Saddle's offerSize, the keepsakes wired into the content (relics) and the course's call of each keepsake hook (../keepsakes.ts), a Rubble's draw, the forge's forgeStep and forgeFree, and the players' fit and decks for the pool (LN166)",
   },
   "P-counts": {
     paths: ["yard/games/delve/mechanics/course/ops/counts.ts", "yard/games/delve/client/ops/counts.tsx", "yard/games/delve/test/pool/counts.test.ts"],
-    builds: "every count the pool reads (S10 lights set this fight, on the course and beside it; feedsAs; S12 countDouble; S14 footings; oreBeyond, marks, foes, statuses, kinds, cracksFront) and the ops tierPer, countDouble, guardPer, guardRise",
+    builds: "every count the pool reads (S10 lights set this fight, on the course and beside it; feedsAs; S12 countDouble; oreBeyond, marks, foes, statuses, kinds, cracksFront) and the ops tierPer, countDouble, guardPer, guardRise",
   },
   "P-cairn": {
     paths: ["yard/games/delve/content/pool/cairn.ts", "yard/games/delve/mechanics/course/ops/stones.ts", "yard/games/delve/client/ops/stones.tsx", "yard/games/delve/test/pool/cairn.test.ts"],

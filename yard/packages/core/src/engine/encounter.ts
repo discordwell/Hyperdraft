@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechHeir, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Content, EnemyDef, Mark, PatternSwap } from "../content.ts";
@@ -32,7 +32,7 @@ import { changeEnergy } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
-import { giveBack } from "./taken.ts";
+import { giveBack, handOn, heldBy } from "./taken.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
@@ -542,14 +542,16 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
-  giveBack(es, uid);
+  const heir = heldBy(es, uid).length === 0 ? null : mechHeir(es, uid);
+  if (heir === null) giveBack(es, uid);
+  else handOn(es, uid, heir);
   if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
   if (how === "killed" && !staysDown(es, gone!)) {
     es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
     return;
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" ? { left: true as const } : {}) });
-  es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" || how === "taken" ? { left: true as const } : {}) });
+  es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid) });
 }
 

@@ -90,6 +90,10 @@ export function progressSteps(progress: CaseProgress): readonly StepState[] {
   return out;
 }
 
+/** How many steps of the case have been filled, the optional one with them ("plus 3 for each filled step"); one passed over is not. */
+export const stepsFilled = (progress: CaseProgress): number =>
+  progressSteps(progress).filter((s) => s.filled && s.over !== true).length + (progress.optional?.filled === true ? 1 : 0);
+
 /**
  * Rule 183: the open beat is the first whose steps have not all filled, since
  * the next opens only when they have; -1 once every step has. Reads the state,

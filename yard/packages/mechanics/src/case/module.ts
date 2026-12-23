@@ -113,7 +113,7 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
 export type CaseView = {
   readonly says?: Says;
   /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
-  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean; readonly onceATurn?: true };
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
@@ -142,7 +142,7 @@ function caseView(es: EncSim): CaseView | null {
 function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
-    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : ", as often as you like"}.`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
@@ -180,6 +180,7 @@ export const caseModule: Mechanic = {
       if (es.enc.phase === "player") sawDown(es, was.was.enemy);
       ruleOf(es)?.foes?.gone?.(es, s, foe, was);
     },
+    heir: (es, s, foe) => ruleOf(es)?.foes?.heir?.(es, s, foe) ?? null,
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
@@ -228,9 +229,12 @@ export const caseModule: Mechanic = {
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
-  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), and `over`, once more on a step that
-  // waits for something to go over (deeds.ts).
-  cardOp: { apply: (es, _s, ev, n) => (ev === "over" ? didDeed(es, n) : owe(es, n)), text: (ev, n) => (ev === "over" ? "it goes over the wall" : `owe ${typeof n === "number" ? n : n.base}`) },
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
+  // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
+  cardOp: {
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
     apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),

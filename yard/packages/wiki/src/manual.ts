@@ -225,7 +225,9 @@ export function packManual(model: Model): Manual {
  * clauses of 105, 107, 139 and 141; Bleeding, Dead symbols, Defeat step, Discard, Draw, Energy, Follow-up lead, Habit,
  * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules), and now past 17
  * (Her Mark 5, 2026-12-12: to stay under 12,000 words with rule 182's growth; Piece, Profile, Scene, Street case, Trait,
- * Wild and Window point to their rules), and now past 15 (2026-12-22: for rules 194 and 195). The site's glossary keeps every line.
+ * Wild and Window point to their rules), and now past 15 (2026-12-22, with the rooms' own rules of Harrow's second and
+ * third acts the manual was 12,035 words; Exposed, Pocket, Skill, Red track, Grit, Both, Attack, Scene, Who is coming,
+ * Day, Shop, Card reward, Piece and Rare cards point to their rules). The site's glossary keeps every line.
  */
 function glossaryLine(model: Model, t: Model["terms"][number]): string {
   const own = model.book.rules.find((r) => r.n === t.rules[0]);

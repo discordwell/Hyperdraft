@@ -72,7 +72,7 @@ export function NewRun() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ page: "t:hard", title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
+  const hard = useTip({ page: "t:hard", title: "Hard", line: `Enemies come in a turn earlier, a ${game.content.cards[game.content.hardJunk]!.name} is in your deck for good, and you have to follow the first lead ringed in red.`, below: true });
   // The lit one is what he played last (two runs by hand, 2026-12-22, F47).
   const last = snap.past.last[0]?.difficulty ?? "regular";
   const lit = (d: Difficulty) => (d === last ? { className: "spot-fill", style: { borderColor: "var(--spot)" } } : { style: {} });

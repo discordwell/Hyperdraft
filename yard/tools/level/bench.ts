@@ -9,6 +9,8 @@
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
 //                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
+//   node tools/level/bench.ts first FILE...            one line a case: how often it is over by the end of turn 2, and as which
+//                                                      turn ended the room had first done each kind of thing to you
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
 // Lines are JSON. REGULAR=1 plays on Regular. DEAL=dot plays the runs of `take` the way that witness tells it. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
@@ -53,10 +55,20 @@ export function kindOf(id: string): Kind {
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
-type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; plays: number; spent: number; deck: number; relics: number };
+type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number> };
 type Board = { s: number; row: string; act: number; day: number; c: string; kind: Kind; run: RunState };
 
 const flat = (xs: readonly unknown[], out: GameEvent[] = []): GameEvent[] => { for (const x of xs as { children?: unknown[] }[]) if (x.children !== undefined) flat(x.children, out); else out.push(x as GameEvent); return out; };
+
+/** What the room does, by kind: somebody has a card of yours, you were dealt one, a step asks otherwise, somebody came in, something is on you, you were hit at (blocked or not), its own rule says so. */
+const KINDS: Partial<Record<GameEvent["e"], (e: never) => string | null>> = {
+  cardMoved: (e: { by?: unknown }) => (e.by === undefined ? null : "took"),
+  cardGained: () => "gave", rewritten: () => "grew", arrived: () => "came", stoodUp: () => "stood",
+  status: (e: { unit: { unit: string }; delta: number }) => (e.unit.unit === "player" && e.delta > 0 ? "marked" : null),
+  drunk: (e: { delta: number }) => (e.delta > 0 ? "drunk" : null),
+  hit: (e: { target: { unit: string }; amount: number }) => (e.target.unit === "player" && e.amount > 0 ? "hit" : null),
+  mech: (e: { ev: string }) => `rule:${e.ev}`,
+};
 
 /** Plays the fight the state stands in to its end. */
 function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
@@ -65,7 +77,7 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   const id = state.screen.enc.caseId;
   const { day, act, hp: hp0 } = state.run;
   let hp = hp0, turns = 1, plays = 0, spent = 0, most = 0, stood = hp0;
-  const by: Record<string, number> = {};
+  const by: Record<string, number> = {}, first: Record<string, number> = {};
   for (let i = 0; i < 6000; i++) {
     if (state.screen.screen !== "encounter" || state.screen.enc.caseId !== id) break;
     const { enc } = state.screen;
@@ -89,12 +101,14 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
     };
     walk(r.events, "");
     hp = hpAfterFight(events, hp);
+    // What a card of yours does as you play it is yours; a rule's own word is the room's whenever it comes.
+    for (const e of events) { const kind = KINDS[e.e]?.(e as never) ?? null; if (kind !== null && (a.t === "endTurn" || kind.startsWith("rule:") || kind === "took")) first[kind] ??= enc.turn; }
     if (a.t === "endTurn") { most = Math.max(most, stood - hp); stood = hp; }
     state = r.state;
   }
   const lost = state.screen.screen === "over" && state.run.hp <= 0;
   const c = caseDef(noir.content, id);
-  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length }];
+  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first }];
 }
 
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
@@ -199,6 +213,17 @@ if (mode === "take") {
     return { k, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
   }).sort((a, b) => a.k.split("|").slice(0, 2).join().localeCompare(b.k.split("|").slice(0, 2).join()) || a.cost - b.cost);
   for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.ways}  ${o.src}`);
+} else if (mode === "first") {
+  const lines = rest.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string })).filter((l) => l.end === undefined);
+  const by = new Map<string, Line[]>();
+  for (const l of lines) { const k = `${l.act}|${l.kind}|${l.c.startsWith(HOUSE) ? HOUSE : l.c}`; by.set(k, [...(by.get(k) ?? []), l]); }
+  const out = [...by].map(([k, v]) => {
+    const kinds = [...new Set(v.flatMap((l) => Object.keys(l.first ?? {})))];
+    const over = v.filter((l) => l.turns <= 2).length;
+    const said = kinds.map((w) => { const at = v.map((l) => l.first?.[w]).filter((x) => x !== undefined); return { w, n: at.length, t: at.reduce((a, b) => a + b, 0) / at.length }; }).sort((a, b) => a.t - b.t || b.n - a.n);
+    return { k, share: over / v.length, text: `over by T2 ${String(over).padStart(2)} of ${String(v.length).padEnd(3)} turns ${(v.reduce((a, l) => a + l.turns, 0) / v.length).toFixed(1)}  cost ${(v.reduce((a, l) => a + l.hp0 - l.hp1, 0) / v.length).toFixed(1).padStart(5)}  lost ${v.filter((l) => l.lost).length}  fists ${v.filter((l) => l.way === "passed").length}  | ${said.map((x) => `${x.w} T${x.t.toFixed(1)} (${x.n})`).join(", ")}` };
+  }).sort((a, b) => b.share - a.share);
+  for (const o of out) console.log(`${o.k.padEnd(50)} ${o.text}`);
 } else if (mode === "page") {
   type Played = Line & { row: Row };
   /** A fight this long is one that a player could not end: it is no cost. */
@@ -215,4 +240,4 @@ if (mode === "take") {
   console.log("| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   const cases = [...new Map([...before, ...after].map((l) => [id(l), l])).values()];
   for (const l of cases.sort((a, b) => cost(of(after, id(a))) - cost(of(after, id(b))))) console.log(`| ${id(l) === HOUSE ? "Ashworth House" : l.name} | ${l.act} | ${l.kind} | ${cell(before, id(l))} | ${cell(after, id(l))} |`);
-} else throw new Error("take, play, sum or page: see the head of this file");
+} else throw new Error("take, play, sum, first or page: see the head of this file");

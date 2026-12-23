@@ -16,7 +16,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { HERO } from "./shape.tsx";
+import { HERO, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -44,6 +44,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
+  const sign = signIn(e);
+  if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
   if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };

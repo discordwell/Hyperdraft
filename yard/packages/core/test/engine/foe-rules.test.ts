@@ -7,10 +7,10 @@ import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
-import { hesitate, resume, showMove } from "../../src/ops/changeIntent.ts";
+import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
-import { actionDef } from "../../src/engine/intents.ts";
+import { actionDef, showIntents } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
@@ -178,6 +178,20 @@ describe("a module's rules for its foes", () => {
     expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual(["[play]", `intent:${foe.uid}:${shown.action}`]);
     expect(foe.intent).toEqual(shown);
     expect(labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))).toBe(true);
+  });
+
+  it("a module has a foe show its lost move again next turn, and its order goes on after it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = foe.intent!.action;
+    const other = fight({});
+    hesitate(es, foe.uid);
+    expect(showAgain(es, foe.uid)).toBe(true);
+    showIntents(es, 2);
+    expect(foe.intent).toEqual({ action: shown, hesitate: false });
+    showIntents(es, 3);
+    showIntents(other, 2);
+    expect(foe.intent).toEqual(other.enc.enemies[0]!.intent);
   });
 
   // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it

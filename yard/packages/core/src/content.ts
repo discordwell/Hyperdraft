@@ -335,7 +335,7 @@ export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget
  */
 export type Deed =
   | { readonly did: "blow"; readonly enemy: EnemyId; readonly atLeast: number }
-  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number }
+  | { readonly did: "leaves"; readonly enemy: EnemyId; readonly atMost: number; /** And nobody else standing by. */ readonly alone?: true }
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };
@@ -1070,6 +1070,11 @@ export type Economy = {
   readonly powers?: readonly CardId[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
+  /**
+   * A relic offered in a choice and left is drawn into another only when those not left are too few to fill it
+   * (`RunState.leftBehind`). Absent: it is drawn as any other.
+   */
+  readonly leftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
@@ -1478,7 +1483,9 @@ export type Detour = {
  * stop leads to it alone, so whoever has just been hurt can go another way (beast, 2026-12-22: nine of the eleven runs
  * that ended in one hard room had walked into it from the room before, with 1 to 29 health). `acts`: the acts whose maps
  * hold the count, every act the kind stands in where it is absent (beast, 2026-12-22: a rest on the first half of the
- * later acts' maps, the first act's left as they were).
+ * later acts' maps, the first act's left as they were). `ahead`: from each stop of that row, and so from every stop
+ * before it, some way on meets one, whichever side of the map the run is on (Only Skating, 2026-12-22: a run with 400 coin
+ * in hand met no Shop in a whole act).
  */
 export type KindCount = {
   readonly least?: number;
@@ -1488,6 +1495,7 @@ export type KindCount = {
   readonly then?: { readonly kind: StopKind; readonly before: number };
   readonly chosen?: true;
   readonly acts?: readonly ActNo[];
+  readonly ahead?: number;
 };
 
 /**
@@ -1603,8 +1611,8 @@ export type Callers = { readonly days: readonly number[]; readonly list: readonl
 
 /**
  * Somebody at the office door of a morning with one thing under his coat, for money (run/door.ts): what a caller could
- * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, and
- * `Door.asks` on top.
+ * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, times
+ * `asks`, his own or everybody's (`Door.asks`).
  */
 export type DoorDef = {
   readonly id: string;
@@ -1618,6 +1626,7 @@ export type DoorDef = {
   readonly acts?: readonly ActNo[];
   readonly sells: CallerGift | { readonly suits: "card" | "relic" };
   readonly price: number | "shop";
+  readonly asks?: Bps;
 };
 
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
@@ -1737,10 +1746,12 @@ export type Content = {
    */
   readonly oneWay?: "on";
   /**
-   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
-   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   * "fresh": a relic once shown to a run, in a choice or a shop, is not shown again in the same act while enough others
+   * are left for an offer, and the run's first choice leaves out what the last run's held (Only Skating, 2026-12-22: one
+   * part stood in the first offer of three runs, and two came round four times in two). Absent: every offer is rolled
+   * apart from the ones before it.
    */
-  readonly leaveRelics?: "any";
+  readonly offersRelics?: "fresh";
   /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
   readonly intro?: IntroData;
 };

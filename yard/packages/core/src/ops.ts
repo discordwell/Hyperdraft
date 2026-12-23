@@ -5,7 +5,7 @@
 //
 // Nothing here is a function. Conditions, amounts and selectors are data too.
 
-import type { ActionId, CardId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CastRef, FindDef, PieceKind, PrizeThing, StepDef, StepGrowth } from "./content.ts";
@@ -207,8 +207,8 @@ export type RewardGrant =
   /** One of so many leads of the act that have not come yet, which you pick: it is the next to come to the board. */
   | { readonly grant: "nextLead"; readonly from: number }
   | { readonly grant: "maxHp"; readonly amount: number }
-  /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes. */
-  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
+  /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes; `of`: of these alone (the Beast's Copy Room, 2026-12-22). */
+  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true; readonly of?: readonly CardUid[] }
   /** So many more relics to choose from at this case's own relic, or cards to take at its own card. */
   | { readonly grant: "more"; readonly of: "relics" | "picks"; readonly n: number }
   /** So many of the cards offered come already made better. */
@@ -517,8 +517,8 @@ export const OPS_ALLOWED_IN = {
   spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
-  intent: [...INTENT, "call", "heal"],
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). `fill` is somebody who tells you what he knows (the new man at Tuesday's fire). */
+  intent: [...INTENT, "call", "heal", "fill"],
   /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
   /** `mech`: a case's own rule, done by one of its steps (the pot taken, the wheel grabbed). */

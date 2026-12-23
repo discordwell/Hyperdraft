@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, moveOn, opened, pressable, revision } from "./finger.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, pressable, revision, skipPoint } from "./finger.ts";
 import type { Gesture } from "../../src/page.ts";
 import { ATTR } from "../../src/page.ts";
 
@@ -198,16 +198,6 @@ test("by the keys: the hold key holds the focused thing's explanation; Escape cl
   await anyFight(page);
   expect(faultLines(await keysHold(page))).toEqual([]);
 });
-
-/** Whether the page is playing a replay (page.ts `data-busy`). */
-const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
-
-/** A point on the app's page away from the run bar and the hand: a left press there during a replay is a skip. */
-const skipPoint = (page: Page): Promise<Point> =>
-  page.evaluate(() => {
-    const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
-    return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
-  });
 
 /** The turn moved on by END TURN, its replay playing on the held clock (`frozen=1`), where only skips or the clock end it. */
 async function foeTurn(page: Page): Promise<void> {
