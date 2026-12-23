@@ -74,6 +74,8 @@ export function wreck(g: CanvasRenderingContext2D, kind: string, r: number): voi
 
 /** Smaller copies of a picture, each 0.71 times the one before. Drawn at a seventh of its size in one go, a picture of fine lines comes out frayed. */
 const smaller = new Map<HTMLImageElement, (HTMLImageElement | HTMLCanvasElement)[]>();
+/** Half the way from one groove of a container's side to the next, in shares of its width; and how many dots across it is where its grooves are too fine to be drawn. */
+const GROOVE = 5 / 320, FINE = 88;
 /** The copy that is just larger than so many dots across. */
 function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanvasElement {
   const all = smaller.get(im) ?? [im];
@@ -83,7 +85,10 @@ function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanv
     if (all[n + 1] !== undefined) continue;
     const c = document.createElement("canvas"), k = Math.SQRT1_2 ** (n + 1); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     // From the one two before: each dot of it is then the mean of just four.
-    (c.getContext("2d") as CanvasRenderingContext2D).drawImage(all[Math.max(0, n - 1)] as HTMLImageElement, 0, 0, c.width, c.height);
+    const from = all[Math.max(0, n - 1)] as HTMLImageElement, g = c.getContext("2d") as CanvasRenderingContext2D;
+    g.drawImage(from, 0, 0, c.width, c.height);
+    // Each groove laid on the ridge beside it: a plain painted side is left, where single dark dots were.
+    if (c.width < FINE && from.width >= FINE) { g.globalAlpha = 0.5; g.drawImage(from, GROOVE * c.width, 0, c.width, c.height); }
     all[n + 1] = c;
   }
   return all[n] as HTMLImageElement;
