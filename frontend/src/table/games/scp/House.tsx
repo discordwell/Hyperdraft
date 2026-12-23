@@ -15,11 +15,12 @@ import { SAYS, spanOf } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
 /** The canvas behind the board that light is put on. */
-export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean }) {
+/** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
+export function Light({ make, lit, s, on, awaited }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
-    own.load().catch(() => undefined); // the page's own colours stay
+    own.load().catch(() => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay
     return () => {
       own.stop();
       glow.current = null;
@@ -29,7 +30,7 @@ export function Light({ make, lit, s, on }: { make: (canvas: HTMLCanvasElement) 
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
   useEffect(() => glow.current?.show(on), [on, key]);
-  return <canvas key={key} ref={canvas} className="scp-light" aria-hidden />;
+  return <canvas key={key} ref={canvas} className="scp-light" data-arriving={awaited ? '' : undefined} aria-hidden />;
 }
 
 export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
@@ -39,7 +40,7 @@ export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: n
     return typeof to === 'number' ? to : null;
   };
   const lit = houseLights(board, { heat, flame, won }); // `Glow` draws only what has changed
-  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} />;
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
 }
 
 const refusedAt = (moves: readonly Move[], kind: string, placement: string) => moves.find((m) => m.kind === kind && m.placement === placement && m.why_not !== null)?.why_not;
