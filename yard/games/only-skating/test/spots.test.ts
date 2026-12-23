@@ -4,12 +4,13 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, fight, part } from "../content/keys.ts";
+import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
-import { act, edit, endTurn, flat, lineIn, mechEvents, nextFight, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, toCome, trickNow, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 import type { DebtRun, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
@@ -80,6 +81,16 @@ describe("The Long Trench", () => {
     expect(viewOf(lineFor(landed, 20)).ride.trick).toBeUndefined();
     const empty = endTurn(game, lineFor(S, 0), "ride").state;
     expect(viewOf(lineFor(empty, 20)).ride.trick).toBeUndefined();
+  });
+  // Regression (2026-12-23): asked in the middle of the first ride, what is coming was read past a second one, where she is away.
+  it("Come At Me done again as she rides adds what is coming, as it did when she played it", () => {
+    const keys = ["come_at_me", "ghost_ride"] as const;
+    const hand = plantHand(game, fightOf(game, fight("a2-trench"), [...STARTER, ...keys]), keys);
+    const s = keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, hand);
+    const added = (x: GameState): number[] => lineIn(game, x).cards.filter((c) => c.key === "come_at_me").map((c) => c.points);
+    const [coming] = added(s);
+    expect(coming).toBeGreaterThan(0);
+    expect(added(endTurn(game, s, "ride").state)).toEqual([coming, coming]);
   });
 });
 
