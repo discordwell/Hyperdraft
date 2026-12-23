@@ -139,6 +139,8 @@ export type CountOf =
   | "castThirds" | "before" | "opens" | "rapped"
   /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 5 Shell she wears, or for every 3. Her health. Foes on the board. */
   | "stuffed" | "space" | "wornFives" | "wornThrees" | "health"
+  /** The Might she has gained this turn. */
+  | "mightNow"
   /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
   | "mightAtThree" | "halfAtFive" | "halfAtThree"
   /** The number that came with what just happened: Shell shed, Shell gained, health lost. What the blow that is landing again came to the first time. */

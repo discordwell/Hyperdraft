@@ -50,7 +50,8 @@ export type Fight = {
   again: number; twice: number;
   /** The next card, attack or not, happens so many times more. What a blow that lands more than once came to when it was first worked out. */
   anyAgain: number; size: number;
-  milk: { readonly hits: number; attacks: number }[];
+  /** For each Milk Claws in play, how many attacks yet to come hit once more since she moulted. */
+  milk: number[];
   /** Attacks played Soft this turn; how many times the card being played lands. */
   softAttacks: number; swings: number;
   /** The limbs she lacked before the card being played. */
@@ -82,9 +83,11 @@ export type Fight = {
   /** The health the last foe to fall had started with. */
   fell: number;
   boundless: boolean;
+  /** Might she has gained this turn. */
+  gained: number;
   /** The Shell being gained goes on whatever her shell holds. */
   pastFull: boolean;
-  /** Her health as it was last read. Shell broken that has not made a Might yet. */
+  /** Her health as it was last read. Shell foes have broken while it made Might. */
   hp: number; brokenBy: number;
   /** Damage to her health waits this turn (1), and a moult puts it into every foe (2); what waits from this turn, and what is due as this one ends. */
   waiting: 0 | 1 | 2; owed: number; due: number; dueHurts: boolean;
@@ -232,7 +235,8 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   if (holdsRule(es, "oil")) s.oil = true;
   emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `You climb out. ${shed} Shell off, ${might} Might.` : `You climb out. ${shed} Shell off.`));
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
-  for (const attacks of rules(es, "milk")) s.milk.push({ hits: 1, attacks });
+  // A moult gives it afresh, and does not add to what the last one left.
+  s.milk = rules(es, "milk");
   const after = eyesOf(s, shed);
   s.eyes = 0;
   s.eyesHalf = [];
@@ -625,6 +629,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   wornFives: (es) => Math.floor(es.enc.player.block / 5),
   wornThrees: (es) => Math.floor(es.enc.player.block / 3),
   health: (es) => es.run.hp,
+  mightNow: (_es, s) => s.gained,
   mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) : 0),
   halfAtFive: (es) => worth(Math.floor(es.enc.player.block / 2)),
   halfAtThree: (es) => worth(Math.floor(es.enc.player.block / 2), 3),
@@ -677,7 +682,7 @@ function lessOf(es: EncSim, s: Fight, card: CardUid, face: CardFace): number {
 }
 
 /** How many times more a hit of the attack she plays next lands. */
-const moreHits = (s: Fight): number => (s.roped > 0 && s.stand !== null ? 1 : 0) + s.twice + s.milk.reduce((n, m) => n + m.hits, 0);
+const moreHits = (s: Fight): number => (s.roped > 0 && s.stand !== null ? 1 : 0) + s.twice + s.milk.length;
 /** An effect whose blows each land `hits` times, and which all happens `whole` times, step by step: the second of each is as big as the first, so what a blow counts is counted once. */
 function echo(effect: Effect, whole: number, hits: number): Effect {
   if (whole * hits === 1) return effect;
@@ -812,7 +817,7 @@ const mechanic: Mechanic<Fight & Json> = {
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [],
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, sprouts: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
-      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, pastFull: false, hp: es.run.hp, brokenBy: 0,
+      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, brokenBy: 0,
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
   },
@@ -948,11 +953,11 @@ const mechanic: Mechanic<Fight & Json> = {
     if (absorbed > 0 && soft(es)) later(es, s, "broken", absorbed, foe);
     if (lost > 0) later(es, s, "hurt", lost, foe);
     readHealth(es, s, foe);
-    const per = Math.min(...rules(es, "breaks"));
-    if (absorbed > 0 && Number.isFinite(per)) {
+    const pays = rules(es, "breaks");
+    if (absorbed > 0 && pays.length > 0) {
+      const had = s.brokenBy;
       s.brokenBy += absorbed;
-      const might = worth(s.brokenBy, per);
-      s.brokenBy %= per;
+      const might = pays.reduce((n, per) => n + worth(s.brokenBy, per) - worth(had, per), 0);
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
     }
     if (!hit.attack || from === null || lost > 0) return;
@@ -981,15 +986,14 @@ const mechanic: Mechanic<Fight & Json> = {
     const whole = over * (1 + s.again), hits = 1 + moreHits(s);
     if (soft(es)) s.softAttacks += 1;
     Object.assign(s, { again: 0, twice: 0, swings: whole * hits });
-    for (const m of s.milk) m.attacks -= 1;
-    s.milk = s.milk.filter((m) => m.attacks > 0);
+    s.milk = s.milk.map((left) => left - 1).filter((left) => left > 0);
     return echo(effect, whole, hits);
   },
   // Dusk and what she holds come before what ends a turn, so the module fires that itself, once, and says so.
   firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
-      Object.assign(s, { shedNow: 0, moultsNow: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
+      Object.assign(s, { shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
         better: 0, chin: false, holding: [], raps: {}, met: {}, front: null, doubled: [], turned: [], due: s.due + s.owed, dueHurts: s.waiting === 2, owed: 0, waiting: 0 });
       readHealth(es, s);
       for (const times of s.halfway.splice(0)) climbs(es, "halfMoult", times * s.knocked);
@@ -1007,6 +1011,9 @@ const mechanic: Mechanic<Fight & Json> = {
       const room = Math.max(0, holdsNow(s) - es.enc.player.block);
       if (n > room) later(es, s, "over", n - room);
       return Math.min(n, room);
+    },
+    statusApplied(_es, s, put) {
+      if (put.status === "grit" && put.unit.unit === "player") s.gained += Math.max(0, put.n);
     },
     blockGained(es, s, n, by) {
       later(es, s, "shell", n);

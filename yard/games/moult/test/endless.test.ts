@@ -13,7 +13,7 @@ import { cards } from "../content/cards/index.ts";
 import { favors } from "../content/potions.ts";
 import { relics } from "../content/relics.ts";
 import { viewOf } from "../mechanics/moult.ts";
-import { game } from "../players/things.ts";
+import { begin as begun, game } from "../players/things.ts";
 
 type Piece = { readonly is: "card" | "relic" | "jar"; readonly id: string; readonly up?: boolean };
 const PIECES: readonly Piece[] = [
@@ -125,5 +125,31 @@ describe("a turn has an end or a price", () => {
     if (!done.ok) throw new Error("no Cut");
     const lost = encOf(done.state)!.enemies.map((e) => 99_999 - e.hp);
     expect({ lost, shell: encOf(done.state)!.player.block - encOf(start)!.player.block }).toEqual({ lost: [9, ...lost.slice(1).map(() => 3)], shell: 3 });
+  });
+  // Might went into Shell with Cover Up, and with the moult the Shell into Might, each turn two fifths more than the last,
+  // while the one foe left broke the cast it was shut in: 138 Might and 198 Shell in eight turns (a run by hand, 2026-12-23).
+  it.each(["a2_men", "a2_beetles", "a2_chinches", "a3_seam"])("moult, shut it in, Cover Up last, ten turns with the first of %s", (fight) => {
+    let state = begun(fight, "cover+ shutin plate cut cut", ["thumb"], []);
+    const { enemies } = encOf(state)!, [foe] = enemies;
+    enemies.splice(0, enemies.length, foe!);
+    Object.assign(foe!, { hp: 99_999, maxHp: 99_999 });
+    state.run.hp = 70;
+    const might = [0];
+    let lost = 0;
+    for (let turn = 1; turn <= 10; turn++) {
+      for (const what of ["mech", "shutin", "cover"]) {
+        const next = legalActions(game, state).find(({ action: a }) => a.t === what || (a.t === "play" && state.run.deck[a.card]!.card === what));
+        const done = next === undefined ? null : step(game, state, next.action);
+        if (done?.ok === true) state = done.state;
+      }
+      const had = state.run.hp, done = step(game, state, legalActions(game, state).find(({ action: a }) => a.t === "endTurn")!.action);
+      if (!done.ok) throw new Error("no end of the turn");
+      state = done.state;
+      lost += had - state.run.hp;
+      state.run.hp = 70;
+      might.push(encOf(state)!.player.statuses.grit);
+    }
+    expect(lost).toBeGreaterThan(0);
+    expect(might[10]! - might[5]!, might.join(" ")).toBeLessThanOrEqual(might[5]! + 2);
   });
 });

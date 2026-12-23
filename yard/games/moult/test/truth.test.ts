@@ -162,4 +162,30 @@ describe("a word means what it says and no more", () => {
       expect((encOf(done(state, card)).mech!["moult"] as { moults: number }).moults, card).toBe(1);
     }
   });
+  // Each moult with no attack after it had added a hit: three, four, five, six (the ten runs by hand, 2026-12-23).
+  it.each([["milk", [2, 1, 1]], ["milk+", [2, 2, 1]], ["milk milk", [3, 1, 1]], ["milk milk+", [3, 2, 1]]] as const)("%s: a second moult gives the hit afresh and does not add one", (held, times) => {
+    let state = begin("t_idle", `${held} cut cut cut`, [], []);
+    for (const card of held.split(" ")) state = done(state, card);
+    const cuts = encOf(state).piles.hand.slice();
+    for (const what of ["mech", "endTurn", "mech", "endTurn", "mech"]) {
+      Object.assign(encOf(state).player, { block: 15 });
+      state = done(state, what);
+    }
+    Object.assign(encOf(state).piles, { hand: cuts, discard: [], unseen: [] });
+    expect(times.map(() => {
+      encOf(state).player.statuses.grit = 0;
+      const was = encOf(state).enemies[0]!.hp;
+      state = done(state, "cut");
+      return (was - encOf(state).enemies[0]!.hp) / 6;
+    })).toEqual(times);
+  });
+  it("two copies of Let Them Do It each pay", () => {
+    const paid = (held: readonly string[]): number => {
+      let state = begin("a1_stag", [...held, "cut"].join(" "), [], []);
+      for (const card of held) state = done(state, card);
+      Object.assign(encOf(state).player, { block: 30 });
+      return might(done(state, "endTurn"));
+    };
+    expect([paid(["letthem", "letthem"]), paid(["letthem", "letthem+"])]).toEqual([2 * paid(["letthem"]), paid(["letthem"]) + paid(["letthem+"])]);
+  });
 });

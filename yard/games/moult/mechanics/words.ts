@@ -85,15 +85,15 @@ const ONCE: Often = { happens: 1, hits: 1 };
 
 /** The card's words with how often it all is behind its number, and how often her Might is in that. */
 function behind(words: string, effect: Effect, blow: number, { happens, hits }: Often, at: (k: number) => Now | null): string {
-  const n = happens * hits, k = blow >= 0 ? blow : effect.findIndex((op) => op.op === "block" && byMight(op.amount));
-  const might = k < 0 ? 1 : mightIn(effect[k]!, at(k)!);
+  const n = happens * hits;
   let out = words;
   if (blow >= 0 && n > 1) {
     const counts = out.search(HITS) >= 0, all = counts || ITSELF.test(out);
     if (!all) out = out.replace(NUMBER, (_all, first: string | undefined, bracket: string | undefined) => (first !== undefined ? `${first} ${times(n)}` : `${bracket}, ${times(n)})`));
     if (happens > 1 && effect.some((_op, j) => j !== blow && !adds(effect, blow, j))) out = inBlow(out, (sentence) => `${sentence.slice(0, -1)}, the rest ${hits === 1 && !counts ? "too" : times(happens)}.`);
   }
-  if (might > 1) out = blow >= 0 ? inBlow(out, (sentence) => `${sentence} (Might${NB}×${might})`) : out.replace(/[^.]*\bShell\b[^.]*\./, (sentence) => `${sentence} (Might${NB}×${might})`);
+  const might = blow < 0 ? 1 : mightIn(effect[blow]!, at(blow)!);
+  if (might > 1) out = inBlow(out, (sentence) => `${sentence} (Might${NB}×${might})`);
   return blow < 0 && happens > 1 ? `${out} Happens ${times(happens)}.` : out;
 }
 /** The number of a blow in the hand: "Deal 9 damage", or the one in brackets of "damage equal to your Shell (18)". How often it lands, said by the card itself. */
