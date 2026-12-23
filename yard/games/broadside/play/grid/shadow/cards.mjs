@@ -65,7 +65,7 @@ up('scramble', { free: 1 })
 up('aboard', { free: 1 }) // and they go out again for nothing this turn
 up('again', { cost: 1 })
 up('rerun', { cost: 0 })
-up('ahead', { wheel: 1 }) // and the wheel answers next turn as always
+up('ahead', { wheel: 1, pushes: 2 }) // and the wheel answers next turn as always. pushes: a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('hold', { stays: 1 }) // and what fires then stays loaded
