@@ -3,7 +3,7 @@
 // legibility at the smallest chip size.
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers, whetted } from "./skin/equipment.ts";
+import { construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
 import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
@@ -12,12 +12,8 @@ function miniature(r: Raster) {
   return `<svg width="24" height="24" viewBox="0 0 ${r.w} ${r.h}" shape-rendering="crispEdges">${r.paths()}</svg>`;
 }
 
-function guard() {
-  const block = guardStone();
-  return [[0,12],[12,12],[6,0]].map(([x,y]) =>
-    `<svg x="${x}" y="${y}" width="12" height="12" viewBox="0 0 ${block.w} ${block.h}" shape-rendering="crispEdges">${block.paths()}</svg>`
-  ).join("");
-}
+/** The shield a plate holds her Guard in (the shell's BlockShield), the one sign of Guard everywhere (as asked, 2026-12-23). */
+const guard = (): string => `<g transform="translate(0.9 0.2) scale(0.92)">${inked("M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z", INK.guard)}</g>`;
 
 function lampstone() {
   const r = new Raster(18,18);
@@ -72,7 +68,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
-  // A wall of three stones.
   guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.

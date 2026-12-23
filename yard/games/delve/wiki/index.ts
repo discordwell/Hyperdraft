@@ -49,7 +49,7 @@ import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { sizes } from "../mechanics/course/who.ts";
-import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
+import { PLACE_NAMES, digNeeds, levelName, tierName } from "../mechanics/course/words.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
@@ -223,9 +223,9 @@ function tierSaid(act: number): string {
   const top = Math.max(floor, by.tier[i]!);
   const low = Math.max(floor, by.tier[i]! - 1);
   const below = by.below[i]!;
-  if (below >= 10000 || top === low) return `in Act ${act} at ${tierName(low)}`;
-  if (below <= 0) return `in Act ${act} at ${tierName(top)}`;
-  return below === 5000 ? `in Act ${act} half at ${tierName(top)} and half at ${tierName(low)}` : `in Act ${act} at ${tierName(top)}, or ${tierName(low)} about ${pct(below)} of the time`;
+  if (below >= 10000 || top === low) return `in Act ${act} at ${levelName(low)}`;
+  if (below <= 0) return `in Act ${act} at ${levelName(top)}`;
+  return below === 5000 ? `in Act ${act} half at ${levelName(top)} and half at ${levelName(low)}` : `in Act ${act} at ${levelName(top)}, or ${levelName(low)} about ${pct(below)} of the time`;
 }
 
 /** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
@@ -377,7 +377,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Dig the seam, raise your cards",
         // looker-first-timer F8: the face's tier limit, as rule course.face states it.
-        text: `While the fight's seam holds ore, a card that digs, laid on the last block, digs ore in place of the rest of its words, if its level is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
+        text: `While the fight's seam holds ore, a card that digs, laid on the last block, digs ore in place of the rest of its words, if its level is high enough: ${digNeeds(COURSE)}. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
         rules: rules("course.face", "course.forge"),
       },
       {

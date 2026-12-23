@@ -23,7 +23,24 @@ import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, settled, sizeAt } from "./tiers.ts";
 import { WHO_WORDS, giveWords, hitWords, levels } from "./who.ts";
 
-/** A tier's name: wood to roots-metal, then "roots-metal +N" past it. */
+/**
+ * A card's or a standing thing's tier in words (as asked, 2026-12-23: "one thing, one name"): the noun is "level", the verb
+ * "raise", and a metal's name (`tierName`) belongs to the ore alone.
+ */
+export const levelName = (tier: number): string => `level ${tier}`;
+
+/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Raise the Fold to level 2". */
+export const raiseName = (name: string, to: number): string => `${/^Raise\b/.test(name) ? "" : "Raise "}${name} to ${levelName(to)}`;
+
+const ofEachOre = (t: Pick<CourseTuning, "seamMetal">, first: string, level: (metal: number) => number): string => {
+  const said = t.seamMetal.map((m, i) => `${tierName(m)}${i === 0 ? first : ""} level ${level(m)}`);
+  return `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+};
+/** What level digs each ore, and how high each raises a card: a level is a number, so an ore's metal alone does not say it (as asked, 2026-12-23). */
+export const digNeeds = (t: Pick<CourseTuning, "seamMetal" | "digReach">): string => ofEachOre(t, " ore takes", (m) => m - t.digReach);
+export const oreRaises = (t: Pick<CourseTuning, "seamMetal">): string => ofEachOre(t, " ore raises a card as high as", (m) => m);
+
+/** The name of an ore's metal: wood to roots-metal, then "roots-metal +N" past it. */
 export function tierName(tier: number): string {
   return TIER_NAMES[tier] ?? `${TIER_NAMES[TIER_NAMES.length - 1]} +${tier - (TIER_NAMES.length - 1)}`;
 }
@@ -172,7 +189,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const on = more === 0 ? "" : `, and ${more} more each turn`;
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
       if (op.at === "next") return `if the next card is a tool, it gains ${levels(step(1))}${same ? "" : " per tool it counts as"}${on}`;
-      const counted = t.temperBar === "every" ? "tool" : t.temperBar === "place" ? "tool as hard as the seam" : `tool of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
+      const counted = t.temperBar === "every" ? "tool" : t.temperBar === "place" ? "tool as hard as the seam" : `tool of ${levelName(say.starter + 1)} or higher`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
       const per = same ? "" : t.temperShape === "flat" ? ` per ${counted} ${where[1]}` : ` with one ${counted} ${where[1]}, ${step(2)} with two`;
@@ -186,7 +203,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Raise the Fold, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [`cards beside walls: left adds ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
+      const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -337,7 +354,7 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   const gain = n(wall.mend);
   const gains = gain > 0 ? `, +${gain}${EACH}` : "";
   const out = [per === undefined ? `Wall ${base}${gains}` : `Wall ${base > 0 ? `${base}, +` : ""}${n(per.per)} per ${countWords(per.count)}${gains}`];
-  if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds a foe that hits it${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
+  if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds attackers${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
   if (spike) return out;
   if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up again");
@@ -867,12 +884,12 @@ export function fireText(card: string, block: number, tier: number, times: numbe
   const where = block === FROM_HAND ? "From your hand" : block < 0 ? "Beside the blocks" : `Block ${block + 1}`;
   if (!byTier) return `${where}: ${card} activates${again}.`;
   const up = tier - own;
-  return `${where}: ${card} activates${again}${up > 0 ? `, ${levels(up)} higher` : ""}, at ${tierName(tier)}.`;
+  return `${where}: ${card} activates${again}${up > 0 ? `, ${levels(up)} higher` : ""}, at ${levelName(tier)}.`;
 }
 
 /** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
-  `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
+  `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${levelName(tier)}` : ""}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in
@@ -883,7 +900,7 @@ export function ladderLine(fixed: readonly string[]): string {
   const names = fixed.map((n) => `${n}'s`);
   const but = names.length === 0 ? "" : `, but ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`} do not`;
   // T5 r9 looker-first-timer F5 (a): a Work fired a card "at roots-metal +4", and this line named five tiers and no more.
-  return `Levels, low to high: ${TIER_NAMES.join(", ")}, then ${TIER_NAMES.at(-1)} +1 and on. A card's numbers grow with its level${but}.`;
+  return `A card's numbers grow with its level${but}.`;
 }
 
 /** Whether a card's words hold a number that stays the same at every tier: what the ladder line names (`fixed`). */
@@ -902,7 +919,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
   if (held.length === 0) return null;
   // T5 r9 looker-first-timer F8 (a): a raised Mattock left the forge's list with no word; ore raises a card only as high
   // as its own metal (forge.ts `payWith`).
-  const prices = price === undefined ? "" : `; the forge raises a card one level, as high as the ore's own metal, for ${held.map(([m]) => `${price(m)} ${tierName(m)}`).join(" or ")}`;
+  const prices = price === undefined ? "" : `; the forge raises a card one level, for ${held.map(([m]) => `${price(m)} ${tierName(m)} up to ${levelName(m)}`).join(" or ")}`;
   return `ore: ${held.map(([m, n]) => `${n} ${tierName(m)}`).join(", ")}${prices}`;
 }
 
@@ -1022,7 +1039,7 @@ function faceLine(v: CourseView): string {
   // A digger with no room is said to need its blocks, never to be too low a tier (T5 r6 F2: a stone Mattock behind a wall
   // was called too low for bluesilver).
   const room = [...new Set(v.blocked.map((b) => `${b.name} needs ${blockSpan(b.from, b.to)} free to reach the last block`))];
-  const low = `no ${room.length > 0 ? "other " : ""}digging card in your hand is a high enough level for ${tierName(v.seam.metal)}`;
+  const low = `no ${room.length > 0 ? "other " : ""}digging card in your hand is a high enough level for ${tierName(v.seam.metal)} ore`;
   if (room.length === 0) return low;
   return v.blocked.length < v.diggers ? `${room.join("; ")}; ${low}` : room.join("; ");
 }

@@ -116,7 +116,13 @@ describe("when a hint shows", () => {
     const lay = o.legal.find((l) => l.action.t === "lay")!;
     const r = engine.step(s, lay.key);
     if (!r.ok) throw new Error(r.reason);
-    expect(hintNow(modelOf(r.state, ["lay"]))?.id).toBe("work");
+    // Regression (a stranger, 2026-12-23): it told him to press Work after one card. Nothing is said till two lie, or no other fits.
+    expect(hintNow(modelOf(r.state, ["lay"]))).toBeNull();
+    const both = engine.step(r.state, engine.observe(r.state).legal.find((l) => l.action.t === "lay")!.key);
+    if (!both.ok) throw new Error(both.reason);
+    expect(hintNow(modelOf(both.state, ["lay"]))?.id).toBe("work");
+    const one = { ...modelOf(r.state, ["lay"]) }, full = { ...one.obs!, legal: one.obs!.legal.filter((l) => l.action.t !== "lay") };
+    expect(hintNow({ ...one, obs: full, shown: full })?.id).toBe("work");
     // Both done: the dig, while a card in the hand digs the face laid alone; it names that card.
     const course = o.turn!.course;
     expect(course.reach.length).toBeGreaterThan(0);
@@ -189,7 +195,10 @@ describe("a hint goes once its action is done", () => {
       expect(store.press(key)).toBeNull();
       store.settleNow();
     };
-    press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    const lay = () => press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    lay();
+    expect(guideOf(store)).toBeNull();
+    lay();
     expect(guideOf(store)).toBe("work");
     press(KEY.work);
     const m = store.getSnapshot().model as unknown as Model;

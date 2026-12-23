@@ -15,7 +15,7 @@
 // and a cycle through the registry would read this family before it is defined.
 
 import type { CourseCardData, CourseTuning, Tier, Where } from "../../types.ts";
-import { FROM_HAND, TIER_NAMES } from "../../types.ts";
+import { FROM_HAND } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
@@ -122,9 +122,9 @@ export function honeAfter(x: WorkCtx, s: { readonly uid: number; readonly tier: 
   if (n > 0) keep(x, s.uid, b, n);
 }
 
-/** The bar an edge's metal clears to count, as a card says it (standing.ts `counted` under `temperBar`); none under "every". */
+/** The bar an edge's level clears to count, as a card says it (standing.ts `counted` under `temperBar`); none under "every". */
 const barWords = (t: CourseTuning, starter: Tier): string =>
-  t.temperBar === "every" ? "" : t.temperBar === "place" ? "as hard as the seam here or harder" : `of ${TIER_NAMES[starter + 1] ?? "a metal past the starter's"} or better`;
+  t.temperBar === "every" ? "" : t.temperBar === "place" ? "as hard as the seam here or harder" : `of level ${starter + 1} or higher`;
 
 /** The edges Temper counts as the measure reads them (scales.ts `SCALES.edges`; test/pool/edge.test.ts holds the two equal). */
 const EDGES_SCALE: ScaleWord = "course:edges laid this Work";

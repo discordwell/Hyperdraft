@@ -24,6 +24,7 @@ import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../conte
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { digNeeds, oreRaises } from "../mechanics/course/words.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { namedLine } from "./foes.ts";
 import { QUESTIONS } from "./questions.ts";
@@ -53,6 +54,7 @@ export const T = {
   fold: "beside-walls",
   struck: "each-ore-hits",
   kinds: "kinds-of-card",
+  statuses: "statuses",
   thrown: "thrown-down",
   cairn: "cairn",
   light: "light",
@@ -402,6 +404,9 @@ const say = (r: Ref): string =>
     : r.kind === "trophy"
       ? `carry ${game.content.relics[r.id as keyof typeof game.content.relics]?.name ?? r.id}`
       : (game.content.enemies[r.id as keyof typeof game.content.enemies]?.name ?? r.id);
+const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+/** What level each ore takes, where most cards dig it. */
+const DIG_LEVELS = `Most cards dig ore at a high enough level: ${digNeeds(COURSE_TUNING)}.`;
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 /** A foe first met in the last act: the wiki hides it until asked (packages/wiki/src/ask.ts `spoilerFoe`), so no page names it. */
 const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.content.enemies[r.id as keyof typeof game.content.enemies]?.acts ?? [0])) === LAST_ACT;
@@ -532,15 +537,14 @@ export const terms: GameTerms = {
       forms: ["levels?"],
       short: "How strong a card is. Each level makes its hits, its Guard, its walls and its digs bigger. A card can gain levels from the cards to its left.",
       page: [
-        "A card's level is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
-        "Its frame is of that metal, with a notch cut in its left side for each level: none for wood, one for stone, two for bluesilver.",
-        "The forge raises a card's level after a fight.",
+        `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. The notches in a card's frame count its level.`,
+        "The forge raises a card a level at a time after a fight.",
         // As asked, 2026-12-23: the one place that says what a right click does.
         "Right-click a card to see where its numbers come from, and the card a level higher.",
         // As asked, 2026-12-23: the one place that says what a hold does.
         "On a phone, hold a card in your hand to see it a level higher.",
         "In a Work a card activates at its level, raised by every level it gained to its left. A gained level lasts this Work, stacks, and has no top. What stands keeps the level it last activated at until it activates again, and one that adds to every dig keeps the highest.",
-        "A lifted card hits, guards and digs for more, and counts more for each ore. The levels, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
+        "A lifted card hits, guards and digs for more, and counts more for each ore. The levels, the lights and the cards a card gives go by its own level, so only the forge raises those.",
         "A card that gains a level for the whole fight keeps it until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -550,12 +554,11 @@ export const terms: GameTerms = {
       name: "metal",
       kind: "term",
       forms: ["metal"],
-      short: "What a card of each level is made of, and the kind of ore a seam holds: wood, stone, bluesilver, lake-iron or roots-metal.",
+      short: "The kind of ore a seam holds: bluesilver, lake-iron or roots-metal. A harder one takes a higher level to dig, and raises a card higher.",
       page: [
-        "Each level has a metal: wood, stone, bluesilver, lake-iron and roots-metal, in that order.",
-        "A seam's ore is of one metal, and most cards dig it if their level is no more than one below that metal.",
-        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any metal at any level, wood too.",
-        "The forge raises a card no higher than the metal of the ore it is paid in, unless you carry Keld's Old Apron: then it can go past that metal, at twice the price.",
+        DIG_LEVELS,
+        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any ore at any level.",
+        `${upFirst(oreRaises(COURSE_TUNING))}. With Keld's Old Apron a raise can go past that, at twice the price.`,
       ],
       rules: ["course.face", "course.forge"],
     }),
@@ -673,10 +676,10 @@ export const terms: GameTerms = {
     // What a card says in a word or two, and the rule under the word (2026-12-23, as asked: a card's words are short).
     row({
       id: T.joins,
-      name: "Hits with the card beside it",
+      name: "Hits with cards beside it",
       kind: "keyword",
-      forms: ["Hits with the card beside it"],
-      short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for its health. Then it loses half its health.",
+      forms: ["Hits with cards beside it"],
+      short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
       page: [
         "When a card laid beside a Turf Wall or a Gate Hurdle hits a foe, that wall hits the front foe for its health, then loses half its health.",
         "It hits once each time that card activates, however many foes the card hits.",
@@ -701,7 +704,7 @@ export const terms: GameTerms = {
       name: "Cards beside walls",
       kind: "keyword",
       forms: ["beside walls", "left of a wall"],
-      short: "Each turn, a card laid just left of a wall adds health to it, and a card laid just right of one has that wall hit the front foe. Both grow with your other walls.",
+      short: "Each turn, a card laid just left of a wall heals it. One laid just right has that wall hit the front foe, and the wall loses nothing. Both grow with your other walls.",
       page: [
         "While Raise the Fold stands, each card laid just left of a wall adds to that wall's health as it activates.",
         "Each card laid just right of a wall has that wall hit the front foe for as much. A card between two walls does both.",
@@ -726,6 +729,15 @@ export const terms: GameTerms = {
       forms: ["kinds? of card"],
       short: "The kinds are Cairn, wall, light, tool, and any card that gives Cracks. Each counts once, laid this turn or standing.",
       page: ["Tinker's Kit counts five kinds: a Cairn, a wall, a light, a tool, and a card that gives Cracks.", "Each kind counts once, laid this turn or standing from before."],
+      rules: [],
+    }),
+    row({
+      id: T.statuses,
+      name: "different statuses",
+      kind: "term",
+      forms: ["different status(?:es)?"],
+      short: "The statuses are Cracks, Blinded, Undermined, Rise and Ravenous. Each one the foe has counts once, however many points of it.",
+      page: ["Every Weak Spot and Tinker's Box count the different statuses on the front foe.", "Cracks, Blinded, Undermined, Rise and Ravenous are statuses. Each counts once, however many points of it the foe has."],
       rules: [],
     }),
     row({
@@ -902,8 +914,8 @@ export const terms: GameTerms = {
       short: "The ore in a fight's rock, at the last block. Lay a card that digs on that block to dig it.",
       page: [
         "While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest of its words.",
-        "A seam's ore is of one metal, and most cards dig it if their level is no more than one below that metal.",
-        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any metal at any level, wood too.",
+        DIG_LEVELS,
+        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any ore at any level.",
         "With a thing standing on the last block, a card laid there digs nothing. A Cairn is no trouble while you carry Mossy Cairn.",
         "To dig a covered seam, lay Follow the Vein with a card that digs next to it, or Hammer and Gad on any block.",
       ],
@@ -917,8 +929,9 @@ export const terms: GameTerms = {
       short: "Where the ore is. A card that digs, laid there, digs in place of the rest of its words.",
       page: [
         "While the seam holds ore, it is dug from the last block.",
-        "A card that digs, laid there, digs in place of the rest of its words. Most cards dig if their level is no more than one below the seam's metal.",
-        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any metal at any level, wood too.",
+        "A card that digs, laid there, digs in place of the rest of its words.",
+        DIG_LEVELS,
+        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any ore at any level.",
         "With a thing standing on the last block, a card laid there digs nothing. A Cairn is no trouble while you carry Mossy Cairn.",
         "To dig a covered seam, lay Follow the Vein with a card that digs next to it, or Hammer and Gad on any block.",
       ],
@@ -965,7 +978,7 @@ export const terms: GameTerms = {
       forms: ["ore"],
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
-        "Ore goes to the pack as the fight is won. A Fight you choose on the map pays more, in its place's metal.",
+        "Ore goes to the pack as the fight is won. A Fight you choose on the map pays more of the same ore.",
         "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
@@ -983,10 +996,10 @@ export const terms: GameTerms = {
       short: "After each fight won, the forge raises cards one level at a time while the ore lasts.",
       page: [
         "After each fight won, the forge raises cards one level at a time while the ore lasts.",
-        "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a level.",
-        "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
-        "A night at a Rest can raise one card for no ore, as high as the metal of that act's seams.",
-        "Keld's Heirloom rises two levels a raise, for one raise's price, past the metal of that ore.",
+        `A level costs 3 bluesilver, 4 lake-iron or 6 roots-metal ore. ${upFirst(oreRaises(COURSE_TUNING))}.`,
+        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
+        "A night at a Rest can raise one card for no ore, as high as the ore of that act's seams does.",
+        "Keld's Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
         "The forge can't raise a card that has the same numbers at every level, and a night at the forge can't either.",
       ],
       rules: ["course.forge", "course.forge-more"],
