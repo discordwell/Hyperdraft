@@ -2,7 +2,7 @@
 // where it is brought. A hand lets go only at its own place under her, or by the other button.
 
 import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
-import { foeOf, handOf, handsOn, holds, isWound, thingOf } from "./seam.ts";
+import { foeOf, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
 export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
@@ -62,6 +62,7 @@ function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
 /** The grip a hand has once this is done, as the fight itself reckons it there: a part can be worth more where others hold with it (asked for so by the lead, 2026-12-22: one of 3 that would have 7 on the ship it was held over still said 3). A hand that holds nothing any more, or has nothing to do with it, keeps its own. */
 export function gripAt(m: Move, a: Hand, before: Fight, then: Fight, rules: Rules): number {
   const b = handOf(then, a.id), gone = b === undefined || (b.on === null && (a.on !== null || a.id === m.who));
+  if (m.verb === "stow" && b !== undefined && stowedIn(b) !== null && stowedIn(a) === null) return rules.power(then, b);
   return gone ? rules.power(before, a) : rules.power(then, b, m.to !== null && b.id === m.who && holds(b, m.to) ? m.to : undefined);
 }
 
@@ -110,6 +111,7 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
       return `${done(m.who) ? "This hand lets go, and is done for this turn" : "This hand lets go"}${away === "" ? "" : `. ${away}`}`;
     }
     case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, Number(m.to?.slice(1)), end) ?? "Stands here");
+    case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").
