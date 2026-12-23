@@ -46,7 +46,7 @@ export const END_TURN_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ?
  */
 export const highballLine = (passes: number): string => `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes ${passes === 1 ? "one more pass" : `${passes} more passes`} before the foes act, and your Drag is gone.`;
 
-const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
+export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
 /** What Wide open does, and what it costs him later (shape.tsx `FightObs.makes`). Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
 export const wideLine = (m: { readonly passes: number; readonly alight: number; readonly turns: number }): string =>
@@ -102,3 +102,5 @@ export const LESSON_AGAIN = { title: "Show the first steps again", says: "Six of
 export const SIGHT_LESSON = { mouse: "Press a foe to aim your carriages at it.", touch: "Tap a foe to aim your carriages at it." } as const;
 /** The way to move the sight, on a foe it can be moved to. */
 export const AIM_HERE = { mouse: "Press it to aim your carriages at it.", touch: "Tap it to aim your carriages at it.", keys: "Press it to aim your carriages at it." } as const;
+/** What the sight says on the foe it is on; the rule whole is the wiki's (mechanics/train/words.ts `train.aim`). */
+export const SIGHT_LINE = { mouse: "Press another foe to move the sight there, for nothing.", touch: "Tap another foe to move the sight there, for nothing." } as const;

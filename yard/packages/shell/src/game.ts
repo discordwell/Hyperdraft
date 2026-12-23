@@ -1391,6 +1391,8 @@ export type IntentChip = {
   readonly tip: string;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
+  /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */
+  readonly idle?: true;
 };
 
 export type Intent = {

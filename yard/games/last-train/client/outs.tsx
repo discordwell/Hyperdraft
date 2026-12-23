@@ -15,6 +15,7 @@ import { HIS_BILL, givenLaid } from "./stop.tsx";
 import { useWayOn } from "./way.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -96,11 +97,17 @@ const Costs = (props: { readonly n: number; readonly on: ActionKey }) => (
   </span>
 );
 
+/** What it costs, beside the page's title. */
+function RemovalPrice(props: { readonly n: number }) {
+  const tip = useTip({ title: `Remove a card: ${props.n}`, line: "Pick a card: she takes it off your hands for good, for that much money." }, { focusable: false, page: "t:money" });
+  return <PriceTag n={props.n} can {...tip} />;
+}
+
 /** The shop's car cleared for her own deck: one card of it goes, for a price. */
 export const RemovalBench = (props: Props & { readonly removal: NonNullable<ReturnType<typeof removalOf>>; readonly onBack: () => void }) => {
   const o = pageObs(props.model)!;
   const { price, keyOf } = props.removal;
-  return <Bench model={props.model} box={props.box} what="shop" car={false} zone={ZONE.remove} title={REMOVE_WORDS.ask} price={<PriceTag n={price} can />} things={outLaid(o, keyOf, price)} back={{ word: "BACK", tip: { title: "Back", line: "Nothing is taken out and nothing is paid." }, on: props.onBack }} />;
+  return <Bench model={props.model} box={props.box} what="shop" car={false} zone={ZONE.remove} title={REMOVE_WORDS.ask} price={<RemovalPrice n={price} />} things={outLaid(o, keyOf, price)} back={{ word: "BACK", tip: { title: "Back", line: "Nothing is taken out and nothing is paid." }, on: props.onBack }} />;
 };
 
 /** The same car, for what she buys back: each card with what she pays for it. */

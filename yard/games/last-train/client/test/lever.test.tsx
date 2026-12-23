@@ -451,7 +451,7 @@ describe("what a carriage makes", () => {
   // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
   it("is said as one sum where its hits go to several foes", () => {
     const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
-    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30 in all" }]);
+    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30" }]);
   });
 
 
@@ -473,7 +473,7 @@ describe("the order of a foe's moves", () => {
     const said = (at: LtState): readonly string[] => {
       const o = client.engine.observe(at).inner.screen;
       if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/, ""));
+      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/s, ""));
     };
     const round = "go in order: Nip the Heels, then Snap, then round again.";
     expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);
