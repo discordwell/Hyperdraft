@@ -6,6 +6,7 @@
 // build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
+import { signs } from "./signs/key.ts";
 import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -74,7 +75,8 @@ const client: GameClient<Shape> = {
   // What a phone held upright shows until it is turned.
   cover: { scene: Upright },
   upgradesOf,
-  wiki: { cardFace },
+  // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
+  wiki: { cardFace, ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

@@ -13,7 +13,7 @@ import { rulesOf } from "../pages/meaning.tsx";
 import { DESK, PHONE } from "../plates.ts";
 import { CUT_OUT } from "../signs/signs.ts";
 import type { Written } from "../table.tsx";
-import { SHELL, numberOf, signsOn, titleOf, wordOf } from "../table.tsx";
+import { SHELL, numberOf, signsOn, titleOf, toldOf, wordOf } from "../table.tsx";
 
 type Chip = PlateModel["statuses"][number];
 
@@ -33,7 +33,7 @@ function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly si
 /** `vellum`: it lies on the page and not on the ground of the picture. */
 export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean }) {
   const { plate: p, written } = props, arrived = useAlong(p.figure), health = `health ${p.hp} of ${p.maxHp}`, all = signsOn(p);
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(all.map((c) => ({ ...c, title: wordOf(c) }))) }, { focusable: true });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(toldOf(p)) }, { focusable: true });
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" className="m-feet" data-vellum={props.vellum === true ? "" : undefined} data-wraps={written.rows === undefined ? undefined : ""} role="group" aria-label={`${props.name}, ${p.instead?.said ?? health}`} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span className="m-life">
