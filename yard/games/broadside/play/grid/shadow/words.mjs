@@ -19,6 +19,14 @@ export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
+  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. rule: the notch in his bar. soon: in his last three turns, how he would leave; on the very last one End turn says it. gone: what End turn says then.
+   *  A player on the phone, 2026-12-23: "so I do not know the giving-up rule at all". One who stays has none of it: null. */
+  lasts(v) {
+    if (!v.him || v.left == null) return null
+    const half = Math.floor(v.him.hullMax / 2), of = v.turn + v.left - 1, ends = v.him.hull <= half ? 'beaten as he stands' : 'gets away as he stands'
+    return { of, half, rule: 'If he has this much or less when he breaks off, he is beaten.', when: `He breaks off after turn ${of}.`, soon: v.left > 3 ? null : v.left > 1 ? [`Breaks off in ${v.left} turns`, ends] : ['Breaks off this turn'] }
+  },
+  gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
