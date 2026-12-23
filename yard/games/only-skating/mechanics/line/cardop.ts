@@ -26,6 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, shareOf, worn, wornBar, wornOps } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -243,9 +244,12 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
 /** What Razor Tail takes off a card's cost now: something off each on a fight's first turn (a plain one costs nothing under it, `lineCosts`). */
 const razorOff = (es: EncSim, card: CardUid): number => (es.enc.turn === 1 && holds(es, "razor_tail") && !plainCard(es, card) ? lineTuning(es.game).parts.razorOff : 0);
 
-/** How much less a card in hand costs now: what its own words say (`cheaper`), what Razor Tail takes off, and all of it for the turn's first grind trick under Wax. */
+/** What is off a card in hand whichever card of the turn it is: what its own words say (`cheaper`), and what Razor Tail takes off. */
+const alwaysOff = (es: EncSim, s: LineState, card: CardUid): number => heldNow(es, s, card, "cheaper") + razorOff(es, card);
+
+/** How much less a card in hand costs now: what is always off it, and all of it for the turn's first grind trick under Wax. */
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
-  const own = heldNow(es, s, card, "cheaper") + razorOff(es, card);
+  const own = alwaysOff(es, s, card);
   const at = dataOf(es, card);
   const free = at !== null && firstGrind(es, s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
@@ -262,7 +266,7 @@ export function onceOff(es: EncSim, s: LineState): LineView["once"] {
     if (h.free === true || face === null || face.keywords.includes("unplayable")) continue;
     const costs = lineCosts(es, s, h.uid, face);
     const free = waxed && lineCostLess(es, s, h.uid, face) >= costs && costs > 0;
-    const alone = Math.max(0, costs - heldNow(es, s, h.uid, "cheaper"));
+    const alone = Math.max(0, costs - alwaysOff(es, s, h.uid));
     if (alone > 0 && (free || first > 0)) full[String(h.uid)] = alone;
     grind ||= free && alone > 0;
   }
@@ -286,14 +290,15 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
 /** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
 const STAGE_HOLDS = 6;
 
-/** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
+/** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
   if (crowdAsks(es, s)) return ANSWER_FIRST;
   const called = bailiffsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
-  if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
+  const off = s.ropedOff ?? "grind";
+  if (s.roped && symbolsHere(es, s, at.d, at.tier)[off] > 0) return `Roped: no ${KIND_WORD[off].many} this turn.`;
   if (isPony(es.game) && s.tricksThisTurn > 0 && printsNow(es, s, card)) return ONE_A_TURN;
   if (skinned(es) && printsNow(es, s, card)) return NO_SKIN;
   return null;

@@ -28,6 +28,7 @@ import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
+import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
@@ -417,6 +418,9 @@ export function marksOf(key: string): readonly string[] {
   return [cap(parties[f.party].name), cap(f.spot)];
 }
 
+/** A Bailiff is one kind in every act, written with Act 1's health: one who is a room's own, there from the start or stepping in, has the act's. */
+const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp"> => (FOES[k]?.kind === "bailiff" ? { hp: DEBT_TUNING.bailiff.room.hp[act - 1]! } : {});
+
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
  * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548). `orders`:
@@ -428,7 +432,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
-  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -513,7 +517,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------
