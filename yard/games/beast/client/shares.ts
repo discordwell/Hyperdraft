@@ -1,3 +1,4 @@
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { LayoutInput, Stand } from "./table.tsx";
 import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
@@ -172,13 +173,26 @@ const CRUSH = 0.45;
 const PAIR_GAP = 0.12;
 export const SEAT = 0.4;
 
+/** The one in the cage that hangs in the gap of its open door (`LayoutInput.gap`), or null. One that pairs off stands with its pair. */
+const inGap = (i: Pick<LayoutInput, "stands" | "pairs" | "gap">): number | null =>
+  i.pairs === undefined && i.gap !== undefined && i.stands.get(i.gap) === "cage" ? i.gap : null;
+
+/** Where it hangs: off the floor at the free edge of the gate, which stands open in the last fifth of the cage and covers what is behind it. */
+export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage: Rect, tall: (uid: number) => number): { readonly uid: number; readonly stand: Stand } | null {
+  const uid = inGap(i);
+  if (uid === null) return null;
+  const x = cage.x + cage.w;
+  return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
+}
+
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
  * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
  * they ran in, the one left over with room beside it. `room`: the width between the bars. `wide`: a thing's own width.
  */
-export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
-  const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
+  const outer = inGap(i);
+  const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage" && uid !== outer);
   const told = (i.pairs ?? []).map((p) => ({ of: p.of.filter((uid) => inside.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
   const rest = inside.filter((uid) => !told.some((p) => p.of.includes(uid)));
   const groups = [...told, ...(rest.length === 0 ? [] : [{ of: rest, over: false }])];

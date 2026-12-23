@@ -7,7 +7,7 @@ import * as THREE from 'three';
 // The dark comes down once an act and `flicker` twice: never more than three changes of light in a second.
 
 export type FlyName =
-  | 'none' | 'bang' | 'clang' | 'voice' | 'rings' | 'confetti' | 'stars' | 'sparks' | 'flash' | 'beam' | 'dust' | 'dark' | 'dim' | 'flicker'
+  | 'none' | 'bang' | 'boom' | 'clang' | 'voice' | 'rings' | 'confetti' | 'stars' | 'sparks' | 'flash' | 'beam' | 'dust' | 'dark' | 'dim' | 'flicker'
   | 'hearts' | 'notes' | 'frost' | 'slime' | 'crumbs' | 'money' | 'parcels' | 'tap';
 
 /** How far toward us the dark hangs, and he before it. The stage's camera is flat, so nothing grows by it. */
@@ -140,8 +140,8 @@ export function makeFlies(root: THREE.Object3D): Flies {
     if (b !== undefined) burst(name, b, t, hand, goal, feet.x, face);
     if (name === 'voice') waves(t, hand, goal, false);
     if (name === 'rings') waves(t, hand, goal, true);
-    if (name === 'bang' || name === 'clang' || name === 'flash' || name === 'tap') {
-      const u = (t - .5) / (name === 'tap' ? .12 : .17);
+    if (name === 'bang' || name === 'boom' || name === 'clang' || name === 'flash' || name === 'tap') {
+      const u = (t - .5) / (name === 'tap' ? .12 : name === 'boom' ? .25 : .17);
       if (u >= 0 && u < 1) {
         star ??= hide(new THREE.Mesh(starred(11, .58), plain(0xffe9a0)));
         star.visible = true;
@@ -150,7 +150,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
         // Behind the thing and before him, so the burst frames what it struck.
         star.position.z = name === 'flash' ? 1.4 : -.5;
         star.rotation.z = .3 + u * .25;
-        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'clang' ? .34 : .42) * (.75 + .45 * (1 - (1 - u) ** 3)));
+        star.scale.setScalar((name === 'tap' ? .16 : name === 'flash' ? .26 : name === 'clang' ? .34 : name === 'boom' ? .78 : .42) * (.75 + .45 * (1 - (1 - u) ** 3)));
         star.material.opacity = 1 - u ** 3;
       }
     }

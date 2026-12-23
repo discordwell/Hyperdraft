@@ -87,7 +87,8 @@ describe("the Kennel Dog", () => {
   });
 
   describe("the last of a pack", () => {
-    const near = { key: "kennel_dog", fright: 19 } as const;
+    // On Hard, where it has half as much nerve again (content/hard.ts).
+    const near = { key: "kennel_dog", fright: 29 } as const;
     const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
     it("stays out as its nerve goes and says so once, and makes its move", () => {
