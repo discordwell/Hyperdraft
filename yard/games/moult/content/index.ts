@@ -10,7 +10,6 @@ import { cards } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
-import { beasts3, fights3 } from "./foes/act3.ts";
 import { FLAGS, INTRO, SPEAKERS, endingOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, relics } from "./relics.ts";
@@ -22,16 +21,16 @@ import { withThings } from "../mechanics/things.ts";
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
 const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2];
-const FOES = [...beasts1, ...beasts2, ...beasts3];
-const FIGHTS = [...fights1, ...fights2, ...fights3];
+const FOES = [...beasts1, ...beasts2];
+const FIGHTS = [...fights1, ...fights2];
 
 /** The two easy fights, one on each of the act's first two rows. */
-const OPENERS = { 1: [caseId("a1_watchman"), caseId("a1_trapjaw")], 2: [caseId("a2_men"), caseId("a2_beetles")], 3: [caseId("a3_seam"), caseId("a3_coursers")] } as const;
+const OPENERS = { 1: [caseId("a1_watchman"), caseId("a1_trapjaw")], 2: [caseId("a2_men"), caseId("a2_beetles")] } as const;
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const KINDS = ["midpoint", "elite", "pool", "street"] as const;
 const leadOf = (act: ActDef["act"], kind: LeadDef["kind"]) => leadId(`${kind}_${act}`);
 /** An act: its name, one fight for each of those, and its bosses, one of which a run meets. */
-const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string, string], bosses: readonly [string, ...string[]]): { readonly act: ActDef; readonly leads: readonly LeadDef[] } => {
+const act = (n: 1 | 2, name: string, leads: readonly [string, string, string, string], bosses: readonly [string, ...string[]]): { readonly act: ActDef; readonly leads: readonly LeadDef[] } => {
   const boss = (c: string) => ({ variants: [], fallback: caseId(c) });
   return {
     act: { act: n, name, coldOpens: [OPENERS[n][0]], boss: boss(bosses[0]), midpoint: leadOf(n, "midpoint"), elites: [leadOf(n, "elite")], pool: [leadOf(n, "pool")], street: [leadOf(n, "street")], others: { bosses: bosses.slice(1).map(boss) } },
@@ -41,7 +40,6 @@ const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string
 const ACTS = [
   act(1, "Hanger Wood", ["a1_sextons", "a1_antlion", "a1_heap", "a1_trapjaw"], ["a1_stag", "a1_wallfish", "a1_hornet"]),
   act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber"]),
-  act(3, "The King", ["a3_vinegar", "a3_aubrey", "a3_corridor", "a3_coursers"], ["a3_loy"]),
 ] as const;
 
 // ---- numbers: prices, pay and the map in content/road.ts --------------------------------------------------------------------------------------------------------
@@ -63,7 +61,7 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 const content: Content = {
   name: "moult", economy, tuning,
   cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(ACTS.flatMap((a) => a.leads)), people: SPEAKERS, flags: FLAGS,
-  acts: [ACTS[0].act, ACTS[1].act, { ...ACTS[2].act, ending: endingOf(ACTS.length) }],
+  acts: [ACTS[0].act, { ...ACTS[1].act, ending: endingOf(ACTS.length) }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),
   map: { ...road(FIGHTS, FOES), scenes: scenesOf(ACTS.length) },
