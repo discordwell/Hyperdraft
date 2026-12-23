@@ -7,7 +7,8 @@ import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import type { Beat, Step } from '../../types';
-import { MOBS, blasts, known, type McBoard, type McCard } from './board';
+import { COMING_MS, MOBS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -74,7 +75,15 @@ const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 /** Somebody blows itself up: the ground, and the fire after it. */
 const BLAST: Cue[] = [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 3 }];
 
-/** The Warden roars before each of its blows, as it comes and as it strikes, and they are the heaviest there are. */
+/** The largest of all come in a way of their own (`scene/giants.ts`): the ground breaks open, or wings come down, or a weight does. */
+function giantHeard(card: McCard, id: string, way: Coming, pan: number): Cue[] {
+  const at = (k: number) => (k * COMING_MS[way] * (card.side === 'you' ? 0.8 : 1)) / 1000;
+  const roar: Cue[] = /^(Warden|Ender Dragon)$/.test(card.name) ? [{ voice: 'roar', after: at(ROARS), pan, gain: 1, pitch: card.name === 'Warden' ? 0 : 5 }] : [];
+  if (way === 'ground') return [{ voice: 'crumble', gain: -5, pan }, { voice: 'chip', gain: -2, after: at(OPENS / 2), pan }, { voice: 'slam', gain: 2, after: at(OPENS), pan }, { voice: 'land', gain: 2, after: at(STANDS.ground), pan }, ...roar];
+  return [{ voice: 'land', gain: 4, touch: id, after: at(STANDS[way]), pan }, ...(way === 'falls' ? [{ voice: 'slam', after: at(STANDS.falls), pan }] : []), ...roar];
+}
+
+/** The Warden roars before each of its blows, and they are the heaviest there are. */
 const isWarden = (card: McCard | undefined) => known(card) && card.name === 'Warden';
 
 function ofBeat(step: Step<McBoard>, beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
@@ -82,7 +91,7 @@ function ofBeat(step: Step<McBoard>, beat: Beat, before: McBoard, after: McBoard
   const source = step.source ?? '';
   if (!isWarden(before.cards[source] ?? after.cards[source])) return heard;
   const pan = panOf(after, source);
-  if (beat.kind === 'come' || beat.kind === 'strike' || beat.kind === 'swing') return [...(heard ?? []), { voice: 'roar', pan }];
+  if (beat.kind === 'strike' || beat.kind === 'swing') return [...(heard ?? []), { voice: 'roar', pan }];
   if (beat.kind !== 'hurt') return heard;
   return [{ voice: 'slam', gain: 1, pan: step.kind === 'play' ? pan : panOf(before, beat.targets?.[0]) }, ...(heard ?? []).filter((c) => !/^(slam|hit|graze)$/.test(c.voice))];
 }
@@ -117,7 +126,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
-    case 'come': return [arrives(before, after)];
+    case 'come': return arrives(before, after);
     case 'step': return [{ voice: 'steps' }];
     case 'gain': return [{ voice: 'dig', pan }];
     case 'wear': return [{ voice: 'gear', pan }];
@@ -127,16 +136,17 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
 const standsIn = (board: McBoard, id: string): boolean => (['you', 'foe'] as const).some((who) => board[who].base.some((q) => q.piece === id) || board.lanes.some((l) => l[who].mobs.includes(id)));
 
 /** What has just come to stand somewhere is heard by what it is and how heavy, when the ground has it. */
-function arrives(before: McBoard, after: McBoard): Cue {
+function arrives(before: McBoard, after: McBoard): Cue[] {
   const id = Object.keys(after.cards).find((k) => standsIn(after, k) && !standsIn(before, k));
   const card = id ? after.cards[id] : undefined;
-  if (!known(card)) return { voice: 'drop' };
+  if (!known(card)) return [{ voice: 'drop' }];
   const pan = card.side === 'you' ? -0.35 : 0.35;
-  const when = { pan, touch: id, after: 0.21 };
-  if (card.name === 'Torch') return { voice: 'kindle', ...when };
-  if (isStone(card)) return { voice: 'set', ...when };
-  if (isBuilt(card)) return { voice: 'build', ...when };
-  return { voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when };
+  const when = { pan, touch: id, after: 0.21 }, way = comingOf(card);
+  if (way) return giantHeard(card, id!, way, pan);
+  if (card.name === 'Torch') return [{ voice: 'kindle', ...when }];
+  if (isStone(card)) return [{ voice: 'set', ...when }];
+  if (isBuilt(card)) return [{ voice: 'build', ...when }];
+  return [{ voice: card.kind === 'monster' ? 'rise' : 'land', gain: Math.min(4, ((card.attack ?? 0) + (card.health ?? 0) - 6) / 2), ...when }];
 }
 
 export default {
@@ -274,7 +284,7 @@ export default {
 function ofLanding(kind: string, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
   if (/^(mine|work|step|strike|hit|end_turn)$/.test(kind)) return usual.filter((c) => c.voice === 'draw');
   const cues: Cue[] = [];
-  if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(arrives(before, after));
+  if (Object.keys(after.cards).some((id) => standsIn(after, id) && !standsIn(before, id))) cues.push(...arrives(before, after));
   if (after.lanes.some((l, n) => l.torch && !before.lanes[n].torch)) cues.push({ voice: 'kindle' });
   for (const who of ['you', 'foe'] as const) if (JSON.stringify(after[who].gear) !== JSON.stringify(before[who].gear)) cues.push({ voice: 'gear' });
   return cues.length ? [...cues, ...usual.filter((c) => c.voice === 'draw')] : undefined;

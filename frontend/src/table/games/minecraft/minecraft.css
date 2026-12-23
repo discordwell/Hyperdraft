@@ -23,7 +23,7 @@
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
 .mc-spot::after, .mc-body::after { content: none !important; } /* a dead one's number lies outside the world (kit/motion.tsx) */
-.t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } /* who strikes whom is seen: they go there */
+@media (prefers-reduced-motion: no-preference) { .t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
 .mc .mc-body[data-acting] { scale: 1; }
 .mc .mc-body[data-ghost] { opacity: .85; }
 .mc .mc-body { z-index: 1; }
@@ -122,6 +122,10 @@
 /* ---- the foot: niches cut into the rock under the cave. The hand is the largest thing in it and stands up over its edge; what
    you have and can craft with it is a small bag at its side */
 .mc-foot { position: absolute; inset: auto 0 0; height: var(--foot); display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) calc(var(--foot) * .98); align-items: center; gap: calc(var(--foot) * .06) 24px; padding: calc(var(--foot) * .085) 22px calc(var(--foot) * .045); }
+/* while the world goes up close to somebody (useClose), the rock stays where it is */
+.mc-rock { position: absolute; inset: auto 0 0; height: var(--foot); opacity: 0; pointer-events: none; background: #56526e; box-shadow: 0 -4px 0 #7b7893, 0 -7px 0 #35304f; }
+.mc[data-time=night] .mc-rock { background: #1c2246; box-shadow: 0 -4px 0 #343c6b, 0 -7px 0 #11142e; }
+.mc[data-phone] .mc-rock { display: none; }
 .mc-niche { position: relative; background: var(--hole); box-shadow: inset 0 5px 0 #15112a, 0 0 0 4px var(--stone), 0 4px 0 4px var(--stone-lo), 0 -4px 0 4px var(--stone-hi); border-radius: 0 !important; }
 .mc-foot .mc-purse { display: grid; grid-template-columns: repeat(5, calc(var(--foot) * .235)); gap: 11px; }
 .mc-foot .mc-stuff { position: relative; display: block; width: 100%; height: calc(var(--foot) * .215); padding: 5px 0 0 1px; font-size: calc(var(--foot) * .125); line-height: 1; }
@@ -191,7 +195,7 @@
 .t-table:has(.mc) .t-held { transition: opacity .1s; }
 .t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
 
-.t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; }
+.t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 
 /* ---- what letting go does */
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }
@@ -277,6 +281,8 @@
 
 @media (max-width: 1360px), (max-height: 800px) { /* a small window: the same foot, smaller */
   .mc:not([data-phone]) .mc-foot { column-gap: 16px; padding-inline: 16px; }
+  .mc:not([data-phone]) .mc-foe { top: 114px; gap: 11px; padding: 3px 9px; }
+  .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { font-size: 22px; }
   .mc:not([data-phone]) .t-controls { --undo: 30px; }
   .mc:not([data-phone]) .t-controls .t-button { font-size: 17px; }
   .mc:not([data-phone]) .t-controls .t-button small { display: none; }

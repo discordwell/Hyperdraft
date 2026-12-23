@@ -62,7 +62,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Guessed />
       {asked ? <Question answers={answers} /> : (
         <>
-          <div className="yg-hand" style={{ ...court.hand }}><Hand fan={court.phone ? 7 : 3}>{(c) => <HandCard id={c.id} />}</Hand></div>
+          <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length } as CSSProperties}><Hand fan={court.phone ? 7 : 3}>{(c) => <HandCard id={c.id} />}</Hand></div>
           <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>
         </>
       )}
