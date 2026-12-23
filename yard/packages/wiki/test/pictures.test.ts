@@ -1,12 +1,12 @@
 // The wiki's pictures where a game draws them in code (src/pictures.ts `drawnSvg`, `fillPictures` with a drawing): a
 // key no final fills takes the game's drawing as an SVG file of its own, at its own shape or a place's.
 
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkLinks } from "../src/checks.ts";
 import type { Draw } from "../src/pictures.ts";
-import { fillPictures, finalsIn } from "../src/pictures.ts";
+import { WIKI_DIR, fillPictures, finalsIn } from "../src/pictures.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 /** The first bytes of a WebP: a final that is a picture. */
@@ -48,6 +48,19 @@ describe("pictures a game draws in code", () => {
     expect(files.get("cards/x.html")).toBe('<img data-art="card/the_prize" alt=""><img src="../art/card.drawn.svg" data-art="card/drawn" alt=""><img src="../art/card.drawn.svg" data-art="card/drawn" alt="">');
     expect(files.get("art/card.drawn.svg")).toBe("<svg/>");
     expect(files.get("cases/y.html")).toBe(pages().get("cases/y.html"));
+  });
+
+  it("are taken from the folder of those drawn for the wiki alone too, a list's from the small one where there is one", () => {
+    const dir = testDir("yard-finals-");
+    try {
+      mkdirSync(join(dir, WIKI_DIR));
+      for (const name of ["place.meadow", "place.meadow.small", "place.hill"]) writeFileSync(join(dir, WIKI_DIR, `${name}.webp`), WEBP);
+      const files = new Map([["cases/index.html", '<span class="pic pic-place pic-tile"><img data-art="place/meadow" alt=""></span><span class="pic pic-place pic-tile"><img data-art="place/hill" alt=""></span>'], ["cases/meadow.html", '<span class="pic pic-place"><img data-art="place/meadow" alt=""></span>']]);
+      fillPictures(files, finalsIn(dir));
+      expect([...files.values()].map((html) => [...html.matchAll(/src="([^"]*)"/g)].map((m) => m[1]))).toEqual([["../art/place.meadow.small.webp", "../art/place.hill.webp"], ["../art/place.meadow.webp"]]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("leave a key no final fills empty where the game draws none", () => {

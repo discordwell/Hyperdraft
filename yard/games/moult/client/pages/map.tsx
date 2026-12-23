@@ -255,7 +255,7 @@ function paysOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { r
   if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. ${hers ?? `Pays ${s.says}.`}` };
   if (s.kind === "fight") return { title: s.name ?? word, line: hers ?? `Pays ${s.says}.` };
   if (s.kind === "event") return { title: s.name ?? word, line: s.name === undefined ? "Somebody there, and a choice." : said(s.says) };
-  if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for gold, or have a card taken out of your deck." };
+  if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for pearls, or have a card taken out of your deck." };
   if (s.kind === "rest") return { title: word, line: hers ?? `${said(s.says)} One or the other.` };
   if (s.kind === "chest") return { title: word, line: "Three relics. It shuts on the first you take." };
   return { title: word, line: said(s.says) };

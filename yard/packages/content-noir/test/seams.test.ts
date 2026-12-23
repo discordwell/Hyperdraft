@@ -94,7 +94,7 @@ describe("the seams between acts (rule 186)", () => {
     for (const c of forms) {
       const told = noirStory.cases.find((x) => x.case === c);
       expect(told?.cracked, c).toEqual([
-        "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
+        "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill.",
       ]);
       expect(told!.speaker, c).toBe("bust/ragman");
     }

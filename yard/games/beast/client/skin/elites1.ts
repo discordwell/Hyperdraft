@@ -204,6 +204,7 @@ function shyGuy(kit: Kit) {
     [15, 6, 5, 2], [22, 11, 9, 1], [30, 15, 10, -1], [36, 16, 9, -2], [41, 13, 7, -2],
     [44, 8, 5, -2], [45, 0]]), 0, 0, 0);
   const skull = joint(back), nape = joint(back, -3, 37, 1);
+  kit.face(skull);
   skull.shape(alabaster, sculpt([[-9, 0], [-7, 6, 7], [-2, 10, 9], [5, 11.7, 10.5],
     [10, 10, 10], [14, 7, 7], [16, 3, 3], [16.5, 0]]), 0, 0, 0);
   skull.ball(alabaster, 0, -3.5, 10.4, 7.7, 3.4, 4.6);
@@ -359,6 +360,7 @@ function builderBear(kit: Kit) {
   belly.cord(cocoa, .66, [0, 7, 17], [0, -2, 19], [0, -15, 16]);
   for (let i = 0; i < 4; i++) belly.ball(cocoa, 0, -2 - i * 3.5, 19 - .23 * i * i, 2.3, .57, .59, .46);
   const head = joint(belly, 0, 34, 3);
+  kit.face(head);
   head.shape(fur, sculpt([[-24, 0], [-22, 14, 12], [-18, 23, 17], [-12, 29, 21], [-4, 31, 23],
     [5, 29, 22], [14, 24, 19], [21, 16, 14], [25, 7, 6], [26, 0]], 28), 0, 0, 0);
   head.ball(biscuit, 0, -8, 18, 16, 11, 10);
@@ -482,6 +484,7 @@ function littleBear(kit: Kit) {
   chest.ball(0x305389, 0, -5, 8, 14, 12, 8);
   for (const s of sides) chest.cord(wool, .91, [s * 6, -10, 14.5], [0, -5, 16], [-s * 6, -1, 14.8]);
   const head = joint(chest, 0, 25, 4);
+  kit.face(head);
   const ear = joint(head, -23, 12);
   ear.ball(rose, -1, 7, 0, 11, 12, 6);
   ear.ball(cocoa, -1, 7, 4, 7.4, 7.4, 4);

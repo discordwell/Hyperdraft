@@ -38,6 +38,7 @@ import { BehindItem } from "./grid.tsx";
 import { TRIMS } from "./book/Border.tsx";
 import type { FieldOf } from "./book/Field.tsx";
 import { fieldOf, miniatureOn } from "./book/Leaf.tsx";
+import { pearls } from "../mechanics/kinds.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { usePace } from "./pages/goes.tsx";
@@ -499,7 +500,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Pearls ${o.run.gold}`} tip={{ title: pearls(o.run.gold), line: "Spent between fights." }} />}
         right={
           <>
             <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
@@ -545,7 +546,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
           // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
           const instead = (o as Tried).breaks?.[w.key as string]?.includes(e.uid) === true ? "This shell breaks" : after !== e.hp || !strikes ? undefined : shellLeft < e.block ? <Lost from={e.block} to={shellLeft} /> : (o as Tried).instead?.[e.uid];
-          return after === undefined || (after === e.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={(o as Tried).answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x.says : undefined))((o as Tried).heeds?.[w.key as string])} room={box.size.w - f.feet.x - 8} instead={instead} least={beasts?.loy.runsFor?.keeps === after} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
+          return after === undefined || (after === e.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={(o as Tried).answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x.says : undefined))((o as Tried).heeds?.[w.key as string])} room={box.size.w - f.feet.x - 8} instead={instead} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
         // Of a card that does nothing to it, or of the moult.
         const atOnce = about === undefined ? undefined : (o as Tried).answers?.[about]?.[e.uid];

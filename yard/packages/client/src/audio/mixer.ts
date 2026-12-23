@@ -1,8 +1,6 @@
-// The mixer's rules, kept apart from Web Audio so tests can run them (SPEC
-// §8.1, §8.8, §9.7): at most 3 effect voices and 1 interface voice at once,
-// at most 2 copies of one sound, the same sound twice within 40 ms plays once,
-// and the music ducks under a hit and comes back. Times are seconds on the
-// audio clock.
+// The mixer's rules, kept apart from Web Audio so tests can run them (SPEC §8.1, §8.8, §9.7): how many sounds may be heard
+// at once and which gives way, one moment's sound heard once, and how the tune sinks and comes back. Times are seconds on
+// the audio clock.
 
 import type { Rank, SfxBus, SoundId } from "./cues.ts";
 import { busOf, rankOf } from "./cues.ts";
@@ -18,8 +16,12 @@ export type Admit =
 
 export type VoiceLimits = { readonly effects: number; readonly ui: number; readonly copies: number; readonly dedupe: number };
 
-/** SPEC §8.1: 3 effects plus 1 interface; 40 ms. Two copies of one sound is the audio area's choice. */
-export const LIMITS: VoiceLimits = { effects: 3, ui: 1, copies: 2, dedupe: 0.04 };
+/**
+ * A blow is three or four sounds at once (what swings, what lands, what it lands on, his breath) and a hand is five cards:
+ * enough voices for a hand to go while a blow rings out, and copies enough for the hand. The same sound twice within a
+ * frame is one moment told twice.
+ */
+export const LIMITS: VoiceLimits = { effects: 16, ui: 3, copies: 5, dedupe: 0.014 };
 
 /** The most voices of `pool` sounding at once inside [at, end), counting a new one over that whole span. */
 function peakOverlap(pool: readonly Voice[], at: number, end: number): number {
@@ -29,6 +31,10 @@ function peakOverlap(pool: readonly Voice[], at: number, end: number): number {
   return most + 1;
 }
 
+/** Cards that go one after another are one flick each, this far apart at least, s: a slow page tells several of them in one frame. */
+export const FLICK = 0.034;
+const flicks = (id: SoundId): boolean => id.startsWith("card.");
+
 export class VoicePolicy {
   private readonly limits: VoiceLimits;
   private voices: Voice[] = [];
@@ -36,6 +42,13 @@ export class VoicePolicy {
 
   constructor(limits: VoiceLimits = LIMITS) {
     this.limits = limits;
+  }
+
+  /** When a sound asked for at `at` has its turn: a card's after the one before it. */
+  turn(id: SoundId, at: number): number {
+    if (!flicks(id)) return at;
+    const same = this.voices.filter((v) => v.id === id).map((v) => v.start).sort((a, b) => a - b);
+    return same.reduce((t, s) => (Math.abs(s - t) < FLICK - 1e-6 ? s + FLICK : t), at);
   }
 
   /** Decides whether a sound of `dur` seconds starting at `at` plays, and which voices it takes. */
@@ -82,16 +95,16 @@ export class VoicePolicy {
   }
 }
 
-/** A planned duck: the music bus sits at `db` from `at` until `until`, then comes back. */
-export type Duck = { readonly db: number; readonly at: number; readonly until: number };
+/** A planned dip: the tune stands at `db` from `at` until `until`, then comes back over `up` seconds. */
+export type Dip = { readonly db: number; readonly at: number; readonly until: number; readonly up: number };
 
 /**
- * Merges a new duck with the one in force: the deeper depth holds until the
- * later release. A duck that has already come back is replaced.
+ * Merges a new dip with the one in force: the deeper depth holds until the later release, and the slower way back is
+ * taken. A dip that has already come back is replaced.
  */
-export function mergeDuck(current: Duck | null, next: Duck): Duck {
+export function mergeDip(current: Dip | null, next: Dip): Dip {
   if (current === null || current.until <= next.at) return next;
-  return { db: Math.min(current.db, next.db), at: Math.min(current.at, next.at), until: Math.max(current.until, next.until) };
+  return { db: Math.min(current.db, next.db), at: Math.min(current.at, next.at), until: Math.max(current.until, next.until), up: Math.max(current.up, next.up) };
 }
 
 /** SPEC §8.8: Drunk 3 detunes the music 15 cents, Drunk 4 30 cents. */

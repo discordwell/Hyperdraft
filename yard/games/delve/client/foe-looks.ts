@@ -129,6 +129,11 @@ export const HURLS = "hurls";
 export const FELLED = "felled";
 /** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
 export const WREN_FALLS = "wren-falls";
+/** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
+export const ROW_LANDS = "row-lands";
+/** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
+export const LAST_BLOW = "last-blow";
+export const FIGHT_WON = "fight-won";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
@@ -137,6 +142,11 @@ export const STONE_FROM = "stone-from";
  * names what he is about: his blows and what comes of them have beats of their own. The last is his fall.
  */
 export const BOSS_FALLS = "boss-falls";
+/** How long (ms) after a cue's beats the hand goes down since they win the fight, or null where they don't: as the last foe lies there, or a while into a boss's own fall (2026-12-23: under the Great Tor's fall it lay there to the end). */
+export function handSinksAfter(beats: readonly { readonly beat: string; readonly move?: string; readonly n?: number }[]): number | null {
+  const won = beats.find((b) => b.beat === "own" && (b.move === FIGHT_WON || b.move === BOSS_FALLS));
+  return won === undefined ? null : won.move === BOSS_FALLS ? 700 : (won.n ?? 0);
+}
 export const KING_CALLS = "king-calls";
 export const KING_DARKENS = "king-darkens";
 export const KING_STRIKES = "king-strikes";

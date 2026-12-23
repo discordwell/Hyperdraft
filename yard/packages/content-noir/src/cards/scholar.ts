@@ -139,8 +139,8 @@ export const scholarCards: readonly CardDef[] = [
     // lint 13 found no state that tells the faces apart (no Hunch comes between the Habit landing and the turn's end
     // with nothing spent). The draw finds a symbol toward this turn's Hunch.
     id: cardId("the_big_picture"), name: "The Big Picture", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book"],
-    base: habit(1, bigPicture(1)),
-    upgraded: habit(1, bigPicture(2), [draw(1)]),
+    base: habit(1, bigPicture(1), [{ op: "hunch" }]),
+    upgraded: habit(1, bigPicture(2), [{ op: "hunch" }]),
   },
   {
     // One hit to each enemy, its number grown by the hand's spread, so Grit and Exposed count once on each.

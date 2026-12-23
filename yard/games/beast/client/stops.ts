@@ -1,5 +1,6 @@
 // What is done at a stop, as it is seen and heard (2026-12-23): SCP-261 takes a coin, turns its coils and drops what he
-// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it; a trophy comes out of its locker.
+// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it; a trophy comes out of its locker;
+// a card won goes to his deck.
 // The step's own replay runs each, so it goes at the player's speed and one press goes past it. What draws them goes by
 // the same times (machine.tsx, study.tsx, storeroom.tsx).
 
@@ -21,13 +22,19 @@ export const STOPS = {
   tears: { at: 170, ends: 560 },
   /** The others' shutters are down; the trophy is out of its locker; it is in the bar. */
   chooses: { shuts: 260, out: 160, lands: 520, ends: 640 },
+  /** His face runs along the plan's line to the room pressed, and lands in it (plan-walk.tsx). */
+  walks: { runs: 450, ends: 610 },
+  /** The card he takes is up out of its row; it is in his deck, 450 ms on, and the deck counts it; the page goes (the coordinator, 2026-12-23). */
+  keeps: { out: 110, lands: 560, ends: 720 },
 } as const;
 
-/** What the step now told did at a stop: the tray bought, the card gone or made better, the trophy taken. */
+/** What the step now told did at a stop: the tray bought, the card gone or made better, the trophy taken, the card taken (its place in the row); or the room of the plan gone to. */
 export type Stop =
   | { readonly on: "buys"; readonly tray: string }
   | { readonly on: "takesOut" | "betters" | "tears"; readonly card: number }
-  | { readonly on: "chooses"; readonly relic: string; readonly others: number };
+  | { readonly on: "chooses"; readonly relic: string; readonly others: number }
+  | { readonly on: "walks"; readonly from: string; readonly to: string }
+  | { readonly on: "keeps"; readonly nth: number };
 
 /** What was done between two observations of a run: null for anything but these. */
 export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | undefined): Stop | null {
@@ -36,6 +43,10 @@ export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | 
   const gone = before.find((c) => after.every((x) => x.uid !== c.uid));
   const relic = now.run.relics.find((r) => was.run.relics.every((x) => x.relic !== r.relic))?.relic;
   switch (was.screen.view) {
+    case "board": {
+      const from = was.run.map?.at ?? null, to = now.run.map?.at ?? null;
+      return from === null || to === null || from === to || was.run.act !== now.run.act ? null : { on: "walks", from, to };
+    }
     case "fence": {
       if (now.run.gold >= was.run.gold) return null;
       if (gone !== undefined) return { on: "takesOut", card: gone.uid };
@@ -49,7 +60,12 @@ export function stopOf(was: BeastObs | null | undefined, now: BeastObs | null | 
       return better === undefined ? null : { on: "betters", card: better.uid };
     }
     case "reward": {
-      const { choice } = was.screen, offered = choice === null || choice.choice === "card" ? [] : relicsOffered(choice);
+      const { choice } = was.screen;
+      if (choice?.choice === "card") {
+        const got = after.find((c) => !had.has(c.uid)), nth = got === undefined ? -1 : choice.options.findIndex((f) => f.card === got.card);
+        return nth < 0 ? null : { on: "keeps", nth };
+      }
+      const offered = choice === null ? [] : relicsOffered(choice);
       return relic === undefined || offered.every((r) => r.relic !== relic) ? null : { on: "chooses", relic, others: offered.length - 1 };
     }
     default:
@@ -63,10 +79,14 @@ const PRESS_ENDS: Beat = { beat: "pace", rate: 1, press: "ends" };
 
 /** The beats of a cue of a step that did something at a stop; null for a cue it leaves as it is. Told only where things move. */
 export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | null; readonly before?: BeastObs | null; readonly level?: MotionLevel }): readonly Beat[] | null {
-  if (cue.t !== "event" || at.level === undefined || at.level === "off") return null;
-  const stop = stopOf(at.before, at.obs), e = cue.event;
+  if (at.level === undefined || at.level === "off") return null;
+  const stop = stopOf(at.before, at.obs);
   if (stop === null) return null;
-  const { pays, buys, takesOut, betters, tears, chooses } = STOPS;
+  const { pays, buys, takesOut, betters, tears, chooses, keeps, walks } = STOPS;
+  // All a room's step tells comes in the block of the day he goes to it on.
+  if (stop.on === "walks") return cue.t === "block" && cue.edge === "start" && cue.block.block === "day" ? [PRESS_ENDS, heard("plan.walks", 0), heard("plan.lands", walks.runs), hold(walks.ends)] : null;
+  if (cue.t !== "event") return null;
+  const e = cue.event;
   switch (stop.on) {
     case "buys":
       if (e.e === "gold" && e.delta < 0) return [PRESS_ENDS, heard("vend.coin", pays.coin), heard("vend.coil", buys.turns), heard("vend.drops", buys.drops), hold(buys.lands)];
@@ -81,5 +101,7 @@ export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | n
       return e.e !== "cardRemoved" ? null : [PRESS_ENDS, heard("card.remove", tears.at), hold(tears.ends)];
     case "chooses":
       return e.e !== "relic" ? null : [PRESS_ENDS, ...(stop.others > 0 ? [heard("locker.shuts", chooses.shuts)] : []), heard("trophy.take", chooses.lands), hold(chooses.ends)];
+    case "keeps":
+      return e.e !== "cardGained" ? null : [PRESS_ENDS, { beat: "sound", sound: "card.gain", after: keeps.lands, instead: true }, hold(keeps.ends)];
   }
 }

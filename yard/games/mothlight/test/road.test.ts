@@ -284,17 +284,17 @@ it("a lantern with one light buys no card, relic, upgrade, gold or health for go
   expect(asked).toBeGreaterThan(3);
 });
 
-// Regression (a first player, 2026-12-22): five lights went out at an answer with 55 gold in hand, and the relic that keeps them had said nothing.
+// Regression (a first player, 2026-12-22): five lights went out at an answer with the money for it in hand, and the relic that keeps them had said nothing.
 it("Lamplighter's Fee keeps the lantern at an answer that would put it out, and says so", () => {
   const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "slack", 3);
   const choice = choices.find(c => c.id === "slack")!;
   const line = (at: GameState) => answersAt(game, at.run, at.run.mech!["wick"]!, stop, choice).find(a => a.id === "wait")!.lines[0]!.text;
   expect(line(state)).toBe("Your lantern goes out, and its 4 Flame with it");
   state.run.relics.push(relicId("moth_fee"));
-  expect(line(state)).toBe("Pay 10 gold, and your lantern stays lit");
+  expect(line(state)).toBe("Pay 1 button, and your lantern stays lit");
   const after = act(structuredClone(state), "mech:wick:wait");
-  expect([lanternOf(after.run).lit, after.run.gold]).toEqual([3, state.run.gold - 10]);
-  state.run.gold = 9;
+  expect([lanternOf(after.run).lit, after.run.gold]).toEqual([3, state.run.gold - 1]);
+  state.run.gold = 0;
   expect(lanternOf(act(state, "mech:wick:wait").run).lit).toBe(0);
 });
 
@@ -362,7 +362,7 @@ it("sells one night in a warm bed at a cove, as good as a rest, and the cove's c
   expect(keys(state)).toContain("mech:wick:bed");
   const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
   const slept = act(at({ hp: 20, maxHp: 64, gold: 100 }), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([39, 100 - 19 * BED.each]);
+  expect([slept.run.hp, slept.run.gold]).toEqual([39, 100 - 8]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
   expect(keys(slept)).toEqual(keys(state).filter(key => key !== "mech:wick:bed"));
   const rested = act(slept, "offDuty:rest");
@@ -370,11 +370,11 @@ it("sells one night in a warm bed at a cove, as good as a rest, and the cove's c
   expect(keys(rested).every(key => key.startsWith("travel:"))).toBe(true);
   // One hurt by less than a night pays for what is missing.
   const near = act(at({ hp: 60, maxHp: 64, gold: 100 }), "mech:wick:bed");
-  expect([near.run.hp, near.run.gold]).toEqual([64, 100 - 4 * BED.each]);
-  // As far as the gold goes, and an odd coin stays.
-  const short = act(at({ hp: 20, maxHp: 64, gold: 10 * BED.each + 1 }), "mech:wick:bed");
-  expect([short.run.hp, short.run.gold]).toEqual([30, 1]);
-  expect(keys(at({ gold: BED.each - 1 }))).not.toContain("mech:wick:bed");
+  expect([near.run.hp, near.run.gold]).toEqual([64, 100 - 2]);
+  // As far as the buttons go: 2 of them for 5 health.
+  const short = act(at({ hp: 20, maxHp: 64, gold: 2 * BED.asks }), "mech:wick:bed");
+  expect([short.run.hp, short.run.gold]).toEqual([20 + 2 * BED.for, 0]);
+  expect(keys(at({ gold: 0 }))).not.toContain("mech:wick:bed");
   expect(keys(at({ hp: state.run.maxHp }))).not.toContain("mech:wick:bed");
   const warm = act(at({ relics: [relicId("moth_stone")] }), "mech:wick:bed");
   expect(lanternOf(warm.run).lit).toBe(lanternOf(state.run).lit + 3);
@@ -418,14 +418,19 @@ function atShop(lit: number, relics: string[] = []): GameState {
   throw new Error("no chart has a shop");
 }
 
-it("a shop buys the light in the lantern once, at its price a light, and nothing keeps it lit", () => {
-  const sells = (state: GameState) => observe(game, state).legal.find(l => l.key === "mech:wick:sellLight")?.key;
+it("a shop buys one light after another at its price, says what the next fight then starts with, and nothing keeps the last one lit", () => {
+  const sells = (state: GameState) => { const { screen } = observe(game, state); return screen.view === "fence" ? screen.hub?.find(h => h.key === "mech:wick:sellLight") : undefined; };
   expect(sells(atShop(0))).toBeUndefined();
   for (const relics of [[], ["fee"]]) {
-    const before = atShop(6, relics), after = act(before, "mech:wick:sellLight");
-    expect([after.run.gold - before.run.gold, lanternOf(after.run).lit, after.screen.screen]).toEqual([6 * SALE.each, 0, "fence"]);
-    expect(sells(after)).toBeUndefined();
+    let state = atShop(6, relics); const seen = { act: 1, row: stopAt(state.run.map!)!.row + reachOf(6) };
+    for (let lit = 6; lit > 0; lit--) {
+      expect(sells(state)!.price).toBe(lit === 1 ? "your lantern goes out" : `your next fight starts with ${flameOf(lit - 1)} Flame, not ${flameOf(lit)}`);
+      const after = act(state, "mech:wick:sellLight");
+      expect([after.run.gold - state.run.gold, lanternOf(after.run).lit, after.screen.screen]).toEqual([SALE.each, lit - 1, "fence"]);
+      state = after;
+    }
+    expect(sells(state)).toBeUndefined();
     // What the light had shown of the way stays shown.
-    expect(roadOf(after.run).seen).toEqual({ act: 1, row: stopAt(before.run.map!)!.row + reachOf(6) });
+    expect(roadOf(state.run).seen).toEqual(seen);
   }
 });

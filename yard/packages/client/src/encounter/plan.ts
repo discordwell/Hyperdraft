@@ -66,15 +66,18 @@ export function actorName(a: PlanActor, enc: EncounterView, enemyName: (uid: num
  * whatever else takes health or gives it back, in sentences. The number beside them is core's `lost`, which has it all.
  */
 function besides(plan: EndTurnPlan): string[] {
-  const rest = plan.lost - coming(plan).afterBlock - plan.bleedNext;
+  const rest = (plan.trade?.lost ?? plan.lost - plan.bleedNext) - coming(plan).afterBlock;
   return [...(plan.bleedNext > 0 ? [`Your Bleeding takes ${plan.bleedNext} as your next turn starts.`] : []), ...(rest > 0 ? [`Something else takes ${rest} before your next turn.`] : rest < 0 ? [`You gain ${-rest} health.`] : [])];
 }
+
+/** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
+const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
 
 /** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
-export type Heart = { readonly loss: number; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
+export type Heart = { readonly loss: number; /** The health you have next turn, where you change places with one of them once everybody has swung: `loss` is then what the swings take. */ readonly then: number | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
 
 /**
  * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, what your Block takes
@@ -83,7 +86,7 @@ export type Heart = { readonly loss: number; /** What of it comes out of your go
 export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: number) => string): Heart | null {
   if (plan.closes) return null;
   const { total, afterBlock } = coming(plan);
-  if (total === 0 && plan.lost <= 0 && plan.unknown.length === 0) return null;
+  if (total === 0 && plan.lost <= 0 && plan.unknown.length === 0 && plan.trade === undefined) return null;
   const sources = plan.actors
     .filter((a) => a.acts && a.hits > 0)
     .map((a) => {
@@ -95,15 +98,17 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   // The cards still in your hand that go off as the turn ends.
   for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
   if (plan.early !== undefined) sources.unshift(`As your turn ends: ${plan.early.total}`);
-  const loss = Math.max(0, plan.lost);
+  // Everybody swings, and then the two of you change places: the swings first, and what you get after them.
+  const swap = plan.trade;
+  const loss = Math.max(0, swap?.lost ?? plan.lost);
   const gold = plan.taken ?? 0;
   const blocked = total - afterBlock - gold;
   const floor = plan.unknown.length > 0;
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
   const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−${gold} gold${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
-  const line = [...said, ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...plan.unknown.map(unknownLine)].join(" ");
-  return { loss, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
+  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
+  return { loss, then: swap?.gets ?? null, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }
 
 /**
@@ -178,16 +183,21 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes) return rows;
   const h = hand(plan, enc, staged);
-  if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} to the discard pile`]);
+  // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
+  if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
   if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
   const threats = plan.actors.filter((a) => a.acts && a.intent !== null).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent!.text}`);
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
   const { total, afterBlock } = coming(plan);
   const blocked = total - afterBlock;
-  const loss = Math.max(0, plan.lost);
-  const lost = plan.unknown.length > 0 ? (loss > 0 ? `${onTop(plan) ? "at least " : ""}-${loss} HP` : "HP not known") : `-${loss} HP`;
-  rows.push(["YOU", `${lost}${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}${besides(plan).map((s) => `. ${s.slice(0, -1)}`).join("")}`]);
+  const loss = Math.max(0, plan.trade?.lost ?? plan.lost);
+  const known = loss > 0 ? [`${plan.unknown.length > 0 && onTop(plan) ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
+  const changes = [...known, ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
+  const all = [...(changes.length === 0 ? [] : [changes.join(", ")]), ...besides(plan).map((s) => s.slice(0, -1))];
+  // A turn that does nothing to you says nothing of you.
+  if (all.length > 0) rows.push(["YOU", all.join(". ")]);
+  if (plan.trade !== undefined) rows.push(["SWAP", swapLine(plan.trade, enc)]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
   // Rule 172: the Drunk the next turn reads, in the observation's words.
   if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);

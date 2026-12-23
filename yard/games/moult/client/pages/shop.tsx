@@ -12,14 +12,17 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
+import { stroke } from "../signs/brush.ts";
 import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
 import { pilesOf } from "./deck.tsx";
 import { ThingTile } from "./offers.tsx";
+import { usePace } from "./goes.tsx";
 import type { Ware } from "./wares.tsx";
 import { Wares } from "./wares.tsx";
 import { Out } from "./out.tsx";
 import { moreOf, takesOut } from "./more.ts";
+import { pearls } from "../../mechanics/kinds.ts";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
@@ -108,32 +111,51 @@ export function Shop(props: Props) {
   );
 }
 
-/** How long a price that was pressed says what is missing, in ms. */
-const SAYS_MS = 1700;
+/** A price that is too high is underlined in so long, and says what is missing for so long after a finger's press, or until a mouse leaves it; then both fade, in ms. */
+const UNDER_MS = 160, SAYS_MS = 1500, FADES_MS = 240;
+/** The line, in one stroke of the pen. */
+const UNDER = stroke(5, 1, 5, 30, 3.6, 64, 4.8, 95, 2.8);
 
-/** What a thing costs. Pressed where she has too little, it shakes once and says how much she lacks. */
-function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The gold she lacks for it. */ readonly short: number; /** It is not to be had now, whatever she has. */ readonly off?: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
-  const { short } = props, at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState(0);
+/**
+ * What a thing costs. Pressed where she has too little, a red line is drawn under it, and beside it stands how much she
+ * lacks (the refusal of this book, asked for on 2026-12-23: nothing shakes).
+ */
+function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The pearls she lacks for it. */ readonly short: number; /** It is not to be had now, whatever she has. */ readonly off?: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
+  const { short } = props, pace = usePace(), at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState<"said" | "goes" | null>(null);
   useEffect(() => {
     // A control that is shut gives no click. On a phone the finger that comes down may be moving the shelf, and the page it opens says it.
-    const ware = at.current?.closest("button:not(.m-ware), .m-dealt"), ask = (): void => setAsked((n) => n + 1);
+    const ware = at.current?.closest<HTMLElement>("button:not(.m-ware), .m-dealt");
     if (short === 0 || !ware) return;
-    ware.addEventListener("pointerdown", ask as EventListener);
-    return () => ware.removeEventListener("pointerdown", ask as EventListener);
-  }, [short]);
-  useEffect(() => {
-    if (asked === 0) return;
-    const t = setTimeout(() => setAsked(0), SAYS_MS);
-    return () => clearTimeout(t);
-  }, [asked]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const goes = (): void => {
+      clearTimeout(t);
+      setAsked((a) => (a === null ? null : "goes"));
+      t = setTimeout(() => setAsked(null), FADES_MS * pace);
+    };
+    const ask = (e: PointerEvent): void => {
+      clearTimeout(t);
+      setAsked("said");
+      if (e.pointerType !== "mouse") t = setTimeout(goes, SAYS_MS);
+    };
+    const leaves = (e: PointerEvent): void => { if (e.pointerType === "mouse") goes(); };
+    ware.addEventListener("pointerdown", ask);
+    ware.addEventListener("pointerleave", leaves);
+    return () => {
+      clearTimeout(t);
+      setAsked(null);
+      ware.removeEventListener("pointerdown", ask);
+      ware.removeEventListener("pointerleave", leaves);
+    };
+  }, [short, pace]);
+  const fades = { transitionDuration: `${FADES_MS * pace}ms` };
   if (props.sold) return <span className="m-price m-sold">Sold</span>;
   if (props.note != null) return <span className="m-price m-no">{props.note}</span>;
   return (
-    <span ref={at} className="m-price" data-short={short === 0 && props.off !== true ? undefined : ""} data-asked={asked === 0 ? undefined : ""}>
-      {asked > 0 && <em key={asked} role="status">{short} gold short</em>}
+    <span ref={at} className="m-price" data-tip-clear="" data-short={short === 0 && props.off !== true ? undefined : ""} data-asked={asked ?? undefined}>
       <Glyph name="gold" size={24} />
       {props.full !== undefined && <s aria-label={`was ${props.full}`}>{props.full}</s>}
       <b data-half={props.full === undefined ? undefined : ""}>{props.n}</b>
+      {asked !== null && <><svg className="m-under" viewBox="0 0 96 8" aria-hidden style={{ ...fades, animationDuration: `${UNDER_MS * pace}ms` }}><path d={UNDER} /></svg><em role="status" style={fades}>{short} short</em></>}
     </span>
   );
 }
@@ -141,9 +163,9 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
 /** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
 function OpenDeck(props: { readonly price: number; readonly short: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
   const line = props.used ? "Once a visit." : !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. It costs more each time.";
-  const tip = useTip({ title: `Take a card out: ${props.price} gold`, line });
+  const tip = useTip({ title: `Take a card out: ${pearls(props.price)}`, line });
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
+    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${pearls(props.price)}`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
       <span className="m-remove">
         <Glyph name="goes" size={34} />
         <b>Take a card out</b>

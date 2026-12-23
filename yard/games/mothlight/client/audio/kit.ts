@@ -209,6 +209,48 @@ export function bell(s: Synth, at: number, f: number, dur: number, peak = 1, dar
   s.burst({ at, dur: 0.02, type: "bandpass", freq: f * 3, q: 0.8, attack: 0.001, peak: peak * 0.18 * db(-dark) });
 }
 
+/** A string plucked: noise going round a tuned line that dulls it (Karplus and Strong), `bright` 0 to 1. */
+export function plucked(ctx: BaseAudioContext, rng: Rng, f: number, seconds: number, bright: number, rate = ctx.sampleRate): AudioBuffer {
+  const n = Math.ceil(seconds * rate);
+  const buf = ctx.createBuffer(1, n, rate);
+  const d = buf.getChannelData(0);
+  const period = rate / f - 0.5;
+  const len = Math.floor(period);
+  const frac = period - len;
+  const line = new Float32Array(len);
+  let soft = 0;
+  for (let i = 0; i < len; i++) {
+    soft += (0.15 + 0.8 * bright) * (rng() * 2 - 1 - soft);
+    line[i] = soft;
+  }
+  let mean = 0;
+  for (const x of line) mean += x / line.length;
+  for (let i = 0; i < len; i++) line[i]! -= mean;
+  const keep = Math.exp(-6.9 / (seconds * 0.9 * f));
+  let p = 0;
+  let last = 0;
+  let ap = 0;
+  let apIn = 0;
+  // A one-pole allpass carries the part of a sample the line cannot, so the string is in tune.
+  const c = (1 - frac) / (1 + frac);
+  for (let i = 0; i < n; i++) {
+    const x = line[p]!;
+    d[i] = x;
+    const y = keep * (0.5 * x + 0.5 * last);
+    last = x;
+    const out = c * y + apIn - c * ap;
+    apIn = y;
+    ap = out;
+    line[p] = out;
+    p = p >= len - 1 ? 0 : p + 1;
+  }
+  let peak = 0;
+  for (const x of d) peak = Math.max(peak, Math.abs(x));
+  const fade = 0.06 * rate;
+  for (let i = 0; i < n; i++) d[i]! *= Math.min(1, (n - i) / fade) / peak;
+  return buf;
+}
+
 // ---- The long loops -------------------------------------------------------------------------------------------------
 
 /** A loop's size: `seconds` round, and the `tail` drawn past it that the shell lays over its start. */
@@ -400,47 +442,8 @@ export class Desk {
     return buf;
   }
 
-  /** A string plucked: noise going round a tuned line that dulls it (Karplus and Strong), `bright` 0 to 1. */
   plucked(f: number, seconds: number, bright: number): AudioBuffer {
-    const rate = this.ctx.sampleRate;
-    const n = Math.ceil(seconds * rate);
-    const buf = this.ctx.createBuffer(1, n, rate);
-    const d = buf.getChannelData(0);
-    const period = rate / f - 0.5;
-    const len = Math.floor(period);
-    const frac = period - len;
-    const line = new Float32Array(len);
-    let soft = 0;
-    for (let i = 0; i < len; i++) {
-      soft += (0.15 + 0.8 * bright) * (this.rng() * 2 - 1 - soft);
-      line[i] = soft;
-    }
-    let mean = 0;
-    for (const x of line) mean += x / line.length;
-    for (let i = 0; i < len; i++) line[i]! -= mean;
-    const keep = Math.exp(-6.9 / (seconds * 0.9 * f));
-    let p = 0;
-    let last = 0;
-    let ap = 0;
-    let apIn = 0;
-    // A one-pole allpass carries the part of a sample the line cannot, so the string is in tune.
-    const c = (1 - frac) / (1 + frac);
-    for (let i = 0; i < n; i++) {
-      const x = line[p]!;
-      d[i] = x;
-      const y = keep * (0.5 * x + 0.5 * last);
-      last = x;
-      const out = c * y + apIn - c * ap;
-      apIn = y;
-      ap = out;
-      line[p] = out;
-      p = p >= len - 1 ? 0 : p + 1;
-    }
-    let peak = 0;
-    for (const x of d) peak = Math.max(peak, Math.abs(x));
-    const fade = 0.06 * rate;
-    for (let i = 0; i < n; i++) d[i]! *= Math.min(1, (n - i) / fade) / peak;
-    return buf;
+    return plucked(this.ctx, this.rng, f, seconds, bright);
   }
 
   /** Plays a kept note at `at`: `gain` dB, at a place on the desk. */
