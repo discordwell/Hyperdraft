@@ -1,4 +1,4 @@
-# Everybody Back In: Hard with three rooms softened, 23 December 2026 (c828f5880; the build that is out plays the same), read by 13:45 UTC
+# Everybody Back In: Hard with three rooms softened, 23 December 2026 (c828f5880; the build that is out plays the same), read by 13:42 UTC
 
 - **A strong human should win about three runs in ten on Hard.** Our strongest test player won 9 of 30, so 17 to 48 in 100, as on the build before (c4d4d9b1b). That is the aim.
 - **A player with a person's habits wins about one run in five:** 6 of 30, so 10 to 37 in 100. Fifteen of its 24 lost runs end in Act 2, and it walks into every one of those last fights with 38 health or less.
