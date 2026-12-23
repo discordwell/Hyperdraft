@@ -1,6 +1,6 @@
 // Where a run stops for something else than a fight or a choice: the wreck, the cove, and open sea, the trading boat's too (trader.ts).
 
-import { chapel } from "./coves.ts";
+import { chapel, cliff } from "./coves.ts";
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
 import { blob, boat, shore, tower } from "./places.ts";
@@ -47,11 +47,11 @@ export function wreck(act: Act): string {
 }
 
 /** A cove: a bed made up in a boat, a lamp, a bench to work at. Each act has one of its own (coves.ts). */
-export const cove = (act: Act): string => (act === 2 ? chapel() : beach(act));
+export const cove = (act: Act): string => (act === 1 ? beach() : act === 2 ? chapel() : cliff());
 
-/** A beach out of the wind. */
-function beach(act: Act): string {
-  const p = new Paint(nights[act - 1]!, 380, 110 + act), n = p.night, hot = { x: 806, y: 430, r: 640 };
+/** The first act's: a beach out of the wind. */
+function beach(): string {
+  const act = 1, p = new Paint(nights[0], 380, 111), n = p.night, hot = { x: 806, y: 430, r: 640 };
   moon(p, act, 1010, 196, 44);
   const far = shore(p, act);
   p.add(far); p.haze(0.5); p.water(far); p.glitter(1010, 240, 90, n.moon, 0.6);

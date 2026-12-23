@@ -1,8 +1,10 @@
-// The cove of Act 2, a flooded chapel seen from under its roof; the others are in stands.ts. Where Pip's lantern is at
-// night, and where he lies by day, asleep.ts knows too.
+// The coves of the last two acts, each seen from a place of its own: a flooded chapel, from under its roof, and a hole in
+// a black cliff, from far out on the water. The first act's is in stands.ts. Where Pip's lantern is at night, and where he
+// is by day, asleep.ts knows too; where the hole is, cove.tsx.
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, curve, f, line, nights } from "./kit.ts";
+import { blob, boat } from "./places.ts";
 
 const DEG = Math.PI / 180;
 const mid = (a: P, b: P, t = 0.5): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -232,5 +234,131 @@ export function chapel(): string {
     p.solid(curve(ring([lx, ly - 11], 15, 12, 14), true), ["#6b5670", "#37283f"], { cool: [0, 2.5], coolA: 0.8 }), `<path d="M${f(lx - 8)} ${f(ly - 14)}q0 -20 8 -20t8 20" fill="none" stroke="#1c1226" stroke-width="5"/><path d="M${f(lx - 8)} ${f(ly - 14)}q0 -20 8 -20" fill="none" stroke="${n.rim}" stroke-width="1.4" stroke-opacity=".7"/>`,
     p.sparks(LAMP[0], 600, 420, 330, 18, FLAME.glow));
 
+  return p.svg();
+}
+
+/** The cove of Act 3: a cliff of black pillars with one hole in it, a light on, and someone at home. */
+export function cliff(): string {
+  const p = new Paint(nights[2], 640, 113), n = p.night, SEA = 640, SILL = 572, CX = 820, HALF = 264, LAMP: P = [CX + 6, 446], hot = { x: LAMP[0], y: LAMP[1] - 10, r: 340 };
+  p.moon = [40, 300];
+  p.sky(null, 0.6);
+  p.add(`<ellipse cx="20" cy="330" rx="620" ry="330" fill="${p.rad([[0, n.moon, 0.7], [0.3, n.haze, 0.5], [0.65, n.low, 0.35], [1, n.low, 0]])}"/>`);
+
+  // ---- the pillars, each three-sided to us, wider apart toward the top
+  type Pillar = { readonly x: number; readonly w: number; readonly top: number; readonly end: number; readonly sill: number };
+  const RIDGE: readonly P[] = [[-60, 372], [40, 344], [96, 300], [170, 282], [214, 214], [310, 186], [352, 112], [440, 92], [500, 20], [620, -60], [W + 200, -60]];
+  const ridge = (x: number): number => { const i = Math.max(1, RIDGE.findIndex(([a]) => a > x)), [a, b] = [RIDGE[i - 1]!, RIDGE[i]!]; return a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]); };
+  // A star behind the cliff is not there to twinkle.
+  p.lives.stars.splice(0, Infinity, ...p.lives.stars.filter(({ x, y }) => y < ridge(x) - 30));
+  const lean = (x: number, y: number): P => [x + (x - CX) * 0.07 * ((SEA - y) / SEA), y];
+  const arch = (x: number): number => { const u = Math.abs(x - CX) / HALF; return u >= 1 ? SILL : SILL - 200 * (1 - u ** 2.7) ** 0.6; };
+  const pillars: Pillar[] = [];
+  for (let x = -50; x < W + 60;) { const w = p.between(25, 42), m = x + w / 2; pillars.push({ x, w, top: ridge(m) + p.between(-16, 12), end: arch(m) + (Math.abs(m - CX) < HALF ? p.between(-9, 9) : 0), sill: SILL + p.between(-3, 4) }); x += w; }
+  const inHole = (c: Pillar): boolean => c.end < SILL - 14;
+  const all = line([[-60, SEA + 6], ...pillars.flatMap((c): P[] => [lean(c.x, c.top), lean(c.x + c.w * 0.3, c.top + 5), lean(c.x + c.w, c.top - 2)]), [W + 80, SEA + 6]], true);
+  const holed = pillars.filter(inHole), HEX = 8;
+  /** The opening: along the broken ends of the pillars over it, and back along its sill. */
+  const hole = line([...holed.flatMap((c): P[] => [lean(c.x, c.end), lean(c.x + c.w * 0.28, c.end + HEX), lean(c.x + c.w * 0.74, c.end + HEX), lean(c.x + c.w, c.end)]), ...[...holed].reverse().flatMap((c): P[] => [lean(c.x + c.w, c.sill), lean(c.x, c.sill)])], true);
+
+  // ---- the water, and what it gives back of the light
+  p.water(`<rect width="${W}" height="${SEA}" fill="#04020a"/><path d="${line([[-20, SEA], [-20, 372], [96, 300], [310, 186], [440, 92], [620, -60], [-20, -60]], true)}" fill="${p.lin([[0, n.low], [1, n.haze]])}" opacity=".7"/><ellipse cx="${CX}" cy="500" rx="300" ry="170" fill="${p.rad([[0, FLAME.edge, 0.95], [0.5, FLAME.ember, 0.5], [1, FLAME.ember, 0]])}"/>`);
+  p.glitter(60, 250, 260, n.haze, 0.35);
+  p.glitter(CX, 250, 300, FLAME.edge, 0.7, SEA + 8);
+  p.glitter(CX, 230, 130, FLAME.glow, 1, SEA + 6);
+
+  // ---- the cliff
+  let lit = "", front = "", dark = "", cracks = "", ledges = "";
+  for (const c of pillars) {
+    const fold = 0.5 + 0.34 * Math.sin(c.x * 0.0125 + 0.6) + 0.16 * Math.sin(c.x * 0.041), k = Math.max(0.05, fold * p.between(0.6, 1.2)), low = SEA + 6;
+    const face = (a: number, b: number): string => line([lean(c.x + c.w * a, c.top), lean(c.x + c.w * b, c.top), lean(c.x + c.w * b, low), lean(c.x + c.w * a, low)], true);
+    lit += `<path d="${face(0, 0.3)}" opacity="${(0.52 * k).toFixed(2)}"/>`;
+    front += `<path d="${face(0.3, 0.75)}" opacity="${(0.42 * k).toFixed(2)}"/>`;
+    dark += `<path d="${face(0.75, 1)}" opacity="${(0.4 + 0.4 * p.roll()).toFixed(2)}"/>`;
+    for (let y = c.top + p.between(20, 90); y < SEA; y += p.between(50, 240)) {
+      const tip = p.between(-9, 9), q = [lean(c.x, y), lean(c.x + c.w * 0.3, y + 3 + tip * 0.3), lean(c.x + c.w * 0.75, y + 3 + tip * 0.75), lean(c.x + c.w, y + tip)];
+      if (p.roll() < 0.6) cracks += line(q.slice(0, 2 + Math.floor(p.roll() * 3)));
+      // Here and there a length of a pillar has fallen out.
+      if (p.roll() < 0.2) { const t = p.between(16, 70); ledges += line(q.map(([a, b]): P => [a, b + t + 2])); dark += `<path d="${line([...q, ...[...q].reverse().map(([a, b]): P => [a, b + t])], true)}" opacity=".85"/>`; }
+    }
+  }
+  p.add(`<path d="${all}" fill="${n.near}"/><g clip-path="${p.clip(all)}"><g fill="${n.haze}">${lit}</g><g fill="${n.low}">${front}</g><g fill="#04020a">${dark}</g><path d="${cracks}" stroke="#04020a" stroke-width="3" fill="none"/><path d="${ledges}" stroke="${n.rim}" stroke-width="1.6" stroke-opacity=".22" fill="none"/>`,
+    // Where the sky reaches it there is a little colour; the rest is night.
+    `<rect width="${W}" height="${SEA + 10}" fill="${p.lin([[0, "#04020a", 0.1], [0.34, "#04020a", 0.62], [1, "#04020a", 0.84]], [0, 1], [120, 120, 900, 420])}"/></g>`);
+  // Great ledges, each a step back in the wall: what is under one is in its shadow.
+  const step = (x0: number, x1: number, y: number, fall: number): void => {
+    const run = pillars.filter((c) => c.x >= x0 && c.x < x1), edge = run.flatMap((c, i): P[] => { const h = y + fall * i + p.between(-20, 20); return [lean(c.x, h - 2), lean(c.x + c.w * 0.3, h + 2), lean(c.x + c.w * 0.74, h + 2), lean(c.x + c.w, h - 1)]; });
+    let caught = "";
+    for (let i = 0; i < edge.length; i += 4) if (p.roll() < 0.62) caught += line(edge.slice(i, i + 2 + Math.floor(p.roll() * 3)));
+    p.add(`<path d="${line([...edge, ...[...edge].reverse().map(([a, b], i): P => [a, b + 74 + 24 * Math.sin(i * 0.7)])], true)}" fill="#04020a" opacity=".75" filter="${p.soft(5)}"/><path d="${caught}" stroke="${n.rim}" stroke-width="2.2" stroke-opacity=".3" fill="none"/>`);
+  };
+  step(330, 640, 236, 5), step(860, 1290, 168, -4), step(1230, W + 40, 372, 6), step(60, 400, 470, 3), step(1420, W + 40, 96, 3);
+  // Snow along the broken top.
+  let snow = "", rim = "";
+  for (const c of pillars) if (c.top > -20) { const a = lean(c.x, c.top), b = lean(c.x + c.w * 0.3, c.top + 5), d = lean(c.x + c.w, c.top - 2); snow += `M${f(a[0] - 2)} ${f(a[1] + 3)}Q${f(b[0])} ${f(b[1] - 10 - p.between(0, 5))} ${f(d[0] + 1)} ${f(d[1] + 2)}L${f(b[0])} ${f(b[1] + 4)}Z`; rim += line([a, lean(c.x, c.top + p.between(40, 130))]); }
+  p.add(`<path d="${rim}" stroke="${n.rim}" stroke-width="2.4" stroke-opacity=".6" fill="none"/><path d="${snow}" fill="${n.moon}" opacity=".85"/>`);
+
+  // ---- the hole: a room with a lamp in it
+  let back = "";
+  for (let x = CX - HALF, i = 0; x < CX + HALF; i++) { const w = p.between(15, 25); back += `<rect x="${f(x)}" y="340" width="${f(w * 0.36)}" height="240" fill="#3a0f14" opacity="${(0.16 + 0.2 * p.roll()).toFixed(2)}"/>`; x += w; }
+  const deeper = curve([[CX - 236, SILL + 6], [CX - 226, 486], [CX - 170, 418], [CX - 60, 384], [CX + 70, 386], [CX + 176, 420], [CX + 226, 490], [CX + 234, SILL + 6]]);
+  p.add(`<g clip-path="${p.clip(hole)}"><rect x="500" y="330" width="640" height="260" fill="#451a1c"/><path d="${deeper}Z" fill="#7c3322"/><circle cx="${CX}" cy="446" r="300" fill="${p.rad([[0, FLAME.heart, 1], [0.12, FLAME.glow, 0.95], [0.36, FLAME.edge, 0.78], [0.7, FLAME.ember, 0.4], [1, FLAME.ember, 0]])}"/>${back}<path d="${deeper}" fill="none" stroke="#2a0c14" stroke-width="16" stroke-opacity=".5" filter="${p.soft(7)}"/><rect x="500" y="440" width="640" height="150" fill="${p.lin([[0, "#5a1a1a", 0], [1, "#5a1a1a", 0.5]])}"/></g>`);
+
+  // Its light on the stone round it: the broken ends over it, the sides that look toward it, and its sill.
+  let ends = "", edges = "", sill = "";
+  for (const c of pillars) {
+    const m = c.x + c.w / 2, off = Math.abs(m - CX);
+    if (inHole(c)) {
+      const a = (1 - off / HALF) * 0.5 + 0.5, h = c.end;
+      ends += `<path d="${line([lean(c.x, h), lean(c.x + c.w * 0.28, h + HEX), lean(c.x + c.w * 0.74, h + HEX), lean(c.x + c.w, h), lean(c.x + c.w * 0.74, h - 5), lean(c.x + c.w * 0.28, h - 5)], true)}" fill="${FLAME.edge}" opacity="${(0.85 * a).toFixed(2)}"/>`;
+      sill += line([lean(c.x + 1, c.sill), lean(c.x + c.w - 1, c.sill)]);
+    }
+    if (off < HALF + 190) {
+      const over = inHole(c) ? c.end : SILL - 10, near = Math.max(0, 1 - Math.max(0, off - HALF) / 190), side = m < CX ? c.x + c.w - 1.5 : c.x + 1.5;
+      edges += `<path d="${line([lean(side, over + (inHole(c) ? 0 : 50)), lean(side, over - 150 * near - 30)])}" stroke="${p.lin(inHole(c) ? [[0, FLAME.ember, 0], [1, FLAME.edge, 0.9]] : [[0, FLAME.ember, 0], [0.6, FLAME.edge, 0.7], [1, FLAME.ember, 0]], [0, 1], [0, over - 150 * near - 30, 0, over + (inHole(c) ? 0 : 50)])}" stroke-width="3" opacity="${near.toFixed(2)}"/>`;
+    }
+  }
+  p.add(`<ellipse cx="${CX}" cy="500" rx="${HALF + 210}" ry="230" fill="${p.rad([[0, FLAME.edge, 0.42], [0.45, FLAME.ember, 0.22], [1, FLAME.ember, 0]])}"/>`, edges, ends);
+
+  // ---- what stands in it: dark against the light, which lies along its upper edges
+  const INK = "#1b0a14", floor = SILL + 1;
+  const shape = (d: string, top = "#4a2222"): string => `<path d="${d}" fill="${p.lin([[0, top], [1, INK]])}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const lights = (d: string, a = 0.85): string => `<path d="${d}" stroke="${FLAME.glow}" stroke-width="2" stroke-opacity="${a}" stroke-linecap="round" fill="none"/>`;
+  // The bed, and by it a box for the lantern.
+  p.add(shape(`M578 ${floor}V544H606V${floor}Z`), `<path d="M578 558H606" stroke="${INK}" stroke-width="2"/>`, lights("M579 544H605"));
+  p.add(shape(`M610 ${floor}V494Q610 485 617 485Q624 485 624 494V${floor}ZM762 ${floor}V518Q762 510 769 510Q776 510 776 518V${floor}Z`), shape("M622 500Q634 494 636 508V548H622Z"), lights("M612 489Q617 484 622 489M622 500Q633 494 636 506M764 514Q769 509 774 514"));
+  p.add(shape(blob([[624, 549], [626, 538], [690, 535], [760, 538], [764, 550], [690, 555]]), "#b98a66"), shape(blob([[628, 541], [629, 524], [642, 516], [666, 519], [672, 531], [666, 541]]), "#ecc992"), lights("M630 523Q644 513 666 518"));
+  p.add(p.pip(676, 547, 96, { stance: "dozes", look: [16, 0], when: "asleep", as: "cove-3-asleep" }));
+  const cover = "M676 522Q704 511 736 517Q762 519 765 533L767 557Q756 568 742 560Q728 570 712 561Q696 570 682 560Q668 548 676 522Z";
+  let patch = "";
+  for (let y = 508; y < 572; y += 15) for (let x = 668; x < 770; x += 17) patch += `<rect x="${x}" y="${y}" width="17" height="15" fill="${["#7b2f2c", "#8f5228", "#343d60", "#4d3a62", "#74603f"][Math.floor(p.roll() * 5)]}" stroke="${INK}" stroke-width="1.4"/>`;
+  p.add(`<g clip-path="${p.clip(cover)}">${patch}<path d="${cover}" fill="${p.lin([[0, INK, 0.1], [0.5, INK, 0.45], [1, INK, 0.9]])}"/></g>`, lights("M678 521Q704 510 736 516Q761 518 765 531"), shape(`M614 557H774V568H614Z`), lights("M676 557H762", 0.35));
+  // The bench: thread and a stool, and the pattern of a wing on its board.
+  p.add(shape("M936 438H1052V514H936Z", "#5b2c24"), `<path d="M944 446H1044V508H944Z" fill="#8a4c30"/>`, lights("M937 438H1051M936 440V512", 0.9));
+  const wing = "M3 -5C15 -48 60 -62 84 -46C95 -30 75 -3 35 2C65 5 78 24 61 38C40 44 15 22 3 6Z";
+  p.add(...[1, -1].map((k) => `<g transform="translate(994 480) scale(${0.52 * k} .56)"><path d="${wing}" fill="#2b3560" stroke="${INK}" stroke-width="5"/><path d="M10 -14Q35 -44 74 -42" stroke="#8fa6d6" stroke-width="3.4" stroke-opacity=".7" fill="none"/><circle cx="56" cy="-28" r="8" fill="${FLAME.edge}"/></g>`));
+  p.add(shape(`M916 ${floor}L925 520H934L928 ${floor}ZM1064 ${floor}L1055 520H1046L1052 ${floor}ZM924 550H1056V555H924Z`), shape("M904 512H1076V522H904Z", "#6b3524"), lights("M905 512H1075"));
+  p.add(shape("M912 511V499H908V495H926V499H922V511ZM1062 511V497H1058V493H1076V497H1072V511Z", "#8c3a2c"), lights("M909 495H925M1059 493H1075", 0.6), `<path d="M880 505l22 6M880 511l22 -5" stroke="${INK}" stroke-width="3" stroke-linecap="round" transform="translate(48 1)"/>`);
+  p.add(shape(`M956 ${floor}L960 548H992L996 ${floor}H989L985 555H967L963 ${floor}ZM954 542H998V549H954Z`), lights("M955 542H997"));
+  // The lamp, on its chain out of the dark over it.
+  p.add(p.glow(LAMP[0], LAMP[1] - 20, 210, 0.8), p.glow(LAMP[0], LAMP[1] - 20, 420, 0.4), `<path d="M${LAMP[0]} 374V${LAMP[1] - 52}" stroke="${INK}" stroke-width="3.4" stroke-dasharray="7 2.5"/>`, p.lantern(LAMP[0], LAMP[1], 60));
+  p.add(p.sparks(CX, SILL - 20, 300, 150, 16, FLAME.glow));
+
+  // ---- its sill, his boat under it, and the ladder he came up by
+  p.add(`<path d="${sill}" stroke="${FLAME.glow}" stroke-width="3" stroke-opacity=".9"/>`);
+  let rungs = "";
+  for (let y = SILL + 9; y < SEA + 2; y += 9) rungs += `M${f(934 + (y - SILL) * 0.08)} ${y}h17`;
+  p.add(`<path d="M934 ${SILL}q5 34 6 ${SEA - SILL + 4}M951 ${SILL}q5 34 6 ${SEA - SILL + 4}${rungs}" stroke="#04020a" stroke-width="4" fill="none" transform="translate(3 2)"/><path d="M934 ${SILL}q5 34 6 ${SEA - SILL + 4}M951 ${SILL}q5 34 6 ${SEA - SILL + 4}${rungs}" stroke="#b8763f" stroke-width="2" fill="none"/>`);
+  p.add(`<rect y="${SEA - 46}" width="${W}" height="70" fill="${p.lin([[0, n.haze, 0], [0.62, n.haze, 0.2], [1, n.haze, 0]])}"/>`, p.foam(-10, W, SEA + 5, 0.34));
+  for (const [x, w, h, color, a] of [[318, 130, 26, n.rim, 0.3], [452, 46, 10, n.rim, 0.3], [600, 84, 15, FLAME.glow, 0.7], [1190, 170, 34, FLAME.edge, 0.4], [1392, 60, 12, n.rim, 0.2]] as const) {
+    const top: P[] = [[x, SEA + 14], [x + w * 0.12, SEA + 14 - h * 0.62], [x + w * 0.3, SEA + 14 - h * 0.76], [x + w * 0.44, SEA + 14 - h], [x + w * 0.66, SEA + 14 - h * 0.7], [x + w * 0.86, SEA + 14 - h * 0.42], [x + w, SEA + 14]];
+    p.add(`<path d="${line(top, true)}" fill="#07040e"/><path d="${line(x < CX ? top.slice(3, 6) : top.slice(1, 4))}" stroke="${color}" stroke-width="2" stroke-opacity="${a}" fill="none"/>`, p.foam(x - 8, x + w, SEA + 15, 0.4));
+  }
+  p.add(boat(p, 985, SEA + 18, 96, { hot: { ...hot, y: 570 }, tones: ["#5a3a34", "#1c0f1a"] }), `<path d="M946 ${SEA - 4}q-4 10 -8 12" stroke="#b8763f" stroke-width="1.6" fill="none"/>`);
+  // Gulls, to say how high it is.
+  p.add(`<path d="${[[300, 120, 11], [338, 146, 8], [262, 96, 7], [1180, 300, 9], [1222, 272, 7], [640, 210, 7]].map(([x, y, k]) => `M${x! - k!} ${y! - k! * 0.35}q${k! * 0.6} ${-k! * 0.5} ${k!} ${k! * 0.35}q${k! * 0.4} ${-k! * 0.85} ${k!} ${-k! * 0.35}`).join("")}" stroke="${n.moon}" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".8"/>`);
+
+  // The landing he sits on: two boards, out over the water on their brackets.
+  p.add(`<path d="M722 ${SILL + 12}H936L926 ${SILL + 30}H732Z" fill="#04020a" opacity=".55" filter="${p.soft(4)}"/>`, shape(`M752 ${SILL + 10}H762L758 ${SILL + 34}L746 ${SILL + 38}ZM896 ${SILL + 10}H906L912 ${SILL + 38}L900 ${SILL + 34}Z`), shape(`M716 ${SILL - 1}H942V${SILL + 12}H716Z`, "#8a4c2e"), `<path d="M716 ${SILL + 5}H942" stroke="${INK}" stroke-width="1.6" stroke-opacity=".7"/><ellipse cx="${CX + 15}" cy="${SILL + 1}" rx="44" ry="5" fill="${INK}" opacity=".55" filter="${p.soft(2)}"/>`, lights(`M717 ${SILL - 1}H941`, 1));
+  p.add(p.pip(CX + 15, SILL + 1, 110, { stance: "perches", look: [10, 4], when: "awake" }));
   return p.svg();
 }

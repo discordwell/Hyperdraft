@@ -26,8 +26,8 @@ export const figureStyle = `
 .road-figure:not([data-still]) .fig-low{animation:fig-low 4.3s linear infinite}
 .road-figure:not([data-still]) .fig-near{animation:fig-near 4.3s linear infinite}
 .road-figure:not([data-still]) .fig-far{animation:fig-far 4.3s linear infinite}
-.road-figure:not([data-still]):is([data-stance="sleeps"],[data-stance="fallen"]) .fig-breath{animation-name:fig-asleep;animation-duration:5.4s}
-.road-figure:is([data-stance="sleeps"],[data-stance="fallen"]) :is(.fig-head,.fig-eyes,.fig-wings,.fig-scarf,.fig-lantern){animation:none!important}
+.road-figure:not([data-still]):is([data-stance="sleeps"],[data-stance="dozes"],[data-stance="fallen"]) .fig-breath{animation-name:fig-asleep;animation-duration:5.4s}
+.road-figure:is([data-stance="sleeps"],[data-stance="dozes"],[data-stance="fallen"]) :is(.fig-head,.fig-eyes,.fig-wings,.fig-scarf,.fig-lantern){animation:none!important}
 .road-figure:is([data-stance="lies"],[data-stance="abed"]) :is(.fig-breath,.fig-wings){transform-origin:50% 50%!important}
 .road-figure:is([data-stance="lies"],[data-stance="abed"]) :is(.fig-lantern,.fig-scarf){animation:none!important}
 .road-figure:not([data-still]):is([data-stance="lies"],[data-stance="abed"]) .fig-breath{animation-name:fig-lies}

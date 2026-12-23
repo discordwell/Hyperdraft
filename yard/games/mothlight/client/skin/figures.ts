@@ -29,6 +29,8 @@ export type Pose = {
   readonly scarf?: number;
   /** The lantern is not in his hand: where it is, from the ground under him, and how it lies. */
   readonly down?: { readonly at: V3; readonly roll: number };
+  /** He sits on an edge: his feet hang over it, and the ground is what he sits on. */
+  readonly edge?: true;
   /** He lies on his back, and we look straight down on him: what is up is toward us. */
   readonly lain?: true;
   /** Hands opened toward us, with fingers: the free one, or both. */
@@ -50,7 +52,9 @@ const POSES: Readonly<Record<Stance, Pose>> = {
   warms: { arm: [0.5, 0.1, 0.86], hand: [-0.5, 0.1, 0.86], wings: [0.42, 0.42, 0.1], legs: [[0, 0.1], [0, 0.1]], down: { at: [0.45, 0.37, -0.2], roll: 0 }, open: "both", aloft: true },
   leans: { arm: [0.3, -0.95, 0.3], hand: [-0.7, -0.5, 0.5], wings: [0.5, 0.4, 0.3], legs: [[0, 0.1], [0, 0.1]], lean: [0.5, 0], behind: -0.2, aloft: true },
   gropes: { arm: [0.84, 0.16, 0.5], hand: [-0.2, -0.12, 0.97], wings: [0.5, 0.4, 0.1], legs: [[0, 0.1], [0, 0.1]], lean: [0.1, 0], open: "free", aloft: true },
+  dozes: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, scarf: -1.5, down: { at: [-0.8, 0.27, 0.1], roll: 0 } },
   fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
+  perches: { edge: true, arm: [0.92, 0.04, 0.4], hand: [-0.8, -0.62, 0.3], wings: [0.5, 0.42, 0.12], legs: [[0.02, 0.2], [-0.42, 0.26]], tilt: 0.06 },
   lies: { lain: true, arm: [0.92, 0.1, 0.3], hand: [-0.9, 0.3, 0.3], wings: [0.12, 0.12, 0.12], legs: [[-0.1, 0.34], [0.05, 0.22]], lean: [0, 0.36], tilt: -0.1, scarf: -0.5, down: { at: [0.5, 0.34, 0.1], roll: 0.2 } },
   abed: { lain: true, arm: [0.4, -0.8, 0.4], hand: [-0.3, -0.5, 0.8], wings: [1.36, 1.36, -0.2], legs: [[0, 0.05], [0, 0.05]], lean: [0, 1.15], tilt: 0.14, eyes: 0, down: { at: [-0.187, -0.161, 0.1], roll: 0 } },
 };
@@ -69,11 +73,10 @@ export type Sprite = {
   readonly lit: number;
 };
 
-/** How finely it is drawn: file px for one of the picture's; one that stands large in its painting less so, as large as the paint itself is on a desk. */
+/** How finely it is drawn: file px for one of the picture's. One seen by an eye of its own stands large in its painting, and is drawn less finely. */
 const FINE = 1.65;
 /** One laid on his back, with all of him spread out. */
 const LAIN = 1.4;
-const fineOf = (h: number): number => Math.min(FINE, Math.max(0.86, 300 / h));
 /** A foe longer than this many times its height is measured by its length. */
 const LONG = 1.2;
 /** Pip's own height, from his soles to his feelers, as he is built. */
@@ -194,7 +197,9 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const meshes: { readonly mesh: THREE.Mesh; readonly part: Part }[] = [];
   root.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push({ mesh: o, part: partOf(o) }); });
   const floor = new THREE.Box3();
-  for (const { mesh, part } of meshes) if (pip === null || (part !== "wings" && part !== "lantern" && part !== "scarf")) floor.expandByObject(mesh, true);
+  const hangs = new Set<THREE.Object3D>();
+  if (pose.edge === true) for (const foot of pip!.joints.feet) foot.traverse((o) => { hangs.add(o); });
+  for (const { mesh, part } of meshes) if (pip === null || (part !== "wings" && part !== "lantern" && part !== "scarf" && !hangs.has(mesh))) floor.expandByObject(mesh, true);
   const ground = floor.min.y;
   if (pip !== null && pose.down !== undefined) {
     const l = pip.joints.lantern;
@@ -247,7 +252,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     camera.projectionMatrix.makePerspective((feet.x + l * unit) * k, (feet.x + r * unit) * k, (feet.y + t * unit) * k, (feet.y + b * unit) * k, close, far + 20 * unit);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  const fine = near !== undefined ? 0.78 : pose.lain === true ? LAIN : fineOf(f.h), w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
+  const fine = pose.lain === true ? LAIN : f.eye === undefined ? FINE : near === undefined ? Math.min(FINE, 300 / f.h) : 0.78, w = Math.round((r - l) * f.h * fine), h = Math.round((t - b) * f.h * fine), SS = 3;
   renderer.setSize(w * SS, h * SS, false);
   const share = (p: THREE.Vector3): readonly [number, number] => { const [x, y] = seen(p); return [+((x - l) / (r - l)).toFixed(3), +((t - y) / (t - b)).toFixed(3)]; };
 
@@ -299,16 +304,18 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     cells.push({ name, at: c });
     return pen;
   };
-  // Flat on it, his shadow is his own shape, a little away from the light and soft.
-  if (pose.lain === true) {
-    const key = fires[0] ?? { x: 0, y: 1 }, far = f.h * fine * 0.035;
+  // Flat on it, or down what he sits on the edge of, his shadow is his own shape, a little away from the light and soft.
+  if (pose.lain === true || pose.edge === true) {
+    const key = fires[0] ?? { x: 0, y: 1 }, over = pose.edge === true, far = f.h * fine * (over ? 0.1 : 0.035);
     show(() => true);
     renderer.autoClear = true;
     renderer.render(scene, camera);
     const [c, pen] = flatten(w, h);
     pen.filter = `brightness(0) blur(${(f.h * fine * 0.022).toFixed(1)}px)`;
-    pen.globalAlpha = 0.72;
+    pen.globalAlpha = over ? 0.5 : 0.72;
     pen.drawImage(renderer.domElement, -key.x * far, key.y * far, w, h);
+    // Off an edge it falls only on what is under it.
+    if (over) pen.clearRect(0, 0, w, h * share(eye)[1]);
     cells.push({ name: "shade", at: c });
   } else if (pip !== null && pose.aloft !== true) {
     // Its shadow on the ground, away from the strongest light: its own lantern's where the painting has none.
@@ -349,7 +356,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     pen.fillStyle = thin;
     pen.fillRect(-w * 2, -h * 4, w * 4, h * 8);
     pen.restore();
-    const prone = f.stance === "sleeps" || f.stance === "fallen", spread = reach * (prone ? 0.46 : f.stance === "sits" ? 0.26 : 0.2);
+    const prone = f.stance === "sleeps" || f.stance === "dozes" || f.stance === "fallen", spread = reach * (prone ? 0.46 : f.stance === "sits" ? 0.26 : 0.2);
     pen.save();
     pen.globalCompositeOperation = "destination-over";
     pen.translate(prone ? w * share(floor.getCenter(new THREE.Vector3()).applyMatrix4(stand.matrixWorld))[0] : W0, H0);
@@ -409,7 +416,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   };
   scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
   // A large one is pressed harder: it comes with the page.
-  let url = sheet.toDataURL("image/webp", near === undefined ? 0.8 : 0.7);
+  let url = sheet.toDataURL("image/webp", f.eye === undefined ? 0.8 : 0.7);
   for (let q = 0.7; pose.lain === true && url.length * 0.75 > HEAVIEST && q > 0.3; q -= 0.1) url = sheet.toDataURL("image/webp", q);
   return { url, sprite };
 }
