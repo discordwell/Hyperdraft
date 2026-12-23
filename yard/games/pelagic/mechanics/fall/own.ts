@@ -344,11 +344,10 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   slimes: {
-    struck: ({ es, s }, f, lost) => {
-      if (lost <= 0 || f.slimed === true || !stands(s, f)) return;
-      f.slimed = true;
-      tell(es, s, FALL_EV.slimes, powerOf(es, s, f), { who: { f: f.id }, cause: ruleCause("own") });
+    struck: (at, f, lost) => {
+      if (lost > 0) slime(at, f);
     },
+    met: (at, g) => slime(at, g),
   },
   keeps: {
     keeps: ({ s, own }) => holdsNow(s) < own.most,
@@ -704,6 +703,12 @@ function takes({ es, s, e }: At<OwnRule>, most: number, lost: number): void {
   s.flags[TOOK] = (s.flags[TOOK] ?? 0) + lost;
   if (stillTakes(s, most) === 0) tell(es, s, FALL_EV.jets, most, { who: { e: e.uid }, cause: ruleCause("own") });
 }
+/** Its slime on one of hers, unless it hangs there already. */
+const slime = ({ es, s }: Pick<At<unknown>, "es" | "s">, f: Follower): void => {
+  if (f.slimed === true || !stands(s, f)) return;
+  f.slimed = true;
+  tell(es, s, FALL_EV.slimes, powerOf(es, s, f), { who: { f: f.id }, cause: ruleCause("own") });
+};
 const taken = (s: FallState, most: number): OwnCount => ({ n: Math.min(most, s.flags[TOOK] ?? 0), of: most, what: "damage" });
 const stillTakes = (s: FallState, most: number): number => Math.max(0, most - (s.flags[TOOK] ?? 0));
 /** The first of these whose strikes come to `n` together. */

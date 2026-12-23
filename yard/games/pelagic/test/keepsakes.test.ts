@@ -249,7 +249,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     // The Cold Squid goes without its own dead as well: it strikes no more for it.
     [{ hunt: "a2-first-cold", health: 90, hand: ["grouper", "jet"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").cast("jet", { at: "kin-squid-2" }))).toContain("Blot: the hunter eats nothing this turn."); }, { also: (w) => expect(w.s.flags["own.dead"]).toBeUndefined() }],
     // Regression (who played a run by hand, 2026-12-23): Carmine ate all the same, and his pack as he fell.
-    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(5 + 3 + 2 + 2) }],
+    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(7 + 5 + 2 + 2) }],
     [{ hunt: "boss-3", health: 1, hand: ["grouper"], floor: ["rockfish^9", "fry", "fry"] }, (w) => w.ink("grouper").end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.es.enc.enemies.map((e) => [e.hp, e.maxHp])).toEqual([[98, 98], [3, 3], [3, 3]]) }],
   ],
 
