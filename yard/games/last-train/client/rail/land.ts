@@ -228,7 +228,7 @@ function landmarks(layer: Container, frames: Record<string, Texture>) {
   // Which stands at place `i`: the draw before it left out.
   const pick = (i: number): number => Math.floor(hash(i + 912) * things.length);
   const at = (i: number): number => (pick(i) === pick(i - 1) ? (pick(i) + 1 + (i & 1)) % things.length : pick(i));
-  // Left out where buildings stand, till it has gone by: half of an old wheel looked out from behind a station's shed, and
+  // Left out where buildings stand or the foes' track lies, till it has gone by: half of an old wheel looked out from behind a station's shed, and
   // it is not to come out of nothing as the station goes.
   const out = new Set<number>();
   return (g: Going, side: number) => {
@@ -249,12 +249,16 @@ function landmarks(layer: Container, frames: Record<string, Texture>) {
       // Behind the foes and off the second track, if one is there; further up the ground the smaller.
       const row = .34 + .3 * hash(i + 773);
       const y = g.rail + row * (g.view.height - g.rail);
-      if (side > 0 && y > side - 24) continue;
       const k = g.scale * (1 + row * DEPTH);
       const size = k * (.34 + hash(i + 1017) * .1);
       const x = mid + (g.way + (i + hash(i + 804) * .8) * step) * k;
       const half = texture.width * size * (1 + g.rush) * .5;
       if (x < g.view.left - half || x > g.view.right + half) continue;
+      // Regression (a film of a run lost, 2026-12-23): a rock came out of nothing where she stood, as the foes' track went.
+      if (side > 0 && y > side - 24) {
+        out.add(i);
+        continue;
+      }
       const s = pool[used++]!;
       s.texture = texture;
       s.position.set(x, y);
