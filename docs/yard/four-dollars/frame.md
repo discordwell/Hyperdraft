@@ -168,8 +168,9 @@ Each lands by itself, and the game is whole after each.
 up with its symbol yellow (`client/src/encounter/serves.ts`), the file's manila, his health on a slip, and in the fight the
 paper tabs with what he keeps beside them in place of the bar. Where the real page asked for something else than the drawing:
 
-- The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: the fight's odd rule, what
-  the case pays and what a spend would lose are written on it in ink. The row has the width that was left empty there.
+- The place for symbols lies at the right edge over END TURN, as wide as it and UNDO, and is taller: what the case pays and
+  what a spend would lose are drawn on it, a picture and a number each. The fight's odd rule is a tab at the file's end. The row
+  has the width that was left empty there.
 - The casebook's tab keeps its folder: an open book is one of the five symbols in a fight. The log is the casebook's right page.
 - With two or more steps open and all but one of the cards serving, none stands: only the symbols are yellow.
 - The purse is not shown, except where a step is paid with money and as the case pays, so the coins have somewhere to fall.

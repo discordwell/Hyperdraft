@@ -136,6 +136,8 @@ button.enc-block { --tick: 1.05; }
 /* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
 .enc-sign { position: absolute; z-index: -1; left: 100%; top: calc(8 * var(--u)); transform-origin: 0 0; clip-path: inset(-12px -12px -12px 0); }
 .enc-sign[data-under] { left: auto; right: 0; top: 100%; transform-origin: 100% 0; clip-path: inset(0 -12px -12px -12px); }
+.enc-sign[data-apart] { clip-path: none; }
+.enc-sign[data-apart] > .enc-sign-paper { background: var(--spot); animation: none; }
 .enc-sign-paper { display: inline-flex; align-items: center; gap: 0.28em; padding: 0.22em 0.42em 0.22em 0.5em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); color: var(--on-spot); --cut: var(--spot); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: var(--shadow-hard); cursor: help; animation: enc-sign-out calc(200ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1) calc(90ms * var(--pace)) backwards; }
 .enc-sign[data-under] > .enc-sign-paper { background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); padding-top: 0.42em; animation-name: enc-sign-down; }
 @keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
