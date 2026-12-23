@@ -1,14 +1,27 @@
 // A line laid down by hand (src/position.ts) in a game that lays its cards as the turn ends.
 
 import { expect, it } from "vitest";
+import type { GameState } from "@yard/core";
 import { caseId, cloneState, createLog, newRun, observe, seed, startEncounter, step } from "@yard/core";
 import type { Bot } from "../src/bots.ts";
 import { ByLine } from "../src/position.ts";
 import { fixture } from "./contract/fixture.ts";
 
-it("the line's cards are laid by their ids, each card of the hand once", () => {
+function begun(): GameState {
   const state = cloneState(newRun(fixture, { seed: seed(5), difficulty: "regular" }));
   startEncounter({ game: fixture, state, log: createLog(false) }, { caseId: caseId("scaffold_first"), soured: false, street: null });
+  return state;
+}
+
+it("three dots leave the rest of the turn to the player", () => {
+  const state = begun();
+  const rests: Bot = { name: "rests", reset: () => {}, decide: () => ({ key: "endTurn:" as never, steps: 0, search: null }) };
+  const line = new ByLine(rests, [["no_such_card", "..."]]);
+  expect([1, 2].map(() => line.decide(observe(fixture, state), null as never).key)).toEqual(["endTurn:", "endTurn:"]);
+});
+
+it("the line's cards are laid by their ids, each card of the hand once", () => {
+  const state = begun();
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   const hand = state.screen.enc.piles.hand.map((h) => ({ uid: h.uid, card: state.run.deck[h.uid]!.card as string }));
   const twice = hand.find((c, i) => hand.findIndex((d) => d.card === c.card) !== i)!.card;

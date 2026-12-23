@@ -30,7 +30,8 @@ export type Position = {
   /**
    * The line: for each turn what is done in order, cards by id and buttons as a row of `--acts` names them, a foe's place
    * after "@" where it is not the first that can be aimed at. Where a game lays its cards at the turn's end, "end " and
-   * then its payload with each card's id in its number's place ("end wall@1,pick@2").
+   * then its payload with each card's id in its number's place ("end wall@1,pick@2"). "..." leaves the rest of the turn to
+   * the player.
    */
   readonly line?: readonly (readonly string[])[];
 };
@@ -95,6 +96,10 @@ export class ByLine implements Bot {
     if (acts === undefined || !obs.legal.some((l) => l.action.t === "endTurn")) return this.inner.decide(obs, model);
     while (this.at.next < acts.length) {
       const said = acts[this.at.next++]!;
+      if (said === "...") {
+        this.at.next--;
+        return this.inner.decide(obs, model);
+      }
       if (said.startsWith("end ")) return { key: actionKey({ t: "endTurn", payload: laying(said.slice(4), screen.hand) }), steps: 0, search: null };
       const [what, foe] = said.split("@") as [string, string?];
       const ways = obs.legal.filter(({ action: a }) => (a.t === "play" ? screen.hand.some((c) => c.uid === a.card && c.card === plain(what)) : a.t === "mech" && buttonKey(a) === what));
