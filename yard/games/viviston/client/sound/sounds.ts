@@ -12,17 +12,19 @@ import { FLESH } from "./flesh.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { PAGE } from "./page.ts";
 import { press } from "./press.ts";
+import { SIGNALS } from "./signals.ts";
 import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
-const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...SIGNALS } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
 /** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one. What comes later is drawn later. */
 export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4 } as const;
 export type Near = (typeof NEAR)[keyof typeof NEAR];
-const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks"]);
-export const nearOf = (id: Sound): Near => (id === "absolute" ? NEAR.absolute : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : JOURNEY.has(id) ? NEAR.journey : NEAR.start);
+// A signal may be a ship of either of them, and is heard to be.
+const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys(SIGNALS) as (keyof typeof SIGNALS)[])]);
+export const nearOf = (id: Sound): Near => (id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
 /** In the order they are drawn. */
 export const inTurn = <S extends Sound>(ids: readonly S[]): S[] => [...ids].sort((a, b) => nearOf(a) - nearOf(b));
 

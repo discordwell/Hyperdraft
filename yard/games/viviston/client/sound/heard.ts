@@ -50,8 +50,6 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
-    // A signal is somebody on the radio.
-    case "stop": return e.kind === "signal" ? [{ sound: "radio", after: there + 300 }] : [];
     // They come alongside, and one hears who it is; the last ship is met by its one tone.
     case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5, after: there }] : [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }];
     // Between two acts Mrs. Adeyemi is on the radio.

@@ -53,6 +53,10 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something hits one, now, and it holds; it is held fast; it breaks |
 | `sound.absolute()` | The last of them is met |
 | `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
+| `sound.jolt()`, `sound.knock()`, `sound.ajar()` | At a signal (`signals/heard.ts`): what is in a container comes against its wall; somebody knocks in it, once; its door gives by a finger |
+| `sound.fuse()`, `sound.tick()` | A fuse in the bone round it: it flares; one tick |
+| `sound.trinket()`, `sound.halves()` | A small hard thing comes to rest in her palm; half of the four hundred pull and half let go |
+| `sound.taut()`, `sound.bump()`, `sound.winds()` | A steel line takes a weight; dead iron comes against her side, slowly; a Bitaxi engine is put out |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.still(over)`, `sound.again()` | The music is over, gone within so many ms, until the page is another; it was not over after all. The board says `again` itself at an UNDO |

@@ -28,7 +28,7 @@ export const bottom: Readonly<Record<string,Picture>> = {
     const inLake = (art: string) => `<clipPath id="lake"><path d="${ring(X,Y,A,B)}"/></clipPath><g clip-path="url(#lake)">${art}</g>`
     return [...open('bottom',{ pool: [760,560,900,300], far: ['fight',.5], foot: .35, top: 1, shine: .5, light: pale }), ...falling(60,3), whole(ledge('bottom',[[-20,560],[420,540],[900,548],[1400,530],[1990,560]]) +
       salt + gradient('lake-water',['#dff0b8','#7fb8ae','#3c6f86','#33456e']) + path(ring(X,Y,A,B),'url(#lake-water)','#4d4a6a',8)),
-      whole(define('shore',shore) + inLake(faint(`<g transform="translate(0 1290) scale(1 -1)">${use('shore',0,0)}</g>`,.36)),[100,540,1280,400],waves(2900,4)),
+      whole(define('shore',again(shore,'lake')) + inLake(faint(`<g transform="translate(0 1290) scale(1 -1)">${use('shore',0,0)}</g>`,.36)),[100,540,1280,400],waves(2900,4)),
       whole(inLake(glow(820,800,210,90,'#ffd86a',.95) + path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')),[600,700,440,200],pulses(.35,3700)),
       whole(inLake(stroke('M250 700Q500 650 700 690M930 660Q1100 660 1240 716M420 860Q560 900 700 890',p.foam,7,.55)),[100,540,1280,400],waves(5300,16)), whole(mussel() + rim),
       whole(stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8),[540,700,220,90],{ ms: 3300, ease: 'ease-out', about: [648,741], steps: [{ size: .45, seen: 0 },{ at: .12, size: .55, seen: 1 },{ size: 1.4, seen: 0 }] }),
