@@ -52,15 +52,19 @@ export function cameLate(url: string): Promise<boolean> {
   return p;
 }
 
-/** An element of the page that shows a picture by its address. */
-type Shows = { src: string };
+/** An element of the page that shows a picture by its address. `lost`: it failed, and the page draws nothing in its place (theme/css.ts). */
+type Shows = { src: string; readonly dataset: { lost?: string | undefined } };
 const shows = (x: unknown): x is Shows => typeof HTMLImageElement !== "undefined" && x instanceof HTMLImageElement;
 
 /** Every image element of the page asks again for a picture that failed, as long as it still shows that one. */
-export function watchPictures(page: { addEventListener(type: "error", heard: (e: { readonly target: unknown }) => void, capture: true): void }, is: (x: unknown) => x is Shows = shows): void {
+export function watchPictures(page: { addEventListener(type: "error" | "load", heard: (e: { readonly target: unknown }) => void, capture: true): void }, is: (x: unknown) => x is Shows = shows): void {
   const failed = new WeakMap<Shows, { readonly url: string; readonly times: number }>();
+  page.addEventListener("load", ({ target }) => {
+    if (is(target)) delete target.dataset.lost;
+  }, true);
   page.addEventListener("error", ({ target }) => {
     if (!is(target) || target.src.startsWith("data:")) return;
+    target.dataset.lost = "true";
     const url = target.src;
     const was = failed.get(target);
     const times = was?.url === url ? was.times : 0;
@@ -71,4 +75,40 @@ export function watchPictures(page: { addEventListener(type: "error", heard: (e:
       if (target.src === url) target.src = url;
     });
   }, true);
+}
+
+const bare = (family: string): string => family.replaceAll(/["']/g, "");
+const kindOf = (f: { readonly family: string; readonly style: string; readonly weight: string; readonly range: string }): string => [bare(f.family), f.style, f.weight, f.range.replaceAll(/\s/g, "").toLowerCase()].join("|");
+
+/** Where the page's sheets have each typeface from, by its kind. */
+function facesOf(page: Document): Map<string, string> {
+  const of = new Map<string, string>();
+  for (const sheet of page.styleSheets)
+    for (const rule of sheet.cssRules) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const has = (name: string): string => rule.style.getPropertyValue(name);
+      of.set(kindOf({ family: has("font-family"), style: has("font-style"), weight: has("font-weight"), range: has("unicode-range") }), has("src").replaceAll(/url\("?([^")]+)"?\)/g, (_, u: string) => `url("${new URL(u, sheet.href ?? page.baseURI).href}")`));
+    }
+  return of;
+}
+
+/** Every typeface of the page is asked for again too. The browser never does that for one of a sheet, so a copy of it is asked for, and the page writes with the copy. */
+export function watchFaces(page: Document): void {
+  const times = new Map<string, number>();
+  page.fonts.addEventListener("loadingerror", (e) => {
+    for (const face of e.fontfaces) {
+      const { family, style, weight, unicodeRange } = face;
+      const kind = kindOf({ family, style, weight, range: unicodeRange });
+      const src = facesOf(page).get(kind);
+      const n = times.get(kind) ?? 0;
+      const ms = AGAIN_MS[n];
+      if (src === undefined || ms === undefined) continue;
+      times.set(kind, n + 1);
+      void wait(ms).then(() => {
+        const copy = new FontFace(bare(family), src, { style, weight, unicodeRange, display: "swap" });
+        page.fonts.add(copy);
+        return copy.load().catch(() => {});
+      });
+    }
+  });
 }

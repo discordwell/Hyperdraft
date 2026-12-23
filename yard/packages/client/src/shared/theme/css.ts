@@ -179,6 +179,8 @@ export function skinCss(skin: Skin): string {
 :root[data-act="3"] { ${spotVars(skin, 3)} }
 :root[data-act="none"] { ${spotVars(skin, "none")} }
 *, *::before, *::after { box-sizing: border-box; }
+/* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
+img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
   background: var(--ground); color: var(--paper);
