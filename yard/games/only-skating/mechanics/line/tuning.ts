@@ -1,54 +1,94 @@
-// The line's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (sections 2.2,
-// 2.3, 7.1, 8 and 13.3). A3 and A6 set the game's numbers; these are the probe's. The pack states every key under
-// `content.tuning.mech.line`, so an override or a fork's arm reaches each by path; the module reads them through
-// `lineTuning`, never from this constant. Owned by the T4 architect.
+// The line's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (round 5:
+// sections 2.3 to 2.5, 2.9, 3, 6.3) and the session attempt's rules (attempts/session/rules.json). A3 and A6 set the
+// game's numbers; these are the probe's. The pack states every key under `content.tuning.mech.line`, so an override or a
+// fork's arm reaches each by path; the module reads them through `lineTuning`, never from this constant. Owned by the T4
+// architect.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { LineTuning, SkateGameTuning } from "../types.ts";
 
 export const LINE_TUNING: LineTuning = {
-  // 2026-12-13, LN263 and LN264: the owner's 720, four half turns, built first exactly as given
+  // 2026-12-13, LN263 and LN264 (and LN605, 2026-12-19): the owner's 720 at four spins, built first exactly as given.
   seven20: 4,
-  // 2.3: a quarter more a half turn, four times at the 720, a half more each half turn past it; fork step-720.
-  spinStep: 0.25,
-  at720: 4,
-  pastStep: 0.5,
-  step720: "four",
-  curveAt720: 3,
-  // 2.3, fork unwind.
-  unwind: "half",
-  // 2.2, promise 8.
-  closing: 2,
-  // 2.2, promise 26.
-  spotBonus: 2,
-  // Section 8: a fix adds 3 to a trick, 1 to a reader's step, 3 Block to a cover card.
-  fix: { adds: 3, per: 1, block: 3 },
-  // 13.3's forks, each at its built arm.
-  quickLine: "six",
-  scoutTwice: "all",
-  drawGrows: "flat",
-  ridePays: "gifts",
-  // 2.3 and 15.7: the second spin trick of a turn (LN346 names the switch the T3 simulation never set).
-  bellMetal: "second",
-  // 4.1: a bail in front of a Provost costs 8 more.
-  exampleCost: 8,
-  // Section 8's twelve parts, the line's share of them.
+  spin: {
+    // 2026-12-19, LN605: the owner's figures, built as given: x1.25, x1.5, x1.75, x4 at the 720, a half more each spin
+    // after. LN618: a spin spot's step is a third, two thirds past the 720.
+    plain: { step: 0.25, at720: 4, past: 0.5 },
+    spot: { step: 1 / 3, at720: 14 / 3, past: 2 / 3 },
+  },
+  // 2026-12-20, LN665 and LN666 (LN669): the owner's additions, built as given. Each trick on the bar adds
+  // 0.25 to the multiplier, and a bar of two kinds 0.5 more, of three 1, of all four 2, on top of spin's own figure.
+  adds: { perTrick: 0.25, kinds: [0, 0, 0.5, 1, 2] },
+  // The last fight's crowd: a line's first trick of the kind she called adds this, the second twice it, the third three times, with no limit.
+  crowd: { step: 0.25 },
+  // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
+  // `enough` is well past an ordinary fight (14 of 3,618 went on past turn 9): it is there for the deck that blocks everything
+  // and lands too little for a foe who mends, calls or hides behind Block, a fight nobody could end.
+  closing: { first: 2, times: 2, enough: 10 },
+  // 2.4: a wipe-out costs 4 more health and one energy next turn.
+  wipeOut: { hp: 4, energy: 1 },
+  // Out of a grab and on with the ride: a price each kind of deck can pay in its own coin, Grip or a fall.
+  tearLoose: { grip: 2 },
+  // 2026-12-19, LN618: the spots' bonuses as given (2.9).
+  spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
+  // The golden hand: five tricks in a line, a finger each. About twice in a usual run, more often in one drafted for
+  // tricks (players/hand.ts measures it).
+  hand: { tricks: 5, coin: 20 },
+  // 2.10 (LN614, LN620): Velvet stops at 1.
+  velvetFloor: 1,
+  // 6.3's fourteen parts, the line's numbers.
   parts: {
-    trucksBlock: 2,
-    shrineNose: 3,
-    trenchWheels: 2,
-    kicktailBlock: 1,
-    patchworkKinds: 4,
-    patchworkMore: 0.25,
-    wirePadsKeeps: 1 / 3,
-    slateGrip: 1,
+    bellMetal: 1,
+    slatePer: 3,
+    organTrucks: 4,
+    wheelsShare: 0.1,
     crackedDeck: 1,
-    hookBearings: 2,
+    wirePads: 10,
+    shrineNose: 6,
+    brassKicktail: 3,
+    toeCaps: 20,
+    nightWheels: 3,
+    marbleBearings: 20,
+    patchworkDeck: 15,
+    patchworkFour: 40,
+    trenchWheels: 20,
+    flatCost: 1,
+    strongbox: 1,
+    strongboxPer: 2,
+    strongboxOver: 150,
+    bailPer: 3,
+    cargoFewer: 1,
+    bloodPer: 3,
+    stickerCoin: 25,
+    stickerEnergy: 2,
+    boltsTimes: 2,
+    timesMost: 4,
+    timesRide: 5,
+    cleaver: 15,
+    halo: 1,
+    thinDraw: 2,
+    thinHealth: 25,
+    pitTimes: 4,
+    heavyPoints: 15,
+    heavyCost: 2,
+    kicker: 3,
+    looseEnergy: 1,
+    twoTone: 1.5,
+    notch: 3,
+    hatWin: 60,
+    hatPer: 10,
+    chips: 3,
+    allNighter: 2,
   },
 };
 
-/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults. */
+const whole = new WeakMap<object, LineTuning>();
+
+/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults, laid once for each content. */
 export function lineTuning(game: Game): LineTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.line as Partial<LineTuning> | undefined;
-  return own === undefined ? LINE_TUNING : { ...LINE_TUNING, ...own };
+  if (own === undefined) return LINE_TUNING;
+  let t = whole.get(own);
+  if (t === undefined) whole.set(own, (t = { ...LINE_TUNING, ...own }));
+  return t;
 }

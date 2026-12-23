@@ -10,15 +10,15 @@
 // is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
 
 import type { OpModule } from "../rules.ts";
-import { addEnemy, arrivalOrigin, castName } from "../engine/encounter.ts";
+import { addEnemy, arrivalOrigin, castName, defeatEnemy } from "../engine/encounter.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
-import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
+import { caseHere } from "../run/jobs.ts";
 
 export const summon: OpModule<"summon"> = {
   execute(op, ctx, es) {
-    const kase = caseDef(es.game.content, es.enc.caseId);
+    const kase = caseHere(es);
     const slot = kase.enemies.find((s) => s.enemy === op.enemy);
     const ownStep = slot?.ownStep ?? null;
     // What the room brings comes from where the room acts (the cellar's drain); an enemy's call comes in at the edge.
@@ -27,7 +27,10 @@ export const summon: OpModule<"summon"> = {
       if (arriving(es, op) === 0) return;
       const origin = arrivalOrigin(es, op.enemy);
       const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, origin), op.cast);
-      addEnemy(es, op.enemy, { origin, cast, ownStep, from });
+      const { source } = ctx;
+      const caller = (op.before === true || op.inPlace === true) && source.src === "enemy" ? es.enc.enemies.findIndex((e) => e.uid === source.enemy) : -1;
+      addEnemy(es, op.enemy, { origin, cast, ownStep, from, ...(caller === -1 ? {} : { at: caller }) });
+      if (op.inPlace === true && source.src === "enemy") defeatEnemy(es, source.enemy, "fled");
     }
   },
   text(op, tc) {
@@ -35,12 +38,14 @@ export const summon: OpModule<"summon"> = {
     const now = tc.combat !== null && tc.combat.countsUnknown !== true ? tc.combat.es : null;
     const n = now === null ? op.count : arriving(now, op);
     const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : enemyCount(tc, op.enemy, n);
+    if (op.inPlace === true) return `${who} takes his place`;
     const verb = n === 1 ? "arrives" : "arrive";
     // One of a kind (an elite, a boss, a "The" name) reads by name, so a cap of one is said as what it means: "Ashworth's
     // Reflection arrives, up to Ashworth's Reflection" said its name twice (the Her Mark 4c look, finding 7).
     const oneOfAKind = !enemyCount(tc, op.enemy, 1).startsWith("1 ");
     const cap = now === null && op.upTo !== null ? (oneOfAKind && op.upTo === 1 ? ", unless already in the fight" : `, up to ${enemyCount(tc, op.enemy, op.upTo)}`) : "";
-    return `${who} ${verb}${cap}`;
+    const inAll = now === null && op.inAll !== undefined ? `, ${op.inAll} a fight` : "";
+    return `${who} ${verb}${cap}${inAll}`;
   },
 };
 

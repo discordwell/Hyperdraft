@@ -51,8 +51,8 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
     expect(Object.fromEntries(enc(s).enemies.map((e) => [`${e.enemy}#${e.uid}`, e.block]))).toEqual({
       "mayor_hale#1": 24, "diver#2": 0, "diver#3": 0, "deep_shift#4": 0, "torpedo#5": 0,
     });
-    // Augie: the Deep Shift's Dig 10, the Torpedo's Spray 3 x 3, the water's 5; Hale opens the gate and the Divers stand between.
-    expect(s0.run.hp - s.run.hp).toBe(10 + 9 + 5);
+    // Augie: the Deep Shift's Dig 12, the Torpedo's Spray 4 x 3, the water's 5; Hale opens the gate and the Divers stand between.
+    expect(s0.run.hp - s.run.hp).toBe(12 + 12 + 5);
   });
 
   // The task's item 2 (Her Mark 4b): the step names the fight the plan built, Mayor Hale's, not the old Dunne's.
@@ -103,7 +103,7 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
     expect(meter(s1)).toBe(1);
     // Augie: Hale's Hold Him Under 14 x 2 in place of Open the Gate (8 x 2 before Her Mark 5's whole run), the Dig and the
     // Spray; no water.
-    expect(s0.run.hp - s1.run.hp).toBe(28 + 10 + 9);
+    expect(s0.run.hp - s1.run.hp).toBe(28 + 12 + 12);
     // At none the water does nothing: no hurt, and the meter stays at 0.
     const dry = gateClosed(s1, 0);
     const dryBefore = hpOf(dry);

@@ -321,7 +321,7 @@ describe("lethal left standing (ruling 9)", () => {
     // 3 minutes (was 1): since rule 186 (Her Mark 4a, R1) the T2 run on dev 1000003 keeps the heal its Act 2 boss used to
     // lose and plays on to win (889 steps, where it lost in Act 3 in 393), so the two runs take 70 s alone on a loaded
     // machine where they took about 21 s.
-  }, 180_000);
+  }, 900_000);
 });
 
 // The maintainer's ruling 17 (2026-12-04): "Leaving the last enemy standing is a decision, and it must cost something

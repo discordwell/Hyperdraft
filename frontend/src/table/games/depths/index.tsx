@@ -71,7 +71,7 @@ export default defineGame<DepthsBoard>({
     </span>
   ),
   endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
-  pickWord: (move) => (move.kind === 'guard' ? 'Guard' : move.label),
+  pickWord: (move) => ({ guard: 'Guard', look: 'Look' }[move.kind] ?? move.label), // the button is round, and what is meant is ringed
   banner: (board) => (board.shot ? null : 'Your turn'),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'They fire'),
   reminder,

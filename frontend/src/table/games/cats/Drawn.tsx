@@ -35,16 +35,23 @@ export function Sheet({ of, late, className, style }: { of: Picture | undefined;
   return <canvas ref={own} className={className} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
 
+/** The painter was not ready when it was first wanted: then it comes in, and does not jump there. */
+function useCame(there: boolean): boolean {
+  const waited = useRef(!there);
+  return there && waited.current;
+}
+
 const at = ([x, y, w, h]: Box, u: number): CSSProperties => ({ left: x * u, top: y * u, width: w * u, height: h * u });
 
 /** One of the small painted things, its origin where `style` puts the element. */
 export function Drawing({ name, u, n, className = '', style }: { name: Sign; u: number; n?: number; className?: string; style?: CSSProperties }) {
-  const baked = useBaked({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) });
-  return <span className={`cats-at ${className}`} style={style}><Sheet of={baked?.out.body} style={at(SIGN_BOX[name], u)} /></span>;
+  const of = useBaked({ what: 'sign', name, px: pxFor(u), ...(n === undefined ? {} : { n }) })?.out.body, came = useCame(!!of);
+  return <span className={`cats-at ${className}`} style={style}><Sheet of={of} className={came ? 'cats-came' : undefined} style={at(SIGN_BOX[name], u)} /></span>;
 }
 
-export function Painted({ job, rank, late, className, style }: { job: Job; rank?: number; late?: number; className?: string; style?: CSSProperties }) {
-  return <Sheet of={useBaked(job, rank)?.out.body} late={late} className={className} style={style} />;
+export function Painted({ job, rank, late, className = '', style }: { job: Job; rank?: number; late?: number; className?: string; style?: CSSProperties }) {
+  const of = useBaked(job, rank)?.out.body, came = useCame(!!of);
+  return <Sheet of={of} late={late} className={came ? `${className} cats-came` : className} style={style} />;
 }
 
 export interface CatProps {
@@ -68,7 +75,7 @@ export const catJob = (k: string, pose: PoseName, u: number, mood: Mood = 'up') 
 
 /** A cat, its feet where `style` puts the element. */
 export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, live = true, first = false, className = '', style }: CatProps) {
-  const hung = useBaked(catJob(k, pose, u, mood), first ? FIRST : undefined), baked = hung?.out;
+  const hung = useBaked(catJob(k, pose, u, mood), first ? FIRST : undefined), baked = hung?.out, came = useCame(!!baked);
   const f = hung ? frameOf(hung.job.key, hung.job.pose, hung.job.mood) : frameOf(k, pose, mood), z = u * f.size;
   const [hx, hy, turn, size] = f.head, [x, y] = f.box;
   const tail = <Sheet key="tail" of={baked?.tail} className="cats-tail" style={{ ...at(f.box, z), transformOrigin: `${(f.tail.x - x) * z}px ${(f.tail.y - y) * z}px` }} />;
@@ -79,7 +86,7 @@ export const Cat = memo(function Cat({ k, pose, mood = 'up', u, flip = false, li
       style={style}
     >
       {!baked && <PlainCat k={k} f={f} z={z} />}
-      <span className="cats-whole" data-ready={baked ? '' : undefined}>
+      <span className="cats-whole" data-ready={baked ? '' : undefined} data-came={came ? '' : undefined}>
         {f.shadow && <i className="cats-shadow" style={at([f.shadow[0] - f.shadow[2], f.shadow[1] - f.shadow[3], f.shadow[2] * 2, f.shadow[3] * 2], z)} />}
         {f.tail.front ? [body, tail] : [tail, body]}
         <span className="cats-head" style={{ left: hx * z, top: hy * z, transform: `rotate(${turn}rad)` }}>

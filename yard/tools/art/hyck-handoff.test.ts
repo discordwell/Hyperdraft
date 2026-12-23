@@ -5,17 +5,17 @@
 // Run: node_modules/.bin/vitest run --config tools/art/vitest.config.ts hyck-handoff.test.ts (from yard/). No picture is
 // read: the finals are empty files.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseManifest } from "../../packages/core/node/manifest.ts";
 import { writeHandoff } from "./handoff.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const FIXTURE = join(import.meta.dirname, "test-handoff", "repo");
 const CONTENT = "yard/games/kiln/content/index.ts";
 const FINALS = "art-runs/yard-kiln/final/glaze";
-const top = mkdtempSync(join(tmpdir(), "yard-hyck-handoff-"));
+const top = testDir("yard-hyck-handoff-");
 afterAll(() => rmSync(top, { recursive: true, force: true }));
 
 function manifest(root: string) {

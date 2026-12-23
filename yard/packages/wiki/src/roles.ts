@@ -1,8 +1,8 @@
 // What makes each term and what reads it, read from the game's data, never from its words (the YARD kit's design 2.1):
 // the shared shape a game fills in its own wiki folder, and the walk over its cards at every tier, its trophies and its
 // foes. Core's own ops are read here for every game: `applyStatus` and `gainGrit` make a status, and core's Block op
-// makes the term a game names for Block (`RoleReading.block`); a count of a status's stacks, a count of the statuses on a
-// unit, the "statuses on enemies" condition and the `statusApplied` trigger read one. A game's own ops (a module's `mech`
+// makes the term a game names for Block (`RoleReading.block`), which a count of your Block reads; a count of a status's
+// stacks, a count of the statuses on a unit, the "statuses on enemies" condition and the `statusApplied` trigger read one. A game's own ops (a module's `mech`
 // data, a `mech` op's words to its module) are the game's to read: it says, in a `RoleReading`, what each of its op kinds
 // makes and reads.
 //
@@ -30,10 +30,14 @@ export type Way = "puts" | "passes" | "adds";
  * One thing's role on one term, as its data says it: the term's id (a status's term id is its status's id, registry.ts
  * `termIdOf`); for a maker, whom it gives it to and how, where the data says.
  */
-export type RoleOf = { readonly term: string; readonly role: Role; readonly on?: Side; readonly way?: Way };
+export type RoleOf = { readonly term: string; readonly role: Role; readonly on?: Side; readonly way?: Way; readonly own?: boolean };
 
-/** A maker of a term, with every side and way its data says (none where it says none). */
-export type MadeBy = { readonly ref: Ref; readonly on: readonly Side[]; readonly ways: readonly Way[] };
+/**
+ * A maker of a term, with every side and way its data says (none where it says none), and `own`: whether it gives the
+ * term to itself (true), to others of its side (false), or both, where its data says (W1 r1 p1, looker-rules F8: Den
+ * Mother gives Rise to the wolves, and the glossary said she gained it by her own moves).
+ */
+export type MadeBy = { readonly ref: Ref; readonly on: readonly Side[]; readonly ways: readonly Way[]; readonly own?: readonly boolean[] };
 
 /**
  * How a game reads its own data for makers and readers (its ops are its own): what a card does at a tier, a trophy, a
@@ -89,7 +93,12 @@ function sideOf(target: unknown, self: Side, subject: Side | undefined): Side | 
 export function coreRoles(value: unknown, game: Pick<Game, "statuses">, self: Side = "you", block?: string): RoleOf[] {
   const out: RoleOf[] = [];
   const every = () => statusTableOf(game).map((d) => ({ term: statusTerm(d.id), role: "reads" as const }));
-  const make = (term: string, on: Side | undefined): RoleOf => ({ term, role: "makes", ...(on === undefined ? {} : { on }), way: "puts" });
+  const make = (term: string, on: Side | undefined, target?: unknown): RoleOf => {
+    const sel = typeof target === "object" && target !== null ? (target as { readonly sel?: unknown }).sel : undefined;
+    // Only a foe's own side is told apart: itself or other foes.
+    const own = sel === undefined || self !== "foes" || on !== "foes" ? {} : { own: sel === "self" };
+    return { term, role: "makes", ...(on === undefined ? {} : { on }), way: "puts", ...own };
+  };
   const walk = (v: unknown, subject: Side | undefined): void => {
     if (Array.isArray(v)) {
       for (const x of v) walk(x, subject);
@@ -100,11 +109,13 @@ export function coreRoles(value: unknown, game: Pick<Game, "statuses">, self: Si
     // A trigger names whom its subject is: a status applied to an enemy, an enemy defeated.
     const on = o["on"];
     const sub = typeof on !== "string" ? subject : o["to"] === "enemy" || on === "enemyDefeated" ? "foes" : o["to"] === "player" ? "you" : subject;
-    if (o["op"] === "applyStatus" && typeof o["status"] === "string") out.push(make(statusTerm(o["status"]), sideOf(o["target"], self, sub)));
-    if (o["op"] === "gainGrit") out.push(make(statusTerm(hitBonusStatus(statusTableOf(game))), self));
+    if (o["op"] === "applyStatus" && typeof o["status"] === "string") out.push(make(statusTerm(o["status"]), sideOf(o["target"], self, sub), o["target"]));
+    if (o["op"] === "gainGrit") out.push(make(statusTerm(hitBonusStatus(statusTableOf(game))), self, { sel: "self" }));
     if (block !== undefined && o["op"] === "block") out.push(make(block, self));
     if (block !== undefined && o["op"] === "gainBlock") out.push(make(block, sideOf(o["target"], self, sub)));
     if (o["count"] === "statusStacks" && typeof o["status"] === "string") out.push({ term: statusTerm(o["status"]), role: "reads" });
+    // F3: a count of your Block reads the term the game names for Block.
+    if (block !== undefined && o["count"] === "block") out.push({ term: block, role: "reads" });
     if (o["count"] === "differentStatusesOn") out.push(...every());
     if (o["cond"] === "statusesOnEnemies" && Array.isArray(o["statuses"])) for (const s of o["statuses"]) if (typeof s === "string") out.push({ term: statusTerm(s), role: "reads" });
     if (on === "statusApplied") {
@@ -129,7 +140,7 @@ function cardCore(def: CardDef, tier: number): unknown {
 export function rolesOf(game: Game, reading: RoleReading = {}): Roles {
   type Key = `${Role} ${string}`;
   const refs = new Map<Key, Ref[]>();
-  const sides = new Map<string, { on: Side[]; ways: Way[] }>();
+  const sides = new Map<string, { on: Side[]; ways: Way[]; own: boolean[] }>();
   const cardTiers = new Map<string, number[]>();
   const add = (r: RoleOf, ref: Ref): void => {
     const k: Key = `${r.role} ${r.term}`;
@@ -137,9 +148,10 @@ export function rolesOf(game: Game, reading: RoleReading = {}): Roles {
     if (!list.some((x) => x.kind === ref.kind && x.id === ref.id)) list.push(ref);
     refs.set(k, list);
     if (r.role !== "makes") return;
-    const how = sides.get(`${r.term} ${ref.kind} ${ref.id}`) ?? { on: [], ways: [] };
+    const how = sides.get(`${r.term} ${ref.kind} ${ref.id}`) ?? { on: [], ways: [], own: [] };
     if (r.on !== undefined && !how.on.includes(r.on)) how.on.push(r.on);
     if (r.way !== undefined && !how.ways.includes(r.way)) how.ways.push(r.way);
+    if (r.own !== undefined && !how.own.includes(r.own)) how.own.push(r.own);
     sides.set(`${r.term} ${ref.kind} ${ref.id}`, how);
   };
   const top = topTier(game);
@@ -162,7 +174,12 @@ export function rolesOf(game: Game, reading: RoleReading = {}): Roles {
   const makes = (term: string): Ref[] => [...(refs.get(`makes ${term}`) ?? [])];
   return {
     makes,
-    made: (term) => makes(term).map((ref) => ({ ref, on: [...(sides.get(`${term} ${ref.kind} ${ref.id}`)?.on ?? [])], ways: [...(sides.get(`${term} ${ref.kind} ${ref.id}`)?.ways ?? [])] })),
+    made: (term) =>
+      makes(term).map((ref) => {
+        const how = sides.get(`${term} ${ref.kind} ${ref.id}`);
+        const own = how?.own ?? [];
+        return { ref, on: [...(how?.on ?? [])], ways: [...(how?.ways ?? [])], ...(own.length === 0 ? {} : { own: [...own] }) };
+      }),
     reads: (term) => [...(refs.get(`reads ${term}`) ?? [])],
     tiers: (term, role, card) => [...(cardTiers.get(`${role} ${term} ${card}`) ?? [])].sort((a, b) => a - b),
     terms,
@@ -182,6 +199,9 @@ const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (na
   { on: "you", way: "adds", head: (name) => `To add to your ${name}` },
 ];
 
+/** Whether a maker of these ways is named on the line of `way`: one that puts the status on adds to what is held too, so its "puts" line says it alone. */
+export const saidAs = (way: Way, ways: readonly Way[]): boolean => ways.includes(way) && !(way === "adds" && ways.includes("puts"));
+
 /**
  * How a player comes by a status, a line for each way its makers give it, from their sides and ways (`Roles.made`): the
  * line that answers "how do I give a foe Cracks?". `say` names a card or trophy as the thing to do ("lay Wedge", "hold
@@ -190,15 +210,21 @@ const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (na
  */
 export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref) => string, foe: { readonly one: string; readonly many: string } = { one: "foe", many: "foes" }): string[] {
   const out: string[] = [];
+  // Each maker said once, where two of them share a name (two foes called Mender).
+  const sayAll = (ms: readonly MadeBy[]): string[] => [...new Set(ms.map((m) => say(m.ref)))];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
   for (const h of HEADS) {
-    const xs = things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)).map((m) => say(m.ref));
+    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && saidAs(h.way, m.ways)));
     if (xs.length > 0) out.push(`${h.head(name, foe.one, foe.many)}, ${listed(xs, "or")}.`);
   }
   const foes = made.filter((m) => m.ref.kind === "foe");
-  const own = foes.filter((m) => m.on.includes("foes")).map((m) => say(m.ref));
-  const yours = foes.filter((m) => m.on.includes("you")).map((m) => say(m.ref));
+  // A foe that gives it to its own side: to itself (or where its data does not say whom), or to other foes.
+  const onFoes = foes.filter((m) => m.on.includes("foes"));
+  const own = sayAll(onFoes.filter((m) => m.own === undefined || m.own.includes(true)));
+  const others = sayAll(onFoes.filter((m) => m.own?.includes(false) === true));
+  const yours = sayAll(foes.filter((m) => m.on.includes("you")));
   if (own.length > 0) out.push(`${listed(own, "and")} ${own.length === 1 ? "gains" : "gain"} ${name} by ${own.length === 1 ? "its" : "their"} own moves.`);
+  if (others.length > 0) out.push(`${listed(others, "and")} ${others.length === 1 ? "gives" : "give"} ${name} to other ${foe.many} by ${others.length === 1 ? "its" : "their"} moves.`);
   if (yours.length > 0) out.push(`${listed(yours, "and")} ${yours.length === 1 ? "gives" : "give"} you ${name}.`);
   return out;
 }

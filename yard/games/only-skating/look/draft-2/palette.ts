@@ -1,0 +1,30 @@
+/**
+ * Vigil. The war burns low behind everything, one long rose vigil lamp beneath a
+ * bruised slate sky. Dust every surface with ash and cake the low edges in
+ * mud. Let the underside fall into night. Catch only the backs of edges in
+ * fire and let cold skylight pick out the tooth of wool, bruised
+ * metal, old faces and wet stone. The cloth keeps its dye. Put the noise of war
+ * in the distance and leave the wheel paths quiet. Only the gods cut through
+ * this light, like a rent in the film, black inside and seared violet at the lip.
+ */
+export const P = {
+  vigil: 0xff63aa, blush: 0xffbbd9, fill: 0xadcaff, flare: 0xe7faff, wick: 0xffcf77,
+  fissure: 0x100b1b, violet: 0xb476ff, arc: 0xeddaff, ice: 0xf5ffff, ion: 0x9aceff,
+  deep: 0x21262a, rubber: 0x383b3d, asphalt: 0x42484a, slate: 0x434d61, steel: 0x77899c,
+  pewter: 0x989ca4, edge: 0xc0cfda, bone: 0xdcd5b6, linen: 0xada98c, wax: 0xefe9d2,
+  teal: 0x167c70, moss: 0x144b45, stitch: 0x6ac4bc, fleece: 0x879483,
+  skin: 0xba8972, face: 0xe0ad8d, lip: 0x72434a, scar: 0x975946, hair: 0x2d2727,
+  vellum: 0xdbceb9, ash: 0x747470, velvet: 0x272c35, silk: 0x414f65, silver: 0xbcc1c6,
+  sulphur: 0xa49b53, ochre: 0x84703d, drab: 0x71794a, fern: 0x3d4834, khaki: 0x847f62,
+  iron: 0x505862, shadow: 0x282d31, nickel: 0x757e80, brass: 0xc4a564, bronze: 0x927a53,
+  blue: 0x2f5480, dusk: 0x243b4b, alabaster: 0xd7d2bd, aged: 0xb9b7a9, boot: 0x433f3c,
+  hide: 0x604d41, maple: 0xf1dc9d, wood: 0xc2985d, bark: 0x765234, gum: 0xe2c689, tyre: 0x272a2b,
+  green: 0x556f3a, darkGreen: 0x36432f, lightGreen: 0x808864, stain: 0x5c4732, scrap: 0x6c6254,
+  bruise: 0x7d7987, vein: 0x454452, horn: 0x413d44, purple: 0x35343c,
+  stone: 0x434a51, steps: 0x606379, frost: 0x8897b0, mud: 0x59545b, war: 0x565565,
+  chalk: 0xb8babe, tile: 0x638699, dome: 0x424b5d,
+};
+export const css = (hex: number) => '#' + hex.toString(16).padStart(6, '0');
+export function random(seed: number) {
+  return () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
+}
