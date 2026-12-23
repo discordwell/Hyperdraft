@@ -18,6 +18,7 @@ import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsM
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
@@ -494,6 +495,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   turn.inked = 1;
   fight.inks += 1;
   fight.inkcards += a.cards.length;
+  ownHears(es, s, "inked", a.cards.length);
   const by: Cause = { by: "rule", key: "ink" };
   const clouds = a.cards.map(({ card, colour }) => ({ card, colours: colour === undefined ? cloudsOf(es, card) : [colour] }));
   tell(es, s, FALL_EV.ink, fight.inks, { cause: by });

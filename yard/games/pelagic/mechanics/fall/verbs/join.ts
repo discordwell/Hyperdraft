@@ -15,7 +15,7 @@ import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, 
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
+import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -394,12 +394,13 @@ export function sinkKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, e
   if (es.enc.outcome !== null || !es.enc.enemies.includes(e)) return;
   const was = keepLast(es, s, e);
   const printed = e.maxHp - foeRead(s, e.uid).growth;
-  const food = eaten ? 0 : Math.min(fallTuning(es.game).deathMost, Math.max(1, printed));
+  const food = eaten || ownEatsDead(es, s) ? 0 : Math.min(fallTuning(es.game).deathMost, Math.max(1, printed));
   const who = { e: e.uid as number };
   defeatEnemies(es, [e.uid], "killed");
   tell(es, s, FALL_EV.sink, food, { who, cause, was });
   drop(es, s, food, cause, false);
   happen(es, s, { what: "sinks", who, n: s.ledger.fight.mysunk, cause, was }, { body: e });
+  if (!eaten) ownHears(es, s, "kinSank", who, was);
 }
 
 /** Back to her hand. One with no card is gone. Returns whether anything left. */
