@@ -41,9 +41,11 @@ import { said } from "../mechanics/words.ts";
 import { Binding } from "./pages/binding.tsx";
 import { nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
-import { useMeanings } from "./pages/meaning.tsx";
+import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
+import type { Over } from "./overhead.ts";
+import { MISSES, SAYS, SWELLS, WAY, gapOf, overHeads } from "./overhead.ts";
 import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, namesOn, phoneNeeds, useMeasure } from "./hand/Entry.tsx";
@@ -112,8 +114,8 @@ function Counter(props: { /** What it would be after a moult, while the moult is
 }
 
 /** A foe where its figure stands: pointing at it says what its plate says. */
-function FigureTip(props: { readonly name: string; readonly line: string; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line });
+function FigureTip(props: { readonly name: string; readonly line: string; /** Its own rules. */ readonly own: ReturnType<typeof traitChips>; readonly rect: Rect }) {
+  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) });
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
 
@@ -168,28 +170,24 @@ function Eats(props: { readonly at: Layout["window"]; readonly her: Placed; read
 /** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
 
-/** The word under a blow that will find nobody, in place of its number. */
-const Misses = () => <span className="display" style={{ background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "1px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>misses</span>;
-const missing = (i: Intent | null): boolean => i !== null && i.chips.some((c) => c.glyph === "hit" && c.n === null);
-
 /** What every part of a move does, with the move's name once, before the first. */
 function allOf(chips: Intent["chips"]): string {
   const name = /^.*?: /.exec(chips[0]?.tip ?? "")?.[0];
   return chips.map(({ tip }, k) => (k === 0 || name === undefined || !tip.startsWith(name) ? tip : tip.charAt(name.length).toUpperCase() + tip.slice(name.length + 1))).join(" ");
 }
 /** The blow it makes if she ends the turn the other way: smaller and without its colour, by the one that is coming. */
-function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; readonly phone: boolean }) {
+function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; /** In a word too, where there is room. */ readonly told: boolean; readonly phone: boolean }) {
   const { intent: i, soft } = props;
   const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: allOf(i.chips) });
   return (
     <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${allOf(i.chips)}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
       <Glyph name={soft ? "soft" : "guard"} size={props.phone ? 18 : 26} style={PALE} />
-      <span style={{ fontSize: props.phone ? 13 : 16 }}>{soft ? "Soft" : "in Shell"}</span>
+      {props.told && <span style={{ fontSize: props.phone ? 13 : 16 }}>{soft ? "Soft" : "in Shell"}</span>}
       {i.chips.map((c, k) => (
         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name={c.glyph} size={props.phone ? 18 : 24} style={PALE} />
           {c.n !== null && <span>{c.times > 1 && <span style={{ fontSize: "0.75em" }}>{c.times}×</span>}{c.n}</span>}
-          {c.glyph === "hit" && c.n === null && <span>misses</span>}
+          {c.glyph === "hit" && c.n === null && <span>{MISSES}</span>}
           {SAYS[c.glyph] !== undefined && <span style={{ fontSize: 14 }}>{SAYS[c.glyph]}</span>}
         </span>
       ))}
@@ -243,17 +241,14 @@ function HerSays(props: { readonly took: Took; readonly hp: number; readonly she
 }
 
 /** No line round the place a card is let go at: the stage lights whoever it is for, by his own outline (`AimLine`). Only a page without its paintings draws one. */
-const NO_RING: CSSProperties = { borderWidth: 0, outline: "none", background: "none" };
+/** No frame round a foe a card is held over: the picture lights him. A function, so that the shell's tint of the place that is lit does not lie over it, a grey box behind him (a film, 2026-12-23). */
+const noRing = (): CSSProperties => ({ borderWidth: 0, outline: "none", background: "none" });
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
-/** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
-const ASIDE = 300;
-/** From the page's top to the foot of two rows of signs, one over the other, under the painted border. */
-const TWO_ROWS = 112;
 /** A sign over a foe: it swells as what it says begins, and is gone at the contact. */
 const SIGN = {
   stands: { scale: "1", opacity: 1, transition: "opacity 160ms ease-out, scale 160ms ease-out" },
-  lit: { scale: "1.3", opacity: 1, transition: "scale 110ms ease-out" },
+  lit: { scale: String(SWELLS), opacity: 1, transition: "scale 110ms ease-out" },
   gone: { scale: "0.9", opacity: 0, visibility: "hidden", transition: "opacity 70ms linear, scale 70ms linear, visibility 0s 70ms" },
 } as const satisfies Readonly<Record<string, CSSProperties>>;
 /** Of several blows as many as are still to land. */
@@ -261,8 +256,7 @@ const fewer = (i: Intent | null, left: number): Intent | null => (i === null || 
 /** The signs of a blow that does not come as things stand. */
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
-/** A blow that comes a turn later says so in words on its own chip ("next turn" left two strangers asking: this End turn, or the one after?), over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
-const SAYS: Readonly<Record<string, string>> = { winds: "not yet", looks: "not yet", behind: "not yet", ropes: "not yet", feelers: "not yet", lies: "on its back", busy: "eating", still: "no move", goes: "leaves", past: "past Shell", over: "past the cast" };
+/** A blow that comes a turn later says so in words on its own chip (overhead.ts `SAYS`; "next turn" left two strangers asking: this End turn, or the one after?), over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
 const chipSays = (then: string): string => `:is(${Object.keys(SAYS).map((g) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display`).join(", ")})${then}`;
 /** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
 const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
@@ -270,6 +264,7 @@ const NEXT_CSS = `${chipSays("")} { display: inline-grid !important; grid-templa
 ${chipSays("::before")} { grid-column: 1 / -1; font-size: 16px; line-height: 1.1; white-space: nowrap; }
 ${Object.entries(SAYS).map(([g, words]) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display::before { content: "${words}"; }`).join("\n")}
 ${chipSays(":not([data-chip-glyph='past'] > *, [data-chip-glyph='over'] > *) > *")} { opacity: 0.6; } ${chipSays(" > :only-child")} { grid-column: 1 / -1; } ${chipSays(" svg")} { width: 20px !important; height: 20px !important; }
+[data-region="fight"] [data-intent-of] [data-chip-glyph="hit"]:not([data-chip-n]) > .display::after { content: "${MISSES}"; font-size: 20px; }
 [data-form="phone"] ${chipSays("")} { font-size: 15px !important; padding: 1px 4px !important; } [data-form="phone"] ${chipSays("::before")} { font-size: 13px; }`;
 
 /** A great foe's name as he comes, written large on a band let into the picture's upper border; it goes as the hand is dealt. */
@@ -410,9 +405,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
-  /** Whether what stands beside a foe's intent has the room there; where one of them has not, it stands over all of them. */
-  const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 4, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
-  const aside = enemies.every((e) => besides(placed(enemyId(e.uid)))), signs = phone ? (enemies.length > 2 ? 1 : 1.3) : 1.5;
   const held = dealt!;
   const hero = placed(HERO);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
@@ -499,6 +491,24 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What a slip lies over is not half seen beside it.
   const lies = phone || slipped === null ? undefined : ((i) => (i < 0 ? undefined : slipAt(slipped, spots[i]!).rect))(cards.findIndex((c) => c.uid === slipped.uid));
   const under = new Set(lies === undefined ? (dragged === null ? [] : [dragged]) : cards.filter((c, i) => c.uid === shown || (l.hand.x + spots[i]!.x + spots[i]!.w > lies.x && l.hand.x + spots[i]!.x < lies.x + lies.w && l.hand.y + spots[i]!.y + spots[i]!.h > lies.y)).map((c) => c.uid));
+  /** What stands over a foe. One with two blows shows both, the one that comes as things stand and small beside it the other; they change places as she does. */
+  const signsOf = (e: EnemyView) => {
+    const next = then?.enemies.find((x) => x.uid === e.uid) ?? e, turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+    // Its sign as the turn is told: the one it comes with goes as it is done, and her turn begins with the next.
+    const told = o !== m.obs, comes = told && signed.next, page = comes ? m.obs! : o, on = comes ? encounterOf(m.obs) : enc, does = !comes ? e : on?.enemies.find((x) => x.uid === e.uid);
+    const goes = !told ? null : does === undefined || signed.over || signed.done.includes(enemyId(e.uid)) ? "gone" as const : signed.at === enemyId(e.uid) ? "lit" as const : null;
+    const either = (page as Tried).otherwise ?? null, two = either !== null && either.foes.includes(e.uid) && on?.intentsHidden !== true;
+    const flips = two && then !== null && next !== e && next.intent?.name !== e.intent?.name;
+    // While the moult is pointed at, what comes after it is all there is to see.
+    const across = !two || then !== null ? null : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
+    const bare = flips || (then !== null && two) ? true : (v?.block ?? enc.block) === 0;
+    const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
+    const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
+    return { turned, goes, two: two ? (!phone ? 1.5 : enemies.length > 1 ? 1 : 1.3) : null, across, bare, plate, sign };
+  };
+  const signs = new Map(enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((e) => [e.uid, signsOf(e)]));
+  const pic = miniatureOn(l.stage, l.floor - l.stage.y), rim = phone ? 0 : 28;
+  const heads = overHeads([...signs].flatMap(([uid, { sign, across, two, bare }]): Over[] => ((f) => (sign === null || f.face !== undefined ? [] : [{ id: f.id, x: f.intent.x, foot: f.intent.y, intent: sign, other: across, two, bare }]))(placed(enemyId(uid)))), { from: hero.feet.x + hero.height * 0.16, to: pic.x + pic.w - rim, top: pic.y + rim }, phone);
   return (
     <div data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0, ["--pace" as string]: pace, ["--signs-apart" as string]: `${l.signs?.apart ?? 4}px` }} data-sign-rows={l.signs?.rows}>
       <Inked />
@@ -525,19 +535,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             </div>
           );
         }
-        const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
-        const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
-        // A foe with two blows shows both: the one that comes as things stand, and small beside it the other. They change places as she does.
-        // Its sign as the turn is told: the one it comes with goes as it is done, and her turn begins with the next.
-        const told = o !== m.obs, comes = told && signed.next, page = comes ? m.obs! : o, on = comes ? encounterOf(m.obs) : enc, does = !comes ? e : on?.enemies.find((x) => x.uid === e.uid);
-        const goes = !told ? null : does === undefined || signed.over || signed.done.includes(enemyId(e.uid)) ? "gone" : signed.at === enemyId(e.uid) ? "lit" : null;
-        const either = (page as Tried).otherwise ?? null, two = either !== null && either.foes.includes(e.uid) && on?.intentsHidden !== true;
-        const flips = two && then !== null && next !== e && next.intent?.name !== e.intent?.name;
-        const across = !two || goes !== null ? null : flips ? landing(intentOf(e.intent, false), e, enc) : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
-        const bare = flips || (then !== null && two) ? true : (v?.block ?? enc.block) === 0;
+        const { goes, turned, across, two, bare, plate, sign } = signs.get(e.uid)!, stands = heads.get(f.id), u = two ?? 1, gap = stands === undefined ? 6 : gapOf(stands, u), most = stands?.most ?? SWELLS;
         const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
-        const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
-        const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
         const plays = heldWays.flatMap((w) => {
           const after = tries?.[w.key as string]?.[e.uid];
           const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
@@ -549,14 +548,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const atOnce = about === undefined ? undefined : (o as Tried).answers?.[about]?.[e.uid];
         return (
           <div key={e.uid}>
-            <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
+            <FigureTip name={e.name} line={plate.tip ?? ""} own={traitChips(e)} rect={bodyRect(f)} />
             <Slip f={f} statuses={plate.statuses} still={o === m.obs} />
-            <div data-tip-clear="" data-goes-with={enemyId(e.uid)} style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4, ...(goes === null ? SIGN.stands : SIGN[goes]) }}>
-              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: 26 * signs, padding: "1px 4px", borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)", fontSize: phone ? 13 : 16, lineHeight: 1, whiteSpace: "nowrap" }}>{phone && enemies.length > 2 ? null : bare ? "Soft" : "in Shell"}<Glyph name={bare ? "soft" : "guard"} size={(phone ? 18 : 20) * signs} /></span>}
-              <IntentRow figure={plate.figure} intent={sign} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
-              {missing(sign) && <Misses />}
-              {/* Beside it, or over it from the same edge, and out of the row, so that the blow that comes stands over its beast. While the moult is pointed at, what comes after it is all there is to see. */}
-              {across !== null && then === null && <span style={{ position: "absolute", ...(aside ? { left: "calc(100% + 10px)", bottom: 0 } : { left: 0, bottom: "calc(100% + 5px)" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
+            <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap, ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
+              {two !== null && <span role="img" aria-label={bare ? "Soft" : "In Shell"} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: WAY * u, padding: "1px 4px", boxSizing: "border-box", borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)", fontSize: phone ? 13 : 16, lineHeight: 1, whiteSpace: "nowrap" }}>{(stands?.told ?? "both") !== "both" ? null : bare ? "Soft" : "in Shell"}<Glyph name={bare ? "soft" : "guard"} size={(phone ? 18 : 16) * u} /></span>}
+              <IntentRow figure={plate.figure} intent={sign} u={u} style={{ gap, transformOrigin: "50% 100%", ...(turned ? { scale: String(enemies.length > 1 ? Math.min(1.2, most) : two !== null ? 1.45 : 1.7), outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: `0 0 0 ${enemies.length > 1 ? 6 : 9}px var(--paper)`, ...(two !== null ? { marginLeft: enemies.length > 1 ? 12 : 22 } : {}) } : {}) }} />
+              {/* Out of the row, so that the blow that comes stands over its beast. */}
+              {across !== null && goes === null && <span style={{ position: "absolute", display: "flex", ...(stands?.other === "over" ? { left: 0, bottom: stands.second } : { left: `calc(100% + ${gap}px)`, bottom: 0 }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} told={stands?.told !== "none"} phone={phone} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
             <Plate plate={plate} name={e.name} rect={f.plate} clear />
@@ -613,7 +611,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={[...cards.map(again), ...jarCards]}
-        ring={painted || heldWays.some((w) => w.at === TABLE) ? NO_RING : FOE_RING}
+        ring={painted || heldWays.some((w) => w.at === TABLE) ? noRing : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
