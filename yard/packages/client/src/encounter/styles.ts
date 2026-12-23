@@ -62,8 +62,12 @@ export const ENCOUNTER_CSS = `
   position: relative; padding: 0.4em 0.75em 0.45em; background: var(--paper); color: var(--on-paper); font-family: var(--font-body);
   font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
 }
-/* The odd rule (Says.tsx): a comic page's caption, so it is never taken for somebody's speech. */
-.enc-says { padding: 0.2em 0.7em 0.26em; background: var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; border: 2px solid var(--ink); box-shadow: var(--shadow-hard); }
+/* The odd rule (Says.tsx): yellow paper, never taken for somebody's speech, that lies under the case's file and slides out below it. Only what is out from under it shows. */
+.enc-slip { position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
+.enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: translateY(calc(-100% - 8px)); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
+.enc-slip[data-beside] { clip-path: inset(-12px -12px -12px 0); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); transform: translateX(calc(-100% - 8px)); }
+.enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
 .enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
 .enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
@@ -73,12 +77,12 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
-.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
+.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; transition: top calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-pays-list .enc-pays { justify-content: space-between; height: calc(${PAYS.line} * var(--u)); }
 .enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
-.enc-pays .pay-owes { font-size: 0.88em; white-space: nowrap; }
+.enc-pays .pay-owes { font-size: 0.97em; white-space: nowrap; }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
@@ -160,7 +164,7 @@ export const ENCOUNTER_CSS = `
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-tile-name { font-size: calc(15.5 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }

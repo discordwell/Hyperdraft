@@ -12,6 +12,6 @@ export { Over } from "./Over.tsx";
 export { PaidWork } from "./PaidWork.tsx";
 export { Reward } from "./Reward.tsx";
 export { Room9 } from "./Room9.tsx";
-export { ActBeat, CutscenePlayer, HealBeat } from "./Seam.tsx";
+export { Beats } from "./Seam.tsx";
 export { Study } from "./Study.tsx";
 export { hubKey, runKey } from "./keys.ts";

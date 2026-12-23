@@ -15,7 +15,7 @@ import { Store } from "../../src/shared/app/store.ts";
 import { scenesOf } from "../../src/shared/app/seam.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
-import { CutscenePlayer } from "../../src/run/Seam.tsx";
+import { Beats } from "../../src/run/Seam.tsx";
 import { sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
@@ -294,20 +294,20 @@ describe("the cutscene player", () => {
     const { store } = storeAt(bossReward());
     const run = { ...bossReward().run, act: 3 as const };
     const opening = scenesOf(noir, run).find((c) => c.id === "3-opening")!;
-    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, next: () => {} }))));
+    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: { at: "cutscene", scene: { ...opening, at }, again: false }, next: () => {} }))));
     // The words table's seams (2026-12-09): Dot's one line on panel 2; panel 3 is a picture (its clerk's words cut).
     // Beside her face, as the intro's lines stand (the words build's lookers, 2026-12-09: quoted with her name, no face).
     expect(draw(1)).toContain("We can sue the Ashworth Trust over Ma's paper. You're the witness.");
     expect(draw(1)).not.toContain("DOT PRUITT");
-    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })))).toContain('data-speech="Dot Pruitt"');
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: { at: "cutscene", scene: { ...opening, at: 1 }, again: false }, next: () => {} })))).toContain('data-speech="Dot Pruitt"');
     expect(draw(2)).not.toContain("THE CLERK");
-    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })));
+    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: { at: "cutscene", scene: { ...opening, at: 1 }, again: false }, next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);
     expect(plain(carbon)).toContain("PAY TO THE ASHWORTH TRUST");
     // The Ledger in Act 2's closing: its masthead, STORY's headline and the smaller line under it (Her Mark 4b, W11: the
     // words table's new:act2-close-panel-3:below, which the words build left unset), set on the painting's bands.
     const closing = scenesOf(noir, { ...run }).find((c) => c.id === "2-closing")!;
-    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, next: () => {} })));
+    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Beats, { beat: { at: "cutscene", scene: { ...closing, at: 2 }, again: false }, next: () => {} })));
     expect(plain(ledger)).toContain("THE HARROW LEDGER MAYOR LOST IN MINE FLOOD GORSKI ELECTED ASHWORTH TRUST SAYS MINERS STILL OWE");
     expect(tagsWith(ledger, { "data-set-words": "panel/ledger@2-closing" })).toHaveLength(1);
     expect(tagsWith(ledger, { "data-ledger": "below" })).toHaveLength(1);
