@@ -21,7 +21,7 @@ it("asks for all of them before it draws, and again for whoever comes in", () =>
     scene.traverse((node) => void (n += "material" in node ? 1 : 0));
     return n;
   };
-  const renderer = { info: { programs: [] }, clear() {}, clearDepth() {}, compile: (scene: THREE.Scene) => void did.push(`asks ${materials(scene)}`), render: () => void did.push("draws") };
+  const renderer = { info: { programs: [{ isReady: () => false, usedTimes: 0 }] }, clear() {}, clearDepth() {}, compile: (scene: THREE.Scene) => void did.push(`asks ${materials(scene)}`), render: () => void did.push("draws") };
   const scene = world({ canvas: {}, renderer } as unknown as Easel, style, "hall");
   const stands = (id: string): unknown => scene.place(id, "moth", 0, 0, 1, 0, 0, 0, 0, 1);
 

@@ -11,6 +11,7 @@ import { unavailable } from "./available.ts";
 import { type Easel, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
+import { rehearsal } from "./rehearsal.ts";
 import { askAll, holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
@@ -72,6 +73,8 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
+  /** One thing of each kind its figures bring in later (a blow's star, its sparks): never seen, and drawn once beforehand (rehearsal.ts), so that the first of them holds no fight up. */
+  makeAhead?():THREE.Object3D;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
@@ -339,6 +342,12 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
+  const ahead = title ? undefined : style.makeAhead?.();
+  if (ahead) {
+    ahead.visible = false;
+    actors.add(ahead);
+  }
+  const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
   let width = 0, height = 0;
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
@@ -495,8 +504,10 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     if (unasked) {
       unasked = false;
       askAll(renderer,[sky,seaCamera],[actors,camera]);
+      unseen?.cast();
     }
     drawFront();
+    unseen?.next();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
