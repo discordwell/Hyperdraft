@@ -1,0 +1,51 @@
+// The game's music, over its sounds (sound.ts): one tune, played on its piano, in the state the run is in (music/tune.ts, the tune;
+// music/states.ts, what becomes of it). The left hand of a fight is his and the right hand hers, and hers slips out of tune as rungs
+// break. Nobody hears it put down before the piano is.
+
+import type { AudioMix, BedAt, GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
+import type { Fight } from "../fight/beam.ts";
+import { TOP } from "../fight/beam.ts";
+import type { Shape } from "./engine.ts";
+import { BEDS, type StateName } from "./music/states.ts";
+import { audio as sounds } from "./sound.ts";
+
+/** How far the strings have gone, 0 to 2, by the rungs that are broken, of sixteen. */
+const slipsAt = (rungs: number): number => (rungs >= 9 ? 2 : rungs >= 4 ? 1 : 0);
+
+/** `part`: how far the strings have slipped, and on the last page 1 for a piano put down and 0 for one that stays. `who`: which way in the way up has this time. */
+function at(obs: ObsOf<Shape>): BedAt {
+  const { page, act } = obs, turn = Object.values(obs.tally.stops).reduce((a, b) => a + b, 0) % 2 === 0 ? "picked" : "half";
+  if ("at" in page && page.at === "end") return { act, boss: false, part: page.won ? 1 : 0 };
+  if (!("at" in page) || page.at !== "fight") return { act, boss: false, part: slipsAt(obs.healthMax - obs.health), who: turn };
+  const { reach } = page.fight as Fight;
+  return { act, boss: page.rank === "boss", part: slipsAt(2 * TOP - reach[0] - reach[1]), who: turn };
+}
+
+const slips = (a: BedAt): 0 | 1 | 2 => (a.part === 2 ? 2 : a.part === 1 ? 1 : 0);
+const wayUp = (a: BedAt): StateName => `${a.who === "half" ? "half" : "picked"}.${slips(a)}`;
+const fight = (a: BedAt): readonly StateName[] => (a.boss ? ["hums", `stuck.${slips(a)}`] : ["his", `hers.${slips(a)}`]);
+const worse = (a: BedAt): BedAt => ({ ...a, part: Math.min(2, slips(a) + 1) });
+
+/** The fight as it is shown at this moment is over: the piano is on the floor, or the last of them has gone. */
+const over = (f: Fight): number => (f.down !== null ? 60 : f.who.some((w) => w.want > 0) || f.lesson ? 0 : 12);
+
+/** `master`: the whole game 3 dB up, to where the others stand; the music as much down again. */
+const mix: AudioMix = { ...sounds.mix, gain: { master: 5, music: -2 }, crossfadeMs: 1600, riseMs: 900 };
+
+export const audio: GameAudio<Shape> = {
+  ...sounds,
+  beds: BEDS,
+  mix,
+  at,
+  bed: (page, a): StateName | readonly StateName[] => {
+    if (page === "title" || page === "newRun") return "whole";
+    if (page === "ending") return a.part === 1 ? "home" : "theirs";
+    return page === "fight" ? fight(a) : wayUp(a);
+  },
+  // Each takes a quarter of a second or so to draw, in small pieces: it is there when its page is.
+  soon: (page, a): readonly StateName[] => (page === "fight" ? ["theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "newRun" || page === "ending" ? [] : fight(a)),
+  // The last chord of a fight stands alone, and a piano that hits the floor has nothing left to say.
+  hush: (page, _obs, model) => ((f) => (page === "fight" && f !== undefined ? over(f) : 0))(model?.view?.moment?.fight),
+  early: true,
+  loopsKept: 4,
+};
