@@ -78,3 +78,7 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 - One pose for both sides (`tired` in scene.ts, `TIRED` in stand.ts, `heavy` in skin-paint.ts for the lids). Dim is `limp`: tired and tensed for nothing, so one that will strike keeps its light. Gone with the quarter turn: its taller rows, two ranks for two, numbers at the side.
 - One waiting has its eyes shut and a bubble; one tired has half lids and hangs lower. Seen side by side on desk and phone they are two things.
 - Her own tired follower said nothing of it when pointed at; it does now, and says "can only guard" where it still may.
+
+## 16. Whale Ribs (21:35, 58c8368b5c)
+- The words were wrong, not only unclear: no `rested` in its data, and told.test has it give 1 mana as it is laid. The check in cards.test ("a source says that it gives from next turn on...") fails for the old words.
+- In a hand of eight Octopus Garden's words leave no room for its picture; on a phone the picked card shows both.

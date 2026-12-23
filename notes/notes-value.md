@@ -450,3 +450,4 @@ LAND draw + first raise as soon as step 2 holds, BEFORE the twenty runs. One boa
 - A made-up hunt of the tests draws two (test/helpers/hunt.ts withHunt), so card rows do not move with the tuning.
 ### 21:35 LANDED c8622c5720 (three a turn, first raise, Hagfish's guards). Table 40, rows in 40/. Board 21:29 and a correction (hunts.test.tsx Goosebeak never seen green; the lead said no second run after the merge).
 - Left over: phone look only at turn 2; Phantom Jelly and Brisinga a little cheap (9, 7), The Unfed dear (31), single hunts are 10 fights each.
+### 21:53 sparks.test red in the lead's suite: a test's shortcut past the spend step (hand of nine), no fault of the page. Mended with blows.test, landed 5a460fc9c4. The runs go on (c8622c5720; same rules and numbers).

@@ -8,3 +8,6 @@
 - New: wiki/odds.ts, wiki/forms.ts, test/wiki-odds.test.ts; exported from wiki/index.ts as `odds` and `upgrades`. Stops and deeds are rules (words.ts `packRules`). `frenzyIsThrough` turns the frenzy's sentences on by itself when the value lane's foes.ts lands (tried with its diff laid on: passes both ways).
 - Engine files touched: lean.ts and gang.ts (exports only), index.ts (`rulesAt` adds `packRules`).
 - Asks for packages/wiki are on the board, 08:20.
+
+# Lane wiki, second job: RULES shows its signs (brief 23 Dec 22:05; worktree ~/wt/lore, branch pelagic/lore)
+- 22:1x read: brief, ADDENDUM-215, Panel.tsx, Layer.tsx, pages.ts, signs lane's board/signs.ts (not landed: ~/wt/signs 1401f7ec0b).

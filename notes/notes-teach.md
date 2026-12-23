@@ -18,3 +18,4 @@
 - From the title with no run: look.tsx `leadsOn` sends newRunPage; turns.ts dresses that turn as going down. A change in the shell would be cleaner: `lift()` to a page the game names.
 - The 2.5 s after her death was Scene.placed (her own had left their places); mended, rehearse.test holds it.
 - NOT seen on film: SKIP in the middle after the dark was made to lift by itself (onward.ts `lit`). ~/play/teach/batch8.sh films it (k1, k2, k3).
+- 21:42: k1 filmed (batch9.sh), clean. Page 5351 stands for the stranger; stop it after (live.ts --port 5351).
