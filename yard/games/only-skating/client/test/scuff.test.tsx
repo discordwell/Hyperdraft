@@ -78,6 +78,23 @@ describe("Scuff in the body out of her file", () => {
     for (const y of low) expect(Math.abs(y + 0.5)).toBeLessThan(0.02);
   });
 
+  it("pushes with her back foot as she rides on: it stands in one place on the ground beside the board while she goes on past it", () => {
+    const { theirs, bones, draw, at } = her(), ride = trickFor("ride_on");
+    draw(stanceOf(ride, 0));
+    const [from, on] = [at(bones, "crown").x, at(bones, "shoe-1")];
+    const stood = [0.13, 0.2, 0.26, 0.32].map((u) => {
+      draw(stanceOf(ride, u), 1 / 60);
+      return { hers: at(bones, "shoe-1"), drawn: at(theirs, "shoe-1") };
+    });
+    for (const foot of ["hers", "drawn"] as const) {
+      expect(Math.max(...stood.map((s) => s[foot].x)) - Math.min(...stood.map((s) => s[foot].x)), foot).toBeLessThan(0.03);
+      expect(Math.max(...stood.map((s) => s[foot].y)), foot).toBeLessThan(on.y - 0.06);
+    }
+    expect(at(bones, "crown").x - from).toBeGreaterThan(0.2);
+    draw(stanceOf(ride, 1));
+    expect(at(bones, "shoe-1").distanceTo(on)).toBeLessThan(0.02);
+  });
+
   it("lands a board that came half round under her with each foot on its own side and her toes the way they were", () => {
     const { theirs, bones, draw, at } = her(), toes = (shoe: string): T.Vector3 => new T.Vector3(0, 0, 1).applyQuaternion(bones.get(shoe)!.getWorldQuaternion(new T.Quaternion()));
     draw(stanceOf(trickFor("ollie"), 0));
@@ -91,7 +108,7 @@ describe("Scuff in the body out of her file", () => {
 
   it("goes from picture to picture as the drawn one does: no hand, foot or head of hers jumps", () => {
     const { theirs, bones, draw, at } = her(), jumps: string[] = [], joints = ["fist1", "fist-1", "shoe1", "shoe-1", "crown"];
-    for (const slug of ["ollie", "pop_shove_it", "roast_beef", "kick_out", "casper", "stalefish", "guards/900"]) {
+    for (const slug of ["ollie", "pop_shove_it", "roast_beef", "kick_out", "casper", "stalefish", "guards/900", "ride_on"]) {
       const trick = trickFor(slug), last = Math.round((trick.ms * 60) / 1000);
       let was: readonly T.Vector3[] = [];
       for (let i = 0; i <= last; i++) {

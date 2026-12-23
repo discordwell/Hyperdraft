@@ -51,6 +51,8 @@ export type Stance = {
   /** Each hand's hold on the board, by the place on the deck and how much of it is taken; the front hand is `right`. */
   readonly left: Hold | null;
   readonly right: Hold | null;
+  /** Where her back foot treads on the ground beside the board, and how much of it is there. */
+  readonly kicks: Hold | null;
   /** How much of each mark the trick throws off, 0 to 1: the swoosh of a turn, of the board's flip, a grind's sparks. */
   readonly swoosh: number;
   readonly flick: number;
@@ -161,6 +163,8 @@ const forms = {
   // Wound up over the board, and driven down through it.
   fly: [[-3, 52, 0], -.42, .3, [4, 19, 0], .34, 0, [-46, 96, -2], [36, 102, 3]],
   stomp: [[-12, 44, 0], .34, .5, [12, 15, 0], -.3, 0, [-48, 74, 0], [20, 88, 6]],
+  // Over the front foot, while the back one drives the ground away behind her.
+  drive: [[3, 34, 0], -.7, .56, [0, ROLLING, 0], 0, 0, [-33, 38, 12], [38, 42, 6]],
   land: [[-6, 28, 0], -.56, .42, [0, ROLLING, 0], 0, 0, [-34, 24, 16], [36, 30, 4]],
   // Low, the front hand drawn back; up at full stretch to a hand, or behind a fist; down again with both arms in the air.
   load: [[-13, 29, 0], -.5, .1, [0, ROLLING, 0], 0, 0, [-44, 46, 4], [-9, 33, 17]],
@@ -210,7 +214,7 @@ const hang = (w: number) => w <= 0 || w >= 1 ? 0 : 1-Math.abs(2*w-1)**2.3;
 const round = (turns: number) => Math.sign(turns)*Math.ceil(Math.abs(turns)-1e-6);
 const full = Math.PI*2;
 
-const REST: Omit<Stance, 'ride'> = { at: [0, 0], turn: 0, tip: 0, shove: 0, loose: 0, feet: 0, left: null, right: null, swoosh: 0, flick: 0, sparks: 0, rail: 0, thud: 0, look: 0, clench: 0 };
+const REST: Omit<Stance, 'ride'> = { at: [0, 0], turn: 0, tip: 0, shove: 0, loose: 0, feet: 0, left: null, right: null, kicks: null, swoosh: 0, flick: 0, sparks: 0, rail: 0, thud: 0, look: 0, clench: 0 };
 /** Rolling, with nothing under way. */
 export const ROLL: Stance = { ...REST, ride: forms.roll };
 
@@ -320,10 +324,12 @@ function standing(act: 'brace' | 'look' | 'nod' | 'slide' | 'raise', u: number):
   return s;
 }
 
-/** She rides on: low over the board, a push, and forward on it; the street brings her back. */
+/** She rides on: her back foot comes down beside the board, stands there while she goes on past it, and gets up on the tail again; the street brings her back. */
 function pushes(u: number): Stance {
-  const ride = copy(through([[0, 'roll'], [.12, 'crouch'], [.3, 'crouch'], [.5, 'land'], [1, 'roll']], u));
-  return { ...REST, ride, at: [.34*TALL*past(u, .1, .4)*(1-past(u, .5, 1)), 0], swoosh: 0, sparks: 0 };
+  const DOWN = .15, LEAVES = .46, UP = .72, far = .28*TALL*past(u, .1, .52), on = held(u, .01, DOWN, LEAVES, UP);
+  const ride = copy(through([[0, 'roll'], [DOWN, 'drive'], [LEAVES, 'drive'], [UP, 'land'], [1, 'roll']], u));
+  // Over the edge of the board, and not through it.
+  return { ...REST, ride, at: [far*(1-past(u, .56, 1)), 0], kicks: { on: [3-far, 4.5+34*on*(1-on), 12], w: on } };
 }
 
 /** Her Block, as she holds it: the board is up this long after it began, and goes down again in the last of its time, ms. */
@@ -435,6 +441,6 @@ export function betweenStances(a: Stance, b: Stance, t: number): Stance {
   const hold = (x: Hold | null, y: Hold | null): Hold | null => x === null && y === null ? null : { on: blend((x ?? y)!.on, (y ?? x)!.on, t), w: mix(x?.w ?? 0, y?.w ?? 0, t) };
   const from: Ride = copy(a.ride); from[5] = near(from[5], b.ride[5]);
   return { ride: between(from, b.ride, t), at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], turn: mix(near(a.turn, b.turn), b.turn, t), tip: mix(near(a.tip, b.tip), b.tip, t),
-    shove: mix(near(a.shove, b.shove, full/2), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right),
+    shove: mix(near(a.shove, b.shove, full/2), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right), kicks: hold(a.kicks, b.kicks),
     swoosh: b.swoosh, flick: b.flick, sparks: b.sparks, rail: Math.max(b.rail, a.rail*(1-t)), thud: b.thud, look: mix(a.look, b.look, t), clench: mix(a.clench, b.clench, t) };
 }

@@ -258,7 +258,8 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
             {marks}
           </span>
         )}
-        <span style={{ display: "block", minWidth: 0 }}>
+        {/* The rows are as high as the sentence's own: by the page's, two of them on a phone hung down over her head. */}
+        <span style={{ display: "block", minWidth: 0, ...(p ? { lineHeight: `${look.line}px` } : {}) }}>
           {!p && (
             <span className="display" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", columnGap: 28, fontSize: "var(--fs-sm)", lineHeight: "18px" }}>
               <span style={{ display: "inline-flex", gap: 14 }}>
