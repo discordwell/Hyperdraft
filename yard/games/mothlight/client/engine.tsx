@@ -10,6 +10,7 @@ import { lanternOf } from "../mechanics/wick.ts";
 import type { Locks } from "./locks.tsx";
 import type { PlayedCard } from "./flight.tsx";
 import type { Flares, Gust } from "./line.ts";
+import type { Acted } from "./sign.ts";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
 import { goOn } from "./saved.ts";
@@ -33,9 +34,9 @@ export type Paid = { readonly gold: number; readonly health: number };
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
  * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
  * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx). `flares`: how often each relic has gone
- * off, and `gust`: the last heavy blow, for the string of lights (string.tsx).
+ * off, and `gust`: the last heavy blow, for the string of lights (string.tsx). `acted`: the foes who have had their turn (sign.ts).
  */
-export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null };
+export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null; readonly acted: Acted };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 /** Foes by their place in the fight and what they are. */
@@ -66,6 +67,7 @@ export type Model = {
   readonly flares: Flares;
   readonly gust: Gust | null;
   readonly stood: Stood | null;
+  readonly acted: Acted;
 
   readonly scene: number;
   readonly shell: ShellState;

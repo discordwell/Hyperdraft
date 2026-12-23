@@ -20,11 +20,11 @@ import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
-import { FELT_MS } from "../fell.ts";
+import { FELT_MS, SINK_MS } from "../fell.ts";
 import { TAKEN_MS } from "../pace.ts";
-import type { Mood } from "./light.ts";
+import type { Aims, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, CATCHES, PAGE, aimsOf, beaconAt, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, CATCHES, PAGE, addsOf, aimsOf, beaconAt, bringsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -33,6 +33,7 @@ import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import { COMES, makeRises, fromTheSea } from "./rise.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
+import { makeSigns } from "./signs.ts";
 import { frays, makeSilk } from "./silk.ts";
 import { STILL, makeSway, pressed, strikes, thrown } from "./sway.ts";
 
@@ -82,19 +83,19 @@ const RELIT_MS = 900;
 /** How long the coast is on its way from one stop to the next. */
 const COASTS_MS = 3200;
 const HERO = "hero";
+/** How long a sign is seen before it is a mark on the plate, in ms. */
+const SIGN_MS = 300;
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
 /** A status's stamp stands on ink of its own: it is read over fire, foam and the lantern alike. So does a number the shell draws, where nothing moves or no sea is drawn. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
-/** The numbers are the sea's own (numbers.ts), but for the marks that stand still with motion off. */
-const ownNumbers = "[data-region=fx] [data-fx=pop]:not([data-fx-still]){display:none}";
+/** The numbers are the sea's own (numbers.ts), but for those that stand still with motion off; so are the signs of what lasts (signs.ts). */
+const ownNumbers = "[data-region=fx] :is([data-fx=pop]:not([data-fx-still]), [data-fx=stamp]){display:none!important}";
 /** A number's size on this screen beside the desk's: the desk's box is drawn larger than its design on the screens it is judged on, a phone's as it is. */
 const NUMBER_K = { desk: 1 / 1.2, phone: 0.6 } as const;
 /** How far the light goes down as the sea holds its breath. */
 const QUIET = 0.45;
-/** How long a felled foe takes to go down into the sea: from the blow that fells it, or at the end of the time the stage gives its fall. */
-const SINK_MS = 620;
 
 /**
  * How much of its full resolution the sea is drawn at: all of it, and a fifth less each time a machine is seen to miss
@@ -291,7 +292,7 @@ export function Crossing(props: StageProps) {
     };
     let driver = castOff(), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
-    const fray = makeFray(), told = makeTold(), quake = makeQuake(), sway = makeSway(), silk = makeSilk(), rises = makeRises(), numbers = makeNumbers(host, () => clock.now());
+    const fray = makeFray(), told = makeTold(), quake = makeQuake(), sway = makeSway(), silk = makeSilk(), rises = makeRises(), numbers = makeNumbers(host, () => clock.now()), signs = makeSigns();
     let shaken = false;
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); };
@@ -423,12 +424,12 @@ export function Crossing(props: StageProps) {
         fray.clear();
         quake.still();
         sway.still();
-        numbers.clear();
+        numbers.clear(); signs.clear();
         told.keep(new Set());
         opened = false;
       }
       if (page === PAGE.fight) fought = now.scene.backdrop;
-      if (page === PAGE.covered) { if (before !== PAGE.covered) { coveredAt = clock.now(); numbers.clear(); } }
+      if (page === PAGE.covered) { if (before !== PAGE.covered) { coveredAt = clock.now(); numbers.clear(); signs.clear(); } }
       else dress(mood);
       driver.place(now.scene, still, playing);
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
@@ -447,7 +448,7 @@ export function Crossing(props: StageProps) {
       opened = true;
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       met = false;
-      if (held) { director.snap(); fray.clear(); quake.still(); sway.still(); numbers.clear(); rises.done(); }
+      if (held) { director.snap(); fray.clear(); quake.still(); sway.still(); numbers.clear(); signs.clear(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
       else draw();
     };
@@ -467,18 +468,36 @@ export function Crossing(props: StageProps) {
       const now = latest.current, box = facts?.figures.find((f) => f.id === who)?.box;
       if (box != null) numbers.say(kind, n, who === HERO, box, now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
     };
+    /** Signs on their way, by whose and which, and when each lands. */
+    const underWay = new Map<string, number>();
+    /** What lasts, and what adds to a blow, on the plates over the sea. */
+    function marks(b: StageCue["beats"][number], t: number) {
+      const now = latest.current, factor = replay.progress()?.factor ?? 1, { x, y } = now.scene.rect;
+      if (b.beat === "status" && b.delta > 0) {
+        const key = `${b.who} ${b.glyph}`, at = underWay.get(key);
+        underWay.delete(key);
+        signs.lands(b.who, b.glyph, at === undefined || Math.abs(at - t) > 120, factor);
+      }
+      if (b.beat !== "own") return;
+      const adds = addsOf(b.move), brings = bringsOf(b.move), box = facts?.figures.find((f) => f.id === b.who)?.box;
+      if (adds !== null) signs.adds(adds, b.who, adds.after * factor, factor);
+      if (brings === null || box == null) return;
+      underWay.set(`${b.who} ${brings.mark}`, t + brings.lands * factor);
+      signs.brings(b.who, brings.mark, brings.late, { ...box, x: box.x + x, y: box.y + y }, brings.lands * factor, SIGN_MS * factor, NUMBER_K[now.form ?? "desk"] * 1.2);
+    }
     /** One draws back for the blows this cue begins, and goes for them. */
-    function goes(who: string, aims: { readonly heft: number; readonly goes: boolean }, cue: StageCue, t: number, dur: number) {
+    function goes(who: string, aims: Aims, cue: StageCue, t: number, dur: number) {
       const ahead = cue.blows?.[who] ?? [], lands = ahead.map((b) => driver.time.of({ at: b.at, dur: 0, replay: cue.replay }).t - t), rig = director.rigs.get(who), at = director.rigs.get(ahead[0]?.who ?? "");
       if (rig === undefined) return;
       const size = rig.height * UNIT, far = !aims.goes || at === undefined ? 0.1 + 0.16 * aims.heft : (Math.abs(at.slot.final() - rig.slot.final()) - NEAR * (size + at.height * UNIT)) / size;
       const between = !aims.goes || at === undefined ? 0 : Math.max(0, ...[...director.rigs.values()].filter((r) => r !== rig && r !== at && (r.slot.final() - rig.slot.final()) * (r.slot.final() - at.slot.final()) < 0).map((r) => r.height));
-      sway.goes(who, t, strikes(aims.heft, lands.length > 0 ? lands : [dur], holdOf(aims.heft), Math.max(0.1, far), between === 0 ? Math.min(0.12, 0.05 * far) : (0.75 * between) / rig.height), true);
+      sway.goes(who, t, strikes(aims.heft, lands.length > 0 ? lands : [dur], holdOf(aims.heft), Math.max(0.1, far), between === 0 ? Math.min(0.12, 0.05 * far) : (0.75 * between) / rig.height, aims.flies * (replay.progress()?.factor ?? 1)), true);
     }
     const unsubscribe = replay.subscribe((cue: StageCue) => {
       const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
-      if (cue.snap) { quake.still(); sway.still(); numbers.clear(); rises.done(); }
+      if (cue.snap) { quake.still(); sway.still(); numbers.clear(); signs.clear(); rises.done(); }
       if (!still) for (const b of cue.beats) {
+        marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
         const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^bleeds:(\d+)$/.exec(b.move) : null;
@@ -559,7 +578,7 @@ export function Crossing(props: StageProps) {
     return () => {
       active = false;
       graphics.stop();
-      numbers.clear();
+      numbers.clear(); signs.clear();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);
