@@ -243,7 +243,8 @@ function eventAsks(e: GameEvent, at: At): readonly Ask[] {
     case "cardUpgraded":
       return [{ sound: "card.fixed" }];
     case "encounterStarted":
-      return [{ sound: "board.push" }];
+      // Into a boss's fight she rolls, and then he takes a step.
+      return [{ sound: "board.push" }, ...(at.obs?.screen.view === "encounter" && at.obs.screen.tier === "boss" ? [{ sound: "boss.step", after: 620, dip: 9 } satisfies Ask] : [])];
     case "encounterEnded":
       return e.result === "victory" ? [{ sound: "fight.won" }] : [];
     case "runEnded":
@@ -258,6 +259,19 @@ const cardAsk = (b: BeatOf<"card">): Ask => ({ sound: b.to === ZONE.hand ? "card
 
 /** How long a card is on its way to the line. */
 const FLIGHT = 190;
+
+/**
+ * Whether their boots start here: as she puts away the first card of her hand, for the first of them is on her by the time
+ * the last is gone; or, with no card in it, as their turn does.
+ */
+function bootsStart(cue: Cue<GameEvent>, at: At): boolean {
+  if (cue.t === "event") {
+    const turn = cue.within.at(-1);
+    return turn?.block === "endTurn" && turn.children.find((e) => "e" in e && e.e === "cardMoved" && e.from === "hand") === cue.event;
+  }
+  const screen = at.before?.screen;
+  return cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyTurn" && cue.block.children.length > 0 && screen?.view === "encounter" && screen.hand.length === 0;
+}
 
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
@@ -297,7 +311,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
     }
   }
   if (cue.t === "event") out.push(...eventAsks(cue.event, at));
-  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyTurn" && cue.block.children.length > 0) out.push({ sound: "foes.boots" });
+  if (bootsStart(cue, at)) out.push({ sound: "foes.boots" });
   return out;
 }
 

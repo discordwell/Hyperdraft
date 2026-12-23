@@ -206,17 +206,20 @@ function coin(s: Synth, t: number, peak: number): void {
 const paper = (s: Synth, t: number, dur: number, from: number, to: number, peak: number): void =>
   band(dark(s, 4600), { at: t, dur, freq: [[t, from], [t + dur, to]], q: 0.8, loud: [[t, 0], [t + dur * 0.22, peak], [t + dur, 0]], shake: { hz: 70, depth: 0.6 } });
 
+/** When each of the three has landed off the cart, in seconds from the page's coming (client/end.tsx `COMES`). */
+const OFF_AT = [0.66, 0.827, 0.994] as const;
+
 export const PATCHES = {
   // ---- The board under her.
   // The tail struck on the stone.
-  "board.pop": fx(170, -10, (s) => {
+  "board.pop": fx(170, -8, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2300, 0.07), q: 0.8, attack: 0.0004, peak: 2.6 });
     ply(s, 0, s.vary(505, 0.04), 1);
     push(s, 0, 205, 96, 0.07, 0.7);
     chips(s, 0.01, 0.07, 4, [-24, -16]);
   }),
   // The trucks down, and the deck between them.
-  "board.down": fx(260, -10, (s) => {
+  "board.down": fx(260, -9, (s) => {
     wheelsDown(s, 0, 1, s.between(0.021, 0.031));
     chips(s, 0.03, 0.1, 5, [-26, -18]);
   }),
@@ -232,14 +235,14 @@ export const PATCHES = {
   }),
 
   // ---- The four kinds, each a thing of its own: air going round, iron singing, cloth and a breath, wood turning over.
-  "trick.spin": fx(470, -16, (s) => whir(s, 0, [0.17, 0.13, 0.1], 1)),
-  "trick.grind": fx(460, -16, (s) => {
+  "trick.spin": fx(470, -13, (s) => whir(s, 0, [0.17, 0.13, 0.1], 1)),
+  "trick.grind": fx(460, -14, (s) => {
     truck(s, 0, s.vary(585, 0.04), 0.16, 0.6);
     knock(s, 0, 1500, 0.8);
     grinding(s, 0.004, s.vary(0.42, 0.05), 0.9);
   }),
-  "trick.hands": fx(400, -16, (s) => holding(s, 0, 0.38, 1)),
-  "trick.flip": fx(330, -13, (s) => {
+  "trick.hands": fx(400, -14, (s) => holding(s, 0, 0.38, 1)),
+  "trick.flip": fx(330, -11, (s) => {
     turning(s, 0, 5, s.vary(0.047, 0.05), 1);
     // Her feet find it again, one and then the other.
     const feet = 0.247;
@@ -317,10 +320,10 @@ export const PATCHES = {
   "foe.block": fx(260, -9, (s) => stopped(s, 0.15)),
 
   // ---- Them. One comes for her, by the size of him.
-  "foe.comes.1": fx(330, -15, (s) => comes(s, 0.15, 0.17)),
-  "foe.comes.2": fx(380, -13, (s) => comes(s, 0.45, 0.22)),
-  "foe.comes.3": fx(480, -11, (s) => comes(s, 0.8, 0.3)),
-  "foe.comes.4": fx(560, -9, (s) => comes(s, 1, 0.36), 2),
+  "foe.comes.1": fx(330, -12, (s) => comes(s, 0.15, 0.17)),
+  "foe.comes.2": fx(380, -10, (s) => comes(s, 0.45, 0.22)),
+  "foe.comes.3": fx(480, -8, (s) => comes(s, 0.8, 0.3)),
+  "foe.comes.4": fx(560, -6, (s) => comes(s, 1, 0.36), 2),
   // A rifle: the bolt, and the shot, which the street gives back.
   "foe.bolt": fx(120, -15, (s) => {
     struck(s, { at: 0, f: 930, peak: 0.5, ring: 0.035, modes: BAR });
@@ -361,7 +364,7 @@ export const PATCHES = {
     [0, 0.14, 0.27, 0.41, 0.54].forEach((t, i) => boot(at(dark(s, 2600 * 0.72 ** i), 0.8 ** i), s.vary(t, 0.05), 0.7));
   }, 2),
   // Their turn: a rank of them takes one step, nearer.
-  "foes.boots": fx(900, -14, (s0) => {
+  "foes.boots": fx(900, -13, (s0) => {
     const s = room(s0, { long: 0.6, wet: 0.35, bright: 1200, near: 0.02 });
     for (const [t, k] of [[0, 0.8], [0.24, 1]] as const) for (let i = 0; i < 4; i++) boot(s, t + (i === 0 ? 0 : s.between(0.004, 0.035)), k * s.between(0.35, 0.7));
   }),
@@ -451,10 +454,19 @@ export const PATCHES = {
     paper(s, 0, 0.09, 1900, 900, 1);
     knock(s, 0.004, 1500, 0.25, 0.005);
   }),
-  "card.play": fx(120, -15, (s) => {
+  "card.play": fx(120, -12, (s) => {
     knock(s, 0, 1650, 0.8, 0.008);
     s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(620, 0.08), q: 1.1, attack: 0.0008, peak: 0.9 });
     push(s, 0, 170, 120, 0.035, 0.4);
+  }),
+  // One picked up out of the hand, and put back in it.
+  "card.lift": fx(110, -21, (s) => {
+    paper(s, 0, 0.075, 1000, 2100, 0.8);
+    s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: s.vary(760, 0.08), q: 1, attack: 0.001, peak: 0.5 });
+  }),
+  "card.back": fx(130, -22, (s) => {
+    paper(s, 0, 0.08, 1700, 800, 0.8);
+    s.burst({ at: 0.07, dur: 0.02, type: "lowpass", freq: s.vary(780, 0.08), q: 0.8, attack: 0.001, peak: 0.6 });
   }),
   "card.slide": fx(170, -20, (s) => paper(s, 0, 0.14, 800, 1300, 1)),
   "cards.shuffle": fx(420, -17, (s) => {
@@ -511,6 +523,38 @@ export const PATCHES = {
     coin(s, 0.012, 0.7);
     coin(s, s.between(0.05, 0.065), 0.45);
   }),
+
+  // ---- Wheels and her three boards, and a Bailiff at the door.
+  // Her cart rolls in, and the three come off it one after the other, each a little smaller.
+  "boards.off": fx(1500, -8, (s) => {
+    wheels(at(s, 0.9), [[0, 0.1], [0.12, 1], [0.46, 0.6], [0.64, 0]], [0.09, 0.2, 0.36]);
+    OFF_AT.forEach((t, i) => {
+      ply(s, t, 300 + 55 * i, 1);
+      stone(s, t, 0.5, 140, 72);
+      // Its wheels, a moment behind the deck.
+      truck(s, t + 0.041, 690 + 60 * i, 0.09, 0.5);
+      ply(s, t + 0.041, 380 + 55 * i, 0.5);
+    });
+  }, 1),
+  // The one she took, dropped on the ground: back wheels and then front, a foot on it, and away.
+  "boards.dropped": fx(1700, -6, (s0) => {
+    const s = room(s0, { long: 0.5, wet: 0.2, bright: 2000 });
+    wheelsDown(s, 0, 1.1, 0.062);
+    chips(s, 0.07, 0.14, 7, [-24, -15]);
+    ply(s, 0.3, 280, 0.45);
+    wheels(s, [[0.3, 0], [0.5, 1], [0.95, 0.7], [1.65, 0]], [0.56, 0.83, 1.17]);
+  }, 1),
+  // He has come for what she owes: three knocks of a gauntlet on a door, each heavier than the one before.
+  "bailiff.knocks": fx(1250, -4, (s0) => {
+    const s = pressed(room(s0, { long: 0.7, wet: 0.26, bright: 1500, near: 0.018 }), 1.8);
+    [0, 0.23, 0.46].forEach((t, i) => {
+      const k = 0.6 + 0.2 * i;
+      s0.burst({ at: t, dur: 0.02, type: "bandpass", freq: s.vary(1350, 0.05), q: 0.7, attack: 0.0004, peak: 1.8 * k });
+      struck(s, { at: t, f: s.vary(196 - 8 * i, 0.01), peak: 0.8 * k, ring: 0.11, modes: DECK, dull: 0.7 });
+      s.burst({ at: t, dur: 0.05, type: "bandpass", freq: 440, q: 1, attack: 0.0008, peak: 1.5 * k });
+      push(s, t, 112, 58, 0.13, 0.7 * k);
+    });
+  }, 1),
 
   // ---- Something heavy comes to rest on the stones. The cue table asks for it lower and higher (beats.tsx).
   "case.floor": fx(760, -5, (s0) => {

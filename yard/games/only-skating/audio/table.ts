@@ -1,6 +1,6 @@
 // Only Skating's audio as the audio report reads it (tools/audio/report.ts): its own sounds (patches.ts) over the game's one
 // track. And every sound it has as the page draws and levels it (`SOUNDS`, `take`), for listen.ts to measure: these, and
-// the golden hand's, the crowd's, the Bailiffs' and the boards' (client/sounds.ts).
+// those with voices in them (client/sounds.ts).
 
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import { RATE, levelTake } from "../../../packages/shell/src/audio/level.ts";

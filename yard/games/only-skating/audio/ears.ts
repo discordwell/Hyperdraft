@@ -148,3 +148,26 @@ export function alike(a: Float32Array, b: Float32Array): number {
   }
   return best;
 }
+
+/** Where the ear tells one thing from another, Hz: about a third of an octave to four, from what a phone plays up. */
+const EARS = [200, 315, 500, 800, 1250, 2000, 3150, 5000, 8000] as const;
+
+/** How far `x` stands over `y` from second `at`, for `ms` of it, in the band where it stands furthest: over 6 dB it is plainly heard, under 0 it is not. */
+export function over(x: Float32Array, y: Float32Array, at: number, ms: number): { readonly db: number; readonly hz: number } {
+  const from = Math.round(at * RATE), n = Math.max(1, Math.round((ms * RATE) / 1000 / (WIN / 2))), a = new Float64Array(EARS.length), b = new Float64Array(EARS.length);
+  for (let i = 0; i < n; i++)
+    for (const [to, sig] of [[a, x], [b, y]] as const) {
+      const p = spectrum(sig, from + WIN / 4 + (i * WIN) / 2);
+      for (let k = 1; k < p.length; k++) {
+        const band = EARS.findLastIndex((hz) => (k * RATE) / N >= hz);
+        if (band >= 0 && band < EARS.length - 1) to[band]! += p[k]!;
+      }
+    }
+  let best = { db: -99, hz: 0 };
+  for (let i = 0; i < EARS.length - 1; i++) {
+    // What is under the threshold of a quiet room is not heard, whatever is beside it.
+    const d = 10 * Math.log10((a[i]! + 1e-12) / (b[i]! + 1e-9 * n));
+    if (d > best.db) best = { db: d, hz: EARS[i]! };
+  }
+  return best;
+}
