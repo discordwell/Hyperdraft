@@ -1,11 +1,14 @@
 // A station board: rows of flaps on a slate board with a steel rim, each letter on a flap of its own, and a flap that is
 // to say something else turns to it. The one a boss's name comes on stands beside the line on two posts, and goes by with
-// the land (`NameBoard`; arrival.ts has its times): between the page and the two trains, over nothing that is pressed.
+// the land (`NameBoard`; arrival.ts has its times): between the page and the two trains, over nothing that is pressed. The
+// one the settings, the rules and the credits are read on is rows.tsx's.
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
+import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { Coming } from "./arrival.ts";
 import { comesNow, comingIn, fightOf } from "./arrival.ts";
@@ -13,10 +16,12 @@ import { INK } from "./skin.tsx";
 import { sounds } from "./heard-now.ts";
 import { voiceOf } from "./heard.ts";
 
-/** How long one flap takes to turn over, and how much later than the one before it each sets out, for a row of so many. */
-const TURN_MS = 150;
+/** What the shell opens as a drawer and the game stands on the board (rows.tsx). */
+export const ON_BOARD: ReadonlySet<string | null> = new Set([SETTINGS_DRAWER, CREDITS_DRAWER]);
+
+/** How long one flap takes to turn over, and how long after the first of a row the last sets out. */
+export const TURN_MS = 150;
 const RUNS_MS = 290;
-const step = (cells: number): number => RUNS_MS / Math.max(1, cells - 1);
 
 /** A flap and a row of them, as shares of a flap's width `u`. */
 const FLAP = { h: 1.36, font: 1.12, gap: 0.09, round: 0.09 } as const;
@@ -32,30 +37,48 @@ export const boardStyle = (u: number): CSSProperties => ({
 
 const CSS = `@keyframes lt-flap { from { transform: none } 50% { transform: scaleY(.06) } to { transform: none } }
 @keyframes lt-flap-says { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lt-flap-said { from { opacity: 1 } to { opacity: 0 } }
 @keyframes lt-board-by { from { transform: translateX(var(--from)) } to { transform: translateX(var(--to)) } }
-.lt-flap { position: relative; display: grid; place-items: center; box-sizing: border-box; border: 1.5px solid ${INK.plum}; background: ${INK.plumDeep}; color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; line-height: 1; overflow: hidden }
-.lt-flap::before { content: ""; position: absolute; inset: 0 0 50%; background: color-mix(in srgb, ${INK.white} 5.5%, transparent) }
+.lt-flaps { display: flex; gap: calc(var(--u) * ${FLAP.gap}) }
+.lt-flap { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--u); height: calc(var(--u) * ${FLAP.h}); border: 1.5px solid ${INK.plum}; border-radius: calc(var(--u) * ${FLAP.round}); background: linear-gradient(color-mix(in srgb, ${INK.white} 5.5%, ${INK.plumDeep}) 50%, ${INK.plumDeep} 50%); color: ${INK.bone}; font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: calc(var(--u) * ${FLAP.font}); line-height: 1; overflow: hidden }
+.lt-flap:not([data-c], :has(*)) { opacity: .55 }
+.lt-flap > i { grid-area: 1 / 1; font-style: inherit }
+.lt-flap[data-c]::before, .lt-flap > i::before { content: attr(data-c) }
 .lt-flap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: color-mix(in srgb, ${INK.slate} 55%, transparent) }`;
+
+/** One flap turning from one letter to another: neither is seen as it stands on its edge. */
+function Turning(props: { readonly was: string; readonly says: string; readonly at: number; readonly ms: number }) {
+  const { was, says, at, ms } = props;
+  const half = at + ms / 2;
+  return (
+    <span className="lt-flap" style={{ animation: `lt-flap ${ms}ms linear ${at}ms both` }}>
+      {was !== " " && <i data-c={was} style={{ animation: `lt-flap-said 1ms ${half}ms both` }} />}
+      {says !== " " && <i data-c={says} style={{ animation: `lt-flap-says 1ms ${half}ms both` }} />}
+    </span>
+  );
+}
 
 /**
  * A row of flaps saying `text`, padded with blank ones to `cells`. `turns`: how long after it is drawn the first of them
- * turns to its letter, one after another from the left; null: they have. A row that comes to say something else turns the
- * flaps that differ.
+ * turns to its letter, one after another from the left, from what the row said before (`from`; blank without it); null: it
+ * is there, and turns for nothing. A row that comes to say something else turns the flaps that differ, at once. `runs`:
+ * how long after the first the last sets out. `rate`: what every time is multiplied by. `u`: how wide a flap is; without
+ * it, as wide as the page's sheet says (`--u`). The letters are seen alone: who draws a row says it to a screen reader.
  */
-export function Flaps(props: { readonly text: string; readonly u: number; readonly cells?: number; readonly turns?: number | null }) {
-  const { u, turns = null } = props;
-  const [first] = useState(props.text);
-  const letters = [...props.text.toUpperCase().padEnd(props.cells ?? 0)];
+export function Flaps(props: { readonly text: string; readonly u?: number; readonly cells?: number; readonly turns?: number | null; readonly from?: string; readonly runs?: number; readonly rate?: number }) {
+  const { turns = null, rate = 1, runs = RUNS_MS } = props;
+  const text = props.text.toUpperCase();
+  const [said, say] = useState({ was: (props.from ?? "").toUpperCase(), now: text, later: false });
+  // What it said is known only here, and the row is drawn with it on the same frame.
+  if (said.now !== text) say({ was: said.now, now: text, later: true });
+  const letters = [...text.padEnd(props.cells ?? 0)];
+  const step = runs / Math.max(1, letters.length - 1);
   return (
-    <span aria-hidden="true" style={{ display: "flex", gap: u * FLAP.gap }}>
+    <span aria-hidden="true" className="lt-flaps" style={props.u === undefined ? undefined : { ["--u" as string]: `${props.u}px` }}>
       {letters.map((c, i) => {
-        const after = turns ?? (props.text === first ? null : 0);
-        const at = after === null ? null : after + i * step(letters.length);
-        return (
-          <span key={`${i}${c}`} className="lt-flap" style={{ width: u, height: u * FLAP.h, fontSize: u * FLAP.font, borderRadius: u * FLAP.round, ...(c === " " ? { opacity: 0.55 } : at === null ? {} : { animation: `lt-flap ${TURN_MS}ms linear ${at}ms both` }) }}>
-            {c !== " " && <span style={at === null ? undefined : { animation: `lt-flap-says 1ms ${at + TURN_MS / 2}ms both` }}>{c}</span>}
-          </span>
-        );
+        const was = said.was[i] ?? " ";
+        if (turns !== null && was !== c) return <Turning key={`${i}${was}>${c}`} was={was} says={c} at={((said.later ? 0 : turns) + i * step) * rate} ms={TURN_MS * rate} />;
+        return <span key={`${i}${c}`} className="lt-flap" data-c={c === " " ? undefined : c} />;
       })}
     </span>
   );

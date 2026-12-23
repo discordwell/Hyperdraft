@@ -246,14 +246,15 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   );
 }
 
-/** The drawer open now: the shell's settings, or the game's by its name. */
+/** The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. */
 function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
-  const Own = store.game.views.settings;
-  if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
-  if (props.name === CREDITS_DRAWER) return <Credits />;
+  const { views } = store.game;
+  const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
+  if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
+  if (Shells !== undefined) return <Shells />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
@@ -636,7 +637,7 @@ export function App() {
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
-      <WikiLayer />
+      <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}
       <TipLayer />
       {/* And one refusal, said where the press was. */}

@@ -43,6 +43,8 @@ type Foe = {
   readonly by?: Strike;
   /** How large he is beside others of his voice: under 1 lower and slower. */
   readonly rate?: number;
+  /** They come in packs, each with a throat of his own (`PACK`). */
+  readonly pack?: true;
 };
 
 const MAN: Foe = { voice: "voice.man", on: "flesh", falls: "falls.man" };
@@ -95,7 +97,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   outrider_yellow: { ...RIDER, rate: 0.94 },
   tie_burner: { ...MAN, rate: 0.88, by: "by.fire" },
   coyote: { voice: "voice.coyote", on: "hide", falls: "falls.dog", by: "by.jaws" },
-  hound: { voice: "voice.hound", on: "hide", falls: "falls.dog", by: "by.jaws", rate: 0.9 },
+  hound: { voice: "voice.hound", on: "hide", falls: "falls.dog", by: "by.jaws", rate: 0.9, pack: true },
   night_rider: { ...RIDER, voice: "voice.hush" },
   night_herd: { voice: "voice.herd", on: "hide", falls: "falls.beast", by: "by.club" },
   vulture: { voice: "voice.bird", on: "hide", falls: "falls.bird", by: "by.jaws" },
@@ -241,19 +243,26 @@ function trainStrikes(b: Extract<Beat, { readonly beat: "attack" }>, beats: read
   return [ask(by, { lands: LANDS[by], gain: QUIETER(pace) })];
 }
 
+/**
+ * The throats of a pack, one each, his for the whole fight: how high, and how loud. Regression (filmed, 2026-12-23): three
+ * hounds howled with one voice, one after another, as one dog three times.
+ */
+const PACK = [{ rate: 1, gain: 0 }, { rate: 1.13, gain: -2.5 }, { rate: 0.88, gain: -1.5 }] as const;
+
 /** A foe's turn: he is heard, then his blow. */
 function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
   const foe = foeOf(who, at);
   const it = FOES[foe?.enemy ?? ""] ?? MAN;
-  const rate = it.rate ?? 1;
-  if (!hits) return it.voice === "voice.devil" ? [ask(it.voice)] : [ask(it.voice, { rate: rate * 1.04, gain: -7 })];
+  const own = it.pack === true ? PACK[Number(who.slice(1)) % PACK.length]! : PACK[0];
+  const rate = (it.rate ?? 1) * own.rate;
+  if (!hits) return it.voice === "voice.devil" ? [ask(it.voice)] : [ask(it.voice, { rate: rate * 1.04, gain: -7 + own.gain })];
   const how = ENEMIES[foe?.enemy ?? ""]?.pattern?.actions.find((a) => a.id === foe?.action)?.how;
   const by = it.by ?? BY_HOW[how ?? ""] ?? "by.club";
   // A machine is stopped hard on its rail as what it strikes with lands (rail/drives.ts).
   const strike = [ask(by, { lands: LANDS[by] }), ...(gaitOf(foe?.enemy ?? "") === "wheels" ? [ask("train.couple", { lands: 10, rate: 0.72, gain: -8 })] : [])];
   if (it.voice === "voice.devil") return [{ beat: "hold", ms: SILENCE.ms }, ask(it.voice, { dip: SILENCE.dip }), ...SILENCE.again.map((after) => ask(it.voice, { after, gain: -24, dip: SILENCE.dip })), ...strike];
   // His cue is as long as it takes to hear who he is, however slowly he says it.
-  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5, dip: 3 }), ...strike];
+  return [{ beat: "hold", ms: SPEAKS_MS }, ask(it.voice, { lands: SPEAKS_MS * rate, rate, gain: 2.5 + own.gain, dip: 3 }), ...strike];
 }
 
 /** What is laid on a figure, by its glyph; anything else is harm. */

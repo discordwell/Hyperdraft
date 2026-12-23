@@ -17,7 +17,7 @@ import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, RIDER, captionRoom, chipBox, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, INTENT, RACK, HOUND, RIDER, captionRoom, chipBox, crateRect, feetAlongside, groundOf, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -144,12 +144,12 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   const usual = groundOf(H).rail;
   if (ahead.length === 0 ? rail !== usual : rail > usual) out.push(`the rail is at ${rail}, not ${usual}${ahead.length === 0 ? "" : " or over it"}`);
   for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.feet.y - rail) > EPS || Math.abs(v.box.y + v.box.h - rail) > EPS) out.push(`${v.id}'s wheels are off the rail`);
-  for (const f of l.foes) if (f.height < groundOf(H).foe - EPS) out.push(`${f.id} stands ${f.height} px, under half the figure band`);
-  // One height for every foe, and the Devil riding breaks it (T6 referee finding 3).
+  for (const f of l.foes) if (f.height < groundOf(H).foe * (f.art === "enemy/hound" ? HOUND : 1) - EPS) out.push(`${f.id} stands ${f.height} px, under half the figure band`);
+  // One height for every foe; the Devil riding breaks it (T6 referee finding 3), and a hound stands lower.
   for (const f of l.foes) {
     const kind = f.art.slice("enemy/".length);
     const tall = f.place.at === "aboard" || ahead.length === 0 ? 1 : ahead[0]!.height / groundOf(H).foe;
-    const want = tall * groundOf(H).foe * (isRider(kind) ? RIDER : 1);
+    const want = tall * groundOf(H).foe * (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
     if (Math.abs(f.height - want) > EPS || tall < 1 - 0.001) out.push(`${f.id} (${kind}) stands ${f.height} px, not ${want}`);
   }
   for (const f of l.foes) if (f.place.at !== "aboard" && Math.abs(f.feet.y - feetAlongside(l.rail, l.bandTop, f.height)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);

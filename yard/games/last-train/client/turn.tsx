@@ -7,8 +7,8 @@
 // The title and the new-run page are one stretch of line (front.ts): the train pulls on, and what is lettered on it goes
 // with it. Whatever comes after either is seen as from a train's window: the page goes off to the left with her train on it.
 
+import { ON_BOARD } from "./board.tsx";
 import { newRunLayout, titleLayout } from "./front.ts";
-
 import { FIG } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. A station's two choices stood on the chart itself until it had a page: it opens as fast as they came out there. */
@@ -21,12 +21,16 @@ const FRONT: ReadonlySet<string> = new Set(["title", "newRun"]);
 /** The pages a stop opens, from the chart. */
 const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
 
+const onBoard = (over: string): boolean => over.startsWith("drawer:") && ON_BOARD.has(over.slice("drawer:".length));
+
 /** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */
 export function turn(from: string, to: string): { readonly ms: number } | null | undefined {
   if (FRONT.has(from) && FRONT.has(to)) {
     car();
     return { ms: TURNS.rolls };
   }
+  // The board stands, and its flaps turn.
+  if (onBoard(from) && onBoard(to)) return null;
   if (FRONT.has(from) && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
   // The opening's last painting opens on Daisy, and she stands in the cab behind it.
   if (from === "intro") return { ms: TURNS.cab };
