@@ -1,6 +1,5 @@
 import { again, define, faint, food, glow, gradient, ledge, oval, p, path, sequence, stand, standHer, stroke, swim, trail, use, water } from '../unknowns/kit.ts'
-import { bare, gate, hoops, under } from './bones.ts'
-import { coral, mound, pipes, star } from './growth.ts'
+import { gate, hoops, under } from './bones.ts'
 import { alive, flat, hangs, moves, still, type Piece, type Way } from '../alive.ts'
 import { hollis } from './hollis.ts'
 import { flecks } from './water.ts'
@@ -48,13 +47,4 @@ export const end = {
       still(bank()), alive(stand('hairy_crab','bottom',600,706,190),{ from: 800 }), still(food(790,730,20) + food(1190,724,18) + food(1600,748,20)),
     ]
   },
-  // Years on, without her. The bones are a reef, and Old Hollis still comes by, and goes on.
-  lost: () => [
-    still(water('bottom',{ pool: [900,420,980,420], far: ['fight',.35], foot: .35, top: 1, shine: .55, light: '#a9b8dc' })),
-    passes(1430,290,.52,3,.42,{ ms: 80000, once: true, ease: 'cubic-bezier(.2,.5,.6,1)', steps: [{ x: 80 },{ x: -620, y: 26, turn: -1 }], about: [1430,290] }),
-    still(snow(50,12)), ...flecks(26,31,{ y: -150, ms: 16000, color: p.pearl }),
-    still(ledge('bottom',[[-20,730],[420,716],[980,712],[1500,730],[1990,760]]) + faint(coral(1010,740,.9,'#a5668f','#e1bacc',5),.8) + bare() + mound(840,790,.8,'#8c6f9c','#d9c2dc') + coral(300,800,1,'#c2607f','#f5b9c4',3) + coral(1250,800,.8,'#7f86b8','#c5cdf0',9) + pipes(960,800,.7,'#b98a5a','#ead6b0','#5a3d4a') + pipes(1640,800,.55,'#8f7fb5','#dccdee','#3f3360') + mound(130,812,.8,'#6f8f8a','#c5dccb')),
-    alive(stand('sea_lily','bottom',600,400,190),{ ways: [{ ms: 5200, back: true, ease: 'ease-in-out', about: [600,500], steps: [{ turn: -2 },{ turn: 2 }] }] }), alive(stand('feather_star','bottom',1010,372,120),{ ways: [hangs(1,2,3900)] }), alive(stand('tube_worms','bottom',1430,730,150)),
-    still(star(470,540,20,'#d9785a',-20) + star(1330,560,16,'#d9785a',30) + bank()),
-  ],
 } satisfies Readonly<Record<string,() => readonly Piece[]>>

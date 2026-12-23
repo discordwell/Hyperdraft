@@ -187,6 +187,7 @@ export class Store<G extends GameShape> {
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
   private present: ReadonlySet<FigureId> | null = null;
+  private along: ReadonlySet<FigureId> = new Set();
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
   /**
@@ -832,6 +833,18 @@ export class Store<G extends GameShape> {
     for (const id of [...this.stoodAt.keys()]) if (next?.has(id) !== true) this.stoodAt.delete(id);
     for (const id of next ?? []) if (!this.stoodAt.has(id)) this.stoodAt.set(id, now);
     this.emit();
+  }
+
+  /** The stage's word on who is on their way from one place in the fight to another. */
+  setAlong(ids: ReadonlySet<FigureId>): void {
+    if (ids.size === this.along.size && [...ids].every((x) => this.along.has(x))) return;
+    this.along = ids;
+    this.emit();
+  }
+
+  /** Who the stage says is on their way there (ui/presence.ts `AlongContext`). */
+  stageAlong(): ReadonlySet<FigureId> {
+    return this.along;
   }
 
   /** Who the stage says stands in their place, or null with no stage drawing. */
