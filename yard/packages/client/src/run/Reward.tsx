@@ -11,7 +11,7 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Action, CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
@@ -41,6 +41,8 @@ import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { hisPlaces } from "../shared/layout/his.ts";
+import { Clip } from "../shared/ui/His.tsx";
+import FILE from "../shared/ui/his/file.webp";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
@@ -112,12 +114,17 @@ function StampComes(props: { readonly size: Size; readonly text: string }) {
 /** The turn of the receipt's own stamp, in degrees (style.ts `.stamp-big`). */
 const STAMP_TURN = -4;
 
-export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; /** The place it happened in, painted: the picture on the file's sheet. */ readonly place?: string | undefined; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
   return (
     <div data-region="receipt" className="receipt">
+      {props.place !== undefined && (
+        <span className="receipt-place" aria-hidden="true">
+          <Art assetKey={props.place} act={props.act} fit="cover" />
+        </span>
+      )}
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
           <Portrait art={head} act={props.act} />
@@ -126,7 +133,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       <span className="stamp-big" data-way={r.way}>
         {endedAs(r)}
       </span>
-      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+      <div className="display receipt-case" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
       </div>
       {r.findings !== undefined && <FoundList findings={r.findings} />}
@@ -239,6 +246,11 @@ const OFFER_GAP = 28;
 /** What an offer's button adds to its face's width: `.ware`'s 6 px of padding and its hairline border, each side. */
 export const OFFER_WARE = 16;
 
+/** Whether the case's sheet lies beside the offers, on the file's left side; it goes along the file's upper edge on a narrow page and where more than three lie in it, so a card is never smaller for it. */
+export const sheetBeside = (boxWidth: number, n: number): boolean => boxWidth >= SHEET_FROM && n <= 3;
+/** From this width on three cards at their whole size fit beside it. */
+const SHEET_FROM = 1420;
+
 /**
  * The card offers' scale: OFFER_K's, but never wider than the row holds `n` faces. Rule 100 (the one tuning,
  * 2026-12-08, BRIEF 5.19): an elite's card choice is five, the take's power and rare beside its own three; at OFFER_K's
@@ -249,7 +261,9 @@ export const OFFER_WARE = 16;
 export function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
-  const room = boxWidth - hisPlaces({ w: boxWidth, h: 900 }).column - (boxWidth >= 1280 ? 2 * 16 + 2 * 24 + 190 : 2 * 12);
+  const his = hisPlaces({ w: boxWidth, h: 900 });
+  // The open file: its right edge, from 1280 the sheet on its left side, and air at both ends of the row.
+  const room = boxWidth - his.column - 26 * his.k - (sheetBeside(boxWidth, n) ? 404 * his.k : 0) - 2 * 12;
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 
@@ -261,6 +275,7 @@ function Offer(props: { readonly nth: number; readonly taken: boolean; readonly 
   const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}` });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
+      <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <TurnUp nth={props.nth}>
           <Find rarity={props.face.rarity}>
@@ -302,6 +317,7 @@ function RelicOffer(props: { readonly nth: number; readonly taken: boolean; read
     // Each relic as wide as its share of the row allows, up to its width: three at 300 overran the row at 1280 (the
     // owner, 2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped.").
     <div className="relic-offer" data-relic-id={props.relic} data-taken={props.taken ? "true" : undefined} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, ...nth(props.nth) }}>
+      <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip} moveOn="relic">
         <TurnUp nth={props.nth} apart={KEEPSAKES_APART}>
           <span className="relic-face on-paper" data-relic-face="true" data-flies={`relic:${props.relic}`}>
@@ -323,6 +339,7 @@ function RelicOffer(props: { readonly nth: number; readonly taken: boolean; read
 function PlainOffer(props: { readonly nth: number; readonly taken: boolean; readonly sym: SymbolName; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly width: number }) {
   return (
     <div className="relic-offer" data-thing={props.sym} data-taken={props.taken ? "true" : undefined} style={{ flex: `0 1 ${props.width}px`, minWidth: 0, ...nth(props.nth) }}>
+      <Clip className="offer-clip" />
       <ActionButton actionKey={props.actionKey} className="ware ware-relic" moveOn="take">
         <TurnUp nth={props.nth} apart={KEEPSAKES_APART}>
           <span className="relic-face on-paper">
@@ -361,11 +378,37 @@ function ThingOffer(props: { readonly taken: boolean; readonly thing: ThingView;
   }
 }
 
+/** The way out of an open file: the tag on its string, the words on it (style.ts `.open-file`); on any other page the words alone. */
+function Tag(props: { readonly small?: boolean; readonly children: ReactNode }) {
+  return (
+    <>
+      <span className="tag-picture" aria-hidden="true">
+        <Art assetKey="office/prop/tag" act={1} fit="contain" />
+      </span>
+      <span className="tag-word" data-small={props.small}>{props.children}</span>
+    </>
+  );
+}
+
+/** The file's string, from its eyelet on the fold to the tag (drawn on the 1728 by 934 page of docs/yard/four-dollars/frame.md). */
+function FileString() {
+  const d = "M668 700C820 742 1010 640 1200 690S1420 740 1446 724";
+  return (
+    <svg className="file-string" viewBox="640 640 820 110" aria-hidden="true">
+      <circle cx="668" cy="700" r="19" fill="var(--eyelet)" />
+      <circle cx="668" cy="700" r="8" fill="var(--eyelet-hole)" />
+      <path d={d} stroke="var(--string-shade)" strokeOpacity={0.5} strokeWidth={7} fill="none" transform="translate(4 7)" />
+      <path d={d} stroke="var(--string)" strokeWidth={7} fill="none" strokeLinecap="round" />
+      <path d={d} stroke="var(--string-twist)" strokeWidth={7} strokeDasharray="2 9" fill="none" />
+    </svg>
+  );
+}
+
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      SKIP
+    <ActionButton actionKey={props.actionKey} className="btn-big tag-out" tip={tip} moveOn="skip">
+      <Tag>SKIP</Tag>
     </ActionButton>
   );
 }
@@ -373,8 +416,8 @@ function Skip(props: { readonly actionKey: string | null }) {
 function Leave(props: { readonly actionKey: string | null; readonly one: boolean }) {
   const tip = useTip({ page: "t:relic", title: props.one ? "Leave it" : "Leave them", line: props.one ? "Go on without it." : "Go on with none of them." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      {props.one ? "LEAVE IT" : "LEAVE THEM"}
+    <ActionButton actionKey={props.actionKey} className="btn-big tag-out" tip={tip} moveOn="skip">
+      <Tag small>{props.one ? "LEAVE IT" : "LEAVE THEM"}</Tag>
     </ActionButton>
   );
 }
@@ -402,12 +445,15 @@ export function Reward(props: { readonly frame: Frame }) {
   const n = choice.choice === "card" ? choice.options.length + kept.length : 0;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
   const phone = props.frame.form === "phone";
-  const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
-  const floor = phone ? phoneTextFloor(faceK) : undefined;
-  const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
+  // The case's own file lies open. What somebody gives him lies in none, nor do three leads on a phone.
+  const filed = r !== null && obs.screen.from === undefined && !(phone && leads);
+  const sheet = !filed ? undefined : !phone && sheetBeside(props.frame.size.w, choice.choice === "card" ? n : choice.options.length) ? "side" : "edge";
+  const faceK = phone ? phoneRewardFaceScale(props.frame.size, n, filed) : rewardFaceScale(props.frame.size.w, n);
+  const floor = phone ? phoneTextFloor(faceK) : undefined;
+  const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK, filed);
   // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
-  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />;
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} place={snap.room ?? undefined} />;
   // How many of them you take: over them, and on a phone, whose cards leave no room there, in the foot. The button on a
   // card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
   const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
@@ -418,7 +464,8 @@ export function Reward(props: { readonly frame: Frame }) {
   );
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
-      <div className="reward-grid">
+      <div className={filed ? "reward-grid open-file" : "reward-grid"} data-sheet={sheet} data-many={filed && n > 3 ? "true" : undefined} style={filed ? { ["--file" as string]: `url(${FILE})` } : undefined}>
+        {sheet === "side" && <FileString />}
         <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           {!phone && many}
@@ -427,7 +474,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
-          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
+          <div key={more ? "more" : JSON.stringify(choice)} data-region="options" data-choice={choice.choice} data-goes={goes ? "true" : undefined} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls || (filed && phone) ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? [...choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
