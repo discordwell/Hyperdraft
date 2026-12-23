@@ -311,7 +311,7 @@ export const slice: Slice<Shape> = {
       case "scene": {
         // The seam's pictures come first (views.tsx `overPictures`): gone on from its last, it is done, and the scenes
         // the map plays count from their first.
-        const seam = local.seam?.length ?? 0;
+        const seam = msg.seam ?? local.seam?.length ?? 0;
         return seam > 0 && local.scene + 1 >= seam ? { ...local, seam: null, scene: 0 } : { ...local, scene: local.scene + 1 };
       }
       case "seamOf":

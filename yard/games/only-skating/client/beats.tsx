@@ -50,7 +50,7 @@ import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf } from "./blows.ts";
-import { DIE, RISE, endsItself, isBelow } from "./skin/below/names.ts";
+import { DIE, LEAVES, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
@@ -200,6 +200,9 @@ const END = { ms: 1250, after: 140, watched: 1100 } as const;
 const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
+
+/** A Bailiff who is paid hears the line begun, and is out of the picture this long after he turns. */
+const PAID = { after: 700, ms: 1500 } as const;
 
 /**
  * The end of a felled foe that has one of its own. It is laid on what fells it, never on its `defeated`: every beat of a
@@ -716,9 +719,12 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [stamp(HERO, "debt")];
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
-    case DEBT_EV.letGo:
-      // The gods' line takes as long to read whatever the motion; the Bailiff's walk off is his `defeated` after it.
-      return [{ beat: "hold", ms: HOLD.letGo }];
+    case DEBT_EV.letGo: {
+      // The gods' line takes as long to read whatever the motion. While it stands he turns his back and goes; his
+      // `defeated` after it takes his plate.
+      const his = e.about?.foe;
+      return [...(his === undefined || at.level === "off" ? [] : [{ beat: "pose", who: FIG.foe(his as number), pose: LEAVES, as: "move", after: PAID.after, ms: PAID.ms } as const]), { beat: "hold", ms: HOLD.letGo }];
+    }
     case DEBT_EV.seen:
       return [{ beat: "hold", ms: HOLD.seen }];
     case DEBT_EV.away:

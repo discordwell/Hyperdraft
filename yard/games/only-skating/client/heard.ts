@@ -17,9 +17,10 @@ import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
 import { PACE } from "./pace.ts";
+import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
-import { DIE } from "./skin/below/names.ts";
+import { DIE, LEAVES } from "./skin/below/names.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
@@ -171,6 +172,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
       out.push({ sound: rise[0], after: Math.max(0, Math.round(from + wind - rise[1] / (rate * pace))), dip: 9, ...(rate === 1 ? {} : { rate }) });
       continue;
     }
+    // His boots, one for each step he goes (skin/theatre.tsx `GOES`).
+    if (p.pose === LEAVES) out.push({ sound: "foe.runs", after: (p.after ?? 0) + Math.round((p.ms ?? 0) * 0.27), rate: 0.7 });
     if (isFive(p.pose)) out.push({ sound: p.pose, after: p.after ?? 0, dip: 10 });
     else if (p.who === HERO && p.pose !== "five_over") out.push(...trickAsks(trickFor(p.pose), p.ms ?? trickFor(p.pose).ms, p.after ?? 0));
   }
@@ -283,7 +286,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   const hit = beats.find((x): x is BeatOf<"hit"> => x.beat === "hit" && x.who === b.who);
   // One that goes over to lie there and get up again is the cue table's own (`case.floor`).
   if (b.how === "down" && hit === undefined) return [];
-  if (b.how === "flee") return [{ sound: "foe.runs" }];
+  // A Bailiff who is paid has walked off by now, and was heard (`poseAsks`).
+  if (b.how === "flee") return at.level !== "off" && besideOf(cue).before.some((x) => "e" in x && x.e === "mech" && x.by === DEBT && x.ev === DEBT_EV.letGo) ? [] : [{ sound: "foe.runs" }];
   if (hit === undefined && liesAlready(base, cue, b.who, at)) return [];
   const uid = cue.event.e === "defeated" ? cue.event.enemy : cue.event.e === "hit" && cue.event.target.unit === "enemy" ? cue.event.target.uid : null;
   const last = uid !== null && fellsLast(cue, uid, at);
@@ -366,6 +370,8 @@ function rideAsks(beats: readonly Beat[]): readonly Ask[] {
   const way = heldFor(beats);
   if (way < MAP_RIDE) return [];
   rides = true;
+  // To a boss: the drum stops as she pushes off, the radio is noise and then nothing, and her wheels are all there is until they stop.
+  if (way === HOLDS.gate) return [{ sound: "gate.quiet", dip: GONE, ...(pace < 1 ? { rate: 1.5 } : {}) }, ...hushed(DIPPED, way - DIPPED)];
   return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
 }
 

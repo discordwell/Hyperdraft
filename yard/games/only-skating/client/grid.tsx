@@ -404,7 +404,7 @@ export function ZineMap(props: ZineMapProps) {
   const unit = geo.stop / 56;
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
-    <div data-region="map" {...(way === null ? {} : { "data-riding": "" })} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
+    <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} style={{ position: "relative", width: w, height: h, color: INK.onPaper, ...props.style }}>
       {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />

@@ -33,18 +33,29 @@ const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)
 /** On the map she pushes off, ms at Normal, and then is on her way. */
 const PUSH = 80;
 /** How long a step stands still for what the page shows of it (ways.ts), ms at Normal: her ride over the map, a card and a part on their way to her (takings.tsx). */
-export const HOLDS = { ride: PUSH + 320, card: 300, part: 320 } as const;
+const RIDE_MS = 320;
+/**
+ * The quiet before a boss is hers: with the drum gone she pushes off once and rolls out, slower and slower, her wheels alone
+ * on the stone, until they stop at his gate; and there she stands. Then the page opens, and he comes.
+ */
+export const GATE = { rolls: 1150, stands: 420 } as const;
+export const HOLDS = { ride: PUSH + RIDE_MS, gate: PUSH + GATE.rolls + GATE.stands, card: 300, part: 320 } as const;
 const OFF = `${(PUSH / HOLDS.ride) * 100}%`;
-/** The step's own time at the player's speed (pace.ts `--way` is 200). */
-const TIME = `calc(var(--way) * ${HOLDS.ride / 200})`;
+/** Each way's own time at the player's speed (pace.ts `--way` is 200). */
+const time = (ms: number): string => `calc(var(--way) * ${ms / 200})`;
+const TIME = time(HOLDS.ride);
 
-/** `data-riding` stands on the map meanwhile, and `data-bound` on the stop she is off to. */
+/** `data-riding` stands on the map meanwhile ("gate" on her way to a boss), and `data-bound` on the stop she is off to. */
 const RIDE_SHEET = `
 @keyframes skate-rides { 0% { translate: 0 0; } 8% { translate: calc(var(--dx) * -0.02) calc(var(--dy) * -0.02); } ${OFF} { translate: 0 0; } 100% { translate: var(--dx) var(--dy); } }
 @keyframes skate-draws { 0%, ${OFF} { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
 @keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
 [data-rides] { animation: skate-rides ${TIME} linear both; }
 [data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-riding="gate"] [data-rides] { animation: skate-rides-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
+[data-riding="gate"] [data-rides-line] { animation: skate-draws-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
+@keyframes skate-rides-to { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }
+@keyframes skate-draws-to { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 [data-bound] { animation: skate-closes var(--grab) var(--ride-ease) both; }
 [data-riding] [data-stop-been="next"]:not([data-bound]) { opacity: 0.4; }
 `;

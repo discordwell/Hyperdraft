@@ -14,7 +14,7 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 import { RULES_TIP } from "./RunBar.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/Tutorial.tsx";
-import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
+import { LESSON_LABEL, askLesson, lessonTip } from "../lesson/play.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
@@ -104,12 +104,12 @@ export function Settings() {
               </TipButton>
             )}
             {(store.game.tutorial ?? []).length > 0 && (
-              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
+              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.tellAgain(), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
                 SHOW THE GUIDE AGAIN
               </TipButton>
             )}
             {store.game.lesson !== undefined && (
-              <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => playLesson(store)} style={{ alignSelf: "flex-start" }}>
+              <TipButton words={lessonTip(store)} data-control="lesson" onClick={() => askLesson(store)} style={{ alignSelf: "flex-start" }}>
                 {LESSON_LABEL}
               </TipButton>
             )}
