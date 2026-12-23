@@ -120,7 +120,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * (docs/yard/only-skating/level.md). The owner, 2026-12-23: "help figure out how to keep the fun but give it some challenge".
  */
 const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
-  "a3-first-brooms": [["deep_attendant"], ["deep_attendant", "deep_attendant"]],
+  "a3-first-brooms": [["deep_attendant"], ["deep_attendant"]],
   "a3-first-play": [["mummer"], ["mummer"]],
   "a3-ledges": [["deep_attendant"], ["deep_attendant"]],
   "a3-seen": [["deep_attendant", "deep_attendant"]],

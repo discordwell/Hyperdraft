@@ -277,6 +277,9 @@ describe("The Stairs of Old", () => {
     expect(landing(lineFor(s, 701), foe).landing.trick?.pays?.[0]?.pays).toBe("fix");
     expect(uids(S)).toHaveLength(2);
     const lost = (n: number): number => s.run.hp - endTurn(game, withBlock(lineFor(s, n), 50), `land:${foe}`).state.run.hp;
-    expect([lost(700), lost(701)], "6 health for a landing short of it, whatever Block she has").toEqual([6, 0]);
+    expect([lost(700), lost(701)], "3 health for a landing short of it, whatever Block she has").toEqual([3, 0]);
+    const big = lineFor(s, 9000);
+    expect(landing(big, foe).words).toContain("Who steps in tops the number: 13,500 to beat.");
+    expect(viewOf(endTurn(game, big, `land:${foe}`).state).spot.trick!.note).toBe("13,500 to beat");
   });
 });
