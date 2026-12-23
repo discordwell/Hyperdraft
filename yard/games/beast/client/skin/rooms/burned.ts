@@ -3,25 +3,23 @@ import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.t
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk } from "./strokes.ts";
 
-// Burned Open (2026-12-23): where he keeps what he has shut, cage by cage in the cold, his mark on every lock; and one with a
-// hole burned through its bars. It was a while ago he filled it and a moment ago it was opened: the ends still glow and drip.
+// Burned Open (2026-12-23): where he keeps what he has shut, cage by cage in the cold, his mark on every lock; and one whose
+// bars are burned away down to the sill, as wide and as tall as what walked out, beside a lock that is still locked. It was a
+// moment ago: the ends glow and drip.
 
 const { deep, light, signal } = ROOM_INKS.burned;
 
 /** The cages: how far apart, their top and foot, and between two bars. */
 const EVERY = 392, TOP = 58, FOOT = 676, BAR = 38;
-/** The one that is open: its middle, and the hole's. */
-const OPEN = { x: -512, y: 372, r: 158 } as const;
+/** The one that is open: its middle, how high its light is; the way through it: its middle, half as wide as it is, its top. */
+const OPEN = { x: -512, y: 372 } as const, WAY = { x: -548, half: 136, top: 176 } as const;
 const PINK = "#e23aae", PINK_LIT = "#f8aade";
 
-/** How far the hole reaches at an angle: burned, not cut. */
-const ragged = (a: number): number => OPEN.r * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7) + 0.03 * Math.sin(a * 13 + 2));
-/** Where the bar at `x` ends over and under the hole; null where it goes by it. */
+/** Where the bar at `x` ends over the way through and at its foot; null where it goes by it. Burned, not cut. */
 function ends(x: number): readonly [number, number] | null {
-  const dx = x - OPEN.x;
-  if (Math.abs(dx) > OPEN.r * 0.98) return null;
-  const at = (side: 1 | -1): number => { let y = Math.sqrt(OPEN.r ** 2 - dx * dx); for (let k = 0; k < 3; k++) { const r = ragged(Math.atan2(side * y, dx)); y = Math.sqrt(Math.max(400, r * r - dx * dx)); } return OPEN.y + side * y; };
-  return [at(-1), at(1)];
+  const off = (x - WAY.x) / WAY.half;
+  if (Math.abs(off) > 1) return null;
+  return [WAY.top + 250 * Math.abs(off) ** 2.8 + 11 * Math.sin(x * 0.11), FOOT - 24 - 46 * off * off - 9 * Math.sin(x * 0.17 + 1)];
 }
 
 /** A bar's steel, `w` wide across at `x`. */
@@ -46,7 +44,7 @@ function cage(b: Brush, pen: Pen, x: number, open: boolean, random: () => number
   // The frame, with a rail across where the lock is, and his mark on the lock's plate.
   for (const [y, h] of [[TOP - 16, 30], [FOOT - 12, 28]] as const) b.rect(left - 14, y, w + 28, h, b.shade(y, y + h, "#9dbbd2", "#4d6c88", "#1d3148"));
   for (const at of [left - 14, left + w - 10]) b.rect(at, TOP - 16, 24, FOOT - TOP + 32, b.across(at, at + 24, "#7f9fb8", "#c0d6e6", "#48647e", "#16283c"));
-  const lock = left + w - 78, y = open ? 556 : 446;
+  const lock = left + w - 78, y = 446;
   b.round(lock + 4, y + 6, 62, 84, 7, "#060b14a0");
   b.round(lock, y, 62, 84, 7, b.shade(y, y + 84, "#b7cddd", "#5b7b95"));
   for (const [color, width] of [[PINK, 6], [PINK_LIT, 1.8]] as const) {
@@ -62,15 +60,15 @@ function embers(b: Brush, pen: Pen): void {
     const at = left + k * BAR + (w % BAR) / 2 - BAR / 2, cut = ends(at);
     if (cut === null) continue;
     b.rect(at - 7, cut[0] - 92, 14, 92, b.shade(cut[0] - 92, cut[0], "#ff3a1000", "#e0381690", "#ff7a2a", "#ffe9a8"));
-    b.rect(at - 7, cut[1], 14, 84, b.shade(cut[1], cut[1] + 84, "#ffe9a8", "#ff7a2a", "#e0381690", "#ff3a1000"));
-    // Over the hole they hang in drops; under it they have sunk into themselves.
-    b.form("#ffe9a8", "M-7 -6H7V1C7 8 4 11 3.4 16C3 23 -2 23 -2.6 16C-3 11 -7 8 -7 1Z", at, cut[0], 1);
+    b.rect(at - 7, cut[1], 14, FOOT - 12 - cut[1], b.shade(cut[1], cut[1] + 70, "#ffe9a8", "#ff7a2a", "#e0381690", "#ff3a1000"));
+    // Over the way through they hang rounded; at its foot they have sunk into themselves.
+    b.form("#ffe9a8", "M-7 -10H7C7.6 0 8 6 4.6 11C2 15 -1.6 16 -4 12C-7.6 7 -7.4 0 -7 -10Z", at, cut[0], 1);
     b.glow(at, cut[0], 62, 58, "#ff6a2246");
     b.glow(at, cut[1], 62, 58, "#ff6a2246");
-    b.form("#ffe9a8", "M-10 6C-12 -6 -6 -10 0 -10C6 -10 12 -6 10 6Z", at, cut[1], 1);
+    b.form("#ffe9a8", "M-8.4 8C-9 -3 -5 -6 0 -6C5 -6 9 -3 8.4 8Z", at, cut[1], 1);
   }
   // Down the front of the rail and into the straw: small pools, going from white to red.
-  for (const [x, r] of [[-588, 26], [-522, 38], [-446, 22]] as const) { b.oval(x, FOOT + 20, r + 10, 8, "#c9361a"); b.oval(x, FOOT + 19, r, 5.5, "#ff9a3c"); b.oval(x - 3, FOOT + 18, r * 0.5, 3, "#fff0b8"); }
+  for (const [x, r] of [[-622, 26], [-550, 40], [-470, 22]] as const) { b.oval(x, FOOT + 20, r + 10, 8, "#c9361a"); b.oval(x, FOOT + 19, r, 5.5, "#ff9a3c"); b.oval(x - 3, FOOT + 18, r * 0.5, 3, "#fff0b8"); }
 }
 
 function wall(pen: Pen): void {
@@ -117,9 +115,9 @@ export const burned: Room = {
     const heat = patch({ x: OPEN.x - 330, y: OPEN.y - 320, w: 660, h: 640 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     // Drop after drop off the bars over the hole, each its own while in letting go.
     const drop = picture(24, 40, (pen) => brush(pen, ROOM_INKS.burned).form("#fff0b8", "M0 -18C2 -6 8 0 8 8C8 14 4 18 0 18C-4 18 -8 14 -8 8C-8 0 -2 -6 0 -18Z", 12, 20, 1, ["#ff7a2a", 4]));
-    const drops = [[-568, 3.1, 0], [-530, 4.3, 0.4], [-454, 3.7, 0.75]].map(([x, every, late]) => {
+    const drops = [[-606, 3.1, 0], [-550, 4.3, 0.4], [-478, 3.7, 0.75]].map(([x, every, late]) => {
       const left = OPEN.x - EVERY / 2 + 14, w = EVERY - 28, first = left + (w % BAR) / 2 - BAR / 2, bar = first + Math.round((x! - first) / BAR) * BAR;
-      return { every: every!, late: late!, from: (ends(bar) ?? [OPEN.y])[0]! + 26, mesh: patch({ x: bar - 7, y: 0, w: 14, h: 24 }, 2, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) };
+      return { every: every!, late: late!, from: (ends(bar) ?? [OPEN.y])[0]! + 20, mesh: patch({ x: bar - 7, y: 0, w: 14, h: 24 }, 2, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) };
     });
     return (time) => {
       heat.material.opacity = 0.2 + 0.045 * Math.sin(time * 2.1) + 0.02 * Math.sin(time * 5.7);

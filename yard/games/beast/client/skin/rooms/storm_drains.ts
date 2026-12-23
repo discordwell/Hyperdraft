@@ -57,6 +57,23 @@ function mouth(b: Brush, pen: Pen, x: number, y: number, r: number): void {
   b.rect(x - 9, y + r, 18, FLOOR - y - r, "#0f202c90");
 }
 
+/** The great drain's own grate, off and leaned against the wall: a ring seen from the side, its bars bent out from behind. */
+function grate(b: Brush, pen: Pen, x: number, y: number, r: number): void {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(0.12);
+  pen.scale(0.46, 1);
+  for (const [color, wide, off] of [["#0a1620", 22, 14], ["#5f7f8c", 18, 0]] as const) {
+    pen.strokeStyle = color;
+    pen.lineWidth = wide;
+    pen.beginPath();
+    pen.arc(off, 0, r, 0, Math.PI * 2);
+    for (let k = -3; k <= 3; k++) { const dx = k * r * 0.27, h = Math.sqrt(r * r - dx * dx), out = 96 - Math.abs(k) * 17; pen.moveTo(off + dx, -h); pen.quadraticCurveTo(off + dx + out, 10, off + dx, h); }
+    pen.stroke();
+  }
+  pen.restore();
+}
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.storm_drains), random = randomSource(19), { x, y, r } = DRAIN;
   night(b, pen, random, 132, 84);
@@ -74,11 +91,10 @@ function wall(pen: Pen): void {
   b.glow(x, y, 520, 430, "#ff9a3c34");
   // Two tracks down the wall into it.
   for (const s of [-1, 1]) b.shape("#13232ec0", [x + s * 112 - 17, 120], [x + s * 112 + 17, 120], [x + s * 124 + 20, y - 120], [x + s * 124 - 18, y - 120]);
+  grate(b, pen, x + r + 128, FLOOR - 172, 178);
   disc(pen, x, y, r + 44, b.shade(y - r, y + r, "#a9c3c9", "#6f8d99", "#3f5b69"));
   disc(pen, x, y, r + 14, "#1d3543");
   disc(pen, x, y, r, "#04090f");
-  // What is left of a grate like the others': the ends of its bars, bent out of the way.
-  for (let k = -3; k <= 3; k++) { const dx = k * r * 0.27, h = Math.sqrt(r * r - dx * dx), bend = (k === 0 ? 1 : Math.sign(k)) * (10 + ((k + 5) * 7) % 13); for (const [s, long] of [[-1, 34 + ((k + 4) * 11) % 22], [1, 26 + ((k + 4) * 5) % 18]] as const) b.stroke("#8aa8b3", 11, [x + dx, y + s * (h + 4)], [x + dx, y + s * (h - long * 0.55)], [x + dx + bend, y + s * (h - long)]); }
   car(b, pen);
   // Hands: on the rim, on the wall about it, and on the car.
   const wet = "#0f2430b0", mud = "#cfe0dc9c";
