@@ -29,6 +29,8 @@ const Reading = createContext<((offer: Offer) => void) | null>(null);
 /** Lays an offer over the page, on a phone; null on a desk, where a card is large enough where it lies. */
 export const useReading = () => useContext(Reading);
 
+/** Where the sheet lies, for a copy of it (skin/phone.ts `.ph-sheet`). */
+const SHEET_Z = "calc(var(--z-dialog) + 1)";
 /** The card of `text` 210 by 300 at the largest, side by side with its upgrade and the buttons on the narrowest phone. */
 const SIZE = { h: 300, w: 0.7, edge: 14 } as const;
 
@@ -44,7 +46,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     const sews = page.matches(".shore-study"), nth = [...layer.children].indexOf(card);
     for (const x of page.querySelectorAll("[data-chosen]")) x.removeAttribute("data-chosen");
     page.dataset["sent"] = "";
-    const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, "calc(var(--z-dialog) + 1)");
+    const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, SHEET_Z);
     takeAway(card, page, pace, { home, sews });
     const place = rest?.children[nth], was = rest?.firstElementChild;
     if (rest == null || !(place instanceof HTMLElement)) return;
@@ -54,8 +56,13 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     // Nothing is left to press while the needle goes.
     for (const more of rest.children) if (more !== was && more !== place) more.animate([{}, { opacity: 0 }], { duration: 200 * pace, fill: "forwards" });
   };
+  const shuts = () => {
+    const layer = sheet.current;
+    if (layer?.parentElement && pace > 0) fadeAway(layer, layer.parentElement, 240 * pace, 0, SHEET_Z);
+    close();
+  };
   return createPortal(
-    <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && close()}>
+    <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && shuts()}>
       <div ref={first === offer.face ? offered : undefined}>{card(first)}</div>
       {second !== null && (
         <>
@@ -67,7 +74,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
         </>
       )}
       <div className="ph-deeds">
-        <button type="button" className="quiet" data-control="sheet-back" onClick={close}>
+        <button type="button" className="quiet" data-control="sheet-back" onClick={shuts}>
           Back
         </button>
         {offer.deed !== undefined && (

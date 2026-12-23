@@ -125,7 +125,7 @@ const CSS = `
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
-.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 120ms ease-out; }
+.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms ease-in-out; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
@@ -136,7 +136,7 @@ const CSS = `
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; }
+.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; transition: opacity 140ms; }
 .ph-sheet button.go { min-height: 58px; background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-sheet button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 .ph-sheet button:disabled { opacity: 0.5; }

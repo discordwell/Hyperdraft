@@ -289,7 +289,7 @@ ${PANEL_CSS}
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
-.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) ease-in-out calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
 [data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
@@ -304,7 +304,7 @@ ${PANEL_CSS}
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
-@keyframes page-dealt { from { opacity: 0; translate: 0 ${u(120)}; } }
+@keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
 /* A card under the pointer comes up out of the hand, over those beside it. */

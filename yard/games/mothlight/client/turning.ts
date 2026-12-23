@@ -32,7 +32,7 @@ export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
-const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, button`, LIT = "button:hover, button:focus-visible";
+const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
 /** The pages with no run bar over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
@@ -46,7 +46,9 @@ const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
 
 export function copyOf(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement;
+  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
+  // The shell dims a button that is inert, as all of a copy is.
+  copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
   // The run bar is the next page's too, with what changed on it.
   copy.querySelector('[data-region="run-bar"]')?.remove();
   for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
@@ -133,7 +135,7 @@ function keepCorner(): void {
   if (it === null || cornerStood === null) return;
   cornerStood.classList.add("left-corner");
   const seen = [...it.children].map((x) => getComputedStyle(x).display !== "none");
-  [...cornerStood.querySelectorAll<HTMLElement>(":scope > *")].forEach((x, i) => { if (seen[i]) x.style.opacity = "1"; else x.remove(); });
+  [...cornerStood.children].forEach((x, i) => { if (!seen[i]) x.remove(); });
 }
 
 /** The card as it was goes in under the one it becomes. */
