@@ -314,8 +314,10 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
         return `His sword is broken. Next turn he ${ram > 0 ? `rams for ${ram}` : "slashes three times"}.`;
       }
       const has = (f: string): boolean => f === "sword";
-      let from = 1;
-      while (strikeIn(at, from, has) === 0) from += 1;
+      // Every turn of his once round. A player who has not met him is shown his turns without the sword (packages/sim).
+      const { actions } = patternOf(at.es.game, at.es, { actor: "enemy", uid: at.e.uid })!;
+      const from = actions.findIndex((_, i) => strikeIn(at, i + 1, has) > 0) + 1;
+      if (from === 0) return null;
       return at.es.enc.turn < from ? `His sword comes every turn from turn ${from}.` : `Next turn his sword strikes for ${strikeNext(at, has)}.`;
     },
     figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
