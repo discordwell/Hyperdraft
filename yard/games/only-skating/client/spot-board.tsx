@@ -102,7 +102,7 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
 /** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
-const DESK = { from: 0.405, wide: 690, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16 } as const;
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16 } as const;
 /** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
 const TOUCH = { from: 8, text: 13, line: 14 } as const;
 /** Under its left end, where a kind has its own pay. */
@@ -120,7 +120,7 @@ const WORDED = 2;
  */
 export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = ""): { readonly x: number; readonly w: number } {
   if (phone) return { x: TOUCH.from, w: foesPart(w).from - 2 * TOUCH.from };
-  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) };
+  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * DESK.share)) };
   const third = Math.max(0, Math.ceil((says.length * DESK.letter) / (at.w - DESK.sides)) - 2);
   const high = foes.filter((f) => f.intent.y < DESK.foot + third * DESK.line).map((f) => f.intent.x);
   if (high.length === 0) return at;

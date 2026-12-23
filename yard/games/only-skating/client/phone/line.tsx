@@ -23,7 +23,7 @@ import type { Gets, LineChip } from "../line.tsx";
 import { Stuck, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { COUNTS, GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, useKnock, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords, written } from "../line.tsx";
+import { COUNTS, GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, useKnock, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N, Worse } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
@@ -62,6 +62,8 @@ const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({
 });
 /** A count's number, and its glyph beside it. */
 const COUNT = { text: 21, glyph: 22 } as const;
+/** The multiplier, as small as it is written and as large (line.tsx `timesLook`): the iron's height. */
+const TIMES_PX = { least: 19, most: 32 } as const;
 
 /** What a cell's number was stands left of what the card looked at would make it. */
 const BESIDE: Aside = { to: "left", size: 0.72, gap: 2 };
@@ -205,7 +207,10 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const kinds = KINDS.filter((k) => v.bar[k] > 0 || v.missing[k] > 0 || (then !== null && then.bar[k] !== 0));
   const grip = v.grip > 0 || (then !== null && then.grip !== 0);
   const waits = gets !== null && !props.cards.some((c) => c.uid === gets.uid);
-  const room = r.w - LINE_CELL.spot - 2 * LINE_CELL.points - (kinds.length + (grip ? 1 : 0) + 1) * (LINE_CELL.count + 4), n = props.cards.length + (waits && gets!.open ? 1 : 0);
+  const look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
+  // A multiplier grown large takes its room from the stickers, which close up.
+  const grown = times === 1 ? 0 : `×${figure(times)}`.length * 0.45 * (look.px - TIMES_PX.least);
+  const room = r.w - LINE_CELL.spot - 2 * LINE_CELL.points - grown - (kinds.length + (grip ? 1 : 0) + 1) * (LINE_CELL.count + 4), n = props.cards.length + (waits && gets!.open ? 1 : 0);
   const step = n < 2 ? STICKER.w : Math.min(STICKER.w + 2, (room - STICKER.w) / (n - 1));
   return (
     <div
@@ -245,7 +250,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
           <span style={{ ...steps, display: "inline-flex", alignItems: "center", gap: 3, fontSize: 25 }}>
             <Taking now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
             {times !== 1 && (
-              <Taking now={`×${figure(times)}`} takes={TIMES} attrs={{ "data-line-times": figure(times) }} style={{ fontSize: 19, color: "var(--game-spin)" }} />
+              <Taking now={`×${figure(times)}`} takes={TIMES} attrs={{ "data-line-times": figure(times) }} style={{ fontSize: look.px, lineHeight: 1, color: "var(--game-spin)", textShadow: look.light }} />
             )}
           </span>
         )}

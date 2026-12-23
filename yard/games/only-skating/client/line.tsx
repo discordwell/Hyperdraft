@@ -294,7 +294,7 @@ type Sum = ReturnType<typeof sumOf>;
  * never under `SUM_W`, so what a card looked at would add (would.ts) comes without moving what stands beside it.
  */
 const sumW = (sum: Sum): number => {
-  const parts = [GLYPH_W + figure(sum.points).length * 18, ...(sum.times === 1 ? [] : [SIGN_W + wide(sum.times)]), ...(sum.plain > 0 ? [SIGN_W + wide(sum.plain)] : [])];
+  const parts = [GLYPH_W + figure(sum.points).length * 18, ...(sum.times === 1 ? [] : [((SIGN_W + wide(sum.times)) * timesLook(sum.times, TIMES_PX.least, TIMES_PX.most).px) / TIMES_PX.least]), ...(sum.plain > 0 ? [SIGN_W + wide(sum.plain)] : [])];
   return Math.max(SUM_W, parts.reduce((n, w) => n + w + GAP, 27 - GAP));
 };
 const SUM_W = 156;
@@ -390,15 +390,29 @@ function Plain(props: { readonly ink: string; readonly n: number; readonly would
   );
 }
 
+/**
+ * How large the multiplier is written, in px, and how much it shines: as large as what stands beside it (`least`) at ×1,
+ * `most` from ×8 on, and in between by how often it has doubled, so that ×1.25 and ×11 are told apart from across the
+ * room.
+ */
+export function timesLook(n: number, least: number, most: number): { readonly px: number; readonly light: string } {
+  const k = Math.min(1, Math.log2(Math.max(1, n)) / 3), glow = (px: number, share: number): string => `0 0 ${(px * k).toFixed(1)}px color-mix(in srgb, var(--game-spin) ${Math.round(share * k)}%, transparent)`;
+  return { px: Math.round(least + (most - least) * k), light: `0 1px 3px var(--game-night), ${glow(8, 90)}, ${glow(22, 80)}` };
+}
+/** The desk's multiplier, in the row's own px: the least is the size of the plain cards' points after it, the most fills the iron. */
+const TIMES_PX = { least: 20, most: 42 } as const;
+
 /** The multiplier beside the line's points, "×3.5", and over the iron above it what it is made of, in symbols; in words behind the hover. */
-function Times(props: { readonly ink: string; readonly line: LineView; readonly would?: string | undefined }) {
+function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
+  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - TIMES_PX.least;
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} from plain cards add after.` : ""}` }, { focusable: false });
   return (
-    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
-      <Num now={`×${said}`} would={props.would} by={OVER} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={parts} glyph={15} style={{ position: "absolute", bottom: LINE_ROW_H - 8, right: -8, fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+      {/* What it is steps aside at one size and to one height, however large it stands. */}
+      <Num now={`×${said}`} would={written(props.then, "×")} by={{ to: "over", size: (OVER.size * TIMES_PX.least) / look.px, gap: -0.4 * more }} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
+      <SumParts parts={parts} glyph={15} style={{ position: "absolute", bottom: LINE_ROW_H - 8 + more / 2, right: -8, fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -685,7 +699,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
             {tricks && <Comes n={then!.points} not={0} sign="" />}
             {tricks && <Comes n={then!.times} not={1} sign="×" />}
             <Count glyph="line" n={sum.points} takes={RUNS_UP} would={tricks ? (then!.plain === sum.points ? undefined : written(then!.plain, "+")) : written(then?.points)} by={BESIDE} ink={wayInk(sum.points, tricks ? undefined : then?.points)} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: 31 }} />
-            {sum.times !== 1 ? <Times line={v} ink={wayInk(sum.times, then?.times)} would={written(then?.times, "×")} /> : !tricks && <Comes n={then?.times} not={1} sign="×" />}
+            {sum.times !== 1 ? <Times line={v} ink={wayInk(sum.times, then?.times)} then={then?.times} /> : !tricks && <Comes n={then?.times} not={1} sign="×" />}
             {sum.plain > 0 ? <Plain n={sum.plain} ink={wayInk(sum.plain, then?.plain)} would={written(then?.plain, "+")} /> : !tricks && <Comes n={then?.plain} not={0} sign="+" />}
           </span>
         ) : (

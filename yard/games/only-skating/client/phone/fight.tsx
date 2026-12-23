@@ -65,7 +65,7 @@ import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneLine } from "./line.tsx";
-import { BAND_PAD, END_W, KERB, LINE_PRESS, PILE, RING, RING_ROOM, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneHandRow, ringTop } from "./table.ts";
+import { END_W, KERB, LINE_PRESS, PILE, RING, RING_ROOM, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneHandRow, ringTop } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -99,6 +99,8 @@ export function skateAt(l: FightLayout): { readonly x: number; readonly y: numbe
 }
 /** "Skate with her" with its glyph, measured in the build at 844 by 390. */
 const SKATE_W = 205;
+/** How tall what the crowd says beside her is on a phone, with a gap over it. */
+const CROWD_SIGN = 31;
 
 /**
  * Where a foe's intent stands across: over its head, moved inside its plate's span where its chips fit there, so two
@@ -391,11 +393,11 @@ export function PhoneFight(props: Props) {
   };
   const card = phoneCard(box);
   const slots = phoneHandRow(held.hand.length, l.hand.w, card, PHONE_SLOTS);
-  // A card shows its whole face over the hand while it is pressed, or picked up for its foe.
+  // A card shows its whole face over the hand while it is pressed, or picked up for its foe, up to the line on the kerb's iron: what the card makes of its points is read there.
   const peekUid = (dragged === null ? pressed : null) ?? aim;
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt] === undefined ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
-  const peekH = Math.min(Math.round(card.h * 1.5), l.bandTop + BAND_PAD + card.h - TOP.foot - PHONE.gap);
+  const peekH = Math.min(Math.round(card.h * 1.5), l.hand.y + card.h - l.kerb.y - KERB.iron - 2);
   const peekW = Math.round((peekH * card.w) / card.h);
   const bandH = box.size.h - l.bandTop;
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
@@ -458,7 +460,8 @@ export function PhoneFight(props: Props) {
       {speaks && (
         <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
-      {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + LINE_PRESS }} />}
+      {/* On a stage too low for both, the way out of the last fight has the room. */}
+      {crowd !== null && dealt && (skate === null || !legal.has(skate.key) || l.kerb.y - skateAt(l).y - PHONE.tap > CROWD_SIGN + LINE_PRESS) && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + LINE_PRESS }} />}
       {/* In the room the words have: her board's sentence says as much while it stands there. */}
       {mech !== null && dealt && !speaks && <BoardSign line={mech.line} phone style={{ left: besideHer(l, box).x, bottom: box.size.h - l.kerb.y + LINE_PRESS + (crowd === null ? 0 : 31) }} />}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone guest={(o as SkateObs).trace !== undefined} />}
