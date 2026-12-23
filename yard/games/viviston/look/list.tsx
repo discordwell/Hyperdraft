@@ -105,7 +105,7 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
           const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
           return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
             <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
-              <span className="lk-says" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
+              <span className="lk-tells" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
               <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
             </span>
           ));
