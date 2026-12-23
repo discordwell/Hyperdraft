@@ -142,21 +142,31 @@
   .mx .mx-unit > .mx-unit-in > .mx-signs.mx-signs { left: 1px; top: 1px; gap: 1px; max-width: none; } .mx .mx-unit > .mx-unit-in > .mx-signs > i { width: 14px; height: 14px; }
 }
 
-/* ---- blows and spells where they land */
+/* ---- blows and spells where they land: `--late` when they do, `--flew` how long they were in the air */
 .mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
-.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 5px rgb(20 20 50 / .4)); opacity: 0; animation: mx-mark 560ms var(--late) forwards; }
+.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
-.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] { animation: mx-thrown 170ms calc(var(--late) - 170ms) ease-in backwards; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-mark 730ms calc(var(--late) - 170ms) forwards; }
-.mx-blow b { opacity: 0; color: #fff; font: 900 46px/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 540ms calc(var(--late) + 60ms) forwards; }
-.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 130ms calc(var(--late) + var(--after)) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 190ms calc(var(--late) + var(--after)) cubic-bezier(.2, 1.6, .5, 1) both; }
-.mx-m-jaw { animation: mx-jaw 170ms calc(var(--late) - 60ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) both, mx-mark 500ms var(--late) forwards; }
+.mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
+.mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
+.mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
+.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 90ms calc(var(--late) - 30ms + var(--after) * .5) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 130ms calc(var(--late) - 30ms + var(--after) * .5) cubic-bezier(.2, 1.6, .5, 1) both; }
+.mx-m-jaw { animation: mx-jaw 130ms calc(var(--late) - 110ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
 @keyframes mx-mark { 0% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes mx-thrown { from { translate: var(--dx) var(--dy); scale: .4; } to { translate: 0 0; scale: 1; } }
-@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 22% { opacity: 1; scale: 1.25; } 40% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -18px; } }
+@keyframes mx-thrown { from { opacity: 1; translate: var(--dx) var(--dy); scale: .4; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 20% { opacity: 1; scale: 1.3; } 38% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -30px; } }
 @keyframes mx-cut { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes mx-pop { from { scale: .2; } to { scale: 1; } }
-@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -46px)); } to { transform: none; } }
+@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -56px)); } to { transform: none; } }
+@keyframes mx-flash { 0% { opacity: 1; scale: .5; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.2; } }
+/* Torn in two (Blows.tsx): the frame's own grey end stays away. */
+.t-moving > .mx-unit[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+.t-moving > .mx-unit[data-torn=on] > :not(.mx-half) { visibility: hidden; }
+.mx-half { position: absolute; inset: 0; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
+/* A light goes by outside as the turn passes over. */
+.mx-passes { top: 0; bottom: 0; left: 0; width: 60%; opacity: 0; pointer-events: none; z-index: 3; background: linear-gradient(100deg, transparent 10%, #fff3d02e 38%, #fff6dc55 50%, #fff3d02e 62%, transparent 90%); }
 
 /* ---- the fight */
 .mx-front { left: 0; right: 0; top: calc(var(--far) + var(--row)); height: var(--mid); display: grid; place-items: center; }
