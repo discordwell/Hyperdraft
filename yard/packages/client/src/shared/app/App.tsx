@@ -13,6 +13,8 @@ import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
 import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
+import { useReady } from "../assets/ready.ts";
+import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
 import { pageHeld, setPace } from "./pace.ts";
@@ -62,8 +64,13 @@ export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
-  const onFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "newRun");
-  const run = useLater(BETWEEN, !onFight && !["title", "newRun"].includes(snap.screen));
+  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "newRun");
+  const run = useLater(BETWEEN, !inFight && !["title", "newRun"].includes(snap.screen));
+  // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
+  const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
+  const fought = useRef(false);
+  const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
+  fought.current = onFight;
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
