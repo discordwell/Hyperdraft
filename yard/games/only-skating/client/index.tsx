@@ -26,6 +26,7 @@ import { DRESS } from "./dress.tsx";
 import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
+import { needs } from "./first.ts";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
@@ -101,7 +102,7 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
 /** What a plain card is, on its face's kind tag: a card that prints no symbol. */
-const PLAIN = "A plain card, not a trick: it puts no symbol on the bar. Its points add after the multiplier.";
+const PLAIN = "A plain card, not a trick: it puts no symbol on the bar. It adds damage, which the multiplier doesn't touch.";
 
 /** What a card that stays in play is, on its face's kind tag. */
 const STAYS = "A Style: it stays in play until the fight ends.";
@@ -166,6 +167,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   // One page rides past and the next comes (turns.ts).
   turn,
+  // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).
+  needs,
+  // The first one too: they step up and the cards are dealt.
+  comesIn: true,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),

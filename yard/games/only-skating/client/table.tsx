@@ -47,6 +47,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { figureId } from "./standins.tsx";
+import { kerbFalls } from "./kerb.tsx";
 
 export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
 
@@ -602,6 +603,9 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): {
   return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
 };
 
+/** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
+export const TRAVELS = { after: 120, under: 4 } as const;
+
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
@@ -634,6 +638,7 @@ export const sceneOf: SceneOf = (m, box) => {
     ],
     acting: null,
     bandTop: l.bandTop,
+    travels: { foot: l.kerb.y + kerbFalls(l.kerb, box.size.h, box.form ?? "desk") + TRAVELS.under - l.stage.y, after: TRAVELS.after },
   };
 };
 
@@ -714,7 +719,7 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
 
 /**
  * What a card gives as icons, for a face too small for its words (the shell's `CardFace.marks`; mechanics/line/glance.ts):
- * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
+ * on the first row what it puts on the line, as the line's own sticker of it reads, a plain card's number alone; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say. Its points are the ones its words say.
  */
 export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { readonly text?: string }, her?: Her, uid?: number): readonly (readonly CardMark[])[] {
@@ -722,7 +727,7 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
   const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const points = pointsSaid(c.text ?? "") ?? g.line?.points ?? 0;
+  const points = pointsSaid(c.text ?? "")?.n ?? g.line?.points ?? 0;
   // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
   const each = [...new Set(kinds)];
   const times = kinds.length / Math.max(1, each.length);
@@ -732,7 +737,7 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier"> & { re
     const n = kinds.filter((x) => x === k).length;
     return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
   };
-  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? (points > 0 ? [] : [{ glyph: "plain" }]) : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && points > 0 ? [{ text: `+${points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
   const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
@@ -764,13 +769,15 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  */
 export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
-  const signs = signsPinned(symbolsOf(c, her, uid), c.text);
+  const own = pointsSaid(c.text);
+  const signs = signsPinned(symbolsOf(c, her, uid), c.text, own);
   const face = {
     uid,
     id: c.card as string,
     tier: c.tier,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
-    text: c.text,
+    // Its own points are the number on its name's strip (signs.tsx), and its rule is the rest of its words.
+    text: own?.rest ?? c.text,
     kind: faceKind(c),
     rarity: c.rarity,
     art: look.cardArt(c.card as string),

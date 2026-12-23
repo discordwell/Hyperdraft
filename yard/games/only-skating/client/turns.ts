@@ -115,8 +115,21 @@ html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: 
 @keyframes skate-drawer { from { translate: 100% 0; } }
 `;
 
+/**
+ * A page that stays until the fight after it can stand there whole (first.ts; the shell's `data-waits`): she goes on rolling
+ * where she is, in the ring on the map and in the still on the title, and once it is longer than a moment a chalk line is drawn along the page's foot, over and over.
+ */
+const LONGER = 400;
+const waits = `
+html[data-waits] :is([data-rides] > img, [data-cover-still]) { animation: skate-rolls 520ms ease-in-out infinite alternate; }
+@keyframes skate-rolls { from { translate: -4px 0; } to { translate: 7px 0; } }
+html[data-waits] body::after { content: ""; position: fixed; inset: auto 0 0; height: 6px; background: var(--hot); mask: linear-gradient(to right, transparent 34%, black 48% 52%, transparent 66%) 0 0 / 300% 100% no-repeat; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
+@keyframes skate-on-its-way { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+`;
+
 export const TURNS = `
 ${RIDE_SHEET}
+${waits}
 ${pages}
 ${deals}
 ${drawers}

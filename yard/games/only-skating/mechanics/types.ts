@@ -363,6 +363,8 @@ export type LineCard = {
   readonly tier: number;
   points: number;
   readonly plain: boolean;
+  /** A plain card: how many of its points the multiplier works on, for it counted them (`cardop.ts` `join`, `effects.ts` `addPoints`); only what it prints adds after. */
+  into?: number;
   readonly put: Bar;
   /** Played like the trick before it on a heckled turn: it scores nothing, whatever a clause would add to it. */
   readonly stale?: true;
@@ -556,6 +558,8 @@ export type LandingItem = {
   readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark" | "thing";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
+  /** `n` is what each of them takes, however large the landing was (a pot's heat). */
+  readonly whole?: true;
   readonly words: string;
   /** The part of hers it comes from: it is seen to do it as she lands. */
   readonly by?: PartKey;
@@ -565,7 +569,7 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number; /** `tricks`: how many there are of each kind. */ readonly of?: BarRead };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
@@ -760,6 +764,10 @@ export type Blow = { readonly n: number; readonly times: number };
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
+  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
+  readonly more?: string;
+  /** Her energy next turn, where falling off leaves her short of it. */
+  readonly energy?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
   readonly takes: number;
   readonly grip: number;
@@ -831,7 +839,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
-  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly framed?: number; /** How much of itself it counts for, where that is less than the whole (`line/stale.ts`). */ readonly stale?: number }[];
+  readonly cards: readonly { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly framed?: number; /** How much of itself it counts for, where that is less than the whole (`line/stale.ts`). */ readonly stale?: number }[];
   /** What a landing counts, a framed trick's points left out. */
   readonly points: { readonly tricks: number; readonly plain: number };
   /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. */
@@ -850,6 +858,8 @@ export type LineView = {
   readonly stale: Kind | null;
   /** How much of itself each card of her hand would count for now, by uid, where that is less than the whole (`line/stale.ts`). */
   readonly worn: Readonly<Record<string, number>>;
+  /** Of those, the ones she did earlier in this line and has not done in this turn. */
+  readonly wornBefore: readonly string[];
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
@@ -882,7 +892,7 @@ export type LineView = {
   readonly skate: string | null;
   /** The line under the bar (2.6, promise 22): "Land 2 more grinds to clear the debt", or null. */
   readonly counter: string | null;
-  /** The symbols the counter draws as outlines. */
+  /** The symbols the debt it speaks of is still short of. */
   readonly missing: BarRead;
   /** The points each of her cards has for good past the printed ones. */
   readonly notches: Notches;
