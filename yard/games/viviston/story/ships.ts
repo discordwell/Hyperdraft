@@ -267,6 +267,14 @@ export const BOSSES = {
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },
+  capstan: {
+    name: "The Capstan", act: 1, frees: "esperanza",
+    looks: "One winch drum, as large as she is, with a press before it.",
+    does: "Its chain hauls us in one length a turn, unless our hands hold it. With the last length its press shuts on us. What we have beyond its pull tears at it.",
+    half: "",
+    asks: "How long can you hold?",
+    parts: ["tinOpener", "frontDoor", "goodBoots"],
+  },
   properDistance: {
     name: "The Winter Garden", act: 2, frees: "obuya",
     looks: "Three keels, forests behind glass, and a hedge of lances in front of it.",

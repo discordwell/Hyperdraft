@@ -9,7 +9,7 @@ const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
   ram: ["picket", "usualChannels", "everythingInItsPlace", "station"],
   hammer: ["ram", "bouncer", "pressBoat", "bosun", "thankYouForWaiting"],
   saw: ["greaser", "handsToYourself", "boom"],
-  press: ["lighter", "ifEveryoneDidThat", "oyster", "weDontDoThatHere"],
+  press: ["capstan", "chain", "lighter", "ifEveryoneDidThat", "oyster", "weDontDoThatHere"],
   guillotine: ["seenAndNotHeard", "turretA", "turretB", "turretC", "turretD", "knowYourStation", "monitor"],
   weight: ["bailiff", "wrecker", "lightsOutAtNine"],
   lance: ["kettle", "pigeon", "properDistance", "duellist"],

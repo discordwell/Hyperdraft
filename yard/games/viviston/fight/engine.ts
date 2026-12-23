@@ -668,6 +668,7 @@ export class Fight implements C {
     for (const a of s.arms) if (holds(a, f.id)) for (const d of this.defs(a)) if (d.on.hurts !== undefined) y = d.on.hurts(this, a, d.n, y, f, who);
     for (const m of this.crew) if (m.d.on.hurts !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.hurts(this, null, m.d.n, y, f, who);
     const k = this.kind(f);
+    if (k.hooks.felt !== undefined) this.foeCall(f, "felt", y, who);
     if (k.hooks.hurts !== undefined) y = k.hooks.hurts(this, f, k.n, y, who);
     y = Math.max(0, Math.floor(y));
     f.hull -= y;

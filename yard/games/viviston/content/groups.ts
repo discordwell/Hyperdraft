@@ -46,6 +46,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+  // The hands that hold it off are the ones that close wounds.
+  capstan: boss(1, "capstan", "chain"),
 
   // One hull can't be finished alone, and hands are in one place.
   ringBothEnds: soft(2, "boom", "boom"),
