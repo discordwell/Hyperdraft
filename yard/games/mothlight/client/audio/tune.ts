@@ -44,13 +44,16 @@ export const SCORES: Readonly<Record<1 | 2 | 3, Score>> = {
       [49, "A4", -1], [50.5, "D5"], [52.5, "E5"], [55, "A5", -3], [59, "D5", -5],
     ],
     rim: [[0.5, "A3", 7], [8.5, "G3", 6.5], [16.5, "A3", 6.5], [24.5, "D4", 7], [32.5, "C4", 6.5], [40.5, "D4", 6.5], [48.5, "A3", 6.5], [56.5, "D4", 6.5]],
-    rope: [[0, "D2"], [4, "A2", -4], [8, "D3", -3], [11, "G3", -5], [16, "A2", -1], [24, "D2", -1], [28, "A3", -6], [32, "D3", -2], [36, "A3", -5], [40, "A2", -2], [46, "D3", -5], [48, "A2", -1], [56, "D2"]],
+    rope: [[0, "D2"], [4, "A2", -4], [8, "D3", -3], [11, "G3", -5], [16, "A2", -1], [24, "D2", -1], [28, "A3", -6], [32, "D3", -2], [36, "G3", -5], [40, "A2", -2], [46, "D3", -5], [48, "A2", -1], [56, "D2"]],
     drops: [[14.75, "A5"], [26, "D6"], [26.75, "A5", -3], [30.5, "E5", -2], [47, "D6", -3], [61.25, "A5"], [62, "D5", -3]],
   },
-  // The Drowned Choir: the rim leads, long and wet, over the people singing. No C, for theirs moves.
+  // The Drowned Choir: a glass heard from under the water, over the people singing. No C, for theirs moves.
   2: {
-    glass: [[13, "D5", -3], [21.5, "G4", -1], [23, "D5", -3], [28.5, "A4", -2], [30, "E5", -3], [45.5, "A4", -3], [53.5, "G4", -2], [61, "E5", -2], [62.5, "A4", -4]],
-    rim: [[1, "D5", 4], [5.5, "E5", 4.5], [10.5, "G5", 4.5, -3], [16.5, "D5", 5], [33, "G4", 4, 1], [37.5, "D5", 4.5], [42, "E5", 4.5], [48.5, "A5", 4.5, -4], [54, "D5", 5.5]],
+    glass: [
+      [1, "D5", -1], [3.5, "E5"], [10.5, "G5", -3], [13, "E5", -1], [18, "D5"], [21.5, "G4", -1], [23.5, "A4", -2], [29, "E5", -3],
+      [33, "G4", -1], [35.5, "D5"], [42, "E5"], [45.5, "A4", -2], [49, "A5", -4], [51.5, "E5", -1], [54, "D5"], [61, "A4", -3],
+    ],
+    rim: [[5.5, "D5", 4.5], [24.5, "D5", 4], [38, "A4", 5], [56, "A4", 5]],
     rope: [[0, "D2"], [8, "A2", -4], [16, "D2", -2], [26, "A2", -3], [32, "D2"], [40, "A2", -4], [48, "D2", -2], [58, "A2", -3]],
     drops: [[7, "D6", -2], [14.5, "A5"], [25, "E6", -3], [26.25, "A5"], [31.5, "D5", -1], [46.75, "A5", -1], [57, "E6", -3], [59.5, "A5"], [60, "D5", -3]],
   },
@@ -72,9 +75,9 @@ type Place = {
 };
 /** Each act's tune further off, wetter and darker than the last. */
 export const PLACES: Readonly<Record<1 | 2 | 3, Place>> = {
-  1: { glass: -11, rim: -32, rope: -14, drops: -23, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
-  2: { glass: -9, rim: -21, rope: -12, drops: -19, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
-  3: { glass: -12, rim: -31, rope: -11, drops: -24, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
+  1: { glass: -8, rim: -29, rope: -11, drops: -20, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
+  2: { glass: -10, rim: -25, rope: -11, drops: -20, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
+  3: { glass: -9, rim: -28, rope: -8, drops: -21, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
 };
 
 /** Struck glass with nothing in it that beats: its parts are the note's own octave and twelfth, and the felt takes the edge off. */
