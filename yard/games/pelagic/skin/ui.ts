@@ -4,6 +4,7 @@ import { COLOURS, COLOUR_WORD } from '../mechanics/types.ts'
 import { pearlCount, stamp, type Mark } from './marks.ts'
 import { p, type Act } from './palette.ts'
 import { subjects, type Art, type Subject } from './pictures.ts'
+import { FACE } from './type.ts'
 
 export type Mana = 'Glow' | 'Drift' | 'Heat'
 export const colours = { Glow: p.leaf, Drift: p.drift, Heat: p.heat }
@@ -29,7 +30,7 @@ export function box(x: number, y: number, w: number, h: number, r: number, fill:
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${lw}"/>`
 }
 export function svg(w: number, h: number, content: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;font-family:system-ui,sans-serif" stroke-linecap="round" stroke-linejoin="round">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;font-family:${FACE}" stroke-linecap="round" stroke-linejoin="round">
     <style>
       .card { cursor: pointer }
       .card .details, .card:is(.open,:active,:focus-visible) .picture { display: none }

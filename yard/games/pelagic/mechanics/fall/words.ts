@@ -155,7 +155,7 @@ export function stopSaid(g: Game) {
     unknown: "An Unknown is somebody or something on the way down, with two or three ways to go on. Each shows its price and what it gives.",
     treasure: "A Treasure is three keepsakes, of which you take one. There is no fight.",
     shop: `At a Shop the cleaners sell ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} keepsakes for catch${t.collection ? ", and practise a card of yours" : ", and take a card out of your deck"}.`,
-    rest: `At a Rest you heal ${eco.restHeal / 100}% of your most health or practise a card, and not both.`,
+    rest: `At a Rest you heal ${eco.restHeal / 100}% of your maximum health or practise a card, and not both.`,
   } as const;
 }
 

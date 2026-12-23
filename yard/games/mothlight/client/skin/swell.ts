@@ -113,7 +113,8 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
 /* The energy: flames afloat by the hand, and their number. */
-.lights { position: absolute; pointer-events: auto; }
+/* One layer, under what flies and under the dark of the lesson (filmed 2026-12-23: its count and candles stayed bright as the lantern went out). */
+.lights { position: absolute; z-index: calc(var(--z-flight) - 1); pointer-events: auto; }
 .lights-n { position: absolute; left: 0; top: var(--n-top, 30px); font-size: var(--n-size, 84px); line-height: 1; color: #fff4d6; text-shadow: 0 0 18px rgba(${NIGHT}, 0.9), 0 2px 5px rgba(${NIGHT}, 0.9); transition: color 200ms; }
 .lights[data-catches] .lights-n { color: rgb(${LAMP}); }
 .lights[data-none] .lights-n { color: #a9c2d2; }

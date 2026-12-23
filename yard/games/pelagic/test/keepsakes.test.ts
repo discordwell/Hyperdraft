@@ -20,7 +20,7 @@ const six = Array(6).fill("moray") as string[];
 
 const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // ---- the run
-  // +8 most health.
+  // +8 maximum health, and heal 8.
   "mussel-shell": [[{}, nothing, { also: () => expect(game.content.relics[relicId("mussel_shell")]?.maxHp).toBe(8) }]],
   // As a fight opens, take one of the top four cards of your deck.
   "fishing-float": [[{ first: "dealt", deck: Array(12).fill("nip") as string[] }, nothing, { also: (w) => {

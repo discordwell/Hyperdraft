@@ -262,8 +262,8 @@ ${prices}`}</style>
   );
 }
 
-/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, and for a second price beside its numbers. */
-const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
+/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours beside them (nine cards), and the narrowest that has it with smaller marks (ten). */
+const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL] = [100, 80, 70, 60, 53];
 /**
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
  * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
@@ -274,13 +274,15 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
  */
 export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
+  const [mark, body] = props.w >= TWO_COLOURS ? [14, ""] : props.w >= TWO_SMALL ? [12.5, "padding: 2px 2px 2px 3px !important;"] : [props.w < 47 ? 9 : 10.5, "padding: 2px 1px 2px 2px !important; font-size: 11px !important;"];
   const closer = (step: number, by: number): string => `[data-hand-card] [data-fit-name='${step}'] { align-self: flex-start; width: ${by * 100}%; transform: scaleX(${1 / by}); transform-origin: left; }`;
   return (
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
-[data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
+[data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: ${mark}px; height: ${mark}px; }
+[data-hand-card] [data-body] { ${body} }
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
-${closer(5, 1.4)}
+${closer(5, props.w < TWO_SMALL ? 1.7 : 1.4)}
 ${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
