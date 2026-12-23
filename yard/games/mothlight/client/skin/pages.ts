@@ -334,9 +334,6 @@ ${PANEL_CSS}
 ${SWELL_CSS}
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
-[data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }

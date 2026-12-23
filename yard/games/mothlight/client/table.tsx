@@ -2,12 +2,11 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf as givesOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
+import { marksOf as givesOf } from "./phone/marks.ts";
 
 export const HERO: FigureId = "hero";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -36,27 +35,13 @@ export const END_W = 232;
 
 /** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
 export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
-/** A card of the hand in a window this high. Whole it reads from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
-export const handLay = (h: number): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: 14 });
+/** `n` cards of the hand in a window this high. Whole one reads from 140 px wide; narrower, it is its name and its marks (phone/marks.ts). */
+export const handLay = (h: number, n = 1): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: n > 7 ? 10 : 14 });
 /** What of the hand's foot lies in the water, over the window's own foot. */
 const HAND_FOOT = 10;
 /** The hand lies on the swell: how much lower than the highest each card's place is, by its place in the row. */
 const SWELL = [5, 0, 7, 2, 9, 3, 8, 1, 6, 4] as const;
 export const onSwell = <T extends { readonly y: number }>(spots: readonly T[]): readonly T[] => spots.map((s, i) => ({ ...s, y: s.y + SWELL[i % SWELL.length]! }));
-
-const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
-/** What a card gives, as its words say it, for a hand too large for the words. */
-const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: to all enemies)?(, plus[^.]*?)?(?: (\d+) times| (twice))?(?=[.,])/i, glyph: "hit", text: times },
-  { find: /gain (\d+) Block(, plus)?/i, glyph: "guard", text: times },
-  { find: /draw (\d+) card/i, glyph: "draw" },
-  { find: /gain (\d+) energy/i, glyph: "energy" },
-  { find: /(\d+) Flame/, glyph: "grit" },
-  { find: /(\d+) Exposed/, glyph: "exposed" },
-  { find: /(\d+) Shaken/, glyph: "shaken" },
-  { find: /(\d+) Bleeding/, glyph: "bleeding" },
-  { find: /Hesitate/, glyph: "hesitate" },
-];
 
 const PLATE_W = 230;
 
@@ -263,7 +248,7 @@ export function upgradesOf(face: CardFace): readonly CardFace[] | null {
 }
 
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
-  const { word, plus } = c.tierMark;
+  const { word, plus } = c.tierMark, gives = givesOf(c.text).slice(0, 3).map(({ glyph, n }) => ({ glyph, text: n }));
   const face: CardFace = {
     id: c.card,
     tier: c.tier,
@@ -276,7 +261,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : c.type === "habit" ? "habit" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
-    marks: c.type === "habit" ? [[{ glyph: "habit" }], ...givesOf(c.text, MARKS, 2)] : givesOf(c.text, MARKS),
+    marks: [...(c.type === "habit" ? [[{ glyph: "habit" }]] : []), ...(gives.length === 0 ? [] : [gives])],
   };
   if (c.upgrade !== null) upgrades.set(face, c.upgrade);
   return face;

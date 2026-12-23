@@ -11,14 +11,14 @@ const url = (w: number, h: number, body: string, more = ""): string => `url("${s
 const whole = (w: number, h: number) => ` width="${w}" height="${h}"`;
 const stretched = ' preserveAspectRatio="none"';
 
-/** A candle's flame, its tip blown a little to the right: what a card costs is written in one, and the energy left is so many of them. */
-const FLAME = "M17 1C18.5 10 28 15.5 28 26A12.5 12 0 0 1 3 26C3 17.5 14 13 17 1Z";
-const HEART = "M16.4 13C17.4 19 22 21.5 22 28A6.6 7 0 0 1 8.8 28C8.8 22.5 14.4 20 16.4 13Z";
+/** A flame, a tongue of it at its left: what a card costs is written in one, and the energy left is so many of them. */
+const FLAME = "M17.500 .8C17 6 27.500 13 29 23.500C30.200 33 24 39.200 15.600 39.200C7.200 39.200 1 33.300 1.800 24.500C2.300 19.500 5.200 17 5.600 11.500C8.200 13.200 9.600 15.400 10.200 18C14.200 13.500 18.200 7.500 17.500 .8Z";
+const HEART = "M16.800 13.500C17.200 18.500 23.600 21.500 23.600 28.800A8.200 8.400 0 0 1 7.200 28.800C7.200 25.500 8.600 24 9 21.500C10.400 22.300 11 23.200 11.400 24.400C14 21.500 16.900 18 16.800 13.500Z";
 
-const burning = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#ffb648"/><stop offset=".55" stop-color="#ffd27c"/><stop offset="1" stop-color="#ffe9b4"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)" stroke="#a8661a" stroke-width="1.4"/>`, whole(31, 40));
-const unlit = url(31, 40, `<path d="${FLAME}" fill="#0c1c33" stroke="#8fb0c4" stroke-width="1.5" stroke-dasharray="3 2.4"/>`, whole(31, 40));
+const burning = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#f5962c"/><stop offset=".6" stop-color="#ffb347"/><stop offset="1" stop-color="#ffc766"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)" stroke="#8f4d12" stroke-width="1.300" stroke-linejoin="round"/><circle cx="15.600" cy="28" r="9.800" fill="#fff0c4"/>`, whole(31, 40));
+const unlit = url(31, 40, `<path d="${FLAME}" fill="#0c1c33" stroke="#8fb0c4" stroke-width="1.500" stroke-linejoin="round" stroke-dasharray="3 2.400"/>`, whole(31, 40));
 
-const light = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#ff9d33"/><stop offset=".5" stop-color="#ffc861"/><stop offset=".86" stop-color="#ffe7ae"/><stop offset="1" stop-color="#8fc3ff"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)"/><path d="${HEART}" fill="#fffdf0"/>`, whole(31, 40));
+const light = url(31, 40, `<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#ff9d33"/><stop offset=".5" stop-color="#ffc255"/><stop offset=".86" stop-color="#ffdf98"/><stop offset="1" stop-color="#8fc3ff"/></linearGradient></defs><path d="${FLAME}" fill="url(#f)"/><path d="${HEART}" fill="#fffbe6"/>`, whole(31, 40));
 /** What a small flame floats on, and its light on the water under it: a disc of cork. */
 const cork = url(44, 40, `<ellipse cx="22" cy="7" rx="13" ry="4.6" fill="#0a1527"/><path d="M10 4.5h24v3.4a12 4 0 0 1-24 0Z" fill="#5a4a3b"/><ellipse cx="22" cy="4.5" rx="12" ry="3.8" fill="#8d765c"/><path d="M22 5V1" stroke="#1c1410" stroke-width="2" stroke-linecap="round"/>`, whole(44, 40));
 const streak = url(44, 40, `<g fill="none" stroke="#ffcf78" stroke-linecap="round"><path d="M13 12h18" stroke-width="2.4" opacity=".75"/><path d="M16 17h13" stroke-width="2.2" opacity=".55"/><path d="M15 22h10" stroke-width="2" opacity=".4"/><path d="M20 27h8" stroke-width="1.8" opacity=".26"/></g>`, whole(44, 40));
@@ -40,6 +40,7 @@ const wood = board("#64727f", "#465361", "#2b3645", "#1b2532"), lit = board("#9c
 const rope = url(26, 26, `<g fill="none" stroke-linecap="round"><circle cx="13" cy="13" r="4.600" fill="#141d2b" stroke="#1a2534" stroke-width="2"/><path d="M4 2C8 5 10 8 12 13" stroke="#5e4d38" stroke-width="6"/><path d="M4 2C8 5 10 8 12 13" stroke="#cbb48e" stroke-width="3.800"/><path d="M5.500 5.500l3-1.800M8.200 8.800l3-1.600" stroke="#86704e" stroke-width="1.200"/></g>`, whole(26, 26));
 
 const CARDS = '[data-region="fight"] [data-hand-card]';
+const SLOTS = '[data-region="fight"] .ph-slot[data-uid]';
 /** A card under the pointer, or with the keys on it, or picked up. */
 const NEAR = `:is(:hover, :has(button:focus-visible), [data-up])`;
 
@@ -50,7 +51,7 @@ body .card-cost[data-playable="false"] { background-image: ${unlit}; color: #dce
 body .card-cost[data-new] { box-shadow: none; filter: drop-shadow(0 0 5px rgb(${LAMP})) drop-shadow(0 0 2px rgb(${LAMP})); }
 
 /* Pip's light on the near water, falling from the lantern over the hand. */
-.glade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: radial-gradient(74% 92% at var(--lamp-x) -6%, rgba(${LAMP}, 0.3), rgba(${LAMP}, 0.13) 38%, rgba(${LAMP}, 0) 74%), linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.34) 60%, rgba(${NIGHT}, 0.5)); }
+.glade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; -webkit-mask: linear-gradient(transparent, #000 70px); mask: linear-gradient(transparent, #000 70px); background: radial-gradient(74% 92% at var(--lamp-x) -6%, rgba(${LAMP}, 0.3), rgba(${LAMP}, 0.13) 38%, rgba(${LAMP}, 0) 74%), linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.34) 60%, rgba(${NIGHT}, 0.5)); }
 
 /* The hand. A card's place does not move: the card does, over it, so that the pointer that raised it still has it. */
 ${CARDS} { --aside: 0px; --deep: 0px; --near: 1; }
@@ -62,16 +63,22 @@ ${CARDS} > button { animation: swell var(--beat, 6s) ease-in-out var(--phase, 0s
 ${CARDS}::before, ${CARDS}::after { content: ""; position: absolute; pointer-events: none; transition: opacity 200ms ease-in-out var(--late, 0ms); }
 ${CARDS}::before { z-index: -1; left: -16%; right: -16%; top: 34%; bottom: -34px; background: radial-gradient(closest-side, rgba(${LAMP}, 0.62), rgba(${LAMP}, 0.2) 58%, transparent); }
 ${CARDS}[data-cant]::before { opacity: 0; }
-${CARDS}::after { z-index: 2; left: -15px; right: -15px; bottom: -58px; height: 74px; background: ${water("#ffe2a6", "#0b1c36")} center / 100% 100% no-repeat; }
-${CARDS}[data-cant]::after { background-image: ${water("#9cc3d8", "#081428")}; }
+${CARDS}::after { z-index: 2; left: -15px; right: -15px; bottom: -69px; height: 74px; background: ${water("#ffe2a6", "#0b1c36")} center / 100% 100% no-repeat; }
+${CARDS}[data-cant]::after { bottom: -62px; background-image: ${water("#9cc3d8", "#081428")}; }
+/* A narrow one has its name at its foot: it lies less deep, and the name keeps over the water. */
+${CARDS}[data-cant]:has([data-card-spine]) { --deep: calc(var(--sinks, 40px) * 0.6); }
+${CARDS} :is([data-card-name], [data-card-marks]) { transition: translate 200ms cubic-bezier(0.45, 0, 0.35, 1) var(--late, 0ms); }
+${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) { translate: 0 calc(var(--sinks, 40px) * -0.45); text-shadow: 0 1px 3px rgba(${NIGHT}, 0.9); }
+${CARDS}[data-cant] [data-card-spine] .card-window { filter: brightness(0.42) saturate(0.7); }
 ${CARDS} .card { transition: color 200ms linear var(--late, 0ms); border-radius: 10px; }
 ${CARDS} .card > svg path { transition: fill 200ms linear var(--late, 0ms), stroke 200ms linear var(--late, 0ms); }
 ${CARDS} .card-window { transition: filter 200ms linear var(--late, 0ms); }
-${CARDS} .card::after { content: ""; position: absolute; inset: 2px; border-radius: 9px; pointer-events: none; background: linear-gradient(102deg, rgba(255, 190, 84, 0.3), rgba(255, 190, 84, 0.07) 46%, rgba(30, 60, 110, 0.1)); transition: opacity 200ms linear var(--late, 0ms); }
+${CARDS} .card::after { content: ""; position: absolute; inset: 2px; border-radius: 9px; pointer-events: none; background: linear-gradient(102deg, rgba(255, 190, 84, 0.3), rgba(255, 190, 84, 0.07) 46%, rgba(30, 60, 110, 0.1)); opacity: var(--warm, 1); transition: opacity 200ms linear var(--late, 0ms); }
 ${CARDS}[data-cant] .card { --card: #1a304c; --on-card: #c9dbe6; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
 ${CARDS}[data-cant] .card::after { opacity: 0; }
 ${CARDS}[data-cant] .card-window { filter: brightness(0.5) saturate(0.7); }
 ${CARDS} [data-cant-play] { display: none; }
+${CARDS} .card-kind { font-size: 15.500px; padding: 0 9px 1px; }
 /* Pointed at, it comes up out of the water toward us and hangs there, and those beside it make way. */
 @media (hover: hover) {
   [data-region="fight"]:not([data-won]) [data-hand-card]${NEAR} { z-index: 40 !important; --near: 1.13; --deep: 5px; --late: 0ms !important; }
@@ -86,7 +93,7 @@ ${CARDS}[data-cant]${NEAR} .card { --card: #223d5e; --on-card: #e6f1f7; }
 
 /* The energy: flames afloat by the hand, and their number. */
 .lights { position: absolute; pointer-events: auto; }
-.lights-n { position: absolute; left: 0; top: 0; font-size: 70px; line-height: 1; color: #fff4d6; text-shadow: 0 0 18px rgba(${NIGHT}, 0.9), 0 2px 5px rgba(${NIGHT}, 0.9); transition: color 200ms; }
+.lights-n { position: absolute; left: 0; top: var(--n-top, 30px); font-size: var(--n-size, 84px); line-height: 1; color: #fff4d6; text-shadow: 0 0 18px rgba(${NIGHT}, 0.9), 0 2px 5px rgba(${NIGHT}, 0.9); transition: color 200ms; }
 .lights[data-catches] .lights-n { color: rgb(${LAMP}); }
 .lights[data-none] .lights-n { color: #a9c2d2; }
 .light { position: absolute; width: 0; height: 0; scale: var(--k, 1); }
@@ -105,7 +112,9 @@ ${CARDS}[data-cant]${NEAR} .card { --card: #223d5e; --on-card: #e6f1f7; }
 .piles { display: flex; align-items: center; gap: 13px; color: var(--paper); filter: drop-shadow(0 0 3px rgb(${NIGHT})) drop-shadow(0 0 5px rgb(${NIGHT})); }
 
 /* The way a turn ends: a board of driftwood afloat, warm while ending now would light the wick. */
-.turn-ends { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 104px; padding: 8px 20px 12px; border: none; border-radius: 14px; background: ${wood} center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
+.turn-ends, .ph .ph-end { --board: ${wood}; }
+[data-control="end-turn"][data-lit], .ph .ph-warm { --board: ${lit}; filter: drop-shadow(0 0 16px rgba(${LAMP}, 0.5)); }
+.turn-ends { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 104px; padding: 8px 20px 12px; border: none; border-radius: 14px; background: var(--board) center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
 .turn-ends::before { content: ""; position: absolute; z-index: -1; inset: 0; background: ${rope} 9px 7px / 26px 26px no-repeat; pointer-events: none; }
 .turn-ends b { font-weight: 400; font-size: 30px; }
 .turn-ends small { font-size: 20px; }
@@ -114,11 +123,48 @@ ${CARDS}[data-cant]${NEAR} .card { --card: #223d5e; --on-card: #e6f1f7; }
 .turn-ends [data-region="turn-wick"][data-out] { color: #ffb0a6; }
 .turn-ends:hover:not(:disabled) { filter: brightness(1.12); }
 [data-control="end-turn"] { transition: filter 200ms, opacity 200ms, translate 80ms; }
-[data-control="end-turn"][data-lit] { background-image: ${lit}; filter: drop-shadow(0 0 16px rgba(${LAMP}, 0.5)); }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 1px; }
 
+/* What stands over the board, on the open water. */
+[data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
+[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: none; border-radius: 12px; background: ${wood} center / 100% 100% no-repeat; color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
+[data-form="desk"] [data-region="fight"] [data-control="undo"]:hover:not(:disabled) { filter: brightness(1.2); }
+[data-form="desk"] [data-region="fight"] [data-control="undo"]:disabled { opacity: 0.5; }
+
+/* A phone's hand (phone/hand.tsx): a thumb's cards, whose names stand at their feet, so what can't be paid for lies a finger's breadth lower and no more. */
+.ph .glade { left: -260px; right: -260px; bottom: -260px; background: radial-gradient(330px 180px at calc(260px + var(--lamp-x)) 40px, rgba(${LAMP}, 0.26), rgba(${LAMP}, 0.1) 45%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.42) 110px, rgba(${NIGHT}, 0.62) 220px); }
+${SLOTS} { --deep: 0px; transform: translateY(var(--deep)); transition: transform 200ms cubic-bezier(0.45, 0, 0.35, 1) var(--late, 0ms); animation: laps var(--beat, 6s) ease-in-out var(--phase, 0s) infinite alternate; }
+@keyframes laps { from { translate: 0 -1.2px; rotate: calc(var(--lean, 0.45deg) * 0.8); } to { translate: 0 1.2px; rotate: calc(var(--lean, 0.45deg) * -0.6); } }
+${SLOTS}[data-cant] { --deep: var(--sinks, 9px); --card: #1a304c; --on-card: #d3e3ec; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
+${SLOTS}[data-lifted] { --deep: ${-6}px; animation: none; transition: transform 120ms ease-out; }
+${SLOTS} .card > svg path { transition: fill 200ms linear var(--late, 0ms), stroke 200ms linear var(--late, 0ms); }
+${SLOTS} .ph-art { transition: filter 200ms linear var(--late, 0ms); }
+${SLOTS} .ph-rest { transition: color 200ms linear var(--late, 0ms); }
+${SLOTS}[data-cant] .ph-art { filter: brightness(0.5) saturate(0.7); }
+${SLOTS}[data-cant] .ph-marks svg { color: #8fb2c8; }
+${SLOTS} :is(.ph-marks, .ph-name) { transition: translate 200ms cubic-bezier(0.45, 0, 0.35, 1) var(--late, 0ms); }
+${SLOTS}[data-cant] :is(.ph-marks, .ph-name) { translate: 0 calc(var(--sinks, 9px) * -0.7); }
+${SLOTS}::after { content: ""; position: absolute; z-index: 2; pointer-events: none; left: -7px; right: -7px; bottom: -35px; height: 38px; background: ${water("#ffe2a6", "#0b1c36")} center / 100% 100% no-repeat; }
+${SLOTS}[data-cant]::after { background-image: ${water("#9cc3d8", "#081428")}; }
+${SLOTS}[data-lifted]::after { opacity: 0; }
+.ph .ph-cost { position: absolute; z-index: 1; left: 0; top: -2px; width: 27px; height: 35px; box-sizing: border-box; padding: 9px 0 0; display: grid; place-items: center; font-size: 18px; line-height: 1; background: ${burning} center / 100% 100% no-repeat; color: #33200a; }
+.ph .ph-cost:not([data-live]) { background: ${unlit} center / 100% 100% no-repeat; color: #dcebf4; }
+.ph .ph-slot .card-cost { visibility: hidden; }
+.ph .lights { --n-size: 36px; --n-top: 0px; }
+.ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
+.ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -5px -4px -4px; background: var(--board) center / 100% 100% no-repeat; }
+.ph .ph-end b { font-size: 20px; }
+.ph .ph-end span { font-size: 15px; }
+.ph .ph-end small { color: #d8e6ee; }
+.ph .ph-end small[data-lit] { color: #ffdf9c; }
+.ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
+.ph .ph-end[data-tight] b { font-size: 17px; }
+.ph .ph-end[data-tight] span { font-size: 13px; }
+.ph :is(.ph-piles, .ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
+[data-resting] ${SLOTS}, [data-resting] .ph .light-flame { animation-play-state: paused; }
+
 /* Motion off: everything is where it belongs, at once. */
-[data-region="fight"][data-still-water] :is([data-hand-card], .ph-slot, .light) * { animation: none !important; }
+[data-region="fight"][data-still-water] :is(.ph-slot, :is([data-hand-card], .light) *) { animation: none !important; }
 [data-region="fight"][data-still-water] :is([data-hand-card], .ph-slot, .light), [data-region="fight"][data-still-water] :is([data-hand-card], .ph-slot, .light) *, [data-region="fight"][data-still-water] [data-hand-card]::before, [data-region="fight"][data-still-water] [data-hand-card]::after { transition: none !important; }
 `;
