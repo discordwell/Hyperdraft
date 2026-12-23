@@ -11,9 +11,13 @@
 // discard into its pile), or, when it is drawn nowhere where it starts (a card drawn from a pile), from the pile's zone
 // to its place, once its place is drawn; the card itself is hidden while it flies (`flying`). At motion off nothing
 // flies, and a number is a mark that does not move: the plate's number changes, and the mark says by how much.
+//
+// A card played goes to where it acts, with no beat of the game's (`Delivered.plays`): it left the hand between one frame
+// and the next and was seen nowhere (filmed in four games, 2026-12-23).
 
-import type { Beat, Clock, Delivered, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
+import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
+import { HOME_MS } from "../timing.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
@@ -23,9 +27,10 @@ export type Item =
    * A card in flight, drawn as `clone` (a copy of the card the page draws, `size` large as it was seen there). `keys` is
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
-   * out more beside it.
+   * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
+   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -129,6 +134,17 @@ const BREATH_MS = 150;
 /** A card whose place moves while it flies has at least this long left to get there (ms at Normal). */
 const TURNS_MS = 90;
 
+/** How large a played card is where it acts, beside its size in the hand, and the least it is wide there. */
+const ACTS_AT = { scale: 0.4, least: 40 } as const;
+
+/** Where a card stands on whom it acts: under the middle of them, where a blow is seen past it. */
+function actsAt(card: Rect, on: readonly Rect[]): Rect {
+  const k = Math.min(1, Math.max(ACTS_AT.scale, ACTS_AT.least / Math.max(1, card.w)));
+  const mean = (of: (r: Rect) => number): number => on.reduce((sum, r) => sum + of(r), 0) / on.length;
+  const [w, h] = [card.w * k, card.h * k];
+  return { x: mean((r) => r.x + r.w / 2) - w / 2, y: mean((r) => r.y + r.h * 0.6) - h / 2, w, h };
+}
+
 /** Where a card lands in a zone: its centre, scaled down to fit the zone if the zone is smaller. */
 function landIn(card: Rect, zone: Rect): Rect {
   const k = Math.min(1, zone.w / Math.max(1, card.w), zone.h / Math.max(1, card.h));
@@ -155,6 +171,10 @@ export type EffectsOptions = {
   readonly level?: () => MotionLevel;
   /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
   readonly letGo?: (uid: number) => Rect | null;
+  /** Where a figure stands on the page. Absent, or null for one no stage stands: over its plate. */
+  readonly stands?: (who: FigureId) => Rect | null;
+  /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
+  readonly plays?: () => number;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -165,6 +185,7 @@ export class Effects {
   private readonly capture: Capture;
   private readonly level: () => MotionLevel;
   private readonly letGo: (uid: number) => Rect | null;
+  private readonly stands: (who: FigureId) => Rect | null;
   private items: Item[] = [];
   private replayId = -1;
   private seq = 0;
@@ -173,14 +194,18 @@ export class Effects {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
 
-  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress"> & Partial<Pick<Replayer<GameShape>, "coming">>, clock: Clock, opts: EffectsOptions = {}) {
+  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress"> & Partial<Pick<Replayer<GameShape>, "coming" | "setPlays">>, clock: Clock, opts: EffectsOptions = {}) {
     this.replay = replay;
     this.clock = clock;
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
     this.level = opts.level ?? (() => "light");
     this.letGo = opts.letGo ?? (() => null);
+    this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
     this.off = replay.subscribe((d) => this.onCue(d));
+    const { plays } = opts;
+    // Only a card seen in the hand flies out of it.
+    if (plays !== undefined) replay.setPlays?.((uid) => (this.level() === "off" || this.locate(cardIn(uid, "hand")) === null ? 0 : plays()));
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -201,13 +226,47 @@ export class Effects {
    * its place stays until it takes off, however long the page takes to draw that place.
    */
   active(): readonly Item[] {
-    const t = this.now();
-    return t === null ? [] : this.items.filter((it) => standing(it, t));
+    return this.items.filter((it) => {
+      const t = this.timeOf(it);
+      return t !== null && standing(it, t);
+    });
+  }
+
+  /** The time an item's own times are told by, now; null once its replay is over. */
+  timeOf(it: Item): number | null {
+    return it.kind === "card" && it.free === true ? this.clock.now() : this.now();
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
   flying(uid: number): boolean {
-    return this.active().some((it) => it.kind === "card" && it.uid === uid);
+    return this.active().some((it) => it.kind === "card" && it.uid === uid && it.free !== true);
+  }
+
+  /**
+   * The next step cuts this replay short: a card on its way to a pile goes on there by the page's clock. A player who played
+   * the next card at once saw the last one gone half way.
+   */
+  flyOn(): void {
+    const now = this.clock.now();
+    const t = this.now();
+    if (t === null || this.level() === "off") return;
+    this.items = this.items.map((it) => {
+      if (it.kind !== "card" || it.free === true || it.keys === null || it.lands !== null || it.goes > t) return it;
+      const at = (x: number): number => now + x - t;
+      return { ...it, free: true, keys: it.keys.map((k) => ({ t: at(k.t), r: k.r })), goes: at(it.goes), until: at(it.until), ...(it.fades === undefined ? {} : { fades: at(it.fades) }) };
+    });
+  }
+
+  /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
+  clear(): void {
+    if (this.items.length === 0) return;
+    this.items = [];
+    this.bump();
+  }
+
+  /** Those of the items no replay's end takes away. */
+  private freed(): Item[] {
+    return this.items.filter((it) => it.kind === "card" && it.free === true);
   }
 
   /**
@@ -230,8 +289,8 @@ export class Effects {
       const to = it.lands === null || it.keys === null || now === null ? null : this.locate(it.lands);
       const end = it.keys?.at(-1);
       if (to === null || end === undefined || now === null || Math.max(Math.abs(to.x - end.r.x), Math.abs(to.y - end.r.y), Math.abs(to.w - end.r.w), Math.abs(to.h - end.r.h)) < 1) return it;
-      // Not on its way yet, it sets out for there.
-      if (now < it.goes) return { ...it, keys: [...it.keys!.slice(0, -1), { t: end.t, r: to }] };
+      // Not on its way there yet, it sets out for there.
+      if (now < it.keys!.at(-2)!.t) return { ...it, keys: [...it.keys!.slice(0, -1), { t: end.t, r: to }] };
       const until = Math.max(end.t, now + TURNS_MS * factor);
       // Laid out in another shape, it is that shape that lands.
       const drawn = Math.abs(to.w / it.size.w - to.h / it.size.h) < 0.02 ? {} : { clone: this.capture(it.lands!) ?? it.clone, size: to };
@@ -254,33 +313,28 @@ export class Effects {
     if (this.looping) return;
     this.looping = true;
     this.clock.loop(() => {
-      const t = this.now();
       // A waiting card takes off before anything ends: a place drawn after its cue still sees it fly from the pile.
       this.resolve();
-      if (t !== null) this.items = this.items.filter((it) => standing(it, t));
+      this.items = [...this.active()];
       this.bump();
-      if (t === null || this.items.length === 0) {
-        this.items = t === null ? [] : this.items;
-        this.looping = false;
-        return false;
-      }
-      return true;
+      return (this.looping = this.items.length > 0);
     });
   }
 
   private onCue(d: Delivered<GameEvent>): void {
     if (d.replay !== this.replayId) {
       this.replayId = d.replay;
-      this.items = [];
+      this.items = this.freed();
     }
     if (d.snap) {
       if (this.items.length > 0) {
-        this.items = [];
+        this.items = this.freed();
         this.bump();
       }
       return;
     }
     const before = this.items.length;
+    if (d.plays !== undefined) this.played(d.plays, d.at);
     for (const b of d.beats) this.lay(b, d.at, Math.max(1, d.dur));
     if (this.items.length !== before) {
       this.loop();
@@ -290,6 +344,34 @@ export class Effects {
 
   private id(prefix: string): string {
     return `${prefix}${++this.seq}`;
+  }
+
+  /** A played card, from where it is seen: to whom it acts on, there until it does, and on to its pile or back to the hand. */
+  private played(p: CardPlayed, t0: number): void {
+    const here = cardIn(p.uid, "hand");
+    const place = this.locate(here);
+    if (place === null) return;
+    // Shown large over the row, it is that one that goes.
+    const large = `[data-peek][data-peek-of="${p.uid}"]`;
+    const shown = this.locate(large);
+    const held = this.letGo(p.uid);
+    const size = shown ?? place;
+    const k = held === null ? 1 : Math.abs((held.w * size.h) / (held.h * size.w) - 1) < 0.1 ? held.w / size.w : 1;
+    const from = held === null ? size : { x: held.x + (held.w - size.w * k) / 2, y: held.y + (held.h - size.h * k) / 2, w: size.w * k, h: size.h * k };
+    const on = p.on.map((who) => this.stands(who)).filter((r) => r !== null);
+    const by = on.length > 0 || p.by === null ? null : this.stands(p.by);
+    const there = on.length > 0 || by !== null ? actsAt(place, by === null ? on : [by]) : null;
+    const back = p.to === "hand";
+    if (back && there === null) return;
+    const pile = p.to === null || back ? null : this.locate(zoneOf(p.to));
+    const homes = HOME_MS * (this.replay.progress()?.factor ?? 1);
+    const goes = there === null ? t0 : t0 + p.leaves;
+    const at = there ?? from;
+    const until = goes + homes;
+    // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
+    const last = back ? place : pile === null ? { x: at.x + at.w / 4, y: at.y + at.h / 4, w: at.w / 2, h: at.h / 2 } : landIn(at, pile);
+    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [{ t: t0 + p.there, r: there }, { t: goes, r: there }]), { t: until, r: last }];
+    this.items.push({ kind: "card", id: this.id("card"), uid: p.uid, keys, clone: this.capture(shown === null ? here : large), size, goes: t0, lands: back ? here : null, wait: null, until, played: true, ...(pile === null && !back ? { fades: goes } : {}) });
   }
 
   /**
@@ -333,6 +415,7 @@ export class Effects {
     switch (b.beat) {
       case "card": {
         if (this.level() === "off") return;
+        if (this.items.some((it) => it.kind === "card" && it.uid === b.uid && it.played === true && it.free !== true)) return;
         if (this.flight(b, t0, t0, dur)) {
           for (const next of this.after(b.from, t0)) this.flight(next.b, t0, next.at, next.dur);
           return;
