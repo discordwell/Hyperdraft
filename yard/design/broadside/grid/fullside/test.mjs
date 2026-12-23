@@ -5,7 +5,7 @@ import * as rules from './rules.mjs'
 import { inLane, name } from './core.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
-import { future } from '../board/future.js'
+import { future, leaves } from '../board/future.js'
 import { beaten, pages, sail, take } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
@@ -246,6 +246,18 @@ test('at the chain a line holds the wheel, coming up against it makes it smaller
   const side = board({ port: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, 'shell'])), foes: [chain(0, -4, 6, 5), tug(0)], late: [{ t: 9, kind: 'toll', f: 0, l: 4, wait: 1 }] })
   assert.deepEqual([rules.step(side, 'fire:port').state.over, rules.step({ ...side, pieces: [chain(0, -4, 5, 5), tug(0)] }, 'fire:port').state.over], [null, 'won'])
   assert.equal(end(board({ foes: [chain(5, 0, 10, 5)] })).over, null) // alone, it does not turn away
+})
+test('the first line of a fight on Hard is true for the parts she has', () => { // 23 December: it said "The wheel answers one turn late" to somebody with the Anchor, and an Iron Bow made the shot dearer than it said
+  for (const part of [null, 'anchor', 'ironbow']) for (const kind of ['gunbarge', 'chain']) {
+    const parts = part ? [part] : [], s = { ...board({ foes: [foe(1, kind, 5, 0, 12, 0), foe(2, 'toll', 0, 4, 2, 9)], parts }), turn: 1, delay: part === 'anchor' ? 1 : 2 }, note = rules.see(s).note
+    assert.match(note, new RegExp(` ${s.hull - end(s).hull} districts`), note); assert.equal(rules.see(s).falls[0].n, s.hull - end(s).hull)
+    if (kind === 'gunbarge') assert.equal(/answers this turn/.test(note), end(rules.step(s, 'wheel:1').state).face !== s.face, note)
+  }
+})
+test('a fight that is won while one is still on its way says that this one turns back', () => { // 23 December: "The last ones run: you win", and a Line Boat had been said to come next turn
+  const says = (late, foes) => { const s = board({ foes, late }), t = future(rules, { ...s, turn: 1 }, 1).turns[0]; assert.equal(t.over, 'won'); return WORDS.ran(leaves(t).map((q) => ({ ...q, name: WORDS.kinds[q.kind].name }))) }
+  assert.equal(says([{ t: 1, kind: 'toll', f: 0, l: 4, wait: 1 }], []), `the ${WORDS.kinds.toll.name}, on its way here, turns back: you win`)
+  assert.equal(says([], [foe(1, 'toll', 0, 4, 2, 9)]), `the ${WORDS.kinds.toll.name} turns away: you win`)
 })
 test('a deck of every card, plain or drilled, can be played to the end, and every key it offers can be pressed', () => {
   const all = Object.keys(rules.ROAD.drilled)

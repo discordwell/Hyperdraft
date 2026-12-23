@@ -537,5 +537,7 @@ export function end(s) {
   return s
 }
 
+/** What it costs her when p, ahead of her, fires or is run against: 1 more over an Iron Bow. */
+export const blow = (s, p) => (FOES[p.kind].blow ?? 5) + (has(s, 'ironbow') ? 1 : 0)
 /** The shot of a Gun Barge ahead of her, told from two turns before: the cells from its bow to her stern. (../board/README.md: falls) */
-export const falls = (s) => s.pieces.filter((p) => (p.kind === 'gunbarge' || p.kind === 'chain') && zone(p) === 'front' && p.wait <= 2 && (p.kind === 'chain' || !between(s, p))).map((p) => ({ id: `${name(p)}.${s.turn + p.wait}`, by: name(p), kind: p.kind, in: p.wait + 1, n: FOES[p.kind].blow ?? 5, cells: [...line(s, p), cell(s, 3, p.l), ...(p.kind === 'chain' ? [] : GUNS.map((g) => cell(s, 2 - g, 0)))], at: cell(s, p.kind === 'chain' ? 3 : 2, 0) }))
+export const falls = (s) => s.pieces.filter((p) => (p.kind === 'gunbarge' || p.kind === 'chain') && zone(p) === 'front' && p.wait <= 2 && (p.kind === 'chain' || !between(s, p))).map((p) => ({ id: `${name(p)}.${s.turn + p.wait}`, by: name(p), kind: p.kind, in: p.wait + 1, n: blow(s, p), cells: [...line(s, p), cell(s, 3, p.l), ...(p.kind === 'chain' ? [] : GUNS.map((g) => cell(s, 2 - g, 0)))], at: cell(s, p.kind === 'chain' ? 3 : 2, 0) }))
