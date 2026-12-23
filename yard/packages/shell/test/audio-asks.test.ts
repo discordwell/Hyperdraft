@@ -5,7 +5,7 @@
 // overtakes their replay.
 
 import { describe, expect, it } from "vitest";
-import type { AudioSound, Beat, CueTable, GameAudio, GameClient } from "../src/game.ts";
+import type { AudioSound, Beat, CueTable, GameAudio, GameClient, Speed } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { foldTail } from "../src/audio/player.ts";
 import type { DrawnBed } from "../src/audio/player.ts";
@@ -35,12 +35,13 @@ const struck: CueTable<TinyShape> = {
   },
 };
 
-function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues, world = new RecordingWorld()) {
-  const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed: "normal" });
+function page(audio: GameAudio<TinyShape>, cues: CueTable<TinyShape> = tiny.cues, world = new RecordingWorld(), speed: Speed = "normal") {
+  const { store, clock } = testStore({ game: { ...tiny, audio, cues } as GameClient<TinyShape>, speed });
   let press: (() => void) | null = null;
   const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
-  const play = async (key: string) => {
+  const play = async (key: string, skips = 0) => {
     expect(store.press(key)).toBeNull();
+    for (let i = 0; i < skips; i++) store.skip();
     for (let i = 0; i < 60 && store.getSnapshot().shell.busy; i++) {
       clock.advance(50);
       world.now += 0.05;
@@ -66,6 +67,22 @@ describe("a sound a cue table asks for", () => {
     expect(blow).toMatchObject({ rate: 1.5, heard: true });
     expect(blow!.at - own!.at).toBeCloseTo(0.04, 5);
     expect(p.player.probe().log.find((l) => l.sound === "blow")).toMatchObject({ from: "beat", outcome: "played", rate: 1.5, gain: -6 });
+  });
+
+  // Regression (the lead of Moult, 2026-12-23): at Fast a sound laid behind a blow came as the next thing had begun.
+  it.each([
+    ["at Normal", "normal", 0, 40],
+    ["at Fast", "fast", 0, 20],
+    ["at Normal, hurried by a press", "normal", 1, 10],
+    ["at Fast, hurried by a press", "fast", 1, 5],
+  ] as const)("comes behind its cue by its delay as the replay plays: %s", async (_how, speed, skips, ms) => {
+    const p = page(table({ event: (e) => (e.e === "hit" ? "page" : null) }), struck, new RecordingWorld(), speed);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await p.play(p.hit(), skips);
+    const [[blow], [own]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+    expect(1000 * (blow!.at - own!.at)).toBeCloseTo(ms, 5);
   });
 
   it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {

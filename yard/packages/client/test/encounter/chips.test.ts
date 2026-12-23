@@ -211,9 +211,9 @@ describe("the plates", () => {
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
     expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat"');
     expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
-    // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
-    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
+    // Augie's plate: the heart tag and the hatch for the health ending the turn takes.
+    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.lost) })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.lost) })).toHaveLength(1);
   });
 
   // The words build (BUILD-WORDS W9, 2026-12-09): the person's name shows under the face the first time a profile meets

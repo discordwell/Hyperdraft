@@ -8,12 +8,12 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
 import { cardTextAt, effectText, relicId, setPath, topTier, wordsOf } from "../../../packages/core/src/index.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
-import cardWordsCheck from "../../../harness/checks/content/card-words.check.ts";
-import { workshopFaults } from "../../../harness/checks/engine/player-text-words.check.ts";
-import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
-import lookAlike, { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import cardWordsCheck from "../../../packages/lint/src/card-words.ts";
+import { workshopFaults } from "../../../packages/lint/src/player-text-words.ts";
+import type { WordsSeen } from "../../../packages/lint/src/look-alike.ts";
+import lookAlike, { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { cardFxOf } from "../mechanics/line/data.ts";

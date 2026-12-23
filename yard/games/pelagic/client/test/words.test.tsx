@@ -11,7 +11,7 @@ import { effectiveCase, enemyMaxHp, initialRun } from "../../../../packages/core
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import type { GameTerms } from "../../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
-import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import manifest from "../../game.json" with { type: "json" };

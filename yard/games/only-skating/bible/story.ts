@@ -1,6 +1,5 @@
 // The story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 4, written from
-// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it
-// (harness/checks/story/). Section numbers are synthesis.md's.
+// `docs/yard/only-skating/story/synthesis.md`. The story checks of `packages/lint/src/story` read it. Section numbers are synthesis.md's.
 //
 // Round 4 (2026-12-19) is the owner's send-back (LN577, LN578, LN613, LN614, LN620 to LN622, LN624, LN629). He liked the
 // intro and the story of the three acts, so they stand, and every key of theirs stands, since the pack and the client
