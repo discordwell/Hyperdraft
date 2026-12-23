@@ -227,7 +227,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", prize: "prizeOwn", soldOwn: "soldOwn" } as const;
+const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", sureRelics: "sureRelics", prize: "prizeOwn", soldOwn: "soldOwn" } as const;
 const LUCK = "rare";
 /** A whole in basis points. */
 const ALL = 10000;
@@ -556,6 +556,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
     [POOL.firstPartners]: partnerPool(game),
     [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
+    [POOL.sureRelics]: { leaves: "owned", holds: (firstChoice?.sureRelics ?? []).map((id) => ({ id: relicId(id) })) },
     ...own.pools,
   };
   const rarity = new Map<string, Rarity>([
@@ -871,6 +872,9 @@ function opensOf(r: Reader): Offer[] {
   const shown = first.draw ?? cards.length;
   const pairs = partnersOf(r.game);
   const name = (id: string): string => r.game.content.cards[id as keyof typeof r.game.content.cards]!.name;
+  // One of the sure ones first, where the game has any (core `FirstChoice.sureRelics`), then the rest from all that are left.
+  const relics = first.drawRelics ?? first.relics?.length ?? 0;
+  const opening = (first.sureRelics ?? []).length > 0 ? [relicDraw(POOL.sureRelics, 1), relicDraw(POOL.firstRelics, relics - 1)] : [relicDraw(POOL.firstRelics, relics)];
   const inPairs = `They come in pairs, and you take one pair. ${pairs.map((p) => `${name(p.card)} comes with ${orList(p.partners.map(name))}.`).join(" ")}`;
   return [
     ...(cards.length === 0
@@ -878,7 +882,7 @@ function opensOf(r: Reader): Offer[] {
       : pairs.length === 0
         ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, shown)], ...note }]
         : [{ how: "choose" as const, take: 2, draws: [relicDraw(POOL.firstCards, shown), relicDraw(POOL.firstPartners, shown)], note: [note.note, inPairs].filter((n) => n !== undefined).join(" ") }]),
-    ...((first.relics ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstRelics, first.drawRelics ?? first.relics!.length)], ...note }] : []),
+    ...((first.relics ?? []).length > 0 ? [{ how: "choose" as const, draws: opening, ...note }] : []),
   ];
 }
 

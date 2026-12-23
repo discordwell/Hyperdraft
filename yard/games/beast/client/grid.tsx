@@ -127,6 +127,12 @@ function payWords(p: Pays | undefined): string[] {
   return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
+/**
+ * What a won fight pays, its own prize money said as over the cage's (2026-12-22: the plan said 19 to 21 for a boss who paid
+ * 22, and 5 to 7 for a Hard fight that paid 16, since the cells pay too).
+ */
+const wonWords = (p: Pays | undefined): string => `${list(payWords(p))}${p !== undefined && p.gold > 0 ? " on top of what your cage pays" : ""}`;
+
 /** How many things stand in a fight of a kind's rooms, those of `but` left out, fewest and most, by its cases' slots (a slot read only by a flag left out). */
 function headsOf(g: Game, d: StopKindDef, but: readonly CaseId[] = []): { readonly least: number; readonly most: number } | null {
   if (d.does.does !== "fight" || d.does.cases === undefined) return null;
@@ -161,13 +167,13 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
   if (s.kind === LAST_STOP) {
     const last = g.content.acts.every((a) => a.act <= o.run.act);
-    return last ? "the last fight; win it and the run is won" : list(payWords(s.pays)) === "" ? "the last fight of the act" : `the last fight of the act; win ${list(payWords(s.pays))}`;
+    return last ? "the last fight; win it and the run is won" : wonWords(s.pays) === "" ? "the last fight of the act" : `the last fight of the act; win ${wonWords(s.pays)}`;
   }
   const d = g.content.map?.kinds[s.kind];
   if (d === undefined) return "";
   switch (d.does.does) {
     case "fight": {
-      const pay = list(payWords(s.pays));
+      const pay = wonWords(s.pays);
       return pay === "" ? "" : `win ${pay}`;
     }
     case "prize":

@@ -1,7 +1,8 @@
 // `noise`, delve's risk module (docs/yard/delve/mechanic/synthesis.md 2.10, 6.2, 6.3), behind the mechanic contract
 // (docs/yard/harness/X4-contract.md). As a turn ends it hears the course's `dug`, `rang` and `hushed` and counts the
-// fight's marks. One thing sleeps in the rock beside each fight's seam: the Work that passes a mark wakes it, and it comes
-// in as that Work ends through the chassis's arrival, at the fight's noise level (`wakes`). What a fight heard goes on to
+// fight's marks. One thing sleeps in the rock beside each fight's seam: the first mark of a fight wakes it in Act 1, the
+// third in Acts 2 and 3 (`wakingMark`), and each before that stirs it. The Work that passes the one that wakes
+// it brings it in as it ends, through the chassis's arrival, at the fight's noise level (`wakes`). What a fight heard goes on to
 // the act's count, and each later fight of the act opens at the level that count reached, so who sleeps there is heavier.
 //
 // 2026-12-22 (dig in a fight): until then a mark owed a tell, and who it told came in a turn or two after that and first
@@ -20,6 +21,7 @@ import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, 
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { placeOf } from "../course/foes/arrive.ts";
+import { moveHit } from "../course/foes/hits.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
@@ -102,13 +104,22 @@ function hear(es: EncSim, n: NoiseFight, t: NoiseTuningAll, heard: readonly Mech
 }
 
 /**
- * A Work passed `passed` marks: it wakes who sleeps by the seam, at the level they reached (heavier, not a crowd), unless
- * Felt Boots spare the fight's first; Loud Hammer's Guard and Cracked Bell's Cracks come for each mark (noise@mark). Said.
+ * The mark that wakes who sleeps by the seam: its act's (`NoiseTuning.wakesAt`; the last act named holds past it), one later
+ * under Felt Boots, and never one the fight has passed: marks heard with none of the fight's own standing wake nobody.
+ */
+function wakingMark(es: EncSim, n: NoiseFight): number {
+  const { wakesAt } = noiseTuning(es.game);
+  return Math.max(n.marks + 1, wakesAt[Math.min(es.run.act, wakesAt.length) - 1]! + (holds(es.run, "feltboots") ? 1 : 0));
+}
+
+/**
+ * A Work passed `passed` marks: it wakes who sleeps by the seam, at the level they reached (heavier, not a crowd), once they
+ * come to the mark that does (`wakingMark`), and stirs him before it; Loud Hammer's Guard and Cracked Bell's Cracks come for
+ * each mark (noise@mark). Said.
  */
 function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, at: { readonly clearing?: true; readonly held?: boolean } = {}): void {
-  const first = n.marks === 0;
+  const wakes = wakingMark(es, n);
   n.marks += passed;
-  const spared = first && holds(es.run, "feltboots");
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends, LN30): while no foe of the fight's own stands (`ownFoesLeft`),
   // a mark wakes nothing. Before it, a deck whose spikes ring at
   // every Work and whose Cracks felled each arrival a Work or two after it came never emptied the room: the King fell
@@ -117,13 +128,13 @@ function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, at
   // As the room would be cleared under fork won-fight's "comes" (`clearedSay`), the mark wakes as that arm says.
   const quiet = at.clearing !== true && es.enc.outcome === null && !ownFoesLeft(es, n);
   const empty = emptied(n);
-  if (!spared && !quiet && !empty) {
+  if (n.marks >= wakes && !quiet && !empty) {
     n.owed = arrivalLevel(es.game, es.run, levelOf(n));
     n.woke = { turn: es.enc.turn, level: n.owed };
   }
   // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
   // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
-  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : empty ? emptyWords(passed) : markedWords(passed, at.held)));
+  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : empty ? emptyWords(passed) : n.marks < wakes ? stirWords(passed, es.enc.outcome === null && at.clearing !== true ? wakes - n.marks : 0) : markedWords(passed, at.held)));
   if (es.enc.outcome !== null) return;
   if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
   if (holds(es.run, "crackedbell")) {
@@ -143,18 +154,16 @@ const fightOf = (es: EncSim): NoiseFight | null => (es.enc.mech?.[NOISE] ?? null
 export const marksOf = (es: EncSim): number => fightOf(es)?.marks ?? 0;
 
 /**
- * The noise heard toward the next mark, priced at its share of what that mark would wake (the A3 r1 fixer, 2026-12-12;
+ * The noise heard, priced at its share of what it wakes at the mark that wakes (`wakingMark`; the A3 r1 fixer, 2026-12-12;
  * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
  * with the noise one short of a mark the searching player laid no edge a Temper would ring for: at the Great Tor it laid
  * Find the Grain on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
- * share is nothing where the next mark wakes nothing: the fight's own foes are down, who slept here is up, or Felt
- * Boots spare its first.
+ * share is nothing where no mark wakes anything: the fight's own foes are down, or who slept here is up.
  */
-export function towardNext(es: EncSim, n: NoiseFight): number {
-  if (!ownFoesLeft(es, n) || emptied(n) || sleepsOn(es, n)) return 0;
-  const t = noiseTuning(es.game);
-  const share = (n.heard % markUnits(t)) / markUnits(t);
-  return share * arrivalCost(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, levelOf(n) + 1));
+export function towardWaking(es: EncSim, n: NoiseFight): number {
+  if (!ownFoesLeft(es, n) || emptied(n)) return 0;
+  const wakes = wakingMark(es, n);
+  return (n.heard / (wakes * markUnits(noiseTuning(es.game)))) * arrivalCost(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, n.level0 + wakes));
 }
 
 /**
@@ -170,14 +179,11 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
 
 /**
  * Whether nobody sleeps by the seam any more: who did is up, or one from an earlier fight is here in his place (waits.ts).
- * One a fight (2026-12-22, dig in a fight), so the first mark is the one to weigh, and what is left in the seam after it is
- * free of him. The noise once sent one more for each mark however many stood: nine Stone Hounds in line by turn 11 before a
+ * One a fight (2026-12-22, dig in a fight), so the mark that wakes him is the one to weigh, and what is left in the seam
+ * after it is free of him. The noise once sent one more for each mark however many stood: nine Stone Hounds in line by turn 11 before a
  * player behind a wall (Hard, dev seed 1004266), then three at once.
  */
 const emptied = (n: NoiseFight): boolean => (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0;
-
-/** Whether Felt Boots let him sleep through the next mark: the fight's first. */
-const sleepsOn = (es: EncSim, n: NoiseFight): boolean => n.marks === 0 && holds(es.run, "feltboots");
 
 /**
  * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
@@ -290,6 +296,8 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
   const path = "tuning.mech.noise";
   for (const k of ["unit", "mark", "actStep", "drawsInAfter"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
+  if (!Array.isArray(t.wakesAt) || t.wakesAt.length === 0 || t.wakesAt.some((k) => !Number.isInteger(k) || k < 1 || k > 5))
+    out.push({ code: "tuning", path: `${path}.wakesAt`, message: `wakesAt is ${JSON.stringify(t.wakesAt)}: for each act the mark that wakes, a whole number of 1 to 5` });
   for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "sackLevels", "bargainLevels"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
   if (!["cancels", "comes", "waits"].includes(t.wonFight))
@@ -369,10 +377,13 @@ export type NoiseView = {
   readonly level: number;
   /** The level the noise of the act's earlier fights opened this one at, which makes who sleeps here heavier; 0 for none. */
   readonly carried: number;
-  /** Who sleeps by the seam, as heavy as the next mark would wake him; null once he is up. */
+  /** The times the dark has heard her this fight, and the one of them that wakes who sleeps here: each before it stirs him. */
+  readonly marks: number;
+  readonly wakesAt: number;
+  /** Who sleeps by the seam, as heavy as the mark that wakes him would; null once he is up. */
   readonly next: ArrivalView | null;
-  /** Felt Boots: he sleeps through the next mark. */
-  readonly sleepsOn: boolean;
+  /** What the noise of the act's earlier fights gives him of that (`carried`): his health and what it adds to each hit; null for nothing, or once he is up. */
+  readonly grown: { readonly hp: number; readonly rise: number } | null;
   /** Who this turn's Work woke, from the Work to the next turn's start. */
   readonly woke: ArrivalView | null;
   /** Woken and not in: Brace the Door holds him until the next turn starts, or the fight is won and he goes on ahead. */
@@ -431,13 +442,34 @@ const weightText = (a: ArrivalView): string => `${oneOf(a.name)} (${a.hp} health
 export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
 
 /**
+ * What one who comes in strikes with first, in health: the move his kind opens with, each hit with his Rise (2026-12-22).
+ * The leaf ends with one foes' turn, and he sits that one out (`wakes`), so it saw a blow of every foe but his, and the
+ * searching player dug a seam that woke him without ever reading what he does. What stands is not taken off: the course
+ * prices its Guard against the hits of all who are up, his with them (value.ts `Board.threat`).
+ */
+function firstBlow(game: Game, run: RunState, kind: string, rise: number): number {
+  const { actions, opener, then } = enemyDef(game.content, enemyId(kind)).pattern;
+  const opens = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
+  const move = actions.find((a) => a.id === opens);
+  return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
+}
+
+/**
  * What an arrival told or owed costs at the leaf: what the leaf charges for the same enemy once it stands, at its
- * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), so its coming in moves nothing but
- * where it is counted. Sized from the leaf's own prices, never fitted to a win rate (docs/yard/harness/X4-contract.md).
+ * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), and the first blow it has still to strike,
+ * so its coming in moves nothing but where it is counted. Sized from the leaf's own prices, never fitted to a win rate
+ * (docs/yard/harness/X4-contract.md).
  */
 export function arrivalCost(game: Game, run: RunState, kind: string, level: number, more = 0): number {
   const w = weightOf(game, run, kind, level, more);
-  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
+  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise + firstBlow(game, run, kind, w.rise);
+}
+
+/** The first blow of who this turn's Work woke, while he stands: he sits out the foes' turn the leaf ends with. */
+function blowToCome(es: EncSim, n: NoiseFight): number {
+  const uid = n.woke?.turn === es.enc.turn ? n.came?.at(-1)?.uid : undefined;
+  const e = uid === undefined ? undefined : es.enc.enemies.find((x) => x.uid === uid);
+  return e === undefined ? 0 : firstBlow(es.game, es.run, e.enemy, (e.statuses as Readonly<Record<string, number>>)[RISE] ?? 0);
 }
 
 /** A mark's words: the Work that passed one, or several, which still wake one thing; `held`, a braced door keeps it out until next turn. */
@@ -450,8 +482,13 @@ export const quietWords = (passed: number): string => `The dark heard you${passe
 /** A mark once nobody sleeps by the seam (`emptied`). */
 export const emptyWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing is left here to wake.`;
 
-/** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
-export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
+/** What the act's earlier fights made of who sleeps by the seam. */
+export const grownWords = (g: { readonly hp: number; readonly rise: number }): string =>
+  `The noise of your earlier fights in this act gives it ${g.hp} more health${g.rise > 0 ? ` and ${g.rise} more on each hit` : ""}.`;
+
+/** A mark before the one that wakes who sleeps by the seam; `left`, how many more it takes, 0 where the fight is over. */
+export const stirWords = (passed: number, left: number): string =>
+  `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, and what sleeps in the rock turns over.${left === 0 ? "" : ` ${left === 1 ? "Once" : left === 2 ? "Twice" : `${left} times`} more, and it wakes.`}`;
 
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
@@ -561,6 +598,15 @@ function noiseSaid(units: number): string {
   return n === "1" ? "one noise" : `${n} noise`;
 }
 
+const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
+const listed = (are: readonly string[]): string => (are.length === 1 ? are[0]! : `${are.slice(0, -1).join(", ")} and ${are.at(-1)}`);
+/** Which mark of a fight wakes who sleeps there, the acts of one mark together: "the first in the first act and the third in the second and third acts". */
+export const wakingWords = (wakesAt: readonly number[]): string =>
+  listed([...new Set(wakesAt)].map((k) => {
+    const acts = wakesAt.flatMap((at, a) => (at === k ? [NTH[a + 1]!] : []));
+    return `the ${NTH[k]} in the ${listed(acts)} act${acts.length === 1 ? "" : "s"}`;
+  }));
+
 const RULES: readonly MechRule[] = [
   // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
   { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets the dig. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it fires, and a card that says it makes noise does as it fires too. A Temper with no edge to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.` },
@@ -569,7 +615,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
-    text: "One thing sleeps in the rock beside each fight's seam. The Work that passes a mark wakes it, and it steps in front of the other foes as that Work ends. It first acts in the next turn's foes' turn.",
+    text: `One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: ${wakingWords(T.wakesAt)}. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.`,
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
@@ -720,14 +766,18 @@ export const noise: Mechanic = {
     // The act's count's share of the level the fight opened at (Bottomless Sack's is not the earlier fights' noise).
     const fromAct = n.level0 - (holds(es.run, "bottomless") ? t.sackLevels : 0);
     const at = (l: number): ArrivalView => arrivalView(es.game, es.run, { kind: n.sends, level: l });
+    const next = emptied(n) ? null : at(arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n)));
+    const fresh = next === null || fromAct <= 0 ? null : at(arrivalLevel(es.game, es.run, n.level0 - fromAct + wakingMark(es, n)));
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
       of: t.mark,
       level,
       carried: Math.max(0, fromAct),
-      next: emptied(n) ? null : at(arrivalLevel(es.game, es.run, level + 1)),
-      sleepsOn: sleepsOn(es, n),
+      marks: n.marks,
+      wakesAt: wakingMark(es, n),
+      next,
+      grown: next === null || fresh === null || next.hp <= fresh.hp ? null : { hp: next.hp - fresh.hp, rise: next.rise - fresh.rise },
       woke: n.woke === undefined || n.woke.turn !== es.enc.turn ? null : at(n.woke.level),
       owed: n.owed === null ? null : at(n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), turns: Math.max(1, comesAt(x) - es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }) })),
@@ -740,9 +790,9 @@ export const noise: Mechanic = {
     const v = view as unknown as NoiseView;
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
-    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. ${v.next === null ? "Nothing is left here to wake." : v.sleepsOn ? `At ${v.of} the dark hears you, but ${weightText(v.next)} sleeps on.` : `At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`}`];
+    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. ${v.next === null ? "Nothing is left here to wake." : `At ${v.of} the dark hears you, and ${v.wakesAt - v.marks === 1 ? `${weightText(v.next)} wakes` : `what sleeps here stirs. The ${NTH[v.wakesAt - v.marks]} such time ${weightText(v.next)} wakes`}.`}`];
     // The act's noise carried into this fight, said where it shows.
-    if (v.next !== null && v.carried > 0) lines.push("The noise of your earlier fights in this act makes it heavier.");
+    if (v.grown !== null && v.grown !== undefined) lines.push(grownWords(v.grown));
     if (v.owed !== null) lines.push(`${cap(weightText(v.owed))} is awake behind the door. It comes in as the next turn starts.`);
     for (const a of v.told) lines.push(`${cap(weightText(a))} has waited here for you. It ${a.waited === "boss" ? "steps in front of the boss" : "comes in"} ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}.`);
     if (v.draws !== null && v.draws !== undefined) lines.push(drawsWords(v.draws));
@@ -750,14 +800,15 @@ export const noise: Mechanic = {
   },
   // Minus each arrival on his way; once the fight is won, those that go on to the act's boss, who meet her there
   // The A3 r1
-  // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard toward the next mark, at its share of what that
-  // mark would wake (`towardNext`).
+  // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard, at its share of what it wakes at the mark that
+  // wakes (`towardWaking`).
+  // 2026-12-22: and the first blow of who this turn's Work woke (`blowToCome`).
   // A3 r2 fixer (LN291): a won fight holds none of the noise's worth but what goes on to the act's boss.
   wonValue: (es, s) => 0 - goneOnCost(es, st(s)),
   value: (es, s) => {
     const n = st(s);
     if (es.enc.outcome === "victory") return 0 - goneOnCost(es, n);
-    let v = 0 - towardNext(es, n);
+    let v = 0 - towardWaking(es, n) - blowToCome(es, n);
     for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level, x.more);
     if (n.owed !== null) v -= arrivalCost(es.game, es.run, n.sends, n.owed);
     return v;

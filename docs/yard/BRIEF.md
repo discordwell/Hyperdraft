@@ -4959,3 +4959,30 @@ What it asks:
   whispers, tides, stars, clockwork, mirrors, weaving, ink, forgotten
   gods, keepers of lighthouses, archives and gardens. This holds for
   every world we choose ourselves from now on.
+
+### 5.105 HOLD FAST: three peoples in warships, and shields for everybody (2026-12-22)
+
+The owner, on the first pictures of its new ships, word for word:
+
+> so the ship designs, I don't like them. I really would like them to look more like hostile alien corvettes. There's the Melk, who are violent, warlike border-dwellers. There's the Bitaxi, avian nomads whose large ships hold greenhouses. The final boss and some of the harder enemies come from the Lishanist Court, an authoritarian ultratech, massive, stable civilization.
+
+And minutes later:
+
+> oh and we're going to give everyone holtzmann shileds in HOLD FAST. Easiest way to explain the melee shit
+
+What it asks:
+
+- **Ships are warships:** a bow, weapons, engines, hostile. Alien is not
+  the same as abstract: the ships he turned down were forms of which
+  nobody could say where the front was, which is what the brief had asked
+  for.
+- **The Melk, the Bitaxi, the Lishanist Court** are his, by name and by
+  what he says of each. The last boss and some of the harder foes come
+  from the Court.
+- **Shields that stop what is fast and let through what is slow**, for
+  everyone. It is why shots can be caught, why ships fight at arm's
+  length, and why a freighter with hands is dangerous. In the game the
+  word is "shield".
+- **For every game:** when the owner is awake and the look is new, he sees
+  a handful of pictures before the rest is painted. 34 ships were painted
+  before he had seen one.
