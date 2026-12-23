@@ -27,6 +27,14 @@ const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): bool
   return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
 };
 
+/** What stays lit while your own move is on its way or is being shown: all that could be used before it and is not used by it. Dark
+ * for those moments, the whole hand flickered at every move (magic, 2026-12-23). A click on it then has its turn afterwards. */
+const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
+  const { page, busy, lookingBack } = table;
+  if (page?.turn !== 'you' || lookingBack || (made && made.source === null) || !(made || busy || ownIsTold(table))) return NONE;
+  return new Set(page.moves.flatMap((m) => (m.source !== null && m.source !== made?.source && can(m) ? [m.source] : [])));
+};
+
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
 const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
@@ -901,14 +909,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
+  const lit = useMemo(() => (table.yours && !made ? NONE : staysLit(table, made)), [table, made]);
   const value = useMemo<Play>(() => ({
     game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, lands, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
-    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
+    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)) ?? (lit.has(id) ? 'use' : null),
     open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, lands, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, lit, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

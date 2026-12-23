@@ -81,20 +81,22 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
         cheer(street, wait + 40, at.debt >= 3 ? 2 : 1);
       }
     });
-    // One of theirs that goes back to their hand has its air let out, and shoots there. (Yours is moved to your ledge by the frame.)
-    const bunch = beat.kind === 'home' && beat.to === 'foe' ? street?.querySelector('.fi-bunch')?.getBoundingClientRect() : undefined;
+    // One that goes back to a hand has its air let out, and shoots there. Yours is not on the ledge before it has got there.
+    const bunch = beat.kind !== 'home' ? undefined : street?.querySelector('.fi-bunch')?.getBoundingClientRect(), mine = beat.to === 'you';
     list(bunch && beat.targets).forEach((id, i) => {
-      const at = stood.current.get(id);
-      if (!at || !bunch) return;
-      const from = { x: at.x + at.w / 2, y: at.y + at.h * 0.42 }, to = { x: bunch.left + bunch.width / 2 - base.left, y: bunch.top + bunch.height * 0.4 - base.top }, side = from.x > to.x ? -1 : 1;
-      const s = sprite(at.draw, at.debt), one = imageOf(at.draw, at.debt).cloneNode() as HTMLImageElement, tall = at.h * 0.8;
+      const at = stood.current.get(id), waits = mine ? el(`thing:${id}`) : null, goal = mine ? waits?.getBoundingClientRect() : bunch;
+      if (!at || !goal) return;
+      const from = { x: at.x + at.w / 2, y: at.y + at.h * 0.42 }, to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + goal.height * (mine ? 0.3 : 0.4) - base.top }, side = from.x > to.x ? -1 : 1;
+      const s = sprite(at.draw, at.debt), one = imageOf(at.draw, at.debt).cloneNode() as HTMLImageElement, tall = at.h * 0.8, left = mine ? Math.min(0.7, goal.height * 0.55 / tall) : 0.16;
       Object.assign(one.style, { width: `${tall * s.w / s.h}px`, height: `${tall}px`, margin: `${-tall / 2}px 0 0 ${-tall * s.w / s.h / 2}px` });
-      const put = (k: number, dx: number, dy: number) => `${from.x + (to.x - from.x) * k + dx * u}px ${from.y + (to.y - from.y) * k + dy * u}px`;
+      const put = (k: number, dx: number, dy: number) => `${from.x + (to.x - from.x) * k + dx * u}px ${from.y + (to.y - from.y) * k + dy * u}px`, way = mine ? -1 : 1;
+      const when = { duration: Math.max(330, Math.min(560, beatMs)), delay: i * 50 };
       fly(box, one, [
-        { translate: put(0, 0, 0), scale: '1', rotate: '0deg' }, { translate: put(0, 0, 10), scale: '1.12 .9', rotate: `${-8 * side}deg`, offset: 0.16, easing: 'cubic-bezier(.5,0,.8,.5)' },
-        { translate: put(0.3, 0, -70), scale: '.8', rotate: `${70 * side}deg`, offset: 0.42 }, { translate: put(0.6, 0, 46), scale: '.55', rotate: `${200 * side}deg`, offset: 0.68 },
-        { translate: put(1, 0, 0), scale: '.16', rotate: `${380 * side}deg`, opacity: 1, offset: 0.97 }, { translate: put(1, 0, 0), scale: '.1', rotate: `${380 * side}deg`, opacity: 0 },
-      ], { duration: Math.max(330, Math.min(560, beatMs)), delay: i * 50, easing: 'linear' });
+        { translate: put(0, 0, 0), scale: '1', rotate: '0deg' }, { translate: put(0, 0, 10 * way), scale: '1.12 .9', rotate: `${-8 * side}deg`, offset: 0.16, easing: 'cubic-bezier(.5,0,.8,.5)' },
+        { translate: put(0.3, 0, -70), scale: '.8', rotate: `${(mine ? -110 : 70) * side}deg`, offset: 0.42 }, { translate: put(0.6, mine ? 60 * side : 0, mine ? -40 : 46), scale: '.55', rotate: `${(mine ? -240 : 200) * side}deg`, offset: 0.68 },
+        { translate: put(1, 0, 0), scale: String(left), rotate: `${(mine ? -360 : 380) * side}deg`, opacity: 1, offset: 0.97 }, { translate: put(1, 0, 0), scale: String(left * 0.7), rotate: `${(mine ? -360 : 380) * side}deg`, opacity: 0 },
+      ], { ...when, easing: 'linear' });
+      waits?.querySelector('.fi-waiting')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { ...when, fill: 'backwards' });
       letsGo(box, from, at.h, u, 60);
     });
     const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();

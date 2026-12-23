@@ -121,7 +121,8 @@ function Thrown() {
   const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
   useLayoutEffect(() => {
     if (!sent) return;
-    from.current = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect() ?? null;
+    const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
+    from.current = held?.width ? held : hold?.source ? el(`ghost:${hold.source}`)?.querySelector('.yg-top')?.getBoundingClientRect() ?? null : null; // over its place it is drawn there, and not at the pointer
     const lies = hold?.source && board.you.backs.includes(hold.source) ? el(`thing:${hold.source}`) : null;
     if (lies) landed.current = { id: hold!.source!, rect: lies.getBoundingClientRect() };
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps

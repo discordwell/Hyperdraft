@@ -351,7 +351,7 @@
 .pk-fell > * { position: absolute; }
 .pk-ow { inset: 0; opacity: 0; animation: pk-ow .5s .05s ease-out; background: radial-gradient(75% 80% at 62% 45%, transparent 55%, rgb(214 40 40 / calc(.25 + .4 * var(--hard)))); }
 .pk-flying > div { position: absolute; left: 0; top: 0; width: 170px; will-change: transform; filter: drop-shadow(0 8px 14px rgb(20 35 60 / .45)); }
-.pk-flying img, .pk-shown img, .pk-shown .pk-back { display: block; width: 100%; border-radius: 4.6% / 3.3%; }
+.pk-flying img, .pk-shown img, .pk-shown .pk-back { display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; background-size: 100% 100%; }
 .pk-shown { left: 50%; top: 40%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; animation: pk-shown 1.12s both; }
 .pk-shown > div { display: flex; justify-content: center; gap: 10px; max-width: 92vw; }
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }

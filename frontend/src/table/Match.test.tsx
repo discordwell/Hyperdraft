@@ -404,6 +404,28 @@ describe('a match in the page', () => {
       expect(moves()).toEqual(['a']);
     });
 
+    it('what could be used stays lit until the answer says otherwise, and what was used does not', async () => {
+      first = hand(0, [move('a', { source: 'a' }), move('b', { source: 'b' }), move('c', { source: 'c' })]);
+      await sit('Ant');
+      under(document.querySelector('.t-board')!);
+      const seen: (string | undefined)[] = [], bee = screen.getByLabelText('Bee');
+      const watch = new MutationObserver(() => seen.push(bee.dataset.can));
+      watch.observe(bee, { attributes: true, attributeFilter: ['data-can'] });
+      point('pointerdown', screen.getByLabelText('Ant'), 10, 200);
+      point('pointermove', window, 50, 20);
+      point('pointerup', window, 50, 20);
+      expect(moves()).toEqual(['a']);
+      await waitFor(() => expect(bee.dataset.can).toBe('use'));
+      expect(document.querySelector('[data-thing=a]')).not.toHaveAttribute('data-can', 'use');
+      seen.length = 0;
+      moved = hand(1, [move('b', { source: 'b' }), move('c', { source: 'c', why_not: 'Costs 3, you have 0' })]);
+      await back();
+      await waitFor(() => expect(screen.getByLabelText('Cow').dataset.can).toBe('no'));
+      expect(bee.dataset.can).toBe('use');
+      expect(seen).toEqual([]);
+      watch.disconnect();
+    });
+
     it('a card dragged then that cannot be used after it says why', async () => {
       first = hand(0, [move('a', { source: 'a' }), move('b', { source: 'b' })]);
       await sit('Ant');

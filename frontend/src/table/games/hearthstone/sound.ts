@@ -511,7 +511,7 @@ export function cuesOf(d: Doing): Cue[] {
 
 /** A move begins: it is only heard where its picture is something else than its outcome. */
 function begins({ step, before, theirs }: Moment<Hearthstone>): Cue[] {
-  if (step.kind === 'end') return [{ voice: 'end', pan: 0.45 }];
+  if (step.kind === 'end') return theirs ? [] : [{ voice: 'end', pan: 0.45 }]; // that yours begins is heard in the same moment
   if (step.kind === 'done' && before.phase === 'mulligan') return theirs ? [] : [{ voice: 'back' }];
   return [];
 }
