@@ -40,6 +40,8 @@ export type SpotRow = {
   readonly name: string;
   readonly thing: string;
   readonly pays: readonly SpotPay[];
+  /** Nobody else comes once it is done. The sentence says so: it is what the trick does, never a pay beside it. */
+  readonly alone?: true;
   /** It pays one of them and not all: which, `does` says. */
   readonly either?: true;
   readonly allFight?: true;
@@ -138,8 +140,6 @@ export function payOf(p: SpotPay): Paying {
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
       return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
-    case "fewer":
-      return { worth: 0, words: `${numberWord(p.n)} fewer come${p.n === 1 ? "s" : ""}` };
     case "here":
       return { worth: 0, words: p.says };
   }

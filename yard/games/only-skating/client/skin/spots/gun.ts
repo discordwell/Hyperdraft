@@ -12,10 +12,10 @@ const SKIN = 0xb9b3a6;
 
 /** One of the Bought, on his back in the air: a long coat hanging off him, his arms let go, very long fingers. */
 function floater(p: Group): void {
-  const coat = 0x4a5670, lay = new T.Group(); lay.rotation.z = Math.PI/2; p.add(lay);
+  const coat = 0x8f9bb4, lay = new T.Group(); lay.rotation.z = Math.PI/2; p.add(lay);
   // From his collar to his knees, along the air.
   loft(lay, coat, [[-96, 34, 24, -10], [-60, 44, 33, -6], [-10, 38, 30], [40, 43, 32], [70, 39, 27], [88, 20, 18]], .9, .05, 6, 10);
-  for (let i = 0; i<9; i++) { const a = -92+i*21, l = 76+r2(i)*96; plate(p, i%2 ? coat : 0x3a4458, [[a-13, 6], [a+13, 6], [a+17, -l*.5], [a+8, -l], [a-3, -l*.82], [a-14, -l*.94], [a-16, -l*.4]], (i%3)*17-20, 3, 0); }
+  for (let i = 0; i<9; i++) { const a = -92+i*21, l = 50+r2(i)*62; plate(p, i%2 ? coat : 0x6d7892, [[a-13, 6], [a+13, 6], [a+17, -l*.5], [a+8, -l], [a-3, -l*.82], [a-14, -l*.94], [a-16, -l*.4]], (i%3)*17-20, 3, 0); }
   ring(p, P.rubber, -92, 0, 0, 21, 8).rotation.y = Math.PI/2;
   // His head back, his mouth a little open, his hat staying on by itself.
   egg(p, SKIN, -124, 8, 0, 27, 24, 21, .2); egg(p, P.deep, -132, 26, 13, 4, 2.6, 3); egg(p, P.deep, -118, 29, 13, 4, 2.4, 3); plate(p, SKIN, [[-128, 28], [-122, 44], [-116, 30]], 2, 7, 0); box(p, P.lip, -110, 27, 12, 6, 3, 6);
@@ -61,7 +61,8 @@ const set: SpotSet = {
     }
 
     // ---- the tank, sunk to its return rollers, and its gun straight up ----
-    const tank = k.pin(.392, .75, 1.6) as Group;
+    // Sunk deep, so that there is air between the muzzle and the man.
+    const tank = k.pin(.392, burnt ? .75 : .8, 1.6) as Group;
     plate(tank, iron, [[-296, -30], [-318, 26], [-270, 84], [250, 92], [306, 40], [290, -30]], -170, 330, 7);
     plate(tank, steel, [[-270, 82], [-226, 128], [216, 134], [268, 92]], -130, 250, 5);
     for (let i = 0; i<21; i++) { const a = -302+i*30.5, up = i<2 ? 36+i*24 : i>18 ? 84-(i-18)*20 : 88; box(tank, P.scrap, a, up, 150, 25, 13, 46, 0, i<2 ? .7 : i>18 ? -.7 : .01); }
@@ -71,9 +72,9 @@ const set: SpotSet = {
     words(tank, burnt ? P.scrap : P.linen, '9', 4, 184, 107, 58, r, .16);
     rod(tank, iron, [-78, 238, 26], [-78, 252, 26], 36); if (burnt) { box(tank, iron, -110, 290, 20, 10, 74, 66, 0, .4); }
     // The gun: sleeve, barrel, and the brake at the top of it.
-    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 316;
+    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 196;
     loft(gun, P.shadow, [[-14, 76, 70], [18, 72, 66], [44, 56, 54]], .8, 0, 0, 10);
-    rod(gun, burnt ? P.shadow : steel, [0, 20, 0], [0, tall, 0], B, B*.86, 12); rod(gun, iron, [0, 40, 0], [0, 128, 0], B+10, B+9); for (const a of [44, 122, tall*.62]) rod(gun, P.rubbed, [0, a, 0], [0, a+7, 0], B+13-(a>200 ? 9 : 0));
+    rod(gun, burnt ? P.shadow : steel, [0, 20, 0], [0, tall, 0], B, B*.86, 12); const sleeve = burnt ? 128 : 88; rod(gun, iron, [0, 40, 0], [0, sleeve, 0], B+10, B+9); for (const a of [44, sleeve-6, tall*.62]) rod(gun, P.rubbed, [0, a, 0], [0, a+7, 0], B+13-(a>200 ? 9 : 0));
     if (!burnt) { rod(gun, iron, [0, tall-54, 0], [0, tall, 0], 45); for (const a of [-42, -26]) box(gun, P.deep, 0, tall+a, 40, 54, 8, 12); rod(gun, P.rubbed, [0, tall-2, 0], [0, tall+3, 0], 46); }
     else {
       // It went off once more with something in it: the muzzle has opened like a flower.
@@ -87,7 +88,7 @@ const set: SpotSet = {
     }) : [];
 
     // ---- him ----
-    const HIGH = { x: .385, y: .205 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
+    const HIGH = { x: .385, y: .228 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
     const cordTo = (dx: number, dy: number): Pt[] => [[14, -44, 0], [40+dx*.3, -90+dy*.3, 10], [-16+dx*.7, -120+dy*.7, 14], [dx, dy, 0]];
     if (!burnt) { floater(body); cord(line, P.ochre, cordTo(20, -170), 3); }
     else {
@@ -116,7 +117,7 @@ const set: SpotSet = {
 
     let near_ = 0;
     const float = (time: number): void => {
-      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.15*e });
+      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.13*e });
       body.rotation.z = (time === 0 ? .06 : .06+.05*Math.sin(time*.7)); body.position.y = time === 0 ? 0 : 9*Math.sin(time*.9); line.visible = n<.2; line.position.y = body.position.y*.6;
     };
     float(0);
