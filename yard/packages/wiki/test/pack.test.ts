@@ -104,6 +104,27 @@ describe("a new game's wiki, from what it declares", () => {
 
 // Regression (the fourth game's W1, 2026-12-21, L112): its starter deck page said every run starts with its ten cards,
 // and never that the run opens on a choice of three more.
+// Regression (2026-12-23): Only Skating's rules page and its manual, which promises nothing past Act 1, told how to earn
+// the game's other end.
+describe("a rule that gives the game's end away", () => {
+  const [whole, part] = [cairn.rules[0]!, echo.rules[0]!];
+  const from = part.text.slice(Math.ceil(part.text.length / 2)).replace(/^\S*\s/, "");
+  const built = buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER, own: { held: { rules: { [whole.id]: true, [part.id]: from } } } }), { seeds: 1 });
+
+  it("stands behind a press on its page, and in the manual not at all", () => {
+    const rules = [...built.files].filter(([p]) => p.startsWith("rules/")).map(([, html]) => html).join("\n");
+    const open = visibleText(rules.replace(/<details class="spoiler">.*?<\/details>/gs, ""));
+    const md = built.files.get("manual.md")!;
+    for (const held of [whole.text, from]) {
+      expect(visibleText(rules)).toContain(held);
+      expect(open).not.toContain(held);
+      expect(md).not.toContain(held);
+    }
+    expect(md).toContain(part.text.slice(0, part.text.length - from.length).trimEnd());
+    expect(built.checks.find((c) => c.id === "manual")!.ok).toBe(true);
+  });
+});
+
 describe("the starter deck page of a game whose run opens on a choice of cards", () => {
   it("says when the choice comes, how many it offers, and which cards it offers them from", () => {
     const [a, b, c] = Object.values(keep.content.cards).filter((d) => d.type !== "junk" && !keep.content.starterDeck.includes(d.id));

@@ -4,21 +4,57 @@
 //
 // - `SumParts`: the multiplier's parts in symbols; `partsSaid`: the same in words, for a hover and a screen reader.
 // - `LandingCount`: a landing played back (playback.ts): beside her, the points and the multiplier climb as she does each
-//   trick again, the trick's own part said over them; then the whole sum slams on, as big as the landing is, and goes with
-//   the blow. With motion off it stands finished until the hit.
+//   trick again, the trick's own part said over them; then the whole sum slams on, as big as the landing is, flies down
+//   with her and is, on the blow's own frame, the number on whom she hit (`BlowMarks`, drawn by the shell). With motion off
+//   it stands finished until the hit.
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { LandingItem, TimesPart } from "../mechanics/types.ts";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
-import type { GlyphName, Landed, SkateObs } from "./shape.tsx";
+import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
+import { FIG, kindGlyph } from "./shape.tsx";
+import { KIND_INK } from "./skin.tsx";
 
-/** A number of the sum as the screen writes it: two places at most, none it does not need. */
-export const figure = (x: number): string => String(Number(x.toFixed(2)));
+/** The names a number takes from a million on, each a thousand of the one before. */
+const BIG = ["million", "billion", "trillion", "quadrillion", "quintillion"] as const;
+/** Its first `digits` figures, cut and not rounded up: 999,999 is never written as a million. */
+const cut = (x: number, digits: number): string => {
+  const places = Math.max(0, digits - String(Math.floor(x)).length);
+  return String(Math.floor(x * 10 ** places + 1e-6) / 10 ** places);
+};
+const power = (x: number): string => x.toExponential(1).replace("e+", "e");
+
+/**
+ * A number of the line as the screen writes it, six signs at most however big it grows: two places at most and none it
+ * does not need, whole from a thousand on, and from a hundred thousand its first three figures ("123K", "19.4M", "1.63T").
+ */
+export function figure(x: number): string {
+  const at = Math.abs(x);
+  if (at < 1000) return String(Number(x.toFixed(2)));
+  if (at < 100_000) return String(Math.round(x));
+  if (at >= 1e15) return power(x);
+  const thousands = Math.floor(Math.log10(at) / 3);
+  return `${x < 0 ? "-" : ""}${cut(at / 1000 ** thousands, 3)}${"KMBT"[thousands - 1]}`;
+}
+/** Whether `figure` writes a number whole: only then does the screen's figure stand for the engine's (page.ts `valueOf`). */
+export const wholeFigure = (x: number): boolean => figure(x) === String(x);
+
+/** What a landing deals where there is room to say it: whole under a million, then "1.6 trillion". */
+export function said(x: number): string {
+  if (x < 1e6) return String(x);
+  if (x >= 1e21) return power(x);
+  const thousands = Math.floor(Math.log10(x) / 3);
+  return `${cut(x / 1000 ** thousands, 2)} ${BIG[thousands - 2]}`;
+}
+/** A number with nothing left out, "1,635,346,776,602"; past what can be counted out so, as it is said. */
+export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
 const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", rides: "ride", cards: "deck", crowd: "crowd" };
 const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
@@ -40,7 +76,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what]} size={size} />
-          {p.what !== "cards" && <span>{p.n}</span>}
+          {p.what !== "cards" && <span>{figure(p.n)}</span>}
           <span style={{ color: "var(--game-spin)" }}>+{figure(p.adds)}</span>
         </span>
       ))}
@@ -76,24 +112,109 @@ export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Slams on from `big` times its size. */
 export const slam = (ms: number, big: number): number => 1 + (big - 1) * (1 - clamp01(ms / 120)) ** 2;
 
+/** A blow's number at `force`, in px at a desk: the least, and what the biggest landing adds. */
+const BLOW = { least: 44, more: 116 } as const;
+/** A sign of the big number at its widest, in em of its size. */
+const SIGN_EM = 0.62;
+/** The size of a number of so many signs at `force`, no wider than `room`. */
+const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min((BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
+
+/** Where a blow's number stands on a figure: at the chest, a little away from whoever struck it (`side`: 1 for one struck from the left). */
+export const chestOf = (f: { readonly feet: Point; readonly height: number }, side: 1 | -1): Point => ({ x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
+/** Foe `uid`'s in a layout, or null for one with no place in it. */
+export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null => {
+  const f = l.foes.find((x) => x.uid === uid);
+  return f === undefined ? null : chestOf(f, 1);
+};
+/** The width a number has there, its middle on the mark, on a page `wide`. */
+const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
+
+/**
+ * The marks on everybody in the fight that the shell puts a blow's number on (`ATTR.blowsOn`), and how one looks there: as
+ * the count's own sum does, with no minus sign; what she loses is rose.
+ */
+export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
+  const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
+  const marks = [{ figure: FIG.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), at: chestOf(f, 1) }))];
+  return (
+    <>
+      <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
+${blows} [data-fx-sign] { display: none; }
+[data-fx="pop"][data-fx-of="hit"][data-fx-who="${FIG.hero}"] { color: var(--game-rose); }`}</style>
+      {marks.map(({ figure, at }) => {
+        const w = roomAt(at, wide);
+        return <span key={figure} data-blows-on={figure} aria-hidden="true" style={{ position: "absolute", left: at.x - w / 2, width: w, top: at.y, height: 0, pointerEvents: "none" }} />;
+      })}
+    </>
+  );
+}
+
 /**
  * The count beside her at `at` (its left, and the middle of its number), `unit` its size against a desk's. Nothing of it
  * takes a press: a press anywhere skips to the blow.
  */
-export function LandingCount(props: { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: { readonly x: number; readonly y: number }; readonly unit?: number }) {
+export function LandingCount(props: { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: { readonly x: number; readonly y: number }; readonly unit?: number; /** Whom she lands on, by uid: where its number stands on him. */ readonly on: (foe: number) => Point | null; readonly wide: number }) {
   const level = levelOf(useSnap().shell.settings.motion);
   const t = useSince(props.landed);
   if (props.landed === null || t === null) return null;
   const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
   if (landing === null || landing.tally.length === 0) return null;
   const p = playbackOf(landing, level);
-  const gone = level === "off" ? 0 : clamp01((t - p.hit) / 160);
-  if (t < 0 || t >= p.hit + (level === "off" ? 0 : 160)) return null;
+  // On whom she hits, the shell draws it from the blow's own frame on; a landing on a thing of the place leaves it to go off.
+  const on = props.landed.foe === null || level === "off" ? null : props.on(props.landed.foe);
+  const goes = level === "off" || on !== null ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit) / goes);
+  if (t < 0 || t >= p.hit + goes) return null;
   const u = props.unit ?? 1;
   const i = stepAt(p, t);
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone > 0 ? `translateX(${Math.round(60 * gone * u)}px)` : undefined }}>
-      {i === null ? <Whole p={p} t={t} u={u} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+      {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+    </div>
+  );
+}
+
+/** How far apart the four of an Ultimate light up, and how long they stay after the last has with the blow, ms at Normal. */
+export const FOUR = { apart: 70, stays: 250, goes: 160 } as const;
+
+/**
+ * An Ultimate, on the way down into it: the four of its kind come alight over the line one after another, the last with
+ * the blow, and go up out of it as she rides on. With motion off they are there until the blow has been read.
+ */
+export function FourLit(props: { readonly landed: Landed | null; readonly obs: SkateObs; readonly unit?: number }) {
+  const { landed, unit: u = 1 } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const t = useSince(landed);
+  const here = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState<Readonly<Partial<Record<Kind, Point>>>>({});
+  const kinds = landed === null || landed.foe === null ? [] : (props.obs.turn?.ends.find((e) => e.foe === landed.foe)?.ultimates ?? []);
+  const when = kinds.length === 0 ? null : `${landed!.replay}:${landed!.at}`;
+  useEffect(() => {
+    if (when === null) return;
+    const page = here.current?.closest('[data-region="fight"]');
+    setOn(Object.fromEntries(kinds.flatMap((k) => {
+      const el = page?.querySelector(`[data-bar-kind="${k}"]`), r = el == null ? null : designRect(el);
+      return r === null ? [] : [[k, { x: r.x + r.w / 2, y: r.y }]];
+    })));
+    // Where the bar has them is asked once a landing: it doesn't move under it.
+  }, [when]);
+  const landing = landed === null ? null : (landed.own ?? landingOn(props.obs, landed.foe));
+  if (t === null || when === null || landing === null || landing.tally.length === 0) return null;
+  const { hit } = playbackOf(landing, still ? "off" : "light"), size = 30 * u;
+  const gone = still ? (t > hit + FOUR.stays ? 1 : 0) : clamp01((t - hit - FOUR.stays) / FOUR.goes);
+  return (
+    <div ref={here} aria-hidden="true" data-four-lit="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+      {gone < 1 && kinds.map((k) => {
+        const at = on[k];
+        return at === undefined ? null : [0, 1, 2, 3].map((i) => {
+          const since = still ? 120 : t - (hit - (3 - i) * FOUR.apart);
+          if (since < 0) return null;
+          return (
+            <span key={`${k}${i}`} style={{ position: "absolute", left: at.x + (i - 1.5) * (size + 6 * u) - size / 2, top: at.y - size - 8 * u - 60 * u * gone * gone, opacity: 1 - gone, transform: `scale(${1 + 0.6 * (1 - clamp01(since / 120)) ** 2})`, filter: `drop-shadow(0 0 ${8 * u}px ${KIND_INK[k]})`, lineHeight: 0 }}>
+              <Glyph name={kindGlyph(k)} size={size} />
+            </span>
+          );
+        });
+      })}
     </div>
   );
 }
@@ -110,9 +231,9 @@ function Sum(props: { readonly s: SumSoFar; readonly px: number; readonly pop?: 
   const { s, px } = props;
   return (
     <div className="display" style={{ display: "flex", alignItems: "baseline", gap: px * 0.22, fontSize: px, lineHeight: 1, transform: `scale(${props.pop ?? 1})`, transformOrigin: "0 60%" }}>
-      {(s.points > 0 || s.plain === 0) && <span>{s.points}</span>}
+      {(s.points > 0 || s.plain === 0) && <span>{figure(s.points)}</span>}
       {s.times !== 1 && s.points > 0 && <span style={{ color: "var(--game-spin)" }}>×{figure(s.times)}</span>}
-      {s.plain > 0 && <span>{s.points > 0 ? `+${s.plain}` : s.plain}</span>}
+      {s.plain > 0 && <span>{s.points > 0 ? `+${figure(s.plain)}` : figure(s.plain)}</span>}
     </div>
   );
 }
@@ -128,7 +249,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
     <>
       <div className="display" style={{ position: "absolute", left: 0, bottom: 34 * u, display: "flex", gap: 10 * u, alignItems: "baseline", fontSize: 20 * u, lineHeight: 1 }}>
         <span style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}>{props.name}</span>
-        {put > 0 && <span>+{put}</span>}
+        {put > 0 && <span>+{figure(put)}</span>}
         {more > 0.001 && <span style={{ color: "var(--game-spin)" }}>+{figure(more)}</span>}
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
@@ -141,16 +262,19 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
 
 /**
  * The whole sum: the number she lands, the bigger the landing the bigger, and what it was made of over it; under it on a
- * phone, where the line stands over her and leaves the number less room to grow.
+ * phone, where the line stands over her and leaves the number less room to grow. It ends on whom she hits.
  */
-function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly still: boolean }) {
-  const { p, u, still } = props;
+function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null; readonly still: boolean }) {
+  const { p, u, still, at, on } = props;
   const l = p.landing;
   const last = l.tally.at(-1)!;
   const phone = u < 1;
-  const px = (60 + (phone ? 20 : 100) * p.force) * u;
+  const number = whole(l.deals);
+  const px = blowPx(p.force, number.length, u, props.wide - at.x - 12), lands = on === null ? px : blowPx(p.force, number.length, u, roomAt(on, props.wide));
+  // Down with her, faster and faster.
+  const way = on === null ? 0 : clamp01((props.t - p.leaves) / Math.max(1, p.hit - p.leaves)) ** 2.4;
   const later = l.items.filter((x) => LATER.has(x.what));
-  const grow = still ? 1 : slam(props.t - p.sum, 1.5 + 0.5 * p.force) * (1 + 0.08 * p.force * clamp01((props.t - p.sum) / Math.max(1, p.hit - p.sum)));
+  const grow = still ? 1 : slam(props.t - p.sum, 1.5) * (1 + (lands / px - 1) * way);
   const top = phone ? -34 * u : -px * 0.5;
   const made = (
     <>
@@ -161,9 +285,9 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
   );
   return (
     <>
-      <div style={{ position: "absolute", left: 0, ...(phone ? { top: top + px } : { bottom: px * 0.52 }), display: "flex", flexDirection: phone ? "row" : "column", gap: (phone ? 14 : 6) * u, alignItems: phone ? "center" : undefined }}>{made}</div>
-      <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left: 0, top, fontSize: px, lineHeight: 1, transform: `scale(${grow})`, transformOrigin: "0 50%", color: p.force > 0.45 ? "var(--game-spin)" : "var(--paper)" }}>
-        {l.deals}
+      <div style={{ position: "absolute", left: 0, ...(phone ? { top: top + px } : { bottom: px * 0.52 }), opacity: 1 - clamp01(way * 4), display: "flex", flexDirection: phone ? "row" : "column", gap: (phone ? 14 : 6) * u, alignItems: phone ? "center" : undefined }}>{made}</div>
+      <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left: on === null ? 0 : (on.x - at.x) * way, top: on === null ? top : top + (on.y - at.y - px / 2 - top) * way, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${grow})`, transformOrigin: `${50 * way}% 50%`, color: p.force > 0.45 ? "var(--game-spin)" : "var(--paper)" }}>
+        {number}
       </div>
     </>
   );

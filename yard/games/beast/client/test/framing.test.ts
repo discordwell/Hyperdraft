@@ -65,7 +65,7 @@ function keptOn(key: string, size: Size): readonly Seen[] {
   return out;
 }
 /** The width of each painted figure's canvas, as the art run keeps it. */
-const CANVAS: Readonly<Record<string, number>> = { player: 986, trader: 322, keeper: 164, beast_guard: 567 };
+const CANVAS: Readonly<Record<string, number>> = { player: 986, keeper: 164, beast_guard: 567 };
 
 function holds(key: string, size: Size): void {
   const kept = keptOn(key, size);
@@ -98,6 +98,20 @@ describe("what a story page names stays in its picture", () => {
     const page = art.standIn(ART.intro(3))(STORY[0]!);
     expect(page).toContain('data-carried-on="over"');
     expect(page).not.toContain('data-carried-on="under"');
+    // Each strip ends on a whole pixel of the frame, past the one the painting's edge falls in. Regression (2026-12-23):
+    // ended inside a pixel, it showed a thin line down each side of the lost run's ending.
+    let carried = 0;
+    for (const size of ENDING) {
+      const lost = art.standIn(ART.lost)(size);
+      const [, x0, , wide] = /viewBox="(\S+) (\S+) (\S+) \S+"/.exec(lost)!.map(Number);
+      const [, x, w] = (/data-carried-on="left" x="(\S+)" y="\S+" width="(\S+)"/.exec(lost) ?? []).map(Number);
+      if (x === undefined) continue;
+      carried++;
+      const px = wide! / size.w, ends = (x + w! - x0!) / px;
+      expect((x + w!) / px, `${size.w} by ${size.h}`).toBeGreaterThanOrEqual(0.99);
+      expect(Math.abs(ends - Math.round(ends)), `${size.w} by ${size.h}`).toBeLessThan(0.02);
+    }
+    expect(carried).toBeGreaterThan(0);
     // A frame of the painting's own shape shows the page as it is.
     expect(art.standIn("scene/a3-end-gate")(PLATE)).not.toContain("data-carried-on");
   });

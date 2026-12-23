@@ -22,10 +22,12 @@ import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
+import { PAGES, faultOf, ringOn, signAt, stageOf } from "../skin/render/ring.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
 import type { SpotId } from "../spots.ts";
@@ -1218,6 +1220,7 @@ describe("the look in the played game (T7 r5)", () => {
       });
       return n;
     };
+    const heavy: string[] = [];
     for (const id of SPOT_IDS) {
       const spot = spotOf(id), set = setHere(id);
       expect(spotOfFight(spot.fights[0]!), id).toBe(id);
@@ -1227,8 +1230,32 @@ describe("the look in the played game (T7 r5)", () => {
       expect(Object.keys(made.play ?? {}).sort(), `${id}: what moves`).toEqual([...spot.moves].sort());
       for (const move of Object.values(made.play ?? {})) for (const t of [0, 0.5, 1, 0]) move(t);
       const own = weight(PLATE[id]), act = weight(PLATE[spot.in]);
-      expect(own.triangles, `${id}: triangles`).toBeLessThanOrEqual(act.triangles);
-      expect(own.draws, `${id}: draws`).toBeLessThanOrEqual(act.draws);
+      for (const n of ["triangles", "draws"] as const) if (own[n] > act[n]) heavy.push(`${id}: ${own[n]} ${n}, its act's place ${act[n]}`);
+    }
+    expect(heavy, "places heavier than their act's own").toEqual([]);
+  });
+
+  // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have
+  // two fifths of itself on any surface, and in a third of the fights it lay broken over folds, half behind a foe, over a
+  // word or on the bare wall beside the thing.
+  it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
+    const wrong: string[] = [];
+    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights)) {
+      for (const [w, h] of PAGES) {
+        const stage = await stageOf(fight, w, h), at = rowOf(fight) === null ? null : signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
+        if (fault !== null) wrong.push(`${fight} at ${w} by ${h}: ${fault}`);
+      }
+    }
+    expect(wrong, "marks that cannot be seen whole").toEqual([]);
+  }, 240_000);
+
+  // Regression (2026-12-23): the foot of the ring ran over on to the plates under the pot it is chalked on, and a yellow
+  // scrap of it stood on them once the pot had come down.
+  it("chalks the pots' mark on the one pot alone, which takes it along as it falls", async () => {
+    for (const [w, h] of PAGES) {
+      const on: string[] = [];
+      (await stageOf("a2-pots", w, h)).set.traverse((o) => void (o.name === "chalk" && on.push(o.parent!.uuid)));
+      expect(on.length, `at ${w} by ${h}`).toBe(1);
     }
   });
 

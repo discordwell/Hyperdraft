@@ -1,6 +1,6 @@
 // A game's sound in the browser (asks G5-shell-plays, G5-shell-audio-shape; src/audio): read through the page's test
 // seam (`__yard.audio`), never by ear. Before any press the page has no audio context; a press makes one, and the page
-// lays the bed its table names; a step on a fight plays the sound its table names for an event, drawn and levelled in
+// lays the bed its table names; a step on a fight plays the sound its table names for an event or asks for by a beat, drawn and levelled in
 // the page, and the log says it played; with sound off in the settings, the next step's sounds say so and none plays.
 // A game whose client gives no sound table is skipped (the frame fixture gives one).
 
@@ -50,7 +50,7 @@ test("the page makes no sound before a press, then plays its table's sounds and 
   const heard = await stepWithSound(page);
   expect(heard.errors).toEqual([]);
   expect(heard.log.filter((l) => l.outcome === "played").length, JSON.stringify(heard.log)).toBeGreaterThan(0);
-  expect(heard.log.some((l) => l.from === "event" && l.outcome === "played")).toBe(true);
+  expect(heard.log.some((l) => (l.from === "event" || l.from === "beat") && l.outcome === "played")).toBe(true);
   // A page whose table names no bed plays none: a game's built tracks are no part of a checkout.
   if ((await probe(page))!.wants !== null) {
     await expect.poll(async () => (await probe(page))!.bed?.playing ?? false).toBe(true);

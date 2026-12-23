@@ -1,6 +1,7 @@
 // The parts of the game's script that come behind its title (app/later.ts), and what a player who gets to one first is
 // shown meanwhile: a page that says so, never an empty one (2026-12-22).
 
+import type { ComponentType } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +10,7 @@ import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import { behind, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
-import type { GameShape } from "../src/game.ts";
+import type { GameShape, StageProps } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
 import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
 import { wiki } from "../src/wiki/store.ts";
@@ -128,12 +129,12 @@ describe("a fight he comes to before its stage", () => {
   const game = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
 
   /** The app's page in a browser, as markup: the stage part is on its way there. */
-  function page(at: (store: Store<GameShape>) => void): string {
+  function page(at: (store: Store<GameShape>) => void, stage: ComponentType<StageProps> = Stage, search = ""): string {
     const { store } = testStore({ game });
     at(store as unknown as Store<GameShape>);
-    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("location", { search });
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage } }, createElement(App))));
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage: stage } }, createElement(App))));
   }
   const waits = (html: string) => tagsWith(html, { "data-loading-page": "" }).length;
 
@@ -144,6 +145,19 @@ describe("a fight he comes to before its stage", () => {
     expect(stagePart(tiny.stage)).toBeNull();
     vi.stubGlobal("location", undefined);
     expect(stagePart(tiny.stage)).toBeNull();
+  });
+
+  it("has its stage built only once the introduction's first picture stands, so START is answered at once", () => {
+    const built = (then: (store: Store<GameShape>) => void) => {
+      const start = (store: Store<GameShape>) => {
+        vi.spyOn(store.clock, "frozen").mockReturnValue(false);
+        store.newRun("regular", { seed: 1 });
+        then(store);
+      };
+      return tagsWith(page(start, () => createElement("i", { "data-built": "" }), "?nowebgl"), { "data-built": "" }).length;
+    };
+    expect(built(() => {})).toBe(0);
+    expect(built((store) => store.closeIntro())).toBe(1);
   });
 
   it("says it is loading, in the fight's place", () => {

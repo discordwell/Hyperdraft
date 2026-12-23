@@ -2,6 +2,7 @@
 // shut in, and is no louder for what counts loud cards; the last of a pack runs in a day late.
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { cageIn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
@@ -86,7 +87,8 @@ describe("the Kennel Dog", () => {
   });
 
   describe("the last of a pack", () => {
-    const near = { key: "kennel_dog", fright: 19 } as const;
+    // On Hard, where it has half as much nerve again (content/hard.ts).
+    const near = { key: "kennel_dog", fright: 29 } as const;
     const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
     it("stays out as its nerve goes and says so once, and makes its move", () => {
@@ -108,7 +110,7 @@ describe("the Kennel Dog", () => {
       expect([lineOf(g, 0).panic > 0, lineOf(g, 1).panic, lineOf(h, 1).panic]).toEqual([true, 0, 0]);
       const day = asShown(h).after;
       const ran = playIn({ ...day, hand: read(day.s, day.game).enc.piles.hand.map((c) => c.uid) }, 0);
-      expect([inside(ran), lineOf(ran, 1).push]).toEqual([[1], 3]);
+      expect([inside(ran), lineOf(ran, 1).push]).toEqual([[1], 3 + HARD_PUSH[2]]);
     });
 
     it("runs in with the first card of the next turn, whatever it is", () => {

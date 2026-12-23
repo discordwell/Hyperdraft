@@ -69,7 +69,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
   tallies: {
     cardsPlayed: {
       reads: (ctx) => ctx.s.turn.count.played ?? 0,
-      each: "card you've played this turn",
+      each: { played: "card you've played this turn, this one too", coupled: "card you've played this turn" },
       many: "cards you've played this turn",
       asks: (least) => `if you've played ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
       mean: 2,
@@ -89,7 +89,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
     played: {
       says: () => "you play a card",
       opens: (which) => {
-        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play in a turn`;
+        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play${which.inFight === true ? "" : " in a turn"}`;
         if (which.first === undefined) return "whenever you play a card";
         return which.first === 1 ? "when you play your first card each turn" : `whenever you play one of your first ${numberWord(which.first)} cards each turn`;
       },

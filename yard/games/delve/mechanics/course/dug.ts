@@ -5,7 +5,7 @@
 // has won and the map it stands on.
 
 import type { CaseId, EncSim, FallenFoe, Game, Json, MapStop, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, caseAt, caseDef, enemyDef } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, caseAt, caseDef, enemyDef, onDifficulty } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseState, DugRun, DugStop, Tallied } from "../types.ts";
 import { COURSE } from "../types.ts";
 
@@ -98,10 +98,10 @@ const rowOf = (stop: string): number => parseInt(stop, 10) - 1;
 /** The rows of an act's map (content/map.ts): its cold open, its middle fight and the night before its boss. */
 const OPEN = 0, MIDDLE = 3, NIGHT = 5;
 
-/** Every foe of a case as it is written, its waves' after its first. */
-function foesOf(game: Game, id: CaseId | null): readonly string[] {
+/** Every foe of a case as it is written for the run's setting, its waves' after its first. */
+function foesOf(game: Game, run: RunState, id: CaseId | null): readonly string[] {
   const def = id === null ? undefined : game.content.cases[id];
-  return def === undefined ? [] : [...def.enemies, ...def.waves.flatMap((w) => w.enemies)].map((e) => e.enemy);
+  return def === undefined ? [] : [...def.enemies, ...onDifficulty(def, run.difficulty).waves.flatMap((w) => w.enemies)].map((e) => e.enemy);
 }
 
 /** The stops of the act the run stands in, off its map. */
@@ -113,8 +113,8 @@ function onMap(game: Game, run: RunState): readonly DugStop[] {
     if (s === undefined) return [];
     const kase = s.kind === LAST_STOP ? bossCase(game, run) : caseAt(map, s), at = { act: map.act, row: s.row, kind: s.kind };
     if (kase === null) return [at];
-    if (id === map.at && last?.result === "loss") return [{ ...at, case: kase, turns: last.turns, left: 0, stood: foesOf(game, kase) }];
-    return [{ ...at, case: kase, felled: foesOf(game, kase) }];
+    if (id === map.at && last?.result === "loss") return [{ ...at, case: kase, turns: last.turns, left: 0, stood: foesOf(game, run, kase) }];
+    return [{ ...at, case: kase, felled: foesOf(game, run, kase) }];
   });
 }
 
@@ -125,7 +125,7 @@ function before(game: Game, run: RunState, act: number, kept: readonly DugStop[]
   const free = [1, 2, 4].filter((row) => !kept.some((s) => sameStop(s, { act, row })));
   const fixed = new Map<string, number>([...casesOf(game, "open").map((id) => [id, OPEN] as const), ...casesOf(game, "middle").map((id) => [id, MIDDLE] as const)]);
   const fights = won.flatMap((id): DugStop[] => {
-    const tier = caseDef(game.content, id).tier, felled = foesOf(game, id);
+    const tier = caseDef(game.content, id).tier, felled = foesOf(game, run, id);
     if (tier === "boss") return [{ act, row: game.content.map?.rows ?? 6, kind: LAST_STOP, case: id, felled }];
     const row = fixed.get(id) ?? free.shift();
     return row === undefined ? [] : [{ act, row, kind: tier === "elite" ? "vein" : "hollow", case: id, felled }];
@@ -146,7 +146,7 @@ function aheadOf(game: Game, run: RunState, last: DugStop | undefined): readonly
     while (at !== undefined && at.to.length > 0) {
       const next: string = at.to[at.to.length >> 1]!;
       at = map.stops.find((s) => s.id === next);
-      if (at !== undefined) out.push({ act: map.act, row: at.row, kind: at.kind, foes: foesOf(game, at.kind === LAST_STOP ? bossCase(game, run) : caseAt(map, at)) });
+      if (at !== undefined) out.push({ act: map.act, row: at.row, kind: at.kind, foes: foesOf(game, run, at.kind === LAST_STOP ? bossCase(game, run) : caseAt(map, at)) });
     }
   }
   const from = map?.act ?? last?.act ?? 0;
@@ -155,16 +155,16 @@ function aheadOf(game: Game, run: RunState, last: DugStop | undefined): readonly
     const plain = Object.values(game.content.cases).filter((c) => c.act === def.act && c.tier !== "boss");
     const start = (run.seed as number) + def.act;
     const rows = game.content.map?.rows ?? 6;
-    for (let row = 0; row < rows; row++) out.push(row === NIGHT ? { act: def.act, row, kind: "bunk", foes: [] } : { act: def.act, row, kind: "hollow", foes: foesOf(game, plain[(start + row * 3) % plain.length]?.id ?? null) });
-    out.push({ act: def.act, row: rows, kind: LAST_STOP, foes: foesOf(game, def.boss.fallback) });
+    for (let row = 0; row < rows; row++) out.push(row === NIGHT ? { act: def.act, row, kind: "bunk", foes: [] } : { act: def.act, row, kind: "hollow", foes: foesOf(game, run, plain[(start + row * 3) % plain.length]?.id ?? null) });
+    out.push({ act: def.act, row: rows, kind: LAST_STOP, foes: foesOf(game, run, def.boss.fallback) });
   }
   // A boss's hall shows its boss first.
   return out.map((x) => (x.kind === LAST_STOP ? { ...x, foes: [...x.foes].sort((a, b) => Number(isBoss(game, b)) - Number(isBoss(game, a))) } : x));
 }
 const isBoss = (game: Game, id: string): boolean => enemyDef(game.content, id as never).role === "boss";
 
-/** The run's dig as its last page draws it. */
-export function digOf(game: Game, run: RunState): Dig {
+/** Every stop of the run that is known, in order. */
+function wayOf(game: Game, run: RunState): readonly DugStop[] {
   const r = (run.mech?.[COURSE] ?? null) as CourseRun | null, dug = dugIn(r);
   const kept = stopsIn(dug), now = run.map?.act ?? run.act;
   const met = (r?.met ?? []).map((m): DugStop => ({ act: m.act, row: rowOf(m.stop), kind: "bench", event: m.event }));
@@ -175,6 +175,17 @@ export function digOf(game: Game, run: RunState): Dig {
     if (at === -1) stops.push(s);
     else if (!kept.some((x) => sameStop(x, s))) stops[at] = { ...stops[at]!, ...s };
   }
-  stops.sort((a, b) => a.act - b.act || a.row - b.row);
-  return { stops, ahead: aheadOf(game, run, stops.at(-1)), best: dug.best ?? null };
+  return stops.sort((a, b) => a.act - b.act || a.row - b.row);
+}
+
+/** The run's dig as its last page draws it. */
+export function digOf(game: Game, run: RunState): Dig {
+  const stops = wayOf(game, run);
+  return { stops, ahead: aheadOf(game, run, stops.at(-1)), best: dugIn(run.mech?.[COURSE] ?? null).best ?? null };
+}
+
+/** The stops of the act she is in, as its map draws them: what a night she has just spent was spent on is known before the next day writes it. */
+export function dugHere(game: Game, run: RunState): readonly DugStop[] {
+  const at = standsOn(run), did = dugIn(run.mech?.[COURSE] ?? null).here?.did;
+  return at === null ? [] : wayOf(game, run).filter((s) => s.act === at.act).map((s) => (did !== undefined && sameStop(s, at) ? { ...s, did } : s));
 }

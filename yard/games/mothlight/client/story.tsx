@@ -33,7 +33,7 @@ function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement
   // The next picture is there, unseen, before it is asked for.
   const drawn = SCREENS.map((s, i) => ({ ...s, i })).filter(({ i }) => i <= at + 1 && !(sea && i === 0));
   return (
-    <div ref={page} className="story" data-still={still ? "" : undefined} data-long={screen.lines.length > 1 ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
+    <div ref={page} className="story" data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
       <div className="story-sky" style={overWindow(box)}>
         {drawn.map(({ picture, i }) => (
           <div key={picture} className="story-picture" {...(i === at ? { "data-region": "intro-picture" } : i > at ? { "data-next": "" } : {})}>

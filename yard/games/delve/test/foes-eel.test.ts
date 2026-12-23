@@ -1,6 +1,7 @@
 // The Lake Eel's question (2026-12-22, the foes' round): its Shock runs the longest unbroken stretch of her row.
 
 import { describe, expect, it } from "vitest";
+import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { edit, read, work } from "./helpers/course-fixture.ts";
@@ -49,7 +50,7 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("asks in the design's words, 4 on Regular and 8 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 for each block.", "8 for each block. Felled, its last runs back from the card that did it, 3 for each."].map((n) => `Its shock runs the longest unbroken stretch of your row, ${n}`));
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "8 a block, and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {
@@ -68,7 +69,7 @@ describe("the Lake Eel's Shock", () => {
       ["delve_fight_8", [["Shock", "Coil"], ["Bite", "Shock"], ["Shock", "Bite"], ["Coil", "Shock"]]],
       ["delve_a2_lake", [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]],
     ] as const) {
-      let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
+      let s = alone(encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027));
       const turns = Array.from({ length: 4 }, () => {
         const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
         s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);

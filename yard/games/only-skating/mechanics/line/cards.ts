@@ -87,7 +87,7 @@ const OUT: Rarity = "special";
 export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // ---- the starter (LN77, LN661) and the plain cards ----
   ollie: { name: "Ollie", rarity: "starter", kind: null, cost: less(1), points: same(6), symbols: sym({}) },
-  brace: { name: "Brace", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
+  brace: { name: "Board Up", rarity: "starter", kind: null, cost: same(1), block: same(5), draw: adds(1) },
   boneless: { name: "Boneless", rarity: "starter", kind: null, cost: same(1), points: same(4), symbols: sym({}, { hands: 1 }), block: same(4) },
   // 2026-12-20, LN661 (LN669): the starter's one trick of each kind, built as given: an Ollie that spins and an Ollie that
   // flips in place of two Ollies, the grind one and the Hands one in place of two Braces, each the weakest of its kind so
@@ -250,7 +250,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   barricade: { name: "Barricade", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), fx: [[when("play", does("block", 6, "foes"))], [when("play", does("block", 6, "foes")), when("ride", does("block", 6, "foes"))]] },
   victory_lap: { name: "Victory Lap", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("shuffle", does("energy", 2))], [when("shuffle", does("energy", 2), does("draw", 2))]] },
   do_a_kickflip: { name: "Do a Kickflip!", rarity: "common", kind: "flip", cost: same(0), fx: [[when("play", add("kickflip"))], [when("play", add("kickflip", 2))]] },
-  primo: { name: "Primo", rarity: "uncommon", kind: "flip", cost: same(0), points: same(2), symbols: sym({ flip: 1 }, { flip: 2 }), fx: same([when("play", does("lose", 1, "otherFlips")), when("play", does("hand"))]) },
+  primo: { name: "Primo", rarity: "rare", kind: "flip", cost: same(0), points: same(2), symbols: sym({ flip: 1 }, { flip: 2 }), fx: same([when("play", does("lose", 1, "otherFlips")), when("play", does("hand")), when("held", does("neverStale"))]) },
   // Landing often, and never landing.
   getting_warmer: { name: "Getting Warmer", rarity: "common", kind: null, style: true, cost: same(1), fx: [[when("land", does("points", 3, "landings"))], [when("land", does("points", 5, "landings"))]] },
   hair_trigger: { name: "Hair Trigger", rarity: "rare", kind: "flip", style: true, cost: less(1), fx: same([when("third", does("mult", 2), does("land"))]) },

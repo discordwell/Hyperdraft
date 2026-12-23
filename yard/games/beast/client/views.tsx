@@ -1,7 +1,7 @@
 // Beast's pages (packages/shell/src/game.ts `Views`), each standing in his video's window (dress.tsx): the run on the
 // Site's plan between fights (grid.tsx: what each stop is, and the plan of the floor it is drawn on, LN21 to LN23,
 // B5.27), with a Rest just slept shown on it; the fight (fight.tsx, over the stage table.tsx stands); the reward (cards,
-// and a trophy offered with its leave); Nan's hatch (the shop); Ruth's page (a card made better); the ending; the deck
+// and a trophy offered with its leave); the Shop; Ruth's page (a card made better); the ending; the deck
 // and plan drawers; and a scene the run plays as it comes to a row of the plan (LN40: kept from the template).
 //
 // Every legal action has one control on its page: each page's parts (`rewardParts`, `shopParts`, `studyParts`,
@@ -11,51 +11,54 @@
 //
 // On the cage (T7 round 10, the pages unit, 2026-12-15): ported from round 1 (beast-v0.5, d6710594b), whose pages held no
 // part of the pen but the tin of chalk's ink. New with the trunk's pack: the Rest room is one stop of one thing or
-// another (LN125), chosen on the run page before any way on (`choiceParts`); Nan's three things open the run under the
-// game's words (`RewardView.opening`); Ruth's page goes back to that choice while no card is made better
-// (`StudyView.back`); Nan's hatch says why the kept cards stay (LN169 (1), LN185 (2)); his block between fights stands beside the plan and in the bar (grid.tsx
+// another (LN125), chosen on the run page before any way on (`choiceParts`); three open lockers follow the first fight
+// (`RewardView.opening`, storeroom.tsx); Ruth's page goes back to that choice while no card is made better
+// (`StudyView.back`); the Shop says why the kept cards stay (LN169 (1), LN185 (2)); his block between fights stands beside the plan and in the bar (grid.tsx
 // `BlockCard`, `CellsItem`); a Rest the run went straight on from stands over the page it came to (the template's
 // `RestedOver`, ask T7-rest-seen).
 //
 // G2 (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md): the pages read content through the run's game
 // (acts.ts `gameAt`), so a page finds its act. A boss's trophies are headed by its room; a
-// Rest room while Ruth is held is his own reading (story 6.4); Nan says her prices are up at Act 2's first hatch (story
-// 6.4); a won run ends on its last act's ending, else Act 1's close, then the video's end card, and either ending's last
+// Rest room while Ruth is held is his own reading (story 6.4); a won run ends on its last act's ending, else Act 1's close, then the video's end card, and either ending's last
 // page pins up the run's block; the deck drawer is sorted and shows raised faces on a toggle; every card a page draws
 // opens its raised face (raised.tsx `RaisedFace`).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
-import { DEALS_DRESS } from "./deals.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS, HandedContract } from "./deals.tsx";
 import { Card } from "./pictured.tsx";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { SCENE_IN_MS, SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
-import { BackIn, PhoneBackIn, useCaughtPictures } from "./back_in.tsx";
+import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
 import { Cover } from "./cover.tsx";
+import type { Lit } from "./lights-up.tsx";
+import { useLights } from "./lights-up.tsx";
+import { WallLine } from "./wall-line.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
@@ -64,32 +67,42 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
-import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
+import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, TAG_ABOVE } from "./skin.tsx";
+import { DEEP_CELLS } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
+import { gateAsked, gateStartOf } from "./gate.ts";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
+import { PAYS } from "./beats.tsx";
+import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
-import { RestBehind, RoomBehind, stageScene } from "./room-behind.tsx";
-import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
+import { Machine, machineInside } from "./machine.tsx";
+import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
+import { RestRoom } from "./rest-room.tsx";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
+import type { Stop } from "./stops.ts";
+import type { Does, Dropped } from "./vending.tsx";
+import { Storeroom } from "./storeroom.tsx";
+import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
-import { StudyCard, studyFit, studyRows } from "./study.tsx";
+import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
-import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
+import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
-import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
+import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -123,9 +136,30 @@ const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Mat
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
 /** Opens the plan over the page (the map drawer), from any page of the run; on the plan's own page it stands pressed. */
-export function MapButton(props: { readonly send: Props["send"]; readonly o: Observation }) {
+export function MapButton(props: { readonly send: Props["send"]; readonly here: boolean }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.o.screen.view === "board"} tip={{ title: "The map", line: MAP_LINE }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.here} tip={{ title: "The map", line: MAP_LINE }} />;
+}
+
+/** Whether this is the first page after a fight just won, its pay still being told. */
+const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
+
+/** Whether the bar's prize money still says what it was: what a won fight paid counts up from the first of its coins (asked for so, 2026-12-23). */
+function usePurseWaits(m: Model): boolean {
+  const store = useStore();
+  const told = useMoves() && justPaid(m);
+  const [waits, setWaits] = useState(told);
+  useLayoutEffect(() => {
+    setWaits(told);
+    if (!told) return;
+    return run(store.clock, (ms) => {
+      // The page stands a moment after its sounds were asked for, as the sum's parts do.
+      if (ms < PAYS.coins - PAYS_IN.lead) return true;
+      setWaits(false);
+      return false;
+    });
+  }, [store, told]);
+  return told && waits;
 }
 
 /**
@@ -138,7 +172,14 @@ function Bar(props: Dressed) {
   // On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row.
   if (props.box.form === "phone") return <PhoneBar {...props} />;
   const o = pageObs(props.model);
-  if (o === null) return null;
+  return o === null ? null : <WideBar {...props} o={o} />;
+}
+
+function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
+  const { o } = props;
+  const waits = usePurseWaits(props.model);
+  const gold = useMoney(props.model) ?? o.run.gold;
+  const mine = useDeckNow(props.model, o);
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
@@ -150,23 +191,25 @@ function Bar(props: Dressed) {
       w={props.box.size.w}
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.dress, o) }}
       counts={[`${hp}/${o.run.maxHp}`, o.run.gold, block.length || null, behindCount(gameAt(o), o), owedNow(o)?.n || null, ahead === 0 ? null : `+${ahead}`]}
-      deck={deckCount(o)}
+      deck={deckCount(mine)}
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          <span {...(waits ? { [ATTR.valueWaits]: "" } : {})} style={{ display: "contents" }}>
+            <BarItem glyph="prize" n={gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          </span>
         </>
       }
       right={
         <>
           <Held o={o} />
-          <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
+          <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
           {/* Read against the facts where they give it: the run page's (facts.tsx `truth`, `cells` on the board). */}
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
+          {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
         </>
       }
     />
@@ -265,8 +308,8 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * leave, done), under what a page offers. `back`: Ruth's page goes back to the Rest room's choice while no card is made
  * better (core `StudyView.back`), so its finish says BACK and moves nothing on. `offered`: how many trophies the page
  * offers, which its leave names. They glide when a new window size moves them by a step (the shell's `data-glide`,
- * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's
- * deck row takes one card more or fewer moved LEAVE 141 to 169 px in one frame.
+ * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where the Shop's
+ * deck row took one card more or fewer moved LEAVE 141 to 169 px in one frame.
  */
 export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
   if (props.legal.length === 0) return null;
@@ -280,8 +323,8 @@ export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly
   );
 }
 
-/** What leaving a trophy offer says behind its hover: what it does, in the game's words (G2: a boss's trophies). */
-export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "Take no trophy, and go on." });
+/** What leaving a trophy offer says behind its hover (G2: a boss's trophies). */
+export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "" });
 
 export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords> }) {
   const l = props.l;
@@ -305,7 +348,7 @@ function keyOf(legal: readonly Legal<Shape>[], is: (a: Legal<Shape>["action"]) =
 
 /**
  * A card's face drawn small, off the hand: a face the shell draws narrow (under 136 px) leaves its Loud number to its text
- * ("Loud 1."), so its name has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide, and in Nan's
+ * ("Loud 1."), so its name has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide, and in the Shop's
  * hatch at 128 wide "EVERYBOD / Y BACK IN" and "MEGAPHO / NE": the first-timer, T7 r1 p1, 2026-12-11). The hand keeps
  * the chip: there its Loud number is read at a glance.
  */
@@ -348,10 +391,10 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
 export const TAKE_TIP = (f: Pick<CardFace, "title" | "text">): { readonly title: string; readonly line: string } => ({ title: f.title, line: `${f.text} Click to add it to your deck.` });
 
 /**
- * A card drawn narrower than a hand card off the hand (the deck drawer, the deck in Nan's hatch): its name, picture,
+ * A card drawn narrower than a hand card off the hand (the deck drawer, the deck at the Shop): its name, picture,
  * glyph and kind, with its rules behind its hover. The rules of a card like I Bet I Can do not stand in such a face at
  * any size the shell draws (11 px, the picture cut to a quarter), so they were cut at its foot. Regression (the lookers,
- * T7 r1 p1, 2026-12-11): "...shut the door on" at 1024, and "Loud 4." lost in Nan's take-out row at 1440.
+ * T7 r1 p1, 2026-12-11): "...shut the door on" at 1024, and "Loud 4." lost in the Shop's take-out row at 1440.
  *
  * G2: its raised face opens over it (raised.tsx). `shown` (the deck drawer's toggle) draws the raised face in its place
  * as this face draws any card, its rules behind its hover: raised.tsx draws a shown face with its rules at this width,
@@ -431,7 +474,7 @@ function Bare(props: { readonly face: CardFace; readonly numbers: readonly CardN
 /** Why a thing on offer cannot be taken now, behind a hover on it. */
 export function NotNow(props: { readonly title: string; readonly why: string; readonly children: ReactNode; readonly kept?: boolean }) {
   const tip = useTip({ title: props.title, line: props.why });
-  // A card Nan keeps is marked as such, apart from a thing he cannot afford (`data-not-now`).
+  // A card the Shop never takes is marked as such, apart from a thing he cannot afford (`data-not-now`).
   return (
     <span {...tip} {...(props.kept === true ? { "data-kept": "" } : { "data-not-now": "" })} style={{ display: "inline-flex" }}>
       {props.children}
@@ -450,7 +493,7 @@ export const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1
  * T7 r10, 2026-12-15): a trophy's name ran into its price, "The Old Padlock50", and the take-out's, "Take a card out15".
  */
 export function Price(props: { readonly n: number; readonly full?: number | undefined }) {
-  // At her half price (LN538): the full price struck out before it, and said as "…, half price, for 7, not 15".
+  // At half price (LN538): the full price struck out before it, and said as "…, half price, for 7, not 15".
   const full = props.full;
   return (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
@@ -477,7 +520,7 @@ export function fitCards(n: number, w: number, h: number, most: number, gap = 8,
     const perRow = Math.max(1, Math.floor((w + gap) / (cw + gap)));
     const rows = Math.ceil(n / perRow);
     // The rows as even as the count lets them be, so no card stands alone under a full row. Regression (G2 r1 p1, the
-    // looker-screen, 2026-12-17): Nan's deck row at 1280 by 800 laid twelve and left Lean In Hard alone under them.
+    // looker-screen, 2026-12-17): the Shop's deck row at 1280 by 800 laid twelve and left Lean In Hard alone under them.
     if (rows * ch + (rows - 1) * gap <= h) return { w: cw, h: ch, perRow: Math.max(1, Math.ceil(n / rows)) };
   }
   const perRow = Math.max(1, Math.floor((w + gap) / (40 + gap)));
@@ -486,7 +529,7 @@ export function fitCards(n: number, w: number, h: number, most: number, gap = 8,
 
 /**
  * How many of `n` cards a row of at most `most` lays, the rows as even as they can be: no card left alone under a full
- * row (G2 r1 p1, the looker-screen: Lean In Hard alone under twelve at Nan's hatch, 1280 by 800).
+ * row (G2 r1 p1, the looker-screen: Lean In Hard alone under twelve at the Shop, 1280 by 800).
  */
 export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.ceil(n / Math.ceil(n / Math.max(1, most))));
 
@@ -512,7 +555,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan over={props.over} note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -520,9 +563,13 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 /** One thing a stop offers, by the legal action that takes it. */
 export type Offer = { readonly what: "rest" | "study" | "fence"; readonly k: ActionKey };
 
+/** Which page an observation is on: its view, and what a reward offers. */
+const pageIn = (o: BeastObs | null): string => (o === null ? "" : o.screen.view === "reward" ? `reward ${o.screen.choice?.choice ?? ""}` : o.screen.view);
+/** Whether the page drawn is one the run has gone on from: it stands until what was done on it is over, and what may be done now is the next page's. */
+export const leaving = (m: Pick<Model, "obs" | "shown">): boolean => m.shown !== null && m.shown !== m.obs && pageIn(m.shown) !== pageIn(m.obs);
 /**
- * The run page's controls beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, core
- * `choosingAt`: no way on until he does), each thing it offers; and any other action of the board, as a plain button.
+ * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
+ * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
  */
 export function choiceParts(m: Model): { readonly things: readonly Offer[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
@@ -533,19 +580,16 @@ export function choiceParts(m: Model): { readonly things: readonly Offer[]; read
 
 /**
  * What each thing a stop offers says on its control and behind its hover: sleep and its heal, Ruth's page, the shop.
- * `held`: Ruth is held (acts.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
- * has her book.
  */
-export function offerWords(what: Offer["what"], heal: number, held = false, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
+export function offerWords(what: Offer["what"], heal: number, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
   switch (what) {
     case "rest":
-      return { glyph: "rest", label: "Sleep", n: heal, tip: { title: `Sleep: heal ${heal}`, line: "You sleep in the bunk room, and heal." } };
+      return { glyph: "rest", label: "Sleep", n: heal, tip: { title: `Sleep: heal ${heal}`, line: "" } };
     case "study":
       // How many cards the page makes better is the pack's (economy `studyUpgrades`), as the plan's tooltip says (grid.tsx
       // `doesSays`). Regression (G2 r1 p1, the looker-rules and the first-timer, 2026-12-17): the plan said "Ruth makes
       // three of your cards better" and this choice "Pick one card", so a player believed the page and skipped two.
-      if (held) return { glyph: "page", label: studyLabel(study), n: null, tip: heldTip(study) };
-      return { glyph: "page", label: studyLabel(study), n: null, tip: { title: "Ruth reads you a page", line: `Pick ${cardsWord(study)} of your deck, one at a time, and she makes each better.` } };
+      return { glyph: "page", label: studyLabel(study), n: null, tip: studyTip(study) };
     case "fence":
       return { glyph: "shop", label: "Shop", n: null, tip: { title: SHOP_HEADING, line: "Buy a tray of two things, or pay to take a card out." } };
   }
@@ -557,73 +601,26 @@ export const cardsWord = (n: number): string => `${numberWord(n)} ${n === 1 ? "c
 /** The Rest room's control for Ruth's page: how many cards she makes better. */
 export const studyLabel = (n: number): string => `Make ${cardsWord(n)} better`;
 
-/** What his own reading says while Ruth is held, on the Rest room's choice and on the reading's picture. */
-export const heldTip = (n: number): { readonly title: string; readonly line: string } => ({ title: "You read the book yourself", line: `Ruth is held, and she has pushed her book out to you. Pick ${cardsWord(n)} of your deck, one at a time, and make each better.` });
+/** What a page says, on the Rest room's choice and on his own reading's picture. */
+export const studyTip = (n: number): { readonly title: string; readonly line: string } => ({ title: studyLabel(n), line: `Pick ${cardsWord(n)} of your deck, one at a time.` });
 
 /** The field a Rest's heal is drawn under, as the client template's run layer and the facts name it. */
 export const REST_HEAL = "rest-heal";
 
-/** The height of a stop's choices on the plan. */
-const CHOICE_H = 52;
-
-/** The things a Rest room offers, one or the other, each its control, on the plan (LN126: no way on until one is taken). */
-function Choice(props: { readonly things: readonly Offer[]; readonly heal: number; readonly held: boolean; readonly study: number }) {
-  return (
-    <div data-region="choice" className="row" style={{ height: CHOICE_H, gap: 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-      {props.things.map((t, i) => (
-        <span key={t.what} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap" }}>
-          {i > 0 && (
-            <span className="display" style={{ ...RESTED_CHIP, fontSize: "var(--fs-md)" }}>
-              or
-            </span>
-          )}
-          <OfferButton offer={t} heal={props.heal} held={props.held} study={props.study} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function OfferButton(props: { readonly offer: Offer; readonly heal: number; readonly held: boolean; readonly study: number }) {
-  const w = offerWords(props.offer.what, props.heal, props.held, props.study);
-  const tip = useTip(w.tip);
-  return (
-    <ActionButton actionKey={props.offer.k} tip={tip} control={`choose-${props.offer.what}`} style={{ display: "inline-flex", alignItems: "center", gap: 10, height: CHOICE_H, padding: "0 18px", textTransform: "none", fontSize: "var(--fs-lg)" }}>
-      <Glyph name={w.glyph} size={30} />
-      <span className="display">{w.label}</span>
-      {/* The heal as the facts give it (the template's `rest-heal`), its plus sign apart from the number. */}
-      {w.n !== null && (
-        <span className="display">
-          {/* "Sleep +11", never "Sleep+11" (the cold read, T7 r10). */}
-          <span style={UNSEEN}> </span>+<span data-value-of={REST_HEAL}>{w.n}</span>
-        </span>
-      )}
-    </ActionButton>
-  );
-}
-
-/**
- * The wall the plan is pinned to (packet section 4, the kept run screen `4-the-run`): the Deep Cells' hall, and him at
- * its foot, behind the sheet where the sheet leaves no room. A picture only: it takes no pointer and says nothing. The
- * plan on bare ground read 3% strong colour against the kept style's run screen's 28% (art.screens, the integrator,
- * 2026-12-11).
- */
-export function Wall(props: { readonly w: number; readonly h: number; readonly radius: number }) {
-  const him = Math.round(props.h * 0.46);
+/** Where the plan hangs: the floor's corridor, as its fights and its other stops have it. A picture only: it takes no pointer and says nothing. */
+export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number }) {
   return (
     <div aria-hidden="true" data-region="wall" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
-      <Art artKey={ART.hall} w={props.w} h={props.h} fit="cover" />
-      <div style={{ position: "absolute", right: PAD, bottom: 0, width: Math.round(him * 0.7), height: him }}>
-        <Art artKey={`char/${HERO_ART}/idle`} w={Math.round(him * 0.7)} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
-      </div>
+      <PlaceBehind place={placeOfStop(props.model)} w={props.w} h={props.h} />
+      <div style={{ position: "absolute", inset: 0, ...DIMMED }} />
+      <PlaceAlive place={placeOfStop(props.model)} w={props.w} h={props.h} />
     </div>
   );
 }
 
 /**
- * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; what a Rest room
- * offers, and after it what it healed, on the plan (grid.tsx `OverPlan`), which never moves for them. A Rest is the run page and not a page of its own: the shell declares the plan's map on the run
- * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
+ * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; and what a Rest
+ * just taken healed, on the plan (grid.tsx `OverPlan`), which never moves for it.
  */
 function Run(props: Dressed) {
   const rest = props.model.rest;
@@ -632,8 +629,8 @@ function Run(props: Dressed) {
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
-      {(room, o) => {
-        const over = (heal !== null || choice.things.length > 0 || choice.plain.length > 0) && (
+      {(room) => {
+        const over = (heal !== null || choice.plain.length > 0) && (
           <>
             {heal !== null && (
               <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
@@ -641,13 +638,12 @@ function Run(props: Dressed) {
                 <span>+{heal}</span>
               </span>
             )}
-            {choice.things.length > 0 && <Choice things={choice.things} heal={o.screen.view === "board" ? o.screen.restHeals : 0} held={ruthHeld(o)} study={studyCount(o)} />}
             <Plain legal={choice.plain} />
           </>
         );
         return (
           <>
-            <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
+            <Wall model={props.model} w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
           </>
@@ -656,6 +652,21 @@ function Run(props: Dressed) {
     </Page>
   );
 }
+
+/**
+ * The Rest room, a page of its own while he has not chosen (rest-room.tsx): it draws no plan, which the bar's button opens
+ * over it. Regression (2026-12-23): its choices stood as two buttons on the foot of the plan, the one room of a run with no picture.
+ */
+function RestPage(props: Dressed) {
+  return (
+    <Page {...props} region="rest">
+      {(room, o) => <RestRoom {...restOf(props.model, o)} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
+    </Page>
+  );
+}
+
+/** What the Rest room shows, on both forms. */
+export const restOf = (m: Model, o: BeastObs) => ({ things: choiceParts(m).things, hp: o.run.hp, most: o.run.maxHp, heal: o.screen.view === "board" ? o.screen.restHeals : 0, study: studyCount(o) });
 
 // ---- the reward ---------------------------------------------------------------------------------------------------------
 
@@ -677,8 +688,11 @@ export function bonusTaken(m: Model): BonusTaken | null {
   return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
 }
 
-/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
+/**
+ * The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain
+ * buttons. `behind`: the page still shows the choice before the one that is open now.
+ */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly behind: boolean } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -686,7 +700,8 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const trophies = choice !== null ? relicsOffered(choice).map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
-  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+  const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
+  return { cards, trophies, bonus, plain, behind: leaving(m) };
 }
 
 /** A bonus's tooltip: its name, and what it costs and pays. */
@@ -746,11 +761,6 @@ function BonusDone(props: { readonly b: BonusTaken }) {
   );
 }
 
-/** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
-function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
-  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={keepWords(props.t)} moveOn="relic" />;
-}
-
 /**
  * A line of the story said over a page between fights, whole and in its speaker's name, in the caption's inks: not a
  * caption said over the stage, so it is not cut to a caption's twelve words. Regression (the cold read, T7 r1 p1,
@@ -786,8 +796,8 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 /** A reward page's heading by what it offers: a card, a fight's trophy, a boss's, or the Stores' trophy (no fight's). */
 export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
-  // Nan's three things, the run's own first choice (LN125, content `firstChoice`): under the game's words for it, never
-  // as a fight's reward or the Stores'.
+  // The run's own first choice (LN125, content `firstChoice`): the game's words for it, never a fight's reward's or the
+  // Stores'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
@@ -805,39 +815,23 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
   return { glyph: "trophy", words: one ? "A trophy" : "Pick a trophy" };
 }
 
+/**
+ * The sign over the lockers a trophy is taken from (storeroom.tsx): the place they stand in. Exact wording asked for,
+ * 2026-12-23: "LOW SECURITY" over the run's first. After a Hard fight they are those of what is held harder.
+ */
+export function lockerSign(o: BeastObs): string {
+  if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
+  if (o.screen.choice.choice === "prizeRelic") return "THE STORES";
+  const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
+  return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
+}
+
 /** The boss just beaten, by name: the fight the reward follows (`wonLast`), else the act's last stop as the plan names it. */
 function bossRoom(o: Observation & { readonly wonLast?: string | null }): string | null {
   const won = o.wonLast ?? null;
   const name = won === null ? undefined : (gameAt(o).content.cases as Readonly<Record<string, { readonly name?: string } | undefined>>)[won]?.name;
   return name ?? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.name ?? null;
 }
-
-/** What Nan's picture says behind its hover: who she is, as Cell One's scene says it (story a1-home). */
-export const NAN_TIP = { title: "Nan", line: "She has had Cell One for sixty years, and she keeps things." } as const;
-
-/**
- * Nan at the bars of Cell One (art.tsx `ART.nan`): over her three things, and beside her hatch's heading. A picture,
- * never a control. Regression (G2 r1 p1, the looker-rules and the looker-screen, 2026-12-17): both pages were drawn on
- * the bare page colour with no one, so her three things came from nobody.
- */
-export function NanPicture(props: { readonly w: number; readonly h: number }) {
-  const tip = useTip(NAN_TIP, { focusable: false });
-  return (
-    <span {...tip} role="img" aria-label={NAN_TIP.title} data-nan="" style={{ width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
-      <Art artKey={ART.nan} w={props.w} h={props.h} fit="cover" />
-    </span>
-  );
-}
-
-/** Nan's picture over her three things: its height in the page's room, and its width. */
-export function nanSize(room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
-  const h = Math.round(Math.min(NAN_MOST, room.h * 0.3));
-  return { w: Math.min(room.w, Math.round((h * 4) / 3)), h };
-}
-const NAN_MOST = 220;
-
-/** Nan's picture beside her hatch's heading: as tall as the shop's room spares. */
-export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Math.round(roomH * 0.09)));
 
 /** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
 export const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
@@ -880,20 +874,29 @@ export function paidLine(p: Paid): string {
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
+/** How each part of a won fight's pay comes into its sum: dropped in, and down as its sound is heard, `lead` ms after it first shows. */
+const PAYS_IN = { lead: 90, ms: 220, frames: "@keyframes beast-pays { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; transform: translateY(3px); } }" } as const;
+
 /**
  * What the fight just won paid for its cells (`BeastObs.paid`), under the reward page's heading, by eye: each cell's
  * heads times its heads, and the pay; the sentence behind a hover. Regression (G2 r2 p0, the looker-rules 1 and the
  * first-timer 8, 2026-12-17): the pay and the square were in the page's live region alone, so the money rose from 20 to
  * 29 with nothing drawn to say why, and the reason to shut a crowd in one door went unseen.
  */
-export function CellsPaid(props: { readonly paid: Paid }) {
+export function CellsPaid(props: { readonly paid: Paid; /** The fight is just won, and its pay is being heard. */ readonly told: boolean }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   const parts = paidParts(p);
+  // The sum is told as it is heard (beats.tsx `PAYS`): the cells with the till, each part after them, all of it with the
+  // coins. It stood there whole before the till rang (2026-12-23).
+  const moves = useMoves() && props.told;
+  const comes = (ms: number): CSSProperties => (moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out ${Math.round(ms - PAYS_IN.lead)}ms backwards` } : {});
+  const between = (PAYS.coins - PAYS.till) / (parts.length + 1);
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+      {moves && <style>{PAYS_IN.frames}</style>}
       {p.cells.map((c, i) => (
-        <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4, ...comes(PAYS.till) }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
           <Glyph name="shut" size={22} />
           <span>
@@ -903,14 +906,14 @@ export function CellsPaid(props: { readonly paid: Paid }) {
         </span>
       ))}
       {parts.map((x, i) => (
-        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6, ...comes(PAYS.till + between * (i + 1)) }}>
           <span style={{ marginRight: 6 }}>{x.n < 0 ? "−" : "+"}</span>
           <span style={{ fontSize: "var(--fs-md)" }}>{x.name}</span>
           <span data-value-of={x.field}>{Math.abs(x.n)}</span>
         </span>
       ))}
-      {(p.cells.length > 0 || parts.length > 0) && <span>=</span>}
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
+      {(p.cells.length > 0 || parts.length > 0) && <span style={comes(PAYS.coins)}>=</span>}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK, ...comes(PAYS.coins) }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
         <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
@@ -919,11 +922,31 @@ export function CellsPaid(props: { readonly paid: Paid }) {
   );
 }
 
+/** What his trophies healed him as the fight was won, beside its pay, and his health now: the page draws it nowhere else (slice.tsx `healedWon`). It comes in with its sound. */
+export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number }) {
+  const words = healedWords("other");
+  const tip = useTip({ title: words.note, line: words.noteLine(props.heal) }, { focusable: false });
+  const moves = useMoves();
+  return (
+    <span {...tip} data-won-heal={String(props.heal)} role="img" aria-label={`${words.chip(props.heal)}. Health ${props.hp} of ${props.most}`} className="display" style={{ ...RESTED_CHIP, gridColumn: 3, justifySelf: "start", boxSizing: "border-box", height: PAID_H, gap: 8, whiteSpace: "nowrap", ...(moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out backwards` } : {}) }}>
+      {moves && <style>{PAYS_IN.frames}</style>}
+      <Glyph name={words.glyph} size={22} />
+      <span style={{ fontSize: "var(--fs-lg)" }}>+{props.heal}</span>
+      <span style={{ fontSize: "var(--fs-md)" }}>
+        {props.hp}/{props.most}
+      </span>
+    </span>
+  );
+}
+
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
-const REWARD_W = 208;
+const REWARD_W = 272;
 const REWARD_REST = 200;
+/** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
+const PAID_H = 34;
+const BONUS_H = 56;
 /** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
-export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
+export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(170, (room.h - REWARD_REST) * 0.27)));
 
 /**
  * The cards a fight offers, in one row, as large as the page's room holds up to `REWARD_W`. Regression (seen on the
@@ -936,42 +959,38 @@ export function rewardSize(n: number, room: { readonly w: number; readonly h: nu
 }
 
 function Reward(props: Dressed) {
-  const parts = rewardParts(props.model);
+  const parts = useStood(props.model, rewardParts(props.model)), stop = stopNow(props.model);
+  const cards = useRef<HTMLDivElement>(null);
+  useCardComes(cards, stop);
   const o = pageObs(props.model);
-  // The room's way out, said over the reward page as the video's captions (the looker-rules, T7 r1 p1, 2026-12-11: no
-  // fight's close reached the screen). G2: not over a boss's trophies (core rewards.ts offers them first), only over its
-  // card reward after them: the Counting Man's close, his room's heading and three trophies held about 40 words against
-  // the reward page's 30.
-  const close = o?.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
   const head = rewardHeading(o);
-  const opening = o?.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
+  const healed = props.model.won?.healed ?? 0;
   return (
     <Page {...props} region="reward">
       {(room) => {
-        const cellH = shut.length === 0 ? 0 : rewardCellH(room);
-        const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
+        const bonusH = parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0;
+        const cellH = shut.length === 0 ? 0 : rewardCellH({ h: room.h - bonusH });
+        const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - bonusH - cellH });
         return (
         <>
-          {close !== null && <StoryLine line={close} />}
-          {opening && <NanPicture {...nanSize(room)} />}
-          {head !== null && <Heading glyph={head.glyph} words={head.words} />}
-          {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - bonusH} form="desk" />}
+          {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
+          {o !== null && (o.paid !== undefined || healed > 0) && (
+            // The heal has a column of its own, so the pay stands still as it comes in.
+            <div style={{ flex: "none", alignSelf: "stretch", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", columnGap: 20 }}>
+              <span style={{ gridColumn: 2 }}>{o.paid !== undefined && <CellsPaid paid={o.paid} told={justPaid(props.model)} />}</span>
+              {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
+            </div>
+          )}
           {parts.cards.length > 0 && (
-            <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
+            <div ref={cards} className="col" style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
               <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} />
             </div>
           )}
           {o !== null && parts.cards.length > 0 && <BagLine o={o} by={1} said style={{ maxWidth: 560, flex: "none" }} />}
-          {parts.trophies.length > 0 && (
-            <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {parts.trophies.map((t) => (
-                <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
-              ))}
-            </div>
-          )}
           {(parts.bonus.length > 0 || taken !== null) && (
             <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}
@@ -980,7 +999,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          <Plain legal={parts.plain} offered={parts.trophies.length} />
+          {parts.behind ? <div style={{ flex: "none", height: "var(--tap-min)" }} /> : <Plain legal={parts.plain} offered={parts.trophies.length} />}
         </>
         );
       }}
@@ -988,9 +1007,9 @@ function Reward(props: Dressed) {
   );
 }
 
-// ---- Nan's hatch (the shop) ---------------------------------------------------------------------------------------------
+// ---- the Shop (a vending machine, machine.tsx) --------------------------------------------------------------------------
 
-/** The shop's controls: each tray on her lift (trays.tsx), each card of the deck she would take out, and leaving. */
+/** The Shop's controls: each tray (trays.tsx), each card of the deck it would take out, and leaving. */
 export function shopParts(m: Model): { readonly trays: readonly Tray[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
@@ -1002,22 +1021,22 @@ export function shopParts(m: Model): { readonly trays: readonly Tray[]; readonly
 }
 
 /**
- * Her own cards' caption (LN538, 2026-12-19; the owner: a shop's cards "a wider and different selection worth paying
- * for"): the words on the rim under a card only she sells, what they mean in its tooltip.
+ * The Shop's own cards' caption (LN538, 2026-12-19): the plate under a card only it sells, what they mean in its tooltip.
+ * Exact wording asked for, 2026-12-23: "Only in the machine".
  */
-export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
+export const OWN_SHELF = { title: "Only in the machine", line: "Cards no fight gives you. Any deck can use them." } as const;
 const OWN_CAPTION_H = 22;
 
 export function OwnCaption() {
   const tip = useTip(OWN_SHELF, { focusable: false });
   return (
-    <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, flex: "none" }}>
+    <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, padding: "0 8px", borderRadius: 4, background: PALETTE.ink, color: PALETTE.paper, flex: "none" }}>
       {OWN_SHELF.title}
     </span>
   );
 }
 
-/** The words over a tray at her half price (LN538): a slip on its top edge. A picture, never a control. */
+/** The words over a tray at half price (LN538): a slip on its top edge. A picture, never a control. */
 export const HALF_PRICE = "Half price";
 /**
  * How far the slip stands over its tray's top edge, clear of the names under it and of the cards' rarity tags beside it. Regression (seen on the pages,
@@ -1040,9 +1059,43 @@ export function HalfMark() {
  */
 export const notNow = (sold: boolean, price: number, gold: number): string => (sold ? "Sold." : `It costs ${price} prize money, and you have ${gold}.`);
 
-/** The shop's heading, as every page between fights has one (the looker-screen and the first-timer, T7 r3). */
+/** The Shop's name, as every page between fights has a heading (the looker-screen and the first-timer, T7 r3). */
 export const SHOP_HEADING = "The Shop";
-const HEADING_H = 34;
+/** The row under the lockers and under the machine: the ways on. */
+const FOOT_H = 44;
+/** The largest the machine is drawn: past it a card in a hatch is no larger. */
+const MACHINE_MOST = { w: 1500, h: 860 } as const;
+
+/**
+ * The Shop's parts as its page draws them: while a step made there is told, those of the page it was made on, for the
+ * actions are the next page's by then and every tray would stand out of reach.
+ */
+export function useShopParts(m: Model): { readonly parts: ReturnType<typeof shopParts>; readonly stop: Stop | null } {
+  return { parts: useStood(m, shopParts(m)), stop: stopNow(m) };
+}
+
+/** The better face of the card a step on Ruth's page stamps, as the page had it. */
+export const betterOf = (stop: Stop | null, cards: readonly Offered[]): CardFaceView | null => (stop?.on === "betters" ? (cards.find((c) => c.uid === stop.card)?.card ?? null) : null);
+
+/** What the machine does as this step is told, for `Machine`; `card`: the one that goes down its chute. */
+export function machineDoes(stop: Stop | null, trays: readonly Tray[], card: Dropped | null): Does | null {
+  if (stop?.on === "takesOut") return { on: "takesOut", card };
+  const hatch = stop?.on === "buys" ? trays.findIndex((t) => t.id === stop.tray) : -1;
+  return hatch < 0 ? null : { on: "buys", tray: trays[hatch]!.id, hatch };
+}
+
+/** The card just taken out of his deck: its name, and itself as it stood beside the deck, on its way down the chute. */
+export type Gone = { readonly name: string; readonly card: Dropped };
+
+/** His prize money on the machine's plate by the coin slot, for the eye: the run bar says it to everything else. */
+export function PurseAt(props: { readonly model: Model; readonly size: number }) {
+  const gold = useMoney(props.model);
+  return (
+    <span aria-hidden="true" {...{ [ATTR.valueOf]: VALUE.prize }} className="display" style={{ display: "grid", placeItems: "center", height: "100%", color: PALETTE.highlight, fontSize: props.size, lineHeight: 1 }}>
+      {gold}
+    </span>
+  );
+}
 
 /**
  * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
@@ -1051,69 +1104,45 @@ const HEADING_H = 34;
  */
 export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
-/** The height a line of the story takes over a page between fights (`StoryLine`: one row at --fs-lg, its padding). */
-const STORY_LINE_H = 32;
-
-/** The act's home scene whose line of Nan's the act's first hatch says (story 6.4): her prices are up in Act 2. */
-const NAN_SAYS: Readonly<Record<number, string>> = { 2: "a2-home" };
-
-/**
- * What Nan calls up the shaft as an act's first hatch opens (story 6.4: "Her prices go up in Act 2: 'There's a breach
- * on.'"): her line of the act's home scene, as the bible writes it, said at that act's first Shop room alone. Null at
- * any other hatch and in an act she says nothing of her prices.
- */
-export function nanSays(o: Observation): { readonly by: string; readonly text: string } | null {
-  const scene = NAN_SAYS[o.run.act];
-  if (scene === undefined || !firstHatch(o)) return null;
-  const line = story.scenes.find((s) => s.key === scene)?.lines?.find((l) => l.by === "trader");
-  return line === undefined ? null : { by: speakerName("trader"), text: line.text };
-}
-
-/** Whether the hatch he stands at is the act's first: no other Shop room of the act's plan is behind him. */
-function firstHatch(o: Observation): boolean {
-  const map = o.run.map;
-  const kinds = gameAt(o).content.map?.kinds ?? {};
-  return map === undefined || !map.stops.some((s) => s.id !== map.at && s.been === "taken" && kinds[s.kind]?.does.does === "fence");
-}
-
 function Shop(props: Dressed) {
-  const parts = shopParts(props.model);
+  const { parts, stop } = useShopParts(props.model);
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
-  const [gone, setGone] = useState<string | null>(null);
+  const [gone, setGone] = useState<Gone | null>(null);
   // The tray under the pointer, for what its cards would do to the bag.
   const [over, setOver] = useState<string | null>(null);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room, o) => {
         if (o.screen.view !== "fence") return null;
-        const leave = parts.plain.length > 0 ? 44 : 0;
-        const nan = nanSays(o);
-        const face = hatchNanH(room.h);
-        // The trays by decks of the lift, the take-out beside the last of them. His deck is drawn only once the take-out's
-        // offer is pressed, over her page.
-        const decks = decksOf(parts.trays.length);
-        const thing = trayThing(room, leave + Math.max(HEADING_H, face) + 2 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP), decks);
+        const n = parts.trays.length;
+        const w = Math.min(room.w, MACHINE_MOST.w);
+        const h = Math.min(room.h - FOOT_H - GAP, MACHINE_MOST.h);
+        const inside = machineInside(w, h, n);
         const offer = takeOutOffer(o.screen, parts, o.run.gold);
         const opened = props.model.removing === true && offer === "open";
-        const takeOut = <TakeOutOffer key="take-out" offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone} w={thing.w} h={thing.h} send={props.send} />;
-        const rows = Array.from({ length: decks }, (_, d) => [
-          ...parts.trays.slice(d * DECK_TRAYS, (d + 1) * DECK_TRAYS).map((t) => <TrayForSale key={t.id} t={t} o={o} w={thing.w} h={thing.h} onOver={setOver} />),
-          ...(d === decks - 1 ? [takeOut] : []),
-        ]);
         return (
           <>
             <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: GAP, flex: "none", width: "100%" }}>
-              {nan !== null && <StoryLine line={nan} />}
-              <div className="row" style={{ gap: 14, alignItems: "center", flex: "none" }}>
-                {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
+              <Machine
+                w={w}
+                h={h}
+                n={n}
+                lamps={parts.trays.map(lampOver)}
+                shut={offer === "used"}
+                does={machineDoes(stop, parts.trays, gone?.card ?? null)}
+                slot={<PurseAt model={props.model} size={Math.min(20, inside.slot.h * 0.6)} />}
+                chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
+              >
+                <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} />
+              </Machine>
+              <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />
-                <BagLine o={o} by={parts.trays.filter((t) => t.id === over && !t.sold).reduce((n, t) => n + trayCards(t), 0)} />
+                <BagLine o={o} by={parts.trays.filter((t) => t.id === over && !t.sold).reduce((k, t) => k + trayCards(t), 0)} />
+                <Plain legal={parts.plain} />
               </div>
-              <Lift decks={rows} />
-              <Plain legal={parts.plain} />
             </div>
-            {opened && <NanTakeOut o={o} parts={parts} top={0} send={props.send} onTaken={setGone} />}
+            {opened && <TakeOutDeck o={o} parts={parts} top={0} radius={props.dress?.frame.radius ?? 0} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
@@ -1122,7 +1151,7 @@ function Shop(props: Dressed) {
 }
 
 /**
- * What Nan's take-out offer is now (LN539): to be opened, out of reach of his prize money, with no card of his deck she
+ * What the take-out offer is now (LN539): to be opened, out of reach of his prize money, with no card of his deck it
  * would take, or used on this visit.
  */
 export type TakeOutState = "open" | "short" | "none" | "used";
@@ -1133,83 +1162,90 @@ export function takeOutOffer(f: FenceView, parts: Pick<ReturnType<typeof shopPar
   return parts.remove.some((r) => r.k !== null) ? "open" : "none";
 }
 
-/** The tooltip on Nan's take-out offer, by what it is now (LN539, 2026-12-19). */
+/** The tooltip on the take-out offer, by what it is now (LN539, 2026-12-19). */
 export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, gone: string | null = null): { readonly title: string; readonly line: string } {
   const title = `Take a card out: ${n} prize money`;
-  if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
-  if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
-  if (offer === "none") return { title, line: "There is no card in your deck that Nan can take out." };
-  return { title, line: "Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken." };
+  if (offer === "used") return { title: takenOutWords(gone), line: "One card a visit goes down the chute." };
+  if (offer === "short") return { title, line: `${notNow(false, n, gold)} One card of your deck goes out for good.` };
+  if (offer === "none") return { title, line: "No card in your deck can go." };
+  return { title, line: "Opens your deck. Pick the card that goes for good, or go back with nothing taken." };
 }
 
-/** The message Nan's take-out offer sends, and its Back's (LN539). */
+/** The message the take-out offer sends, and its Back's (LN539). */
 export const OPEN_TAKE_OUT: Msg = { t: "removing", open: true };
 export const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
 
 /**
- * Nan's take-out offer (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and
- * should allow you to back out)"): at a ware's size beside her own shelf, its glyph, its words and its price; a press
- * opens his deck over her page (`NanTakeOut`), and nothing is taken until a card of it is picked and taken out. Out of
- * reach, or with no card she would take, it says why; used on this visit, it says which card went. Regression: his
- * whole deck was laid out under her shelves at every visit, the first click of it a pick for her take-out, with no way
- * to look at the shop without it.
+ * The take-out offer (LN539, 2026-12-19), in the machine's chute: its glyph, its words and its price; a press opens his
+ * deck over the page (`TakeOutDeck`), and nothing is taken until a card of it is picked and taken out. Out of reach, or
+ * with no card it would take, it says why; used on this visit, it says which card went. Regression: his whole deck was
+ * laid out under the shelves at every visit, the first click of it a pick, with no way to look at the Shop without it.
  */
 function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number; readonly gold: number; readonly gone: string | null; readonly w: number; readonly h: number; readonly send: Props["send"] }) {
   const { offer, n } = props;
   const words = takeOutOfferTip(offer, n, props.gold, props.gone);
   const tip = useTip(words);
   const used = offer === "used";
+  const head = useRef<HTMLSpanElement>(null);
+  useShakesHead(head, offer === "short");
   const box = (
-    <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) dashed var(--line)", opacity: offer === "open" ? 1 : 0.6, textAlign: "center" }}>
-      <Glyph name="discard" size={Math.round(Math.min(40, props.w * 0.36))} />
+    <span ref={head} className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
+      <Glyph name="discard" size={Math.round(Math.min(40, props.h * 0.28))} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
         {used ? takenOutWords(props.gone) : "Take a card out"}
       </span>
+      {!used && <Price n={n} />}
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
       {box}
-      <span style={{ visibility: used ? "hidden" : undefined }}>
-        <Price n={n} />
-      </span>
     </UiButton>
   );
   return offer === "open" ? button : <NotNow title={words.title} why={words.line}>{button}</NotNow>;
 }
 
+/** The shell's veil in the dark of the pages between fights, and not in the window's own ground. */
+const IN_THE_DARK = { position: "absolute", inset: 0, zIndex: 3, overflow: "hidden", "--back": "#050b14" } as CSSProperties;
+
 /**
- * His deck opened over Nan's hatch for her take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
+ * His deck opened over the Shop for its take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
  * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. A card
  * stands in the deck as it does in his drawer, its rules behind its hover (`SmallFace`), and whole once it is picked.
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
-export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly top: number; readonly radius?: number; readonly send: Props["send"]; readonly onTaken: (gone: Gone) => void }) {
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
   const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), view: c.card }));
   const cardOf = (uid: number) => cards.find((c) => c.uid === uid)!;
   return (
-    <TakeOut
-      cards={cards}
-      words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
-      price={<Price n={parts.removal ?? 0} />}
-      zone="remove"
-      top={props.top}
-      onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
-      onTaken={(uid) => props.onTaken(cardOf(uid).face.title)}
-      draw={({ uid, face, why }, at) =>
-        at.large ? (
-          <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
-            <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
-          </LoudOver>
-        ) : (
-          <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
-        )
-      }
-    />
+    // The machine stands in the dark behind it, in the page's own window.
+    <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
+      <TakeOut
+        cards={cards}
+        words={{ ...TAKE_OUT_WORDS, gone: takeOutMeans(o) }}
+        price={<Price n={parts.removal ?? 0} />}
+        zone="remove"
+        top={props.top}
+        onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+        onTaken={(uid) => {
+          const { face } = cardOf(uid), at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+          props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={small(face, w)} w={w} h={h} zone="chute" /> } });
+        }}
+        draw={({ uid, face, why }, at) =>
+          at.large ? (
+            <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
+              <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
+            </LoudOver>
+          ) : (
+            <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
+          )
+        }
+      />
+    </div>
   );
 }
 
@@ -1218,38 +1254,39 @@ export function takeOutMeans(o: Observation): string {
   return [TAKE_OUT_WORDS.gone, bagWords(o, -1)].filter((x) => x !== null).join(" ");
 }
 
-/** What Nan's take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+/** What the take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
 export const TAKE_OUT_WORDS = {
-  ask: "Pick the card Nan takes out.",
+  ask: "Pick the card to take out.",
   gone: "It's gone for good.",
   take: "Take it out",
-  // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
+  // LN169 (1), LN185 (2): why Duck is not on the take-out list. At rest, and each card
   // says its own (`keptWhy`), at rest no reason that is not every one's. Regression (a first-time player, 2026-12-22): "every deck
   // needs them" stood over a greyed Buffering, which no deck needs.
   stays: "Greyed cards stay in.",
 } as const;
 
 /**
- * Why a kept card stays (synthesis 2.2: "Nan never takes them out, so every deck can always build a cage, calm it, and
- * frighten what is in the room"), by the card's kind, in her hatch's words to him.
+ * Why the last of a kept card stays (synthesis 2.2: every deck can always build a cage, calm it, and frighten what is in
+ * the room), by the card's kind, with no person in it. Exact wording asked for, 2026-12-23: "Every deck needs bars for
+ * the cage".
  */
 const KEPT_WHY: Readonly<Record<string, string>> = {
-  [kindId("put_up_bars")]: "Nan keeps your last one in: every deck needs bars for the cage.",
-  [kindId("duck")]: "Nan keeps your last one in: every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.",
-  [kindId("hello")]: "Nan keeps your last one in: every deck needs a way to frighten the whole room.",
+  [kindId("put_up_bars")]: "Every deck needs bars for the cage.",
+  [kindId("duck")]: "Every deck needs a way to calm a thing that's too scared, even if it only calms it halfway.",
+  [kindId("hello")]: "Every deck needs a way to frighten the whole room.",
 };
 
 /**
- * Why Nan will not take a card of his deck out while she takes others (core run/fence.ts `removable`; LN169 (1), LN185
- * (2): "say on the shop page why Duck is not on the take-out list"): a kept card, or his last card aimed at a thing.
- * Null for a card she takes, and for every card while she takes none (the take-out not affordable).
+ * Why a card of his deck cannot go while others can (core run/fence.ts `removable`; LN169 (1), LN185 (2)): the last of a
+ * kept card, or his last card aimed at a thing. Null for a card that can, and for every card while none can (the take-out
+ * not affordable).
  */
 export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, anyOut: boolean, g: Game = game): string | null {
   if (k !== null || !anyOut) return null;
   const def = g.content.cards[card.card] as { readonly kept?: unknown; readonly type?: string } | undefined;
-  if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps your last one in: every deck needs it.";
+  if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Every deck needs one.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
-  if (def?.type === "attack") return "Nan keeps it in your deck: it's the last card you can aim at a thing.";
+  if (def?.type === "attack") return "It's the last card you can aim at a thing.";
   return "It stays in your deck for good.";
 }
 
@@ -1267,12 +1304,17 @@ export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; r
   copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 
-/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be had twice. */
+/**
+ * Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be
+ * had twice. Where one goes, the cards his deck keeps stand after them with no key, each saying why (`keptWhy`), as in the
+ * Shop's take-out: 2026-12-23, ten of his twelve stood there and nothing said where Hello, Everybody! was.
+ */
 export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => (a.t === "upgrade" || a.t === "removeCard" || a.t === "copyCard") && a.card === c.uid) })) : [];
-  return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
+  const keeps = o !== null && workOf(o) === "remove" ? o.run.deck.filter((d) => cards.every((c) => c.uid !== d.uid)).map((d) => ({ card: d, uid: d.uid, k: null })) : [];
+  return { cards: [...cards, ...keeps], plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
 /** A place on Ruth's page: a card she can make better, or one made better on this visit, as the deck holds it now. */
@@ -1324,7 +1366,7 @@ const READING_MOST = 160;
  * down"): its picture over the page, what it is behind its hover. A picture, never a control; the cards are the same.
  */
 export function Reading(props: { readonly w: number; readonly h: number; readonly n: number }) {
-  const words = heldTip(props.n);
+  const words = studyTip(props.n);
   const tip = useTip(words, { focusable: false });
   return (
     <span {...tip} role="img" aria-label={words.title} data-reading="" style={{ width: props.w, height: props.h, flex: "none", borderRadius: "var(--radius-card)", overflow: "hidden", border: "var(--stroke) solid var(--line)", boxSizing: "border-box" }}>
@@ -1333,8 +1375,16 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
   );
 }
 
+/** A page's parts as they stood where a step was made on it, for as long as the step is told: its actions are the next page's by then. */
+export function useStood<T>(m: Model, now: T): T {
+  const stood = useRef(now);
+  if (stopNow(m) === null) stood.current = now;
+  return stood.current;
+}
+
 function Study(props: Dressed) {
-  const parts = studyParts(props.model);
+  const parts = useStood(props.model, studyParts(props.model));
+  const stop = stopNow(props.model);
   const places = useStudyPlaces(parts.cards, pageObs(props.model));
   const list = useRef<HTMLDivElement | null>(null);
   return (
@@ -1350,12 +1400,15 @@ function Study(props: Dressed) {
             <div ref={list} style={{ width: "100%", display: "flex", justifyContent: "center", ...(size.scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
               <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", flex: "none", flexWrap: "wrap", alignSelf: "flex-start", ...studyRows(size) }}>
                 {places.map((c) => (
-                  <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
+                  <span key={c.uid} {...studyPlace(c.uid)} style={{ display: "flex", flex: "none" }}>
+                    <StudyCard card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
+                  </span>
                 ))}
               </div>
             </div>
             <ScrollMore list={list} name="study" bare />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
+            <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} w={size.w} h={size.h} />
           </>
         );
       }}
@@ -1383,7 +1436,7 @@ export const studyHeading = (left: number, all: number, work: DeckWork = "upgrad
  */
 export function finishWords(left: number, all: number, work: DeckWork = "upgrade"): { readonly label: string; readonly tip: { readonly title: string; readonly line: string } } | null {
   if (work === "copy") return { label: "ONE IS ENOUGH", tip: { title: "One is enough", line: "Go on with your deck as it is." } };
-  if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "Go on with your deck as it is." } };
+  if (work === "remove") return { label: "KEEP THEM ALL", tip: { title: "Keep them all", line: "" } };
   if (left >= all) return null;
   return { label: "SKIP THE REST", tip: { title: "Skip the rest", line: `Go on without making the last ${left === 1 ? "one" : numberWord(left)} better.` } };
 }
@@ -1417,12 +1470,14 @@ export const WON_WORDS = "You won the run!";
  * 2026-12-12): its CONTINUE and TITLE SCREEN anchored none.
  */
 export const ENDING_TIPS = {
-  next: { title: "Continue", line: "See the next part of the ending." },
-  title: { title: "Title screen", line: "Back to the cover." },
+  next: { title: "Continue", line: "" },
+  title: { title: "Title screen", line: "" },
 } as const;
 
 /** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */
 export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as const;
+/** The same of a run that set out at the last fight, however it ended. */
+const GATE_AGAIN = "Shoot it again";
 
 /** Words over the ending's picture: his page's paper on its ground, as its captions are. */
 const SAID_OVER: CSSProperties = { padding: "4px 12px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)", fontSize: "var(--fs-lg)", lineHeight: 1.3 };
@@ -1434,6 +1489,10 @@ const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px
 
 /** What stands under the ways on where a phone's deals lie over them, in px. */
 const ENDS_FOOT = 12;
+/** A phone's window whose picture, at its narrowest, has no room for a contract beside his block at its full width. */
+const NARROW = 790;
+/** How tall a contract lies over an ending's picture on a desk. */
+const CONTRACT_H = 268;
 
 /** A page of the ending: its picture, the lines said over it, and whether it is the video's end card. */
 export type EndingPage = { readonly picture: string; readonly lines: readonly Said[]; readonly card?: true };
@@ -1511,7 +1570,7 @@ export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly str
 /** What the gate's mark on the end card says behind its hover. */
 export const gateTip = (caught: readonly string[]): { readonly title: string; readonly line: string } => ({
   title: `Caught at the gate: ${caught.length}`,
-  line: `What got out of the hard rooms you walked past waited for you at the front gate, and you caught it there: ${andList([...caught])}.`,
+  line: `From the Hard rooms you walked past: ${andList([...caught])}.`,
 });
 
 /** The hard rooms walked past, caught at the gate, on a won run's end card: the gate's mark and how many, who behind its hover. */
@@ -1541,16 +1600,23 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; /** A contract lies beside it. */ readonly beside: boolean; readonly lit: Lit }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} />;
+  const h = pinnedH(phone, props.rect, props.rows);
+  if (phone) return <PhonePinnedBlock block={props.block} h={h} lit={props.lit} {...(props.beside && props.rect.w < NARROW ? { w: BLOCK_W } : {})} />;
   return (
     <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
-      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, props.rect.h - endingFoot(props.rows) - 2 * PAD)} />
+      <BlockCard block={props.block} w={BLOCK_W} h={h} lit={props.lit} />
     </div>
   );
 }
+
+/** How tall that card may be: no lower than the picture, and on a phone a card of its own. */
+const pinnedH = (phone: boolean, rect: Rect, rows: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - endingFoot(rows) - 2 * PAD));
+
+/** The room the line stands in: the wall of his block at night, a lamp over it. */
+const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS.steel} 0%, ${DEEP_CELLS.deep} 72%)`;
 
 /** No cells: a run that is not won draws nobody back in. */
 const NOBODY: BeastObs["block"] = [];
@@ -1573,48 +1639,73 @@ function Ending(props: Dressed) {
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
-  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
+  // One that set out at the last fight (gate.ts) goes on to the same again, or to the page with its decks: never to a new run.
+  const from = gateStartOf(o);
+  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last && from === null;
   // On a phone the deals he holds out take the window, and the ways on stand in one row under them with what the win did.
   // Regression (webkit, 712 by 300, 2026-12-22): the ways stood in two rows, and a deal lay over TITLE SCREEN.
   const under = offer && phone;
+  // The contract a run lost in Act 3 brought him, on both pages in one place: by the ways on, left of where his block is
+  // pinned; on a phone over the picture's left, what beat him at its right.
+  const fresh = useFreshDeal();
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
-  const lines: readonly Said[] = wonCard ? (under ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
+  // The last page of either end, whose room for lines stood all but empty, has its line on the wall there, large (the
+  // coordinator, 2026-12-23): that the run is won, or its report's first line once more.
+  const wall = !last || page.lines.length > 0 || under ? null : won ? WON_WORDS : endingLines(false)[0]!.text;
   // The last of a won run's pictures is his whole block with everybody in it, so no card of it is pinned over that.
   const backIn = won && page.picture === ART.endCard;
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
+  // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
+  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, rect, rows)).shown : 0;
+  // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
+  const lit = useLights(cells, backIn || blocked, last);
+  // As tall as the lines' room, with the streak's row under it; on a phone the line stands in two rows beside the picture.
+  const wallPx = phone ? (props.box.size.h < 320 ? 28 : 32) : Math.min(84, rows * 38 - 6 - (won && row !== null ? 40 : 6));
   const beside = !won && !(phone && blocked);
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
-      {backIn && <Everybody block={o.block} game={gameAt(o)} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
-      {beside && <PinnedRun />}
-      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
+      {beside && <PinnedRun aside={fresh !== null} />}
+      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} beside={fresh !== null} lit={lit} />}
+      {fresh !== null && (
+        <HandedContract key="contract" deal={fresh} send={props.send} from={phone ? "left" : "right"} style={phone ? { left: PHONE_BLOCK.pad, width: `max(${PHONE_CONTRACT_W}px, 100% - ${PHONE_BLOCK.w + 3 * PHONE_BLOCK.pad}px)`, top: PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, maxHeight: 240, margin: "auto 0" } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }} />
+      )}
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last && !under ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const mainEnd: CSSProperties = { ...MAIN, ...ends, ...(phone ? { flex: last && !under ? "1 0 100%" : "1.4 1 0" } : {}) };
+  const again =
+    from !== null ? (
+      <TipButton words={{ title: GATE_AGAIN, line: "Before the Front Gate once more, with the same deck." }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
+        {GATE_AGAIN}
+      </TipButton>
+    ) : (
+      o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={mainEnd} />
+    );
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)" } : undefined} />;
   const quiet = under ? { ...ends, background: "var(--ground)" } : ends;
   const ways = (
-    <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+    // Other controls than a page before the last has, never one of those with another name on it.
+    <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
-        TITLE SCREEN
+        {from !== null && gateAsked() ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      <ChooseButton send={props.send} deals={!offer} style={quiet} />
+      {from === null && <ChooseButton send={props.send} deals={!offer} style={quiet} />}
       {again}
     </span>
   );
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" over={pinned}>
+      <SceneWindow turn={{ n, ms: SCENE_IN_MS[levelOf(props.model.shell.settings.motion)] }} at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={page.lines} rows={rows} words="story" over={pinned} {...(wall === null ? {} : { said: <WallLine text={wall} size={wallPx} lit={lit} row={won} />, style: { background: WALL_AT_NIGHT } })}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last && under ? null : last ? (
             <>
@@ -1642,7 +1733,7 @@ function Ending(props: Dressed) {
                   <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
                 ))}
               </span>
-              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
+              <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
                   CONTINUE
                 </TipButton>
@@ -1652,7 +1743,7 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {!beside && !won && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
@@ -1661,7 +1752,7 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }
@@ -1804,7 +1895,7 @@ function MapDrawer(props: Props) {
 export function scenePictures(o: Observation | null): readonly ScenePicture[] {
   // His own lines are named as every other speaker's are, as the intro and the fight's captions name him. Regression (the
   // lookers, T7 r1 p1, 2026-12-11): a scene dropped his name, so in Cell One "I told him to go first." read as nobody's,
-  // or as Nan's, and VOICE.md has no narrator.
+  // or as another's, and VOICE.md has no narrator.
   return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: panelLines(p) })));
 }
 
@@ -1841,21 +1932,24 @@ function SceneOver(props: Dressed) {
 
 // ---- the pages ----------------------------------------------------------------------------------------------------------
 
-/** Where the model says the page is: the presented observation's screen (a Rest just slept is the run page, `Run`). */
+/** Where the model says the page is: the presented observation's screen, and the Rest room until one of its things is taken (one just slept in is the run page, `Run`). */
 export function route(m: Model): Route {
-  const v = pageObs(m)?.screen.view;
+  const o = pageObs(m);
+  const v = o?.screen.view;
   switch (v) {
     case "encounter":
       return { view: "fight" };
-    case "reward":
-      return { view: "reward" };
+    case "reward": {
+      const part = rewardPart(o);
+      return { view: "reward", ...(part === null ? {} : { part }) };
+    }
     case "fence":
     case "study":
       return { view: "service", service: v };
     case "over":
       return { view: "ending" };
     default:
-      return { view: "run" };
+      return { view: choiceParts(m).things.length > 0 ? "rest" : "run" };
   }
 }
 
@@ -1922,6 +2016,13 @@ export function overOf(m: Model): "scene" | "rested" | null {
   return scenes ? "scene" : null;
 }
 
+/**
+ * Whether the page under what stands over it is the one the step came to: the step plays on to there and waits behind it,
+ * so the page he left is not seen again as it goes. Regression (played, 2026-12-23): Act 2's first fight began behind
+ * Act 1's closing, its bell, its arrivals and its deal heard over the picture, and everybody stood there when it closed.
+ */
+const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
@@ -1950,9 +2051,13 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
-    fight: at(Fight),
+    // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
+    fight: (p) => {
+      useCardsNext(p.model);
+      return <Fight {...p} dress={dress} />;
+    },
     reward: inPlace(Reward, PhoneReward),
-    rest: null,
+    rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(Study, PhoneStudy) },
     ending: at(Ending),
     deals: DEALS_DRESS,
@@ -1963,7 +2068,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
       const what = overOf(m);
-      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : what === "rested" ? { name: "rested", view: restedView } : null;
+      const holds = cameTo(m) ? { holds: true as const } : {};
+      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.

@@ -9,8 +9,8 @@
 // Round 1's engine (the pen, tag beast-v0.5) kept a door of its own beside the pack's state, under schema SCHEMA * 100 +
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -25,11 +25,14 @@ import { cellPay } from "../mechanics/cage/value.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./acts.ts";
+import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
 export type { Model, Shape } from "./shape.tsx";
+
+const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
 
@@ -138,7 +141,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 }
 
 /**
- * What the fight just won paid for its cells, on the reward pages after it (not Nan's opening, which follows the first
+ * What the fight just won paid for its cells, on the reward pages after it (not the opening's, which follows the first
  * fight's own): the cells the run's close added, at the end of his block on the run's row he stands on (a won fight adds
  * at least one, and the run's rows only climb), each paid as the cage pays it (value.ts `cellPay`). Absent where none
  * paid. Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): the pay and its reason were told
@@ -171,7 +174,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
@@ -234,8 +237,13 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: GATE_STARTS,
   migrateSave: (state) => goesOn(state as GameState),
-  newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
+  newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
+  begins: (setup, profile) => {
+    const { before, log } = runBegins(game, runOf(setup, profile));
+    return { before, log: log as unknown as Log<GameEvent> };
+  },
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state): BeastObs => {
     const g = played(state);

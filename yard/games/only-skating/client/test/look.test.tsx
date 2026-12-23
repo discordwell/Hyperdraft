@@ -140,14 +140,14 @@ describe("the title", () => {
     const storage = memoryStore();
     store(storage).newRun("regular", { seed: 1 });
     const going = title(store(storage));
-    expect(going).toContain('data-control="continue"');
-    expect(going).not.toContain("data-run-over");
+    const first = (html: string) => /data-control="(new-run|continue)"/.exec(html)?.[1];
+    expect(first(going)).toBe("continue");
     const at = storageKey(client.ns, KEY.save);
     const env = JSON.parse(storage.data.get(at)!);
     storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
     const won = title(store(storage));
     expect(won).toContain('data-control="continue"');
-    expect(won).toMatch(/\[data-run-over\] \[data-control="new-run"\] \{ order: -1; \}.*<div data-run-over/s);
+    expect(first(won)).toBe("new-run");
   });
 
   // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
@@ -385,8 +385,8 @@ describe("the pose plan", () => {
 describe("the inks", () => {
   // The war's light is rose, never orange (packet section 1); the warm inks are small: the grind's amber, the Grip
   // plate, the interface's dull brass trim and the bone of its letters.
-  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim and the bone letters alone", () => {
-    const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim]);
+  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim, the bone letters, and the cream and bare wood of what is stuck on", () => {
+    const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim, PALETTE.tape, PALETTE.maple]);
     for (const { name, ink } of skinInks()) {
       const c = lab(ink);
       if (c.C < 12) continue;

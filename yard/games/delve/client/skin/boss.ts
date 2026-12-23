@@ -52,7 +52,7 @@ export type Hall = View & { readonly her: { readonly x: number; readonly y: numb
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
 export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
 /** One who comes in by a way of his own: where he is, how far off he still is (1 to 0), how he goes, and how much of his size he has there. */
-export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number };
+export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number; /** How much of him is to be seen (all of him, where it is not said). */ readonly alpha?: number };
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */
 export type Thrown = { readonly up: number; readonly turn: number };
 /** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
@@ -97,6 +97,12 @@ export class Boss {
   /** The page has a new place for him, `off` px from where he is: he goes there, and his plate goes with him. */
   yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
   off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
+  /** He comes in himself, by a way of his own that takes so long, and whether he is still on it. */
+  comesIn(_t: number, _ms: number) {}
+  isComing(_who: string, _now: number): boolean { return false; }
+  /** He comes up out of the ground at `x`, from `t` for `ms`; and whether he is on his way up still. */
+  heaves(_t: number, _ms: number, _x: number) {}
+  rises(_now: number): boolean { return false; }
   /** One of his comes in. */
   enters(_who: FigureId, _t: number, _dur: number) {}
   /** He goes down from where he stands. */
@@ -105,8 +111,8 @@ export class Boss {
 
   /** His picture with what he has on him now. */
   art(art: string, _now: number): string { return art; }
-  /** How tall he is, and how far under the place the page has for his feet, `gone` px from his place. */
-  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number } { return { height, down: 0 }; }
+  /** How tall he is, how far under the place the page has for his feet, `gone` px from his place, and how much of him (0 to 1) is in the ground. */
+  stands(height: number, _gone: number, _unit: number, _now: number): { readonly height: number; readonly down: number; readonly under?: number } { return { height, down: 0 }; }
   /** How far (px) his head is over where the page has it by now. */
   over(_height: number, _now: number): number { return 0; }
   /** How many steps darker a figure stands in his room that wears no lamp of its own, and how much of the dark lies over the page's ground under it. */

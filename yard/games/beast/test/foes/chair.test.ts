@@ -2,6 +2,7 @@
 // or the nearest in front, and it never has panic.
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { cageIn, frightOf, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
@@ -29,9 +30,9 @@ describe("the Office Chair", () => {
   });
 
   it("in the cage it does the same from its place in the row: his noise rolls off it", () => {
-    const f = foeFight(["monitor", { key: "chair", in: true }, "monitor"], ["encore"], { hard: true, bars: 3 });
+    const f = foeFight(["monitor", { key: "chair", in: true }, "monitor"], ["encore"], { hard: true, bars: 3 + HARD_PUSH[1] });
     const g = playIn(f, 0);
-    expect([fright(g), viewOf(g).push]).toEqual([[3, 8, 6], 3]);
+    expect([fright(g), viewOf(g).push]).toEqual([[3, 8, 6], 3 + HARD_PUSH[1]]);
     expect(asShown(g).does).toBe("shut");
   });
 

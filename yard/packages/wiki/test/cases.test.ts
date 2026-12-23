@@ -6,8 +6,9 @@ import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
+import { game as delve } from "../../../games/delve/content/index.ts";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
+import { caseFacts, describeScene, describeWaves, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
 import { foesSaid } from "../src/plan/words.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
@@ -104,6 +105,23 @@ describe("a fight's foes in a line", () => {
     expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
   });
 
+  // 2026-12-23: core's `hardWaves`.
+  it("says of those who come in on Hard alone that it is so, with Hard's health, in the line and among the waves", () => {
+    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] };
+    expect(line(c)).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): Victor comes in\. It is the last wave/)]);
+  });
+
+  // 2026-12-23: the one more foe of Delve!'s ordinary rooms may stand there before the room's own second wave has come.
+  it("calls no wave the last while one before it still waits for the cleared room", () => {
+    const said = (id: string) => describeWaves(delve, delve.content.cases[id as never]!);
+    const both = said("delve_fight_8"), alone = said("delve_fight_13");
+    expect([both.length, alone.length]).toEqual([2, 1]);
+    expect(both[0]).toMatch(/ It is the last wave on Regular\.$/);
+    expect(both[1]).toMatch(/^On Hard, as turn 2 starts, .* The fight is won once the room is clear and nobody is left to come \(rule 181\)\.$/);
+    expect(alone[0]).toContain("It is the last wave: clear the room after it and the fight is won (rule 181).");
+  });
+
   it("names those a move of the fight calls in, where none of them is there already", () => {
     // The Ragman's own move brings Debtors.
     const man = `The Ragman (${hp("ragman", "regular")}, on Hard ${hp("ragman", "hard")})`, debtor = `Debtor (${hp("debtor", "regular")})`;
@@ -116,6 +134,12 @@ describe("a fight's foes in a line", () => {
     const grows = Object.values(cases).filter((c) => c.grows !== undefined && c.enemies.length > 0).find((c) => on(c, c.grows!.days[1]) > on(c, c.grows!.days[0]))!;
     const [first, last] = grows.grows!.days;
     expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
+  });
+
+  it("gives the health the game's own module sets a foe to in this fight (2026-12-23, Only Skating's Bailiffs)", () => {
+    const c = { ...plain, enemies: [slot("ragman")] };
+    expect(foesOf(noir, c, (id, at) => (id === "ragman" && at === c.id ? "160" : null))[0]!.foes[0]).toMatchObject({ health: "160" });
+    expect(foesOf(noir, c, () => null)).toEqual(foesOf(noir, c));
   });
 
   it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {

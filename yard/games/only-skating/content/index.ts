@@ -40,7 +40,7 @@ export const PEBBLE: JunkCardDef = {
   name: "Pebble",
   rarity: "special",
   leaves: "never",
-  says: "A stone under your wheels. It does nothing. It takes a place in your hand.",
+  says: "It only takes a place in your hand.",
 };
 
 /**
@@ -145,7 +145,7 @@ const tuning: SkateGameTuning = {
 
 /**
  * The game's statuses on foes (synthesis 11.4), each a hit made harder: Dues, a Bailiff's doubling hit, the debt's
- * (content/keys.ts `STATUS`); and the line's for the foes whose words raise a hit, the Pay Wagon's strongbox, the
+ * (content/keys.ts `STATUS`); and the line's for the foes whose words raise a hit, the
  * Lantern Men's, the Oathless's and the Mummers' cue (line/foes.ts `FOE_STATUSES`). Her own marks (sand, the mark,
  * grabbed, whistled, roped) and closing in are the line's state, not statuses. No status counts down (promise 38): each
  * is on until the module that set it takes it off.

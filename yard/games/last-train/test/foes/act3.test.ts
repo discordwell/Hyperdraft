@@ -25,25 +25,25 @@ const ACT3 = Object.keys(ACT3_FIGHTS) as FightKey[];
 
 describe("Act 3's foes", () => {
   theFoes(ACT3_FOES, {
-    outrider: { at: "alongside", hard: ["74", "hit 6, +2", "car:blue 12, +2"], regular: ["63", "hit 5, +2", "car:blue 10, +2"] },
-    outrider_white: { at: "alongside", hard: ["74", "car:white 12, +2", "hit 6, +2"], regular: ["63", "car:white 10, +2", "hit 5, +2"] },
-    outrider_yellow: { at: "alongside", hard: ["74", "hit 6, +2", "car:yellow 12, +2"], regular: ["63", "hit 5, +2", "car:yellow 10, +2"] },
-    tie_burner: { at: "ahead", hard: ["236", "light:front, drag 1, hit 13, +3", "hit 20, +3", "light:front, hit 15, +3"], regular: ["201", "light:front, drag 1, hit 11, +3", "hit 17, +3", "light:front, hit 13, +3"] },
-    coyote: { at: "aboard", hard: ["118", "board:rear, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["100", "board:rear, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
-    hound: { at: "alongside", hard: ["78", "pack 3, +2", "pack 2", "hit 12, +3"], regular: ["66", "pack 3, +2", "pack 2", "hit 10, +3"] },
-    night_rider: { at: "ahead", hard: ["105", "hit 13, +3", "hit 17, +3"], regular: ["89", "hit 11, +3", "hit 14, +3"] },
-    night_herd: { at: "ahead", hard: ["46", "drag 1", "block 6", "block 3"], regular: ["39", "drag 1", "block 6", "block 3"] },
-    vulture: { at: "alongside", hard: ["86", "hit 6, +2", "hit 5x2", "hit 9, +3"], regular: ["73", "hit 5, +2", "hit 4x2", "hit 8, +3"] },
-    mail_engine: { at: "alongside", hard: ["112", "hit 13, +1", "hit 15, +1"], regular: ["95", "hit 11, +1", "hit 13, +1"] },
-    gun_car: { at: "alongside", hard: ["74", "hit 4x3", "hit 6x2, block 6"], regular: ["63", "hit 3x3", "hit 5x2, block 6"] },
-    mail_van: { at: "alongside", hard: ["68", "every foe +2, with no press, block 6", "car:third 14"], regular: ["58", "every foe +2, with no press, block 6", "car:third 12"] },
-    drover: { at: "alongside", hard: ["470", "hit 28, +3", "drag 1, hit 21, +3", "car:middle 34, +3"], regular: ["400", "hit 24, +3", "drag 1, hit 18, +3", "car:middle 29, +3"] },
+    outrider: { at: "alongside", hard: ["84", "hit 6, +2", "car:blue 12, +2"], regular: ["71", "hit 5, +2", "car:blue 10, +2"] },
+    outrider_white: { at: "alongside", hard: ["84", "car:white 12, +2", "hit 6, +2"], regular: ["71", "car:white 10, +2", "hit 5, +2"] },
+    outrider_yellow: { at: "alongside", hard: ["84", "hit 6, +2", "car:yellow 12, +2"], regular: ["71", "hit 5, +2", "car:yellow 10, +2"] },
+    tie_burner: { at: "ahead", hard: ["265", "light:front, drag 1, hit 13, +3", "hit 20, +3", "light:front, hit 15, +3"], regular: ["225", "light:front, drag 1, hit 11, +3", "hit 17, +3", "light:front, hit 13, +3"] },
+    coyote: { at: "aboard", hard: ["142", "board:rear, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["121", "board:rear, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
+    hound: { at: "alongside", hard: ["96", "pack 3, +2", "pack 2", "hit 12, +3"], regular: ["82", "pack 3, +2", "pack 2", "hit 10, +3"] },
+    night_rider: { at: "ahead", hard: ["115", "hit 13, +3", "hit 17, +3", "block 8"], regular: ["98", "hit 11, +3", "hit 14, +3", "block 8"] },
+    night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
+    vulture: { at: "alongside", hard: ["108", "hit 6, +2", "hit 5x2", "hit 9, +3"], regular: ["92", "hit 5, +2", "hit 4x2", "hit 8, +3"] },
+    mail_engine: { at: "alongside", hard: ["138", "hit 13, +1", "hit 15, +1"], regular: ["117", "hit 11, +1", "hit 13, +1"] },
+    gun_car: { at: "alongside", hard: ["90", "hit 4x3", "hit 6x2, block 6"], regular: ["77", "hit 3x3", "hit 5x2, block 6"] },
+    mail_van: { at: "alongside", hard: ["84", "every foe +2, with no press, block 6", "car:third 14"], regular: ["71", "every foe +2, with no press, block 6", "car:third 12"] },
+    drover: { at: "alongside", hard: ["620", "hit 28, +3", "drag 1, hit 21, +3", "car:middle 34, +3"], regular: ["527", "hit 24, +3", "drag 1, hit 18, +3", "car:middle 29, +3"] },
     trestle_foreman: { at: "ahead", hard: ["260", "hit 19, +3", "drag 1, hit 14, +3", "hit 25, +3"], regular: ["221", "hit 16, +3", "drag 1, hit 12, +3", "hit 21, +3"] },
-    sawyer: { at: "ahead", hard: ["90", "cut", "hit 10, +1"], regular: ["77", "cut", "hit 9, +1"] },
-    hangmans_widow: { at: "alongside", hard: ["275", "hit 17, +3", "block 12, hit 14, +3", "hit 24, +3"], regular: ["234", "hit 14, +3", "block 12, hit 12, +3", "hit 20, +3"] },
+    sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
+    hangmans_widow: { at: "alongside", hard: ["330", "hit 19, +3", "block 12, hit 16, +3", "hit 27, +3"], regular: ["281", "hit 16, +3", "block 12, hit 14, +3", "hit 23, +3"] },
     her_hook: { at: "alongside", hard: ["70", "hook", "hit 8, +1"], regular: ["60", "hook", "hit 7, +1"] },
-    devil: { at: "alongside", hard: ["320", "hit 30, +3", "drag 1, hit 22, +3", "pull, hit 25, +3", "hit 17x2, +3"], regular: ["272", "hit 26, +3", "drag 1, hit 19, +3", "pull, hit 21, +3", "hit 14x2, +3"] },
-    devil_aboard: { at: "aboard", hard: ["310", "kick 40, hit 24, +4", "kick 40, hit 15x2, +4"], regular: ["264", "kick 34, hit 20, +4", "kick 34, hit 13x2, +4"] },
+    devil: { at: "alongside", hard: ["410", "hit 33, +3", "drag 1, hit 25, +3", "pull, hit 28, +3", "hit 19x2, +3"], regular: ["349", "hit 28, +3", "drag 1, hit 21, +3", "pull, hit 24, +3", "hit 16x2, +3"] },
+    devil_aboard: { at: "aboard", hard: ["400", "kick 40, hit 27, +4", "kick 40, hit 17x2, +4"], regular: ["340", "kick 34, hit 23, +4", "kick 34, hit 14x2, +4"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes and the Sawyers move together", () => {
@@ -64,7 +64,7 @@ describe("Act 3's foes", () => {
   });
 
   it("puts nothing on top of a boss's own health on Hard", () => {
-    expect([shown(opened("a3_devil", "hard")), shown(opened("a3_devil", "regular"))]).toEqual([[[320, "Ride"]], [[272, "Ride"]]]);
+    expect([shown(opened("a3_devil", "hard")), shown(opened("a3_devil", "regular"))]).toEqual([[[410, "Ride"]], [[349, "Ride"]]]);
   });
 });
 
@@ -104,19 +104,19 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_mail", 2, 2, { whole: "16 on 3", short: "16 on 2", burning: "16 on 4", none: "16" }],
       ["a3_saws", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
-      ["a3_devil", 0, 2, same("1 Drag, 25")],
-      ["a3_devil", 0, 3, { whole: "takes 1, 31", short: "takes 2, 31", burning: "takes 2, 31", none: "31" }],
+      ["a3_devil", 0, 2, same("1 Drag, 28")],
+      ["a3_devil", 0, 3, { whole: "takes 1, 34", short: "takes 2, 34", burning: "takes 2, 34", none: "34" }],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
 
   it("walks up the train from the back, a carriage a move, and has the brake for 40 more where there is none left", () => {
-    expect([shown(aboard("hard")), shown(aboard("regular"))]).toEqual([[[310, "Mind the Step"]], [[264, "Mind the Step"]]]);
+    expect([shown(aboard("hard")), shown(aboard("regular"))]).toEqual([[[400, "Mind the Step"]], [[340, "Mind the Step"]]]);
     // He is just in, and moves from the turn after.
     expect([1, 2, 3].map((turn) => does(aboard("hard"), 0, turn))).toEqual([
       same(""),
-      { whole: "climbs onto 5, 30", short: "climbs onto 2, 30", burning: "climbs onto 4, 30", none: "46, 30" },
-      { whole: "climbs onto 4, takes 5, 26, 26", short: "51, 26, 26", burning: "climbs onto 3, takes 4, 26, 26", none: "51, 26, 26" },
+      { whole: "climbs onto 5, 33", short: "climbs onto 2, 33", burning: "climbs onto 4, 33", none: "46, 33" },
+      { whole: "climbs onto 4, takes 5, 28, 28", short: "51, 28, 28", burning: "climbs onto 3, takes 4, 28, 28", none: "51, 28, 28" },
     ]);
   });
 

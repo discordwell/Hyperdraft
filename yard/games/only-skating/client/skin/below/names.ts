@@ -5,3 +5,7 @@ export const isBelow = (name: string): name is BelowId => (BELOW_IDS as readonly
 
 /** The move each has for its own end (beats.tsx plays it before the figure goes), and the same run backwards: up out of what lies on the floor. */
 export const DIE = 'die', RISE = 'rise';
+/** A Bailiff who is paid: round on his heel, and off the way he came (theatre.tsx). */
+export const LEAVES = 'leaves';
+/** Whoever has an end of its own: they, and the Pay Wagon, which goes over (cast.ts). */
+export const endsItself = (name: string): boolean => isBelow(name) || name === 'pay_wagon';

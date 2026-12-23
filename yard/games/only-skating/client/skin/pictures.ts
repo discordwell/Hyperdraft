@@ -300,7 +300,7 @@ function atGate(s: Stage) {
 // One common unit across the lineup and the fights. Heights are measured at
 // the crown, with room above it for raised weapons and horns.
 export const heights: Record<string, number> = {
-  hero:.78, player:.78, trooper:1, sergeant:1, front_trooper:1, deep_trooper:1,
+  hero:.78, player:.78, trooper:1, unpaid:1, sergeant:1, front_trooper:1, deep_trooper:1,
   provost:1.05, marshal:1.12, sister:1.02, wright:1.05, shrine_walker:1.6,
   crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,

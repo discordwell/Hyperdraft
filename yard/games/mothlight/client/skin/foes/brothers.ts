@@ -127,7 +127,7 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
   const from = new three.Vector3(), to = new three.Vector3(), along = new three.Vector3(), X = new three.Vector3(1, 0, 0);
   const lay = (part: Part) => { along.subVectors(to, from); const long = along.length(); part.position.copy(from); part.quaternion.setFromUnitVectors(X, along.divideScalar(long || 1)); part.scale.set(long, 1, 1); };
   kit.moves((now) => {
-    const { time, wind, strike, hit, move, blow, tell } = now, gone = tell("fallen");
+    const { time, wind, strike, flares, hit, move, blow, tell } = now, gone = tell("fallen");
     const open = tell("calls"), shut = tell("hushed"), rage = clamp(1 - open - shut) * (1 - gone), acts = max(wind, strike), breath = move === 2 ? wind : 0;
     // The one goes down for his low note and the other up for his high one; a run is sung from foot to foot.
     const deep = move === 1 && way === 1 ? acts : 0, high = move === 1 && way === -1 ? acts : 0, sway = move === 0 && way === -1 ? strike * cos(blow * PI) : 0, puff = move === 2 ? strike : 0;
@@ -153,7 +153,7 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
     lower.rotation.x = 0.42 * gape;
     throat.visible = gape > 0.04;
     throat.scale.setScalar(0.3 + 0.9 * gape);
-    lamps[THROAT] = 0.15 + gape * (0.6 + 0.5 * strike);
+    lamps[THROAT] = 0.15 + gape * (0.6 + 0.5 * flares);
     // One eye stays on you from under the hood.
     const lids = (1 - 0.92 * blink(time + way, 3) * (1 - strike)) * (1 - 0.92 * clamp(hit * 1.4)) * mix(1, 0.42, clamp(open * phrase + 0.7 * bowed)) * (1 - 0.92 * gone) + 0.25 * max(strike, 0.6 * rage);
     eyes.scale.y = max(0.06, lids);

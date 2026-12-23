@@ -24,14 +24,14 @@ export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
-    lunge: move("lunge", "Claws", "hook", strikes(26)),
-    rules: [{ is: "sours", n: 7 }], grows: { sprays: 4 },
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
+    rules: [{ is: "squirts" }], grows: { sprays: 2 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
     moves: [move("hooks", "Hooks", "hook", strikes(11))],
-    rules: [{ is: "drinks", heals: 10, might: 3 }],
+    rules: [{ is: "drinks", might: 2 }],
   }),
   beast("courser", "Courser", {
     acts, hp: 160,
@@ -41,7 +41,6 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    lunge: move("lunge", "Opens, and butts", "club", strikes(35)),
     rules: [{ is: "doors", on: "shut", shell: 25 }],
   }),
   beast("master_gunner", "Master Gunner", {
@@ -130,7 +129,7 @@ export const beasts3: EnemyDef[] = [
   ...SIZES.map(([hp, stick, shell, skirts, lunge], i) => beast(`dowager_${i + 1}`, "The Dowager", {
     acts, hp, role: "elite" as const,
     moves: [move("stick", "Stick", "club", strikes(stick, 2)), move("draws_up", "Draws itself up", null, plates(shell)), move("skirts", "Skirts", "club", strikes(skirts, 4))],
-    put: [move("steps_out", "Steps out", null, does("still"))],
+    put: [move("steps_out", "Steps out", null, does("eats"))],
     lunge: move("lunge", "Stick", "club", strikes(lunge, 3)),
     rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
   })),
@@ -163,7 +162,7 @@ export const beasts3: EnemyDef[] = [
 
   // ---- Perkin Loy: the King's shell, whatever she broke before, her own, and the man (mechanics/beasts/loy.ts) ----
   beast("loy_king", "Loy in the King's shell", {
-    acts, hp: 300, role: "boss",
+    acts, hp: 250, role: "boss",
     moves: [move("ropes", "Takes up the ropes", "club", does("ropes"), aside(9)), move("drags", "Drags a leg", "club", strikes(10, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
     order: { opener: ["ropes"], cycle: ["drags", "lifts", "arm"] },
     lunge: move("lunge", "Swings a leg", "club", strikes(10, 5)),
@@ -208,13 +207,13 @@ export const beasts3: EnemyDef[] = [
     rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
-    acts, hp: 180, role: "boss",
+    acts, hp: 370, role: "boss",
     moves: [
-      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(18, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(18), plates(36)),
-      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(35)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(32), strikes(18), plates(18)),
+      move("cuts", "Cut, Cut, Plate", "hatchet", strikes(20, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(20), plates(36)),
+      move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {

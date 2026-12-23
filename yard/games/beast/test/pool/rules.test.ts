@@ -13,7 +13,7 @@ import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
-import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
+import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
 import { STARSTRUCK, trophyId } from "../../content/keys.ts";
 import { ctxOf, fakeRoom, playFace, playKind } from "../helpers/fake-room.ts";
 import { cageIn, edit, fightOf, fixture, read } from "../helpers/cage-fixture.ts";
@@ -155,10 +155,10 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const r = fakeRoom([BIG]);
     for (const k of ["deluxe_cage", "speaker_stack", "live_stream", "measure", "eleven"] as const) playKind(r, k);
     const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
-    expect(v.fight.join(" | ")).toMatch(/every card that puts up bars puts up/);
-    expect(v.fight.join(" | ")).toMatch(/On Camera on a loose thing/);
+    expect(v.fight.join(" | ")).toMatch(/cards that put up bars put up/);
+    expect(v.fight.join(" | ")).toMatch(/for each loose On Camera/);
     expect(v.fight.length).toBe(3);
-    expect(v.turn.join(" | ")).toMatch(/a shut door takes only the bars it needs/);
+    expect(v.turn.join(" | ")).toMatch(/doors take only the bars they need/);
     expect(v.turn.length).toBe(2);
     for (const line of [...v.fight, ...v.turn]) expect(line).not.toMatch(/^(?:for the rest of the fight|this turn),/);
   });
@@ -180,10 +180,10 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     }
   });
 
-  // Synthesis 6 (Nan's opening), A3 r2 (ask A3-nan-draw): three of her ten, drawn by the run.
-  it("the opening lists Nan's ten and draws three of them", () => {
-    expect(game.content.firstChoice?.relics).toEqual(NAN_TEN.map((k) => trophyId(k)));
-    expect(game.content.firstChoice?.drawRelics).toBe(NAN_DRAWS);
+  // Synthesis 6 (the opening), A3 r2 (ask A3-nan-draw): three of its ten, drawn by the run.
+  it("the opening lists its ten and draws three of them", () => {
+    expect(game.content.firstChoice?.relics).toEqual(LOCKER_TEN.map((k) => trophyId(k)));
+    expect(game.content.firstChoice?.drawRelics).toBe(LOCKER_DRAWS);
   });
 
   // The new marks' chips (A3 r1, synthesis 7, TT-0.6): each family's count that stands on a thing is drawn on it in the

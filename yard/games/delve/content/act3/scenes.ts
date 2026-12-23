@@ -62,7 +62,7 @@ export const ACT3_SCENES: Scene[] = [
   },
   // The middle, a row every road runs through: a miner first, then a mender comes for the stone with a stone hound.
   {
-    key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
+    key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "Miner, Hound and Mender", fight: true,
     names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
     opening: n("Marl finds a keystone, and the King's folk want it."),
     lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
