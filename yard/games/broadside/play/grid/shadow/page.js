@@ -1,8 +1,8 @@
 // Her Shadow on the table: what the shared table does not know, drawn over it. The rules say everything; nothing is worked out here.
 import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
-import { pictures, refresher } from '../board/refresher.js'
-import { lessons, where } from './lessons.mjs'
+import { refresher } from '../board/refresher.js'
+import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
 import { HERS, plan } from '../board/plan.js'
@@ -85,8 +85,14 @@ function apart(t) {
       put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + bar.reduce((n, q) => n + over(b, q) * 5, 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 5000 : 0)
       if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
     }
-    put(best.spot); taken.push(best.b)
+    put(best.spot); taken.push(best.b); leads(t, e, best.b)
   }
+}
+/** A label that had to stand off from its foe is tied to it by a thin line. */
+function leads(t, e, b) {
+  const q = t.seen.foes.find((f) => f.id === e.dataset.of), i = e.querySelector('s.lead') ?? e.appendChild(Object.assign(document.createElement('s'), { className: 'lead' })); if (!q) return i.remove()
+  const [x, y] = t.scene.px(t.scene.flat(q.at), 4), n = e.querySelector('b').getBoundingClientRect(), cx = (n.left + n.right) / 2, cy = (n.top + n.bottom) / 2, d = Math.hypot(x - cx, y - cy), r = n.height / 2; i.hidden = d < r + 26
+  i.style.cssText = `left:${(cx - b.left).toFixed(1)}px;top:${(cy - b.top).toFixed(1)}px;width:${Math.max(0, d - 8).toFixed(1)}px;rotate:${Math.atan2(y - cy, x - cx).toFixed(3)}rad`
 }
 /** One bay: its outline on her deck, and what lies in it beside her rail. shot: what comes at it this turn. */
 function bay(t, me, c, shot = null) {
@@ -108,7 +114,7 @@ function foe(t, q, turn, { turns: [come, later] }) {
   if (ends === 'crushed' || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, soon ? 0.4 : 0.9, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, { w: soon ? 3 : 4, dash: soon ? 8 : 0, y: 0.8 }) }
   else if (ends === 'destroyed' || ends === 'taken') t.outline(t.scene.low, q.cells, HERS, 1, { w: 4, y: 0.8 })
   const e = t.tag(t.scene.flat(q.at), 4, `<b>${got ? `${got} of ${size}` : size}</b><span class="${ends ? 'end' : ''}">${ends ? ENDS[ends] ?? ends : soon ? `${name(q)}<em>crushed in 2</em>` : `${name(q)}${q.held ? '<em>held</em>' : ''}`}</span><u>${name(q)}</u>`, `needs ${outer(t, q)}${ends ? ` lost ${ends}` : soon ? ' soon' : got ? ' some' : ''}`, true)
-  e.style.setProperty('--got', `${Math.min(100, (got / size) * 100)}%`)
+  e.style.setProperty('--got', `${Math.min(100, (got / size) * 100)}%`); e.dataset.of = q.id
 }
 const name = (q) => kinds[q.kind]?.name ?? q.kind
 /** Who comes, and where. */
@@ -175,10 +181,7 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way }
-// Offered as soon as there are any: no lesson and no picture, no button for it and nothing before the first fight.
-if (where.length) options.where = led((t, back) => pictures(t, 'Where to be', where, back))
-if (lessons.length) options.refresher = led((t, back) => refresher(t, lessons, back, where.length ? [['Where to be', () => pictures(t, 'Where to be', where, back)]] : []))
+const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
 options.host = window.host // who holds the run, when this page stands in the shell: ../../../client/play.tsx
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
