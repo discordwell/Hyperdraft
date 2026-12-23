@@ -1,12 +1,27 @@
 // The first lesson (../lesson/waters.ts): every play of each water, by the game's own rules.
 // From yard/: node_modules/.bin/vitest run --config games/mothlight/client/vitest.config.ts test/lesson.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Step } from "../../../../packages/shell/src/lesson/lead.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
+import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
+import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { writeGuide } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Shape } from "../engine.tsx";
 import { engine } from "../engine.tsx";
+import client from "../index.tsx";
+import { isDue } from "../lesson/page.tsx";
 import type { Water } from "../lesson/waters.ts";
 import { lesson } from "../lesson/waters.ts";
 
@@ -62,5 +77,70 @@ describe("the first lesson", () => {
     expect(state.screen.screen).toBe("encounter");
     expect(lesson.at(engine.observe(state))).toBeNull();
     expect(steps.map((s) => lesson.at(engine.observe(lesson.run(s.state)))?.turn)).toEqual([1, 1, 1]);
+  });
+});
+
+describe("the first lesson on the page", () => {
+  const box = boxFor({ w: 1440, h: 900 }, "desk");
+  if (!box.ok) throw new Error("no box");
+  /** A run just begun, by whoever this device remembers. */
+  const begun = (storage = memoryStore()) => {
+    const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer }), any = store as unknown as Store<GameShape>;
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular", { seed: 1, intro: false });
+    const press = async (what: RegExp) => {
+      store.press(store.getSnapshot().legal.find((l) => what.test(l.key))!.key);
+      clock.advance(1_000);
+      await Promise.resolve();
+    };
+    const draw = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: any }, createElement(BoxContext.Provider, { value: box.box }, createElement(Page, { box: box.box }))));
+    return { store, any, press, draw };
+  };
+
+  it("comes to a first run before its lanterns, and to nobody who has played or met the guide", async () => {
+    const first = begun();
+    expect(isDue(first.any)).toBe(true);
+    expect(first.draw()).not.toContain("Choose your lantern");
+    await first.press(/^takeRelic:/);
+    expect(isDue(first.any)).toBe(false);
+
+    const played = memoryStore(), met = memoryStore();
+    writePast(played, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
+    writeGuide(met, client.ns, 1);
+    for (const known of [played, met]) {
+      const again = begun(known);
+      expect(isDue(again.any)).toBe(false);
+      expect(again.draw()).toContain("Choose your lantern");
+    }
+  });
+
+  it("goes through its waters, gives one back that went wrong, and leaves the run as it stood", async () => {
+    const { store, any, press, draw } = begun(), run = store.obs();
+    const go = (word: string) => store.lesson()!.buttons.find((b) => b.word === word)!.go();
+    playLesson(any);
+    const start = store.obs(), hand = start?.screen.view === "encounter" ? start.screen.hand.map((c) => c.uid) : [];
+    const plays = (n: number) => press(new RegExp(`^play:${hand[n]}(:|$)`));
+    await plays(0);
+    await plays(1);
+    expect(store.lesson()).toMatchObject({ at: 0, good: false });
+    go("Again");
+    expect(store.obs()).toEqual(start);
+    await plays(1);
+    await plays(0);
+    expect(store.lesson()).toMatchObject({ at: 0, good: true });
+    // The foe is down, and nothing is offered for it.
+    expect(draw()).not.toMatch(/data-action-key/);
+    go("Next");
+    await press(/^play:/);
+    await press(/^endTurn:/);
+    expect(store.lesson()).toMatchObject({ at: 1, good: true });
+    go("Next");
+    await press(/^play:\d+$/);
+    await press(/^play:/);
+    expect(store.lesson()).toMatchObject({ at: 2, good: true });
+    go("Done");
+    expect([store.lesson(), store.obs()]).toEqual([null, run]);
+    expect([lessonLeft(any), isDue(any)]).toEqual([true, false]);
+    expect(draw()).toContain("Choose your lantern");
   });
 });
