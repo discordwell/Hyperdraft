@@ -94,7 +94,8 @@ function swish(s: Synth, at: number, dur: number, from: number, to: number, peak
   s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
 }
 
-export const PATCHES: { readonly [K in DelveSound]: Patch } = {
+/** Every sound as it is drawn. The page and the tools play `PATCHES`. */
+export const DRAWN: { readonly [K in DelveSound]: Patch } = {
   // ---- Cards: the shared library's, and the world's for what is gained and used up
   // A card offered, dealt on the stone before her: it slides, and its edge taps.
   "card.laid": fx(190, -9, (s) => {
@@ -102,12 +103,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
-  // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt, seven of them in a second, was
-  // as loud as the heaviest blow of a fight, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
-  // stands out from its neighbours).
+  // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt was as loud
+  // as a heavy blow, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
+  // stands out from its neighbours). The shuffle, the longest of them, is softer still.
   "card.draw": { ...SHARED["card.draw"], level: -9 },
   "card.discard": { ...SHARED["card.discard"], level: -11 },
-  "card.shuffle": { ...SHARED["card.shuffle"], level: -10 },
+  "card.shuffle": { ...SHARED["card.shuffle"], level: -13 },
   "card.remove": SHARED["card.rip"],
   // Under the pointer: a thumb over the card's edge, barely there.
   "card.over": fx(60, -17, (s) => {
@@ -732,3 +733,20 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });
   }),
 };
+
+/**
+ * How many throws of its dice a sound leaves out before it is drawn, so that its takes are as loud as each other within
+ * 1.5 dB (2026-12-23, as asked; audio.test.ts holds it). Written by `node tools/audio/takes.ts --game delve`: to be run
+ * again when a sound here is drawn anew.
+ */
+const THROWS: { readonly [K in DelveSound]?: number } = {
+  "card.shuffle": 1, "card.over": 2, "card.home": 1, "card.spent": 4, "course.quiet": 2, "course.frost": 2, "ore.lands": 1, "noise.stirs": 2, "fire.stone": 16, "noise.tell": 1, "hit.guarded": 5, "hero.lamp": 5, "foe.climbs": 1,
+  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "walk.step": 2, "ui.over": 2,
+};
+
+export const PATCHES = Object.fromEntries(
+  Object.entries<Patch>(DRAWN).map(([id, p]) => [id, { ...p, draw: (s: Synth) => {
+    for (let n = THROWS[id as DelveSound] ?? 0; n > 0; n--) s.rng();
+    p.draw(s);
+  } }]),
+) as { readonly [K in DelveSound]: Patch };
