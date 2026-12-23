@@ -1,0 +1,1 @@
+H.wiki = async (game) => { await page.goto(`http://127.0.0.1:9660/draft/${game}/wiki`); await wait(2500); await shot('wiki-' + game); const t = await page.evaluate(() => document.body.innerText); const fs = await import('node:fs'); fs.writeFileSync(`~/lab/critic7/a/wiki-${game}.txt`, t); return t }

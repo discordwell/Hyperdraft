@@ -1,0 +1,423 @@
+59,20 85x22 a.t-strip-name "Minecraft" -> NOTHING
+135,20 40x19 span.t-strip-turn "Turn 1" -> NOTHING
+740,20 1142x19 span.t-strip-said "Builder is thinking" -> NOTHING
+1398,20 145x19 span.t-strip-decks "Raider v Builder, Hard" -> NOTHING
+1377,20 8x18 i. "v" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 379ms What happened
+1552,20 36x36 button.t-icon "" -> 439ms How it plays
+1602,20 36x36 button.t-icon "" -> 376ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 382ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 604ms Menu
+622,147 146x29 div.mc-clock "Night in 4" -> NOTHING
+568,146 18x18 svg.mc-sign. "" -> NOTHING
+635,146 100x20 span.mc-clock-word "Night in 4" -> NOTHING
+66,98 92x92 svg.mc-sign. "" -> 342ms Your health 20
+66,88 92x44 span.t-stat.mc-life-n "20" -> 314ms Your health 20
+166,72 84x28 strong. "Raider" -> NOTHING
+1662,98 92x92 svg.mc-sign. "" -> 337ms Their health 20
+1662,88 92x44 span.t-stat.mc-life-n "20" -> 335ms Their health 20
+1558,72 92x28 strong. "Builder" -> NOTHING
+1495,185 45x36 span.mc-count "5" -> 336ms 4 cards in their hand, 25 in their deck
+1484,185 23x23 svg.mc-sign. "" -> 385ms 4 cards in their hand, 25 in their deck
+1509,185 16x36 span.t-stat. "5" -> 355ms Cards in their hand 4 / 4 cards in their hand, 25 in their deck
+1555,185 48x36 span.t-stat.mc-stuff "1" -> 361ms iron 1
+1545,185 27x27 img.mc-bit. "" -> 350ms iron 1
+1571,185 16x36 span.t-now "1" -> 374ms iron 1
+1617,185 48x36 span.t-stat.mc-stuff "1" -> 347ms redstone 1
+1607,185 27x27 img.mc-bit. "" -> 340ms redstone 1
+1633,185 16x36 span.t-now "1" -> 314ms redstone 1
+1678,185 45x27 button.t-pile.mc-grave "0" -> 323ms What they have lost: 0
+1667,185 23x23 svg.mc-sign. "" -> 302ms What they have lost: 0
+1692,185 16x27 span.t-pile-count "0" -> 304ms What they have lost: 0
+49,750 54x49 span.t-stat.mc-stuff "2" -> 300ms wood 2
+40,747 34x34 img.mc-bit. "" -> 315ms wood 2
+65,759 17x29 span.t-now "2" -> 318ms wood 2
+113,750 54x49 span.t-stat.mc-stuff "2" -> 316ms stone 2
+105,747 34x34 img.mc-bit. "" -> 346ms stone 2
+130,759 17x29 span.t-now "2" -> 344ms stone 2
+178,750 54x49 span.t-stat.mc-stuff "0" -> 334ms iron 0
+169,747 34x34 img.mc-bit. "" -> 355ms iron 0
+194,759 17x29 span.t-now "0" -> 348ms iron 0
+243,750 54x49 span.t-stat.mc-stuff "0" -> 363ms redstone 0
+234,747 34x34 img.mc-bit. "" -> 339ms redstone 0
+259,759 17x29 span.t-now "0" -> 326ms redstone 0
+307,750 54x49 span.t-stat.mc-stuff "0" -> 351ms diamond 0
+298,747 34x34 img.mc-bit. "" -> 338ms diamond 0
+323,759 17x29 span.t-now "0" -> 338ms diamond 0
+178,856 312x100 div.mc-crafts "" -> 126ms Wall / Block · takes strikes for what is behind it / stone
+70,856 95x100 div.t-thing.mc-niche "" on<Craft: Torch> -> 147ms Torch / Block · takes strikes for what is behind it / wood / GlowsLights its square and the squares beside it at night.
+70,867 83x70 img.mc-picture. "" on<Craft: Torch> -> 114ms Torch / Block · takes strikes for what is behind it / wood / GlowsLights its square and the squares beside it at night.
+70,821 18x21 img.mc-bit. "" on<Craft: Torch> -> 113ms Torch / Block · takes strikes for what is behind it / wood / GlowsLights its square and the squares beside it at night.
+178,867 83x70 img.mc-picture. "" on<Craft: Wall> -> 132ms Wall / Block · takes strikes for what is behind it / stone
+169,821 21x21 img.mc-bit. "" on<Craft: Wall> -> 103ms Wall / Block · takes strikes for what is behind it / stone
+187,821 21x21 img.mc-bit. "" on<Craft: Wall> -> 110ms Wall / Block · takes strikes for what is behind it / stone
+286,856 95x100 div.t-thing.mc-niche "" on<Craft: Iron Sword> -> 113ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+286,867 83x70 img.mc-picture. "" on<Craft: Iron Sword> -> 149ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+268,821 21x21 img.mc-bit. "" on<Craft: Iron Sword> -> 126ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+286,821 21x21 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 127ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+304,821 21x21 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 143ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+603,824 164x229 div.t-thing.t-hand-card "Hollowed Villager 1 2" on<Hollowed Villager> -> 66ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+603,819 141x152 img.mc-picture. "" on<Hollowed Villager> -> 96ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+603,735 24x28 img.mc-bit. "" on<Hollowed Villager> -> 109ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / iron, redstone / FliesOnly mobs that fly or have Reach can guard against it.
+544,764 21x21 svg.mc-sign. "Worker" on<Hollowed Villager> -> 117ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+603,914 123x15 span. "Hollowed Villager" on<Hollowed Villager> -> 133ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / iron, redstone / FliesOnly mobs that fly or have Reach can guard against it.
+552,883 44x29 span.mc-num "1" on<Hollowed Villager> -> 118ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+542,883 16x16 svg.mc-sign. "" on<Hollowed Villager> -> NOTHING
+598,883 44x29 span.mc-num "2" on<Hollowed Villager> -> 107ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+588,883 16x16 svg.mc-sign. "" on<Hollowed Villager> -> 164ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+756,824 164x229 div.t-thing.t-hand-card "Wither 5 5" on<Wither> -> 92ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+756,819 141x152 img.mc-picture. "" on<Wither> -> 157ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / wood / BurnsDestroyed at daybreak if it stands in the light.
+719,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 93ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+743,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING
+768,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 57ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+792,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING
+697,764 21x21 svg.mc-sign. "Flies" on<Wither> -> 46ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+756,914 58x18 span. "Wither" on<Wither> -> 54ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+704,883 44x29 span.mc-num "5" on<Wither> -> 74ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+694,883 16x16 svg.mc-sign. "" on<Wither> -> NOTHING
+751,883 44x29 span.mc-num "5" on<Wither> -> 51ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+741,883 16x16 svg.mc-sign. "" on<Wither> -> 62ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+908,824 164x229 div.t-thing.t-hand-card "Zombie 2 3" on<Zombie> -> 64ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+908,819 141x152 img.mc-picture. "" on<Zombie> -> 64ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / stone / DigsDestroys every block its hit meets, and goes on.
+908,735 24x28 img.mc-bit. "" on<Zombie> -> 91ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+849,764 21x21 svg.mc-sign. "Burns" on<Zombie> -> NOTHING
+908,914 57x18 span. "Zombie" on<Zombie> -> 47ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+857,883 44x29 span.mc-num "2" on<Zombie> -> 49ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+847,883 16x16 svg.mc-sign. "" on<Zombie> -> NOTHING
+903,883 44x29 span.mc-num "3" on<Zombie> -> 69ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+893,883 16x16 svg.mc-sign. "" on<Zombie> -> 46ms LIES-OVER Monster · comes into the dark / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+1061,824 164x229 div.t-thing.t-hand-card "Creeper 6 1" on<Creeper> -> 50ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1061,819 141x152 img.mc-picture. "" on<Creeper> -> NOTHING
+1049,735 28x28 img.mc-bit. "" on<Creeper> -> 89ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+1073,735 28x28 img.mc-bit. "" on<Creeper> -> 66ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1002,764 21x21 svg.mc-sign. "Digs" on<Creeper> -> 120ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+1061,914 70x18 span. "Creeper" on<Creeper> -> 110ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1009,883 44x29 span.mc-num "6" on<Creeper> -> 71ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+999,883 16x16 svg.mc-sign. "" on<Creeper> -> NOTHING
+1056,883 44x29 span.mc-num "1" on<Creeper> -> 129ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1046,883 16x16 svg.mc-sign. "" on<Creeper> -> 80ms LIES-OVER Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+1213,824 164x229 div.t-thing.t-hand-card "Hollowed Villager 1 2" on<Hollowed Villager> -> 81ms LIES-OVER Monster · comes into the dark / You need 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1213,819 141x152 img.mc-picture. "" on<Hollowed Villager> -> 89ms LIES-OVER Monster / Comes in light or dark, and works in both. / wood / WorkerMines the ground of its lane instead of striking.
+1213,735 24x28 img.mc-bit. "" on<Hollowed Villager> -> NOTHING
+1154,764 21x21 svg.mc-sign. "Worker" on<Hollowed Villager> -> 90ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1213,914 123x15 span. "Hollowed Villager" on<Hollowed Villager> -> 69ms LIES-OVER Monster · comes into the dark / You need 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / wood, redstone / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1162,883 44x29 span.mc-num "1" on<Hollowed Villager> -> 56ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1152,883 16x16 svg.mc-sign. "" on<Hollowed Villager> -> NOTHING
+1208,883 44x29 span.mc-num "2" on<Hollowed Villager> -> 65ms LIES-OVER Monster · comes into the dark / You need 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1198,883 16x16 svg.mc-sign. "" on<Hollowed Villager> -> 43ms LIES-OVER Monster / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+1594,826 223x40 button.t-button.t-undo "↶ Undo" -> NOTHING
+1566,826 17x22 span. "↶" -> NOTHING
+1594,876 223x40 button.t-button.t-end "Thinking" -> NOTHING
+1569,914 48x20 button.t-pile. "25" -> 323ms Your deck: 24
+1554,914 18x18 svg.mc-sign. "" -> 306ms Your deck: 24
+1581,914 24x20 span.t-pile-count "25" -> 300ms Your deck: 24
+1625,914 36x20 button.t-pile.mc-grave "0" -> 319ms What you have lost: 0
+1616,914 18x18 svg.mc-sign. "" -> 304ms What you have lost: 0
+1637,914 12x20 span.t-pile-count "0" -> 293ms What you have lost: 0
+=====
+[r00] ## Play Hollowed Villager in the forest
+PROMISE was: mc-card-name: Hollowed Villager@465,907 ; mc-num: 1@476,869 ; mc-num: 2@523,869 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Zombie@803,906 ; mc-num: 2@781,869 ; mc-num: 3@828,869 ; mc-card-name: Creeper@949,906 ; mc-num: 6@934,869 ; mc-num: 1@980,869 ; mc-card-name: Hollowed Villager@1076,907 ; mc-num: 1@1086,869 ; mc-num: 2@1133,869 ; mc-card-name: Phantom@1254,906 ; mc-num: 3@1239,869 ; mc-num: 1@1285,869 ; t-button: End turn@1541,853
+ is: t-then: 1@42,696 ; mc-card-name: Wither@574,926 ; mc-num: 5@552,889 ; mc-num: 5@599,889 ; mc-card-name: Zombie@727,926 ; mc-num: 2@705,889 ; mc-num: 3@752,889 ; mc-card-name: Creeper@873,926 ; mc-num: 6@858,889 ; mc-num: 1@904,889 ; mc-card-name: Hollowed Villager@999,927 ; mc-num: 1@1010,889 ; mc-num: 2@1057,889 ; mc-card-name: Phantom@1178,926 ; mc-num: 3@1163,889 ; mc-num: 1@1209,889 ; t-button: Put back@1549,866 ; mc-card-name: Hollowed Villager@982,335 ; mc-num: 1@993,295 ; mc-num: 2@1041,295
+AFTER was: t-now: 2@57,744 ; mc-card-name: Hollowed Villager@465,907 ; mc-num: 1@476,869 ; mc-num: 2@523,869 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Zombie@803,906 ; mc-num: 2@781,869 ; mc-num: 3@828,869 ; mc-card-name: Creeper@949,906 ; mc-num: 6@934,869 ; mc-num: 1@980,869 ; mc-card-name: Hollowed Villager@1076,907 ; mc-num: 1@1086,869 ; mc-num: 2@1133,869 ; mc-card-name: Phantom@1254,906 ; mc-num: 3@1239,869 ; mc-num: 1@1285,869
+ is: t-now: 1@739,340 ; t-now: 2@782,340 ; t-now: 1@57,744 ; mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Zombie@727,906 ; mc-num: 2@705,869 ; mc-num: 3@752,869 ; mc-card-name: Creeper@873,906 ; mc-num: 6@858,869 ; mc-num: 1@904,869 ; mc-card-name: Hollowed Villager@999,907 ; mc-num: 1@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Phantom@1178,906 ; mc-num: 3@1163,869 ; mc-num: 1@1209,869
+LOG Play Hollowed Villager in the forest
+[r01] ## Mine the forest yourself: 2 wood
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 3@42,696 ; t-button: Put back@1549,866 ; mc-says: +@652,97
+AFTER was: t-now: 1@509,510 ; t-now: 1@57,744
+ is: t-now: 1@586,340 ; t-now: 3@57,744
+LOG Mine the forest yourself: 2 wood
+[r02] ## Craft a Torch in the forest for 1 wood
+PROMISE was: t-button: End turn@1541,853
+ is: t-then: 2@42,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 3@57,744
+ is: t-now: 2@57,744
+LOG Craft a Torch in the forest for 1 wood
+[r03] ## Play Zombie in the cave
+PROMISE was: mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Zombie@727,906 ; mc-num: 2@705,869 ; mc-num: 3@752,869 ; mc-card-name: Creeper@873,906 ; mc-num: 6@858,869 ; mc-num: 1@904,869 ; mc-card-name: Hollowed Villager@999,907 ; mc-num: 1@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Phantom@1178,906 ; mc-num: 3@1163,869 ; mc-num: 1@1209,869 ; t-button: End turn@1541,853
+ is: t-then: 1@42,696 ; mc-card-name: Wither@650,926 ; mc-num: 5@629,889 ; mc-num: 5@675,889 ; mc-card-name: Creeper@797,926 ; mc-num: 6@781,889 ; mc-num: 1@828,889 ; mc-card-name: Hollowed Villager@923,927 ; mc-num: 1@934,889 ; mc-num: 2@980,889 ; mc-card-name: Phantom@1102,926 ; mc-num: 3@1086,889 ; mc-num: 1@1133,889 ; t-button: Put back@1549,866 ; mc-card-name: Zombie@1028,701 ; mc-num: 2@1005,663 ; mc-num: 3@1053,663
+AFTER was: t-now: 2@57,744 ; mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Zombie@727,906 ; mc-num: 2@705,869 ; mc-num: 3@752,869 ; mc-card-name: Creeper@873,906 ; mc-num: 6@858,869 ; mc-num: 1@904,869 ; mc-card-name: Hollowed Villager@999,907 ; mc-num: 1@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Phantom@1178,906 ; mc-num: 3@1163,869 ; mc-num: 1@1209,869
+ is: t-now: 2@733,679 ; t-now: 3@776,679 ; t-now: 1@57,744 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Creeper@797,906 ; mc-num: 6@781,869 ; mc-num: 1@828,869 ; mc-card-name: Hollowed Villager@923,907 ; mc-num: 1@934,869 ; mc-num: 2@980,869 ; mc-card-name: Phantom@1102,906 ; mc-num: 3@1086,869 ; mc-num: 1@1133,869
+LOG Play Zombie in the cave
+[r04] ## Craft a Torch in the hills for 1 wood
+PROMISE was: t-button: End turn@1541,853
+ is: t-then: 0@42,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 1@57,744
+ is: t-now: 0@57,744
+LOG Craft a Torch in the hills for 1 wood
+[r05] ## Play Creeper in the cave
+PROMISE was: mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Creeper@797,906 ; mc-num: 6@781,869 ; mc-num: 1@828,869 ; mc-card-name: Hollowed Villager@923,907 ; mc-num: 1@934,869 ; mc-num: 2@980,869 ; mc-card-name: Phantom@1102,906 ; mc-num: 3@1086,869 ; mc-num: 1@1133,869 ; t-button: End turn@1541,853
+ is: t-then: 0@106,696 ; mc-card-name: Wither@727,926 ; mc-num: 5@705,889 ; mc-num: 5@752,889 ; mc-card-name: Hollowed Villager@847,927 ; mc-num: 1@858,889 ; mc-num: 2@904,889 ; mc-card-name: Phantom@1025,926 ; mc-num: 3@1010,889 ; mc-num: 1@1057,889 ; t-button: Put back@1549,866 ; mc-card-name: Creeper@1021,701 ; mc-num: 6@1005,663 ; mc-num: 1@1053,663
+AFTER was: t-now: 2@733,679 ; t-now: 3@776,679 ; t-now: 2@121,744 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Creeper@797,906 ; mc-num: 6@781,869 ; mc-num: 1@828,869 ; mc-card-name: Hollowed Villager@923,907 ; mc-num: 1@934,869 ; mc-num: 2@980,869 ; mc-card-name: Phantom@1102,906 ; mc-num: 3@1086,869 ; mc-num: 1@1133,869
+ is: t-now: 2@662,679 ; t-now: 3@705,679 ; t-now: 6@767,679 ; t-now: 1@810,679 ; t-now: 0@121,744 ; mc-card-name: Wither@727,906 ; mc-num: 5@705,869 ; mc-num: 5@752,869 ; mc-card-name: Hollowed Villager@847,907 ; mc-num: 1@858,869 ; mc-num: 2@904,869 ; mc-card-name: Phantom@1025,906 ; mc-num: 3@1010,869 ; mc-num: 1@1057,869
+LOG Play Creeper in the cave
+[r06] ## End turn
+PROMISE was: 
+ is: t-then: 5@1502,138
+AFTER was: t-strip-turn: Turn 2@115,11 ; t-now: 1@950,340 ; t-now: 3@993,340 ; t-now: 1@739,340 ; t-now: 2@782,340 ; t-now: 1@586,340 ; mc-clock-word: Night in 3@746,119 ; t-now: 4@1501,171 ; t-now: 1@1563,171 ; t-now: 1@1625,171 ; mc-card-name: Wither@727,906 ; mc-num: 5@705,869 ; mc-num: 5@752,869 ; mc-card-name: Hollowed Villager@847,907 ; mc-num: 1@858,869 ; mc-num: 2@904,869 ; mc-card-name: Phantom@1025,906 ; mc-num: 3@1010,869 ; mc-num: 1@1057,869 ; t-pile-count: 24@1569,904 ; t-pile-count: 0@1631,904
+ is: t-strip-turn: Turn 4@115,11 ; t-now: 2@950,340 ; t-now: 2@993,340 ; t-now: 6@1292,480 ; t-now: 1@509,510 ; mc-clock-word: Night next@1065,136 ; t-now: 4@1563,171 ; t-now: 2@1625,171 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Hollowed Villager@770,907 ; mc-num: 1@781,869 ; mc-num: 2@828,869 ; mc-card-name: Phantom@949,906 ; mc-num: 3@934,869 ; mc-num: 1@980,869 ; mc-card-name: Skeleton Archer@1079,907 ; mc-num: 3@1086,869 ; mc-num: 2@1133,869 ; t-pile-count: 23@1569,904 ; t-pile-count: 1@1631,904
+LOG End turn ; Mine the cave: 1 iron, 2 redstone ; Play Beacon on the front hills square of their base ; Villager Mason strikes your Hollowed Villager (your Hollowed Villager 2 → 0; Villager Mason 3 → 2) ; End turn
+[r07] ## You strike their base down the forest (Wall 4 → 3)
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 3@1274,290 ; t-button: Put back@1549,866 ; mc-says: Wall 4 → 3@1170,97
+AFTER was: t-now: 4@1279,314 ; t-now: 1@509,510
+ is: t-now: 3@1279,314 ; t-now: 1@806,340
+LOG You strike their base down the forest (Wall 4 → 3)
+[r08] ## Zombie strikes their base down the cave (their health 20 → 18)
+PROMISE was: t-now: 2@662,679 ; t-now: 3@705,679 ; t-button: End turn@1541,853
+ is: t-then: 18@1648,111 ; t-button: Put back@1549,866 ; mc-says: their health 20 → 18@1135,464
+AFTER was: t-now: 20@1636,66
+ is: t-now: 18@1636,66
+LOG Zombie strikes their base down the cave (their health 20 → 18)
+[r09] ## Creeper steps from the cave to the hills
+PROMISE was: t-now: 6@767,679 ; t-now: 1@810,679 ; t-button: End turn@1541,853
+ is: t-button: Put back@1549,866
+AFTER was: t-now: 2@662,679 ; t-now: 3@705,679 ; t-now: 6@767,679 ; t-now: 1@810,679
+ is: t-now: 6@736,510 ; t-now: 1@779,510 ; t-now: 2@733,679 ; t-now: 3@776,679
+LOG Creeper steps from the cave to the hills
+[r10] ## End turn
+PROMISE was: 
+ is: t-then: 5@1564,138
+AFTER was: t-strip-turn: Turn 4@115,11 ; t-now: 1@806,340 ; t-now: 6@736,510 ; t-now: 1@779,510 ; t-now: 1@1163,679 ; mc-clock-word: Night next@1065,136 ; t-now: 4@1563,171 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Hollowed Villager@770,907 ; mc-num: 1@781,869 ; mc-num: 2@828,869 ; mc-card-name: Phantom@949,906 ; mc-num: 3@934,869 ; mc-num: 1@980,869 ; mc-card-name: Skeleton Archer@1079,907 ; mc-num: 3@1086,869 ; mc-num: 2@1133,869 ; t-pile-count: 23@1569,904 ; t-pile-count: 1@1631,904
+ is: t-strip-turn: Turn 6@115,11 ; t-now: 5@1413,480 ; t-now: 1@1154,510 ; t-now: 1@509,510 ; t-now: 3@1555,670 ; mc-clock-word: Day in 3@755,119 ; t-now: 3@1501,171 ; t-now: 1@1563,171 ; mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Hollowed Villager@694,907 ; mc-num: 1@705,869 ; mc-num: 2@752,869 ; mc-card-name: Phantom@873,906 ; mc-num: 3@858,869 ; mc-num: 1@904,869 ; mc-card-name: Skeleton Archer@1002,907 ; mc-num: 3@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Wither@1184,906 ; mc-num: 5@1163,869 ; mc-num: 5@1209,869 ; t-pile-count: 22@1569,904 ; t-pile-count: 2@1631,904 ; t-banner: Your turn@760,449
+LOG End turn ; Villager Mason mines the forest: 2 wood, 1 stone ; Mine the hills: 2 stone ; Play Village Watchtower on the middle hills square of their base ; Play Crafting Table on the back cave square of their base ; End turn
+[r11] ## Mine the forest yourself: 3 wood
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 3@42,696 ; t-button: Put back@1549,866 ; mc-says: +@643,97
+AFTER was: t-now: 1@509,510 ; t-now: 0@57,744
+ is: t-now: 1@586,340 ; t-now: 3@57,744
+LOG Mine the forest yourself: 3 wood
+[r12] ## Zombie strikes their base down the cave (Crafting Table 3 → 1)
+PROMISE was: t-now: 2@733,679 ; t-now: 3@776,679 ; t-button: End turn@1541,853
+ is: t-then: 1@1546,640 ; t-button: Put back@1549,866 ; mc-says: Crafting Table 3 → 1@1134,464
+AFTER was: t-now: 3@1555,670
+ is: t-now: 1@1555,670
+LOG Zombie strikes their base down the cave (Crafting Table 3 → 1)
+[r13] ## Craft a Torch in the cave for 1 wood
+PROMISE was: t-button: End turn@1541,853
+ is: t-then: 2@42,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 3@57,744
+ is: t-now: 2@57,744
+LOG Craft a Torch in the cave for 1 wood
+[r14] ## Play Hollowed Villager in the hills
+PROMISE was: mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Hollowed Villager@694,907 ; mc-num: 1@705,869 ; mc-num: 2@752,869 ; mc-card-name: Phantom@873,906 ; mc-num: 3@858,869 ; mc-num: 1@904,869 ; mc-card-name: Skeleton Archer@1002,907 ; mc-num: 3@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Wither@1184,906 ; mc-num: 5@1163,869 ; mc-num: 5@1209,869 ; t-button: End turn@1541,853
+ is: t-then: 1@42,696 ; mc-card-name: Wither@650,926 ; mc-num: 5@629,889 ; mc-num: 5@675,889 ; mc-card-name: Phantom@796,926 ; mc-num: 3@781,889 ; mc-num: 1@828,889 ; mc-card-name: Skeleton Archer@926,927 ; mc-num: 3@934,889 ; mc-num: 2@980,889 ; mc-card-name: Wither@1108,926 ; mc-num: 5@1086,889 ; mc-num: 5@1133,889 ; t-button: Put back@1549,866 ; mc-card-name: Hollowed Villager@988,512 ; mc-num: 1@999,473 ; mc-num: 2@1047,473
+AFTER was: t-now: 2@57,744 ; mc-card-name: Wither@574,906 ; mc-num: 5@552,869 ; mc-num: 5@599,869 ; mc-card-name: Hollowed Villager@694,907 ; mc-num: 1@705,869 ; mc-num: 2@752,869 ; mc-card-name: Phantom@873,906 ; mc-num: 3@858,869 ; mc-num: 1@904,869 ; mc-card-name: Skeleton Archer@1002,907 ; mc-num: 3@1010,869 ; mc-num: 2@1057,869 ; mc-card-name: Wither@1184,906 ; mc-num: 5@1163,869 ; mc-num: 5@1209,869
+ is: t-now: 1@736,510 ; t-now: 2@779,510 ; t-now: 1@57,744 ; mc-card-name: Wither@650,906 ; mc-num: 5@629,869 ; mc-num: 5@675,869 ; mc-card-name: Phantom@796,906 ; mc-num: 3@781,869 ; mc-num: 1@828,869 ; mc-card-name: Skeleton Archer@926,907 ; mc-num: 3@934,869 ; mc-num: 2@980,869 ; mc-card-name: Wither@1108,906 ; mc-num: 5@1086,869 ; mc-num: 5@1133,869
+LOG Play Hollowed Villager in the hills
+[r15] ## Craft a Torch on the front forest square of your base for 1 wood
+PROMISE was: t-button: End turn@1541,853
+ is: t-then: 0@42,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 1@57,744
+ is: t-now: 0@57,744
+LOG Craft a Torch on the front forest square of your base for 1 wood
+=====
+59,20 85x22 a.t-strip-name "Minecraft" -> NOTHING
+135,20 40x19 span.t-strip-turn "Turn 6" -> NOTHING
+740,20 1142x19 span.t-strip-said "Your turn" -> NOTHING
+1398,20 145x19 span.t-strip-decks "Raider v Builder, Hard" -> NOTHING
+1377,20 8x18 i. "v" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 314ms What happened
+1552,20 36x36 button.t-icon "" -> 360ms How it plays
+1602,20 36x36 button.t-icon "" -> 336ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 341ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 344ms Menu
+448,252 138x173 div.t-place.mc-spot "" -> 118ms LIES-OVER Torch / Block · takes strikes for what is behind it / GlowsLights its square and the squares beside it at night.
+450,269 97x118 div.t-thing.mc-body "" on<Torch> -> 116ms Torch / Block · takes strikes for what is behind it / GlowsLights its square and the squares beside it at night.
+436,430 143x158 div.t-place.mc-spot "" -> NOTHING
+423,617 149x179 div.t-place.mc-spot "" -> 350ms Your square 3, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+330,252 144x173 div.t-place.mc-spot "" -> NOTHING
+314,430 149x158 div.t-place.mc-spot "" -> 373ms Your square 5, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+298,617 155x179 div.t-place.mc-spot "" -> 354ms Your square 6, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+212,252 149x173 div.t-place.mc-spot "" -> 365ms Your square 7, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+192,430 155x158 div.t-place.mc-spot "6" -> 149ms LIES-OVER Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+194,450 112x87 div.t-thing.mc-body "6" on<Bed> -> 156ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+194,489 33x20 span.t-stat.mc-num "6" on<Bed> -> 126ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+187,489 11x11 svg.mc-sign. "" on<Bed> -> 129ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+201,489 11x20 span.t-now "6" on<Bed> -> 125ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+172,617 162x179 div.t-place.mc-spot "" -> 347ms Your square 9, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+1117,215 37x29 span.mc-gives "" -> 368ms They take 2 wood from the forest: mined this turn
+1108,211 21x21 img.mc-bit. "" -> 381ms They take 2 wood from the forest: mined this turn
+1126,211 21x21 img.mc-bit. "" -> 360ms They take 2 wood from the forest: mined this turn
+1280,252 138x173 div.t-place.mc-spot "3" -> 123ms LIES-OVER Wall / Block · takes strikes for what is behind it
+1278,269 104x118 div.t-thing.mc-body "3" on<Wall> -> 151ms Wall / Block · takes strikes for what is behind it
+1278,323 33x20 span.t-stat.mc-num "3" on<Wall> -> 164ms Wall / Block · takes strikes for what is behind it
+1271,323 11x11 svg.mc-sign. "" on<Wall> -> 166ms Wall / Block · takes strikes for what is behind it
+1285,323 11x20 span.t-now "3" on<Wall> -> 121ms Wall / Block · takes strikes for what is behind it
+1398,252 144x173 div.t-place.mc-spot "" -> 382ms Their square 4, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+1516,252 149x173 div.t-place.mc-spot "" -> 367ms Their square 7, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+969,267 85x131 div.t-thing.mc-body "2 2" on<Villager Mason> -> 122ms Villager Mason / Folk · comes into the light · works in the light / As he comes, he builds a Wall in your base. / WorkerMines the ground of its lane instead of striking.
+948,351 40x24 span.t-stat.mc-num "2" on<Villager Mason> -> NOTHING
+940,351 14x14 svg.mc-sign. "Tired: it does not guard" on<Villager Mason> -> NOTHING
+956,351 13x24 span.t-now "2" on<Villager Mason> -> NOTHING
+991,351 40x24 span.t-stat.mc-num "2" on<Villager Mason> -> NOTHING
+983,351 14x14 svg.mc-sign. "" on<Villager Mason> -> NOTHING
+999,351 13x24 span.t-now "2" on<Villager Mason> -> NOTHING
+611,215 74x29 span.mc-gives "" -> 343ms You take 4 wood from the forest: mined this turn
+583,211 21x21 img.mc-bit. "" -> 343ms You take 4 wood from the forest: mined this turn
+602,211 21x21 img.mc-bit. "" -> 354ms You take 4 wood from the forest: mined this turn
+620,211 21x21 img.mc-bit. "" -> 347ms You take 4 wood from the forest: mined this turn
+639,211 21x21 img.mc-bit. "" -> 362ms You take 4 wood from the forest: mined this turn
+584,251 131x191 div.t-thing.mc-body "1" on<You> -> 347ms You
+584,351 40x24 span.t-stat.mc-num "1" on<You> -> 362ms Strike 1
+576,351 14x14 svg.mc-sign. "" on<You> -> 368ms Strike 1
+593,351 13x24 span.t-now "1" on<You> -> 373ms Strike 1
+835,223 77x166 div.t-place.mc-spot "" -> NOTHING
+1125,362 56x29 span.mc-gives "" -> 379ms They take 2 stone, 1 iron from the hills: mined this turn
+1106,358 21x21 img.mc-bit. "" -> 507ms They take 2 stone, 1 iron from the hills: mined this turn
+1143,358 21x21 img.mc-bit. "" -> 476ms They take 2 stone, 1 iron from the hills: mined this turn
+1292,430 143x158 div.t-place.mc-spot "6" -> 214ms Beacon / Building · takes strikes for what is behind it / Your folk have +1 attack, and all three lanes are lit for them. / GlowsLights its square and the squares beside it at night.
+1290,435 107x118 div.t-thing.mc-body "6" on<Beacon> -> 181ms Beacon / Building · takes strikes for what is behind it / Your folk have +1 attack, and all three lanes are lit for them. / GlowsLights its square and the squares beside it at night.
+1290,489 33x20 span.t-stat.mc-num "6" on<Beacon> -> 172ms Beacon / Building · takes strikes for what is behind it / Your folk have +1 attack, and all three lanes are lit for them. / GlowsLights its square and the squares beside it at night.
+1283,489 11x11 svg.mc-sign. "" on<Beacon> -> 239ms Beacon / Building · takes strikes for what is behind it / Your folk have +1 attack, and all three lanes are lit for them. / GlowsLights its square and the squares beside it at night.
+1297,489 11x20 span.t-now "6" on<Beacon> -> 208ms Beacon / Building · takes strikes for what is behind it / Your folk have +1 attack, and all three lanes are lit for them. / GlowsLights its square and the squares beside it at night.
+1414,430 149x158 div.t-place.mc-spot "5" -> 152ms Village Watchtower / Building · takes strikes for what is behind it / When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for 2.
+1412,423 113x143 div.t-thing.mc-body "5" on<Village Watchtower> -> 199ms Village Watchtower / Building · takes strikes for what is behind it / When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for 2.
+1412,489 33x20 span.t-stat.mc-num "5" on<Village Watchtower> -> 144ms Village Watchtower / Building · takes strikes for what is behind it / When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for 2.
+1405,489 11x11 svg.mc-sign. "" on<Village Watchtower> -> 162ms Village Watchtower / Building · takes strikes for what is behind it / When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for 2.
+1419,489 11x20 span.t-now "5" on<Village Watchtower> -> 160ms Village Watchtower / Building · takes strikes for what is behind it / When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for 2.
+1536,430 155x158 div.t-place.mc-spot "6" -> 153ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1534,450 112x87 div.t-thing.mc-body "6" on<Bed> -> 132ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1534,489 33x20 span.t-stat.mc-num "6" on<Bed> -> 161ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1527,489 11x11 svg.mc-sign. "" on<Bed> -> 161ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1541,489 11x20 span.t-now "6" on<Bed> -> 111ms Bed / Building · takes strikes for what is behind it / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+1152,423 135x184 div.t-thing.mc-body "1" on<The other player> -> NOTHING
+1152,521 40x24 span.t-stat.mc-num "1" on<The other player> -> 384ms Strike 1
+1144,521 14x14 svg.mc-sign. "" on<The other player> -> 336ms Strike 1
+1161,521 13x24 span.t-now "1" on<The other player> -> 349ms Strike 1
+603,373 37x29 span.mc-gives "" -> 347ms You take 2 stone from the hills. One deeper: 2 stone, 1 iron
+594,368 21x21 img.mc-bit. "" -> 338ms You take 2 stone from the hills. One deeper: 2 stone, 1 iron
+613,368 21x21 img.mc-bit. "" -> 353ms You take 2 stone from the hills. One deeper: 2 stone, 1 iron
+755,436 88x125 div.t-thing.mc-body "1 2" on<Hollowed Villager> -> 115ms Hollowed Villager / Monster / It came this turn / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking.
+734,521 40x24 span.t-stat.mc-num "1" on<Hollowed Villager> -> NOTHING
+726,521 14x14 svg.mc-sign. "" on<Hollowed Villager> -> NOTHING
+742,521 13x24 span.t-now "1" on<Hollowed Villager> -> NOTHING
+777,521 40x24 span.t-stat.mc-num "2" on<Hollowed Villager> -> NOTHING
+769,521 14x14 svg.mc-sign. "" on<Hollowed Villager> -> NOTHING
+785,521 13x24 span.t-now "2" on<Hollowed Villager> -> NOTHING
+834,384 80x166 div.t-place.mc-spot "" -> NOTHING
+1132,538 74x29 span.mc-gives "" -> 368ms They take 1 iron, 2 redstone, 1 diamond from the cave
+1104,534 21x21 img.mc-bit. "" -> 372ms They take 1 iron, 2 redstone, 1 diamond from the cave
+1123,534 21x21 img.mc-bit. "" -> 346ms They take 1 iron, 2 redstone, 1 diamond from the cave
+1141,534 21x21 img.mc-bit. "" -> 361ms They take 1 iron, 2 redstone, 1 diamond from the cave
+1160,534 21x21 img.mc-bit. "" -> 341ms They take 1 iron, 2 redstone, 1 diamond from the cave
+1305,617 149x179 div.t-place.mc-spot "" -> NOTHING
+1430,617 155x179 div.t-place.mc-spot "" -> 375ms Their square 6, dark / Dark and empty: a monster can come here. A Torch lights its own square and those beside it.
+1556,617 162x179 div.t-place.mc-spot "1" -> 100ms LIES-OVER Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more.
+1553,625 108x118 div.t-thing.mc-body "1" on<Crafting Table> -> 121ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more.
+1553,679 33x20 span.t-stat.mc-num "1" on<Crafting Table> -> 156ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more.
+1546,679 11x11 svg.mc-sign. "" on<Crafting Table> -> 108ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more.
+1560,679 11x20 span.t-now "1" on<Crafting Table> -> 159ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more.
+596,558 37x29 span.mc-gives "" -> 380ms You take 1 iron, 1 redstone from the cave. One deeper: 1 iron, 2 redstone
+587,554 21x21 img.mc-bit. "" -> 361ms You take 1 iron, 1 redstone from the cave. One deeper: 1 iron, 2 redstone
+605,554 21x21 img.mc-bit. "" -> 380ms You take 1 iron, 1 redstone from the cave. One deeper: 1 iron, 2 redstone
+752,624 90x131 div.t-thing.mc-body "2 3" on<Zombie> -> 127ms Zombie / Monster · comes into the dark / It is tired / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light.
+731,690 40x24 span.t-stat.mc-num "2" on<Zombie> -> NOTHING
+723,690 14x14 svg.mc-sign. "Tired: it does not guard" on<Zombie> -> NOTHING
+739,690 13x24 span.t-now "2" on<Zombie> -> NOTHING
+774,690 40x24 span.t-stat.mc-num "3" on<Zombie> -> NOTHING
+766,690 14x14 svg.mc-sign. "" on<Zombie> -> NOTHING
+782,690 13x24 span.t-now "3" on<Zombie> -> NOTHING
+833,568 82x166 div.t-place.mc-spot "" -> NOTHING
+783,129 128x29 div.mc-clock "Day in 3" -> 364ms By night only torches, and what else glows, give light. Day comes in 3 turns, both players' turns counted.
+738,129 18x18 svg.mc-sign. "" -> 361ms By night only torches, and what else glows, give light. Day comes in 3 turns, both players' turns counted.
+796,129 82x20 span.mc-clock-word "Day in 3" -> 331ms By night only torches, and what else glows, give light. Day comes in 3 turns, both players' turns counted.
+66,98 92x92 svg.mc-sign. "" -> 339ms Your health 20
+66,88 92x44 span.t-stat.mc-life-n "20" -> 332ms Your health 20
+166,72 84x28 strong. "Raider" -> NOTHING
+1662,98 92x92 svg.mc-sign. "" -> 329ms Their health 18
+1662,88 92x44 span.t-stat.mc-life-n "18" -> 338ms Their health 18
+1558,72 92x28 strong. "Builder" -> NOTHING
+1495,185 45x36 span.mc-count "3" -> 362ms 3 cards in their hand, 23 in their deck
+1484,185 23x23 svg.mc-sign. "" -> 346ms 3 cards in their hand, 23 in their deck
+1509,185 16x36 span.t-stat. "3" -> 353ms Cards in their hand 3 / 3 cards in their hand, 23 in their deck
+1555,185 48x36 span.t-stat.mc-stuff "1" -> 352ms stone 1
+1545,185 27x27 img.mc-bit. "" -> 359ms stone 1
+1571,185 16x36 span.t-now "1" -> 341ms stone 1
+1617,185 48x36 span.t-stat.mc-stuff "2" -> 357ms redstone 2
+1607,185 27x27 img.mc-bit. "" -> 387ms redstone 2
+1633,185 16x36 span.t-now "2" -> 359ms redstone 2
+1678,185 45x27 button.t-pile.mc-grave "0" -> 393ms What they have lost: 0
+1667,185 23x23 svg.mc-sign. "" -> 348ms What they have lost: 0
+1692,185 16x27 span.t-pile-count "0" -> 343ms What they have lost: 0
+49,750 54x49 span.t-stat.mc-stuff "0" -> 342ms wood 0
+40,747 34x34 img.mc-bit. "" -> 354ms wood 0
+65,759 17x29 span.t-now "0" -> 356ms wood 0
+113,750 54x49 span.t-stat.mc-stuff "0" -> 339ms stone 0
+105,747 34x34 img.mc-bit. "" -> 344ms stone 0
+130,759 17x29 span.t-now "0" -> 344ms stone 0
+178,750 54x49 span.t-stat.mc-stuff "0" -> 331ms iron 0
+169,747 34x34 img.mc-bit. "" -> 367ms iron 0
+194,759 17x29 span.t-now "0" -> 346ms iron 0
+243,750 54x49 span.t-stat.mc-stuff "0" -> 364ms redstone 0
+234,747 34x34 img.mc-bit. "" -> 345ms redstone 0
+259,759 17x29 span.t-now "0" -> 362ms redstone 0
+307,750 54x49 span.t-stat.mc-stuff "0" -> 353ms diamond 0
+298,747 34x34 img.mc-bit. "" -> 353ms diamond 0
+323,759 17x29 span.t-now "0" -> 387ms diamond 0
+178,856 312x100 div.mc-crafts "" -> 158ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone
+70,856 95x100 div.t-thing.mc-niche "" on<Craft: Torch> -> 143ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night.
+70,867 83x70 img.mc-picture. "" on<Craft: Torch> -> 140ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night.
+70,821 18x21 img.mc-bit.mc-lack "" on<Craft: Torch> -> 179ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night.
+178,867 83x70 img.mc-picture. "" on<Craft: Wall> -> 118ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone
+169,821 21x21 img.mc-bit.mc-lack "" on<Craft: Wall> -> 154ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone
+187,821 21x21 img.mc-bit.mc-lack "" on<Craft: Wall> -> 133ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone
+286,856 95x100 div.t-thing.mc-niche "" on<Craft: Iron Sword> -> 201ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+286,867 83x70 img.mc-picture. "" on<Craft: Iron Sword> -> 113ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+268,821 21x21 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 151ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+286,821 21x21 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 126ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+304,821 21x21 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 130ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood
+679,824 164x229 div.t-thing.t-hand-card "Wither 5 5" on<Wither> -> 106ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+679,819 141x152 img.mc-picture. "" on<Wither> -> NOTHING
+643,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 86ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+667,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING GREY:"iron"
+692,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 88ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+716,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING GREY:"redstone"
+621,764 21x21 svg.mc-sign. "Flies" on<Wither> -> 91ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+679,914 58x18 span. "Wither" on<Wither> -> NOTHING
+628,883 44x29 span.mc-num "5" on<Wither> -> 113ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+618,883 16x16 svg.mc-sign. "" on<Wither> -> NOTHING
+674,883 44x29 span.mc-num "5" on<Wither> -> 137ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+665,883 16x16 svg.mc-sign. "" on<Wither> -> NOTHING
+832,824 164x229 div.t-thing.t-hand-card "Phantom 3 1" on<Phantom> -> 95ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+832,819 141x152 img.mc-picture. "" on<Phantom> -> NOTHING
+820,735 28x28 img.mc-bit.mc-lack "" on<Phantom> -> 117ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+844,735 28x28 img.mc-bit.mc-lack "" on<Phantom> -> NOTHING GREY:"redstone"
+773,764 21x21 svg.mc-sign. "Flies" on<Phantom> -> 98ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+832,914 71x18 span. "Phantom" on<Phantom> -> NOTHING
+780,883 44x29 span.mc-num "3" on<Phantom> -> 134ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+771,883 16x16 svg.mc-sign. "" on<Phantom> -> NOTHING
+827,883 44x29 span.mc-num "1" on<Phantom> -> 105ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up.
+817,883 16x16 svg.mc-sign. "" on<Phantom> -> NOTHING
+984,824 164x229 div.t-thing.t-hand-card "Skeleton Archer 3 2" on<Skeleton Archer> -> 93ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+984,819 141x152 img.mc-picture. "" on<Skeleton Archer> -> NOTHING
+972,735 28x28 img.mc-bit.mc-lack "" on<Skeleton Archer> -> 223ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+997,735 28x28 img.mc-bit.mc-lack "" on<Skeleton Archer> -> NOTHING GREY:"stone"
+926,764 21x21 svg.mc-sign. "Ranged" on<Skeleton Archer> -> 178ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+926,788 21x21 svg.mc-sign. "Reach" on<Skeleton Archer> -> NOTHING
+984,914 117x15 span. "Skeleton Archer" on<Skeleton Archer> -> 111ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+933,883 44x29 span.mc-num "3" on<Skeleton Archer> -> NOTHING
+923,883 16x16 svg.mc-sign. "" on<Skeleton Archer> -> 72ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+979,883 44x29 span.mc-num "2" on<Skeleton Archer> -> NOTHING
+970,883 16x16 svg.mc-sign. "" on<Skeleton Archer> -> 112ms LIES-OVER Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs.
+1137,824 164x229 div.t-thing.t-hand-card "Wither 5 5" on<Wither> -> 185ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1137,819 141x152 img.mc-picture. "" on<Wither> -> NOTHING
+1100,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 76ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1125,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING GREY:"iron"
+1149,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> 75ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1174,735 28x28 img.mc-bit.mc-lack "" on<Wither> -> NOTHING GREY:"redstone"
+1078,764 21x21 svg.mc-sign. "Flies" on<Wither> -> 80ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1137,914 58x18 span. "Wither" on<Wither> -> NOTHING
+1085,883 44x29 span.mc-num "5" on<Wither> -> 83ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1076,883 16x16 svg.mc-sign. "" on<Wither> -> NOTHING
+1132,883 44x29 span.mc-num "5" on<Wither> -> 89ms LIES-OVER Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it.
+1122,883 16x16 svg.mc-sign. "" on<Wither> -> NOTHING
+1594,804 223x40 button.t-button.t-undo "↶ Undo" -> 387ms Take the last move back
+1566,804 17x22 span. "↶" -> 343ms Take the last move back
+1594,865 223x62 button.t-button.t-end "End turn" -> NOTHING
+1569,914 48x20 button.t-pile. "22" -> 361ms Your deck: 22
+1554,914 18x18 svg.mc-sign. "" -> 361ms Your deck: 22
+1581,914 24x20 span.t-pile-count "22" -> 351ms Your deck: 22
+1625,914 36x20 button.t-pile.mc-grave "2" -> 122ms Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+1616,914 18x18 svg.mc-sign. "" -> 144ms Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.
+1637,914 12x20 span.t-pile-count "2" -> 135ms Monster · comes into the dark / Blows itself up as it strikes: every other enemy mob in its lane takes 2. / DigsDestroys every block its hit meets, and goes on.

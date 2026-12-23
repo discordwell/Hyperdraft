@@ -1,0 +1,5 @@
+{"frames":94,"sounds":9,"marks":2}
+main 2 you resolve Ephemerate happens falls / 3 you trigger Attended Knight's ability goes off  / 4 you resolve Attended Knight's ability happens 
+[]
+  0    0.19s eph                                                                    11 pictures, 3 differ; heard: drop@51, play@154, tap@195
+  1    0.42s they: Ephemerate happens                                               82 pictures, 26 differ; heard: play@-75, tap@-34, back@447, down@1078, down@1374

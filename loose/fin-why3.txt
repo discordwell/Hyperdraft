@@ -1,5 +1,0 @@
-seed 22: "wrong": {}}
-seed 12: "wrong": {}}
-pressed s0c27 [{"x":222,"y":599.8359375,"l":187,"w":70,"h":126.296875,"t":536.6875},{"x":222,"y":599.8359375,"l":187,"w":70,"h":126.296875,"t":536.6875}] [["unblock","Take Groundhog out of the block"]] ["Take Groundhog out of the block"] fi-hit < t-place fi-half < fi-street < fi
-seed 2: "wrong": {  "a press alone played Groundhog, 3 Attack, 3 Health, 1 Debt": 1 }}
-seed 32: "wrong": {}}

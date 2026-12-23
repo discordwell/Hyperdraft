@@ -1,0 +1,118 @@
+null
+123,22 40x19 span.t-strip-turn "Turn 8" -> NOTHING
+185,22 71x16 span.t-strip-said "Your turn" -> NOTHING
+246,22 40x40 button.t-icon "" -> 935ms What happened / Wiki GREY:"What happened"
+286,22 40x40 button.t-icon "" -> 967ms How it plays / Wiki GREY:"How it plays"
+326,22 40x40 button.t-icon "" -> 933ms Sound is on / Wiki GREY:"Sound is on"
+366,22 40x40 button.t-icon "" -> 999ms Menu / Wiki GREY:"Menu"
+63,97 109x20 div.mc-clock "Day next" -> 907ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more. / Wiki
+21,97 14x14 svg.mc-sign. "" -> 912ms By night only torches, and what else glows, give light. Day comes in 1 turn, both players' turns counted. / Wiki GREY:"By night only torches, and what else glows, give light. Day comes in 1 turn, both players' turns counted."
+74,97 75x15 span.mc-clock-word "Day next" -> 991ms Crafting Table / Building · takes strikes for what is behind it / The Walls you craft cost 1 stone less and have 2 more health. Your Iron Sword costs 1 iron less and deals 2 more. / Wiki
+32,681 48x48 svg.mc-sign. "" -> 939ms Your health 20 / Wiki
+32,677 48x23 span.t-stat.mc-life-n "20" -> 953ms Your health 20 / Wiki
+360,74 48x48 svg.mc-sign. "" -> 936ms Their health 20 / Wiki
+360,70 48x23 span.t-stat.mc-life-n "20" -> 916ms Their health 20 / Wiki
+238,64 28x24 span.mc-count "1" -> 939ms Cards in their hand 1 / 1 cards in their hand, 22 in their deck / Wiki GREY:"1 cards in their hand, 22 in their deck"
+232,64 15x15 svg.mc-sign. "" -> 881ms 1 cards in their hand, 22 in their deck / Wiki GREY:"1 cards in their hand, 22 in their deck"
+247,64 11x24 span.t-stat. "1" -> 899ms Cards in their hand 1 / 1 cards in their hand, 22 in their deck / Wiki GREY:"1 cards in their hand, 22 in their deck"
+273,64 28x24 span.t-stat.mc-stuff "2" -> 910ms redstone 2 / Wiki GREY:"redstone"
+267,64 15x15 img.mc-bit. "" -> 914ms redstone 2 / Wiki GREY:"redstone"
+282,64 11x24 span.t-now "2" -> 923ms redstone 2 / Wiki
+308,64 28x18 button.t-pile.mc-grave "0" -> 879ms What they have lost: 0 / Wiki
+302,64 15x15 svg.mc-sign. "" -> 918ms What they have lost: 0 / Wiki
+317,64 11x18 span.t-pile-count "0" -> 928ms What they have lost: 0 / Wiki
+80,678 30x38 span.t-stat.mc-stuff "0" -> 878ms wood 0 / Wiki GREY:"wood"
+79,673 24x24 img.mc-bit. "" -> 910ms wood 0 / Wiki GREY:"wood"
+88,688 11x19 span.t-now "0" -> 890ms wood 0 / Wiki
+115,678 30x38 span.t-stat.mc-stuff "0" -> 890ms stone 0 / Wiki GREY:"stone"
+114,673 24x24 img.mc-bit. "" -> 917ms stone 0 / Wiki GREY:"stone"
+123,688 11x19 span.t-now "0" -> 875ms stone 0 / Wiki
+150,678 30x38 span.t-stat.mc-stuff "0" -> 913ms iron 0 / Wiki GREY:"iron"
+149,673 24x24 img.mc-bit. "" -> 906ms iron 0 / Wiki GREY:"iron"
+158,688 11x19 span.t-now "0" -> 906ms iron 0 / Wiki
+185,678 30x38 span.t-stat.mc-stuff "0" -> 979ms redstone 0 / Wiki GREY:"redstone"
+184,673 24x24 img.mc-bit. "" -> 945ms redstone 0 / Wiki GREY:"redstone"
+193,688 11x19 span.t-now "0" -> 942ms redstone 0 / Wiki
+220,678 30x38 span.t-stat.mc-stuff "0" -> 905ms diamond 0 / Wiki GREY:"diamond"
+219,673 24x24 img.mc-bit. "" -> 883ms diamond 0 / Wiki GREY:"diamond"
+228,688 11x19 span.t-now "0" -> 944ms diamond 0 / Wiki
+357,772 50x123 div.mc-crafts "" -> 932ms LIES-OVER Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki
+357,729 50x37 div.t-thing.mc-niche "" on<Craft: Torch> -> 934ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+365,729 30x33 img.mc-picture. "" on<Craft: Torch> -> 902ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+338,729 12x14 img.mc-bit.mc-lack "" on<Craft: Torch> -> 892ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki GREY:"wood"
+365,772 30x33 img.mc-picture. "" on<Craft: Wall> -> 995ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki
+338,765 12x14 img.mc-bit.mc-lack "" on<Craft: Wall> -> 938ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki GREY:"stone"
+338,779 12x14 img.mc-bit.mc-lack "" on<Craft: Wall> -> 950ms Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki GREY:"stone"
+357,815 50x37 div.t-thing.mc-niche "" on<Craft: Iron Sword> -> 1051ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki
+365,815 30x33 img.mc-picture. "" on<Craft: Iron Sword> -> 958ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki
+338,801 12x14 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 1025ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki GREY:"wood"
+338,815 12x14 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 876ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki GREY:"iron"
+338,829 12x14 img.mc-bit.mc-lack "" on<Craft: Iron Sword> -> 888ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki GREY:"iron"
+51,772 86x120 div.t-thing.t-hand-card "1 1 2" on<Hollowed Villager> -> 995ms LIES-OVER Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+37,778 74x97 img.mc-picture. "" on<Hollowed Villager> -> 1010ms LIES-OVER Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+36,726 18x18 img.mc-bit.mc-lack "" on<Hollowed Villager> -> 1146ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki GREY:"wood"
+45,730 10x13 b. "1" on<Hollowed Villager> -> 1218ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+20,745 11x11 svg.mc-sign. "Worker" on<Hollowed Villager> -> 1045ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+23,817 22x18 span.mc-num "1" on<Hollowed Villager> -> 1091ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+18,817 9x9 svg.mc-sign. "" on<Hollowed Villager> -> 1012ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+47,817 22x18 span.mc-num "2" on<Hollowed Villager> -> 1073ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+42,817 9x9 svg.mc-sign. "" on<Hollowed Villager> -> 1092ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+108,772 86x120 div.t-thing.t-hand-card "2 2 5 5" on<Wither> -> 957ms LIES-OVER Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+94,778 74x97 img.mc-picture. "" on<Wither> -> 908ms LIES-OVER Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+81,726 18x18 img.mc-bit.mc-lack "" on<Wither> -> 943ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki GREY:"iron"
+90,730 10x13 b. "2" on<Wither> -> 961ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+105,726 18x18 img.mc-bit.mc-lack "" on<Wither> -> 929ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+115,730 10x13 b. "2" on<Wither> -> 883ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+77,745 11x11 svg.mc-sign. "Flies" on<Wither> -> 906ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+81,817 22x18 span.mc-num "5" on<Wither> -> 918ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+75,817 9x9 svg.mc-sign. "" on<Wither> -> 927ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+105,817 22x18 span.mc-num "5" on<Wither> -> 926ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+99,817 9x9 svg.mc-sign. "" on<Wither> -> 876ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+166,772 86x120 div.t-thing.t-hand-card "1 2 3" on<Zombie> -> 877ms LIES-OVER Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+152,778 74x97 img.mc-picture. "" on<Zombie> -> 875ms LIES-OVER Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+151,726 18x18 img.mc-bit.mc-lack "" on<Zombie> -> 907ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+160,730 10x13 b. "1" on<Zombie> -> 935ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+135,745 11x11 svg.mc-sign. "Burns" on<Zombie> -> 906ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+138,817 22x18 span.mc-num "2" on<Zombie> -> 924ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+133,817 9x9 svg.mc-sign. "" on<Zombie> -> 972ms Wither / Monster · comes into the dark / You need 2 iron, 2 redstone more / As it comes, the other player takes 1 for each other monster you have. / FliesOnly mobs that fly or have Reach can guard against it. / Wiki
+162,817 22x18 span.mc-num "3" on<Zombie> -> 924ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+157,817 9x9 svg.mc-sign. "" on<Zombie> -> 930ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+223,772 86x120 div.t-thing.t-hand-card "1 1 2" on<Hollowed Villager> -> 896ms LIES-OVER Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+209,778 74x97 img.mc-picture. "" on<Hollowed Villager> -> 873ms LIES-OVER Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+208,726 18x18 img.mc-bit.mc-lack "" on<Hollowed Villager> -> 896ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+218,730 10x13 b. "1" on<Hollowed Villager> -> 905ms Zombie / Monster · comes into the dark / You need 1 wood more / When it kills a mob, a Zombie Child 2/1 rises beside it. / BurnsDestroyed at daybreak if it stands in the light. / Wiki
+193,745 11x11 svg.mc-sign. "Worker" on<Hollowed Villager> -> 886ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+196,817 22x18 span.mc-num "1" on<Hollowed Villager> -> 915ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+191,817 9x9 svg.mc-sign. "" on<Hollowed Villager> -> 912ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+220,817 22x18 span.mc-num "2" on<Hollowed Villager> -> NOTHING
+214,817 9x9 svg.mc-sign. "" on<Hollowed Villager> -> 888ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+281,772 86x120 div.t-thing.t-hand-card "1 1 3 1" on<Phantom> -> 885ms LIES-OVER Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+267,778 74x97 img.mc-picture. "" on<Phantom> -> 877ms LIES-OVER Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+254,726 18x18 img.mc-bit.mc-lack "" on<Phantom> -> 895ms Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+263,730 10x13 b. "1" on<Phantom> -> 872ms Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+278,726 18x18 img.mc-bit.mc-lack "" on<Phantom> -> NOTHING GREY:"redstone"
+287,730 10x13 b. "1" on<Phantom> -> 907ms Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+250,745 11x11 svg.mc-sign. "Flies" on<Phantom> -> 910ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+254,817 22x18 span.mc-num "3" on<Phantom> -> 954ms Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+248,817 9x9 svg.mc-sign. "" on<Phantom> -> 871ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+277,817 22x18 span.mc-num "1" on<Phantom> -> 894ms Phantom / Monster · comes into the dark / You need 1 wood, 1 redstone more / +2 attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave. / FliesOnly mobs that fly or have Reach can guard against it. / BedWhen you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up. / Wiki
+272,817 9x9 svg.mc-sign. "" on<Phantom> -> 899ms Hollowed Villager / Monster / You need 1 wood more / Comes in light or dark, and works in both. / WorkerMines the ground of its lane instead of striking. / Wiki
+339,772 86x120 div.t-thing.t-hand-card "1 1 3 2" on<Skeleton Archer> -> 838ms LIES-OVER Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki GREY:"stone"
+324,778 74x97 img.mc-picture. "" on<Skeleton Archer> -> 928ms LIES-OVER Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+311,726 18x18 img.mc-bit.mc-lack "" on<Skeleton Archer> -> 928ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+321,730 10x13 b. "1" on<Skeleton Archer> -> 907ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+336,726 18x18 img.mc-bit.mc-lack "" on<Skeleton Archer> -> 838ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki GREY:"wood"
+345,730 10x13 b. "1" on<Skeleton Archer> -> 822ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+308,745 11x11 svg.mc-sign. "Ranged" on<Skeleton Archer> -> 870ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+308,758 11x11 svg.mc-sign. "Reach" on<Skeleton Archer> -> 1030ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+311,817 22x18 span.mc-num "3" on<Skeleton Archer> -> 965ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+306,817 9x9 svg.mc-sign. "" on<Skeleton Archer> -> 950ms Skeleton Archer / Monster · comes into the dark / You need 1 wood, 1 stone more / May strike any mob in its lane, guard or no guard. / RangedTakes no hit back when it strikes. / ReachCan guard against flying mobs. / Wiki
+335,817 22x18 span.mc-num "2" on<Skeleton Archer> -> 968ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki GREY:"iron"
+329,817 9x9 svg.mc-sign. "" on<Skeleton Archer> -> 903ms Craft / Wiki
+382,778 74x97 img.mc-picture. "" on<Wither> -> 861ms LIES-OVER Wall / Block · takes strikes for what is behind it / It costs 2 stone / stone / Wiki
+369,726 18x18 img.mc-bit.mc-lack "" on<Wither> -> 851ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+378,730 10x13 b. "2" on<Wither> -> 866ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+365,745 11x11 svg.mc-sign. "Flies" on<Wither> -> 860ms Torch / Block · takes strikes for what is behind it / It costs 1 wood / wood / GlowsLights its square and the squares beside it at night. / Wiki
+369,817 22x18 span.mc-num "5" on<Wither> -> 878ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki
+387,817 9x9 svg.mc-sign. "" on<Wither> -> 925ms Iron Sword / Gear / It costs 1 wood, 2 iron / Your strike deals 3. / wood / Wiki
+268,679 54x42 button.t-button.t-undo "Undo" -> 866ms Take the last move back / Wiki GREY:"Take the last move back"

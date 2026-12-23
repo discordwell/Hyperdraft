@@ -1,0 +1,85 @@
+[c00] ## You strike their base down the forest (their health 20 → 19)
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 19@1648,111 ; t-button: Put back@1549,866 ; mc-says: their health 20 → 19@1112,97
+AFTER was: t-now: 1@509,510 ; t-now: 20@1636,66
+ is: t-now: 1@806,340 ; t-now: 19@1636,66
+LOG You strike their base down the forest (their health 20 → 19)
+[c01] ## Play Disfigure on their Sleep-Stealer (Sleep-Stealer 3 → 1)
+PROMISE was: mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Disfigure@640,906 ; mc-card-name: Putrefy@798,906 ; t-button: End turn@1541,853
+ is: t-then: 0@947,649 ; t-then: 1@990,649 ; t-then: 1@42,696 ; t-then: 1@106,696 ; mc-card-name: Mycosynth Garden@439,927 ; mc-num: 4@453,889 ; mc-card-name: Disfigure@629,869 ; mc-card-name: Putrefy@821,926 ; t-button: Put back@1549,866 ; mc-says: Sleep-Stealer 3 → 1@864,451
+AFTER was: t-now: 2@956,679 ; t-now: 3@999,679 ; t-now: 2@57,744 ; t-now: 2@121,744 ; mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Disfigure@640,906 ; mc-card-name: Putrefy@798,906 ; mc-card-name: Carnophage@934,906 ; mc-num: 3@934,869 ; mc-num: 2@980,869 ; mc-card-name: Glistening Oil@1092,907 ; mc-card-name: Mycosynth Garden@1225,907 ; mc-num: 4@1239,869 ; t-pile-count: 0@1631,904
+ is: t-now: 0@956,679 ; t-now: 1@999,679 ; t-now: 1@57,744 ; t-now: 1@121,744 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Mycosynth Garden@1148,907 ; mc-num: 4@1163,869 ; t-pile-count: 1@1631,904
+LOG Play Disfigure on their Sleep-Stealer (Sleep-Stealer 3 → 1)
+[c02] ## End turn
+PROMISE was: 
+ is: t-then: 5@1564,138
+AFTER was: t-strip-turn: Turn 2@115,11 ; t-now: 1@806,340 ; mc-clock-word: Night in 3@746,119 ; t-now: 4@1563,171 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Mycosynth Garden@1148,907 ; mc-num: 4@1163,869 ; t-pile-count: 24@1569,904
+ is: t-strip-turn: Turn 4@115,11 ; t-now: 1@509,510 ; mc-clock-word: Night next@1065,136 ; t-now: 5@1501,171 ; t-now: 3@1563,171 ; mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Putrefy@645,906 ; mc-card-name: Carnophage@782,906 ; mc-num: 3@781,869 ; mc-num: 2@828,869 ; mc-card-name: Glistening Oil@939,907 ; mc-card-name: Mycosynth Garden@1072,907 ; mc-num: 4@1086,869 ; mc-card-name: Disfigure@1250,906 ; t-pile-count: 23@1569,904
+LOG End turn ; Mine the forest: 3 wood ; End turn
+[c03] ## Mine the hills yourself: 2 stone
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 3@106,696 ; t-button: Put back@1549,866 ; mc-says: +@647,282
+AFTER was: t-now: 1@509,510 ; t-now: 1@121,744
+ is: t-now: 1@578,510 ; t-now: 3@121,744
+LOG Mine the hills yourself: 2 stone
+[c04] ## Craft a Wall on the front forest square of your base for 2 stone
+PROMISE was: t-button: End turn@1541,853
+ is: mc-num: 4@452,325 ; t-then: 1@106,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 3@121,744
+ is: t-now: 4@452,314 ; t-now: 1@121,744
+LOG Craft a Wall on the front forest square of your base for 2 stone
+[c05] ## Play Disfigure on their Sleep-Stealer (Sleep-Stealer 1 → 0)
+PROMISE was: mc-card-name: Mycosynth Garden@1072,907 ; mc-num: 4@1086,869 ; mc-card-name: Disfigure@1250,906 ; t-button: End turn@1541,853
+ is: t-then: 0@42,696 ; t-then: 0@106,696 ; mc-card-name: Mycosynth Garden@1049,927 ; mc-num: 4@1063,889 ; mc-card-name: Disfigure@1239,869 ; t-button: Put back@1549,866 ; mc-says: Sleep-Stealer 1 → 0@864,451
+AFTER was: t-now: 0@956,679 ; t-now: 1@999,679 ; t-pile-count: 0@1684,172 ; t-now: 1@57,744 ; t-now: 1@121,744 ; mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Putrefy@645,906 ; mc-card-name: Carnophage@782,906 ; mc-num: 3@781,869 ; mc-num: 2@828,869 ; mc-card-name: Glistening Oil@939,907 ; mc-card-name: Mycosynth Garden@1072,907 ; mc-num: 4@1086,869 ; mc-card-name: Disfigure@1250,906 ; t-pile-count: 1@1631,904
+ is: t-pile-count: 1@1684,172 ; t-now: 0@57,744 ; t-now: 0@121,744 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Mycosynth Garden@1148,907 ; mc-num: 4@1163,869 ; t-pile-count: 2@1631,904
+LOG Play Disfigure on their Sleep-Stealer (Sleep-Stealer 1 → 0)
+[c06] ## End turn
+PROMISE was: 
+ is: t-then: 6@1502,138
+AFTER was: t-strip-turn: Turn 4@115,11 ; t-now: 1@1146,340 ; t-now: 1@578,510 ; mc-clock-word: Night next@1065,136 ; t-now: 5@1501,171 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Mycosynth Garden@1148,907 ; mc-num: 4@1163,869 ; t-pile-count: 23@1569,904
+ is: t-strip-turn: Turn 6@115,11 ; t-now: 2@416,457 ; t-now: 3@459,457 ; t-now: 2@403,647 ; t-now: 3@446,647 ; t-now: 1@312,325 ; t-now: 1@355,325 ; t-now: 1@1154,510 ; t-now: 1@509,510 ; mc-clock-word: Day in 3@755,119 ; mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Putrefy@645,906 ; mc-card-name: Carnophage@782,906 ; mc-num: 3@781,869 ; mc-num: 2@828,869 ; mc-card-name: Glistening Oil@939,907 ; mc-card-name: Mycosynth Garden@1072,907 ; mc-num: 4@1086,869 ; mc-card-name: Phyrexian Arena@1232,907 ; mc-num: 4@1239,869 ; t-pile-count: 22@1569,904
+LOG End turn ; Play Whispering Wraith on the front hills square of your base ; Mine the hills: 2 stone ; Play Whispering Wraith on the front cave square of your base ; Play Lost Soul on the middle forest square of your base ; End turn
+[c07] ## You strike their base down the forest (their health 19 → 18)
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 18@1648,111 ; t-button: Put back@1549,866 ; mc-says: their health 19 → 18@1112,97
+AFTER was: t-now: 1@509,510 ; t-now: 19@1636,66
+ is: t-now: 1@806,340 ; t-now: 18@1636,66
+LOG You strike their base down the forest (their health 19 → 18)
+[c08] ## End turn
+PROMISE was: 
+ is: t-then: 4@1564,138
+AFTER was: t-strip-turn: Turn 6@115,11 ; t-now: 1@806,340 ; t-now: 1@1154,510 ; mc-clock-word: Day in 3@755,119 ; t-now: 20@40,66 ; t-now: 3@1563,171 ; mc-card-name: Mycosynth Garden@462,907 ; mc-num: 4@476,869 ; mc-card-name: Putrefy@645,906 ; mc-card-name: Carnophage@782,906 ; mc-num: 3@781,869 ; mc-num: 2@828,869 ; mc-card-name: Glistening Oil@939,907 ; mc-card-name: Mycosynth Garden@1072,907 ; mc-num: 4@1086,869 ; mc-card-name: Phyrexian Arena@1232,907 ; mc-num: 4@1239,869 ; t-pile-count: 22@1569,904 ; t-pile-count: 2@1631,904
+ is: t-strip-turn: Turn 8@115,11 ; t-now: 1@509,510 ; t-now: 1@1163,679 ; mc-clock-word: Day next@1074,136 ; t-now: 15@40,66 ; t-now: 4@1439,171 ; t-now: 1@1501,171 ; t-now: 1@1563,171 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Vorinclex@1177,899 ; mc-card-name: , Voice of Hunger@1156,899 ; mc-num: 5@1163,869 ; mc-num: 6@1209,869 ; t-pile-count: 21@1569,904 ; t-pile-count: 4@1631,904
+LOG End turn ; Mine the cave: 1 iron, 1 redstone ; Front hills Whispering Wraith strikes you (your health 20 → 18) ; Front cave Whispering Wraith strikes you (your health 18 → 16) ; Lost Soul strikes you (your health 16 → 15) ; End turn
+[c09] ## Mine the hills yourself: 2 stone, 1 iron
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 2@106,696 ; t-then: 1@171,696 ; t-button: Put back@1549,866 ; mc-says: +@637,282
+AFTER was: t-now: 1@509,510 ; t-now: 0@121,744 ; t-now: 0@186,744
+ is: t-now: 1@578,510 ; t-now: 2@121,744 ; t-now: 1@186,744
+LOG Mine the hills yourself: 2 stone, 1 iron
+[c10] ## Craft a Wall on the middle hills square of your base for 2 stone
+PROMISE was: t-button: End turn@1541,853
+ is: mc-num: 4@318,491 ; t-then: 0@106,696 ; t-button: Put back@1549,866
+AFTER was: t-now: 2@121,744
+ is: t-now: 4@318,480 ; t-now: 0@121,744
+LOG Craft a Wall on the middle hills square of your base for 2 stone
+[c11] ## End turn
+PROMISE was: 
+ is: t-then: 5@1440,138
+AFTER was: t-strip-turn: Turn 8@115,11 ; t-now: 1@578,510 ; mc-clock-word: Day next@1074,136 ; t-now: 15@40,66 ; t-now: 4@1439,171 ; t-now: 1@1501,171 ; t-now: 1@1563,171 ; t-now: 1@1625,171 ; t-pile-count: 1@1684,172 ; mc-card-name: Mycosynth Garden@538,907 ; mc-num: 4@552,869 ; mc-card-name: Putrefy@722,906 ; mc-card-name: Carnophage@858,906 ; mc-num: 3@858,869 ; mc-num: 2@904,869 ; mc-card-name: Glistening Oil@1015,907 ; mc-card-name: Vorinclex@1177,899 ; mc-card-name: , Voice of Hunger@1156,899 ; mc-num: 5@1163,869 ; mc-num: 6@1209,869 ; t-pile-count: 21@1569,904 ; t-pile-count: 4@1631,904
+ is: t-strip-turn: Turn 10@115,11 ; t-now: 6@194,325 ; t-now: 1@237,325 ; t-now: 1@509,510 ; mc-clock-word: Night in 3@746,119 ; t-now: 10@40,66 ; t-now: 4@1501,171 ; t-now: 2@1563,171 ; t-now: 2@1625,171 ; t-pile-count: 2@1684,172 ; mc-card-name: Mycosynth Garden@614,907 ; mc-num: 4@629,869 ; mc-card-name: Putrefy@798,906 ; mc-card-name: Carnophage@934,906 ; mc-num: 3@934,869 ; mc-num: 2@980,869 ; mc-card-name: Glissa@1070,907 ; mc-card-name: , the Traitor@1111,907 ; mc-num: 3@1086,869 ; mc-num: 3@1133,869 ; t-pile-count: 20@1569,904 ; t-pile-count: 6@1631,904
+LOG End turn ; Front hills Whispering Wraith strikes you (your health 15 → 13) ; Front cave Whispering Wraith strikes you (your health 13 → 11) ; Mine the cave: 1 iron, 2 redstone ; Play Creeper Ambush on the back forest square of your base ; Lost Soul strikes you (your health 11 → 10) ; End turn
+[c12] ## You strike their base down the forest (their health 18 → 17)
+PROMISE was: t-now: 1@509,510 ; t-button: End turn@1541,853
+ is: t-then: 17@1648,111 ; t-button: Put back@1549,866 ; mc-says: their health 18 → 17@1112,97
+AFTER was: t-now: 1@509,510 ; t-now: 18@1636,66
+ is: t-now: 1@806,340 ; t-now: 17@1636,66
+LOG You strike their base down the forest (their health 18 → 17)
+[c13] ## End turn
+PROMISE was: 
+ is: t-then: 5@1502,138
+AFTER was: t-strip-turn: Turn 10@115,11 ; t-strip-said: Your turn@640,11 ; t-now: 1@1163,679 ; mc-clock-word: Night in 3@746,119 ; t-pile-count: 2@1684,172 ; t-button: End turn@1541,853
+ is: t-strip-turn: Turn 11@115,11 ; t-who: Box of Horrors@572,11 ; t-strip-said: plays Fog Roll@675,11 ; t-now: 1@1146,340 ; mc-clock-word: Night in 2@908,119 ; mc-fog: Fog: all is dark@865,150 ; t-now: 5@1439,171 ; t-pile-count: 3@1684,172 ; t-button: Next@1570,865 ; mc-card-name: Fog Roll@1470,447
+LOG End turn ; Mine the forest: 4 wood ; Play Fog Roll ; Play Cave Dweller in the forest ; Front hills Whispering Wraith strikes you (your health 10 → 8) ; Front cave Whispering Wraith strikes you (your health 8 → 6) ; Lost Soul strikes you (your health 6 → 5) ; Hidden Creeper strikes your Bed (your Bed 6 → 0; Hidden Creeper 1 → 0) ; Cave Dweller strikes you in the forest (your health 5 → 0; they win) ; no health left and no Bed to wake in OVER {"won":false,"cause":"no health left and no Bed to wake in","turns":11,"broke":false}
+OVER {"won":false,"cause":"no health left and no Bed to wake in","turns":11,"broke":false}

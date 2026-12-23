@@ -43,7 +43,7 @@ const cands = () => page.evaluate(() => { const out = [], seen = new Set(), root
     out.push({ x, y, w: Math.round(r.width), h: Math.round(r.height), cls: `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(' ').slice(0, 2).join('.')}`, text: (e.innerText ?? e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40), says: String(says ?? '').slice(0, 60), on: e.closest('[data-thing]')?.getAttribute('aria-label')?.slice(0, 40) ?? '' }) }
   return out })
 // points at every one of them (or holds a finger) and says what is told
-const tour = async ({ max = 400, filter = '' } = {}) => { const list = (await cands()).filter((c) => !filter || new RegExp(filter).test(c.cls + c.text + c.says)), out = []
+const tour = async ({ max = 400, filter = '' } = {}) => { const list = (await cands()).filter((c) => (!touch || !/^a\.|t-end/.test(c.cls)) && (!filter || new RegExp(filter).test(c.cls + c.text + c.says))), out = []
   for (const c of list.slice(0, max)) { let t = Date.now(), r = null
     if (touch) { await fdown(c.x, c.y); await wait(620); r = await read(); await fup(); if (r) { await wait(60); await page.keyboard.press('Escape'); await wait(120) } else { await wait(80); await page.keyboard.press('Escape') } }
     else { await page.mouse.move(c.x - 1, c.y - 1); await wait(20); await page.mouse.move(c.x, c.y); while (Date.now() - t < 900 && !(r = await read())) await wait(40) }

@@ -1,0 +1,107 @@
+[w00] ## Play The A. Forces
+PROMISE was: yg-chip: 1200@488,885 ; yg-chip: 1800@973,885 ; yg-chip: 1100@1094,885 ; t-button: End turn@1520,838 ; t-banner: Your turn@695,401
+ is: yg-pad-top: Play@612,461 ; yg-chip: 1200@549,890 ; yg-chip: 1800@913,890 ; yg-chip: 1100@1034,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 1200@488,885 ; yg-chip: 1800@973,885 ; yg-chip: 1100@1094,885 ; t-banner: Your turn@695,401
+ is: yg-chip: 1200@549,885 ; yg-chip: 1800@913,885 ; yg-chip: 1100@1034,885
+LOG Set The A. Forces face-down
+[w01] ## Summon Command Knight
+(no place on the page for atk)
+PROMISE was: yg-chip: 1200@549,885 ; yg-chip: 1800@913,885 ; yg-chip: 1100@1034,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: 1200@826,589 ; yg-pad-top: Attack@825,659 ; t-now: 1900@1027,515 ; yg-chip: 1800@852,890 ; yg-chip: 1100@973,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 1200@549,885 ; yg-chip: 1800@913,885 ; yg-chip: 1100@1034,885
+ is: t-now: 1900@1030,538 ; yg-chip: 1800@852,885 ; yg-chip: 1100@973,885
+LOG Set Command Knight face-down
+[w02] ## Play The A. Forces
+PROMISE was: t-button: End turn@1520,838
+ is: t-button: Put back@1522,838
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11
+ is: t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11
+LOG Play The A. Forces
+[w03] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 1@125,11 ; t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 8000@1,557 ; yg-count: 35@1531,176 ; yg-chip: ?@1015,212 ; t-now: 1900@1030,538 ; yg-chip: 1800@852,885 ; yg-chip: 1100@973,885
+ is: t-strip-turn: Your turn 2@125,11 ; t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 5600@2,557 ; t-now: 2400@44,510 ; yg-chip: next turn@153,521 ; yg-count: 34@1530,177 ; t-pile-count: 1@1640,238 ; t-now: 2400@800,202 ; yg-chip: 1800@731,885 ; yg-chip: 1100@852,885 ; yg-chip: 1200@973,885
+LOG End turn ; Flip Gravekeeper's Guard ; Summon Raiza the Storm Monarch for Gravekeeper's Guard ; Raiza the Storm Monarch 2400 attacks directly ; End turn
+[w04] ## Play Smashing Ground on Raiza the Storm Monarch
+PROMISE was: yg-chip: next turn@153,521 ; t-button: End turn@1520,838
+ is: t-then: 0@166,510 ; yg-chip: next turn@223,520 ; yg-pad-top: Face-down@818,461 ; t-button: Put back@1522,838
+AFTER was: t-now: 2400@44,510 ; yg-chip: next turn@153,521 ; t-pile-count: 1@1640,238 ; t-now: 2400@800,202 ; yg-chip: 1800@731,885 ; yg-chip: 1100@852,885 ; yg-chip: 1200@973,885
+ is: t-pile-count: 2@1638,238 ; t-pile-count: 1@1645,569 ; yg-chip: 1800@670,885 ; yg-chip: 1100@792,885 ; yg-chip: 1200@913,885
+LOG Play Smashing Ground on Raiza the Storm Monarch
+[w05] ## Summon Elemental HERO Stratos
+(no place on the page for atk)
+PROMISE was: yg-chip: 1800@670,885 ; yg-chip: 1100@792,885 ; yg-chip: 1200@913,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: 1800@825,589 ; yg-pad-top: Attack@825,659 ; t-now: 300@1027,515 ; yg-chip: 1100@731,890 ; yg-chip: 1200@852,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 1800@670,885 ; yg-chip: 1100@792,885 ; yg-chip: 1200@913,885
+ is: t-now: 300@1030,538 ; yg-chip: 1100@731,885 ; yg-chip: 1200@852,885
+LOG Set Elemental HERO Stratos face-down
+[w06] ## Play The A. Forces
+PROMISE was: yg-chip: 1100@731,885 ; yg-chip: 1200@852,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: Play@612,461 ; yg-chip: 1100@791,890 ; yg-chip: 1200@913,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 1100@731,885 ; yg-chip: 1200@852,885
+ is: yg-chip: 1100@792,885 ; yg-chip: 1200@913,885
+LOG Set The A. Forces face-down
+[w07] ## Play The A. Forces
+PROMISE was: t-button: End turn@1520,838
+ is: t-button: Put back@1522,838
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11
+ is: t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11
+LOG Play The A. Forces
+[w08] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 2@125,11 ; t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 5600@2,557 ; yg-count: 34@1530,177 ; yg-count: 34@1528,513 ; t-pile-count: 1@1645,569 ; t-now: 300@1030,538 ; yg-chip: 1100@792,885 ; yg-chip: 1200@913,885
+ is: t-strip-turn: Your turn 3@125,11 ; t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 1100@15,557 ; t-now: 5900@44,510 ; yg-chip: next turn@153,521 ; yg-count: 33@1530,178 ; yg-count: 33@1528,513 ; t-pile-count: 2@1643,569 ; t-now: 2100@800,205 ; t-now: 2400@561,202 ; t-now: 1400@1033,213 ; yg-chip: 1100@731,885 ; yg-chip: 1200@852,885
+LOG End turn ; Summon Cyber Dragon ; Play Monster Reborn on Raiza the Storm Monarch, in attack ; Summon Mystic Tomato ; Mystic Tomato 1400 attacks the face-down monster ; Raiza the Storm Monarch 2400 attacks directly ; Cyber Dragon 2100 attacks directly ; End turn
+[w09] ## Summon Warrior Lady of the Wasteland
+(no place on the page for atk)
+PROMISE was: yg-chip: next turn@153,521 ; yg-chip: 1100@731,885 ; yg-chip: 1200@852,885 ; t-button: End turn@1520,838
+ is: t-then: 4500@156,510 ; yg-chip: next turn@273,520 ; yg-pad-top: 1100@829,589 ; yg-pad-top: Attack@825,659 ; t-now: 1200@1027,515 ; yg-chip: 1200@792,890 ; t-button: Put back@1522,838
+AFTER was: t-now: 5900@44,510 ; yg-chip: 1100@731,885 ; yg-chip: 1200@852,885
+ is: t-now: 4500@44,510 ; t-now: 1200@1030,538 ; yg-chip: 1200@792,885
+LOG Set Warrior Lady of the Wasteland face-down
+[w10] ## Play Reinforcement of the Army
+PROMISE was: yg-chip: 1200@792,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: Face-down@576,461 ; yg-chip: 1200@852,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 1200@792,885 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+ is: yg-chip: 1200@852,885 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884 ; yg-tray-head: Reinforcement of the Army@1308,62 ; yg-tray-head: Take a card@1308,109 ; t-button: See the table@1557,111 ; yg-tray-cards: Your deck@1308,153 ; yg-chip: 1500@1330,263 ; yg-answer-name: Amazoness Swords Woman@1319,299 ; yg-chip: 1200@1430,263 ; yg-answer-name: Command Knight@1423,299 ; yg-chip: 1500@1530,263 ; yg-answer-name: D.D. Warrior Lady@1516,299 ; yg-chip: 1400@1630,263 ; yg-answer-name: Don Zaloog@1619,299 ; yg-chip: 1800@1330,444 ; yg-answer-name: Elemental HERO Stratos@1312,480 ; yg-chip: 1500@1430,444 ; yg-answer-name: Elemental HERO Wildheart@1423,480 ; yg-chip: 1000@1530,444 ; yg-answer-name: Exiled Force@1517,480 ; yg-chip: 2300@1630,444 ; yg-answer-name: Goblin Attack Force@1616,480 ; yg-chip: 1200@1430,625 ; yg-answer-name: Marauding Captain@1421,661 ; yg-chip: 1100@1530,625 ; yg-answer-name: Warrior Lady of the Wasteland@1511,661
+LOG Play Reinforcement of the Army
+[w11] ## Take Amazoness Swords Woman
+PROMISE was: 
+ is: t-read-name: Amazoness Swords Woman@985,268 ; t-read-line: Level 4 · EARTH · Warrior@985,292 ; t-read-text: They take the battle damage you would take from its battles.@985,318
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; yg-count: 33@1528,513 ; t-pile-count: 2@1643,569 ; yg-chip: 1200@852,885 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884 ; yg-tray-head: Reinforcement of the Army@1308,62 ; yg-tray-head: Take a card@1308,109 ; t-button: See the table@1557,111 ; yg-tray-cards: Your deck@1308,153 ; yg-chip: 1500@1330,263 ; yg-answer-name: Amazoness Swords Woman@1319,299 ; yg-chip: 1200@1430,263 ; yg-answer-name: Command Knight@1423,299 ; yg-chip: 1500@1530,263 ; yg-answer-name: D.D. Warrior Lady@1516,299 ; yg-chip: 1400@1630,263 ; yg-answer-name: Don Zaloog@1619,299 ; yg-chip: 1800@1330,444 ; yg-answer-name: Elemental HERO Stratos@1312,480 ; yg-chip: 1500@1430,444 ; yg-answer-name: Elemental HERO Wildheart@1423,480 ; yg-chip: 1000@1530,444 ; yg-answer-name: Exiled Force@1517,480 ; yg-chip: 2300@1630,444 ; yg-answer-name: Goblin Attack Force@1616,480 ; yg-chip: 1200@1430,625 ; yg-answer-name: Marauding Captain@1421,661 ; yg-chip: 1100@1530,625 ; yg-answer-name: Warrior Lady of the Wasteland@1511,661
+ is: t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; yg-count: 32@1528,514 ; t-pile-count: 3@1643,569 ; yg-chip: 1200@792,885 ; yg-chip: 1500@913,885 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+LOG Take Amazoness Swords Woman
+[w12] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 3@125,11 ; t-strip-decks: Warriors@1355,11 ; t-strip-decks: v@1411,11 ; t-strip-decks: Monarchs@1422,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 4500@44,510 ; yg-chip: next turn@153,521 ; yg-count: 33@1530,178 ; t-pile-count: 3@1643,569 ; t-now: 1200@1030,538 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+ is: t-strip-turn: Their turn 4@125,11 ; t-strip-said: Your answer@713,11 ; t-strip-decks: Warriors@1305,11 ; t-strip-decks: v@1361,11 ; t-strip-decks: Monarchs@1372,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 3800@44,510 ; yg-chip: this turn@153,521 ; yg-count: 32@1529,178 ; t-pile-count: 4@1643,569 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884 ; yg-tray-head: Warrior Lady of the Wasteland@1308,62 ; yg-tray-head: Summon one@1308,136 ; t-button: See the table@1468,138 ; t-button: None@1631,138 ; yg-tray-cards: Your deck@1308,180 ; yg-chip: 1500@1340,320 ; yg-answer-name: Elemental HERO Wildheart@1318,365 ; yg-chip: 1000@1472,320 ; yg-answer-name: Exiled Force@1464,365 ; yg-chip: 1200@1604,320 ; yg-answer-name: Marauding Captain@1601,365 ; yg-chip: 1100@1472,530 ; yg-answer-name: Warrior Lady of the Wasteland@1454,576
+LOG End turn ; Cyber Dragon 2100 attacks the face-down monster
+=====
+751,20 1079x19 span.t-strip-said "Your answer" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 331ms What happened
+1552,20 36x36 button.t-icon "" -> 346ms How it plays
+1602,20 36x36 button.t-icon "" -> 359ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 383ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 346ms Menu
+128,530 247x46 span.yg-chip.yg-danger "3800 THIS TURN" -> 444ms LIES-OVER Their monsters can take 3800 from you this turn as they stand, if nothing answers
+1546,169 111x106 button.yg-pile.yg-deck "32" -> 374ms 32 left in their deck. Whoever must draw from an empty deck loses.
+1546,192 52x35 span.yg-count "32" -> 371ms 32 left in their deck. Whoever must draw from an empty deck loses.
+1645,196 111x104 button.t-pile. "2" -> NOTHING
+1645,248 27x28 span.t-pile-count "2" -> 130ms Marauding Captain / Level 3 · EARTH · Warrior / When you Normal Summon it, summon a level 4 or lower monster from your hand. They cannot attack your other Warriors.
+1545,502 117x114 button.yg-pile.yg-deck "32" -> 149ms Warrior Lady of the Wasteland / Level 4 · EARTH · Warrior / When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.
+1545,527 52x35 span.yg-count "32" -> 217ms Warrior Lady of the Wasteland / Level 4 · EARTH · Warrior / When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.
+1650,522 117x112 button.t-pile. "4" -> NOTHING
+1650,580 28x28 span.t-pile-count "4" -> NOTHING
+1649,876 122x81 button.t-button.t-undo "↶ Undo" -> 323ms The other side has moved
+1530,146 154x36 button.t-button "SEE THE TABLE" -> NOTHING
+1656,146 80x36 button.t-button. "NONE" -> NOTHING
+1370,382 116x32 span.yg-answer-name "Elemental HERO Wildheart" on<Elemental HERO Wildheart> -> 154ms Elemental HERO Wildheart / Level 4 · EARTH · Warrior / Traps do nothing to it.
+1502,374 116x16 span.yg-answer-name "Exiled Force" on<Exiled Force> -> 154ms Exiled Force / Level 4 · EARTH · Warrior / Give it up: destroy 1 monster.
+1634,382 116x32 span.yg-answer-name "Marauding Captain" on<Marauding Captain> -> 177ms Marauding Captain / Level 3 · EARTH · Warrior / When you Normal Summon it, summon a level 4 or lower monster from your hand. They cannot attack your other Warriors.
+1502,593 116x32 span.yg-answer-name "Warrior Lady of the Wasteland" on<Warrior Lady of the Wasteland> -> 180ms Warrior Lady of the Wasteland / Level 4 · EARTH · Warrior / When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.
