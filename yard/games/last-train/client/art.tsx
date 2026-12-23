@@ -22,6 +22,7 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import type { SmallSheet } from "../../../packages/shell/src/art/small.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
 import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
@@ -408,7 +409,15 @@ export function standInKind(key: string): StandInKind {
 
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
+/** The pictures drawn for one page alone, by name (`shed`): a checkout without the art run has none, and the page its own ground. */
+const PAGES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" });
+export const pagePicture = (name: string): string | undefined => Object.entries(PAGES).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
+
+/** The sheets of the small copies (packages/shell/node/small.ts), where a build made them. */
+const SHEETS = Object.values(import.meta.glob<unknown>("./small.ts", { eager: true, query: "?sheets", import: "default" })).flatMap((made) => (Array.isArray(made) ? (made as readonly SmallSheet[]) : []));
+
 export const art: ArtTable = {
+  ...(SHEETS.length === 0 ? {} : { small: { sheets: SHEETS, address: (name: string) => (name.startsWith("page/") ? (pagePicture(name.slice("page/".length)) ?? null) : finalUrl(name)) } }),
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
   middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,

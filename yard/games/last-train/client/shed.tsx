@@ -9,10 +9,11 @@ import { useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
+import { smallAddress } from "../../../packages/shell/src/art/small.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { aspectOf } from "./art.tsx";
+import { aspectOf, pagePicture } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
@@ -27,10 +28,6 @@ import { Filled, Moving, aspectDrawn, moves } from "./staged.tsx";
 type Props = ViewProps<Shape>;
 
 const W = wordsOf(game);
-
-/** The pictures drawn for one page alone, by name (`shed`): a checkout without the art run has none, and the page its own ground. */
-const files = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/page/*.webp", { eager: true, query: "?url", import: "default" });
-export const pagePicture = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
 
 /** The shed's inside: its size, and how far down it the top of its one rail is. Its three arches are cut open. */
 const INSIDE = { w: 1672, h: 941, rail: 561 / 941 } as const;
@@ -78,7 +75,7 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
         {url !== undefined && (
           <>
             <Moving.Provider value={moves(props.model)}>
-              <Late url={url} style={{ inset: "auto", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }}>
+              <Late url={url} under={() => smallAddress(url)} style={{ inset: "auto", left: 0, top: rail - top - INSIDE.rail * tall, width: wide, height: tall }}>
                 <Picture url={url} style={{ position: "absolute", left: 0, top: 0, width: wide, height: tall }} />
               </Late>
             </Moving.Provider>

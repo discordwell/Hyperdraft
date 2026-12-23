@@ -4,8 +4,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { awaited, forgetComing } from "../../../../packages/shell/src/art/coming.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_NAMES, art, figureUrl, finalUrl } from "../art.tsx";
+import { FINAL_NAMES, art, figureUrl, finalUrl, pagePicture } from "../art.tsx";
 import { INTRO } from "../intro.ts";
 import { nextPictures } from "../next.ts";
 import { AFTER, STILLS, expects, fetchNow } from "../telling.ts";
@@ -14,7 +15,7 @@ import { ART } from "../shape.tsx";
 import { backdropOf } from "../scene.tsx";
 
 /** A run on an act with a deck, as the order reads one. */
-const runOn = (act: number, deck: readonly string[]) => ({ inner: { run: { act, deck: deck.map((card) => ({ card })) } } }) as unknown as LtObs;
+const runOn = (act: number, deck: readonly string[], more: object = {}) => ({ seam: [], inner: { screen: { view: "board" }, legal: [], run: { act, deck: deck.map((card) => ({ card })), ...more } } }) as unknown as LtObs;
 const at = (list: readonly (string | null)[], url: string | null): number => {
   expect(url).not.toBeNull();
   const i = list.indexOf(url);
@@ -99,5 +100,36 @@ describe("the pictures that come next", () => {
   it("names every final in the end", () => {
     const all = new Set(nextPictures(null));
     expect(FINAL_NAMES.filter((n) => !all.has(finalUrl(n)))).toEqual([]);
+  });
+
+  /** A run at the first stop of act 1's chart, with stops of these kinds open from there and one of each other kind after them. */
+  const chartWith = (open: readonly (string | { readonly kind: string; readonly name: string })[], row = 1) => {
+    const stops = open.map((k, col) => ({ id: `${row + 1}${"abcd"[col]!}`, row, col, ...(typeof k === "string" ? { kind: k } : k) }));
+    return runOn(1, ["ram"], { map: { stops: [{ id: "1a", kind: "open", row: 0, col: 0, been: "taken" }, ...stops, { id: "9a", kind: "pickup", row: 8, col: 0 }], paths: [], kinds: {}, at: "1a", next: stops.map((s) => s.id), rows: 11, hidden: 0 } });
+  };
+  const panel = (id: string): string | null => finalUrl(`panel.${id}`);
+
+  // Regression (a film on a line of 80 KB a second, 2026-12-23): the event The Bum Steer, reached in the first minute, stood
+  // as a flat grey train on bare green for more than 12 seconds in three of three tries: its painting was the last of all.
+  it("on a chart: what every stop open from there opens on, before the deck, the offers and the later foes", () => {
+    const list = nextPictures(chartWith(["unknown", "shop", "find", "water", "pickup", "fight"]));
+    const soon = [panel("a1_points"), panel("a1_form"), figureUrl("trader", "idle"), figureUrl(ART.empty, "idle"), figureUrl(ART.caboose, "idle"), pagePicture("shed") ?? null, figureUrl("mabel", "idle"), figureUrl(ART.foe("rustler"), "idle")].map((u) => at(list, u));
+    for (const later of [art.picture("card/ram"), art.picture("card/coal_shovel"), figureUrl(ART.foe("hangman"), "idle")]) expect(Math.max(...soon)).toBeLessThan(at(list, later));
+    // The act's place and its train are what every one of them stands on.
+    expect(at(list, art.picture(backdropOf(1)))).toBeLessThan(Math.min(...soon.filter((i) => list[i] !== figureUrl(ART.empty, "idle") && list[i] !== figureUrl(ART.caboose, "idle"))));
+    // A stop further on comes after the deck, and still before the offers.
+    expect(at(nextPictures(chartWith(["fight"])), panel("a1_points"))).toBeGreaterThan(at(nextPictures(chartWith(["fight"])), art.picture("card/ram")));
+  });
+
+  it("fetches for an Unknown stop all that may stand there, so nothing it asks for says which, and the one alone where the chart names it", () => {
+    const near = (o: LtObs): readonly string[] => FINAL_NAMES.filter((n) => /^panel\.a1_(?!mid|late|close)/.test(n) && at(nextPictures(o), finalUrl(n)) < at(nextPictures(o), art.picture("card/ram"))).map((n) => n.slice("panel.".length));
+    const hidden = near(chartWith(["unknown"]));
+    for (const key of EVENT_KEYS.filter((k) => EVENTS[k].act === 1)) expect(hidden).toContain(key.replace("-", "_"));
+    // Those the story has had by her row first: two of them, on the first row that has any.
+    const order = nextPictures(chartWith(["unknown"]));
+    for (const first of ["a1_form", "a1_points"]) for (const then of ["a1_desk", "a1_trough", "a1_yard", "a1_deal"]) expect(at(order, panel(first))).toBeLessThan(at(order, panel(then)));
+    expect(near(chartWith([{ kind: "unknown", name: "The Bum Steer" }]))).toEqual(["a1_points"]);
+    // The act's story on the row she comes to next is as near.
+    expect(at(nextPictures(chartWith(["fight"], 5)), panel("a1_mid"))).toBeLessThan(at(nextPictures(chartWith(["fight"], 5)), art.picture("card/ram")));
   });
 });

@@ -8,6 +8,7 @@
 import type { CSSProperties } from "react";
 import { createContext, useContext } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
+import { hasSmall, smallAddress } from "../../../packages/shell/src/art/small.ts";
 import { filesOf, standInUrl } from "../../../packages/shell/src/art/resolve.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -154,6 +155,9 @@ export function shownOf(box: Size, low: number): { readonly from: number; readon
   return { from: (1 - box.w / pw) / 2, w: box.w / pw, top: low * (1 - box.h / ph), h: box.h / ph };
 }
 
+/** What stands in a painting's place until it is here: its small copy, nothing while that is on its way, else its drawing. */
+const standsFor = (key: string, url: string | null): string | null => (url === null ? null : smallAddress(url)) ?? (url !== null && hasSmall(url) ? null : standInUrl(pictures, key, { w: 400, h: 400 }));
+
 /** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
@@ -165,7 +169,7 @@ export function Front(props: { readonly s: Staging }) {
       {goes && <style>{GOING_CSS}</style>}
       <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `max(100cqw, calc(100cqh * ${PLACE}))`, aspectRatio: String(PLACE) }}>
         {/* The picture again under the figures: they stand in it wherever it is cut. */}
-        <Late url={pictures.picture(picture)} under={() => standInUrl(pictures, picture, { w: 400, h: 400 })}>
+        <Late url={pictures.picture(picture)} under={() => standsFor(picture, pictures.picture(picture))}>
           <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
         </Late>
         {stood.map((f, i) => (

@@ -58,7 +58,8 @@ const afterLast = (act: number): readonly Picture[] => [
 function onTheWay(o: LtObs): { readonly near: readonly Picture[]; readonly far: readonly Picture[]; readonly foes: readonly string[] } {
   const { act, map } = o.inner.run;
   if (map === undefined) return { near: [], far: [], foes: [] };
-  const open = map.stops.filter((s) => map.next.includes(s.id)).sort(byLeast);
+  // A water stop she is at still has its shed to go into.
+  const open = map.stops.filter((s) => map.next.includes(s.id) || (s.id === map.at && s.kind === "water")).sort(byLeast);
   const later = map.stops.filter((s) => s.been === undefined && !map.next.includes(s.id)).sort((a, b) => a.row - b.row || byLeast(a, b));
   const told = (stops: typeof open): readonly Picture[] => [...new Set(SCENES.filter((s) => s.act === act && stops.some((x) => x.row === s.row)).map((s) => s.id))].flatMap(scenePicture);
   const opens = (stops: typeof open): readonly Picture[] => stops.flatMap((s) => stopOpens(act, s));

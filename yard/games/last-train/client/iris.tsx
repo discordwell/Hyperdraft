@@ -50,13 +50,14 @@ export function behindIris(page: View<Shape>): View<Shape> {
 const COMES_UP = "@keyframes lt-comes-up { from { opacity: 0 } } [data-late] > img:not([data-art-coming]) { animation: lt-comes-up .4s ease-out }";
 
 /** The `<img>` of a painting (`url`) that fills its place, over what stands in for it (`under`, an address) if it was not here as the page opened, so that it comes up over that; where nothing moves it is there at once. */
-export function Late(props: { readonly url: string | null; readonly under?: () => string; readonly style?: CSSProperties; readonly children: ReactNode }) {
+export function Late(props: { readonly url: string | null; readonly under: () => string | null; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const moving = useContext(Moving);
   const [late] = useState(() => props.url !== null && !hasCome(props.url));
   const style: CSSProperties = { position: "absolute", inset: 0, ...props.style };
+  const under = late ? props.under() : null;
   if (!late || !moving) return <span style={style}>{props.children}</span>;
   return (
-    <span data-late="" style={{ ...style, ...(props.under === undefined ? {} : { backgroundImage: `url("${props.under()}")`, backgroundSize: "100% 100%" }) }}>
+    <span data-late="" style={{ ...style, ...(under === null ? {} : { backgroundImage: `url("${under}")`, backgroundSize: "100% 100%" }) }}>
       <style>{COMES_UP}</style>
       {props.children}
     </span>
