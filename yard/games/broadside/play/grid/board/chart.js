@@ -10,6 +10,7 @@ import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
 import { FLAT, INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
 import { discOf, flat, hang, seat, world } from '../pieces/worlds.js'
+import { beside, between as on, stands } from './flight.js'
 
 const STEP = 420, LANES = { 4: 720 }, PITCH = 1.0, HALF = 160 // units from stop to stop, and from the middle to the outer lane where that is not 540; how steeply the eye looks down; half of her length and a little
 const MASS = [1500, 2600, 760], ROCKS = [110, 150, 70], HIM = 0.9, LAST = 1.25, BESIDE = 104, CLEAR = 96 // act by act: how large what she goes toward is, and how many rocks drift there; how large he is, and whoever holds the end; how far from her way one lies whom she has broken; how far from a stop its courses begin
@@ -102,10 +103,12 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = (last ? LAST : small) * (phone ? 1.2 : 1); if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k) }; const [x, z, turn] = rest(q); return { x, z, turn, size: k, plain: plain * shown } }))
   }
   /** The eye on its way between the whole map and her, close, as a fight shows her: k 0 to 1. She is on the page where that has her, the world of the act goes to its place behind the board (worlds.js), he goes to where he will lie, and what is only drawn on the map is gone. */
-  function comes(k) {
-    const { at: [x, z], near, page } = dive, off = eye.far * (near.far / eye.far) ** k, half = H / 2 / Math.tan(cam.fov * Math.PI / 360), n = Math.sin(PITCH), c = Math.cos(PITCH), Y = lerp(page[1], near.y, k) - (box[1] + box[3]) / 2, back = Y * off / (half * n + Y * c), aside = (lerp(page[0], near.x, k) - (box[0] + box[2]) / 2) * (off - back * c) / half
-    stand({ x: x - aside, z: z - back, far: off }); const there = seat(act, W / H); far.dark = k; hang(far, cam, { x: lerp(disc.x, there.x, k), y: lerp(disc.y, there.y, k), r: disc.r * (there.r / disc.r) ** k })
-    const left = 1 - smooth(0, 0.55, k), he = near.him && dive.he; net.u.uSeen.value = grows.u.uSeen.value = left; const [a, b, turn] = he ? rest(he) : []; waits(he && { of: he, k, x: lerp(a, x + near.him.x, k), z: lerp(b, z + near.him.z, k), turn: turn + wrap(near.him.turn - turn) * k }, left); aim(x, z, 1500 * (520 / 1500) ** k)
+  function comes(k, left = 0) {
+    const { at: [x, z], near, page } = dive
+    if (near.low) { const low = near.low(left), she = { x, z, turn: near.turn }, c = Math.cos(near.turn), n = Math.sin(near.turn), e = on(beside(stands(map), she), { ...low, at: { x: x + low.ahead * c - low.abeam * n, z: z + low.ahead * n + low.abeam * c }, side: low.side - near.turn }, she, k, 0); cam.position.copy(e.position); cam.quaternion.copy(e.quaternion); cam.projectionMatrix.copy(e.projectionMatrix); cam.projectionMatrixInverse.copy(e.projectionMatrixInverse); cam.near = e.near; cam.far = e.far; cam.updateMatrixWorld(true) } // where somebody comes before her it goes on down to her bow (entrance.js)
+    else { const off = eye.far * (near.far / eye.far) ** k, half = H / 2 / Math.tan(cam.fov * Math.PI / 360), n = Math.sin(PITCH), c = Math.cos(PITCH), Y = lerp(page[1], near.y, k) - (box[1] + box[3]) / 2, back = Y * off / (half * n + Y * c), aside = (lerp(page[0], near.x, k) - (box[0] + box[2]) / 2) * (off - back * c) / half; stand({ x: x - aside, z: z - back, far: off }) }
+    const m = cam.matrixWorld.elements, there = seat(act, W / H, Math.atan2(m[2], m[0])); far.dark = k; hang(far, cam, { x: lerp(disc.x, there.x, k), y: lerp(disc.y, there.y, k), r: disc.r * (there.r / disc.r) ** k })
+    const dim = 1 - smooth(0, 0.55, k), he = near.him && dive.he, his = near.low ? near.him(left) : near.him; net.u.uSeen.value = grows.u.uSeen.value = dim; const [a, b, turn] = he ? rest(he) : []; waits(he && { of: he, k, x: lerp(a, x + his.x, k), z: lerp(b, z + his.z, k), turn: turn + wrap(his.turn - turn) * k }, dim); aim(x, z, 1500 * (520 / 1500) ** k)
   }
   /** Where a stop is on the page when the eye has all of it. */
   function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
@@ -147,7 +150,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
       if (rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more
       clock = time
       if (goes) {
-        const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88))) // she is under way from the first moment
+        const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88)), (1 - q) * goes.seconds) // she is under way from the first moment
         put(x, z, near ? a + wrap(near.turn - a) * smooth(0.55, 1, q) : a); grows.u.uRun.value = k; if (q >= 1) goes = null // where it has led to a fight the eye stays with her, until somebody else has the stage
       } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() }
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
