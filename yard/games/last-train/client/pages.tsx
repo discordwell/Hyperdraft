@@ -154,18 +154,18 @@ export type Laid = { readonly face: { readonly w: number; readonly h: number }; 
 /**
  * Piles laid in rows by their count alone, at most `most` a row and shared evenly between the rows, so a window dragged
  * wider never sends a pile to another row (screen.resize-sweep: rows of as many as fit sent a card of the Cash Cow's
- * 575 px up a row in one frame of a drag); each face as wide as the widest row lets it in `width`, the hand's at most and
- * `FACE_LEAST` at least, so it moves with the window a pixel at a time and its words stand whole. A page whose room is
+ * 575 px up a row in one frame of a drag); each face as wide as the widest row lets it in `width`, `largest` at most (the hand's
+ * unless a page says) and `FACE_LEAST` at least, so it moves with the window a pixel at a time and its words stand whole. A page whose room is
  * narrower or shorter than the rows scrolls them.
  */
-export function layRows(spans: readonly Span[], width: number, most: number, gap: number, rowGap: number): Laid {
+export function layRows(spans: readonly Span[], width: number, most: number, gap: number, rowGap: number, largest: number = SLOT.w): Laid {
   const n = spans.length;
   const count = Math.max(1, Math.ceil(n / most));
   const per = Math.max(1, Math.ceil(n / count));
   const rows = Array.from({ length: count }, (_, r) => Array.from({ length: Math.max(0, Math.min(per, n - r * per)) }, (_, i) => r * per + i)).filter((r) => r.length > 0);
   const sum = (row: readonly number[], f: (s: Span) => number): number => row.reduce((t, i) => t + f(spans[i]!), 0);
   const byW = Math.min(Number.POSITIVE_INFINITY, ...rows.map((row) => (width - sum(row, (s) => s.b) - (row.length - 1) * gap) / sum(row, (s) => s.a)));
-  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(SLOT.w, byW)));
+  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(largest, byW)));
   const rowW = (row: readonly number[]): number => sum(row, (s) => s.a * w + s.b) + (row.length - 1) * gap;
   return { face: { w, h: Math.round(w * FACE_RATIO) }, rows, width: Math.max(0, ...rows.map(rowW)), height: rows.length === 0 ? 0 : rows.length * Math.round(w * FACE_RATIO) + (rows.length - 1) * rowGap };
 }
@@ -880,14 +880,24 @@ const SHED_PAIRS = 3;
 const SHED_GAP = 24;
 const SHED_ROW_GAP = 16;
 
-/** The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. */
+/** What the shed's page holds under the bar beside its cards: the heading, the way out, and the room round them. */
+const SHED_REST = 240;
+
+/**
+ * The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. They are
+ * read word by word, so where few rows leave the page room they stand as large as a card a fight pays. Regression (a player's
+ * three runs, 2026-12-23): two rows of them were drawn at the hand's size, their words 11 px, with half the page empty.
+ */
 export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
+  const rows = Math.max(1, Math.ceil(copies.length / SHED_PAIRS));
+  const tall = (box.size.h - BAR_H - SHED_REST - (rows - 1) * SHED_ROW_GAP) / rows;
   return layRows(
     copies.map((k) => ({ a: 2, b: SHED_ARROW + (k - 1) * PILE_STEP })),
     box.size.w - 32 - 2 * GUTTER,
     SHED_PAIRS,
     SHED_GAP,
     SHED_ROW_GAP,
+    Math.max(SLOT.w, Math.min(CARD.w, Math.floor(tall / FACE_RATIO))),
   );
 }
 
