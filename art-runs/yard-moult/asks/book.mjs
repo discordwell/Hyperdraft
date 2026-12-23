@@ -130,8 +130,7 @@ const LISTS = {
   105: cards(true),
   109: cards(false),
   106: [...OLD.keys()].filter((k) => /^(page|person)\//.test(k) && !["person/loy", "page/title", "page/map-1"].includes(k)),
-  // The story's pictures are thought anew in scenes.mjs (113, 114), as friezes; here only what stands at an event.
-  107: [...OLD.keys()].filter((k) => /^event\//.test(k)),
+  // 107, the stops where nobody fights, is written in scenes.mjs.
   108: [...OLD.keys()].filter((k) => /^(relic|jar)\//.test(k)),
 };
 let all = 0;
