@@ -1,7 +1,7 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
 // Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2 and
-// 15% less in Act 3. The bosses of Acts 2 and 3 have 25% less health and hit 30% less. A foe's definition carries both, so
-// the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
+// 15% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). A foe's definition carries both,
+// so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
@@ -48,15 +48,17 @@ export const PRESS = 6;
 export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
 /**
- * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and a boss's after Act 1.
- * A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with only their
- * hits less, the two bosses took from Regular more than one in four of the runs it had won (players, 24 and 18 runs, 2026-12-23).
+ * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and for the bosses of
+ * Acts 2 and 3. A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with
+ * only their hits less, the two bosses took from Regular more than one in four of the runs it had won (24 and 18 runs,
+ * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it (58 runs, 2026-12-23), and a
+ * boss is never lighter than those: it has half of what that share took off it back.
  */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { hpBps: 7500, hitBps: 7000 } } as const;
+const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
 
 /** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and the models the Town builds. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
-const shareOf = ({ act, role, data }: Foe): Share => (act > 1 && (role === "boss" || data.role === "model") ? REGULAR.boss : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
+const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
 const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
