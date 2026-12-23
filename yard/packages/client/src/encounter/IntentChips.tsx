@@ -63,6 +63,10 @@ function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, pres
   return { intent: plannedIntent(plan, actor), statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts, justIn: actor.justIn };
 }
 
+/** What everybody who acts as this turn ends will do, but for whoever is just in; nothing while intents are hidden. */
+export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): (IntentView | null)[] =>
+  m.enc.intentsHidden ? [] : m.enc.enemies.map((e) => rowIntent(m, e.uid, plan, presented)).map((r) => (r.justIn ? null : r.intent));
+
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();

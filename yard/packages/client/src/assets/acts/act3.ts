@@ -65,7 +65,6 @@ export const act3Look: ActLook = {
     "the muscle": null,
     "the big one": null,
     "the little one": null,
-    "the new man": null,
     "a footman": null,
     "the night porter": null,
     "the man in the rain": null,
@@ -82,6 +81,8 @@ export const act3Look: ActLook = {
     "the hymn-singer": null,
   },
   paintedAs: {
+    man_at_the_fire: "guest_from_below",
+    dummy_in_the_door: "window_dummy",
     // Graves is Act 1's butler, the same man; Ashworth's Reflection is Ashworth's own poses, silvered by the stage
     // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
     graves: "butler",
