@@ -321,7 +321,6 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   bot.reset();
   const record = new RunRecord(game, state);
   const turns = acts === true ? new ActsRecord(game, state) : null;
-  if (position !== undefined) turns?.stands(state);
   const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
