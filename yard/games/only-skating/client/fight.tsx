@@ -635,7 +635,7 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
-      {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && dealt && <NextIn next={mech.line.next} hits={mech.line.nextHits} style={{ right: 16, top: BAR_H + 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}

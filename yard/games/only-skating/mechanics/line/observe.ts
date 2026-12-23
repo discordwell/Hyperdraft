@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -28,9 +28,9 @@ import { holdsFor, stampOf, stampsFor, takesNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
-import { growing } from "./grows.ts";
+import { growing, hitsOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
-import { FOE_EV } from "./foes.ts";
+import { FOE_EV, oathsNow } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
@@ -205,11 +205,20 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
-/** The wave a cleared room brings, each kind of foe once with its count, or nobody. */
-function nextIn(es: EncSim): LineView["next"] {
+/** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
+function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const names = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
-  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
+  const slots = es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? [];
+  const names = slots.map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  const hits = slots.map((x) => {
+    const { pattern } = enemyDef(es.game.content, x.enemy);
+    const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
+    return first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
+  });
+  return {
+    next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
+    nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
+  };
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
@@ -372,7 +381,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
-    next: nextIn(es),
+    ...nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
     board: boardView(es, s),
