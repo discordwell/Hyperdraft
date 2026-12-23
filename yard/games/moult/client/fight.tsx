@@ -115,7 +115,8 @@ function Counter(props: { /** What it would be after a moult, while the moult is
 /** A foe where its figure stands: pointing at it says what its plate says. */
 function FigureTip(props: { readonly name: string; readonly line: string; /** Its own rules. */ readonly own: ReturnType<typeof traitChips>; readonly rect: Rect }) {
   const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) });
-  return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
+  // A tip opens over no other foe, if there is room: his figure went under the words of the one beside him (a player, 2026-12-23).
+  return <span {...tip} data-tip-spare="foe" aria-hidden="true" style={at(props.rect)} />;
 }
 
 /** Where what stays in play begins, in the corner of the leaf: clear of its painted border (book/Border.tsx) and of the leaf in the corner. On the desk it goes down from there, behind her; a row would cross her head. */
