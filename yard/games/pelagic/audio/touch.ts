@@ -135,6 +135,8 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
     switch (what) {
       case "over":
         return carried || now() < quietUntil ? null : ask("ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
+      case "down":
+        return null;
       case "press":
         carried = false;
         if (on.kind === "card") return GOES.has(on.zone) ? null : ask("ui.lift");
