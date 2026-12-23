@@ -1113,6 +1113,9 @@ export type CardMark = { readonly glyph?: string; readonly text?: string };
 /** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
 export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
 
+/** A face as its shape is drawn (`CardSlots.shape`): `ink`, its frame's, and `seam`, how far down it the line between its words' two parts stands, null where they are one or the page has not laid them out yet. */
+export type CardShape = { readonly face: CardFace; readonly w: number; readonly h: number; readonly ink: string; readonly seam: number | null };
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
@@ -1140,6 +1143,12 @@ export type CardSlots = {
   readonly sides?: (text: string) => readonly CardSide[] | null;
   /** The sizes a face `w` px wide tries its name at, on one line, before the shell's own (ui/card/name.ts `nameSteps`): for a display face so narrow that a short name stands larger. */
   readonly nameFrom?: (w: number) => readonly number[];
+  /**
+   * The face's ground and frame in a shape of the game's own (a ticket with its notches), in place of the shell's round
+   * box: what stands in an `svg` of the face's size under all that is on it. It tells an upgraded face apart too, so the
+   * shell draws no second line in the frame and keeps the "+" of its name unseen.
+   */
+  readonly shape?: (s: CardShape) => ReactNode;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
