@@ -35,7 +35,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => setTimeout(() => f(performance.now()), 16));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn'] = 'you', known = true) {
   localStorage.clear();
@@ -83,6 +83,24 @@ describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
     now.steps = [{ ...now.steps[0], n: 2, by: 'you', kind: 'pass' }];
     await new Promise((done) => { setTimeout(done, 300); });
     expect(doomed()).toBe(true);
+  });
+});
+
+// The critic, 2026-12-23: the shot flew to the tree, for the land that had got up to fight was a blossom again before it left.
+describe('Magic', () => {
+  it('a land that fights and is shot is struck where it stood, and only then lies in its tree again', async () => {
+    const at = (left: number, width: number) => ({ left, top: 100, width, height: 150, right: left + width, bottom: 250, x: left, y: 100, toJSON() {} }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return this.matches('.ty-fig') ? at(300, 120) : at(900, 20); });
+    const wood = card('Forest', { types: ['Creature', 'Land'], line: 'Land Creature' }), shock: Item = { ...shot, card: null, name: 'Shock', by: 'you', kind: 'spell', text: 'Shock deals 2 damage to any target.', targets: ['wood'] };
+    const before = board({ active: 'you', ask: null, stack: [shock], foe: side('p2', { creatures: ['wood'] }), cards: { ...board().cards, wood } });
+    await sit('mtg', before, [], 'foe');
+    expect(document.querySelector('.ty-fig[aria-label^=Forest]')).not.toBeNull();
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Shock', source: null, targets: ['wood'], placement: null, undoes: null, beats: [], board: board({ active: 'you', ask: null, stack: [], foe: side('p2', { lands: ['wood'] }), cards: { ...before.cards, wood: { ...wood, types: ['Land'], line: 'Basic Land', power: undefined, toughness: undefined, base: undefined } } }) }] };
+    await waitFor(() => expect(document.querySelector('.ty-land[aria-label^=Forest]')).not.toBeNull(), { timeout: 4000 });
+    const body = document.querySelector<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]');
+    expect(body?.style.left).toBe('300px');
+    await waitFor(() => expect(body).toHaveAttribute('data-unravels'), { timeout: 2000 }); // like everybody's
+    await waitFor(() => expect(body!.isConnected).toBe(false), { timeout: 4000 });
   });
 });
 

@@ -103,6 +103,8 @@
 .cats-torn > .cats-ticket + .cats-ticket { border-radius: 0 var(--c) var(--c) 0; margin-left: -.07em; }
 .cats-torn > .cats-ticket + .cats-ticket::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; border-left: .1em dotted #fff; }
 .cats-tickets { position: absolute; left: calc(var(--h) * .72); top: calc(var(--h) * -.92); display: flex; gap: calc(var(--h) * .12); }
+.cats-sign[data-who=foe][data-place-sign=sunbeam] .cats-tickets { top: calc(var(--h) * -.42); } /* over it is the house number */
+.cats[data-phone] .cats-sign[data-who=you][data-place-sign=sunbeam] .cats-tickets { left: auto; right: calc(var(--h) * -.7); top: calc(var(--h) * .58); } /* the plate stands at the edge, under the couch */
 .cats-sign[data-dim] .cats-tickets { opacity: 0; }
 .cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
 .cats-tickets { transition: opacity .14s; }

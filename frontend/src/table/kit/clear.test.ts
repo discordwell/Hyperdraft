@@ -18,4 +18,11 @@ describe('a card held up over the board', () => {
     expect(to.top).toBeGreaterThanOrEqual(phone.top);
     expect(to.top + to.height).toBeLessThanOrEqual(phone.top + phone.height);
   });
+
+  // What they laid on one at their back was held up over the two that fight (critic-4, 2026-12-23).
+  it('and does not come to lie over the others, where there is room beside them', () => {
+    const bench = [box(8, 110, 70, 100), box(86, 110, 70, 100), box(164, 110, 70, 100)], fight = [box(12, 250, 170, 240), box(206, 250, 170, 240)], card = box(8, 60, 374, 185);
+    const to = clearOf(card, [bench[1]], phone, [bench[0], bench[2], ...fight]);
+    expect(covered(to, [bench[1], ...fight])).toBe(0);
+  });
 });

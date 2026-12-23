@@ -300,6 +300,7 @@
 .mx-buried[data-open] .mx-laid { pointer-events: auto; }
 .mx-laid section { display: flex; flex-wrap: wrap; gap: 8px; width: calc(var(--across) * (var(--card) + 8px) - 8px); } .mx-laid section > b { flex: 0 0 100%; margin-bottom: -4px; color: #f3e8cc; font-size: 17px; line-height: 23px; }
 .mx-buried-card { width: var(--card); touch-action: pan-y; } .mx-laid [data-off] { display: none; }
+.mx-buried-card[data-gone] > .t-fate { display: none; } /* exiled it does not come back: no sign that it does */
 
 @media (max-width: 700px) {
   .mx-mat { left: 4px; right: 4px; border-radius: 14px; }
@@ -325,7 +326,7 @@
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
   .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); } @keyframes mx-asks { from { opacity: 0; translate: 0 18px; } } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
-  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { font-size: 14px; line-height: 17px; }
+  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { margin-bottom: 2px; font-size: 14px; line-height: 17px; }
   .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
