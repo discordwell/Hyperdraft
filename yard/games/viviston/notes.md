@@ -158,9 +158,7 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 A test that imports anything under `client/` or `ship/` cannot be checked by this folder's `tsconfig.json` (no DOM, no React): put its name in
 `exclude` there and in `include` of `client/tsconfig.json`, beside `stage`, `foretell` and `ship`.
 
-# What is said (story/said.ts), one line each
+# Nobody speaks (asked for so, 2026-12-23)
 
-- Two ask for lines and nobody else does: `client/say.ts` (`answer`) for a press outside a fight, `client/fight/speak.ts` (`speak`) for an act in one. Both are pure: what was said before is handed in, and which line comes is a hash of the board, so UNDO does not deal it again.
-- `SHE_SAYS_IN` has the lines of act 2 and of act 3, said there before the ones for every act. In act 3 she names nobody. A new moment goes into `SHE_SAYS` first, and into `moments` or `heard`; `test/speak.test.ts` fails for a line that is said nowhere.
-- Counted over 60 runs (2026-12-22): 40, 42 and 45% of the presses outside fights bring a line, by act; in fights she speaks in 32 to 46% of turns and they in 33 to 42%.
-- The last ship: its six departments in order, one a turn; as it is half gone, `brokenOpen`; then the Provost's three. Nobody says beforehand that they are one man.
+- She and the ships say nothing, in a fight or outside one, and no page tells what one sees beside it. What stays is told as a fact: `SAID.behind` (containers that found no rack, `client/say.ts` `behindOf`) on the page after, and who is left when the biggest ship breaks (`client/fight/left.ts`).
+

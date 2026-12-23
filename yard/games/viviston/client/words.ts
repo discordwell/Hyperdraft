@@ -189,7 +189,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then they do what th
   in: { title: "Go in", line: "There's nobody left in the way." }, lost: { title: "This ends us", line: "We've not enough blood left to see the end of the turn. Hold a wound, or get out of the way of something." }, note: "A plain stand-in: the real fight goes here." } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
-  behind: (n: number): string => `${boxes(n)} found no rack. We left ${n === 1 ? "it" : "them"} where somebody will find ${n === 1 ? "it" : "them"}.`,
+  behind: (n: number): string => `${boxes(n)} found no rack and ${n === 1 ? "was" : "were"} left behind.`,
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
   days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what we carry`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} was cut loose`, furthered: (name: string): string => `${name} grew further`,
