@@ -11,6 +11,8 @@ import type { Ev, Fight, Thing } from "./seam.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
+/** So much lower and slower one hears a boss come. */
+const GREAT = 0.84;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
 /** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
@@ -96,6 +98,9 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
+      // Before a boss there is nothing: its music, which the shell begins with the page, waits until it pushes in, and comes with it (asked for so, 2026-12-23).
+      case "hushed": return sound.still(0);
+      case "pushes": sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       // It is over: she lets her breath go. Or her heart stands still.
       case "won": return sound.breath({ gain: -2 });
       case "undone": return sound.again();

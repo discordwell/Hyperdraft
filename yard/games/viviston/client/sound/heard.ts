@@ -43,8 +43,8 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // A signal is somebody on the radio.
     case "stop": return e.kind === "signal" ? [{ sound: "radio", after: there + 300 }] : [];
-    // They come alongside, and one hears who it is; the last ship is met by its one tone.
-    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5, after: there }] : [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }];
+    // They come alongside, and one hears who it is; the last ship is met by its one tone. A boss is heard as it pushes in, and the board knows when (`fight/voice.ts`, "pushes").
+    case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group)}`, dip: 3, after: there }] : before?.act === 3 ? [{ sound: "absolute", after: there }] : [];
     // Between two acts Mrs. Adeyemi is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];
