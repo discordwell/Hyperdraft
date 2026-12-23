@@ -6,7 +6,7 @@ import { pageKindOf } from "../app/App.tsx";
 import type { Snapshot, Store } from "../app/store.ts";
 import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedsSoon, bedsWanted, farWanted, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, farWanted, heardAs, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
 import { watchTouch } from "./touch.ts";
@@ -78,6 +78,10 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   let under: string | null = null;
   let shows: ModelOf<G> | null = null;
   const { views } = store.game;
+  audio.byItself?.((a) => player.onItself(a), () => {
+    const s = store.page.getSnapshot();
+    return { page: pageOf(views, s), busy: s.shell.busy };
+  });
   // The page as it is drawn, not the store as it stands: a turn is heard with its first frame (app/turn.ts).
   const follow = () => {
     const s = store.page.getSnapshot();
@@ -91,8 +95,9 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     under = over;
     shows = s.model;
     // After the hooks: what a game notes of a page that went, its music knows.
-    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
+    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs), heardAs(audio, page, obs));
     player.setHush(audio.hush?.(page, obs, obs === null ? null : s.model) ?? 0);
+    player.setMuffled(audio.muffled?.(page, obs) ?? false);
     for (const a of turned === null ? [] : "sound" in turned ? [turned] : turned) player.onPage(a);
   };
   store.page.follow(follow);

@@ -34,6 +34,13 @@ describe("the last blow of a fight (ask T7-last-blow-hold)", () => {
     }
   });
 
+  // 2026-12-23: a game that shows the last foe lie there for its own while had the beat above added to it.
+  it("adds nothing to the hold a game puts after its last blow itself", () => {
+    const { cues } = lay([...act("hero", "e1", { amount: 6 }), { e: "count", ms: 120 }, { e: "won" }] as Log<FxEvent>);
+    const held = cues.find((c) => c.beats.some((b) => b.beat === "hold"))!;
+    expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(held.at + held.dur);
+  });
+
   it("holds nothing before a cut that follows no blow", () => {
     const { cues } = lay([{ e: "won" } as FxEvent], { level: "off" });
     expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(0);

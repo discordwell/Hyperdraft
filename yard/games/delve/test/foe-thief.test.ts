@@ -43,14 +43,14 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(moves(false)).toEqual(["Slip In", "Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away"]);
   });
 
-  it.each([[false, 570, [24, 22, 8]], [true, 1349, [60, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 570, [24, 22, 8]], [true, 1349, [36, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
   });
 
-  it("his Snatch strikes past walls once for each light in the sack, five times at most on Hard and four on Regular, and shows its number in the dark", () => {
+  it("his Snatch strikes past walls once for each light in the sack, three times at most on Hard and four on Regular, and shows its number in the dark", () => {
     const lost = (n: number, row: Row = [], hard = true) => asShown(fight(row, { hard, before: holding(n) })).lost;
-    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 12, 36, 48, 60]);
+    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 12, 36, 36, 36]);
     expect([3, 4, 6].map((n) => lost(n, ["lamp"], false))).toEqual([24, 32, 32]);
     expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(36);
     expect(headOf(fight([]))).not.toBeNull();
@@ -64,7 +64,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(sack(fight([], { hard: false }).s, f), "on Regular").toBe(3);
     const alike = fight(["lamp", "lamp"]);
     const took = asShown(alike);
-    expect([took.signs.map((x) => x.on), took.lost], "the light he took is not in it").toEqual([[{ light: uid(alike, 1) }], 60]);
+    expect([took.signs.map((x) => x.on), took.lost], "the light he took is not in it").toEqual([[{ light: uid(alike, 1) }], 36]);
     expect(signs(fight(["pick"])), "no light of hers").toEqual([]);
     expect(signs(fight(["lamp"], { foes: [{ key: "thief", stilled: true }] })), "no move").toEqual([]);
   });

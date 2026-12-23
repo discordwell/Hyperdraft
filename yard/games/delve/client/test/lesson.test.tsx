@@ -12,7 +12,7 @@ import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts
 import { LESSON_ROWS, LESSON_STEPS } from "../../content/lesson.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { downIn, type HandDown } from "../fight.tsx";
-import { FIGHT_WON } from "../foe-looks.ts";
+import { handSinksAfter } from "../foe-looks.ts";
 import client from "../index.tsx";
 import { boards } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
@@ -99,7 +99,8 @@ describe("Delve's lesson", () => {
     for (let i = 0; i < 200; i++) clock.advance(16);
     let won: HandDown | null = null;
     store.replayer.subscribe((d) => {
-      if (d.beats.some((b) => b.beat === "own" && b.move === FIGHT_WON)) won = { after: 0, session: now() };
+      const after = handSinksAfter(d.beats);
+      if (after !== null) won = { after, session: now() };
     });
     expect(store.press(KEY.work)).toBeNull();
     const down: boolean[] = [];

@@ -3,8 +3,7 @@
 // Park's foes (park.ts) keep their own numbers.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
-// step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
-// are a called Trooper's levelled health, and its trait says them.
+// step times the level, rounded once, so every round grows the same and the trait says that step.
 
 import type { Amount, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -78,12 +77,11 @@ function growing(def: EnemyDef): Map<string, { readonly base: number; readonly s
   return out;
 }
 
-/** A foe's health times `by.hp` and each attack's amount times `by.hit`, its words following; a trooper it calls is paid at `by.called`. */
-function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): EnemyDef {
+/** A foe's health times `by.hp`, each attack's amount times `by.hit`, its words following, and the Block it puts up times `by.block`: a boss's is as much less on Regular as his health. */
+function scaled(def: EnemyDef, by: ActLevel & { readonly block: number }): EnemyDef {
   const { hp, hit } = by;
   const grows = growing(def);
   const steps = new Map<number, number>();
-  let wages: { readonly from: number; readonly to: number } | null = null;
   const effect = (name: string, ops: readonly Op[]): Op[] =>
     ops.map((o) => {
       if (o.op === "attack") {
@@ -93,12 +91,7 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
         steps.set(g.step, step);
         return { ...o, amount: times(g.base, hit) + step * Math.round((o.amount - g.base) / g.step) };
       }
-      // The Pay Wagon's wages: the health of the Trooper it calls, an act's plain foe at the act's health.
-      if (o.op === "mech" && o.id === LINE && o.ev === "wages" && typeof o.n === "number") {
-        const to = times(o.n, by.called);
-        wages = { from: o.n, to };
-        return { ...o, n: to };
-      }
+      if (o.op === "gainBlock" && typeof o.amount === "number") return { ...o, amount: times(o.amount, by.block) };
       // What breaks an aim is a share of the foe's health, and grows with it.
       if (o.op === "mech" && o.id === LINE && o.ev === "aim" && typeof o.n === "number") return { ...o, n: times(o.n, hp) };
       return o;
@@ -107,8 +100,6 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
   const said = (t: TraitDef): TraitDef => {
     let says = t.says;
     if (/each (time|round)/i.test(says)) for (const [from, to] of steps) says = says.replace(new RegExp(`\\b${from} more\\b`), `${to} more`);
-    const w = wages as { readonly from: number; readonly to: number } | null;
-    if (w !== null && /pays each/.test(says)) says = says.replace(new RegExp(`\\b${w.from}\\b`), String(w.to));
     return says === t.says ? t : { ...t, says };
   };
   return { ...def, hp: Math.round(def.hp * hp), pattern: { ...def.pattern, actions }, ...(def.traits === undefined ? {} : { traits: def.traits.map(said) }) };
@@ -117,7 +108,7 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
 /** One act's foe at the act's level, more again for a boss or a hard fight's foe: whole on Hard, `REGULAR`'s share on Regular. */
 export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
   const own = LEVEL[act][rankOf(def)];
-  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, called: LEVEL[act].plain.hp * share.hp });
+  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, block: rankOf(def) === "boss" ? share.hp : 1 });
   const hard = at({ hp: 1, hit: 1 });
   const regular = at(REGULAR);
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);

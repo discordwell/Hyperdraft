@@ -1,7 +1,7 @@
 // What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
 // the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say.
 
-import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
+import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, HeardAs, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 
 /** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, the player's hand on it, or nobody's asking. */
 export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" | "far" };
@@ -54,6 +54,11 @@ export function bedsWanted<G extends GameShape>(audio: GameAudio<G>, page: PageK
   const at = obs === null || audio.at === undefined ? NO_RUN : audio.at(obs);
   const bed = audio.bed(page, at);
   return bed === null ? [] : typeof bed === "string" ? [bed] : bed;
+}
+
+/** How the page's tunes are heard (`GameAudio.heard`): null for as they were made. */
+export function heardAs<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): HeardAs | null {
+  return audio.heard?.(page, obs === null || audio.at === undefined ? NO_RUN : audio.at(obs)) ?? null;
 }
 
 /** The drawn beds to have ready from here (`GameAudio.soon`): none before a run. */

@@ -18,8 +18,8 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   id: DEBT,
   role: "risk",
   secondWay: false,
-  // Its own state; Bailiffs in and sent off (`addEnemy`, `defeatEnemies` as fled), their doubling hit (`statuses`) and what
-  // the ones on her side hit for (`hp`); the Scab's rot and a blessing's Block (`block`); a blessing's cards and energy
+  // Its own state; Bailiffs in and sent off (`addEnemy`, `defeatEnemies` as fled), their doubling hit (`statuses`), and the
+  // health of whoever leaves (`hp`); the Scab's rot and a blessing's Block (`block`); a blessing's cards and energy
   // (`hand`, `energy`); Regrowth's most health. Nothing of the line's (L62).
   writes: [DEBT, "arrivals", "enemies", "statuses", "block", "hand", "energy", "hp"],
   tuning: DEBT_TUNING,

@@ -30,7 +30,7 @@ const rocks = cached(6, key => {
     const seed = noise(i, j, 5);
     // It is broken off towards her, so the sky stands over her as it did.
     if (i === 0 && j > 3 || i === 1 && j > 5) continue;
-    r.box(from+i*B, base+j*B, -(seed%3), B, B, B, seed%7 === 0 ? I.slate : stone, "rock", -(seed%2)-1, seed);
+    r.box(from+i*B, base+j*B, -(seed%3), B, B, B, seed%7 === 0 ? g.strata[1]![0] : stone, "rock", -(seed%2)-1, seed);
   }
   // What lies at its foot.
   for (let i = 0; from+i*17 < w; i++) {

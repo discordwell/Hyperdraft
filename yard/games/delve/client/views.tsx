@@ -27,7 +27,7 @@ import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -1794,10 +1794,10 @@ const byForm =
   };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size, where the game's name stands on it. */ readonly named?: Size }) {
-  const phone = useForm() === "phone", { named } = props;
+function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
+  const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
   return <div className="mine-title">
-    <style>{(phone ? minePhoneStyle : mineStyle) + (named === undefined ? "" : nameStyle(named.w, named.h, phone) + firstStyle(phone))}</style>
+    <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
   </div>;
@@ -1807,14 +1807,14 @@ function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's siz
 function Entrance(props: Props) {
   const [atKing, setAtKing] = useState(kingAsked);
   if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
-  return <AtTheEntrance named={props.box.size}><Title /></AtTheEntrance>;
+  return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
 }
 
 export const views: Views<Shape> = {
   title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
-  newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
+  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),

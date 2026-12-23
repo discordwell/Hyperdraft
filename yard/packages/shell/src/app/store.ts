@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
+import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -61,7 +61,7 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
-  /** Those the page drawn now offers, and the model has: fewer while a step plays that leaves the page (`Store.leaves`). */
+  /** What the page that stands offers: `legal`, and while a step plays that leaves the page, what was on it (`Store.leftWith`). */
   readonly offered: readonly Legal<G>[];
   /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
   readonly shown: ObsOf<G> | null;
@@ -163,7 +163,13 @@ export class Store<G extends GameShape> {
   private screen: ShellState["screen"] = "title";
   /** The observation the presented page draws from (§3.4): a step's first until a cut, then the newest. */
   private shownObs: ObsOf<G> | null = null;
-  /** What a page that a step leaves offers while the step plays (`leaves`), and null while the page drawn is the newest one's. */
+  /**
+   * What was to be pressed on the page the last step was taken on, for as long as that page stands (`show`); null where the
+   * newest page stands, and in a fight that goes on (`fightsOn`). The page that goes keeps its own controls, and the next
+   * one's never stand on it. Regression (a player's film and four games' leads, 2026-12-23): for 70 to 480 ms a page that was
+   * being left drew the next one's moves as plain buttons, "Go to the Fight" on the find before it, thirteen "Fix" in a row on
+   * the stash; and with them kept off, its own went pale.
+   */
   private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
@@ -452,10 +458,10 @@ export class Store<G extends GameShape> {
     return d === undefined || this.device.raw === null ? local : d.read(this.device.raw, local);
   }
 
-  /** Writes what this device keeps once it changes in a run or in the lesson (never from a frame or a test's fixture). */
-  private writeDevice(): void {
+  /** Writes what this device keeps once it changes in a run or in the lesson, or `asked` for on the title (never from a frame or a test's fixture). */
+  private writeDevice(asked = false): void {
     const d = this.game.slice.device;
-    if (d === undefined || this.deps.storage === null || (this.session?.mode !== "run" && this.board === null)) return;
+    if (d === undefined || this.deps.storage === null || (!asked && this.session?.mode !== "run" && this.board === null)) return;
     const raw = d.write(this.local);
     const text = JSON.stringify(raw);
     if (text === this.device.text) return;
@@ -530,7 +536,7 @@ export class Store<G extends GameShape> {
     return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offered: this.offered(), shown: this.shownObs ?? obs };
   }
 
-  /** The legal actions the page drawn now offers. */
+  /** What the page that stands offers. */
   private offered(): readonly Legal<G>[] {
     return this.leftWith ?? this.session?.legal() ?? [];
   }
@@ -550,6 +556,8 @@ export class Store<G extends GameShape> {
   }
 
   nameOf(key: string): string {
+    // What the page that is going had is named as it was there.
+    if (this.shownObs !== null && this.leftWith?.some((l) => l.key === key) === true) return this.game.engine.name(this.shownObs, key as ActionKey);
     return this.session?.nameOf(key) ?? key;
   }
 
@@ -597,6 +605,8 @@ export class Store<G extends GameShape> {
       case "local":
         this.local = this.game.slice.update(this.local, input.msg, this.obs());
         this.saveKept();
+        // On the title no run keeps it: what the player asks for there is the device's, for the next run to read.
+        if (this.session === null) this.writeDevice(true);
         this.emit();
         return null;
       case "drawer":
@@ -656,35 +666,38 @@ export class Store<G extends GameShape> {
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
     if (this.introOpen) return INTRO_OPEN;
     if (this.coachedOver()) return COACHED_OVER;
+    // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
+    // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
+    if (this.leftWith?.some((l) => l.key === key) === true && !this.staysOn(key)) {
+      if (this.lastCommitted?.key !== key) this.skip();
+      return "skipped";
+    }
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.replayer.busy()) {
       this.fx.flyOn();
       this.replayer.finish();
     }
-    const page = this.pageNow(), could = s.legal();
+    const page = this.pageNow(), had = s.legal();
     const r = s.act(key);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
       return r.reason;
     }
-    this.afterCommit(r, this.leaves(r, page, could));
+    this.afterCommit(r, page === "fight" && this.fightsOn(r) ? null : had);
     return null;
   }
 
-  /**
-   * What the page a step was taken on offers while the step plays, `could` before it: of the next page's actions those
-   * that were on it already and do the same (the other cards of a shop), and no other. In a fight that goes on, null:
-   * the next card is played in the middle of the last one's blow. Regression (three games' leads, 2026-12-23): for 70 to
-   * 480 ms a page that was being left drew the next one's moves as plain buttons, "Go to the Fight" on the find before it;
-   * and a move told by its place (the first of three) was the next page's under the same button.
-   */
-  private leaves(r: Accepted<G>, page: string | null, could: readonly Legal<G>[]): readonly Legal<G>[] | null {
-    const { before, after } = r.committed, { engine, slice, views } = this.game;
-    const legal = engine.legal(after), shell = this.shellState();
-    if (page === "fight" && views.route(slice.model({ obs: after, shown: after, view: r.expected, legal, local: this.local, shell, profile: this.profileNow() }), shell).view === "fight") return null;
-    const had = new Set(could.map((l) => l.key));
-    return legal.filter((l) => had.has(l.key) && engine.name(before, l.key) === engine.name(after, l.key));
+  /** Whether a fight's page stands on after a step: the next card is played in the middle of the last one's blow. */
+  private fightsOn(r: Accepted<G>): boolean {
+    const { after } = r.committed, { engine, slice, views } = this.game, shell = this.shellState();
+    return views.route(slice.model({ obs: after, shown: after, view: r.expected, legal: engine.legal(after), local: this.local, shell, profile: this.profileNow() }), shell).view === "fight";
+  }
+
+  /** Whether a control of the page that is going is the next page's too, and does the same there: a move told by its place, the first of three, is another's. */
+  private staysOn(key: string): boolean {
+    const s = this.session, was = this.shownObs;
+    return s !== null && was !== null && s.isLegal(key) && this.game.engine.name(was, key as ActionKey) === s.nameOf(key);
   }
 
   private afterCommit(r: Accepted<G>, leftWith: readonly Legal<G>[] | null): void {
