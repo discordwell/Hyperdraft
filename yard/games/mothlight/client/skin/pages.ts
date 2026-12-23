@@ -240,9 +240,6 @@ ${cornerStyle}
 .story-picture[data-next] > * { animation: none; }
 .story-shade, .story-row { animation: page-dark 420ms ease-in-out both; }
 .story-shade { position: absolute; inset: 52% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.96) 12%, rgba(${NIGHT}, 0.84) 54%, transparent); }
-/* On a phone the story's rules, which take four lines, stand on the night: the picture goes up a little and its foot into the dark. */
-[data-form="phone"] .story[data-long] .story-picture { translate: 0 -9%; }
-[data-form="phone"] .story[data-long] .story-shade { top: 28%; background: linear-gradient(0deg, rgb(${NIGHT}) 24%, rgba(${NIGHT}, 0.92) 62%, transparent); }
 .story-foot { position: absolute; left: 0; right: 0; bottom: ${u(44, 10)}; display: flex; flex-direction: column; align-items: center; gap: ${u(34, 8)}; }
 .story-words { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 2)}; max-width: min(94%, ${u(1240, 640)}); text-align: center; animation: story-says 520ms ease-out 160ms both; }
 .story-words p { margin: 0; font-size: ${u(27, 16)}; line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 10px rgb(${NIGHT}); }
@@ -328,6 +325,19 @@ ${PANEL_CSS}
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+/* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
+[data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
+[data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }
+/* Its plate comes, and its name over that, once it stands. */
+[data-region="fight"] > [data-coming] { opacity: 0; }
+[data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
+[data-fight-name] { transition: opacity 300ms ease-out; }
+[data-comes] [data-fight-name] { opacity: 0; transition: none; }
+[data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
+[data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
+[data-keeper-name][data-unseen] { opacity: 0; }
+/* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
+[data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 /* The way a turn ends: it has light in it while ending now would light the wick. */
 .turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .turn-ends b { font-weight: 400; font-size: var(--fs-xl); }

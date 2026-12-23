@@ -2,6 +2,7 @@
 
 import type { AudioBed, AudioSound } from "../../../../packages/shell/src/game.ts";
 import { BLOWS } from "./blows.ts";
+import { COMING } from "./comes.ts";
 import { DEEDS } from "./deeds.ts";
 import { LIGHT } from "./light.ts";
 import { MUSIC } from "./music.ts";
@@ -11,7 +12,7 @@ import { CHORDS, TUNES } from "./tune.ts";
 import { VOICES } from "./voices.ts";
 import { FAILING } from "./wings.ts";
 
-const all = { ...THINGS, ...LIGHT, ...BLOWS, ...CHORDS, ...VOICES, ...DEEDS };
+const all = { ...THINGS, ...LIGHT, ...BLOWS, ...CHORDS, ...VOICES, ...COMING, ...DEEDS };
 export type SoundName = keyof typeof all;
 export const SOUNDS: Readonly<Record<SoundName, AudioSound>> = all;
 

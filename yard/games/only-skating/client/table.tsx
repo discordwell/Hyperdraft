@@ -586,6 +586,8 @@ export const sceneOf: SceneOf = (m, box) => {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
+    // Under a quarter of her health the light behind her goes down to her board (skin/world.ts).
+    mood: { low: o.run.hp * 4 < o.run.maxHp ? 1 : 0 },
     figures: [
       hero,
       ...foes.map((e): StageFigure => {

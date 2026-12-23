@@ -195,6 +195,9 @@ const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt
 export const LICENCE_PAYS = 15;
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
 
+/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
+export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "man" : "men"} fewer`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
+
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
   s.marks = { ...s.marks, of: { ...s.marks.of, [m]: (s.marks.of[m] ?? 0) + n } };

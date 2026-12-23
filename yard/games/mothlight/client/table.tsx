@@ -100,6 +100,16 @@ export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
 }
 
+type Told = { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null };
+/** What tells of a foe while a step is replayed: the page as it was before it, or, of one who came since, the newest. */
+export const tellerOf = (m: Told, uid: number): Observation | null => (encounterOf(m.shown)?.enemies.some((e) => e.uid === uid) === true ? m.shown : m.obs);
+/** The foes who stand there now, as far as the replay has come. */
+export function foesOn(m: Told): readonly EnemyView[] {
+  const there = m.view?.encounter?.enemies ?? [], page = encounterOf(m.shown)?.enemies ?? [];
+  const came = (encounterOf(m.obs)?.enemies ?? []).filter((e) => !page.some((x) => x.uid === e.uid));
+  return [...page, ...came].filter((e) => there.some((x) => x.uid === e.uid));
+}
+
 /** A card of the hand as the page presents it. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; /** The page still shows a turn the game has left: the card goes nowhere now, and it isn't for want of energy. */ readonly waits: boolean };
 

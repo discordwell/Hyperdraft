@@ -1,7 +1,7 @@
 // What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
 // the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say.
 
-import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
+import type { AudioMix, Beat, BedAt, Delivered, EventOf, FallAhead, GameAudio, GameShape, HeardAs, ObsOf, PageKind, SoundAsk, SoundBus } from "../game.ts";
 
 /** A sound a cue asks for, and which rule named it: the event's own values, one of its beats, the page's turning, the player's hand on it, or nobody's asking. */
 export type Asked = SoundAsk & { readonly from: "event" | "beat" | "page" | "touch" | "far" };
@@ -49,11 +49,18 @@ function soundsIn<G extends GameShape>(audio: GameAudio<G>, d: Pick<Delivered<Ev
 /** Before a run: no act, no boss. */
 export const NO_RUN: BedAt = { act: null, boss: false };
 
+/** Where the run stands (`GameAudio.at`). */
+export const placeOf = <G extends GameShape>(audio: GameAudio<G>, obs: ObsOf<G> | null): BedAt => (obs === null || audio.at === undefined ? NO_RUN : audio.at(obs));
+
 /** The beds a page plays together: the table's for the page's kind and where the run stands (none off a run). */
 export function bedsWanted<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): readonly string[] {
-  const at = obs === null || audio.at === undefined ? NO_RUN : audio.at(obs);
-  const bed = audio.bed(page, at);
+  const bed = audio.bed(page, placeOf(audio, obs));
   return bed === null ? [] : typeof bed === "string" ? [bed] : bed;
+}
+
+/** How the page's tunes are heard (`GameAudio.heard`): null for as they were made. */
+export function heardAs<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): HeardAs | null {
+  return audio.heard?.(page, placeOf(audio, obs)) ?? null;
 }
 
 /** The drawn beds to have ready from here (`GameAudio.soon`): none before a run. */
