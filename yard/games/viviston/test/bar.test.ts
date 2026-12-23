@@ -1,7 +1,7 @@
 // The frame round every page: the bar over it, and the chart's own words.
 
 import { expect, test } from "vitest";
-import { crewRow, fighting, lightsCard } from "../client/bar.ts";
+import { crewRow, fighting, harderCard, lightsCard } from "../client/bar.ts";
 import { moved } from "../client/mouse.ts";
 import { stopName, whoOf } from "../client/stop.ts";
 import { GROUPS } from "../content/groups.ts";
@@ -46,4 +46,11 @@ test("the card of the lights says what they do for us, and at every count how ha
     math: "The siege tightens: with 20 or fewer their blows are 2 larger; with 10 or fewer, 3 larger.",
   });
   for (let n = 0; n <= 40; n++) expect(lightsCard(n, 3).math).toContain(harderAt(n) === 0 ? "with 30 or fewer their blows are 1 larger." : `their blows are ${harderAt(n)} larger`);
+});
+
+// "their blows +1" stood in red in the bar, and nothing said why (2026-12-23).
+test("what makes their blows larger is said where the number stands, with the next step", () => {
+  expect(harderCard(30)).toEqual({ title: "Their blows +1", line: "The darker the city, the harder they strike: every blow is 1 larger now. With 20 lights left it is 2." });
+  expect(harderCard(4).line).toBe("The darker the city, the harder they strike: every blow is 3 larger now. With no light left it is 4.");
+  expect(harderCard(0).line).toBe("The darker the city, the harder they strike: every blow is 4 larger now.");
 });
