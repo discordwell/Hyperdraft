@@ -2,9 +2,9 @@
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
 import type { Arms, Reach, Spot } from "./arms-types.ts";
+import type { Answers, HerBody, Told as ToHer } from "../ship.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
-import { makeArms } from "./arms.ts";
 import { Aura } from "./aura.ts";
 import { pace } from "../../ship/watch.ts";
 import { ready } from "../../ship-painted/ahead.ts";
@@ -55,21 +55,11 @@ const WARN = "#ff9384";
 const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 
-/** What the board needs of her: where a part of her is in the window, and the marks a fight leaves. */
-export type Her = {
-  place(part: string): (Spot & { readonly r: number }) | null;
-  /** Her underside at this x, and the way out of her there; null where she has no body, or is not there yet. */
-  /** Her body is still being made: she is not seen yet. */
-  coming(): boolean;
-  under(x: number): { readonly x: number; readonly y: number; readonly nx: number; readonly ny: number; /** How dark her skin has become, 0 to 1. */ readonly tone: number } | null;
-  wound(rib: number, how: number): void;
-  hit(at: { readonly x: number; readonly y: number }, how: number): void;
+/** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
+export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms"> & {
+  tell(what: Pick<ToHer, "wounds" | "struck">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
-  /** The colour one of them is painted, once she is built. */
-  paint(box: string): string | null;
-  /** The canvas she is drawn on: her shield is held round what is on it. */
-  canvas?(): HTMLCanvasElement | null;
   /** These of them are not on her back any more. */
   lifted(boxes: readonly string[]): void;
 };
@@ -174,6 +164,8 @@ export class Stage {
   private shut = new Map<string, number>();
   /** Where along her each arm leaves her. */
   private readonly roots = new Map<string, number>();
+  /** Where each arm is on its way to leave her: her body has the last word (`under`), and that is `roots`. */
+  private readonly bound = new Map<string, number>();
   /** Which of her containers each of the fight's is. */
   private berths = new Map<string, string>(); private away = "";
   /** How much smaller the ships are drawn when there are many. */
@@ -208,9 +200,9 @@ export class Stage {
     this.vista = o.city == null ? null : Object.assign(new Image(), { src: o.city });
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
-    this.aura = new Aura(() => o.her.canvas?.() ?? null);
+    this.aura = new Aura(() => o.her.canvas());
     this.hulls = makeHulls(host);
-    this.arms = makeArms(host);
+    this.arms = o.her.arms(host);
     this.top = canvas("hff-top");
     this.g = this.back.getContext("2d") as CanvasRenderingContext2D;
     this.t = this.top.getContext("2d") as CanvasRenderingContext2D;
@@ -1587,9 +1579,9 @@ export class Stage {
       // It leaves her above its own place, and stays there whatever it reaches for; never through a wound.
       const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, slot.x * 0.9 + rib.x * 0.1));
       const open = v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
-      const was = this.roots.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
-      this.roots.set(a.id, near);
+      const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
+      this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
       return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: benched(a) ? 1 : 0, lit: this.onto === a.id || dragged ? 1 : 0 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
