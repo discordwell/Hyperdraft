@@ -24,6 +24,7 @@ import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
 import { ARRIVED, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
+import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
 import { FOUND_CSS } from "./found-css.ts";
@@ -56,7 +57,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + HOLD_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + HOLD_CSS + SHORT_CSS }));
   listen();
   softly();
   answers(sound);

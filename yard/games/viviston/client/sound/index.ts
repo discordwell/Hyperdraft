@@ -158,13 +158,13 @@ export const SOUND: GameAudio<Shape> = {
   // The one that plays and those ahead.
   get loopsKept() { return small() ? 3 : 5; },
   bedHand: (it) => { hand = it; },
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { ui: 0 } },
+  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
     return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o) };
   },
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
-  // To a boss she comes in silence: the shell lays the beds of the page right after it has asked here, and that moment the boss's own is over again, until the board says that it pushes in (`fight/voice.ts`; asked for so, 2026-12-23).
+  // To a boss she comes in silence: the shell lays the beds of the page right after it has asked here, and that moment the boss's own is over again, until the board says that it comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
   page: (from, _to, o) => {
     if (o !== null && "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) && !/^drawer:/.test(from)) queueMicrotask(() => hand?.end(0));
     return null;

@@ -6,7 +6,7 @@ import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
 import type { Ground } from "./ground.ts";
 import { LIGHT, NOISE } from "./light.ts";
-import { Band } from "./signs.ts";
+import { BAND_WORDS, Band } from "./signs.ts";
 import { pace } from "../ship/watch.ts";
 
 export const HANDS = ["plain", "maw", "seam", "tongue", "coil", "net", "small", "fist", "eye"] as const;
@@ -153,6 +153,8 @@ type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Ar
 /** Her skin at the root of an arm: what it goes over into, what it is now (its colour as light, and how surely it is known), and which picture of her that is from. */
 type Foot = { to: readonly [number, number, number] | null; is: number[]; seen: number; last: number };
 
+/** What they are drawn with (`begin` in gl.ts). */
+export const LIMB_WORDS = [...BAND_WORDS, [ARM_V, ARM_F], [HAND_V, HAND_F], [RISE_V, RISE_F]] as const;
 export class Limbs {
   private readonly band: Band; private readonly arm: Program; private readonly hand: Program; private readonly rise: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
   private readonly had = new Map<string, Memory>(); private readonly bone = new Float32Array(POINTS * 4); private drew = -1;

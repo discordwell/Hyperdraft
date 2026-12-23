@@ -15,12 +15,13 @@ import { joins, placeOf } from "./pages.tsx";
 import type { Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Page, barOf, daysWill, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
+import { Asks, shortOf } from "./short.tsx";
 import { GRAVES, QUIET } from "./words.ts";
 
 /** She is large here: the page is where she is, and not what stands under her. */
 const large = (box: DesignBox): Stand => { const { w, h } = box.size, phone = isPhone(box); return { x: w * 0.5, y: h * (phone ? 0.31 : 0.325), w: w * (phone ? 0.42 : 0.55), band: [barOf(box), h] }; };
 /** Where the things under her begin, how high each is and how wide its place. */
-const under = (box: DesignBox, n: number) => { const { w, h } = box.size, phone = isPhone(box); return { top: h * (phone ? 0.475 : 0.475), high: h * (phone ? 0.2 : 0.235), wide: Math.min(phone ? 200 : 370, (w - (phone ? 20 : 90)) / n) }; };
+const under = (box: DesignBox, n: number) => { const { w, h } = box.size, phone = isPhone(box); return { top: h * (phone ? 0.475 : 0.457), high: h * (phone ? 0.2 : 0.235), wide: Math.min(phone ? 200 : 370, (w - (phone ? 20 : 90)) / n) }; };
 
 /** Something that lies there, never quite still, and what is said of it under it. */
 function Lies({ id, high, wide, picture, grip, children }: { readonly id: string; readonly high: number; readonly wide: number; readonly picture: ReactNode; readonly grip?: ReactNode; readonly children: ReactNode }) {
@@ -70,7 +71,7 @@ export function QuietPage(props: Props) {
   const { box } = props, { obs } = props.model;
   if (page === null || obs === null) return null;
   const will = daysWill(obs, page.days, page.after), { top, high, wide } = under(box, 3);
-  const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>, glimpse = (of: string): ReactNode => <span className="hf-glimpse"><img src={painted(of) ?? undefined} alt="" draggable={false} /></span>, lies = { high, wide };
+  const price = <span className="hf-takes">{QUIET.costs(page.days)}<Asks short={shortOf(obs, [{ v: "days", n: page.days }])} racks={obs.racks.all} size={isPhone(props.box) ? 13 : 20} /></span>, glimpse = (of: string): ReactNode => <span className="hf-glimpse"><img src={painted(of) ?? undefined} alt="" draggable={false} /></span>, lies = { high, wide };
   return (
     <Page {...props} at="quiet" stand={large(box)} foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Head under={page.grow.open ? <Exchange obs={obs} room={page.grow} /> : null}>{QUIET.title}</Head>

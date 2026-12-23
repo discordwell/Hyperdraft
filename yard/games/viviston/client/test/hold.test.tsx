@@ -25,6 +25,10 @@ import type { RunState } from "../../rules/types.ts";
 // Her body wants a browser, and neither page needs it to say what can be done.
 vi.mock("../ship.ts", async () => ({ KINDS: (await import("../../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
+// Nor the layers behind the page, which are the window's own.
+vi.mock("../her-layer.tsx", async (own) => ({ ...(await own<object>()), Her: () => null, Tendon: () => null, her: () => null, placeOf: () => null, useTouch: () => undefined }));
+vi.mock("../water.tsx", () => ({ Water: () => null }));
+
 const old = JSON.parse(readFileSync(new URL("../../test/fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { readonly hash: string; readonly saves: Readonly<Record<string, RunState>> };
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
@@ -42,8 +46,8 @@ function opened() {
   expect(store.continueRun()).toBe(true);
   const model = () => store.getSnapshot().model;
   /** The page's own offers, and the other wrecks that can be brought up. */
-  const drawn = (Of: ComponentType<Props>, w: number, h: number): { readonly keys: readonly string[]; readonly others: number } => {
-    const r = boxFor({ w, h });
+  const drawn = (Of: ComponentType<Props>, form: "desk" | "phone", w: number, h: number): { readonly keys: readonly string[]; readonly others: number } => {
+    const r = boxFor({ w, h }, form, true);
     if (!r.ok) throw new Error(`no box at ${w} by ${h}`);
     const html = renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Of box={r.box} model={model()} send={(m) => store.send(m)} /></StoreContext.Provider>);
     return { keys: [...html.matchAll(/data-action-key="([^"]+)"/g)].map((m) => m[1] as string).filter((k) => model().legal.has(k as never)), others: [...html.matchAll(/data-control="wreck-\d+"/g)].length };
@@ -53,16 +57,16 @@ function opened() {
 }
 const wreckOf = (key: string): string | undefined => key.split(":")[1];
 
-describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("after a fight, on the %s", (_form, w, h) => {
+describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("after a fight, on the %s", (form, w, h) => {
   it("cards in a row offer everything at once", () => {
     const { model, drawn } = opened();
-    expect([...drawn(WrecksPage, w, h).keys].sort()).toEqual([...model().legal].sort());
+    expect([...drawn(WrecksPage, form, w, h).keys].sort()).toEqual([...model().legal].sort());
   });
 
   it("her hands offer all of one wreck, and the next when that is dealt with", () => {
     const { model, drawn, act } = opened();
     for (let wrecks = new Set([...model().legal].map(wreckOf)).size; wrecks > 0; wrecks--) {
-      const legal = [...model().legal], { keys, others } = drawn(HandsPage, w, h), up = wreckOf(keys[0] as string);
+      const legal = [...model().legal], { keys, others } = drawn(HandsPage, form, w, h), up = wreckOf(keys[0] as string);
       expect([...keys].sort()).toEqual(legal.filter((k) => wreckOf(k) === up).sort());
       expect(others).toBe(wrecks - 1);
       act(`eat:${up}`);

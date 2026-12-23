@@ -54,13 +54,17 @@ const reward = playTo(7, (_, o) => o.screen.view === "reward" && offerOf(o).leng
 const board = playTo(7, (_, o) => o.screen.view === "board" && offerOf(o).length > 0 && o.legal.some((l) => l.action.t === "travel"), (l) => l.action.t === "takeRelic" || l.action.t === "skipCard" || l.action.t === "takeCard");
 
 describe("the gods' offer", () => {
-  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back.
+  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back; so is a part of
+  // the first three, beside them, since the others go. The first offer has one way out, Walk on, which leaves the parts too (sellers.tsx), so leaving them has no control of its own.
   it("draws each blessing shown and Walk on as its own control, beside every other act of the page", () => {
     for (const s of [reward, board]) {
       const o = observe(game, s);
+      const lifted = (l: Legal): boolean => l.action.t === "takeRelic";
+      const own = (l: Legal): boolean => readHub(l.key as string)?.t !== "take" && l.action.t !== "leaveRelic" && !lifted(l);
       for (const [w, h] of SIZES) {
         const html = renderState(client, s, [w, h]);
-        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(readHub(l.key as string)?.t === "take" ? 0 : 1);
+        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(own(l as Legal) ? 1 : 0);
+        for (const l of o.legal.filter((x) => lifted(x as Legal))) expect(tagsWith(html, { "data-control": CLOSER.at(l.key as string) }), l.key as string).toHaveLength(1);
         expect(tagsWith(html, { "data-action-key": HUB.walk, "data-control": "walk-on" })).toHaveLength(1);
         for (const h of offerOf(o)) {
           const r = readHub(h.key as string);
@@ -104,13 +108,26 @@ describe("the gods' offer", () => {
     expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
     expect(dealLines(one, 2)).toEqual([HELD_RULE, TWICE_RULE]);
     for (const k of KINDS) {
-      expect(priceWords(debtPrice(game, k, 1, 0, []))).toContain(EACH_ONCE);
-      for (const act of [2, 3, 4]) expect(priceWords(debtPrice(game, k, act, 0, []))).toContain(ONE_EACH);
+      expect(priceWords(debtPrice(game, k, 1, 0, []), 1)).toContain(EACH_ONCE);
+      for (const act of [2, 3, 4]) expect(priceWords(debtPrice(game, k, act, 0, []), 1)).toContain(ONE_EACH);
+      // Who owes nothing has no second debt to be told of (the lead, 2026-12-23: an offer says what is asked now).
+      for (const act of [1, 2, 3, 4]) for (const x of [EACH_ONCE, ONE_EACH]) expect(priceWords(debtPrice(game, k, act, 0, []))).not.toContain(x);
     }
   });
 
   it("says who offers, over the offer", () => {
     expect(unescape(renderState(client, reward, [1024, 768]))).toContain("The dark gods");
+  });
+
+  // The lead, 2026-12-23, of a first-time reader: a gift up close had seven sentences and a row for each of two acts, and
+  // the next act's Bailiff was read as the one who comes now.
+  it("says what is asked now and what the Bailiff does now, and nothing of a later act", () => {
+    for (const act of [1, 2, 3]) for (const k of KINDS) {
+      const says = priceWords(debtPrice(game, k, act, 0, [])), later = bailiffFor(game, k, act + 1, 0);
+      expect(says, `${k} ${act}`).toContain(`${bailiffFor(game, k, act, 0).hp} health`);
+      expect(says, `${k} ${act}`).not.toContain(`${later.hp} health`);
+      expect(says, `${k} ${act}`).not.toMatch(/\bAct \d/);
+    }
   });
 
   // T7 r5 (unit pages; packet-vigil.md section 6, LN612): the bar holds her blessings as one mark a god with how many of
@@ -142,8 +159,8 @@ describe("the gods' offer", () => {
 
   // LN577 (the owner, 2026-12-19: "It needs to be a bit more sinister"; packet-vigil.md section 7): each blessing is held
   // out of the dark under its god's mark and name. A blessing is usually a trap, and its price is written on it: the feat
-  // its god asks now and in the next act, in the kinds' symbols, and the Bailiff who comes until it is landed.
-  it("holds each blessing out of the dark under its god's name, with the feat it asks now and next act on it", () => {
+  // its god asks now, in the kinds' symbols, and the Bailiff who comes until it is landed.
+  it("holds each blessing out of the dark under its god's name, with the feat it asks now and its Bailiff on it, and in its explanation", () => {
     const o = observe(game, reward);
     const owed = (client.engine.observe(reward) as SkateObs).gods.owed.map((d) => d.god);
     const html = renderState(client, reward, [1440, 900]);
@@ -158,15 +175,14 @@ describe("the gods' offer", () => {
       expect(inner, r.id).toContain(`data-glyph="god-${def.god}"`);
       expect(unescape(inner), r.id).toContain(godName(def.god));
       const act = observe(game, reward).run.act;
-      for (const a of [act, act + 1]) {
-        const line = inner.slice(inner.indexOf(`data-price-act="${a}"`)).split("data-price-act")[1]!;
-        const way = waysToPay(def.god, a, [])[0]!;
-        const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
-        for (const k of KINDS) expect(drawn.split("data-have")[0]!.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} act ${a} ${k}`).toBe(way.needs[k]);
-        const him = bailiffFor(game, def.god, a, 0);
-        expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
-      }
+      const line = inner.slice(inner.indexOf(`data-price-act="${act}"`)).split("data-price-act")[1]!;
+      const way = waysToPay(def.god, act, [])[0]!;
+      const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
+      for (const k of KINDS) expect(drawn.split("data-have")[0]!.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} ${k}`).toBe(way.needs[k]);
+      const him = bailiffFor(game, def.god, act, 0);
+      expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
       expect(unescape(tag), r.id).toContain(askWords(def.god, act));
+      expect(unescape(tag), r.id).toContain(priceWords(debtPrice(game, def.god, act, 0, [])));
     }
   });
 });

@@ -62,8 +62,8 @@ export type Her = Answers & {
 
 /** A body that can stand behind the seam. */
 export type HerBody = {
-  /** What of her can be made before she is asked for, in pieces short enough for a press between two. */
-  preparing(): Generator<void, void>;
+  /** Makes what of her can be made before she is asked for, in pieces short enough for a press between two. */
+  prepare(): Promise<void>;
   /** Makes her in `host`, which fills the window. `still`: nothing of her moves by itself. */
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */

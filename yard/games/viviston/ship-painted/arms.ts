@@ -4,12 +4,14 @@ import type { Arms, Reach } from "../client/fight/arms-types.ts";
 import type { Kept } from "./ahead.ts";
 import { Pictures, Sheet, grid } from "./gl.ts";
 import { Ground } from "./ground.ts";
-import { HANDS, Limbs } from "./limb.ts";
-import { Shields } from "./shield.ts";
+import { HANDS, LIMB_WORDS, Limbs } from "./limb.ts";
+import { SHIELD_WORDS, Shields } from "./shield.ts";
 
 export { HANDS };
 /** What their canvas is asked for with. */
 export const CONTEXT: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" };
+/** And what they are drawn with. */
+export const WORDS = [...LIMB_WORDS, ...SHIELD_WORDS];
 export const createArms = (canvas: HTMLCanvasElement): Arms & Kept & { over(her: () => HTMLCanvasElement | null): void } => {
   const gl = canvas.getContext("webgl2", CONTEXT);
   if (gl === null) throw new Error("no WebGL 2 here");

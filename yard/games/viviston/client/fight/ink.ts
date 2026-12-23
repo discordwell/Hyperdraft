@@ -33,6 +33,13 @@ export function plated(g: CanvasRenderingContext2D, text: string, x: number, y: 
   g.beginPath(); g.roundRect(left - pad, y - 0.62 * px, wide + 2 * pad, 1.24 * px, 0.32 * px); g.fill(); g.stroke();
   write(g, text, x, y, px, color, align, face);
 }
+/** Small words that lie on a ship or on the bright sky, on a quiet dark ground of their own (asked for so, 2026-12-23). */
+export function grounded(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, color: string, weight = 400): void {
+  g.font = font(px, "sans", weight);
+  const wide = g.measureText(text).width + 0.8 * px;
+  g.fillStyle = "rgba(13,23,25,.72)"; g.beginPath(); g.roundRect(x - wide / 2, y - 0.64 * px, wide, 1.28 * px, 0.5 * px); g.fill();
+  write(g, text, x, y, px, color, "center", "sans", weight);
+}
 
 const folded = new Map<string, readonly string[]>();
 /** The text in lines no wider than `w`. */
@@ -74,10 +81,12 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.fill();
 }
 
+/** The smallest writing on the board of a desk, in a window 934 high; as `--least` in css.ts has it for the pages (asked for so by the lead, 2026-12-23). */
+export const SMALL = 16.3;
 /** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
 /** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing, in a short form of the rule (`content/shorts.ts`). The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
-export const UNDER = 2, under = (z: number): number => Math.max(16, LEAST / z);
+export const UNDER = 2, under = (z: number): number => Math.max(SMALL, LEAST / z);
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {

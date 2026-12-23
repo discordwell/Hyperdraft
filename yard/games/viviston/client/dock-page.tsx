@@ -10,34 +10,37 @@ import { Hide, PartFits, PartTile } from "./card.tsx";
 import type { Craft } from "./dock.ts";
 import { craftFor, deedLetters, slipsOf } from "./dock.ts";
 import { nameOf } from "./engine.ts";
-import { faceOf, linesOf } from "./face.ts";
+import type { Says } from "./face.ts";
+import { faceOf, linesOf, saysAt } from "./face.ts";
 import type { Written } from "./fit.ts";
 import { SLIM, letters } from "./fit.ts";
 import { reaching } from "./her-layer.tsx";
-import { Box, Figure } from "./marks.tsx";
+import { Figure } from "./marks.tsx";
 import { pace } from "./move/pace.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Lines, Page, isPhone, overhead } from "./parts.tsx";
 import type { Will } from "./point.ts";
+import { Price } from "./short.tsx";
 import { sound } from "./sound/mouth.ts";
 import { PORT, WHY } from "./words.ts";
 
-/** What it costs, on the plate with the seller's name: the very containers it takes, which are the last in her racks. */
-const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span></span>;
-
 /** Something to be had that is no part of the ship, laid out like a part. */
-function Deed({ id, picture, figure, name, w, h, says, slim = false, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** Its picture is narrow, and leaves the room to the words: what somebody asks for stands beside what they do, however small the page (2026-12-23). */ readonly slim?: boolean; /** A picture that fills its side of the card, as a part's does. */ readonly picture?: string | null; /** Or somebody, who stands on the card. */ readonly figure?: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+function Deed({ id, picture, figure, name, w, h, says, phone, children }: { readonly id: string; /** Its words, a piece for each line they begin, where they can be long: the letters are then as small as they need. */ readonly says?: readonly string[]; /** On a phone. */ readonly phone: boolean; /** A picture that fills its side of the card, as a part's does. */ readonly picture?: string | null; /** Or somebody, who stands narrow on the card and leaves the room to the words: what they ask for stands beside what they do, however small the page (2026-12-23). */ readonly figure?: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   const told: Written = { name, way: null, text: says?.[0] ?? "", ...(says !== undefined && says.length > 1 ? { foot: says.slice(1).join(" ") } : {}) };
-  const px = says === undefined ? 16 : deedLetters(told, w, h, slim);
+  const px = says === undefined ? (phone ? Math.max(9.5, Math.min(h * 0.1, w * 0.056)) : 16) : deedLetters(told, w, h, phone) || 9;
+  const at = SLIM[phone ? "phone" : "desk"];
   const pic = picture == null ? null : { url: picture, w: w * 0.42, h, ground: true as const };
   return (
-    <span className="hf-card hf-wide" data-family="grown" data-slim={slim} data-ground={pic !== null} style={{ width: w, height: h, fontSize: slim ? px : Math.max(9.5, Math.min(h * 0.1, w * 0.056, px || 9)) }}>
+    <span className="hf-card hf-wide" data-family="grown" data-slim={phone && figure !== undefined} data-ground={pic !== null} style={{ width: w, height: h, fontSize: px }}>
       <Hide family="grown" id={id} w={w} h={h} {...(pic === null ? {} : { pic })} />
-      {figure !== undefined && <span className="hf-deed-pic" style={slim ? { width: `${SLIM.figure * 100}%`, left: 5 } : undefined}>{figure}</span>}
-      <span className="hf-words" style={slim ? { left: `${SLIM.words * 100}%`, right: SLIM.right } : undefined}><b>{name}</b><span>{children}</span></span>
+      {figure !== undefined && <span className="hf-deed-pic" style={{ width: `${at.figure * 100}%`, left: 5 }}>{figure}</span>}
+      <span className="hf-words" style={figure === undefined ? undefined : { left: `${at.words * 100}%`, right: at.right }}><b>{name}</b><span>{children}</span></span>
     </span>
   );
 }
+
+/** A part that is sold. */
+const Sold = ({ card, says, w, h }: { readonly card: CardOffer; readonly says: Says | null; readonly w: number; readonly h: number }) => (says === null ? <PartTile card={card} w={h / 1.02} /> : <PartFits card={card} w={w} h={h} says={says} />);
 
 /** When the craft that was paid stops backing out of its port and goes (`hf-undocks` in dock-css.ts), in ms. */
 const goes = (): number => 520 * pace();
@@ -75,8 +78,12 @@ export function PortPage(props: Props) {
   if (obs === null || page === null) return null;
   const { phone, gap, rest, w, h, head, bay, cardW, cardH } = slipsOf(box.size.w, box.size.h, isPhone(box));
   const stand = overhead(box, rest, true, (b, top, bottom) => reaching(b, top, bottom, 0.31));
-  // On a phone there is no room for a long one: it is small then, and a tap shows the whole of it.
-  const size = (card: CardOffer): number => letters(faceOf(card), cardW, cardH, 9);
+  // Where there is no room for a long one it says less, and on a phone it is small then: the whole of it comes up beside it.
+  const says = (card: CardOffer): Says | null => {
+    if (!phone) return saysAt(card, cardW, cardH, 16.5);
+    const face = faceOf(card), size = letters(face, cardW, cardH, 9);
+    return size === 0 ? null : { face, size, brief: false };
+  };
   const price = (n: number): ReactNode => n > 0 && <Price n={n} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : head * 0.43} />;
   // What sending a part home costs, until one has gone from here.
   const leaves = page.home.why === "done" ? 0 : page.home.price;
@@ -89,19 +96,19 @@ export function PortPage(props: Props) {
         {page.deals.map((d, i) => {
           const { goods } = d;
           const paid: Will = { containers: obs.containers - d.price };
-          const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: "take" as const }, card: goods.card, send, peek: size(goods.card) === 0 }
+          const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: "take" as const }, card: goods.card, send, peek: says(goods.card)?.brief !== false }
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid, ...(phone ? { who: goods.id } : {}) } : goods.kind === "blood" ? { will: { ...paid, blood: obs.blood + d.gets } } : { will: paid };
           return (
             <Slip key={d.key} k={d.key} lay={had.has(d.key)} craft={craftFor(d.who, goods.kind)} slim={phone} can={d.done ? { open: false, why: "done" } : d} done={PORT.done} name={nameOf(d.who)} wants={PORT.wants(d.price, goods.kind)} price={price(d.price)} lies={side(i)} {...over}>
-              {goods.kind === "part" ? (size(goods.card) === 0 ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={cardW} h={cardH} size={size(goods.card)} />)
-                : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} slim={phone} says={Object.values(linesOf(goods.id)).filter((x) => x !== null)} figure={<Figure id={goods.id} w={cardW * (phone ? SLIM.figure : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
-                : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.gets)} w={cardW} h={cardH} picture={painted("deed/blood")}>{d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
-                : <Deed id={d.key} name={PORT.surgery} w={cardW} h={cardH} picture={painted("deed/surgery")}>{PORT.surgeryIs}</Deed>}
+              {goods.kind === "part" ? <Sold card={goods.card} says={says(goods.card)} w={cardW} h={cardH} />
+                : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} phone={phone} says={Object.values(linesOf(goods.id)).filter((x) => x !== null)} figure={<Figure id={goods.id} w={cardW * SLIM[phone ? "phone" : "desk"].figure} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
+                : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.gets)} w={cardW} h={cardH} phone={phone} picture={painted("deed/blood")}>{d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
+                : <Deed id={d.key} name={PORT.surgery} w={cardW} h={cardH} phone={phone} picture={painted("deed/surgery")}>{PORT.surgeryIs}</Deed>}
             </Slip>
           );
         })}
         <Slip k="home" lay={had.has("home")} craft="needle" slim={phone} can={page.home} done={PORT.home.done} name={PORT.home.title} wants={PORT.home.wants(leaves)} price={price(leaves)} lies={side(all - 1)} {...(leaves > 0 ? { will: { containers: obs.containers - leaves } } : {})}>
-          <Deed id="home" name={PORT.home.name} w={cardW} h={cardH} picture={painted("deed/home")}>{PORT.home.line(page.home.next)}</Deed>
+          <Deed id="home" name={PORT.home.name} w={cardW} h={cardH} phone={phone} picture={painted("deed/home")}>{PORT.home.line(page.home.next)}</Deed>
         </Slip>
       </div>
     </Page>

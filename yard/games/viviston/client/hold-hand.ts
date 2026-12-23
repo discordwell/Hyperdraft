@@ -35,7 +35,9 @@ export function wristOf({ of, at, turn, size, other }: Pose): Spot & { readonly 
 /** Between two ways, the short way round. */
 export const turned = (from: number, to: number, share: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 
-/** Where on its picture a thing is taken, as shares of it: by its handle, where it has one, else low at the side of the thumb. */
-const TAKEN: Readonly<Record<string, readonly [number, number]>> = {
-  bigLoudOne: [0.84, 0.76], hatStand: [0.72, 0.66], };
-export const takenBy = (id: string | null): readonly [number, number] => (id === null ? [0.44, 0.6] : (TAKEN[id] ?? [0.32, 0.6]));
+/** Where on its picture a thing is taken, as shares of it, when it has a place for a hand. */
+const TAKEN: Readonly<Record<string, readonly [number, number]>> = { bigLoudOne: [0.84, 0.76], hatStand: [0.72, 0.7], tinOpener: [0.12, 0.74] };
+/** Else low at its side, so that all of it is seen. */
+export const takenBy = (id: string | null, other: boolean): readonly [number, number] => TAKEN[id ?? ""] ?? [other ? 0.76 : 0.24, id === null ? 0.68 : 0.8];
+/** Whether the hand whose thumb is on the left has it. `left`: it lies over the hinder half of her. */
+export const otherHand = (id: string | null, left: boolean): boolean => { const own = TAKEN[id ?? ""]; return own === undefined ? left : own[0] > 0.5; };

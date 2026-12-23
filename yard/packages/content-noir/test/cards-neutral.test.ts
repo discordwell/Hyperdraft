@@ -118,7 +118,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Walk It Off", "Gain 7 Block. Shake off your Exposed, Shaken and Bleeding.", "Gain 9 Block. Put your Exposed, Shaken and Bleeding on every enemy."],
     ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 10 damage. If there is only one enemy, deal 10 damage again. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
-    ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends."],
+    ["Fire Escape", "Gain 5 Block. The cards left in your hand stay when this turn ends. Next turn, your spend limit is 1 higher.", "Costs 0. Gain 5 Block. The cards left in your hand stay when this turn ends. Next turn, your spend limit is 1 higher."],
     ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 1 energy. Fill 2, plus 1 for each Drunk you have. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw until your hand is full. Drink 2."],
     [
@@ -154,8 +154,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Wade In", "Deal 4 damage to all enemies, and again for each of them.", "Deal 4 damage to all enemies, and again for each enemy you've met this case."],
     [
       "Up in Smoke",
-      "At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
-      "Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
+      "Exhaust up to 2 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
+      "Exhaust up to 4 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
     ],
     ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
@@ -329,6 +329,8 @@ describe("commons", () => {
   it.each([["fire_escape", 2], [up("fire_escape"), 3]] as const)("Fire Escape gains 5 Block, keeps the cards left in the hand and leaves %#: %i energy", (card, energy) => {
     const s = play(game, begin("n_post", [card]), 1);
     expect([e(s).player.block, e(s).player.energy, handSize(end(game, s))]).toEqual([5, energy, 4 + 5]);
+    const room = (x: typeof s): number => { const v = observe(game, x).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    expect([room(end(game, s)), room(end(game, end(game, s)))]).toEqual([room(s) + 1, room(s)]);
   });
 });
 
@@ -705,7 +707,7 @@ describe("the doubled pool's other neutral cards", () => {
   });
 
   it("Up in Smoke deals 2 to every enemy at the start of each turn for each card Exhausted this case", () => {
-    let s = play(game, play(game, begin("n_posts", ["up_in_smoke", "burn_the_letter"]), 1), 2);
+    let s = play(game, done(play(game, begin("n_posts", ["up_in_smoke", "burn_the_letter"]), 1)), 2);
     expect([e(s).piles.habits, e(s).piles.exhausted, enemyHp(s, 1)]).toEqual([[1], [2], 200]);
     s = end(game, s);
     expect([enemyHp(s, 1), enemyHp(s, 2)]).toEqual([198, 198]);
@@ -713,13 +715,14 @@ describe("the doubled pool's other neutral cards", () => {
     expect([enemyHp(s, 1), enemyHp(s, 2)]).toEqual([198 - 6, 198 - 6]);
   });
 
-  it("Up in Smoke upgraded Exhausts up to 3 cards as it lands, and those count from the next turn", () => {
-    let u = play(game, begin("n_posts", [up("up_in_smoke"), "n_lips", "n_key", "bruise"]), 1);
-    expect(e(u).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 3 });
-    u = choose(u, 2, 3, 4);
-    expect([e(u).piles.habits, e(u).piles.exhausted, enemyHp(u, 1)]).toEqual([[1], [2, 3, 4], 200]);
+  it.each([[false, 2], [true, 4]])("Up in Smoke (upgraded %s) Exhausts up to %i cards as it lands, and those count from the next turn", (better, n) => {
+    let u = play(game, begin("n_posts", [better ? up("up_in_smoke") : "up_in_smoke", "n_lips", "n_key", "bruise"]), 1);
+    expect(e(u).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: n });
+    u = choose(u, 2, 3);
+    if (better) u = done(u);
+    expect([e(u).piles.habits, e(u).piles.exhausted, enemyHp(u, 1)]).toEqual([[1], [2, 3], 200]);
     u = end(game, u);
-    expect([enemyHp(u, 1), enemyHp(u, 2)]).toEqual([194, 194]);
+    expect([enemyHp(u, 1), enemyHp(u, 2)]).toEqual([196, 196]);
   });
 
   it("Big Score raises your spend limit by 1 for the encounter and Exhausts; upgraded, it draws 2 as well", () => {

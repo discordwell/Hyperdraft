@@ -5,6 +5,7 @@ import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import bold from "./first/bold.woff2?inline";
 import plain from "./first/plain.woff2?inline";
+import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
 import sans400 from "./fonts/averia-sans-libre-latin-400-normal.woff2";
 import sans700 from "./fonts/averia-sans-libre-latin-700-normal.woff2";
@@ -29,7 +30,7 @@ const INK = {
   ash: "#aca296",
   // What is written on it.
   ink: "#2a1620",
-  faded: "#6e5a5e",
+  faded: "#5c494e",
   // Her.
   wine: "#6f1d3b",
   plum: "#43142b",
@@ -93,7 +94,9 @@ const skin: Skin = {
       // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
       if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
       for (const [family, weight, style, url] of FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
-      return loadFaces(fonts, FACES.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
+      const faces = loadFaces(fonts, FACES.map(([family, weight, style]) => `${style} ${weight} 16px "${family}"`));
+      // The shell draws nothing before its faces are here; nor is anything to be drawn before the page's own first picture has been seen.
+      return import.meta.env.SSR ? faces : Promise.all([faces, firstSeen()]).then(([all]) => all);
     },
   },
   game: { ...INK },

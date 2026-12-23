@@ -14,7 +14,7 @@ import { Wreck } from "./fight/wreck.tsx";
 import { known, learnt } from "./fight/teach.ts";
 import { lettersIn } from "./fit.ts";
 import type { HandOf, Pose } from "./hold-hand.ts";
-import { HANDS, laidOn, takenBy, turned, wristOf } from "./hold-hand.ts";
+import { HANDS, laidOn, takenBy, otherHand, turned, wristOf } from "./hold-hand.ts";
 import type { HandSpot, Sized } from "./hold-lay.ts";
 import { layOf, rootAt } from "./hold-lay.ts";
 import type { Mark as Place } from "./ship.ts";
@@ -136,8 +136,8 @@ export function HandsPage(props: Props) {
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u></>,
           racks: <><Box i={obs.containers} racks={obs.racks.all} size={phone ? 9 : 14} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>,
         }} />
-        {/* The lead's words, and only the first two times (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && !(phone && waiting.length > 0) && <p className="hf-pull">Pull one to her ribs, her mouth or her racks.</p>}
+        {/* These words, and only the first two times (asked for so, 2026-12-23). */}
+        {says && page.strip.open && !page.feasts && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one: pull it to her ribs to keep it, to her mouth for blood, to her racks for a container.</p>}
       </div>
     </Page>
   );
@@ -198,8 +198,9 @@ function Goals({ now, goal, can, box, obs, says }: { readonly now: HandSpot | nu
       const goals = goalsOf(bow, stern), part = placeOf("maybe"), here = part !== null && part.r > 0 ? part : null;
       if (here !== null) bay.current = { x: here.x - stern.x, y: here.y - stern.y, r: here.r };
       const free = bay.current, rack = rackAt(obs.containers, obs.racks.all) ?? (free === null ? null : { x: free.x + stern.x, y: free.y + stern.y, r: free.r });
+      // Each light lies where what it is for is let go.
       for (const g of ["ribs", "mouth", "racks"] as const) {
-        const el = els.current[g], { x, y, w, h } = goals[g], on: Place = (g === "ribs" ? here : g === "racks" ? rack : null) ?? { x, y, r: h * 0.3 };
+        const el = els.current[g], { x, y, w, h } = goals[g], on: Place = g === "racks" && rack !== null ? { ...rack, x: Math.max(x - w * 0.42, Math.min(x + w * 0.42, rack.x)) } : { x, y, r: h * 0.3 };
         if (el == null) continue;
         const k = box.scale, r = (g === "mouth" ? h * 0.5 : Math.max(on.r * 1.5, h * 0.24)) / k;
         el.style.transform = `translate(${((on.x - box.offset.x) / k).toFixed(1)}px, ${((on.y - box.offset.y) / k).toFixed(1)}px)`;
@@ -227,7 +228,8 @@ type Seat = Spot & { readonly s: number };
 /** What one of her arms has now; an arm of -1 is one she has not. */
 type Hold = { readonly arm: number; readonly of: HandOf; readonly has: readonly HandSpot[] };
 const holdsOf = (things: readonly HandSpot[], arms: number): readonly Hold[] => [
-  ...Array.from({ length: arms }, (_, arm): Hold => { const has = things.filter((t) => t.arm === arm); return { arm, has, of: has[0]?.waits === true ? "down" : "up" }; }),
+  // A hand with nothing in it stays out of sight here (asked for so, 2026-12-23).
+  ...Array.from({ length: arms }, (_, arm): Hold => { const has = things.filter((t) => t.arm === arm); return { arm, has, of: has[0]?.waits === true ? "down" : "up" }; }).filter((x) => x.has.length > 0),
   ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, of: "up", has: [t] })),
 ];
 
@@ -273,7 +275,7 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick));
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       const drawn = holds.flatMap(({ arm, of, has }, i): (Reach & { readonly before: boolean })[] => {
-        const mine = has[0], up = mine !== undefined && mine.id === lifted, fronted = mine !== undefined && mine.id === near, host = fronted ? beforeHer : behindHer, other = mine === undefined ? arm % 2 === 1 : mine.thing.x < (box.size.w * 0.545);
+        const mine = has[0], up = mine !== undefined && mine.id === lifted, fronted = mine !== undefined && mine.id === near, host = fronted ? beforeHer : behindHer, other = mine !== undefined && otherHand(mine.card?.id ?? null, mine.thing.x < box.size.w * 0.545);
         const x = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), kinds.length), axis = stern.y + ((bow.y - stern.y) * (x - stern.x)) / (bow.x - stern.x || 1), spine = { x, y: axis - 0.24 * long }, side = ship.under(x), belly = side ?? { x, y: axis + 0.1 * long };
         const big = mine === undefined ? 0.36 * k * (box.form === "phone" ? 0.45 : 1) : (mine.waits ? mine.thing.h * 0.0034 : mine.thing.h * 0.00256) * k, was = turns.get(arm), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         let at_: Spot | null = null, turn = mine === undefined ? Math.PI + (other ? -0.2 : 0.2) + sway : sway;
@@ -285,7 +287,7 @@ function Hands({ things, arms: kinds, box, root, lifted, at, took }: { readonly 
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
           const img = host.querySelector<HTMLElement>(`[data-find="${q.id}"]`), own = root.current?.querySelector<HTMLElement>(`[data-find="${q.id}"]`), pic = img?.querySelector("img") ?? null;
-          const [gx, gy] = takenBy(q.card?.id ?? null), taken = q.waits ? [0.5, 0.3] as const : [other && gx < 0.5 ? 1 - gx : gx, gy] as const, [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
+          const taken = q.waits ? [0.5, 0.3] as const : takenBy(q.card?.id ?? null, other), [bw, bh] = [q.thing.w * k, q.thing.h * k], fit = pic === null || pic.naturalWidth === 0 ? { w: bw, h: bh } : ((): { w: number; h: number } => { const f = Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight); return { w: pic.naturalWidth * f, h: pic.naturalHeight * f }; })(), more = q.card === null ? 1.24 : 1;
           const lean = (still ? 0 : Math.sin(t / 1700 + i * 2.3) * 0.028) + (was === undefined || !fronted ? 0 : 0.22 * Math.atan2(Math.sin(was), Math.cos(was))), [c, s] = [Math.cos(lean), Math.sin(lean)], [ox, oy] = [(taken[0] - 0.5) * fit.w * more * p.s, (taken[1] - 0.5) * fit.h * more * p.s];
           if (img != null) { pictures.set(q.id, img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
           if (own != null) own.style.transform = `translate(${((p.x - q.thing.x * k - box.offset.x) / k).toFixed(1)}px, ${((p.y - q.thing.y * k - box.offset.y) / k).toFixed(1)}px)`;
