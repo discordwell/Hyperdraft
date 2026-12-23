@@ -60,6 +60,13 @@ test('sent to a foe it stays with it and works every turn; what arrives in one t
   const [f] = rules.see(s).foes, on = rules.see(s).ships.filter((p) => p.on === f.id); assert.equal(f.reached, on.length); assert.ok(on.length); s = press(s, 'end'); assert.equal(rules.see(s).foes[0].reached, on.length, 'and again next turn')
 })
 
+test('a ship sent to a place beside a foe stands in its way: with no way out it is crushed, and the page says so', () => {
+  let s = board([['gunboat', 12, 6, 2, { held: 1, count: 1 }]], { at: [6, 8], hand: ['fighters', 'fighters', 'fighters'] }) // it does not fire this turn: one that does may shoot itself a way out
+  s = press(lays(lays(lays(s, 'fighters', 0), 'fighters', 3), 'fighters', 1), 'end'); assert.equal(rules.see(s).foes[0].ends, null)
+  const [a, b, c] = rules.see(s).ships.map((p) => p.id); s = press(s, `send:${a}:c12,5`, `send:${b}:c11,6`, `send:${c}:c14,6`)
+  assert.ok(rules.see(s).ships.every((p) => p.on === null)); assert.equal(rules.see(s).foes[0].ends, 'crushed'); s = press(s, 'end'); assert.equal(rules.see(s).foes.length, 0); assert.equal(rules.see(s).ships.length, 3)
+})
+
 test('home again it is whole and in the hand; without fuel it is lost, and out of the deck', () => {
   let s = lays(still({ hand: ['fighters'] }), 'fighters', 1), { id, bays } = ship(s, 'fighters'); assert.ok(bays.length)
   let t = press(s, `send:${id}:b1`); assert.equal(ship(t, 'fighters').ends, 'home'); t = press(t, 'end'); assert.ok(t.hand.some((c) => c.id === 'fighters')); assert.equal(rules.see(t).ships.length, 0)

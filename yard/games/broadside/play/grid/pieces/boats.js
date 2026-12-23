@@ -9,7 +9,6 @@ import { side as flank } from '../her/line.js' // how wide she is there, from he
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
 import * as boom from './boom.js'
-import * as plates from './plates.js'
 import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
 import { hullOf, NAMES } from './models.js'
@@ -199,7 +198,7 @@ function thrown(e) {
   if (t < 0.5) { light.glow(e.a, 15 * e.k * (1 - t / 0.5), e.light.lamp, (1 - t / 0.5) ** 2); mark(e.a.x, e.a.z, 26 * e.k * quick(t / 0.4), 26 * e.k * quick(t / 0.4), 0, POOL, 0, 0, COLD.ice, 0.6 * (1 - t / 0.5)) }
   if (q < 1) { const w = way(q); e.g.position.copy(w); e.g.rotation.set(0, -e.way, -t * 13); mark(w.x, w.z, 8 * e.k, 6 * e.k, e.way, BLOT, 0, 0, '#000000', 0.9); for (let i = 0; i < 7; i++) { const u = q - i * 0.05, v = u - 0.05; if (v <= 0) break; light.streak(way(v), way(u), (2.2 + i * 0.7) * size, '#dfeaf4', 0.5 * (1 - i / 7), 1.4) } if (Math.sin(t * 60) > -0.2) light.glow(w, 10 * size, e.light.lamp, 1); return true }
   e.g.removeFromParent(); let [x, z] = [e.b.x, e.b.z]; if (!e.deep) for (const w of e.on) prick(V(w[0], 20, w[1]), e.light, 1.5)
-  if (!e.deep && her) { const u = clamp(local(her, x, z)[0], -170, 168), s = Math.sign(local(her, e.a.x, e.a.z)[1]) || 1, w = her.localToWorld(V(u, 0, s * (Math.max(0, flank(u)) + 36))); x = w.x; z = w.z } hole(x, z, e.k, e.seed + e.t0, !e.deep && her ? plates.bursts(x, z, 26 * e.k) : 0); return false
+  if (!e.deep && her) { const u = clamp(local(her, x, z)[0], -170, 168), s = Math.sign(local(her, e.a.x, e.a.z)[1]) || 1, w = her.localToWorld(V(u, 0, s * (Math.max(0, flank(u)) + 36))); x = w.x; z = w.z } hole(x, z, e.k, e.seed + e.t0, 0); return false
 }
 /** They come aboard: four launches put off from the Inspection Boat, cross to her quay one behind the other, lie there, and lamps go up her side by the stairs. at: where on her */
 function across(p, end) {

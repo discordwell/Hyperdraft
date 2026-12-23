@@ -14,7 +14,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside cannot shoot past it |
-| Pusher | 1 | 1 plain | 4 | 1 | Shoves the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. What it is shoved, the foe cannot go this turn. (+) Or pulls it along |
+| Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. What it is pushed, the foe cannot go this turn. (+) Or pulls it along |
 | Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns with a foe of size 6 or less, and it is taken: it breaks. (+) Then the foe is yours, shoots its own once, and breaks |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move away. Lost for good. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends and burn no fuel. (+) And bombers beside it are loaded |
@@ -28,7 +28,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 |---|---|---|---|
 | Torpedo | 1 | 2 plain | Three spaces a turn, straight out from its bay. 4 to the first thing it meets. (+) Turns once, to a foe it comes level with |
 | Slow Torpedo | 1 | 2 plain | Two spaces a turn. 8 |
-| Mine | 0 | 2 plain | Lies outside its bay. 5 to whoever ends a turn on it or is shoved over it |
+| Mine | 0 | 2 plain | Lies outside its bay. 5 to whoever ends a turn on it or is pushed over it |
 | Spread | 2 | 2 seldom | One torpedo of 2 from every free bay of one side |
 | Gun | 1 | 2 plain | Loaded, it brings 2 when she fires. (+) And 2 more if nothing else is loaded on its side |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |

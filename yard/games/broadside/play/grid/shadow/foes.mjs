@@ -156,7 +156,7 @@ let OUT = [null, null]
 export function outline(s) {
   const k = `${s.x},${s.y},${s.face},${s.speed},${s.dash},${s.helm ? s.helm.by * 4 + s.helm.in : 9}`; if (OUT[0] === k) return OUT[1]
   const out = [lying(s)]; let c = { x: s.x, y: s.y, face: s.face, speed: s.speed, dash: s.dash, helm: s.helm }
-  for (let i = 0; i < 3; i++) { const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null } }
+  for (let i = 0; i < 3; i++) { const n = (c.dash || c.speed) + 4, [dx, dy] = D[c.face]; if (!IN(c.x + dx * n, c.y + dy * n)) { out.push(out.at(-1)); continue } /* a Throttle at four takes her out of the window within three turns: 23 December */ const to = course(c), h = c.helm; out.push(to); c = { x: to.x, y: to.y, face: to.face, speed: s.speed, dash: 0, helm: h && h.in > 1 ? { by: h.by, in: h.in - 1 } : null } }
   OUT = [k, out]; return out
 }
 /** Everybody says now where they go at the end of this turn, one after the other. It holds whatever is laid afterwards. */

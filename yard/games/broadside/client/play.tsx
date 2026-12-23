@@ -102,6 +102,6 @@ export function Play({ box }: ViewProps<Shape>) {
     if (drawer === null) frame.current?.contentWindow?.focus();
   }, [drawer]);
 
-  return <iframe ref={frame} title="Slow Ahead" data-region="play" style={whole(box)} />;
+  return <iframe ref={frame} title={store.game.words.title} data-region="play" style={whole(box)} />;
 }
 

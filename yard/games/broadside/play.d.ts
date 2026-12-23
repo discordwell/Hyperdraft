@@ -36,9 +36,3 @@ declare module "*/shadow/rules.mjs" {
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
   export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
 }
-
-declare module "*/run/table.mjs" {
-  export const HULL: { readonly hard: number; readonly regular: number };
-  export const REGULAR: { readonly mended: number };
-  export const FIGHT: { readonly mended: number };
-}

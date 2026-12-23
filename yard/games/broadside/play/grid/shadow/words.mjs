@@ -1,4 +1,4 @@
-// The words of Slow Ahead: ../names/shadow.json, with the color of each card and the short name its chip carries on her deck.
+// The words of the game: ../names/shadow.json, with the color of each card and the short name its chip carries on her deck.
 import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
 
@@ -6,13 +6,11 @@ const TONE = { craft: '#3f6fa8', escort: '#4f7f63', ordnance: '#a4492f', order: 
 const toneOf = (K) => (K.order ? TONE.order : !K.ship ? TONE.ordnance : K.fly ? TONE.craft : TONE.escort)
 const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
 
-export const LESSONS = given.lessons
-export const WHERE = given.where.paragraphs
 export const NOTES = given.notes
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
-  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Quiet water clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
+  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   const { name, text, drilled, goes, short } = given.cards[plain(id)]
   return [id, { name, text: K.of ? drilled : text, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
 }))
