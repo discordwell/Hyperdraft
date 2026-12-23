@@ -40,6 +40,8 @@ export const FIGHT = {
   steel: 10, mended: 0,
   offer: { cards: 3, first: { seldom: 85, old: 15 }, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
+/** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings 10 steel after a won fight, and it is seen".) */
+export const TAKEN = { steel: 10 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
 export const CAPTAIN = { steel: 20, crew: 4, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
