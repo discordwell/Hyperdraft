@@ -324,7 +324,7 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
-        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
+        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <City lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}

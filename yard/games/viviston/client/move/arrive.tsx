@@ -4,7 +4,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { Observation } from "../../rules/observe.ts";
 import type { Purse } from "../engine.ts";
-import { cardPart } from "../her.ts";
+import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
 import { Box, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
@@ -24,19 +24,30 @@ const fighting = (obs: Observation): boolean => "at" in obs.page && obs.page.at 
 /** The same for the same thing, so that nothing is thrown twice in two ways. */
 const some = (i: number): number => ((i * 0.618 + 0.31) % 1) - 0.5;
 
-/** A part leaves the page and grows on her: its picture comes off the card, and goes small on the way there. */
-function part({ el, at, pic }: Lay, id: string, wait: number, k: number): void {
-  const whole = at.width / (el.offsetWidth || parseFloat(el.style.width)), from = middle(pic);
+/** The picture of a card or of somebody, held by its middle: what is written round it goes within `ms`. And how much of the window one pixel of it takes. */
+function torn({ el, w, h, at, pic }: Lay, ms: number): { readonly held: HTMLElement; readonly whole: number; readonly wide: number } {
+  const whole = at.width / Math.max(1, w), from = middle(pic);
   const card = el.cloneNode(true) as HTMLElement, held = document.createElement("span");
-  Object.assign(card.style, { position: "absolute", left: `${(at.left - from.x) / whole}px`, top: `${(at.top - from.y) / whole}px` });
+  Object.assign(card.style, { position: "absolute", left: `${(at.left - from.x) / whole}px`, top: `${(at.top - from.y) / whole}px`, width: `${w}px`, height: `${h}px`, margin: "0" });
+  // A picture that has a dark ground of its own is seen as if through a port-hole, and not as a slate.
+  if (el.querySelector("g.hf-pic") !== null) {
+    card.dataset["round"] = "";
+    card.style.setProperty("--middle", `${(from.x - at.left) / whole}px ${(from.y - at.top) / whole}px`);
+    card.style.setProperty("--round", `${(0.56 * Math.min(pic.width, pic.height)) / whole}px`);
+  }
   held.dataset["torn"] = "";
-  held.style.setProperty("--torn", `${FLIGHT.part.ms * k * 0.45}ms`);
+  held.style.setProperty("--torn", `${ms}ms`);
   held.append(card);
+  return { held, whole, wide: Math.max(1, Math.min(pic.width, pic.height)) };
+}
+/** Something leaves the page and grows on her, or somebody goes aboard: the picture comes off the card, and goes small on the way there. */
+function part(lay: Lay, id: string, wait: number, k: number): void {
+  const from = middle(lay.pic), { held, whole, wide } = torn(lay, FLIGHT.part.ms * k * 0.45);
   const to = way(from, () => placeOf(id), 0.12);
-  const small = (): number => (whole * Math.max(innerHeight * 0.043, 3 * (placeOf(id)?.r ?? 0))) / Math.min(pic.width, pic.height);
+  const small = (): number => { const at = placeOf(id); return at === null ? whole : (whole * Math.max(innerHeight * 0.043, 3 * at.r)) / wide; };
   let seen: Spot = from;
   move(held, wait, FLIGHT.part.ms * k, (t) => {
-    // Until she says where it grows, it lies where it lay.
+    // Until she says where it grows, it lies where it lay; and it goes from there where she is not on the page.
     seen = to(t) ?? seen;
     const scale = mixed(whole * (1 + 0.14 * Math.sin(Math.PI * Math.min(1, t * 2))), small(), ease(t));
     return { ...seen, scale, turn: -9 * Math.sin(Math.PI * t), seen: Math.min(1, (1 - t) / 0.14) };
@@ -47,6 +58,13 @@ function part({ el, at, pic }: Lay, id: string, wait: number, k: number): void {
     return p === null ? null : { ...p, scale: (Math.max(innerHeight * 0.06, p.r * 4.4) / 100) * (0.6 + 0.6 * Math.sqrt(t)), seen: Math.sin(Math.PI * Math.sqrt(t)) };
   });
 }
+/** A part goes from her, or from its card where she is not on the page: `home`, away over her stern, or overboard, down. */
+function gone(lay: Lay, id: string, home: boolean, k: number): void {
+  // She still has it: the page tells her of it after this.
+  const on = placeOf(id), from = on ?? middle(lay.pic);
+  const { held, whole, wide } = torn(lay, 0), small = on === null ? whole : (whole * Math.max(innerHeight * 0.06, 4 * on.r)) / wide;
+  move(held, 0, (home ? 1100 : 800) * k, (t) => ({ x: from.x - innerWidth * (home ? 0.34 * t ** 1.6 : 0.03 * t), y: from.y + innerHeight * (home ? -0.1 * Math.sin(Math.PI * 0.6 * t) : 0.34 * t ** 1.8), scale: small * (home ? 1 - 0.55 * t : 1), turn: home ? -14 * t : 80 * t, seen: Math.min(1, t / 0.1, (1 - t) / 0.4) }));
+}
 /** So many drops of blood go from one place to another. */
 function drops(n: number, from: (i: number) => Spot, to: () => Spot | null, k: number): void {
   for (let i = 0; i < n; i++) {
@@ -54,13 +72,13 @@ function drops(n: number, from: (i: number) => Spot, to: () => Spot | null, k: n
     move(drawn(<Mark name="blood" size={27 + 16 * some(i * 3)} />), leaves("blood", i, n), FLIGHT.blood.ms * k, (t) => { const p = path(t); return p === null ? null : { ...p, scale: mixed(1.1, 0.72, t), seen: Math.min(1, t / 0.12, (1 - t) / 0.08) }; });
   }
 }
-/** Containers go from one place to another, one after another. */
-function boxes(all: readonly number[], racks: number, from: (i: number) => Spot | null, to: (i: number) => Spot | null, k: number): void {
+/** Containers go from one place to another, one after another. `lost`: nobody is there who takes them. */
+function boxes(all: readonly number[], racks: number, from: (i: number) => Spot | null, to: (i: number) => Spot | null, k: number, lost = false): void {
   all.forEach((i, nth) => {
     const start = from(i);
     if (start === null) return;
     const path = way(start, () => to(i), 0.09);
-    move(drawn(<Box i={i} racks={racks} size={13} />), leaves("box", nth, all.length), FLIGHT.box.ms * k, (t) => { const p = path(t); return p === null ? null : { ...p, scale: 1 + 1.5 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)), turn: 14 * some(i) * Math.sin(Math.PI * t), seen: Math.min(1, t / 0.1) }; });
+    move(drawn(<Box i={i} racks={racks} size={13} />), leaves("box", nth, all.length), FLIGHT.box.ms * k, (t) => { const p = path(t); return p === null ? null : { ...p, scale: 1 + 1.5 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)), turn: 14 * some(i) * Math.sin(Math.PI * t), seen: Math.min(1, t / 0.1, lost ? (1 - t) / 0.4 : 1) }; });
   });
 }
 
@@ -73,6 +91,21 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
     const card = press.cards.get(c.id);
     if (card !== undefined) part(card, cardPart(c.uid), leaves("part", i, all.length), k);
   });
+  // Somebody goes to their place in her, and has a face in the bar once they are there.
+  obs.people.filter((p) => !before.people.some((b) => b.id === p.id)).forEach((p) => {
+    const lay = press.cards.get(`q${p.id}`) ?? press.thing;
+    if (lay !== null) part(lay, personPart(p.id), 0, k);
+    document.querySelector(`.hf-bar .hf-aboard:nth-child(${obs.people.indexOf(p) + 1})`)?.animate([{ opacity: 0, scale: 0.4 }, { opacity: 0, scale: 0.4, offset: 0.62 }, { opacity: 1, scale: 1.18, offset: 0.85 }, { opacity: 1, scale: 1 }], { duration: lands("part") * 1.6 });
+  });
+  if (obs.arms.length > before.arms.length && press.thing !== null) part(press.thing, armPart(obs.arms.length - 1), 0, k);
+  const room = "ask" in before.page && before.page.ask === "room";
+  // Whoever is paid is gone with the page: what they were given is seen to leave the bar, and does not fly to where they stood.
+  const lost = room || press.page?.el.isConnected !== true;
+  const below = (from: Spot | null): Spot | null => (from === null ? null : { x: from.x + innerWidth * 0.02, y: from.y + innerHeight * 0.26 });
+  for (const c of before.deck) {
+    const card = press.cards.get(c.id);
+    if (card !== undefined && !obs.deck.some((o) => o.uid === c.uid)) gone(card, cardPart(c.uid), !room, k);
+  }
   const when: { blood?: Steps; containers?: Steps } = {};
   const blood = purse.blood - was.blood, boxed = purse.containers - was.containers;
   const atSea = "at" in before.page && before.page.at === "chart";
@@ -82,13 +115,13 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
     when.blood = { first: lands("blood"), apart: (leaves("blood", n - 1, n) + 120 * k) / blood };
   } else if (blood < 0 && !atSea) {
     const from = inBar(".hf-blood .hf-mark");
-    if (from !== null) drops(Math.max(4, Math.min(8, Math.round(-blood / 2))), () => from, () => source, k);
+    if (from !== null) drops(Math.max(4, Math.min(8, Math.round(-blood / 2))), () => from, () => (lost ? below(from) : source), k);
   }
   if (boxed > 0) {
     boxes(Array.from({ length: boxed }, (_, i) => was.containers + i), obs.racks.all, about, rack, k);
     when.containers = { first: lands("box"), apart: leaves("box", 1, boxed) };
   } else if (boxed < 0) {
-    boxes(Array.from({ length: -boxed }, (_, i) => was.containers - 1 - i), before.racks.all, rack, () => source, k);
+    boxes(Array.from({ length: -boxed }, (_, i) => was.containers - 1 - i), before.racks.all, rack, lost ? (i) => below(rack(i)) : () => source, k, lost);
     when.containers = { first: 0, apart: leaves("box", 1, -boxed) };
   }
   return when;
