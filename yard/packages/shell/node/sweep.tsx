@@ -256,8 +256,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
     return first;
   };
 
-  const claimsOn = (state: StateOf<G>, markup: string, at: Omit<SweepAt, "size">): void => {
-    const before = engine.observe(state);
+  /** `before`: what was observed of `state`, once for all that is asked of its page. */
+  const claimsOn = (state: StateOf<G>, before: ObsOf<G>, markup: string, at: Omit<SweepAt, "size">): void => {
     const legal = new Set(engine.legal(before).map((l) => l.key as string));
     // A page draws many claims on one action: each is taken and observed once.
     const steps = new Map<string, ReturnType<typeof engine.step>>();
@@ -310,7 +310,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
         const s0 = enter(pack);
         const at0 = { place: place.id, kind: label, how: "in hand" as const, step: null };
         const m0 = draw(s0, at0, kind.name);
-        if (reads && m0 !== null) claimsOn(s0, m0, at0);
+        const o0 = engine.observe(s0);
+        if (reads && m0 !== null) claimsOn(s0, o0, m0, at0);
         if (m0 !== null && k.opening === null && !upgraded) {
           const words = drawnCards(m0).find((c) => c.name.includes(kind.name) && c.text !== "")?.text;
           if (words !== undefined) {
@@ -318,7 +319,6 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
             k.words = words;
           }
         }
-        const o0 = engine.observe(s0);
         if (reads && k.fate === null && pi === 0 && !upgraded && where !== undefined) k.fate = fateOf(client, s0, o0, where);
         // Laid or played: each action from the hand that shows nothing hidden (the engine's own `undoable`), a few.
         const seen = new Set<string>([JSON.stringify(o0)]);
@@ -334,7 +334,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           taken++;
           const at1 = { place: place.id, kind: label, how: "laid" as const, step: engine.name(o0, l.key) };
           const m1 = draw(r.state, at1, null);
-          if (reads && m1 !== null) claimsOn(r.state, m1, at1);
+          if (reads && m1 !== null) claimsOn(r.state, o1, m1, at1);
           if (m1 !== null) for (const c of drawnCards(m1)) if (c.name.includes(kind.name) && c.zone !== null && !OFF_BOARD.has(c.zone)) c.glyphs.forEach((g) => k.board.add(g));
         }
         if (!upgraded) draw(enter(offering(game, pack, kind)), { place: place.id, kind: label, how: "offered", step: null }, kind.name);
@@ -356,8 +356,9 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
       continue;
     }
     pages++;
-    claimsOn(f.save as StateOf<G>, markup, at);
-    unclaimed.push(...unclaimedOn(client, f.id, f.save as StateOf<G>, markup));
+    const state = f.save as StateOf<G>, before = engine.observe(state);
+    claimsOn(state, before, markup, at);
+    unclaimed.push(...unclaimedOn(client, f.id, state, markup, before));
   }
   const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, words: k.words, board: [...k.board].sort(), fate: k.fate }));
   return { blind: null, places: places.length, kinds: kinds.length, pages, renders, claims: { read, held, unread, unreadWhy: [...unreadWhy] }, says, unclaimed, seen };
@@ -369,9 +370,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
  * (ask A1-says-unclaimed: the second game's trader drew "Take it out of your deck for N gold." on every card of the
  * deck, Hard's Rubble among them, which the engine never removes, and declared no claim, so nothing held the page to it).
  */
-export function unclaimedOn<G extends GameShape>(client: GameClient<G>, frame: string, state: StateOf<G>, markup: string): Unclaimed[] {
+export function unclaimedOn<G extends GameShape>(client: GameClient<G>, frame: string, state: StateOf<G>, markup: string, before: ObsOf<G> = client.engine.observe(state)): Unclaimed[] {
   const engine = client.engine;
-  const before = engine.observe(state);
   const claimed = new Set(saysIn(markup).flatMap((c) => ("bad" in c ? [] : c.on)));
   const keys = new Set([...markup.matchAll(new RegExp(`\\s${ATTR.actionKey}="([^"]*)"`, "g"))].map((m) => unescape(m[1]!)));
   const out: Unclaimed[] = [];
