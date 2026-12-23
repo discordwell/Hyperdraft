@@ -67,4 +67,4 @@ it("shows on each thing it can go to the Fright a tap there leaves on it, and ri
       }
     }
   expect(shown).toBeGreaterThan(40);
-}, 540_000);
+});

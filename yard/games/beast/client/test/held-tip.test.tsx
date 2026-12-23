@@ -84,5 +84,5 @@ describe("the words of what a held card is over", () => {
       }
     }
     if (w === 1728) expect(placed).toBeGreaterThan(ROOMS.length);
-  }, 540_000);
+  });
 });
