@@ -13,7 +13,7 @@ import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS } from "./beasts/loy.ts";
-import type { At, Beasts, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
+import type { At, Beasts, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
 import { BANG, FALL, PAST, PLAYER, SELF, might, shows, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS } from "./beasts/wood.ts";
@@ -46,7 +46,7 @@ export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
 /** The beasts' operations: what their own moves do beside core's words. */
 const DEEDS = { ...WOOD_DEEDS, ...HASP_DEEDS, ...KING_DEEDS, ...LOY_DEEDS };
 export type Deed = keyof typeof DEEDS;
-export const does = (ev: Deed, n = 1): Op => ({ op: "mech", id: MOULT, ev, n });
+export const does = (ev: Deed, n = 0): Op => ({ op: "mech", id: MOULT, ev, n });
 const isDeed = (ev: string): ev is Deed => ev in DEEDS;
 const deedOf = (ev: Deed): DeedOf => DEEDS[ev];
 
@@ -62,6 +62,7 @@ const about = (es: EncSim, s: S, e: EnemyState, mine: Own): At => ({
   order: (ahead = 0) => ordered(enemyDef(es.game.content, e.enemy), e, ahead),
   anew: (now) => about(es, s, now, (s.beasts.foes[now.uid] = fresh(es, now))),
   hits: (move) => hitsOf(es, s, e, move),
+  after: (id) => comingAfter(es, s, { ...e, enemy: id as EnemyId }),
   blowOf: (e) => { const move = shows(e); return move === null ? 0 : hitsOf(es, s, e, move).n; },
 });
 /** To read it; to write to what is kept of it. */
@@ -223,6 +224,10 @@ function standing(es: EncSim, s: S): number {
   if (es.enc.outcome !== null) return 0;
   return es.enc.enemies.reduce((n, e) => { const a = seen(es, s, e); return n + total(a, (rule, r) => rule.worth?.(a, r)); }, 0) - 3 * s.beasts.glued.length - 0.3 * s.beasts.undone;
 }
+
+const comingAfter = (es: EncSim, s: S, e: EnemyState): readonly Coming[] => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.flatMap((r) => answers(r).toCome?.(a, r) ?? []); };
+/** What those on the board are still to be once they are broken: the shells Perkin Loy has to hand, the Dowager's next sizes. A fight is as long as these and those together. */
+export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome === null ? es.enc.enemies.flatMap((e) => comingAfter(es, es.enc.mech![MOULT] as unknown as S, e)) : []);
 
 // ---- round the moult ------------------------------------------------------------------------------------------------
 

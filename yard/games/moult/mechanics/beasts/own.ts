@@ -47,10 +47,16 @@ export type At = {
   /** It has become another beast (`e.enemy`): nothing is kept of what it was. */
   readonly anew: (e: EnemyState) => At;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
+  /** What another kind is still to be, after it. */
+  readonly after: (id: string) => readonly Coming[];
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number };
 };
+
+export type Coming = { readonly enemy: EnemyId; readonly hp: number };
+/** One whole. */
+export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id as EnemyId)) });
 
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
@@ -81,7 +87,9 @@ export type RuleOf<R> = {
   /** The cards she still holds stay in her hand as this turn ends. */
   readonly keepsHand?: (a: At, r: R) => boolean;
   readonly marks?: (a: At, r: R) => readonly FoeTrait[];
-  /** What it leaves for the turns to come, in her health, for the players that measure the game. */
+  /** The beasts it is still to be once this one is broken, with the health each will have, for the players that measure the game. */
+  readonly toCome?: (a: At, r: R) => readonly Coming[];
+  /** What it leaves for the turns to come, in her health, for the same players. */
   readonly worth?: (a: At, r: R) => number;
 
   /** The first turn starts; each of her turns starts. */

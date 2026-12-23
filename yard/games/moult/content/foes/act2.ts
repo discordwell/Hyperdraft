@@ -14,10 +14,10 @@ const suits = SUITS.map(([id]) => id);
 export const beasts2: EnemyDef[] = [
   // ---- ordinary ----
   beast("victuallers_man", "Victualler's Man", {
-    acts, hp: 45,
+    acts, hp: 48,
     moves: [move("sharpens", "Sharpens", null, does("sharpens", 3))],
-    put: [move("opens", "Wedge and mallet", "hatchet", strikes(11))],
-    lunge: move("lunge", "Cuts", "knife", strikes(7)),
+    put: [move("opens", "Wedge and mallet", "hatchet", strikes(13))],
+    lunge: move("lunge", "Cuts", "knife", strikes(8)),
     rules: [{ is: "waits", n: 3, until: 5 }],
   }),
   beast("sabre_wasp", "Sabre Wasp", {
@@ -39,28 +39,28 @@ export const beasts2: EnemyDef[] = [
     rules: [{ is: "undoes", n: 8 }],
   }),
   beast("spitter", "Spitter", {
-    acts, hp: 72,
-    moves: [move("spit", "Spit", "water", strikes(8), does("glues", 0)), move("walks_up", "Walks up slowly", null, winds()), move("bite", "Bite", "bite", strikes(18))],
+    acts, hp: 66,
+    moves: [move("spit", "Spit", "water", strikes(8), does("glues", 0)), move("walks_up", "Walks up slowly", null, winds()), move("bite", "Bite", "bite", strikes(16))],
     lunge: move("lunge", "Snaps", "bite", strikes(14)),
     rules: [{ is: "glues", on: "spit" }],
   }),
   beast("long_legs", "Long-legs", {
-    acts, hp: 54,
-    moves: [move("reaches", "Reaches down", "reach", strikes(6, 2)), move("line", "Throws a line over you", null, does("trips")), move("hook", "Hook", "hook", strikes(19))],
+    acts, hp: 52,
+    moves: [move("reaches", "Reaches down", "reach", strikes(6, 2)), move("line", "Throws a line over you", null, does("trips", 1)), move("hook", "Hook", "hook", strikes(17))],
     lunge: move("lunge", "Drops on you", "reach", strikes(13)),
     rules: [{ is: "dodges" }],
   }),
   beast("blackbeetle", "Blackbeetle", {
-    acts, hp: 58,
-    moves: [move("bite", "Bite", "bite", strikes(9)), move("bites", "Bite", "bite", strikes(9)), move("feelers", "Cleans its feelers", null, does("feelers"))],
-    put: [move("kicks", "Kicks", "club", strikes(12)), move("blunders", "Walks into another", null, does("blunders", 12))],
-    lunge: move("lunge", "Rushes", "bite", strikes(13)),
+    acts, hp: 64,
+    moves: [move("bite", "Bite", "bite", strikes(11)), move("bites", "Bite", "bite", strikes(11)), move("feelers", "Cleans its feelers", null, does("feelers"))],
+    put: [move("kicks", "Kicks", "club", strikes(14)), move("blunders", "Walks into another", null, does("blunders", 14))],
+    lunge: move("lunge", "Rushes", "bite", strikes(15)),
     rules: [{ is: "walks", turns: 2 }], blind: ["blunders"],
   }),
   beast("chucker_out", "Chucker-out", {
-    acts, hp: 69,
-    moves: [move("waves", "Waves it", null, winds()), move("claw", "The Claw", "club", strikes(27)), move("boots", "Boots", "club", strikes(11))],
-    lunge: move("lunge", "The small claw", "hook", strikes(9)),
+    acts, hp: 76,
+    moves: [move("waves", "Waves it", null, winds()), move("claw", "The Claw", "club", strikes(29)), move("boots", "Boots", "club", strikes(13))],
+    lunge: move("lunge", "The small claw", "hook", strikes(11)),
     rules: [{ is: "sham", on: "claw", n: 3, tells: 15 }],
   }),
   beast("earwig", "Earwig", {
@@ -95,22 +95,22 @@ export const beasts2: EnemyDef[] = [
 
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
-    acts, hp: 300, role: "boss",
-    moves: [move("drags", "Drags you in", "hook", strikes(16)), move("shut", "Shuts the door", null, winds()), move("comes", "Comes out", "bite", strikes(8)), move("fangs", "Fangs", "bite", strikes(27))],
-    lunge: move("lunge", "Out at you", "bite", strikes(22)),
+    acts, hp: 340, role: "boss",
+    moves: [move("drags", "Drags you in", "hook", strikes(18)), move("shut", "Shuts the door", null, winds()), move("comes", "Comes out", "bite", strikes(10)), move("fangs", "Fangs", "bite", strikes(31))],
+    lunge: move("lunge", "Out at you", "bite", strikes(25)),
     rules: [{ is: "door", on: "shut", each: 5 }], grows: { drags: 4, comes: 4, fangs: 4, lunge: 3 },
   }),
   beast("robber", "The Robber", {
-    acts, hp: 290, role: "boss",
-    moves: [move("pinch", "Pinch", "hook", strikes(14)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(27)), move("pinches", "Pinch", "hook", strikes(10, 2))],
-    lunge: move("lunge", "Reaches down", "hook", strikes(18)),
+    acts, hp: 335, role: "boss",
+    moves: [move("pinch", "Pinch", "hook", strikes(17)), move("climbs", "Climbs", null, winds()), move("drops", "Drops on you", "club", strikes(31)), move("pinches", "Pinch", "hook", strikes(12, 2))],
+    lunge: move("lunge", "Reaches down", "hook", strikes(21)),
     rules: [{ is: "robs", each: 2, drops: 40 }], grows: { pinch: 3, drops: 3, pinches: 3, lunge: 3 },
   }),
   beast("victualler", "The Victualler", {
-    acts, hp: 290, role: "boss",
-    moves: [move("ladle", "Ladle", "club", strikes(15)), move("rakes", "Rakes the fire", null, does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(30)), move("skewers", "Skewers", "knife", strikes(7, 3))],
+    acts, hp: 325, role: "boss",
+    moves: [move("ladle", "Ladle", "club", strikes(18)), move("rakes", "Rakes the fire", null, does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(33)), move("skewers", "Skewers", "knife", strikes(7, 3))],
     put: [move("eats", "Sits down to eat", "hook", past(45))],
-    lunge: move("lunge", "Prods you", "hook", strikes(20)),
+    lunge: move("lunge", "Prods you", "hook", strikes(22)),
     rules: [{ is: "cooks", at: 10, per: 10, eats: 45 }], grows: { ladle: 4, cleaver: 4, skewers: 1, lunge: 2 },
   }),
 ];

@@ -6,8 +6,8 @@ import type { FallenFoe, FlagId } from "../../../../packages/core/src/index.ts";
 import { defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
-import type { At, DeedOf, Table } from "./own.ts";
-import { might, pick, risesAs, say, unit, yourTurn } from "./own.ts";
+import type { At, Coming, DeedOf, Table } from "./own.ts";
+import { might, pick, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
 export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
@@ -33,7 +33,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const next = loy.shells[loy.at];
   if (next === undefined) {
     const man = risesAs(a, fallen, MAN, "sits");
-    man.mine.flat = mine;
+    man.mine.n = a.es.enc.turn;
     return say(man, "undone", 1, `He undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   const hp = inCast ? loy.left : maxOf(a, next), rest = running ? a.mine.n : mine ? 1 : 0;
@@ -56,6 +56,9 @@ function dresses(a: At): void {
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `He gets into the shell you left. “${SAYS.hers}”` : "He is in the next one.");
 }
 
+/** The shells after the one he wears or runs for. */
+const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
+
 export const LOY: Table<LoyRule> = {
   wears: {
     words: { name: "Perkin Loy", says: (r) => (r.last === true ? "Break the shell. There is no next one." : "Break the shell and Loy runs for the next one.") },
@@ -63,6 +66,7 @@ export const LOY: Table<LoyRule> = {
       a.s.beasts.loy ??= { shells: [SHELLS.king, broken(a, SHELLS.second), broken(a, SHELLS.first), SHELLS.hers], at: 0, left: 0 };
     },
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, (a.e.enemy as string) === CAST)),
+    toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   // n: turns he lies there before he runs; done: the rest of the blow that broke the last one is lost.
   runs: {
@@ -73,6 +77,8 @@ export const LOY: Table<LoyRule> = {
     card: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
+    // His health now is the next shell's: it is told as good as gone, for what it will do to her.
+    toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
     acted(a, _r, move) {
       if (move === "tumbles") a.mine.n = 0;
       else dresses(a);
@@ -96,15 +102,13 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "It does half." }]),
   },
-  // flat: he has only just sat down, and she has the next turn to think about it.
+  // n: the turn he sat down in. Nothing touches him until her next, which she has whole.
   sits: {
     words: null,
-    open: (a) => !a.mine.flat,
-    // Nor does the rest of the blow that got him out of the last one touch him.
-    takes: (a, _r, n) => (a.mine.flat ? 0 : n),
-    turn: (a) => void (a.mine.flat = false),
+    open: (a) => a.es.enc.turn > a.mine.n,
+    takes: (a, _r, n) => (a.es.enc.turn > a.mine.n ? n : 0),
     dusk(a) {
-      if (a.mine.flat) return;
+      if (a.es.enc.turn <= a.mine.n) return;
       ends(a, LEFT.alive);
       say(a, "left", 1, null);
       defeatEnemies(a.es, [a.e.uid], "fled");

@@ -5,7 +5,7 @@ import { addBlock, applyStatus, dealHit, defOf, defeatEnemies, enemyByUid, healE
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+import { PLAYER, SELF, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -286,6 +286,7 @@ export const KING: Table<KingRule> = {
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
+    toCome: (a, r) => (r.into === null || r.leaves === null ? [] : [whole(a.es, r.leaves), whole(a.es, r.into), ...a.after(r.into)]),
     card: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
     acted(a, _r, move) {
