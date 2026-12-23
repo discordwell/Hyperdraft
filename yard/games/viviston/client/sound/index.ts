@@ -1,7 +1,7 @@
 // The game's sound as the shell takes it: every sound drawn in the page, a bed for each place, and which is heard when.
 // Nothing here is fetched. A page or the fight's board asks for a sound by what happened (`sound.grip()`, mouth.ts).
 
-import type { AudioBed, AudioSound, GameAudio, PageKind } from "../../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, BedHand, GameAudio, PageKind } from "../../../../packages/shell/src/game.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { Shape } from "../engine.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
@@ -155,10 +155,14 @@ function placeOf(o: Observation): Place {
   return `chart.${n}`;
 }
 
+/** The beds are the shell's; this is what makes them give way under what the page says itself (mouth.ts). */
+export let hand: BedHand | null = null;
+
 /** The shell plays the beds and what a step of the run did (heard.ts); what happens inside a page or a turn the page says (mouth.ts). */
 export const SOUND: GameAudio<Shape> = {
   sounds: Object.fromEntries(HEARD.map((id) => [id, SAID[id]])),
   beds: BEDS,
+  bedHand: (it) => { hand = it; },
   mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, gain: { ui: 0 } },
   at: (o): Where => ({ act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step }),
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
