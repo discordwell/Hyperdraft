@@ -174,7 +174,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
     switch (ev) {
       case "polish":
       case "pocket":
-        lift(es, s, k, by);
+        polish(es, s, k, by);
         return;
       case "rope":
         s.roped = true;
@@ -461,7 +461,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
  * only once no other is left. Under Four Under nothing comes off the bar that turn (promise 15).
  */
-function lift(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
+export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
   if (!riding(s) || k === 0 || s.riding === "fourUnder") return;
   const taken: LineCard[] = [];
   while (taken.length < k) {
