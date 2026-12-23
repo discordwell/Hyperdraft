@@ -7,7 +7,7 @@ import { greyMan } from "./shut_in.ts";
 // drawn over it as the fight shows him (doorman.ts), and what the Porter hid and he does not is drawn again. The cells,
 // the lights, the door in his hand and the Beast stay the painting's own. All of it is in the painting's own measure.
 
-const INK = "#023627";
+export const INK = "#023627";
 const DARK = "#023627", SOFFIT = "#23535b", LINTEL = "#5082a5", JAMB = "#2e5d72";
 const TILE = "#71bcbe", TILE_HIGH = "#69b7bb", JOINT = "#26706d", JOINT_UP = "#358b87", JOINT_LIGHT = "#9fe0e1";
 const BOARD = "#3a8671", LAMP = "#fbfcfb", GLOW = "#4fb67c", FOOT = "#064f38", SKIRT = "#66b0a1", FLOOR_LIT = "#c4f4d6", FLOOR = "#98dbbb";
@@ -29,7 +29,7 @@ function band([x0, y0]: Pt, slope: number, x1: number, x2: number, deep: number)
 }
 
 /** What stood behind the Porter and no longer hides behind the Doorman, each edge where the painting's own runs on. */
-function behindHim(): string {
+export function behindHim(): string {
   let out = "";
   // The next cell's doorway: its frame, the dark in it, and the wall over it.
   out += flat(poly([[640, 122], [712, 70], [800, 46], [812, 70], [760, 90]]), TILE_HIGH) + stroke("M709.5 60V90", JOINT, 2.6);
@@ -62,8 +62,16 @@ function keys(x: number, y: number): string {
 /** A keyhole, as on his badge and his buttons. */
 const keyhole = (x: number, y: number, r: number): string => flat(`${ellipse(x, y - r * 0.4, r * 0.62, r * 0.62)}M${n(x - r * 0.3)} ${n(y)}L${n(x + r * 0.3)} ${n(y)}L${n(x + r * 0.55)} ${n(y + r)}L${n(x - r * 0.55)} ${n(y + r)}Z`, INK);
 
+/** His cuff and his glove round the edge of a door, at the end of an arm that comes from the left. */
+function onADoor(): string {
+  let out = inked("M980 322L1016 314L1034 402L1000 414Z", GOLD, 5) + flat("M1000 411L1032 400L1029 384L996 394Z", GOLD_SHADE) + stroke("M992 324L1010 408", GOLD_LIGHT, 3);
+  const grip = "M1018 326C1022 306 1028 292 1030 280C1033 266 1052 266 1056 282C1058 294 1056 304 1052 312C1066 304 1086 306 1090 318C1092 325 1088 330 1084 333C1092 338 1092 350 1084 354C1090 360 1088 372 1078 375C1080 386 1066 390 1054 388C1042 390 1036 392 1030 390Z";
+  out += inked(grip, GLOVE, 5.4) + flat("M1030 387C1038 389 1044 386 1054 385C1064 387 1077 384 1075 373L1062 372C1050 374 1036 368 1026 358Z", GLOVE_SHADE) + line("M1084 333C1072 330 1060 332 1050 338M1084 354C1072 352 1060 354 1050 358M1078 375C1068 372 1058 374 1050 376M1052 312C1046 318 1042 324 1040 330", 3.2);
+  return out;
+}
+
 /** The Doorman from behind, his face to the cell: one hand on its door, the other in the small of his back. */
-function doorman(): string {
+export function doorman(): string {
   let out = "";
   // His legs and his shoes, heels to us.
   const shoe = "M700 881C676 884 662 872 645 878C626 884 617 898 620 912C626 926 652 924 668 922L668 931L709 934L711 890Z";
@@ -92,9 +100,7 @@ function doorman(): string {
   // The arm that holds the door.
   const sleeve = "M786 326C818 318 852 326 884 334C920 340 958 334 992 322L1010 406C970 424 920 440 872 448C836 454 806 444 792 416C782 390 778 356 786 326Z";
   out += inked(sleeve, RED) + flat("M794 414C808 440 838 450 872 445C920 437 968 421 1008 404L1003 380C960 402 910 414 868 412C838 412 814 404 798 384Z", RED_SHADE) + flat("M850 334C890 346 940 344 988 330L990 338C940 354 888 354 848 342Z", RED_LIGHT) + line("M872 412C884 408 892 402 898 394", 3.4);
-  out += inked("M980 322L1016 314L1034 402L1000 414Z", GOLD, 5) + flat("M1000 411L1032 400L1029 384L996 394Z", GOLD_SHADE) + stroke("M992 324L1010 408", GOLD_LIGHT, 3);
-  const grip = "M1018 326C1022 306 1028 292 1030 280C1033 266 1052 266 1056 282C1058 294 1056 304 1052 312C1066 304 1086 306 1090 318C1092 325 1088 330 1084 333C1092 338 1092 350 1084 354C1090 360 1088 372 1078 375C1080 386 1066 390 1054 388C1042 390 1036 392 1030 390Z";
-  out += inked(grip, GLOVE, 5.4) + flat("M1030 387C1038 389 1044 386 1054 385C1064 387 1077 384 1075 373L1062 372C1050 374 1036 368 1026 358Z", GLOVE_SHADE) + line("M1084 333C1072 330 1060 332 1050 338M1084 354C1072 352 1060 354 1050 358M1078 375C1068 372 1058 374 1050 376M1052 312C1046 318 1042 324 1040 330", 3.2);
+  out += onADoor();
   // Epaulettes and collar.
   const fringe = (xs: readonly Pt[]): string => xs.map(([x, y]) => inked(ellipse(x, y, 4.6, 9), GOLD, 3.4)).join("");
   out += fringe([[640, 326], [650, 324], [660, 322]]) + inked("M626 322C626 304 650 294 684 296C688 306 684 316 672 320C656 322 640 326 626 322Z", GOLD, 5.4) + flat("M636 312C648 302 664 299 678 301L678 306C662 305 648 309 638 316Z", GOLD_LIGHT);
@@ -127,8 +133,16 @@ function head(): string {
   return out;
 }
 
-/** The Doorman from the front, turned to screen-left, as his figure stands (doorman.ts): one hand held out, the other on his heart. */
-function doormanToUs(): string {
+/** His hand held out ("After you."). */
+function heldOut(): string {
+  let out = inked("M392 312C366 326 352 356 340 396C332 426 324 452 312 464C290 470 250 466 214 462L210 504C250 514 300 516 324 506C346 492 362 462 374 430C388 396 402 362 408 336Z", RED) + flat("M210 490C252 500 298 500 318 490C340 474 356 440 368 408C378 380 392 354 406 340C402 362 388 396 374 430C362 462 346 492 324 506C300 516 250 514 210 504Z", RED_SHADE) + flat("M376 338C362 356 354 382 346 408L340 406C348 376 358 348 374 334Z", RED_LIGHT);
+  out += inked("M184 454L212 458L208 508L180 504Z", GOLD, 5) + flat("M181 494L209 498L208 508L180 504Z", GOLD_SHADE);
+  out += inked("M182 460C170 452 156 446 146 436C138 424 122 418 118 428C116 438 126 444 132 452C120 446 104 444 98 450C92 458 100 464 110 468C98 466 86 470 86 478C87 486 98 488 110 488C102 490 96 496 100 502C106 508 122 506 136 502C152 508 170 508 180 502Z", GLOVE, 5.4) + flat("M100 500C108 506 122 505 136 501C152 507 170 507 180 502L181 486C160 494 130 494 112 490C104 492 99 496 100 500Z", GLOVE_SHADE) + line("M110 468C122 470 132 470 142 468M110 488C122 488 132 487 142 484", 3.2);
+  return out;
+}
+
+/** The Doorman from the front, turned to screen-left, as his figure stands (doorman.ts): one hand on his heart, the other as `arm` has it. */
+export function doormanToUs(arm: string = heldOut()): string {
   let out = "";
   // The tail of his coat behind him, his legs, his shoes.
   out += inked("M548 440C584 500 612 600 630 712C590 680 556 620 540 540Z", WINE) + flat("M566 476C592 530 612 610 624 696C606 640 580 560 556 500Z", WINE_SHADE);
@@ -142,10 +156,7 @@ function doormanToUs(): string {
   out += line("M424 292C416 330 430 420 458 470M500 292C504 340 502 410 496 470", 3.4) + inked("M434 462L558 462L560 496L432 494Z", WINE, 5);
   for (const [x, y] of [[412, 342], [502, 340], [430, 396], [501, 394], [451, 444], [497, 442]] as const) out += inked(ellipse(x, y, 12, 13), GOLD, 5) + flat(ellipse(x - 4, y - 5, 3.6, 3), GOLD_LIGHT) + keyhole(x, y, 5.6);
   out += keys(548, 530);
-  // The hand held out.
-  out += inked("M392 312C366 326 352 356 340 396C332 426 324 452 312 464C290 470 250 466 214 462L210 504C250 514 300 516 324 506C346 492 362 462 374 430C388 396 402 362 408 336Z", RED) + flat("M210 490C252 500 298 500 318 490C340 474 356 440 368 408C378 380 392 354 406 340C402 362 388 396 374 430C362 462 346 492 324 506C300 516 250 514 210 504Z", RED_SHADE) + flat("M376 338C362 356 354 382 346 408L340 406C348 376 358 348 374 334Z", RED_LIGHT);
-  out += inked("M184 454L212 458L208 508L180 504Z", GOLD, 5) + flat("M181 494L209 498L208 508L180 504Z", GOLD_SHADE);
-  out += inked("M182 460C170 452 156 446 146 436C138 424 122 418 118 428C116 438 126 444 132 452C120 446 104 444 98 450C92 458 100 464 110 468C98 466 86 470 86 478C87 486 98 488 110 488C102 490 96 496 100 502C106 508 122 506 136 502C152 508 170 508 180 502Z", GLOVE, 5.4) + flat("M100 500C108 506 122 505 136 501C152 507 170 507 180 502L181 486C160 494 130 494 112 490C104 492 99 496 100 500Z", GLOVE_SHADE) + line("M110 468C122 470 132 470 142 468M110 488C122 488 132 487 142 484", 3.2);
+  out += arm;
   // The hand on his heart.
   out += inked("M592 314C620 338 654 380 676 416C688 438 682 458 662 462C626 458 588 436 556 418L570 378C594 388 612 396 626 398C612 380 596 362 584 348Z", RED) + flat("M584 350C598 366 612 382 626 398L640 412C652 424 640 430 622 424C600 416 580 408 562 400L556 418C588 436 626 458 662 462C682 458 688 438 676 416C672 408 668 402 662 394C662 410 640 404 626 398C612 384 598 368 584 350Z", RED_SHADE) + flat("M612 340C632 362 650 386 664 408L658 412C644 392 626 368 606 346Z", RED_LIGHT);
   out += inked("M546 368L572 376L558 422L532 412Z", GOLD, 5) + flat("M556 372L571 377L558 421L546 416Z", GOLD_SHADE);
@@ -156,6 +167,12 @@ function doormanToUs(): string {
   out += fringe([[556, 316], [568, 318], [580, 318], [592, 316]]) + inked("M526 288C536 272 584 274 602 296C606 306 598 312 586 312C562 312 536 308 526 296Z", GOLD, 5.4) + flat("M538 286C552 278 578 282 592 296L586 298C572 290 554 286 542 292Z", GOLD_LIGHT);
   out += inked("M430 236L508 236L508 270L430 270Z", SKIN_SHADE, 5) + inked("M414 256C444 268 496 266 524 250L518 290C492 302 446 302 420 294Z", GOLD, 5.4) + flat("M494 262L522 253L516 289L490 297Z", GOLD_SHADE) + stroke("M418 268C446 278 494 276 520 264", GOLD_LIGHT, 4);
   return out + headToUs();
+}
+
+/** The arm that holds a door behind him, over the head of whoever comes through it: his limbs are too long (doorman.ts). */
+export function overheadArm(): string {
+  const sleeve = "M361 338L226 136C217 122 206 118 190 113L76 77L92 28L230 75C250 82 260 90 268 102L407 306Z";
+  return inked(sleeve, RED, 5.6) + flat("M361 338L226 136C217 122 206 118 190 113L76 77L80 64L196 100C214 106 226 114 234 126L372 330Z", RED_SHADE) + flat("M94 34L228 80C244 86 252 92 259 104L330 208L324 212L252 108C246 98 238 92 226 88L92 42Z", RED_LIGHT) + line("M250 128C240 118 232 112 220 108", 3.4) + `<g transform="translate(66 50) rotate(6) scale(-.75 .75) translate(-1010 -362)">${onADoor()}</g>`;
 }
 
 /** His head turned to screen-left: both his eyes, his smile, his cap on the back of his curls. */

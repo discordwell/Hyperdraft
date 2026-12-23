@@ -196,7 +196,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   blockByCreep: { makes: [T.block], reads: [T.creeped] },
   copyCreep: { makes: [T.creeped], reads: [T.creeped] },
   contagion: { later: [T.creeped], reads: [T.creeped] },
-  creepOnDoor: { later: [T.creeped] },
+  creepGrows: { later: [T.creeped], reads: [T.creeped] },
+  creepGrowsNow: { makes: [T.creeped], later: [T.creeped], reads: [T.creeped] },
+  creepLeft: { later: [T.creeped], reads: [T.creeped] },
   doubleTick: { later: [T.fright], reads: [T.creeped] },
   creepLooseByNoise: { makes: [T.creeped], reads: [T.noise] },
   barsOnOwnRun: { makes: [T.bars], reads: [T.push] },
@@ -674,7 +676,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
-        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve and runs in the moment it's let go. More Fright on it is panic, unless it waits until tomorrow.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
@@ -736,7 +738,7 @@ export const terms: GameTerms = {
       name: FIELD_NAME,
       kind: "term",
       forms: ["antimemetic fields?"],
-      short: "While the thing that has it is on the board, cards you play discard a random card from your hand. It ends when that thing is shut in.",
+      short: "While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand. It ends when that thing is shut in.",
       page: [
         "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does.",
         "While that thing is on the board, each such card discards a random card from your hand once it is done.",

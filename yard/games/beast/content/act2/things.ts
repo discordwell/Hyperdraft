@@ -82,7 +82,7 @@ type ThingTwo = {
   readonly moves: NonEmpty<Move>;
   /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`). */
   readonly apart?: readonly Move[];
-  /** The name of the turn it waits out where its room has it (index.ts `Piece.inTurn`), with its first move said over it. */
+  /** The name of the turn it waits out where its room has it (index.ts `Piece.waits`), with its first move said over it. */
   readonly waits?: string;
   readonly hides?: true;
   readonly counts?: number;
@@ -121,9 +121,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // from the decks of players' Hard runs put up 12 on turn one (6 in the worst fifth), and the Typing Pool took 17 health.
   typewriter: { name: "Typewriter", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Clatter", "club", 2, 3), hit("Carriage Return", "club", 8)] },
   // Lab Two's rats, the size of cats. 6, 8. What each asks is in mechanics/cage/foes/lab_rat.ts (2026-12-22).
-  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Nip and Nip", "bite", 3, 2), hit("Pounce", "bite", 8)] },
+  lab_rat: { name: "Lab Rat", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [hit("Bite Twice", "bite", 3, 2), hit("Pounce", "bite", 8)] },
   // Lab Four's small things, terrified of him: a nip, then two in a panic. Four of them a room hit 12, 16.
-  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite in a Panic", "bite", 2, 2)] },
+  specimen: { name: "Lab Specimen", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [hit("Nip", "bite", 3), hit("Bite and Hold On", "bite", 2, 2)] },
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
   // (mechanics/cage/foes/masked.ts). 2026-12-22: his push is 4, 8 before. The noise that brings him in has brought the two
   // Lab Specimens in and panics them, so Burned Open's door asked for 20 bars where players had 11 up, and took 17 health.

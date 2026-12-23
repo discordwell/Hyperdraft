@@ -229,12 +229,13 @@ export class StageApp {
   }
 
   private update(scene: StageScene, resized: boolean, wasHidden: boolean): void {
+    const first = this.scene === null;
     this.scene = scene;
     const level = this.deps.level();
     this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
-    // shown again, whose figures nobody saw move.
-    if (wasHidden || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
+    // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
+    if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
       this.driver.director.snap();
       this.scenery?.snap();
     }
@@ -536,14 +537,14 @@ export class StageApp {
   }
 
   /**
-   * The idles' clock: the page's, except that at lively it holds through a hit pause, so the whole room freezes at
-   * contact.
+   * The idles' clock: the page's, except that it holds while the scene stands quiet, and at lively through a hit pause,
+   * so the whole room freezes at contact.
    */
   private idleClock(t: number, level: MotionLevel): number {
     const now = this.deps.clock.now();
     const step = Number.isNaN(this.idleSeen) ? 0 : Math.max(0, now - this.idleSeen);
     this.idleSeen = now;
-    if (level === "lively" && this.driver.director.pausedAt(t)) this.idleHeld += step;
+    if (this.scene?.quiet !== undefined || (level === "lively" && this.driver.director.pausedAt(t))) this.idleHeld += step;
     this.idleNow = now - this.idleHeld;
     return this.idleNow;
   }
