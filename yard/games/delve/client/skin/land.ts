@@ -407,6 +407,9 @@ function cutStone(r: Raster) {
   }
 }
 
+/** How much of the bare earth is still grass, in eighths: most of it at the mouth of a cave. */
+export const grassAt = (hour: Hour): number => hour.round==="cave" && hour.deep===1 ? 5 : 2;
+
 /** A place's room for a fight; `yard` with the Mason's cut stone in it; its floor `depth` rows back. */
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
@@ -423,7 +426,7 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   if (ground==="ice") iceCave(r);
   if (deep!==null) cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
   r.contact().layer();
-  court(r,ground,depth,lamps,deep===1 ? 5 : 2);
+  court(r,ground,depth,lamps,grassAt(hour));
   if (round!==null) underOn(r,round);
   if (yard) cutStone(r);
   if (deep!==null) ray(r,deep,open);

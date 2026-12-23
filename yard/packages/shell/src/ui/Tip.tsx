@@ -191,6 +191,8 @@ export class Tips {
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
   private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
+  /** The press whose hold opened a control's words before its finger was heard to lift: the lift may still say that it was a tap (`touchUp`). */
+  private told: { readonly id: number; readonly pointerId: number; readonly at: number; readonly untook: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -491,6 +493,7 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
+    this.told = null;
     // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
@@ -501,6 +504,7 @@ export class Tips {
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
+      if (p.acts && p.untook !== undefined && this.open?.id === p.id) this.told = { id: p.id, pointerId: e.pointerId, at, untook: p.untook };
     });
     this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
@@ -513,8 +517,23 @@ export class Tips {
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
    * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
    * The second of two quick taps, once the first put another page under the finger, opens none (ui/click.ts).
+   *
+   * Where the hold was told already, the lift's own time still decides: a control's tap is its own however late the page
+   * hears of it. Its words close and its click goes to it. Regression (a film by finger on a slow machine, 2026-12-23): the
+   * lift of a tap on a title's button came later than the `HEAR_MS` the timer waits for it, so the tap opened the button's
+   * words and began no run.
    */
   touchUp(e: TouchAt): void {
+    const told = this.told;
+    if (told !== null && told.pointerId === e.pointerId) {
+      this.told = null;
+      if (e.timeStamp !== undefined && e.timeStamp - told.at < TIP_PRESS_MS) {
+        told.untook();
+        this.taken = this.heldPress = null;
+        this.hide(told.id);
+        return;
+      }
+    }
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
@@ -532,6 +551,7 @@ export class Tips {
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    if (this.told?.pointerId === e.pointerId) this.told = null;
     if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
   }
   /**
@@ -560,6 +580,7 @@ export class Tips {
    */
   lifted(pointerId: number): void {
     if (this.pressing?.pointerId === pointerId) this.dropPress();
+    if (this.told?.pointerId === pointerId) this.told = null;
     // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
     // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
