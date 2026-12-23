@@ -6,9 +6,11 @@ import { tone } from "../skin.tsx";
 import { Scene, seen, type Window } from "../skin/eye.ts";
 import { TAKES, framed, type Take } from "../skin/takes.ts";
 
-/** What a picture is about: all that stands in it but the rock. */
+/** What a picture is about: all that stands in it but the ground. */
 class Subject extends Scene {
   override rock(): this { return this; }
+  override earth(): this { return this; }
+  override ridge(): this { return this; }
 }
 const EMPTY = "#FF00FF", SKY = new Set([EMPTY, tone(EMPTY, 1)]);
 /** A full hand's window at the desk, one of a card two blocks wide, a card's tallest, and a phone's block. */
