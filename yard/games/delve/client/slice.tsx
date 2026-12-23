@@ -13,7 +13,7 @@ import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, DelveObs, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";

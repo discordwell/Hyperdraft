@@ -689,7 +689,7 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // The forge offers every card (2026-12-22): a card that lifts the next one says in the same sheet how much more.
-  it("says what a raise gives a Cairn and a Swing Through in the sheet its hold opens", () => {
+  it("shows a Cairn and a Swing Through as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
     const s = frame(FRAME.forgeAll);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, i < 2 ? { ...c, card: kindId(i === 0 ? "cairn" : "swing"), tier: 1 } : c]));
     const with2: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } };
@@ -698,7 +698,10 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
-        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "the next one 1 more" : "activates twice and gains a level");
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toBe(`${offerWords(r).title}${offerWords(r).line}`);
+        const made = markup.slice(markup.indexOf(`data-peek-of="${r.card.uid}"`)), said = textOf(made.slice(made.indexOf(">") + 1));
+        expect(/data-peek-tier="(\d+)"/.exec(made)![1], at(size)).toBe(String(r.to));
+        expect(said.slice(0, 200), at(size)).toMatch(r.card.name === "Cairn" ? /the next one 1 more/ : /gains a ?level/);
       }
   });
 

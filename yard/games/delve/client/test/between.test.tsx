@@ -187,7 +187,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     const page = pageOf(store);
     const short = tagsWithAttr(page, "data-raise-short");
     expect(short.map((t) => /data-raise-short="(\d+)"/.exec(t)![1]).sort()).toEqual(raises.map((r) => String(r.card.uid)).sort());
-    expect(page.slice(page.indexOf('data-region="forge"')).match(/border-style:dashed/g)?.length).toBe(short.length);
+    expect(page.slice(page.indexOf('data-region="forge"')).match(/border-style:dashed/g)?.length, "each of them, and the one she raised").toBe(short.length + 1);
     for (const t of short) {
       expect(t.startsWith("<span"), t).toBe(true);
       expect(t).not.toContain("data-action-key");

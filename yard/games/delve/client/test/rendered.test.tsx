@@ -656,7 +656,7 @@ describe("words a newcomer has been shown", () => {
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
-    expect(forge).toContain("A raised card stays raised for the rest of the run.");
+    expect(forge).toContain("It stays raised for the rest of the run.");
     expect(forge).not.toContain("keeps its new words");
   });
 

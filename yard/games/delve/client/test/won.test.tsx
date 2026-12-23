@@ -9,6 +9,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { DelveObs, DelveState, Gained, Model, Shape } from "../shape.tsx";
 import { script } from "./scripted.ts";
+import { OUT } from "../taken.tsx";
+import { pageObs } from "../table.tsx";
 import { forgeOffers } from "../views.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
@@ -122,7 +124,7 @@ describe("a dig on", () => {
     const leaves = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
     expect(store.press(leaves.key)).toBeNull();
     const midway = store.getSnapshot().model;
-    expect([(midway.obs as DelveObs).inner.screen.view, midway.raised]).toEqual(["reward", raised]);
+    expect([pageObs(midway)!.inner.screen.view, midway.raised]).toEqual(["reward", raised]);
     store.settleNow();
     const after = store.getSnapshot().model;
     expect((after.obs as DelveObs).inner.screen.view).not.toBe("reward");
