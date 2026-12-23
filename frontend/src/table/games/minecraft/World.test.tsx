@@ -92,3 +92,13 @@ it('who is struck strikes back in the same moment, though the core tells it last
   expect(on.beat).toMatchObject({ kind: 'hurt', targets: ['t2'] });
   expect(more).toEqual([]);
 });
+
+it('who blows itself up as it strikes is gone with the blow, and does not come back to fall', () => {
+  const creeper = { name: 'Creeper', kind: 'monster' as const, side: 'foe' as const, attack: 6, health: 1, max_health: 1, lane: 'hills', keywords: [], says: '', text: '' };
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['c'] } } : l)), cards: { ...world.cards, c: creeper } };
+  const beats = [{ is: 'strike', id: 'c', target: 'you', n: 6 }, { is: 'player', side: 'you', n: 6, left: 14 }, { is: 'hurt', id: 'c', n: 1, left: 0 }, { is: 'die', id: 'c' }];
+  const [strike, met, ...more] = played({ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: before, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  expect(strike.beat).toMatchObject({ kind: 'strike', source: 'c' });
+  expect([(met.board as McBoard).you.health, (met.board as McBoard).lanes[1].foe.mobs]).toEqual([14, []]);
+  expect(more).toEqual([]);
+});

@@ -1,7 +1,7 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
-import { known, other, type Mats, type McBoard } from './board';
+import { blasts, known, other, type Mats, type McBoard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -49,20 +49,29 @@ interface Part {
   goesOn?: true;
   /** What reaches a player: the blow it comes from. */
   from?: Log;
+  /** Who blew itself up in this blow. */
+  gone?: string;
 }
 type Raw = Record<string, unknown>;
 const parts = new WeakMap<Step<McBoard>, Map<Raw, Part>>();
-function partsOf(step: Step<McBoard>): Map<Raw, Part> {
+function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   const known = parts.get(step);
   if (known) return known;
   const all = new Map<Raw, Part>();
   const put = (raw: Raw, part: Part) => all.set(raw, { ...all.get(raw), ...part });
-  let blow: { raw: Raw; by?: string; at?: string; met?: Raw; fell?: Raw; last?: Raw } | null = null;
+  let blow: { raw: Raw; by?: string; at?: string; blasts?: boolean; first?: Raw; met?: Raw; fell?: Raw; last?: Raw } | null = null;
   for (const raw of step.beats as Raw[]) {
     const { is, id, side, target, left } = raw as unknown as Log;
-    if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target };
-    if (!blow || !/^(hurt|die|player)$/.test(is)) continue;
+    if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target, blasts: is === 'strike' && blasts(board.cards[id ?? '']) };
+    if (!blow || !/^(hurt|die|player|torch_out)$/.test(is)) continue;
     const back = (is === 'player' ? side : id) === blow.by;
+    if (blow.blasts && back && blow.first) {
+      if (is === 'die') put(blow.first, { gone: id });
+      put(raw, { told: true });
+      continue;
+    }
+    blow.first ??= raw;
+    if (is === 'torch_out') continue;
     if (back && is !== 'die' && blow.met && left !== undefined && (left > 0 || is === 'hurt')) {
       for (const first of [blow.raw, blow.met]) put(first, { also: raw as unknown as Log });
       put(raw, { told: true });
@@ -108,8 +117,10 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
   const there = id in board.cards;
-  const { also, told, goesOn, from } = partsOf(step).get(raw) ?? {};
+  const { also, told, goesOn, from, gone } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
+  const blast = !!gone, off = gone ? without(board, gone) : {};
+  const tnt = step.kind === 'play' && [board, step.board].some((b) => b.cards[step.source ?? '']?.name === 'TNT Blast') ? id : undefined;
   const lasts = goesOn ? GOES_ON : own && /^(strike|hit)$/.test(step.kind) ? DONE : undefined;
   switch (is) {
     case 'strike': {
@@ -128,16 +139,16 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'hurt': {
       if (!there) return null;
       const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
-      return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }) } };
+      return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, blast, tnt, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }), ...off } };
     }
-    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left } };
+    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), blast, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
       const set = without(board, id);
-      return { kind: 'die', lasts, set: also?.id ? { ...set, ...without(patched(board, set), also.id) } : set };
+      return { kind: 'die', lasts, tnt, set: also?.id ? { ...set, ...without(patched(board, set), also.id) } : set };
     }
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
-    case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
+    case 'torch_out': return { kind: 'dark', blast, set: { ...off, [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
     case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
     case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
     case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
