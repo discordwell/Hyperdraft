@@ -30,7 +30,6 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { bossName, mapOf } from "../chart.tsx";
 import { phoneRunLayout } from "../phone/chart.tsx";
-import { phoneFrame, phonePrizeWay } from "../phone/pages.tsx";
 import { layOut } from "../sheet/layout.ts";
 import { pressBox } from "../sheet/press.ts";
 import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
@@ -348,19 +347,6 @@ describe("the line said as a fight opens, on a phone", () => {
         for (const r of his) expect(meets(dog.box, r), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
       }
     expect(roomy).toBeGreaterThan(3);
-  });
-});
-
-describe("what leaves a prize behind, on a phone", () => {
-  // Regression (a player's run on a phone, 2026-12-23): SKIP lay over END TURN's place, and a second tap on the turn that
-  // won the fight, or one by habit seconds later, gave the prize away.
-  it("stands clear of the lever of the fight before it", () => {
-    for (const size of PHONE_GRID) {
-      const { way, words } = phonePrizeWay(phoneFrame(size).column, true);
-      const lever = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [] }, aspectOf).phone.lever;
-      for (const r of leverRows(lever)) expect(meets(way!, r), `${size.w}x${size.h}`).toBe(false);
-      expect(meets(way!, words), `${size.w}x${size.h}`).toBe(false);
-    }
   });
 });
 

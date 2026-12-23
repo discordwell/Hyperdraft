@@ -242,6 +242,8 @@ export type Local = {
   readonly falls?: number | "she";
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
+  /** The shop's page or the shed's the last step left stands still for a moment over the chart (going.ts `staysFor`), on its own land. */
+  readonly stands?: true;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -362,6 +364,8 @@ export type Msg =
   | { readonly t: "near" }
   /** The chart has opened over the land, and nothing of it is seen any more. */
   | { readonly t: "covered" }
+  /** The page left has stood still long enough, and goes off the chart. */
+  | { readonly t: "goes" }
   /** The lesson ended for good, or asked for again from its first step. */
   | { readonly t: "lesson"; readonly to: "skip" | "again" };
 
@@ -376,6 +380,7 @@ export type Model = {
   readonly before?: LtObs;
   readonly won?: Won;
   readonly land?: Land;
+  readonly stands?: true;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;
@@ -451,7 +456,6 @@ export const ZONE = {
   remove: "remove",
   shed: "study",
   /** The shed's copies as they are, beside what the work makes of one of them. */
-  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */

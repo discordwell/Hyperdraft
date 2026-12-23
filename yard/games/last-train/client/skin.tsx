@@ -21,6 +21,7 @@ import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import type { Paint } from "../mechanics/types.ts";
 import { CARD_CSS } from "./cardwords.ts";
 import { KIT_CSS } from "./kit.tsx";
+import { NEAR_CSS } from "./near-css.ts";
 import { FAMILY, loadLetters } from "./letters.ts";
 
 /** The packet's inks by role (section 1, "Colour by role"). */
@@ -132,7 +133,7 @@ export const nightLine: Skin = {
     faces: { display: FAMILY.cut, body: FAMILY.words, mono: "Menlo, Consolas, monospace", card: FAMILY.words },
     load: loadLetters,
   },
-  sheet: KIT_CSS + CARD_CSS,
+  sheet: KIT_CSS + CARD_CSS + NEAR_CSS,
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
     ...Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [`paint-${k}`, v])),
