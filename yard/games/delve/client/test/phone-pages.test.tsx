@@ -492,7 +492,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -508,11 +508,6 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
         if (!c.walk) expect(markup, c.label).toContain(html(choiceLine(c)));
         // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
         if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
-      }
-      if (ev.host !== null) {
-        const host = tagsWith(markup, { "data-host": ev.host });
-        expect(host.length, at(size)).toBe(1);
-        expect(Math.min(boxOf(host[0]!).w, boxOf(host[0]!).h), at(size)).toBeGreaterThanOrEqual(TAP);
       }
     }
   });

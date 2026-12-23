@@ -4,7 +4,7 @@
 
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
-import type { Amount, Change as Gets, EventChoice, EventHost } from "../content/events.ts";
+import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
 import { actMetal, getWord } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
@@ -102,13 +102,12 @@ export type DigView = {
   readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
 };
 
-/** An event the run stands at: its name, who keeps it, its way in, its choices, and once one is taken what it did. */
+/** An event the run stands at: its name, what is there, its choices, and once one is taken what it did. */
 export type EventPage = {
   readonly id: string;
   readonly name: string;
-  readonly host: EventHost | null;
-  /** What is there: the narrator's words, or its keeper's (`by` the keeper); null where the page's picture shows it. */
-  readonly opening: { readonly by: string; readonly text: string } | null;
+  /** What is there, in a sentence; null where the page's picture shows it. */
+  readonly opening: string | null;
   readonly choices: readonly EventChoiceView[];
   /** The choice taken, from 0; null while it waits on one. */
   readonly chose: number | null;
@@ -230,8 +229,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
   return {
     id: d.id,
     name: d.name,
-    host: d.host ?? null,
-    opening: d.opening === undefined ? null : { by: d.opening.by, text: d.opening.text },
+    opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c);
       return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(run, c) };

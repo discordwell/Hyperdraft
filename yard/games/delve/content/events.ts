@@ -5,20 +5,19 @@
 // guaranteed getting a card really loses its luster in the end."), LN480 (the maintainer's reading): an event is drawn at
 // random from the act's pool, it offers two or three choices, and no choice simply hands over a card. Every choice but a
 // plain "Walk on" costs something (health, gold, ore, a card of the deck) or is a gamble whose outcomes its words name.
-// The events the acts held before are in the pool: Keld's bench, which gave a Cairn, a Drystone Wall or a Lampstone for
-// nothing, now makes a Cairn or a Drystone Wall for gold, and the Lampstone comes out of a seam for health or a gamble;
-// the story's pieces with nobody to fight (bible/story.ts: Keld's Cottage, A Lampstone Seam, Marl's Chalk, An Old Camp,
-// A Laid Table, The Low Sky) are events with their own way in.
+// The events the acts held before are in the pool: the stonecutter's bench, which gave a Cairn, a Drystone Wall or a
+// Lampstone for nothing, now sells a Cairn or a Drystone Wall, and the Lampstone comes out of a seam for health or a
+// gamble; the story's pieces with nobody to fight (bible/story.ts: the cottage, A Lampstone Seam, Marl's Chalk, An Old
+// Camp, A Laid Table, The Low Sky) are events too.
+//
+// 2026-12-23, as asked: an event is a place. What a person did there the place does, and nobody is named; somebody stands
+// in one only where its picture shows who he is and what he offers, as the tinker's two do.
 //
 // The course module plays them (mechanics/course/events.ts): which event stands at a stop, what each choice costs and
 // gives, and the gamble's roll. The map's kind is content/map.ts `bench`. Every number here is a draft's (A6 tunes them).
 
-import type { Line, Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import type { DigKey } from "./digs.ts";
-
-/** Who keeps an event, where somebody does: their bust stands on its page (client views.tsx `HOSTS`). */
-export type EventHost = "smith" | "trader" | "surveyor";
 
 /**
  * One change a choice makes to the run:
@@ -60,14 +59,12 @@ export type EventDef = {
   readonly name: string;
   /** The acts whose maps may hold it. */
   readonly acts: readonly (1 | 2 | 3)[];
-  /** Who keeps it, where somebody does. */
-  readonly host?: EventHost;
   /**
-   * What is there, in one short sentence under its name: the narrator's, or its keeper's own words. 2026-12-23, as asked:
-   * only where the picture and the buttons do not show it, so a place that is dug, whose page is its picture, has none;
-   * and once a choice is taken only a gamble that gave nothing says what happened, since the page shows what was given.
+   * What is there, in one short sentence under its name. 2026-12-23, as asked: only where the picture and the buttons do
+   * not show it, so a place that is dug, whose page is its picture, has none; and once a choice is taken only a gamble
+   * that gave nothing says what happened, since the page shows what was given.
    */
-  readonly opening?: Line;
+  readonly opening?: string;
   /** The story's piece it tells, where the story has one (bible/story.ts), so a run that meets it reads as intended. */
   readonly scene?: string;
   /** Its choices; none at one that is dug. */
@@ -94,8 +91,6 @@ const pay = (n: number): Change => ({ k: "gold", n: -n });
 const gold = (n: number): Change => ({ k: "gold", n });
 const ore = (n: number): Change => ({ k: "ore", n });
 const card = (kind: KindKey): Change => ({ k: "card", kind });
-const n = (text: string): Line => ({ by: "narrator", text });
-const say = (by: Speaker, text: string): Line => ({ by, text });
 
 /**
  * The pool, act by act. Each act's maps draw from the events that name it, one a stop, none twice in a run. Draft
@@ -104,11 +99,11 @@ const say = (by: Speaker, text: string): Line => ({ by, text });
  */
 export const EVENTS: readonly EventDef[] = [
   {
-    id: "cottage", name: "Keld's Cottage", acts: [1], host: "smith", scene: "a1.cottage", opening: n("Keld's cottage lies flat to the ground, with one footprint across it."),
+    id: "cottage", name: "A Flattened Cottage", acts: [1], scene: "a1.cottage", opening: "One huge footprint goes right across it.",
     choices: [
-      { label: "Dig out her anvil", pays: [lose(6)], gets: [{ k: "raise", n: 1 }] },
+      { label: "Dig out the anvil", pays: [lose(6)], gets: [{ k: "raise", n: 1 }] },
       {
-        label: "Look for her money tin", pays: [], gets: { bet: [
+        label: "Look for the money tin", pays: [], gets: { bet: [
           { weight: 2, gets: [gold(35)] },
           { weight: 1, gets: [lose(6)], says: "The heap slides, and a stone lands on your foot." },
         ] },
@@ -120,17 +115,17 @@ export const EVENTS: readonly EventDef[] = [
     id: "seam", name: "A Lampstone Seam", acts: [1], scene: "a1.seam", dig: "seam", choices: [],
   },
   {
-    // Keld's bench as the map held it before (content/map.ts `BENCH`): her stone cards, now for gold.
-    id: "bench", name: "Keld's Bench", acts: [1, 2, 3], host: "smith", opening: say("smith", "I can make you one thing out of stone."),
+    // The bench as the map held it before (content/map.ts `BENCH`): its stone cards, now for gold.
+    id: "bench", name: "A Stonecutter's Bench", acts: [1, 2, 3], opening: "Cut stone for sale, and a box for the money.",
     choices: [
-      { label: "Have her make a Cairn", pays: [pay(45)], gets: [card("cairn")] },
-      { label: "Have her make a Drystone Wall", pays: [pay(35)], gets: [card("wall")] },
+      { label: "Buy a Cairn", pays: [pay(45)], gets: [card("cairn")] },
+      { label: "Buy a Drystone Wall", pays: [pay(35)], gets: [card("wall")] },
       WALK_ON,
     ],
   },
   {
-    // The tinker of Act 1's Caught Out (bible/story.ts a1.tinker), with his pack.
-    id: "tinker", name: "The Tinker", acts: [1, 2], opening: n("A tinker has his pack open by the road."),
+    // The tinker of Act 1's Caught Out (bible/story.ts a1.tinker), who walks the road and sells out of his pack.
+    id: "tinker", name: "The Tinker", acts: [1, 2],
     choices: [
       { label: "Buy something", pays: [pay(60)], gets: [{ k: "keepsake" }] },
       { label: "Swap him a Brace for something", pays: [{ k: "lose", kind: "brace" }], gets: [{ k: "keepsake" }] },
@@ -144,7 +139,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", dig: "chalk", choices: [],
   },
   {
-    id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp", opening: n("Somebody camped here once and left a bedroll and a cold pan."),
+    id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp",
     choices: [
       {
         label: "Sleep a while", pays: [], gets: { bet: [
@@ -152,13 +147,13 @@ export const EVENTS: readonly EventDef[] = [
           { weight: 1, gets: [lose(6)], says: "Something comes in the night and bites." },
         ] },
       },
-      { label: "Carry the pan up to Tansy", pays: [lose(4)], gets: [gold(45)] },
+      { label: "Carry the pan up to the stall", pays: [lose(4)], gets: [gold(45)] },
       WALK_ON,
     ],
   },
   {
     // As many cups, here and in its picture (client/skin/cards.ts), as its odds say: 1 in 2 (2026-12-23, a fresh player: "three cups and one stone").
-    id: "cups", name: "Tansy's Cups", acts: [2, 3], host: "trader", opening: say("trader", "Two cups and one stone."),
+    id: "cups", name: "The Tinker's Cups", acts: [2, 3], opening: "Two cups and one stone.",
     choices: [
       {
         label: "Bet 30 gold", pays: [pay(30)], gets: { bet: [
@@ -167,7 +162,7 @@ export const EVENTS: readonly EventDef[] = [
         ] },
       },
       {
-        label: "Bet 80 gold on her best piece", pays: [pay(80)], gets: { bet: [
+        label: "Bet 80 gold on his best piece", pays: [pay(80)], gets: { bet: [
           { weight: 1, gets: [{ k: "keepsake" }] },
           { weight: 1, gets: [], says: "Wrong cup." },
         ] },
@@ -176,10 +171,10 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "melt", name: "Keld's Fire", acts: [2, 3], host: "smith", opening: say("smith", "Give me an old tool and I'll melt it down."),
+    id: "melt", name: "A Lit Forge", acts: [2, 3],
     choices: [
-      { label: "Give her a Pick", pays: [{ k: "lose", kind: "pick" }], gets: [{ k: "raise", n: 1 }] },
-      { label: "Give her a Mattock", pays: [{ k: "lose", kind: "mattock" }], gets: [{ k: "raise", n: 2 }] },
+      { label: "Melt down a Pick", pays: [{ k: "lose", kind: "pick" }], gets: [{ k: "raise", n: 1 }] },
+      { label: "Melt down a Mattock", pays: [{ k: "lose", kind: "mattock" }], gets: [{ k: "raise", n: 2 }] },
       WALK_ON,
     ],
   },

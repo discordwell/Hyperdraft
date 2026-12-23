@@ -113,13 +113,13 @@ describe("an event's page shows what the choice taken gave", () => {
     expect([...seen].sort()).toEqual(["card", "gold", "hp", "keepsake", "raise"]);
   });
 
-  it("sets out as many cups at Tansy's as the odds of finding the stone", () => {
+  it("sets out as many of the tinker's cups as the odds of finding the stone", () => {
     const cups = EVENTS.find((e) => e.id === "cups")!;
     for (const c of cups.choices) {
       const bet = betOf(c);
       if (bet === null) continue;
       const total = bet.reduce((n, o) => n + o.weight, 0);
-      expect(cups.opening!.text.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
+      expect(cups.opening!.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
     }
   });
 });

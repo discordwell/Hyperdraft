@@ -420,7 +420,7 @@ describe("an event on a phone (delve-merge)", () => {
     for (const s of SIZES)
       for (const ev of EVENTS.filter((e) => e.dig === undefined))
         for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
-          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening?.text ?? "", leftover: 1 });
+          const page = phoneEventLayout(s, { choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening ?? "", leftover: 1 });
           keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
           // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
           if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);

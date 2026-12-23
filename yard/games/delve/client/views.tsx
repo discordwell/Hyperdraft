@@ -1539,8 +1539,8 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
 const EVENT_ART = { w: 312, h: 156 } as const;
 
 /**
- * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, who keeps
- * it and its picture, its way in, and its choices, each a button with what it costs and what it gives, a gamble's every
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
+ * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
  * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
  */
 function EventPage(props: Props) {
@@ -1559,7 +1559,6 @@ function EventPage(props: Props) {
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
-  const opening = openingLine(ev);
   return (
     <Page {...props} region="event">
       <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
@@ -1568,16 +1567,15 @@ function EventPage(props: Props) {
           {ev.name}
         </h2>
         <div className="row" style={{ justifyContent: "center", gap: 14 }}>
-          {ev.host !== null && <HostBust who={ev.host} size={EVENT_ART.h} />}
           <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
             <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
           </span>
         </div>
         {ev.chose === null ? (
           <>
-            {opening !== null && (
+            {ev.opening !== null && (
               <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-                <Named text={opening} story />
+                <Named text={ev.opening} story />
               </p>
             )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
@@ -1605,9 +1603,6 @@ function EventPage(props: Props) {
     </Page>
   );
 }
-
-/** What is at an event, as the narrator says it, or its keeper; null where its picture shows it. */
-export const openingLine = (ev: Pick<EventView, "opening" | "host">): string | null => (ev.opening === null ? null : ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`);
 
 /** What an event's choice does, in a sentence: its price and what it gives, or the gamble it is. */
 export function choiceLine(c: EventChoiceView): string {
