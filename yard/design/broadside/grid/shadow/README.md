@@ -92,12 +92,14 @@ The three hard fights ask for about 4 and carry a part on their deck; the two be
 | Fight | Stands at | The answer | Costs | Lost of 100 | Turns |
 |---|---|---|---|---|---|
 | Two Laden Freighters (`laden`) | a full side, a Twin Breech on the deck | swing into the mouth of the crack, or a full side of 10 | 3.0 | 0 | 5.0 |
-| A Depot in Its Berth (`berth`) | small ships, Grapnels | small ships over the open side, or let it empty itself | 6.5 | 5 | 6.2 |
+| A Depot in Its Berth (`berth`) | small ships, Grapnels | small ships over the open side, or come down on it | 4.1 | 2 | 5.2 |
 | Two Ferry Lines (`lines`) | under her, a Telegraph | swing along one line, then along the other | 3.6 | 6 | 6.7 |
 | Before the Wall (`wall`) | the wall | a full side for the Icebreaker, the ridges pin the others | 7.4 | 20 | 5.8 |
 | The Depot Before the Wall (`works`) | the wall | reach it before its third throw | 8.0 | 8 | 6.9 |
 
 The menu's Chain Ferries and Depot Ship cost 5.2 and 6.7 with the same deck. That is why they are not the road's hard fights.
+
+The Depot Ship lies one row nearer to her line than it did first. One row farther out nobody reached it, its ice made the whole price, and with the same company the fight cost 5.6 on one set of seeds and 7.4 on the next.
 
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
 
