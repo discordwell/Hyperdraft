@@ -35,7 +35,7 @@
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.
   - `cells`, `foes`, `bays`: where it can be sent now: `[[x, y]]`, `[foe or torpedo id]`, `[bay]`.
 - `out`: `[ships out or on their way out, how many may be]`.
-- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `shut`: why no bay card goes there this turn: `null`, `'steam'` (she has fired), `'hit'`, `'boarded'`.
+- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `shut`: why no bay card goes there this turn: `null`, `'steam'` (it has fired), `'hit'`, `'boarded'`.
 - `me.full`: `{ port, starboard }`: three loaded guns on that side, each counts double.
 - `foes[i]`: as before, and `size`, `reached` (what will reach it this turn as things stand), `by` (`[{ id: ship id, 'torpedo' or 'gun', n }]`), `ends` (`null`, `'destroyed'`, `'crushed'`, `'taken'`, `'left'`), `held` (turns it cannot move), `next` (where it lies after End turn).
 - `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets.
@@ -51,7 +51,7 @@
 | `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `clear`, `guard`, `shove`, `pull`, `board`, `send` |
 | `gone { id, why }` | for a ship: `destroyed`, `fuel`, `home`. For a foe also `taken` (boarded), `crushed`, `left` |
 | `home { id, bay, card }` | a ship is aboard |
-| `shut { bay, why }` | a bay was hit and is shut next turn |
+| `shut { bay, why }` | a bay was hit and is shut next turn. One that has fired is too: its `gun` says it |
 
 ### End turn, in this order
 

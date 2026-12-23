@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of the foe it stays with, keep: [ahead, to starboard] beside her, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, W, berth, cell, free, gone, grid, her, hitHer, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { B, D, IN, ROWS, W, berth, cell, course, free, gone, grid, her, hitHer, reach, say, smallOf, struck, sunk } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 
 export const sid = (p) => `s${p.id}`
@@ -24,7 +24,7 @@ export const mayOut = (s) => (has(s, 'deck2') ? PARTS.deck2.out : 5)
 export const out = (s) => s.ships.filter((p) => p.bay === null).length + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0)
 /** A Boarder lies at that bay and holds it shut. */
 const boarded = (s, b) => s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) }))
-export const shutBy = (s, b) => (s.steam ? 'steam' : s.shut[b] ? 'hit' : boarded(s, b) ? 'boarded' : null)
+export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
@@ -45,18 +45,17 @@ export function load(s, id, b) {
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
   const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
-  if (!K.ship && s.ships.some((p) => p.bay === null && p.x === x && p.y === y)) return // a ship of hers lies before it: it waits, as a gun does
+  if (!K.ship && (!IN(x, y) || grid(s)[y * W + x])) return // somebody lies right before it: a torpedo or a mine waits in its bay. Hitting whoever came alongside at once, a Torpedo was the answer to everything (23 December)
   s.bays[b] = null
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
     const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, of: hullOf(s, c.card), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ? K.fuel + (has(s, 'bunkers') ? PARTS.bunkers.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
-    s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
+    s.ships.push(p); stands(s, p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
     const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
     const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ? Math.max(1, K.run + (more ? PARTS.magazine.run : 0)) : 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
     s.torps.push(p); say({ t: 'new', piece: smallOf(p), bay: b }); if (!c.part) s.pile.push(c.card)
-    if (K.mine) { const v = grid(s)[y * W + x]; p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (v >= 10 && v < 40) trips(s, s.foes[v - 10]) }
-    else run(s, p, 1)
+    p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] })
   }
 }
 export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
@@ -70,10 +69,12 @@ export function ways(s, p, g = grid(s)) {
   for (const c of line) { const k = seen.get(c); if (k === go) continue; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy, n = b * W + a; if (!IN(a, b) || seen.has(n) || (g[n] && !(g[n] >= 40 && g[n] < 70))) continue; seen.set(n, k + 1); line.push(n); if (!g[n]) to.set(n, k + 1) } }
   return to
 }
-/** The nearest place beside foe f it can lie at: [x, y], or null. It may lie there already. */
-export function besideFoe(p, f, to) {
+/** Is this place before a gun of hers that is loaded, where she lies now or after this turn? */
+function before(s) { const c = course(s), at = [s, { ...s, x: c.x, y: c.y, face: c.face }], q = new Set(); for (const o of at) for (let b = 0; b < 6; b++) if (s.bays[b]?.what === 'gun') for (const t of ROWS[b % 3]) for (let far = 2; far <= 5; far++) q.add(String(cell(o, t, b < 3 ? -far : far))); return (x, y) => q.has(`${x},${y}`) }
+/** The nearest place beside foe f it can lie at: [x, y], or null. It may lie there already. shy: places it takes only when there is no other. */
+export function besideFoe(p, f, to, shy) {
   if (touches(f, p.x, p.y)) return [p.x, p.y]
-  let best = null, far = 99; for (const [n, k] of to) { const x = n % W, y = (n - x) / W; if (k < far && touches(f, x, y)) { far = k; best = [x, y] } } return best
+  let best = null, far = 999; for (const [n, d] of to) { const x = n % W, y = (n - x) / W; if (!touches(f, x, y)) continue; const k = d + (shy && !CARDS[p.card].fly && shy(x, y) ? 50 : 0); if (k < far) { far = k; best = [x, y] } } return best
 }
 const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
@@ -94,7 +95,7 @@ export function send(s, id, to, how) {
     p.bay = b; p.on = null; p.prey = null; p.boarded = 0; p.sent = 1; p.keep = null; s.bays[b] = { card: p.card, what: 'home', hull: p.hull, ship: p.id }; dock(s, p); say({ t: 'go', id, at: [p.x, p.y] }); return true
   }
   if (to[0] === 'c') { const [x, y] = to.slice(1).split(',').map(Number); if (!all.has((y - s.oy) * W + x - s.ox)) return false; at = [x - s.ox, y - s.oy] }
-  else if (to[0] === 'f') { f = s.foes.find((q) => fid(q) === to); at = f && besideFoe(p, f, all) }
+  else if (to[0] === 'f') { f = s.foes.find((q) => fid(q) === to); at = f && besideFoe(p, f, all, before(s)) } // not before a loaded gun, if it can help it
   else if (to[0] === 's' && K.clears) { const q = preyOf(s).find((t) => sid(t) === to); if (q) { let far = 99; for (const [n] of all) { const x = n % W, y = (n - x) / W, d = Math.abs(x - q.x) + Math.abs(y - q.y); if (d < far) { far = d; at = [x, y] } } if (far > 1) return false; prey = q.id } }
   if (!at) return false
   const was = p.on; if (at[0] !== p.x || at[1] !== p.y) { if (K.lays) p.left = [p.x, p.y]; p.face = facing(at[0] - p.x, at[1] - p.y); [p.x, p.y] = at; say({ t: 'go', id, at: [...at] }) }

@@ -63,7 +63,7 @@ const deck = (s) => [0, 1, 2, 3, 4, 5].flatMap((b) => outer(s, b))
 const nameOf = (s, id) => { const f = s.foes.find((q) => fid(q) === id); if (f) return WORDS.kinds[f.kind].name; const p = s.ships.find((q) => sid(q) === id); return p ? NAMES[p.card] : s.torps.find((q) => sid(q) === id)?.kind === 'mine' ? 'Mine' : 'Torpedo' }
 
 // ---------------------------------------------------------------- what can be done
-const SHUT = { steam: 'She has just fired: no bay opens', hit: 'Hit last turn: it opens next turn', boarded: 'A Boarder holds it shut' }
+const SHUT = { steam: 'It has just fired: it opens next turn', hit: 'Hit last turn: it opens next turn', boarded: 'A Boarder holds it shut' }
 const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard here` : `${NAMES[c.card]} lies here` }
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
@@ -158,7 +158,7 @@ function reachedBy(a, f) {
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
 const loose = (s) => s.chains.some((c) => c.kind === 'ice')
 const noteOf = (s) => (s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind]
-  : s.steam ? NOTES.steam : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
+  : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
 const holds = (s, a, c, b) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(s, at.id).map((r) => ({ ...r })) }) }
@@ -172,7 +172,7 @@ export function see(s) {
   if (s.rerun) orders.push({ text: 'every torpedo of yours runs twice', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => ({ ...c, cost: costs(s, c) })), note: noteOf(s), piles: { draw: s.deck.length, spent: s.pile.length, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => ({ ...c, cost: costs(s, c) })), note: noteOf(s), piles: { draw: s.deck.length, spent: s.pile.length, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: s.shut.includes('steam'),
     out: [out(s), mayOut(s)], ships: shipsOf(s, a, g), gone: s.gone.slice(), lost: s.dead.slice(),
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },

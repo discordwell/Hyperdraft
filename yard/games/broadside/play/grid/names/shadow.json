@@ -13,16 +13,16 @@
     "A ship that is lost is out of your deck for the fight.",
     "End turn: your ships work, then torpedoes run. Foes fire where they have aimed, and go. She goes, and her guns fire if you told them to. Then her bays open.",
     "Every foe has a size. What reaches it in one turn is added up: ships, torpedoes and guns together. As much as its size, and it breaks. Less does nothing.",
-    "A shot at a bay hits what lies in it. An empty bay costs hull. A bay that was hit is shut for a turn.",
-    "Fire sets off every loaded gun at the first foe that comes past its bay within four spaces. Three on one side count double. After it no bay opens for a turn.",
-    "Torpedoes hit the first thing in their way, yours too. A ship of yours right before a bay keeps its torpedo or gun waiting.",
+    "A shot at a bay hits what lies in it. An empty bay costs hull. A bay that was hit, or has fired, is shut for a turn.",
+    "Fire sets off every loaded gun at the first foe that comes past its bay within four spaces. Three on one side count double.",
+    "Torpedoes hit the first thing in their way, yours too. Whoever lies right before a bay keeps a torpedo in it, and a ship of yours in the way keeps a gun from firing. Flights keep clear of guns.",
     "She has 12 hull. At none, the fight is lost. Nobody fires on turn one."
   ],
   "words": [
     {"name": "black", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
     {"name": "size", "means": "What must reach a foe in one turn to break it. Next turn it is whole again."},
     {"name": "bay", "means": "She has three a side: bow, middle, stern. Each holds one thing: a ship going out or coming in, a torpedo, a mine or a gun."},
-    {"name": "open bay", "means": "Nothing lies in it, it was not hit last turn, and she has not just fired."},
+    {"name": "open bay", "means": "Nothing lies in it, and it was neither hit nor fired last turn."},
     {"name": "fuel", "means": "Turns a flight can be out. Not aboard when it is gone, it is lost."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, until you send it elsewhere."},
     {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break ridges."},
@@ -30,7 +30,6 @@
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
   "notes": {
-    "steam": "She has just fired. No bay opens this turn.",
     "thrown": "What you do not play goes there at End turn.",
     "ridge": "Ridges stand here. No foe crosses one and no shot goes through it. She breaks them, and so does a full side.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
