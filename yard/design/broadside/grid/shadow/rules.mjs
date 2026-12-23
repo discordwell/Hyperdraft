@@ -33,7 +33,7 @@ const PLACE_OF = {}; for (const f of ROADS) { FOES_OF[f.id] = f.foes; PLACE_OF[f
 export const ROAD = {
   trades: ['A Full Side', 'Small Ships', 'Under Her'],
   cards: { hands: [0, 'plain'], breath: [0, 'plain'], roll: [0, 'seldom'], echo: [0, 'seldom'], tug: [1, 'plain'], escort: [1, 'seldom'], winch: [2, 'plain'], deep: [2, 'seldom'],
-    cold: [0, 'plain'], match: [0, 'seldom'], watches: [0, 'old'], mine: [1, 'plain'], powder: [1, 'seldom'], every: [1, 'old'], water: [2, 'plain'], swing: [2, 'seldom'], frost: [2, 'old'] },
+    cold: [0, 'plain'], lids: [0, 'seldom'], watches: [0, 'old'], mine: [1, 'plain'], powder: [1, 'seldom'], every: [1, 'old'], water: [2, 'plain'], swing: [2, 'seldom'], frost: [2, 'old'] },
   drilled: DRILLED,
   ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
   parts: { breech: 'small', telegraph: 'small', grapnels: 'great' },
@@ -113,7 +113,7 @@ export function see(s) {
   if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   if (s.rung) orders.push({ text: `she goes ${s.speed} ahead a turn`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
-  if (s.easy) orders.push({ text: 'nothing costs an order', in: 1 })
+  if (s.easy || s.more) orders.push({ text: 'nothing costs an order', in: s.easy ? 1 : 2 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
     turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.turn === 1 && s.ridge.length ? NOTES.ridge : s.turn === 1 && s.wake.length ? NOTES.open : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,

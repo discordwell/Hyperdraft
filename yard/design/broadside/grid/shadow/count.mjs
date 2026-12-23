@@ -51,9 +51,9 @@ function places(s, id) {
 /** The plans of a turn, best first by `score`: `width` go on to the next card, `keep` of each length are kept. */
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
-  const all = s.hand.some((c) => is(s, c.uid, 'watches')), match = s.bays.some((c) => c && CARDS[c.card].sets) || s.hand.some((c) => CARDS[c.id].sets) // what may become free by a card he lays now is tried, and `go` says whether it was
+  const all = s.easy || s.hand.some((c) => CARDS[C.asNow(s, c.id)].easy) // what becomes free by a card he lays now is tried, and `go` says whether it was
   for (const w of ways) for (const h of [0, 1]) {
-    const left = all ? s.hand.length : s.orders - (Math.abs(w) === 5 ? 2 : Math.abs(w) === 1 ? C.helmCosts(s) : w ? 1 : 0) - (h && !match ? C.fireCosts(s) : 0); if (left < 0) continue
+    const left = all ? s.hand.length : s.orders - (Math.abs(w) === 5 ? 2 : Math.abs(w) === 1 ? C.helmCosts(s) : w ? 1 : 0) - (h ? C.fireCosts(s) : 0); if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
     for (let k = 0; k < left + s.hand.filter((c) => !C.costs(s, c.id)).length; k++) {
@@ -75,7 +75,7 @@ function plans(s, score, width, keep, ways = helms(s)) {
   return out.sort((a, b) => b.v - a.v)
 }
 /** The turns after this one, played quickly: the hand laid in this order wherever there is room. */
-const RANK = ['breath', 'roll', 'match', 'hands', 'double', 'bombers', 'powder', 'mine', 'swing', 'water', 'charge', 'cold', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
+const RANK = ['breath', 'roll', 'hands', 'lids', 'double', 'bombers', 'powder', 'mine', 'swing', 'water', 'charge', 'cold', 'escort', 'gust', 'hook', 'echo', 'torpedo', 'fighters', 'deep', 'tug', 'shutter', 'anchor', 'winch']
 function ahead(s, k) {
   if (s.over || !k) return value(s)
   const hand = s.hand.slice().sort((a, b) => RANK.indexOf(C.plain(a.id)) - RANK.indexOf(C.plain(b.id))); let best = -1e9

@@ -19,7 +19,7 @@ export const WORDS = {
     anchor: card('anchor', GOLD), winch: card('winch', VIOLET),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
     // Nine for the road (23 December). Each shows a picture that is there already, until it has one of its own.
-    cold: card('coldWater', RED, { short: 'Cold', pic: 'charge' }), match: card('slowMatch', RED, { short: 'Match', pic: 'drill' }), watches: card('bothWatches', GOLD, { short: 'Watches', pic: 'volunteers' }),
+    cold: card('coldWater', RED, { short: 'Cold', pic: 'charge' }), lids: card('closedLids', RED, { short: 'Lids', pic: 'drill' }), watches: card('bothWatches', GOLD, { short: 'Watches', pic: 'volunteers' }),
     mine: card('mine', BLUE), powder: card('powderTug', BLUE, { short: 'Powder', pic: 'tug' }), every: card('everyBoat', BLUE, { short: 'Every', pic: 'rollCall' }),
     water: card('waterline', VIOLET, { short: 'Water', pic: 'scattershot' }), swing: card('hardOver', VIOLET, { short: 'Over' }), frost: card('hardFrost', VIOLET, { short: 'Frost', pic: 'stand' }),
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
@@ -35,7 +35,7 @@ export const WORDS = {
 }
 // The drilled cards: the same name and picture, another text. The road marks by itself which words are new (../../run/README.md).
 const TEXTS = { charge: 'charge', double: 'doubleCharge', breath: 'heldBreath', hands: 'allHands', roll: 'longRoll', escort: 'escort', echo: 'echo', gust: 'gust', hook: 'hook', shutter: 'shutter', deep: 'deepNote', winch: 'winch', tug: 'tug', fighters: 'fighters', bombers: 'bombers', torpedo: 'torpedo',
-  cold: 'coldWater', match: 'slowMatch', watches: 'bothWatches', mine: 'mine', powder: 'powderTug', every: 'everyBoat', water: 'waterline', swing: 'hardOver', frost: 'hardFrost' }
+  cold: 'coldWater', lids: 'closedLids', watches: 'bothWatches', mine: 'mine', powder: 'powderTug', every: 'everyBoat', water: 'waterline', swing: 'hardOver', frost: 'hardFrost' }
 for (const [id, long] of Object.entries(TEXTS)) WORDS.cards[`${id}2`] = { ...WORDS.cards[id], text: given.cards[long].drilled, drilled: true }
 /** { id: its drilled id } */
 export const DRILLED = Object.fromEntries(Object.keys(TEXTS).map((id) => [id, `${id}2`]))
