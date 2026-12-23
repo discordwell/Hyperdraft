@@ -173,6 +173,9 @@ export const gloss: Skin = {
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
   card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, kind: "none" },
+  // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
+  // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
+  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } }",
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */

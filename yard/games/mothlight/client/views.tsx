@@ -32,6 +32,7 @@ import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
+import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { LightString } from "./string.tsx";
 import { HERO, encounterOf, enemyId, foesOn, layoutOf, tellerOf, topOf, weightOf } from "./table.tsx";
@@ -158,7 +159,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     newRun: NewRun,
     run: at(Run),
     layer: layerOf,
-    fight: at((p) => (p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />)),
+    fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),
     reward: at((p) => <Reward {...p} bar={<Bar {...p} />} />),
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },

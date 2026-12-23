@@ -25,10 +25,12 @@ type Spot = { readonly x: number; readonly y: number };
 /**
  * How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a
  * page or going off one, a night slept through, and the last page over the last fight. A picture `waits` for what is
- * chosen to be on its way, or for a lantern to be in Pip's hand (`hands`), and a card is sewn (`sews`) before it goes.
+ * chosen to be on its way, or for a lantern to be in Pip's hand (`hands`), and a card is sewn (`sews`) before it goes:
+ * it sets out with the last stitch, and the picture comes up all the way it flies (`beside`; filmed 2026-12-23: the card
+ * stood still for a quarter of a second, and the chart cut in).
  * The trading boat comes `alongside` by herself, so her page is there sooner, and falls `astern` as it is left.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 500, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, hands: 800, sews: 410, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
@@ -179,8 +181,10 @@ function waitOf({ copy, form }: Left): number {
   if (sleptIn(copy)) return TURNS.sleeps;
   // A phone's card goes from the sheet it was read on (phone/sheet.tsx).
   if (form !== "open" || (chosenOf(copy) === null && copy.dataset["sent"] === undefined)) return 0;
-  return handOf(copy) !== null ? TURNS.hands : TURNS.waits + (sews(copy) ? TURNS.sews : 0);
+  return handOf(copy) !== null ? TURNS.hands : sews(copy) ? TURNS.sews : TURNS.waits;
 }
+/** How long it takes to come. */
+const comesOf = (it: Left | null): number => (it !== null && sews(it.copy) && waitOf(it) > 0 ? TURNS.beside : TURNS.comes);
 
 const shadeOf = (el: HTMLElement): { readonly image: string; readonly opacity: string } | null => {
   const title = el.querySelector(".title-shade"), at = el.dataset["sea"] !== undefined ? getComputedStyle(el, "::before") : title !== null ? getComputedStyle(title) : null;
@@ -251,10 +255,10 @@ function flares(copy: HTMLElement, at: Spot, thing: Element, pace: number, after
 /** Sends the page left behind on its way. `over`: the next one, where that is a picture that comes up over it. */
 function go(over: HTMLElement | null): readonly Animation[] {
   if (left === null) return [];
-  const { copy, dark, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left);
+  const { copy, dark, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left), comes = comesOf(left);
   left = null;
   if (dark !== null) {
-    const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + TURNS.comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
+    const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
     void goes.finished.then(() => dark.remove(), () => dark.remove());
     if (over !== null) ends.push(goes);
   }
@@ -338,8 +342,8 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (left?.bare === true) for (const x of document.querySelectorAll(OVERS)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
-      const waits = left === null ? 0 : waitOf(left);
-      const all = [...go(el), el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : TURNS.comes) * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" })];
+      const waits = left === null ? 0 : waitOf(left), comes = comesOf(left);
+      const all = [...go(el), el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comes) * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" })];
       if (waits > 0) untilPressed([...all, noPressIn(el, waits * takes)]);
     }
     // The pointer lies where the last page left it: what comes up under it is not pointed at until it moves. After a fight

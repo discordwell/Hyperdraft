@@ -61,7 +61,7 @@ describe("the hand in a wide window", () => {
   it("draws its words no smaller than 16 px of the window, and a name of two words on two lines before it goes under that", () => {
     expect(READ * box.scale).toBeGreaterThanOrEqual(16);
     const face = cardFace(Object.keys(game.content.cards)[0]!)!, { w, h } = slotOf(box.size);
-    expect(readsAt(face, w, h)).toEqual({ name: READ, words: READ });
+    expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
     const steps = keptNameSteps(false, true, READ), under = steps.findIndex((s) => s.px < READ);
     expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
     // A face too small to be read there keeps the shell's own sizes.

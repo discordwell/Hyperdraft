@@ -72,7 +72,7 @@ export function Thing(props: { readonly of: Told; readonly phone: boolean; reado
 }
 
 /** The sign a new paragraph begins with: a painted bowl hung from two strokes of the pen. */
-const Paraph = (): ReactNode => (
+export const Paraph = (): ReactNode => (
   <svg className="m-paraph" aria-hidden="true" viewBox="0 0 32 34" strokeLinejoin="round" strokeLinecap="round" stroke={INK.iron}>
     <path d="M17.6 3.2C8 1.6 2.2 6 2 11.8C1.8 18 8 22 17.6 20.8Z" strokeWidth={1.5} />
     <path d="M17.6 3.2V29C17.6 30.6 16.8 31.8 15 32.2M23.4 3.2V28.6C23.4 30.4 22.6 31.6 20.8 32M17.6 3.2C22 3.8 26 3.6 30.4 1.8" strokeWidth={1.9} fill="none" />

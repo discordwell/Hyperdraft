@@ -44,6 +44,14 @@ describe("a game's mark over a card's picture", () => {
     expect([bar(html).includes("loud"), picture(html).includes("loud")]).toEqual([true, false]);
   });
 
+  it("may say what the face's words leave out", () => {
+    const shorter = { ...skin, card: { ...skin.card, reads: (f: CardFace) => ({ name: 14, words: 14, text: f.text.replace(" Loud 2.", "") }) } };
+    const { store: said } = testStore({ game: { ...tiny, skin: { skins: [shorter], pick: () => shorter } } });
+    const html = render(said, createElement(Card, { face: { ...face, text: "Deal 9 damage. Loud 2." }, w: 152, h: 212 }));
+    expect(html.split('class="card-text"')[1]).toMatch(/>Deal 9 damage\.</);
+    expect(picture(html)).toContain("loud");
+  });
+
   it("leaves the kind's word off every face where the game asks for none", () => {
     expect(drawn(152, 212)).not.toContain("display card-kind");
   });

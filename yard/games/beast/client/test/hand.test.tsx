@@ -33,9 +33,12 @@ import { ZONE } from "../shape.tsx";
 import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../pictured.tsx";
+import { QUIET_LINE, gloss, readsAt } from "../skin.tsx";
+import { STUDY_LEAST } from "../study.tsx";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
-import { SLOT, framedOf, layoutFrom, revealed, slotOf } from "../table.tsx";
+import { SLOT, framedOf, layoutFrom, readAgainst, revealed, slotOf } from "../table.tsx";
+import { terms } from "../../wiki/terms.ts";
 
 /** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
 function withHand(n: number, deck: readonly KindKey[]): GameState {
@@ -242,12 +245,13 @@ describe("a card's Loud mark", () => {
   it("stands over the picture's corner on every card of the pack, in the hand and as a card is offered, and never by its name", () => {
     const faces = Object.keys(game.content.cards).flatMap((id) => [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]);
     expect(faces.filter((f) => f.loud !== null).length).toBeGreaterThan(100);
+    expect(faces.filter((f) => f.quiet === true).length).toBeGreaterThan(50);
     for (const { w, h } of [hand, SLOT, { w: 200, h: 279 }])
       for (const face of faces) {
         const [bar, rest] = drawn(createElement(Card, { face, w, h })).split('class="card-window"') as [string, string];
         const [picture, words] = rest.split('class="card-text"') as [string, string];
         const at = [bar, picture, words].map((x) => /data-loud="(\d+)"/.exec(x)?.[1]);
-        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud === null ? undefined : String(face.loud), undefined]);
+        expect(at, `${face.title}, tier ${face.tier}, ${w} wide`).toEqual([undefined, face.loud !== null ? String(face.loud) : face.quiet === true ? "0" : undefined, undefined]);
       }
   });
 
@@ -255,6 +259,53 @@ describe("a card's Loud mark", () => {
     const face = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.loud !== null)!;
     const [bar, rest] = drawn(createElement(Card, { face, w: SLOT.w, h: SLOT.h, spine: true })).split('class="card-window"') as [string, string];
     expect([bar.includes("data-loud="), rest.includes("data-loud=")]).toEqual([true, false]);
+  });
+
+  // Asked for, 2026-12-23: the sentence "Loud 2." or "Quiet." goes from the face, since the mark says it.
+  it("says what the words leave out, no more and no less, and a card read large says it all in words too", () => {
+    let left = 0;
+    for (const id of Object.keys(game.content.cards))
+      for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
+        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}.` : "Quiet.";
+        if (text !== face.text) left += 1;
+        // Lights Out says nothing else, and Free Samples counts its Loud: both keep their words.
+        if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);
+        if (face.text !== "") expect(text, face.title).not.toBe("");
+        expect(readsAt(face, STUDY_LEAST, 258)!.text, face.title).toBe(face.text);
+      }
+    expect(left).toBeGreaterThan(200);
+  });
+
+  it("goes with a number that is another now, and leaves a Loud that counts in the words", () => {
+    const face = (text: string, loud: number | null, quiet = false): BeastFace => ({ ...(cardFace(kindId("encore")) as BeastFace), text, loud, quiet });
+    const said = (f: BeastFace): string => readsAt(f, hand.w, hand.h)!.text;
+    expect(said(face("Draw a card. Loud 3 (5 now).", 5))).toBe("Draw a card.");
+    expect(said(face("Draw a card. Loud 3 (quiet now).", null, true))).toBe("Draw a card.");
+    expect(said(face("Draw a card. Quiet (Loud 2 now).", 2))).toBe("Draw a card.");
+    expect(said(face("Use up your hand. Loud 2 for each (6 now).", 6))).toBe("Use up your hand. Loud 2 for each (6 now).");
+    expect(said(face("Loud 5.", 5))).toBe("Loud 5.");
+    // Junk wears no mark, so it keeps whatever it says.
+    expect(said(face("Never played. Quiet.", null))).toBe("Never played. Quiet.");
+  });
+
+  it("is new on a better card whose noise alone changed, and on no other", () => {
+    const base = { ...(cardFace(kindId("encore")) as BeastFace), text: "Draw a card. Loud 3.", loud: 3 };
+    const fresh = (up: Partial<BeastFace>, was: Partial<BeastFace>): boolean => drawn(createElement(Card, { face: readAgainst({ ...base, ...up }, { ...base, ...was }), w: 240, h: 336 })).includes('data-new=""');
+    expect(fresh({ text: "Draw a card. Loud 4.", loud: 4 }, {})).toBe(true);
+    expect(fresh({ text: "Draw a card. Quiet.", loud: null, quiet: true }, {})).toBe(true);
+    expect(fresh({ text: "Draw 2 cards. Quiet.", loud: null, quiet: true }, { text: "Draw a card. Quiet.", loud: null, quiet: true })).toBe(false);
+  });
+
+  it("explains itself on a quiet card as the word does, and the words Loud and Quiet show it in their tips", () => {
+    const quiet = Object.keys(game.content.cards).map((id) => cardFace(id) as BeastFace).find((f) => f.quiet === true)!;
+    const mark = /<span[^>]*data-loud="0"[^>]*>/.exec(drawn(createElement(Card, { face: quiet, ...hand })))![0];
+    expect(mark).toContain('aria-label="Quiet"');
+    expect(mark).toContain(`data-tip-line="${QUIET_LINE}"`);
+    expect(terms.terms.find((t) => t.id === "quiet")!.short).toBe(QUIET_LINE);
+    const shown = (id: string): string => drawn((gloss.card!.term!(id) as ReactElement | null) ?? createElement("i"));
+    expect(shown("loud")).toMatch(/data-term-mark="loud".*>3</);
+    expect(shown("quiet")).toMatch(/data-term-mark="quiet"/);
+    expect(shown("panic")).toBe("<i></i>");
   });
 });
 
