@@ -110,6 +110,37 @@ describe("the Beast in a fight", () => {
   });
 });
 
+describe("the Beast and what stands still while he looks at it", () => {
+  it("has his head on it without a blink for as long, and off it for a moment once he looks elsewhere", () => {
+    const him = makeCast("hero");
+    const head = (): THREE.Object3D => him.root.getObjectByName("head")!;
+    /** How far round to it his face is, in the room, and how far open his eyes are, over a stretch of time. */
+    const over = (from: number, to: number) => {
+      const seen: { readonly turned: number; readonly open: number }[] = [];
+      for (let t = from; t < to; t += 1 / 60) {
+        him.animate(t, 0, 0);
+        him.root.updateMatrixWorld(true);
+        const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(head().getWorldQuaternion(new THREE.Quaternion()));
+        seen.push({ turned: Math.atan2(facing.x, facing.z), open: Math.min(...head().children.filter((x) => x.children.length === 4).map((x) => x.scale.y)) });
+      }
+      return seen;
+    };
+    const plain = over(1, 9);
+    expect(Math.min(...plain.map((x) => x.open)), "he blinks").toBeLessThan(0.3);
+    him.watches!(true);
+    over(9, 10);
+    const on = over(10, 18);
+    expect(Math.min(...on.map((x) => x.turned))).toBeGreaterThan(Math.max(...plain.map((x) => x.turned)) + 0.3);
+    expect(Math.max(...on.map((x) => x.turned)) - Math.min(...on.map((x) => x.turned))).toBeLessThan(0.15);
+    expect(Math.min(...on.map((x) => x.open)), "no blink").toBeGreaterThan(0.9);
+    him.watches!(false);
+    const off = over(18, 19.2);
+    expect(Math.min(...off.map((x) => x.turned))).toBeLessThan(Math.min(...plain.map((x) => x.turned)) - 0.3);
+    over(19.2, 20);
+    expect(Math.min(...over(20, 24).map((x) => x.turned))).toBeGreaterThan(Math.min(...plain.map((x) => x.turned)) - 0.05);
+  });
+});
+
 describe("Act 3's things in their rooms", () => {
   /** Each thing of a case's room at 1440 by 900: its height and its width beside the Beast's height. */
   function room(caseId: string): readonly { readonly enemy: string; readonly tall: number; readonly area: number }[] {

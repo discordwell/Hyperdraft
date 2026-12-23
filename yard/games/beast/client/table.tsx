@@ -1166,6 +1166,13 @@ export function sceneWith(dress: Dress | null): SceneOf {
   };
 }
 
+/** Where a line under a thing has the middle of its lower edge (met-lines.tsx): at its feet, over its plate; under no thing, in the middle of the stage at that height. */
+export function footOf(l: Pick<FightLayout, "lines" | "stands" | "stage">, uid: number | null): Point | null {
+  const plate = uid === null ? [...l.lines.values()].sort((a, b) => a.y - b.y)[0] : l.lines.get(uid);
+  if (plate === undefined) return null;
+  return { x: uid === null ? l.stage.x + l.stage.w / 2 : (l.stands.get(thingFigure(uid))?.feet.x ?? plate.x + plate.w / 2), y: plate.y - 4 };
+}
+
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
 export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
   if (!ownStage()) return null;
@@ -1900,6 +1907,12 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
   const block = (field?.block ?? 0) * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
+}
+
+/** The sign over O-5 while his Block is short of her move (2026-12-23): beside it, dashed, what every hit of hers after it then adds. `ends`: what the turn's end does (signs.tsx `endsHeld`). */
+export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: number): Intent | null {
+  const n = ends.reduce((sum, s) => sum + (s.kind === "harder" && "thing" in s.on && s.on.thing === uid ? (s.n ?? 0) : 0), 0);
+  return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, adds: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
 }
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */

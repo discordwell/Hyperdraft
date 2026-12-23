@@ -385,6 +385,30 @@ export function Pulls(props: { readonly things: readonly Signed[]; readonly ends
   });
 }
 
+/** The Masked Man's flame: its blue, what is in it, and its heart (skin/act2.ts `burner`). */
+const FLAME = ["#2276f5", "#72ece0", "#e6ffff"] as const;
+const BURNS = "@keyframes beast-burns { from { transform: scale(1, .93) skewX(-2deg); } to { transform: scale(.95, 1.06) skewX(3deg); } }";
+
+/** On a shut cell he burns open with his next move (mechanics/cage/foes/masked.ts; 2026-12-23): his flame, stood at the foot of its bars. */
+export function CellFlame(props: { readonly cell: Rect; readonly faint: boolean; readonly still: boolean }) {
+  const { cell, faint, still } = props;
+  const h = cell.h * 0.52, w = h * 0.74;
+  const tongue = "M22 62C7 62 1 51 5 38C8 28 15 25 14 9C23 16 26 24 26 32C29 28 30 23 29 17C40 27 45 41 40 52C37 59 30 62 22 62Z";
+  const tip = { title: "He burns this one open", line: "It's the last cell you shut. With his next move the Masked Man lets out what is in it." };
+  return (
+    <Said tip={tip} attrs={{ "data-cell-burns": "", ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cell.x + (cell.w - w) / 2, y: cell.y + cell.h - h + 2, w, h }}>
+      {!still && <style>{BURNS}</style>}
+      <svg width={w} height={h} viewBox="0 0 46 63" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: faint ? 0.6 : 1 }}>
+        {FLAME.map((ink, k) => (
+          <g key={ink} transform={`translate(${22 * (1 - 0.68 ** k)} ${61 * (1 - 0.68 ** k)}) scale(${0.68 ** k})`}>
+            <path d={tongue} fill={ink} {...(k === 0 ? { stroke: faint ? PALETTE.pink : INK, strokeWidth: 3, strokeDasharray: faint ? "5 3" : undefined } : {})} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(still ? {} : { animation: `beast-burns ${190 + 60 * k}ms ease-in-out infinite alternate` }) }} />
+          </g>
+        ))}
+      </svg>
+    </Said>
+  );
+}
+
 /** What the Night Guard does with the cage's door once the card held is done, of the signs of its play: shuts it, or shuts it so many bars short; null where he leaves it be. */
 export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } | null => {
   const s = does.find((x) => x.kind === "shutsDoor" || x.kind === "walksOut");

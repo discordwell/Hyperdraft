@@ -952,6 +952,38 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect(at(two).map((x) => [x.by, x.on])).toEqual([[two.things[0], two.things[3]], [two.things[1], two.things[2]]]);
   });
 
+  // 2026-12-23: only a word on his sign said which cell he would burn.
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the Masked Man's flame stands on the cell his next move burns open, from the card that shuts it on, on %s", (_, wide, high) => {
+    const at = (f: FoeFight, held: number | null = null) => tagged(page(f, held, wide, high), "data-cell-burns").map((x) => x.then);
+    const f = foeFight(["masked", { key: "specimen", in: true }, "kennel_dog"], ["slam", "duck"], { bars: 20 });
+    // The cell this turn's end shuts is the open cage still, so there it is drawn as what is to come.
+    expect(at(f)).toEqual([true]);
+    expect([at(playIn(f, 0)), at(playIn(f, 0), 1)]).toEqual([[false], [false]]);
+    expect(at(press(playIn(f, 0)).after)).toEqual([]);
+    expect(at(foeFight(["masked", "kennel_dog"], ["duck"]))).toEqual([]);
+  });
+
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("O-5's move has what it adds beside it while his Block is short of it, on %s", (_, wide, high) => {
+    const adds = (f: FoeFight, held: number | null = null) => {
+      const markup = page(f, held, wide, high), of = markup.slice(markup.indexOf(`data-intent-of="${thingFigure(f.things[0]!)}"`)).split("data-intent-of=")[1]!;
+      return [.../data-chip-glyph="hit" data-chip-n="(\d+)"/g[Symbol.matchAll](of)].map((m) => Number(m[1]));
+    };
+    const f = foeFight([{ key: "director", move: "Hold Him" }], ["duck", "duck"], { bars: 6 });
+    const [hit, more] = adds(f);
+    expect([hit! > 5 && hit! <= 10, more, adds(f).length]).toEqual([true, 2, 2]);
+    // The card held that makes his Block enough takes it away, and so does the card played.
+    const one = playIn(f, 0);
+    expect([adds(one).length, adds(one, 1).length, adds(playIn(one, 1)).length]).toEqual([2, 1, 1]);
+  });
+
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("SCP-682's bar is notched where this turn's Fright makes it grow back, and no other's is, on %s", (_, wide, high) => {
+    const at = (f: FoeFight) => drawn(page(f, null, wide, high), "data-brink").map((x) => x.v);
+    const f = foeFight(["scp_682", "crawler"], ["surprise", "duck"]);
+    expect([at(f), at(playIn(f, 0, 0))]).toEqual([["40"], ["40"]]);
+    expect(at(foeFight([{ key: "scp_682", fright: 30 }], ["duck"]))).toEqual(["70"]);
+    expect(at(foeFight(["crawler"], ["duck"]))).toEqual([]);
+  });
+
   // 2026-12-22: a phone's plate said 12 with 18 up, and nothing said why.
   it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in, on %s", (_, wide, high) => {
     const at = (g: FoeFight, held: number | null = null): string => page(g, held, wide, high);
