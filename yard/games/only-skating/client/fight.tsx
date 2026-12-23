@@ -882,7 +882,7 @@ export function Fight(props: Props) {
               <>
                 {slim ? <HandSlim {...card} inSight={p.inSight} counts={mech?.line.worn[String(h.uid)]} /> : <HandFace {...card} upright={large} counts={mech?.line.worn[String(h.uid)]} />}
                 {stamp !== null && (slim ? <HandStamp stamp={stamp} brief left={3} top={cardTop(SLOT_MOST.h, drawn.cost) + 4} /> : <HandStamp stamp={stamp} left={4} top={stampTop(SLOT_MOST.h, drawn.cost)} />)}
-                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost), slim ? p.inSight : card.w, 16)} />}
+                {again?.uid === h.uid && <Again says={again.says} send={send} style={besideStamp(cardTop(SLOT_MOST.h, drawn.cost), slim ? 4 : stampTop(SLOT_MOST.h, drawn.cost) - cardTop(SLOT_MOST.h, drawn.cost), slim ? p.inSight : card.w, 16)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
