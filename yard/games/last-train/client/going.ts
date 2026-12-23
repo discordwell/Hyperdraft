@@ -18,7 +18,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, ShellState } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { lastPress, swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
+import { lastPress, swallowAgain, swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { fellAt } from "./land.tsx";
 import { stopOf } from "./stop.tsx";
@@ -505,11 +505,23 @@ function drawnOf(el: Element): readonly Element[] {
 
 /**
  * What a page offers comes in: each thing under `page` marked `data-comes`, one close behind another, a card up from the
- * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well. A drag
- * over it takes none of it.
+ * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well. What
+ * is offered takes a press from its first frame, on a phone too (`data-at-once`; SKIP and LEAVE wait there, index.tsx
+ * `settleMs`), but a drag over it takes none of it, nor does the second of two quick taps on the foe that stood there.
  */
 export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: string): void {
+  const store = useStore();
   useEffect(() => (page.current === null ? undefined : dragsTakeNothing(page.current)), []);
+  useEffect(() => {
+    const [el, settling, opened] = [page.current, store.settling, lastPress()];
+    if (el === null || settling === null) return;
+    if (opened !== null) swallowAgain(opened);
+    // The shell reads a press on what is there at once as one on a card of the hand, after which every stop of the chart
+    // it opens would wait (ui/settle.ts `pressed`): this one went where it was meant to go.
+    const pressed = (e: PointerEvent): void => settling.pressed(e.timeStamp, false);
+    el.addEventListener("pointerdown", pressed);
+    return () => el.removeEventListener("pointerdown", pressed);
+  }, []);
   useLayoutEffect(() => {
     const el = page.current;
     const pace = paceOf(m.shell);

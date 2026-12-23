@@ -373,7 +373,7 @@ export function PhoneReward(props: Props) {
         {cards.length > 0 && (
           <div style={at({ ...L.row, y: L.row.y - BAR_H })}>
             <Along past={0} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
-              <div data-zone={ZONE.reward} style={{ display: "flex", gap: GAP, flex: "none" }}>
+              <div data-zone={ZONE.reward} data-at-once="" style={{ display: "flex", gap: GAP, flex: "none" }}>
                 {cards.map((c, i) => (
                   <span key={`${c.card}-${i}`} data-comes="" style={{ display: "block" }}>
                     <OfferedCard face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />

@@ -151,7 +151,7 @@ function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: 
   const column: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "stretch" };
   return (
     <div data-offer={art} style={{ position: "absolute", left: props.at.x, width: props.at.w, top: l.deck - h, bottom: 2, pointerEvents: "none", ...column }}>
-      <ActionButton actionKey={f.key} tip={tip} moveOn="relic" className="found" style={{ ...column, width: "100%", minHeight: 0, minWidth: 0, gap: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none", textTransform: "none", whiteSpace: "normal", pointerEvents: "auto" }}>
+      <ActionButton actionKey={f.key} tip={tip} moveOn="relic" className="found" attrs={{ "data-at-once": "" }} style={{ ...column, width: "100%", minHeight: 0, minWidth: 0, gap: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none", textTransform: "none", whiteSpace: "normal", pointerEvents: "auto" }}>
         <span aria-hidden="true" style={{ position: "relative", display: "block", flex: `0 1 ${h + l.side - l.deck}px`, minHeight: 0 }}>
           <span data-stood={art} style={{ position: "absolute", left: (props.at.w - h * aspect) / 2, bottom: l.side - l.deck, width: h * aspect, height: h }}>
             <Filled art={art} />

@@ -17,6 +17,7 @@ import type { Local, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx
 import { FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 import { TURNS, turn } from "../turn.tsx";
+import { drawnAt } from "./page-at.tsx";
 
 /** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
 function won(): { readonly step: Committed<Shape>; readonly state: LtState; readonly fight: LtState } {
@@ -145,3 +146,32 @@ describe("a second press", () => {
     for (const from of ["reward", "run:stop", "service:fence", "service:study", "rest"]) expect(turn(from, "run"), from).toBeNull();
   });
 });
+
+describe("on a phone, where what has just come up takes no press for 0.6 s", () => {
+  // Regression (played, 2026-12-23): the offer waited as well as SKIP, and a card tapped as it came was tapped in vain.
+  it.each([["reward", "takeCard:"], ["reward-relic", "takeRelic:"]])("takes what is offered from its first frame, and SKIP or LEAVE not before: %s", (frame, take) => {
+    const { markup } = drawnAt(frame, { w: 844, h: 390 }, "phone", "touch");
+    const controls = controlsIn(markup);
+    const [offered, ways] = [controls.filter((c) => c.key.startsWith(take)), controls.filter((c) => /^(skipCard|leaveRelic)/.test(c.key))];
+    expect(offered.length).toBeGreaterThan(1);
+    expect(offered.map((c) => c.atOnce)).toEqual(offered.map(() => true));
+    expect(ways.map((c) => c.atOnce)).toEqual([false]);
+  });
+});
+
+/** The page's controls by the action each sends, and whether the shell lets it take a press at once (`data-at-once` on it or on what it stands in). */
+function controlsIn(markup: string): readonly { readonly key: string; readonly atOnce: boolean }[] {
+  const open: boolean[] = [];
+  const found: { key: string; atOnce: boolean }[] = [];
+  for (const [tag, end, name] of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*>/g)) {
+    if (end === "/") {
+      open.pop();
+      continue;
+    }
+    const atOnce = open.at(-1) === true || tag.includes(" data-at-once=");
+    const key = / data-action-key="([^"]*)"/.exec(tag)?.[1];
+    if (key !== undefined) found.push({ key, atOnce });
+    if (!tag.endsWith("/>") && !/^(img|br|hr|input|link|meta)$/.test(name!)) open.push(atOnce);
+  }
+  return found;
+}
