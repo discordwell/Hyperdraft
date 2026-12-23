@@ -60,13 +60,14 @@ export function Cup({ of, empty = false, state }: { of: Need; empty?: boolean; s
 
 const HEART = 'M50 96C17 71 2 53 2 31C2 14 15 4 29 4C39 4 47 10 50 19C53 10 61 4 71 4C85 4 98 14 98 31C98 53 83 71 50 96Z';
 /** Health: as full as it is whole. */
-export function Heart({ share, children }: { share: number; children?: ReactNode }) {
+/** `then`: how full it would be; what is between the two is pale. */
+export function Heart({ share, then = share, children }: { share: number; then?: number; children?: ReactNode }) {
   const id = useId();
-  const gone = Math.min(1, Math.max(0, 1 - share)) * 0.9;
+  const [gone, pale] = [Math.max(share, then), Math.min(share, then)].map((s) => Math.min(1, Math.max(0, 1 - s)) * 0.9);
   return (
     <span className="kin-num kin-heart">
       <svg viewBox="0 0 100 100" aria-hidden>
-        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset={gone} stopColor="#4f1a30" /><stop offset={gone + 0.02} stopColor="#c8334a" /><stop offset="1" stopColor="#98203a" /></linearGradient></defs>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset={gone} stopColor="#4f1a30" />{pale > gone && <><stop offset={gone + 0.02} stopColor="#e79a98" /><stop offset={pale} stopColor="#e79a98" /></>}<stop offset={pale + 0.02} stopColor="#c8334a" /><stop offset="1" stopColor="#98203a" /></linearGradient></defs>
         <path d={HEART} fill={`url(#${id})`} stroke="#fbf1d9" strokeWidth="9" paintOrder="stroke" />
         <path d="M13 27C14 19 20 14 28 14" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="5" strokeLinecap="round" />
       </svg>
