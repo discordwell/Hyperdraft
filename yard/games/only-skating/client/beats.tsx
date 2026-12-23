@@ -42,7 +42,7 @@ import { blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
-import { FOE_EV } from "../mechanics/line/foes.ts";
+import { FOE_EV, FOE_STATUS } from "../mechanics/line/foes.ts";
 import type { Thrown } from "../mechanics/line/park.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -655,6 +655,8 @@ function swingOf(uid: number, at: At): Swing {
   const hows = new Set(act.all.flatMap((a) => (a.how === undefined ? [] : [SWING[a.how]])));
   return hows.size === 1 ? [...hows][0]! : "blow";
 }
+/** Whether it is on its cue: her line rides, and what it does is doubled (the status it wears for that turn). */
+const onCue = (uid: number, at: At): boolean => ((at.view.encounter?.enemies.find((e) => e.uid === uid)?.statuses as Readonly<Record<string, number>> | undefined)?.[FOE_STATUS.cue] ?? 0) > 0;
 /**
  * What it makes it with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the way its
  * hits are done; and one that hits nobody by what it does in place of that.
@@ -667,6 +669,8 @@ function withOf(uid: number, at: At): string | undefined {
     if (e.op === "mech" && e.ev === "whistle") return "whistle";
     if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
     if (e.op === "mech" && (e.ev === "polish" || e.ev === "rope")) return e.ev;
+    // A cue is one blow, and another on a line that rides: twice the hit, and seen to be.
+    if ("flags" in e && e.flags?.includes("cue") === true) return onCue(uid, at) ? "cueRiding" : "cue";
   }
   return act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
 }

@@ -1,6 +1,7 @@
 // What hangs on a figure and swings: a thing on a hook, the tails of a coat (joints.ts `Hangs`). Each is a weight at the end
 // of its joint, drawn towards where it hangs, so that it stays behind as he goes, swings on when he stops, and is still
-// after that. What it lies on when he does is the floor.
+// after that. What it lies on when he does is the floor. One whose end stands well off the plumb in the file is no weight on a
+// string: a tuft on a hood, the strips at a back. It goes with what it is on, and only gives.
 
 import * as THREE from "three";
 import type { Hangs } from "./joints.ts";
@@ -9,10 +10,18 @@ import type { Hangs } from "./joints.ts";
 const LEFT = 0.3;
 /** Reckoned in steps of so many seconds; and after a gap longer than this it is found hanging still. */
 const STEP = 1 / 120, GAP = 0.2;
+/** How much of its length a coat is drawn in by as he sits down in it. */
+const SITS = 0.46;
+/** How much further down than its end its lowest strips hang, of its length: as he sits they are not to go into the floor. */
+const HEM = 0.4;
+/** How far off the plumb, degrees. */
+const STANDS = 20;
 
 type Hung = {
   readonly bone: THREE.Object3D;
   readonly by: Hangs;
+  /** It goes with what it is on. */
+  readonly stands: boolean;
   /** How it is turned as it hangs still: on its joint, and in the figure; and that way, and where its end is, from it. */
   readonly rest: THREE.Quaternion;
   readonly upright: THREE.Quaternion;
@@ -30,26 +39,31 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 /**
  * `model`: the figure as its file has it, standing; `turned`: the node that turns it about its upright. Answers with what
- * swings it, by a clock that runs, s: where that stands at 0 (motion off, a page held still) it hangs still.
+ * swings it, `spreads`: how far a coat that lies on his thighs has sat down on the floor with him, drawn in and no longer theirs; by a clock that runs, s: where that stands at 0 (motion off, a page held still) it hangs still.
  */
-export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Readonly<Record<string, Hangs>>): ((time: number, floor: number) => void) | null {
+export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Readonly<Record<string, Hangs>>): ((time: number, floor: number, spreads?: number) => void) | null {
   const things = Object.entries(all).flatMap(([name, by]): readonly Hung[] => {
     const bone = model.getObjectByName(name), tip = (bone?.userData as { readonly tip?: readonly [number, number, number] } | undefined)?.tip;
     if (bone === undefined || tip === undefined) return [];
     const upright = model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
     const side = name.replace(/^[a-z]+/, ""), hip = model.getObjectByName(`leg${side}`) ?? null, knee = model.getObjectByName(`shin${side}`) ?? null, ankle = model.getObjectByName(`shoe${side}`) ?? null, thigh = by.thigh === undefined ? null : hip;
     const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
-    return [{ bone, by, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
+    const stands = thigh === null && leg === null && DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS);
+    return [{ bone, by, stands, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
   if (things.length === 0) return null;
   let last = Number.NaN;
   const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), above = new THREE.Quaternion(), hangs = new THREE.Quaternion(), turn = new THREE.Quaternion(), figure = new THREE.Quaternion(), lies = new THREE.Quaternion(), rest = new THREE.Vector3(), size = new THREE.Vector3();
-  return (time, floor) => {
+  return (time, floor, spreads = 0) => {
     model.updateWorldMatrix(true, true);
     const gone = time - last, still = time === 0 || !(gone >= 0 && gone <= GAP);
     last = time;
     for (const it of things) {
       const { bone, by, out, goes, was } = it;
+      if (it.thigh !== null) {
+        bone.scale.y = 1 - SITS * spreads;
+        bone.updateMatrixWorld(true);
+      }
       bone.getWorldPosition(at);
       bone.parent!.getWorldQuaternion(above);
       if (it.leg !== null) {
@@ -62,12 +76,13 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         rest.copy(it.leg.rest).applyQuaternion(figure);
         if (way.dot(to) - rest.dot(to) > Math.abs(from.dot(to) - rest.dot(to))) from.lerp(way, 0.75).normalize();
         hangs.multiply(it.upright).premultiply(turn.identity().slerp(lies.setFromUnitVectors(rest, from), by.leg!));
-      } else if (it.thigh === null) {
+      } else if (it.stands) hangs.copy(above).multiply(it.rest);
+      else if (it.thigh === null) {
         // Straight down, whatever it hangs on is turned to, its face where his is.
         hangs.copy(turned.getWorldQuaternion(hangs)).multiply(it.upright);
         way.copy(it.end).applyQuaternion(hangs).normalize();
         hangs.premultiply(turn.setFromUnitVectors(way, DOWN));
-      } else hangs.copy(above).multiply(turn.identity().slerp(it.thigh.bone.quaternion.clone().multiply(it.thigh.rest), by.thigh!)).multiply(it.rest);
+      } else hangs.copy(above).multiply(turn.identity().slerp(it.thigh.bone.quaternion.clone().multiply(it.thigh.rest), by.thigh! * (1 - spreads))).multiply(it.rest);
       to.copy(it.end).multiplyScalar(bone.getWorldScale(size).y).applyQuaternion(hangs);
       const long = to.length();
       if (still || out.lengthSq() === 0) {
@@ -88,7 +103,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       }
       was.copy(at);
       // What reaches the floor lies out along it.
-      const under = floor - at.y;
+      const under = (floor - at.y) / (1 + HEM * (it.thigh === null ? 0 : spreads));
       if (out.y < under) {
         const level = Math.sqrt(Math.max(0, long * long - under * under)), flat = Math.hypot(out.x, out.z);
         if (flat < 1e-6) out.set(level, under, 0);

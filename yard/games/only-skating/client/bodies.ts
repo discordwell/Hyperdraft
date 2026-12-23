@@ -54,6 +54,8 @@ export const BODIES = {
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
+  // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
+  mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -100,6 +102,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   // Out in the Crater all day, and brushed for the galleries.
   crater_attendant: { ...attendant, dust: { color: 0xb3a48f, much: 0.3 } },
   deep_attendant: { ...attendant, coat: 0x8a8f9c },
+  mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
