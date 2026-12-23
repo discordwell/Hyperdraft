@@ -35,6 +35,7 @@ import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
 import { NarrowSlope, SCROLL_BAR, Slope } from "./slope.tsx";
+import { footTaken } from "./stays.tsx";
 import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
@@ -109,7 +110,8 @@ function Run(props: Dressed) {
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
   const { now, hp } = held(props.model, o);
-  const page = { x: 0, y: 0, w: body.w, h: body.h };
+  // On a phone the map ends above the sand that lies at the page's foot, so that no stop is under it.
+  const page = { x: 0, y: 0, w: body.w, h: body.h - (props.box.form === "phone" ? footTaken(props.model, props.box) : 0) };
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} {...(layer.map === undefined ? {} : { her: null })} />

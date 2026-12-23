@@ -5,10 +5,13 @@
 
 import { useEffect } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { watchTouch } from "../../../packages/shell/src/audio/touch.ts";
-import type { Point, Touched } from "../../../packages/shell/src/game.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { BACK_MS, drags } from "../../../packages/shell/src/ui/drag.ts";
+import { BACK_MS, designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
+import type { Refusal } from "../../../packages/shell/src/ui/refused.ts";
+import { OVER_FINGER, REFUSES, refusals } from "../../../packages/shell/src/ui/refused.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
 /** Out and home again, in ms; and how far out, in px of the window. */
 const MS = 260;
@@ -61,31 +64,45 @@ export function carriedBack(el: Element | null, toward: Point): void {
 const UP: Point = { x: 0, y: -1 };
 const RIGHT: Point = { x: 1, y: 0 };
 
-/** The thing a touch was on, as it stands on the page. */
-function thingOf(on: Touched): Element | null {
-  const id = CSS.escape(on.id);
-  return document.querySelector(on.kind === "card" ? `[data-card-uid="${id}"]${on.zone === undefined ? "" : `[data-card-zone="${CSS.escape(on.zone)}"]`}` : `[data-action-key="${id}"], [data-control="${id}"]`);
+/** Takes a refusal from the shell (ui/refused.ts), whose things give to both sides: why it is refused is said as the shell says it. */
+export function answers(e: Event): void {
+  const { why, x, y } = (e as CustomEvent<Refusal>).detail;
+  e.preventDefault();
+  const finger = inputKind() === "touch";
+  if (why !== null)
+    setTimeout(() => {
+      const p = designPoint(x, y);
+      if (!finger || tips.get()?.pinned !== true) refusals.say(why, { x: p.x, y: p.y - (finger ? OVER_FINGER : 0) });
+    }, 0);
 }
 
-/** Answers whatever is refused on the page. What says No itself is marked `data-short` (shop.tsx). */
+/** Answers whatever is refused on the page, but what has a No of its own and has said it already (shop.tsx). With motion off the shell says why and nothing moves. */
 export function useCarriedBack(): void {
   const store = useStore();
   useEffect(() => {
-    const shell = (): ReturnType<typeof store.getSnapshot>["shell"] => store.getSnapshot().shell;
-    return watchTouch(document, drags, () => shell().busy, () => shell().revision, (what, on) => {
-      if (what !== "refused" || levelOf(shell().settings.motion) === "off") return;
+    const still = (): boolean => levelOf(store.getSnapshot().shell.settings.motion) === "off";
+    const refuses = (e: Event): void => {
+      if (e.defaultPrevented || still() || !(e.target instanceof Element)) return;
+      const card = e.target.closest("[data-card-uid]");
+      answers(e);
+      carriedBack(card ?? e.target, card === null ? RIGHT : UP);
+    };
+    let last = drags.getBack()?.id ?? 0;
+    const off = drags.subscribe(() => {
       const back = drags.getBack();
-      if (back?.refused === true && String(back.uid) === on.id) {
-        // It flies home by itself (ui/drag.ts): the current is what takes it there.
-        const home = thingOf(on)?.getBoundingClientRect();
-        const flies = document.querySelector("[data-drag-back]")?.getBoundingClientRect();
-        if (home !== undefined && flies !== undefined) current({ x: flies.x + flies.width / 2, y: flies.y + flies.height / 2 }, { x: home.x + home.width / 2, y: home.y + home.height / 2 }, home.width * 0.7, BACK_MS + 60);
-        return;
-      }
-      // A fish is carried back in the water itself (board/live.ts `carries`).
-      if (on.id.startsWith("follower:")) return;
-      const el = thingOf(on);
-      if (el?.closest("[data-short]") === null) carriedBack(el, on.kind === "card" ? UP : RIGHT);
+      if (back === null || back.id === last) return;
+      last = back.id;
+      if (!back.refused || back.home === null || still()) return;
+      // It flies home by itself (ui/drag.ts): the current is what takes it there.
+      const [o, one] = [designPoint(0, 0), designPoint(100, 0)];
+      const k = 100 / (one.x - o.x);
+      const middle = (r: Rect): Point => ({ x: (r.x + r.w / 2 - o.x) * k, y: (r.y + r.h / 2 - o.y) * k });
+      current(middle(back), middle(back.home), back.home.w * k * 0.7, BACK_MS + 60);
     });
+    document.addEventListener(REFUSES, refuses);
+    return () => {
+      off();
+      document.removeEventListener(REFUSES, refuses);
+    };
   }, [store]);
 }
