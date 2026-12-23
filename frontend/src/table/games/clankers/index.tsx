@@ -44,6 +44,14 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
+/** So many turns the one rule people forget stands under the button. */
+const LEARNS = 6;
+/** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
+const ofItsOwn = (text: string): string => {
+  const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
+  return said.length > 2 ? said.slice(2).join(' ') : said[0] ?? text;
+};
+
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
@@ -63,11 +71,12 @@ export default defineGame<Clankers>({
   terms: SAID.terms,
   about: (card) => ({
     text: card.text,
+    announced: card.drone ? ofItsOwn(card.text) : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : 'What you weld on last is hit first'),
+  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : board.turn <= LEARNS ? 'What you weld on last is hit first' : null),
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
@@ -77,7 +86,7 @@ export default defineGame<Clankers>({
   tell,
   beat,
   emptyDeck: 'An empty deck costs you nothing: you only stop drawing.',
-  banner: (board) => (board.phase === 'mulligan' ? null : board.phase === 'blocks' ? 'They attack' : 'Your turn'),
+  banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : 'Your turn'), // that they attack is on the sign, from the first of them on
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',

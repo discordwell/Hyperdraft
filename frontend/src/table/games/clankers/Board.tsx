@@ -85,6 +85,7 @@ function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
   if (board.phase === 'mulligan' && yours) return 'Mark what you do not want: you draw as many new';
   if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
+  if (board.phase === 'attacking' && board.attack?.by === 'foe') return 'They attack'; // from the first one that revs up
   return null;
 }
 
@@ -178,7 +179,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const words = asks(board, table.yours), load = useLoad(board);
+  const words = happening ? null : asks(board, table.yours), load = useLoad(board);
+  const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, order = comes_ && { id: load!.id, card: comes_.cards[load!.id] ?? board.cards[load!.id], board: comes_ };
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -207,8 +209,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} />
-      <Crane board={board} hall={hall} places={places} aside={!!words} load={load} />
+      <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} order={order?.card ? order : null} />
+      <Crane board={board} hall={hall} places={places} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
   );
