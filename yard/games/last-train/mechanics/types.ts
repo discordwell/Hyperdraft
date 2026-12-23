@@ -74,14 +74,14 @@ export function carNamed(coupled: readonly number[], name: CarName, from: number
  */
 export const SCALE_COUNTS = {
   heat: "your Heat",
-  heatAhead: "Heat the preceding carriage made this pass",
+  heatAhead: "Heat the carriage ahead generated this pass",
   repeats: "repeats",
-  drawnPast: "cards drawn this turn past your hand",
+  drawnPast: "extra cards drawn this turn",
   named: "carriages a foe is going for",
   cinders: "Cinders in your hand",
   block: "your Block",
   cardsPlayed: "cards you've played this turn",
-  heatMade: "Heat your train made this pass",
+  heatMade: "Heat your train generated this pass",
   hits: "carriages that dealt damage this pass",
   walls: "carriages that gained Block this pass",
   cows: "cows aboard",
@@ -473,7 +473,8 @@ export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; re
 
 /**
  * What the stops between the fights keep of the run (mechanics/road/). Every field absent is nothing yet.
- * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts. `deals`: how
+ * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts, and what
+ *   stood there where she has answered it. `deals`: how
  *   many times he has stood at one with an offer.
  * - `met`: each stop answered and how, once a run: "a1-points/trust", "a1-points/on" for one left as it was.
  * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.

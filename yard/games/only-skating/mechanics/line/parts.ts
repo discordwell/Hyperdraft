@@ -99,9 +99,6 @@ const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
 
-/** The foes lose their turn as a line goes on past them again; their first one is lost as the fight opens (ride.ts `fightOpens`). */
-const WHISTLE: readonly Clause[] = [{ on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
-
 /** What a hit takes comes back twice over as Block, before the next one of their turn. */
 const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 2, per: "lost" }] }];
 
@@ -115,7 +112,7 @@ const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: LI
 const PIT: readonly Clause[] = [{ on: "hit", do: [{ act: "strike", n: 4 }] }];
 
 /** Whatever goes off the bar leaves something: a symbol lost, and the whole of it as she lands. */
-const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 3, per: "onBar" }] }];
+const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 2, per: "onBar" }] }];
 
 /** The lap starts the mix. */
 const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ act: "put", n: 2, kind })) }];
@@ -278,11 +275,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   provosts_whistle: {
     suits: (c) => rides(c.card),
-    says: () => "Every foe loses its turn on the first turn of a fight, and when a line rides on a second time.",
+    says: () => "The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn.",
     did: () => "They lose their turn",
-    worth: (w) => 0.9 * w.hits,
-    reads: ["ride"],
-    fx: WHISTLE,
+    // Their turn, and the closing in with it, on the first of her rides.
+    worth: (w) => Math.min(1, w.rides) * w.hits,
+    reads: ["closing-in", "ride"],
   },
   shopping_cart: {
     says: () => "You take every card of a reward, or none.",
@@ -292,7 +289,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bail_money: {
     now: (h, p) => Math.floor(h.coin / p.bailPer),
     least: 50,
-    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Nothing hurts you again until your next turn.`,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you.`,
     did: (n) => `${n} health`,
     worth: () => 3,
     reads: ["coin"],
@@ -471,7 +468,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     says: (_p, t) => fxSays(SAWDUST, t),
     did: (n) => `+${n} to the line`,
     // A symbol goes on most rides, and more where cards sell the bar; a landing's bar holds three or so.
-    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 9) * w.times * w.foe,
+    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 6) * w.times * w.foe,
     makes: ["line"],
     reads: ["bar", "decay", "land"],
     fx: SAWDUST,
@@ -502,12 +499,11 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => 1.5 * (w.energy + w.card),
   },
   crossed_ledger: {
-    now: (h) => h.blessings.length,
-    nowSays: (n) => `Now: ${numberWord(n)} Bailiff${n === 1 ? "" : "s"}`,
-    says: (p) => `Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit ${p.ledgerTimes === 2 ? "twice" : `${numberWord(p.ledgerTimes)} times`} as hard.`,
-    did: (n) => `${n} to them`,
-    worth: (w, p) => 0.4 * w.hits + w.landings * w.blessings * 8 * (p.ledgerTimes - 1) * w.foe,
-    reads: ["debt", "land"],
+    says: () => "What a foe hits you for, it owes you. Your next landing on it deals that much more.",
+    did: plus,
+    // One foe's share of what they hit her for on the turns before a landing.
+    worth: (w) => 0.6 * w.landings * w.hits * w.foe,
+    reads: ["land"],
   },
   worn_in_deck: {
     says: (_p, t) => fxSays(WORN_IN, t),
@@ -564,15 +560,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {
     suits: (c) => c.card.rarity === "starter",
-    says: () => "It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar.",
+    // The owner, 2026-12-23: "also really strong because by the end it was pretty much giving me the emperor's own trick just for feeding it consistently."
+    says: (p) => `It eats the first card you play each fight, for good. Every line starts with its last ${numberWord(p.wormMeals)} meals on the bar.`,
     did: (n) => `${n} on the bar`,
-    // Seven tricks at the middle of what is left of the run, on every landing, the later ones worth less than the first; the cards they were are what it costs.
-    worth: (w) => w.landings * 4 * w.symbol("grind") - 2 * w.card,
+    // Its meals on every landing, a trick and a half in each; the cards they were are what it costs.
+    worth: (w, p) => 1.5 * p.wormMeals * w.landings * w.symbol("grind") - 2 * w.card,
     makes: ["bar"],
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited.",
+    says: (p) => `It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, ${numberWord(p.keepTurns)} at most.`,
     did: (n) => `${numberWord(n + 1)} times over`,
     // A card more every turn, and as good again for each turn it waited.
     worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
@@ -580,7 +577,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
+    says: (p) => `Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
     did: (n) => `${n}, stamped`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),

@@ -41,6 +41,7 @@ import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
+import { bossRoom } from "./boss-door.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
@@ -195,7 +196,7 @@ export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: 
   const told = m.told ?? null;
   const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && (told.burst || told.out?.includes(uid) === true) ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
   if (uid >= COMING_UID) return "coming";
-  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && (wonByThisStep(m) || ownKey(m)?.out === false) ? "cage" : "shut";
+  if (cagedOf(m).some((c) => c.uid === uid)) return inCage && ((wonByThisStep(m) && m.told?.carried !== true) || ownKey(m)?.out === false) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
 
@@ -228,12 +229,15 @@ function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | nul
     case "open": return stood(m, unlocked);
     case "goes": return stood(m, scp3125);
     case "in":
-    case "there": return stood(m, door);
+    case "there":
+    case "stands": return stood(m, door);
     default: return null;
   }
 }
 /** Whether the replay has the Beast in SCP-3125's room, which the observation it started from does not know yet. */
-const inTheRoom = (m: Pick<Model, "told">): boolean => m.told?.gate === "in" || m.told?.gate === "there";
+const inTheRoom = (m: Pick<Model, "told">): boolean => unfolding(m) || m.told?.gate === "stands";
+/** Whether SCP-3125 is still to come out in its room, or is coming: it has no plate, no sign and no field yet. */
+export const unfolding = (m: Pick<Model, "told">): boolean => m.told?.gate === "in" || m.told?.gate === "there";
 
 /**
  * Whether the step being replayed wins the fight: the page still draws the fight, and the newest observation is past it
@@ -246,6 +250,10 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   const now = m.obs?.screen ?? null;
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
+
+/** Whether a boss's last door (boss-door.ts) stands shut where it slammed: from the slam until its cell is carried off. */
+export const bossShutIn = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean =>
+  wonByThisStep(m) && m.told?.carried !== true && bossRoom(pageObs(m)) && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0);
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
@@ -354,6 +362,19 @@ export const END_TURN_W = 118;
 /** Room under an end of the turn for two rows of its forecast's chips, which no press acts on (cage.tsx `EndUnder`): DONE stands there. */
 export const ENDS_UNDER = 44;
 
+/** An end's label under its disc, and the gap between an end's parts. */
+export const ENDS = { labelH: 28, gap: 6 } as const;
+/** How wide END TURN's column is, at the right of the ends' box; the held door's is what is left of it. */
+export const endTurnColumn = (b: Rect): number => Math.round((b.w - ENDS.gap) * 0.54);
+/** END TURN's disc in the ends' box: UNDO stands at its right hand, on its middle line. */
+export function endDisc(b: Rect): Rect {
+  const w = endTurnColumn(b);
+  const d = Math.max(32, Math.min(88, w - 8, b.h - ENDS.labelH - ENDS_UNDER - 2 * ENDS.gap));
+  return { x: Math.round(b.x + b.w - (w + d) / 2), y: Math.round(b.y + b.h - ENDS_UNDER - ENDS.labelH - 2 * ENDS.gap - d), w: d, h: d };
+}
+/** UNDO, across, design px. */
+const UNDO = 56;
+
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
@@ -446,7 +467,7 @@ export type Stand = { readonly id: FigureId; readonly feet: Point; readonly heig
  * hand's slots, each figure's feet and intent, each line's rect, and the spots by his plate and in the band.
  */
 export type FightLayout = Layout & {
-  /** The cage as it stood with the Doorman shut in it, while he comes out of it (`ownKey`). */
+  /** The cage as it stood with the Doorman shut in it, while he comes out of it (`ownKey`), or with a boss as his cell is carried off. */
   readonly stood?: Rect;
   readonly size: { readonly w: number; readonly h: number };
   readonly bar: Rect;
@@ -724,6 +745,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 };
+  const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
     bar,
@@ -746,8 +769,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
-    ends: { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 },
-    undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
+    ends,
+    undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
@@ -826,6 +849,8 @@ export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
     const l = lay(m, box) as FightLayout | null;
     const he = changing(m);
+    // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (boss-door.ts).
+    if (l !== null && m.told?.carried === true) return { ...l, stood: (lay({ ...m, told: { ...m.told, carried: undefined } }, box) as FightLayout).cage };
     if (l === null || he === null) return l;
     // He changes where he stood, in the cell as it stood with him in it: it is as tall as what is in it.
     const { cage: stood } = lay({ ...m, told: { ...m.told!, gate: "open" } }, box) as FightLayout;
@@ -991,11 +1016,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(m.told?.gate === "in" && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
-        if (m.told?.gate === "in") figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
@@ -1024,7 +1049,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const gate = cageOf(o)?.gate;
     const close = closing(m);
     if (ownStage() && (close !== null || (gate?.stage === "script" && gate.turn >= LAST_TURN - 1))) figures.push({ id: ENTER_KEY.id, art: ENTER_KEY.art, faces: "left", ...enterStands(l.stage), weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
+    return { rect: l.stage, ...(cut === null ? {} : { shot: cut.shot }), ...(close === null || close === "finger" ? {} : { quiet: { alive: [] } }), backdrop: look.backdrop(enc.case.id as string, inTheRoom(m) ? "part" : gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w }, ...(bossShutIn(m) ? { lights: "low" as const } : {}) } satisfies CagedScene;
   };
 }
 

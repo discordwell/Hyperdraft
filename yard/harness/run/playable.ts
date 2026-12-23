@@ -12,6 +12,8 @@
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
+//   sound   when asked (`sound`), one line of advice: how loud the game is, the longest hole in its music, and the pages that
+//           change in one frame, from a while of play in real time (harness/film/check.ts)
 //
 // The first three run side by side, then the others, once there is a build. A game with no client yet is read
 // by its rules alone. One with rules of its own is walked through its client's engine (loops/own-walk.ts), and its pages,
@@ -71,7 +73,7 @@ export type Playable = {
   readonly machine: string | null;
 };
 
-export type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch";
+export type PartName = "types" | "walk" | "build" | "pages" | "run" | "touch" | "sound";
 type PartOut = { readonly findings: readonly Finding[]; readonly said: string | null; readonly advice: readonly Fault[] } | { readonly machine: string };
 const nothing = (said: string | null = null): PartOut => ({ findings: [], said, advice: [] });
 
@@ -82,6 +84,8 @@ export type PlayableInput = {
   readonly commit: string;
   /** Whether each card is played once too (the part `touch`), which takes some minutes. */
   readonly cards?: boolean;
+  /** Whether the build says how it sounds and turns its pages (the part `sound`). */
+  readonly sound?: boolean;
   /** The parts to ask, where not all of them. */
   readonly parts?: readonly PartName[];
   /** For a tree that is itself a copy out of git (land-check.ts): the page is built from it as it stands, into this folder, and left there; `built` is told once it is. */
@@ -243,6 +247,11 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     };
   };
 
+  const sound = async (): Promise<PartOut> => {
+    const t = await run("sound", node, ["harness/film/check.ts", "--game", m.id, ...(site === null ? [] : ["--site", site])], limitMs);
+    return { findings: [], said: null, advice: [{ code: "film.check", path: m.client!, message: t.code === 0 ? lastLines(t, 1) : `how it sounds was not measured: ${whyOf(t, 1)}` }] };
+  };
+
   const touch = async (cards: readonly string[] = []): Promise<PartOut> => {
     rmSync(outFile("touch"), { force: true });
     const only = cards.flatMap((c) => ["--card", c]);
@@ -330,7 +339,8 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
       i.drawing?.();
-      const [drew, ran, used] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch())]);
+      const [drew, ran, used, heard] = await Promise.all([own || !asks("pages") ? null : early("pages", pages()), asks("run") ? early("run", browser()) : null, own || i.cards !== true ? null : early("touch", touch()), i.sound === true ? early("sound", sound()) : null]);
+      if (heard !== null) outs.push({ name: "sound", out: heard });
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       if (ran !== null) outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
       if (used !== null) outs.push({ name: "touch", out: await twice("touch", asked(used, touch), (f) => touch([...f.again.matchAll(/--card "([^"]+)"/g)].map((c) => c[1]!))) });

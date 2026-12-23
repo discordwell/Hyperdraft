@@ -412,6 +412,12 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   b(p.hide, 0,0,0, 10,tall,9, grain);
   const pricked = s.doing.startsWith("hears") ? 3 : 0;
   for (const x of [0,7]) {
+    // The ear away from her, turned to what is behind it.
+    if (x === 7 && s.doing === "ear") {
+      b(p.hide, x+1,tall,1, 4,rat ? 1 : 2,4, grain);
+      b(dam ? I.copper : I.mane, x+4,tall,1, 2,1,3);
+      continue;
+    }
     b(p.hide, x,tall,1, 4,(bear ? 2 : rat ? 1 : 3)+pricked,4, grain);
     b(dam ? I.copper : I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
   }
