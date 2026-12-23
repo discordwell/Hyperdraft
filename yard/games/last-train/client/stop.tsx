@@ -216,10 +216,16 @@ export function collecting(o: LtObs): Staging | null {
 /** What a choice takes or gives that has a sign of the game's own: its glyph, the number, and what comes after it. */
 type Mark = { readonly glyph: string; readonly text: string };
 
-/** What it asks, as signs: "5 health", "30 money", "12 health for good", "all your money, 200"; null for one said in words. */
+/**
+ * What it asks, as signs: "5 health", "30 money", "12 health for good", "all your money, 200"; null for one said in words.
+ * Regression (a player's run, 2026-12-23): the auction's bid said "−65" of all her money, and stood shut over "You have 65":
+ * no word said that it takes all of it, or that it takes 120 at the least.
+ */
 export function askedMark(asks: string): Mark | null {
-  const m = /^(?:all your )?(?:(\d+) )?(health|money)(?:, (\d+))?( for good)?$/.exec(asks);
-  return m === null ? null : { glyph: m[2] === "money" ? "gold" : "health", text: `−${m[1] ?? m[3]}${m[4] ?? ""}` };
+  const all = /^all your money, (?:(\d+)|(\d+ at the least))$/.exec(asks);
+  if (all !== null) return { glyph: "gold", text: all[1] === undefined ? `All, ${all[2]}` : `All: −${all[1]}` };
+  const m = /^(\d+) (health|money)( for good)?$/.exec(asks);
+  return m === null ? null : { glyph: m[2] === "money" ? "gold" : "health", text: `−${m[1]}${m[3] ?? ""}` };
 }
 
 /** What it gives, its plain gains as signs and every other sentence as it is said, without those the page says elsewhere (`said`). */

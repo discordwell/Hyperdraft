@@ -84,7 +84,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   shrink: { can: (at, s) => at.run.maxHp > s.n + 1, asks: (_at, s) => `${s.n} health for good`, does: (sim, r, s) => (changeMost(sim, -s.n), r), worth: (at, s) => -once(at.run, s.n * 1.3) },
   pay: {
     can: (at, s) => at.run.gold >= s.n,
-    asks: (at, s) => (s.all === true ? (at.stop === null ? `all your money, ${s.n} at the least` : `all your money, ${at.run.gold}`) : `${s.n} ${money(at.game)}`),
+    asks: (at, s) => (s.all === true ? (at.stop === null || at.run.gold < s.n ? `all your money, ${s.n} at the least` : `all your money, ${at.run.gold}`) : `${s.n} ${money(at.game)}`),
     does: (sim, r, s) => earn(sim, r, -(s.all === true ? sim.state.run.gold : s.n)),
     worth: (at, s) => moneyWorth(at.run, -(s.all === true ? at.run.gold : s.n)),
   },

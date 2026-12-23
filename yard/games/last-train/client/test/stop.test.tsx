@@ -115,6 +115,11 @@ describe("a stop on its page", () => {
     }
   });
 
+  it("the auction's bid says it takes all her money, and the least it takes where she has less", () => {
+    for (const [money, says] of [[310, "All: −310"], [65, "All, 120 at the least"]] as const)
+      for (const [form, size] of BOXES) expect(told(at(standing("unknown", { act: 3, stands: "a3-auction", money }), form, size).markup), form).toContain(says);
+  });
+
   it("the signs on a choice add up to what it does to her health, money and train", () => {
     let held = 0;
     for (const [name, s] of stops({ ...PLAY, hp: 40 })) {

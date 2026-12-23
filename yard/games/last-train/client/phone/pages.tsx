@@ -4,9 +4,10 @@
 //
 // The pages between fights share one plan, the fight's: the run bar 48 tall at the top; what the page is about at the
 // left and in the middle, a column that scrolls up and down by finger where it holds more than the phone shows; and a
-// column at the right (`COL_W`) whose foot holds the page's way on (SKIP, LEAVE, DONE, TITLE), where the right thumb
-// rests, and whose head holds a line said there. A card is drawn no narrower than `PHONE_FACE`, whose words stand whole
-// at 12 px; a row of cards wider than its room scrolls sideways by finger. Pure: no React, no DOM.
+// column at the right (`COL_W`) whose foot holds the page's way on (LEAVE, DONE, TITLE), where the right thumb rests, and
+// whose head holds a line said there; what leaves a prize behind stands at its head (`phonePrizeWay`). A card is drawn no
+// narrower than `PHONE_FACE`, whose words stand whole at 12 px; a row of cards wider than its room scrolls sideways by
+// finger. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
@@ -41,6 +42,16 @@ export function phoneFrame(size: Size, column = true): PhoneFrame {
 export function phoneWays(col: Rect, n: number): { readonly ways: readonly Rect[]; readonly top: number } {
   const ways = Array.from({ length: n }, (_, i) => ({ x: col.x, y: col.y + col.h - (n - i) * TAP - (n - 1 - i) * GAP, w: col.w, h: TAP }));
   return { ways, top: n === 0 ? col.y + col.h : ways[0]!.y - GAP };
+}
+
+/**
+ * What leaves a prize behind (SKIP, LEAVE), at the head of the column, and the room for its words under it. Regression (a
+ * player's run on a phone, 2026-12-23): it stood at the column's foot, where END TURN stands in the fight before it, and
+ * one more tap there gave the prize away.
+ */
+export function phonePrizeWay(col: Rect, has: boolean): { readonly way: Rect | null; readonly words: Rect } {
+  if (!has) return { way: null, words: col };
+  return { way: { ...col, h: TAP }, words: { ...col, y: col.y + TAP + GAP, h: col.h - TAP - GAP } };
 }
 
 /**
@@ -172,20 +183,21 @@ export const PAID = { w: 72, h: TAP } as const;
 
 /**
  * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
- * have a page of their own, find.tsx); the fight's closing line at the head of the right column; SKIP at its foot. A Berth's row, where
+ * have a page of their own, find.tsx); SKIP at the head of the right column, over the fight's closing line. A Berth's row, where
  * one waits, stands under the offer in the same column, which scrolls down to it.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly skip: boolean; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly skip: Rect | null; readonly closeBox: Rect; readonly setBox: Rect } {
   const f = phoneFrame(size);
-  const ways = phoneWays(f.column, need.ways);
-  const closeH = Math.min(ways.top - f.column.y, wrap(need.close, 12, f.column.w).lines * lineH(12));
-  const closeBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: closeH };
+  const { way: skip, words } = phonePrizeWay(f.column, need.skip);
+  const foot = words.y + words.h;
+  const closeH = Math.min(words.h, wrap(need.close, 12, words.w).lines * lineH(12));
+  const closeBox: Rect = { ...words, h: closeH };
   // What rides on a berth just filled, under the line in the column: under the cards it was cut by the window's foot at
   // 750 by 340 (2026-12-22).
   const set = need.set ?? "";
   const setY = closeBox.y + (need.close === "" ? 0 : closeH + 6);
-  const setBox: Rect = { x: f.column.x, y: setY, w: f.column.w, h: Math.max(0, Math.min(ways.top - setY, wrap(set, 13, f.column.w).lines * lineH(13))) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...ways.ways.map((r, i) => part(`way ${i + 1}`, "control", r, { px: WAY_PX })), ...(need.close === "" ? [] : [part("close line", "words", closeBox, { px: 12 })]), ...(set === "" ? [] : [part("what rides", "words", setBox, { px: 13 })])];
+  const setBox: Rect = { x: f.column.x, y: setY, w: f.column.w, h: Math.max(0, Math.min(foot - setY, wrap(set, 13, f.column.w).lines * lineH(13))) };
+  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), ...(need.close === "" ? [] : [part("close line", "words", closeBox, { px: 12 })]), ...(set === "" ? [] : [part("what rides", "words", setBox, { px: 13 })])];
   const head: Rect = { x: f.content.x, y: f.content.y, w: f.content.w, h: lineH(REWARD_HEAD_PX) };
   parts.push(part("heading", "words", head, { in: "content", px: REWARD_HEAD_PX }));
   let y = head.y + head.h + 2;
@@ -203,7 +215,7 @@ export function phoneRewardLayout(size: Size, need: { readonly cards: number; re
     }
   }
   const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox, setBox };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, skip, closeBox, setBox };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
