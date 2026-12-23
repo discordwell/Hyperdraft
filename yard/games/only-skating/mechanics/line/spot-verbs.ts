@@ -53,6 +53,8 @@ export const SPARES: SpotMark = { does: "spares" };
 export const OVER: SpotMark = { does: "over" };
 /** What it costs her, always with its minus; and what it hits them for. */
 export const costs = (n: number): SpotMark => ({ does: "costs", n: `\u2212${n}` });
+/** Half of what her landing comes to. */
+export const HALF = "1/2";
 export const strikes = (n: number): SpotMark => ({ does: "strikes", n: `${n}` });
 /** Nobody else comes in. */
 export const NOBODY: SpotMark = { does: "nobody" };
@@ -60,8 +62,12 @@ export const NOBODY: SpotMark = { does: "nobody" };
 export const figure = (n: string | number | null, marks: readonly SpotMark[] = [], more: Omit<SpotFigure, "n" | "marks"> = {}): SpotFigure => ({ ...(n === null ? {} : { n: `${n}` }), marks, ...more });
 
 export type SpotRow = {
+  /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
   readonly says: Says;
+  /** The whole of it, for the wiki. */
   readonly rule: Says;
+  /** Under the pointer, beside the sentence: what that leaves out and she needs here, in two plain sentences at most; the rule itself, where it is as short. */
+  readonly more?: Says;
   readonly name: string;
   readonly thing: string;
   /**
