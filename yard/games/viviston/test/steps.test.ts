@@ -14,7 +14,7 @@ import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
 import { tongue } from "../content/game.ts";
 import { PART_IDS } from "../wiki/pages.ts";
-import { ask, board, events, press } from "./board.ts";
+import { ask, board, events, press, stowKey } from "./board.ts";
 
 vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
 
@@ -152,7 +152,7 @@ function again(card: string, way: "own" | "metal" | null): readonly (Turned | nu
       over ||= act === "next";
       if (over) return null;
       aside();
-      const [verb = "", ...who] = act.split(":") as [string, ...Role[]], key = [verb, ...who.map((r) => ids.get(r))].join(":");
+      const [verb = "", ...who] = act.split(":") as [string, ...Role[]], key = verb === "stow" ? stowKey(s, ids.get(who[0]!)!) : [verb, ...who.map((r) => ids.get(r))].join(":");
       const all = events(s, key) as readonly { t: string; id?: string; by?: string | null; wreck?: string | null }[];
       was = new Map(ids);
       came = verb === "end" ? (id) => all.filter((e) => e.t === "aim" && e.by === id).length : null;

@@ -365,8 +365,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   slip?(c: C, a: Hand, n: N, id: string): boolean | void;
   letGo?(c: C, a: Hand, n: N, l: Let): void;
   otherLetGo?(c: C, a: Hand, n: N, b: Hand, l: Let): void;
-  /** It has stowed this, and has lost its grip for it. That is no letting go. */
-  stowed?(c: C, a: Hand, n: N, x: SeenThing): void;
+  /** It has stowed this, and has `lost` so much grip for it. That is no letting go. */
+  stowed?(c: C, a: Hand, n: N, x: SeenThing, lost: number): void;
   otherStowed?(c: C, a: Hand, n: N, b: Hand, x: SeenThing): void;
   /** It took this out of the hand `from`, which has let go. */
   passed?(c: C, a: Hand, n: N, id: string, from: Hand): void;

@@ -60,8 +60,8 @@ export const PEOPLE = {
     tier: "ship", looks: "nerve",
     // Nothing is asked for it: a hand that opened after two turns was a line to read and no choice (asked for so, 2026-12-23).
     fight: rule({
-      n: {}, text: "Any hand can grab a container, wreck or missile and throw it in the same turn.",
-      on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
+      n: {}, text: "Any hand can throw a container, wreck or missile in the turn it grabs it, or stow it.",
+      on: { again: (c, _a, _n, id) => c.thing(id) !== undefined, stowsNow: () => true },
     }),
   },
   ulla: {
