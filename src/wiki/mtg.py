@@ -134,7 +134,6 @@ WORDS = (
     ("Basic land", "Plains, Island, Swamp, Mountain or Forest."),
     ("Map", "A token. Pay {ONE}, tap it and give it up: a creature of yours explores."),
     ("Food", "A token. Pay {TWO}, tap it and give it up to gain {THREE} life."),
-    ("Treasure", "A token. Tap it and give it up for one mana of any colour."),
 )
 
 _COLOUR = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}

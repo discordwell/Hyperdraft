@@ -31,6 +31,6 @@ They have three good creatures by turn five. Two lands with Stock Up, Riddler, U
 
 Helix the creature, not the player. Four life from the first Revelation is often the game; Sunspine Lynx stops it, so keep an answer for the Lynx.
 
-## What some three hundred matches showed
+## What the matches showed
 
-It never won before turn 10. Jeskai Revelation decides it: with one cast 20 of 37, without 7 of 35, so every land matters until the seventh. Golgari, Mono-Red and Dimir are the hard opponents. Eleven of its losses were an empty library, ten of them against Dimir: once twelve cards are left, look at what your own cards draw.
+This is the hardest of the eight decks to win with: about one match in three. It never won before turn 17, counting both sides' turns. Jeskai Revelation decides it: with one cast 26 of 45, without 4 of 49, so every land matters until the seventh. Only Izzet and Azorius are close to even. Against Dimir it lost thirteen of sixteen, eleven of them on an empty library: once twelve cards are left, look at what your own cards draw.
