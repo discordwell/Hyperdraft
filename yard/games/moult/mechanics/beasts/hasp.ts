@@ -74,7 +74,7 @@ const reddens = (a: At, r: { readonly per: number }): number => 1 + Math.floor(a
 export const HASP: Table<HaspRule> = {
   // n: turns he has sharpened; in: one of the others has fallen, and he waits no more.
   waits: {
-    words: { name: "Waits for you", says: (r) => `While you have Shell, it sharpens and only nicks you. Go Soft, or kill a foe, and it cuts. From turn ${r.until} it cuts anyway.` },
+    words: { name: "Waits for you", says: (r) => `While you have Shell it only nicks you. Go Soft, kill a foe or come to turn ${r.until}, and it cuts.` },
     live: true,
     put: (a, r) => (a.mine.in || a.es.enc.turn + (yourTurn(a.es) ? 0 : 1) >= r.until ? "opens" : soft(a.es) ? (LUNGE as string) : null),
     size: (a, r, _move, n) => n + r.n * a.mine.n,
@@ -107,7 +107,7 @@ export const HASP: Table<HaspRule> = {
   },
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
-    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand. You cannot play them until you moult. With none left, it glues the next one you draw." },
+    words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. You cannot play them until you moult." },
     keepsHand: (a, r) => shows(a.e) === r.on,
   },
   // n: hits it has been thrown.
@@ -124,7 +124,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns, kicks whoever it walks into, and cannot be hurt. With no other foe left, it walks for 1.` },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns and kicks whoever it walks into. With no other foe left, it walks for 1.`, more: () => "Nothing hurts it then." },
     live: true,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
     open: (a) => !a.mine.in,
@@ -160,7 +160,7 @@ export const HASP: Table<HaspRule> = {
   },
   // done: she knows; in: it is a sham.
   sham: {
-    words: { name: "One big claw", says: (r) => `Either the claw is real, or it grew back empty and does ${r.n}. One hit of ${r.tells} or more tells you which. Once you know it is empty, it kicks instead.` },
+    words: { name: "One big claw", says: (r) => `The claw is real, or it grew back empty and does ${r.n}. One hit of ${r.tells} or more tells you which.`, more: () => "Once you know it is empty, it kicks instead." },
     live: true,
     // There is no scaring anybody with an empty claw she has seen into.
     put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
@@ -194,7 +194,7 @@ export const HASP: Table<HaspRule> = {
   young: { words: null },
   // done: this move's fist has landed; flat: it broke her Shell; in: her Shell held it.
   bangs: {
-    words: { name: "Fist, then bang", says: (r) => `The fist lands, then the bang. If the fist takes the last of your Shell, the bang does double. If you have Shell left after the fist, the bang leaves you Cracked ${r.cracks}.` },
+    words: { name: "Fist, then bang", says: (r) => `If the fist breaks the last of your Shell, the bang does double. If you have Shell left, the bang leaves you Cracked ${r.cracks}.` },
     size(a, _r, move, n, as) {
       if (as === null || !as.flags.includes(BANG)) return n;
       if (a.mine.done) return a.mine.flat ? 2 * n : n;
@@ -238,7 +238,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time. A cast in front of you does not stop it.` },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time.`, more: () => "A cast in front of you does not stop it." },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -255,7 +255,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: cards it has counted.
   door: {
-    words: { name: "Behind a door", says: (r) => `While the door is shut you cannot hurt it, and it counts your cards. ${r.gap === undefined ? "Then it comes out, and hits" : `It strikes through the gap, ${r.gap} harder for each card. Then it comes out,`} ${r.each} harder for each card.` },
+    words: { name: "Behind a door", says: (r) => `While its door is shut you cannot hurt it, and each card you play makes ${r.gap === undefined ? `its next blow ${r.each} harder` : `its blow through the gap ${r.gap} harder and the next one ${r.each}`}.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => n + a.mine.n * (move === "comes" ? r.each : move === r.on ? (r.gap ?? 0) : 0),
@@ -265,7 +265,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {
-    words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each it has. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} health off it in one turn and it drops them all.`}` },
+    words: { name: "Robs you", says: (r) => `It takes the last card you play each turn, and hits ${r.each} harder for each it has. ${r.drops === null ? "They come back when the shell breaks." : `Take ${r.drops} off it in one turn and it drops them.`}` },
     size: (a, r, _move, n) => n + r.each * (heldBy(a.es, a.e.uid).length + a.mine.more + stillTakes(a)),
     turn: (a) => void (a.mine.n = 0),
     hurt(a, r, hit) {
@@ -293,7 +293,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: how red she is; more: how much hotter the water is; flat: this turn's red is on her.
   cooks: {
-    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell you wear. At ${r.at} it eats you: ${r.eats}, past Shell. A moult takes all the Red off, but from then on you gain 1 more a turn.` },
+    words: { name: "Cooks you", says: (r) => `You gain 1 Red a turn, and 1 more for every ${r.per} Shell you wear. At ${r.at} it eats you for ${r.eats}, past Shell; a moult takes it all off.`, more: () => "After each moult you gain 1 more Red a turn." },
     live: true,
     put: (a, r) => (a.mine.n + (a.mine.flat ? 0 : reddens(a, r)) >= r.at ? "eats" : null),
     turn: (a) => void (a.mine.flat = false),

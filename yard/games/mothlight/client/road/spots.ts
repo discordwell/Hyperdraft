@@ -47,7 +47,7 @@ export const SPOTS: Readonly<Record<string, Spots>> = {
   voice: { gives: water(600, 570), from: { x: 560, y: 700 } },
   wake: { gives: water(480, 806), from: { x: 742, y: 738 }, flame: { x: 690, y: 356 } },
   names: { gives: { x: 612, y: 640, into: "stone" }, burns: { x: 828, y: 220, into: "stone" }, from: { x: 612, y: 230 } },
-  wreck: { gives: water(300, 820), from: { x: 676, y: 652 } },
+  wreck: { gives: water(300, 820), from: { x: 676, y: 652 }, out: ["gold"], within: { x: 676, y: 658, r: 64 } },
 };
 /** A choice with nothing said of it here: open water at the left. */
 export const PLAIN: Spots = { gives: water(400, 806), from: { x: 540, y: 560 } };

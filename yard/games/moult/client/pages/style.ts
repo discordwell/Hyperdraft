@@ -67,6 +67,7 @@ const PAGE = `
 .m-owed { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; box-sizing: border-box; padding: 0 8px 5px; background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.line}; color: ${INK.lobster}; }
 .m-owed b { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1; color: ${INK.iron}; }
 .m-owed i { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; gap: 3px; }
+.m-owed[data-most] b { border-top: 1.5px solid currentcolor; padding-top: 1px; }
 .m-owed s { width: 6px; height: 4px; background: ${INK.iron}; }
 .m-owed[data-foes] { background: ${INK.iron}; box-shadow: none; color: ${INK.horn}; }
 .m-owed[data-foes] b { color: ${INK.flake}; }
@@ -335,6 +336,8 @@ const DECK = `
 .m-means { margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); line-height: 1.25; }
 .m-means dt { display: inline; font-weight: 700; margin-right: 6px; }
 .m-means dd { display: inline; margin: 0; }
+.m-signed { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; padding: 0; list-style: none; } .m-signed > li { display: contents; } .m-signed p { margin: 0; align-self: center; }
+.m-signed span:has(> svg) { display: inline-flex; align-items: center; gap: 3px; align-self: start; } .m-signed b { font-size: 18px; line-height: 1; }
 
 .m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); height: calc(var(--high) - 26 * var(--u)); width: var(--wide); display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
 .m-end-side > * { flex: none; }

@@ -2,7 +2,7 @@
 
 import { L, at, both, dot, fold, k, l, m, o, sign, w, z } from "./brush.ts";
 import type { Paint } from "./brush.ts";
-import { CLAW, candle, claw, drop, hand, husk, nudge } from "./own.ts";
+import { CLAW, claw, drop, hand, husk, nudge } from "./own.ts";
 
 /** A small beetle on its back, or on its feet, from the side. */
 const legs = (...p: readonly (readonly number[])[]): string => p.map((x) => L(8, ...x)).join("");
@@ -18,6 +18,8 @@ const face = (x: number, y: number, r: number): string => at(x, y, r / 24, 0, m(
 const star = (paint: Paint, x: number, y: number, r: number): string => k(paint, ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * Math.PI, d = i % 2 === 0 ? r : r * 0.52; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }).flat());
 /** A speech scroll, the end of it curled. */
 const scroll = (paint: Paint): string => m("umber", 78, 12, 78, 12, 92, 16, 90, 34, 78, 34, 78, 34) + m(paint, 16, 24, 40, 28, 62, 16, 80, 10, 86, 16, 80, 26, 80, 26, 82, 56, 82, 56, 62, 62, 40, 74, 12, 70, 12, 70) + m("umber", 12, 70, 12, 70, 4, 74, 6, 88, 18, 84, 22, 71, 22, 71);
+/** A bell that hangs from its beam. */
+const bell = (paint: Paint): string => k("umber", 20, 5, 76, 5, 76, 18, 20, 18) + L(8, 50, 74, 54, 90) + dot("ink", 55, 87, 8) + at(48, 18, 1, 9, m(paint, -9, 0, -9, 0, 9, 0, 9, 0, 18, 16, 21, 40, 36, 58, 36, 58, -36, 58, -36, 58, -21, 40, -18, 16) + l(-26, 45, 0, 48, 26, 45));
 /** One round of the knot, lying across; and the other over and under it. */
 const round = (deg: number, ...p: number[]): string => at(48, 48, 1, deg, L(23, ...p) + z("blue", 10, ...p));
 const LOOP = [-40, 0, -36, -13, 0, -15, 36, -13, 40, 0, 36, 13, 0, 15, -36, 13, -40, 0, -36, -13];
@@ -26,6 +28,7 @@ const over0 = (s: string): string => `<g transform="scale(-1 1)">${s}</g>`;
 const SHELL = [10, 40, 10, 40, 18, 18, 48, 6, 78, 18, 86, 40, 86, 40] as const, UNDER = [12, 54, 12, 54, 84, 54, 84, 54, 74, 78, 48, 91, 22, 78] as const;
 
 const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90);
+const WHOLE = m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14) + l(48, 6, 48, 90);
 const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
 
 /** The quiet moves (glyphs.tsx `MOVES`). */
@@ -65,8 +68,10 @@ function BEETLE_DOWN(): string {
 }
 
 const RULES: Readonly<Record<string, string>> = {
-  // A beetle on its back.
-  topples: sign(BEETLE_DOWN()),
+  // The sand has run down: a long fight.
+  drags: sign(m("bone", 24, 16, 24, 16, 72, 16, 72, 16, 68, 34, 53, 48, 68, 62, 72, 80, 72, 80, 24, 80, 24, 80, 28, 62, 43, 48, 28, 34), fold("ochre", 32, 78, 32, 78, 36, 68, 48, 58, 60, 68, 64, 78, 64, 78), z("ochre", 4, 48, 46, 48, 62), k("umber", 14, 5, 82, 5, 82, 18, 14, 18), k("umber", 14, 78, 82, 78, 82, 91, 14, 91)),
+  // A beetle that runs head first against a wall of Shell. On its back it is `lies`: one sign stood for both, and said of one that charged that it lay there.
+  topples: sign(k("blue", 72, 5, 90, 5, 90, 91, 72, 91), l(74, 34, 88, 34), l(74, 62, 88, 62), at(38, 54, 1, -24, L(8, -14, 12, -22, 34) + L(8, 2, 14, 2, 38) + L(8, 16, 10, 26, 32) + m("umber", -32, 8, -26, -14, -4, -24, 18, -18, 30, -2, 28, 12, 0, 18) + l(-8, -22, -12, 16) + o("ochre", 27, 3, 9))),
   // Jaws set wide, a hair between them.
   springs: sign(L(5, 48, 4, 48, 66), both(m("slate", 44, 91, 44, 91, 14, 66, 5, 40, 14, 12, 14, 12, 24, 40, 44, 62, 44, 62)), dot("red", 48, 8, 6)),
   // Husks in a heap.
@@ -78,7 +83,7 @@ const RULES: Readonly<Record<string, string>> = {
   // Six legs and a hold.
   stays: sign(legs([34, 34, 16, 26, 10, 8], [32, 54, 6, 54], [34, 72, 16, 80, 12, 92], [62, 34, 80, 26, 86, 8], [64, 54, 90, 54], [62, 72, 80, 80, 84, 92]), m("umber", 48, 16, 66, 28, 70, 54, 62, 78, 48, 88, 34, 78, 26, 54, 30, 28), l(48, 36, 48, 86), l(30, 34, 66, 34)),
   // One down, two up.
-  smells: sign(...[26, 70].map((x) => L(8, x, 62, x, 38, x - 14, 10) + L(8, x, 38, x + 14, 10) + dot("ink", x - 14, 11, 7) + dot("ink", x + 14, 11, 7)), m("umber", 5, 90, 5, 90, 12, 68, 28, 60, 48, 70, 68, 60, 84, 68, 91, 90, 91, 90)),
+  smells: sign(m("ochre", 4, 91, 4, 91, 18, 62, 34, 30, 46, 18, 58, 28, 76, 60, 92, 91, 92, 91), m("ink", 34, 91, 34, 91, 36, 72, 48, 62, 60, 72, 62, 91, 62, 91), ...[[24, 74], [37, 44], [70, 66]].map(([x, y]) => dot("ink", x!, y!, 5, 6) + dot("ink", x! + 5, y! - 9, 3.6) + l(x! - 9, y! - 4, x! + 9, y! + 4) + l(x! - 8, y! + 5, x! + 9, y! - 6))),
   // A long snout through a slit.
   reaches: sign(L(8, 30, 28, 40, 12, 26, 5), L(10, 32, 42, 58, 44, 78, 54, 90, 72), m("umber", 4, 50, 8, 30, 24, 24, 38, 36, 36, 52, 24, 64, 10, 64), dot("bone", 27, 40, 6), dot("ink", 28, 40, 3), k("blue", 46, 5, 62, 5, 62, 32, 46, 32), k("blue", 46, 62, 62, 62, 62, 91, 46, 91)),
   // Somebody small in a big shell.
@@ -97,7 +102,8 @@ const RULES: Readonly<Record<string, string>> = {
   // A limb, and where it came off.
   limbs: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
   // Jaws to on a limb's end.
-  nips: sign(w("blue", 24, 90, 48, 60, 48), m("red", 5, 10, 5, 10, 36, 8, 62, 24, 68, 44, 68, 44, 48, 44, 48, 44, 40, 32, 5, 30, 5, 30), m("red", 5, 86, 5, 86, 36, 88, 62, 72, 68, 52, 68, 52, 48, 52, 48, 52, 40, 64, 5, 66, 5, 66)),
+  // The same as `limbs`, for it is the same: it had pincers of its own.
+  nips: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
   // The end of a wasp, and its drill through a plate.
   lays: sign(k("blue", 4, 62, 92, 62, 92, 80, 4, 80), L(9, 58, 36, 60, 60, 54, 93), m("ochre", 6, 22, 14, 8, 34, 4, 54, 12, 64, 28, 60, 46, 60, 46, 40, 42, 16, 38), l(28, 5, 22, 20, 26, 39), l(46, 8, 40, 24, 43, 42)),
   // A flat thing, and a drop over it.
@@ -148,8 +154,8 @@ const RULES: Readonly<Record<string, string>> = {
   tastes: sign(w("umber", 13, 88, 90, 46, 44), m("umber", 8, 12, 24, 4, 44, 14, 56, 34, 54, 50, 40, 54, 20, 44, 8, 28), fold("umber2", 18, 16, 32, 14, 46, 30, 46, 44, 30, 40, 18, 28)),
   // An axe.
   heads: sign(k("umber", 38, 5, 53, 5, 53, 91, 38, 91), m("red", 53, 14, 53, 14, 72, 16, 88, 6, 88, 6, 92, 34, 84, 62, 84, 62, 72, 50, 53, 48, 53, 48), k("slate", 22, 16, 38, 16, 38, 44, 22, 44)),
-  // An open hand.
-  begs: sign(m("bone", 18, 44, 18, 14, 28, 12, 31, 40, 31, 40, 33, 8, 44, 8, 45, 40, 45, 40, 48, 8, 59, 10, 59, 42, 59, 42, 63, 18, 73, 20, 73, 52, 73, 52, 84, 42, 91, 50, 74, 76, 56, 91, 32, 88, 19, 70), l(34, 62, 58, 66)),
+  // A thick shell, and what has got hold of it.
+  begs: sign(m("blue", 44, 4, 68, 12, 82, 42, 70, 74, 44, 86, 18, 74, 6, 42, 20, 12), l(44, 5, 44, 84), L(8, 58, 52, 42, 46), L(8, 58, 68, 40, 70), L(8, 80, 50, 92, 38), L(8, 82, 70, 93, 80), o("umber", 69, 62, 17, 23), l(56, 56, 82, 56), l(55, 68, 83, 68)),
   // A plate before a bag.
   minds: sign(bag(58, 0.98), m("blue", 26, 5, 26, 5, 6, 26, 4, 50, 10, 76, 28, 91, 28, 91, 28, 74, 20, 50, 28, 26)),
   // A bag that puts down roots.
@@ -192,6 +198,8 @@ const STATES: Readonly<Record<string, string>> = {
   // Its tail up, and nothing out of it yet; and what has come out at the root of it.
   unhit: sign(TAIL("bone")),
   sprayed: sign(TAIL("umber"), drop("green", 44, 42, 0.62), drop("green", 17, 26, 0.52), drop("green", 17, 66, 0.62)),
+  // The tail up, and a shell under it with vinegar on it.
+  tailUp: sign(at(-26, 2, 0.95, 0, TAIL("umber")) + at(44, 34, 0.58, 0, WHOLE) + drop("green", 72, 60, 0.5)),
   sees: sign(L(7, 12, 22, 40, 8, 78, 14), m("bone", 4, 52, 4, 52, 24, 34, 48, 28, 72, 34, 92, 50, 92, 50, 72, 70, 48, 77, 24, 70), o("ochre", 48, 51, 17), dot("ink", 48, 51, 9)),
   shutDoor: sign(m("umber", 12, 91, 12, 91, 12, 44, 24, 16, 48, 6, 72, 16, 84, 44, 84, 91, 84, 91), l(48, 8, 48, 90), k("slate", 12, 40, 38, 38, 38, 46, 12, 48), k("slate", 12, 70, 38, 68, 38, 76, 12, 78), dot("ink", 64, 54, 7), L(8, 64, 54, 64, 70)),
   // A door that stands open.
@@ -199,8 +207,10 @@ const STATES: Readonly<Record<string, string>> = {
   // A leaf bitten; a leaf crossed off.
   hungry: sign(m("bone", 16, 6, 16, 6, 44, 6, 44, 6, 44, 20, 56, 24, 56, 24, 56, 38, 70, 38, 70, 38, 72, 48, 82, 48, 82, 48, 82, 91, 82, 91, 16, 91, 16, 91), l(28, 58, 68, 58), l(28, 74, 60, 74)),
   fed: sign(k("bone", 14, 6, 82, 6, 82, 91, 14, 91), l(28, 24, 68, 24), l(28, 40, 68, 40), l(28, 56, 68, 56), l(28, 72, 56, 72), L(10, 6, 20, 90, 78), L(10, 88, 14, 8, 84)),
+  // The bowl, and a bone picked clean.
+  sated: sign(m("umber", 5, 46, 5, 46, 91, 46, 91, 46, 84, 74, 62, 90, 34, 90, 12, 74), w("bone", 12, 20, 32, 76, 16), o("bone", 15, 25, 8), o("bone", 21, 39, 8), o("bone", 75, 9, 8), o("bone", 81, 23, 8)),
   // A shell, and the thread down its back.
-  sewn: sign(m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14), l(48, 6, 48, 90), z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
+  sewn: sign(WHOLE, z("red", 10, 32, 18, 32, 18, 64, 30, 64, 30, 32, 44, 32, 44, 64, 57, 64, 57, 32, 71, 32, 71, 62, 82)),
   // It sits on her arm and has its legs round it.
   fast: sign(k("blue", 5, 52, 91, 52, 91, 80, 5, 80), ...[22, 48, 74].map((x) => L(8, 48 + (x - 48) * 0.7, 42, x, 56, x, 86)), m("umber", 14, 42, 26, 22, 48, 14, 70, 22, 82, 42, 66, 54, 48, 57, 30, 54), l(48, 18, 48, 54)),
   // It is in her.
@@ -212,8 +222,8 @@ const STATES: Readonly<Record<string, string>> = {
   order: sign(scroll("bone"), l(24, 42, 42, 44, 70, 32), l(24, 56, 42, 57, 68, 46)),
   orderNext: sign(at(48, 48, 1, -24, k("bone", -40, -15, 40, -15, 40, 15, -40, 15) + o("umber", 40, 0, 8, 16) + o("bone", -40, 0, 8, 16) + k("ochre", -10, -17, 4, -17, 4, 17, -10, 17))),
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
-  toCast: sign(at(24, 50, 0.5, 0, nudge("umber")), at(42, 13, 0.56, 0, both(husk()))),
-  toNext: sign(at(24, 50, 0.5, 0, nudge("umber")), egg(70)),
+  toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
+  toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),
   // A shell, and the line no blow gets under.
   strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.
@@ -226,8 +236,6 @@ const STATES: Readonly<Record<string, string>> = {
   // A spear through the plate; and one that goes over what she shed.
   past: sign(k("blue", 38, 5, 56, 5, 56, 34, 38, 34), k("blue", 38, 62, 56, 62, 56, 91, 38, 91), w("umber", 12, 4, 48, 66, 48), m("red", 62, 30, 62, 30, 94, 48, 94, 48, 62, 66, 62, 66, 68, 48)),
   over: sign(at(24, 42, 0.52, 0, both(husk())), w("umber", 12, 4, 22, 64, 22), m("red", 58, 5, 58, 5, 93, 24, 93, 24, 58, 40, 58, 40, 65, 22)),
-  // Her health, and the line it must not be under.
-  line: sign(m("green", 48, 90, 48, 90, 24, 66, 7, 44, 7, 24, 20, 10, 38, 12, 48, 28, 48, 28, 58, 12, 76, 10, 89, 24, 89, 44, 72, 66), z("red", 12, 5, 50, 91, 50)),
   // The bag, gone off.
   // Health that goes straight, and no blow: nothing of an attack's red claws is in it.
   bursts: sign(at(44, 50, 0.92, -9, m("green", 0, -24, 0, -24, -10, -38, -28, -40, -41, -28, -41, -8, -24, 14, 0, 38, 0, 38, 8, 22, 8, 22, -8, 8, -8, 8, 7, -8, 7, -8)), at(56, 48, 0.92, 9, m("green", 2, -24, 2, -24, 12, -38, 30, -40, 41, -28, 41, -8, 26, 14, 6, 32, 6, 32, 14, 18, 14, 18, 0, 6, 0, 6, 12, -8, 12, -8) + fold("green2", 36, -22, 36, -8, 22, 12, 12, 22, 24, 6)), drop("green", 48, 84, 0.34)),
@@ -245,8 +253,9 @@ const WAITS: Readonly<Record<string, string>> = {
   wBoundless: sign(knot),
   wNext: sign(at(50, 50, 0.92, 0, hand("blue"))),
   // The bell goes for it.
-  wDue: sign(k("umber", 20, 5, 76, 5, 76, 18, 20, 18), L(8, 50, 74, 54, 90), dot("ink", 55, 87, 8), at(48, 18, 1, 9, m("red", -9, 0, -9, 0, 9, 0, 9, 0, 18, 16, 21, 40, 36, 58, 36, 58, -36, 58, -36, 58, -21, 40, -18, 16) + l(-26, 45, 0, 48, 26, 45))),
-  wOwed: sign(candle(46)),
+  wDue: sign(bell("red")),
+  // The same, a turn before it goes.
+  wOwed: sign(bell("slate")),
   // A shield put by.
   wChin: sign(m("blue", 14, 18, 14, 18, 48, 6, 48, 6, 82, 18, 82, 18, 82, 48, 70, 74, 48, 91, 26, 74, 14, 48), z("red", 11, 8, 88, 88, 8)),
   // A cord drawn in about it.

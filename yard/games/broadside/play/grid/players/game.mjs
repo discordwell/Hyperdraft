@@ -13,7 +13,7 @@ function act(s, key) {
     case 'end': C.end(s); return true
     case 'weigh': C.end(s, true); return true
     case 'send': return send(s, a === 'new' ? sid(s.ships.at(-1) ?? { id: -1 }) : a, b, how)
-    case 'card': { const i = s.hand.findIndex((c) => c.uid === a); return i >= 0 && (/^\d$/.test(b) ? C.lay(s, i, +b) : C.lay(s, i, -1, b)) }
+    case 'card': { const i = s.hand.findIndex((c) => c.uid === a); return i >= 0 && (/^\d$/.test(b) ? C.lay(s, i, +b, undefined, +(how ?? 1)) : C.lay(s, i, -1, b)) }
     case 'fire': return C.fire(s)
     case 'load': return C.reload(s, +a)
     case 'twice': return C.twice(s, a)
@@ -30,7 +30,7 @@ const midway = (s, f) => (f.x - s.x) * -C.D[s.face][1] + (f.y - s.y) * C.D[s.fac
 function lays(s, c) {
   if (s.orders < C.costs(s, c)) return []
   const K = CARDS[c.id]; if (K.order) return C.marksOf(s, c.id).map((m) => [`card:${c.uid}:${m}`])
-  const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.at !== 'once') return [...open, ...(inTube(s, c.id) ? ['bow'] : [])].map((b) => [`card:${c.uid}:${b}`])
+  const open = [0, 1, 2, 3, 4, 5].filter((b) => fits(s, c.id, b)); if (K.mine) return open.flatMap((b) => Array.from({ length: K.far }, (_, i) => [`card:${c.uid}:${b}:${i + 1}`])); if (K.at !== 'once') return [...open, ...(inTube(s, c.id) ? ['bow'] : [])].map((b) => [`card:${c.uid}:${b}`])
   const out = [], side = (o) => [1, 0, 2].map((i) => i + (o < 0 ? 0 : 3)).concat([1, 0, 2].map((i) => i + (o < 0 ? 3 : 0))).find((b) => open.includes(b))
   for (const [q, id] of [...s.foes.map((f) => [f, C.fid(f)]), ...(K.clears ? s.torps.filter((t) => !t.mine).map((t) => [t, sid(t)]) : [])]) { const b = side(midway(s, q)); if (b !== undefined) out.push([`card:${c.uid}:${b}`, `send:new:${id}`]) }
   for (const o of [-1, 1]) { const b = side(o); if (b !== undefined) out.push([`card:${c.uid}:${b}`]) }

@@ -5,7 +5,7 @@
 export const HULL = { hard: 12, regular: 24 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
-export const REGULAR = { mended: 2, crew: 6 }
+export const REGULAR = { mended: 2, crew: 1 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
@@ -42,9 +42,10 @@ export const FIGHT = {
 }
 /** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings 10 steel after a won fight, and it is seen".) */
 export const TAKEN = { steel: 10 }
-/** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
- *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
-export const CAPTAIN = { steel: 20, crew: 4, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
+/** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends this share of what the match with him took, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
+ *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".)
+ *  (The crew mended 4, and a captain takes 3 on the way: every match began whole, no hit was ever carried on, and Cover was empty. The lead, 2026-12-23.) */
+export const CAPTAIN = { steel: 20, crew: 0.5, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
  *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
 export const END = { steel: 40, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }

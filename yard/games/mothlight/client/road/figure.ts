@@ -39,7 +39,8 @@ const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y
 function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanvasElement | null, still: boolean): HTMLElement {
   const el = document.createElement("div");
   el.className = "road-figure";
-  Object.assign(el.dataset, { who: figure.who, stance: figure.stance, ...(figure.when === undefined ? {} : { when: figure.when }), ...(still ? { still: "" } : {}) });
+  const [l, t, w, h] = sprite.box;
+  Object.assign(el.dataset, { who: figure.who, stance: figure.stance, feet: `${(-l / w).toFixed(4)} ${(-t / h).toFixed(4)} ${(1 / h).toFixed(4)}`, ...(figure.when === undefined ? {} : { when: figure.when }), ...(still ? { still: "" } : {}) });
   Object.assign(el.style, { left: share(box[0] / W), top: share(box[1] / H), width: share(box[2] / W), height: share(box[3] / H) });
   const rows = Math.ceil(sprite.cells.length / sprite.across);
   const cell = (name: string, into: HTMLElement): HTMLElement | null => {

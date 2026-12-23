@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, MapView, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
+  LAST_STOP, RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, pearls } from "./kinds.ts";
@@ -214,8 +214,15 @@ export function gives(game: Game, run: Pick<RunState, "relics">, kind: string): 
   return all[kind] ?? "";
 }
 
-/** What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it on the stop. */
-export const climbTo = (game: Game, run: Pick<RunState, "relics">, map: Pick<MapView, "at" | "paths">, to: string): number => (map.at === null || map.paths.some(([a, b]) => a === map.at && b === to) ? 0 : held(game, run, "climb"));
+/**
+ * What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it
+ * on the stop. The core lists the roads of the page first and puts the ways the irons open after them, so a road of the page stands
+ * no later than the last one into the boss.
+ */
+export function climbTo(game: Game, run: Pick<RunState, "relics">, map: Pick<MapView, "at" | "paths" | "stops">, to: string): number {
+  const boss = map.stops.find((s) => s.kind === LAST_STOP)?.id, made = map.paths.slice(0, map.paths.findLastIndex(([, b]) => b === boss) + 1);
+  return map.at === null || made.some(([a, b]) => a === map.at && b === to) ? 0 : held(game, run, "climb");
+}
 const climbed = (n: number, from: MapStop | null | undefined, to: Pick<MapStop, "id">): number => (from == null || from.to.includes(to.id) ? 0 : n);
 
 /** How many cards a rest upgrades for her with these relics on. */
