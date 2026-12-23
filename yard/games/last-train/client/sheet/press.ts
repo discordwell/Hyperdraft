@@ -138,6 +138,6 @@ export function boardBox(laid: Laid, her: Place, size: { readonly w: number; rea
   const ys = Array.from({ length: steps + 1 }, (_, i) => highest + ((lowest - highest) * i) / steps);
   const y = ys.reduce((best, at) => (cost(at) < cost(best) ? at : best));
   const side = x > her.x + 40 * u && y < level && level < y + size.h ? "behind" : y + size.h / 2 < level ? "over" : "under";
-  const gap = side === "over" ? her.y - 72 * u - (y + size.h) : side === "under" ? y - (her.y + 12 * u) : 0;
+  const gap = side === "over" ? her.y - 76 * u - (y + size.h) : side === "under" ? y - (her.y + 16 * u) : 0;
   return { x, y, ...size, side, near: gap <= 26 * u };
 }

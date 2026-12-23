@@ -3,6 +3,8 @@
 // the way. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/sheet-layout.test.tsx --maxWorkers 2
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, makeMap, mapView, newRun, seed } from "../../../../packages/core/src/index.ts";
@@ -10,6 +12,7 @@ import { game } from "../../content/index.ts";
 import { jumpRow } from "../../mechanics/road/chart.ts";
 import type { Laid, Pt } from "../sheet/layout.ts";
 import { chartKey, joined, layOut, onFrom, ownWays, plotted, settled, standing, takenOf, way, waysTo, wentTo } from "../sheet/layout.ts";
+import { Land } from "../sheet/land.tsx";
 import { askedBox, boardBox, pressBox, slipOf, titleOf } from "../sheet/press.ts";
 import { bossName } from "../chart.tsx";
 
@@ -165,6 +168,22 @@ describe("what is written on the chart", () => {
   });
 });
 
+// Regression (a player's look, 2026-12-23): in the short sky over a Berth's cards a flat-footed cloud cut the moon in two.
+describe("the moon at the end of the first act's line", () => {
+  it("stands whole on the sheet with no cloud over it, at every size", () => {
+    const map = mapOf(runOf(3, 1));
+    for (const s of [...SHEETS, ...SHORT]) {
+      const laid = layOut(map, 1, s, s.phone);
+      const drawn = renderToStaticMarkup(createElement("svg", null, createElement(Land, { laid, act: 1, own: ownWays(map), seed: 5 })));
+      const [x, y, r] = [...drawn.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" fill="[^"]+"><\/circle>/g)][0]!.slice(1).map(Number) as [number, number, number];
+      expect(y - r, s.name).toBeGreaterThanOrEqual(laid.rim);
+      const clouds = [...drawn.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)" d="M-50 0Q/g)].map((m) => m.slice(1).map(Number) as [number, number, number]);
+      expect(clouds.length, s.name).toBeGreaterThan(0);
+      for (const [cx, cy, k] of clouds) expect(Math.abs(cx - x) < 50 * k + r && cy > y - r && cy - 26 * k < y + r, `${s.name}: a cloud at ${cx}, ${cy} over the moon at ${x}, ${y}`).toBe(false);
+    }
+  });
+});
+
 describe("the board beside her", () => {
   /** How much of a press the board may stand on: none, but the edge of one on the small desk; the shortest phone has no room to hold it to. */
   const MOST: Readonly<Record<string, number>> = { "1024 by 768": 0.31, "712 by 300": 1 };
@@ -189,6 +208,11 @@ describe("the board beside her", () => {
                 if (hid > (MOST[s.name] ?? 0)) wrong.push(`${at}: hides ${Math.round(100 * hid)}% of ${id}`);
               }
               if (!s.phone && b.side !== "behind" && b.y < titleOf(laid).y) wrong.push(`${at}: on the act's name`);
+              // Its arrow is drawn where it points at her engine, and not from farther off, where it pointed at bare ground
+              // (a player's look, 2026-12-23).
+              const her = laid.at[x.id]!;
+              const gap = b.side === "behind" ? 0 : Math.max(b.y - her.y, her.y - 72 * laid.u - b.y - b.h);
+              if (b.near ? gap > 45 * laid.u : gap < 20 * laid.u) wrong.push(`${at}: ${Math.round(gap / laid.u)} from her, ${b.near ? "with" : "without"} an arrow`);
             }
           }
         }
