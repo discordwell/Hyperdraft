@@ -26,6 +26,8 @@ export const ONES = [
   "turn.start", "turn.hunt", "card.play", "lay", "unlay", "leave", "rise", "room", "eat.big", "vent.small", "vent.big", "hit.heavy", "stung", "dazzle",
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  // What a card does, on its way and where it lands (client/works.ts)
+  "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
   "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt

@@ -148,7 +148,7 @@ function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: nu
 }
 
 /** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. */
-export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, secs: number): void {
+export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, secs: number, /** What it leaves on a body, where nobody's body struck it. */ leaves: Strikes | null = "darts"): void {
   const l = where !== undefined && "way" in where ? where : undefined;
   const now = s.blows;
   const hers = a.side === "hers";
@@ -160,7 +160,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const reached = l === undefined ? null : meets(l, a);
   const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
-  const does = by === undefined ? "darts" : strikesOf(by.art);
+  const does = by === undefined ? leaves : strikesOf(by.art);
   // What the blow before it took makes room for it.
   if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 90 && Math.abs(d.y - p.y) < 46) d.y -= 40;
   if (n > 0) s.drops.push({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
@@ -178,7 +178,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   a.play = { ...(a.play ?? {}), hit: 1 };
   a.hit = Math.max(a.hit, 0.5);
   a.tween = null;
-  if (n > 0) marked(s, a, p, q, k, does);
+  if (n > 0 && does !== null) marked(s, a, p, q, k, does);
   const shove = (120 + 420 * k) * (her ? 1 : 0.6);
   Object.assign(now.give.v, { x: q.dx * shove, y: q.dy * shove + 60 * k });
   s.after(hold, () => {
