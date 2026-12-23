@@ -87,7 +87,7 @@ export function shades(g: CanvasRenderingContext2D, hers: CanvasImageSource, bay
     g.save(); g.beginPath(); g.rect(left, top, high.wide, high.high); g.clip();
     if (p + q > 0) {
       const all = (much: number): void => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = much; g.drawImage(hers, 0, 0, g.canvas.width, g.canvas.height); g.restore(); };
-      all(1); g.globalCompositeOperation = 'lighter'; all(0.9); fill(halves('0,0,0', p, q), 'destination-in'); fill(down('0,0,0', [0, 0.25, 0.75]), 'destination-out');
+      all(1); g.globalCompositeOperation = 'lighter'; all(0.6); fill(halves('0,0,0', p, q), 'destination-in'); fill(down('0,0,0', [0, 0.25, 0.75]), 'destination-out');
       // What is in the air is seen in it a little.
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const wide = high.wide * 0.42, far = wide / (1 + SLANT * SLANT);
       for (const [x, lit] of [[left - over * 0.2, p], [high.x - over * 0.2, q]] as const) { const beam = g.createLinearGradient(x, top, x + far, top - SLANT * far); for (const [at, v] of [[0, 0], [0.3, 0.16], [0.7, 0.12], [1, 0]] as const) beam.addColorStop(at, `rgba(255,226,216,${v * lit})`); g.fillStyle = beam; g.beginPath(); g.moveTo(x, top); g.lineTo(x + wide, top); g.lineTo(x + wide + over, foot); g.lineTo(x + over, foot); g.fill(); }
