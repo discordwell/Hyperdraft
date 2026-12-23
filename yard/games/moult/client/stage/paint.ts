@@ -17,6 +17,8 @@ const COLS = 18, ROWS = 26;
 const PAD = 0.08;
 /** The line round one that a card can go to, round the one pointed at, and the dark hair about both. */
 const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
+/** The leaf left bare round everybody who stands on dark, px: what is dark on them is lost in it otherwise. */
+const SPARED = 2.2;
 const WHOLE: Made = { done: 1, drawn: 1, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
 const FALLS = { right: 0.62, back: 0.17 };
@@ -213,6 +215,13 @@ float scraped(float k) {
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
+  // The leaf's own colour, once round and thin: a feeler is no wider than this line.
+  if (uAim.w < 0.0) {
+    float near = at(vUv).a;
+    for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; near = max(near, at(vUv - vec2(cos(a), sin(a)) / uSize * uAim.w).a); }
+    o = vec4(leaf(), 1.0) * smoothstep(0.2, 0.6, near);
+    return;
+  }
   if (uAim.w > 0.0) {
     float near = 0.0;
     for (int i = 0; i < 24; i++) { float a = float(i) * 0.2618; vec2 way = vec2(cos(a), sin(a)) / uSize * uAim.w; near = max(near, max(at(vUv + way).a, at(vUv + way * 0.5).a)); }
@@ -326,7 +335,7 @@ type Tex = { readonly t: WebGLTexture; ready: boolean };
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
-export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Ground = { readonly pic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The King's house, all of it nearly black. */ readonly dark: boolean };
 export type Painter = {
   /** The page's size in design px, and the buffer's pixels for each of them; of a leaf besides how much of it is above the stage, and its first ruled line under the miniature. */
   size(w: number, h: number, per: number, head?: number, ruled?: number): void;
@@ -577,7 +586,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     } else laid(seen, ground, t);
     lies(seen, t, true);
-    everybody(seen, t);
+    everybody(seen, t, ground.dark);
   }
 
   /** The painted ground, and on it the shadow of everybody. */
@@ -627,7 +636,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     count.pixels += canvas.width * canvas.height;
   }
 
-  function everybody(seen: Seen, t: number): void {
+  function everybody(seen: Seen, t: number, dark: boolean): void {
     const g = gl!;
     // From the back.
     g.useProgram(kit.figure.p);
@@ -636,6 +645,20 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform1i(kit.figure.u("uShade"), 0);
     g.uniform4f(kit.figure.u("uStain"), 0.72, 0.16, 0.1, 0);
     g.bindVertexArray(kit.grid);
+    /** It, and over it whatever turns on a pin, each with its share of the turn. */
+    const pieces = (l: Look): void => {
+      const def = PICTURES[l.pic] ?? standIn(l.pic);
+      g.bindTexture(g.TEXTURE_2D, textured(l.pic).t);
+      mesh(kit.figure, l, t);
+      for (const [i, a] of (PICTURES[l.pic]?.arm ?? []).entries()) {
+        const limb = textured(`${l.pic}#${i}`), wide = (def.tall * def.w) / def.h;
+        if (!limb.ready) continue;
+        g.bindTexture(g.TEXTURE_2D, limb.t);
+        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
+        g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
+        count.draws += 1;
+      }
+    };
     for (const l of seen.looks) {
       const tex = textured(l.pic);
       if (!whole(l.pic)) continue;
@@ -654,19 +677,13 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
             g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
             mesh(kit.figure, l, t, 0.36);
           }
+        } else if (dark) {
+          g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, -SPARED / l.tall);
+          pieces(l);
         }
         g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, 0);
       }
-      mesh(kit.figure, l, t);
-      // Over it whatever turns on a pin, each with its share of the turn.
-      for (const [i, a] of (PICTURES[l.pic]?.arm ?? []).entries()) {
-        const limb = textured(`${l.pic}#${i}`), wide = (def.tall * def.w) / def.h;
-        if (!limb.ready) continue;
-        g.bindTexture(g.TEXTURE_2D, limb.t);
-        g.uniform4f(kit.figure.u("uPin"), (a.pin[0] - def.foot[0]) * wide * (l.turned === true ? -l.face : l.face), (def.foot[1] - a.pin[1]) * def.tall, (l.arm?.turn ?? 0) * a.share, 1 + ((l.arm?.large ?? 1) - 1) * a.share);
-        g.drawElements(g.TRIANGLES, COLS * ROWS * 6, g.UNSIGNED_SHORT, 0);
-        count.draws += 1;
-      }
+      pieces(l);
     }
     lies(seen, t, false);
     g.bindVertexArray(null);

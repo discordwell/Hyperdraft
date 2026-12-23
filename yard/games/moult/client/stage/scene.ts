@@ -17,7 +17,9 @@ const GROUNDS: Readonly<Record<string, string>> = {
   a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
   a2_cellar: "hasp-kitchen", a2_tank: "hasp-kitchen", a2_thumb: "hasp-kitchen", a2_victualler: "hasp-kitchen",
   a2_nine: "hasp-front", a2_robber: "hasp-front",
-  a3_seam: "king-back", a3_battery: "king-back", a3_back: "king-back", a3_tongue: "king-door", a3_loy: "king-door",
+  // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
+  a3_seam: "king-back", a3_coursers: "king-back", a3_kennels: "king-back", a3_vinegar: "king-back", a3_battery: "king-back", a3_stall: "king-back", a3_chair: "king-back", a3_back: "king-back",
+  a3_tongue: "king-door", a3_loy: "king-door",
 };
 const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-stair", a3: "king-stairs" };
 /** Which fight has these foes, for the last page, which knows nothing else of it. */

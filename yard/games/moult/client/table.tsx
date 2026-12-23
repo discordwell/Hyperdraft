@@ -85,6 +85,8 @@ const GAP = 10;
 const EDGE = 48;
 /** How far figures in a row may stand before one another before all of them are made smaller, shares of their width. */
 const LAPS = [0.95, 0.82] as const;
+/** In a row too long for the page, the least one that stands upright is drawn at. */
+const MAN_KEEPS = 0.84;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
 const HERO_TALL = 0.455;
 /**
@@ -139,25 +141,31 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const least = (row: readonly Foe[]) => row.length * (PLATE_LEAST + GAP);
   const row = least(all) <= room ? all : alive;
   const top = ground - win.y - UNDER.top;
-  const sized = row.map((e) => {
-    const height = Math.min(top / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+  // Every second one stands a step back, and so a little higher on the page.
+  const deep = (i: number): number => (row.length > 1 && i % 2 === 1 ? 14 : 0);
+  const sized = row.map((e, i) => {
+    const height = Math.min((top - deep(i)) / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
   const between = GAP * (row.length - 1), widths = sized.reduce((n, e) => n + e.wide, 0), ends = row.length > 1 ? sized[0]!.wide + sized.at(-1)!.wide : 0;
   const lap = row.length > 1 ? Math.max(LAPS[1], Math.min(LAPS[0], (room - between - ends * 0.1) / Math.max(1, widths))) : 1;
   const k = Math.min(1, (room - between) / Math.max(1, widths * lap + (ends * (1 - lap)) / 2));
+  // A man among vermin gives up less of his height than they do of their length.
+  const men = sized.map((e) => e.wide < e.height * 1.3), theirs = sized.reduce((n, e, i) => n + (men[i] === true ? e.wide : 0), 0), kept = Math.max(k, Math.min(1, MAN_KEEPS));
+  const low = Math.max(k * 0.72, widths > theirs ? (k * widths - kept * theirs) / (widths - theirs) : k), high = theirs > 0 ? Math.min(1, (k * widths - low * (widths - theirs)) / theirs) : k;
+  const ks = men.map((man) => (widths > theirs && theirs > 0 ? (man ? high : low) : k));
   // A thin one has a plate's width all the same, and four marks' where there is room.
-  const least4 = sized.map((e) => Math.max(PLATE_LEAST, e.wide * lap * k)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
+  const least4 = sized.map((e, i) => Math.max(PLATE_LEAST, e.wide * lap * ks[i]!)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
   // The first and the last stand out of their slots at the row's ends.
-  const over = (i: number, slot: number): number => (row.length > 1 ? Math.max(0, (sized.at(i)!.wide * k - slot) / 2) : 0), head = over(0, least4[0] ?? 0), tail = over(-1, least4.at(-1) ?? 0), free = room - between - head - tail;
+  const over = (i: number, slot: number): number => (row.length > 1 ? Math.max(0, (sized.at(i)!.wide * ks.at(i)! - slot) / 2) : 0), head = over(0, least4[0] ?? 0), tail = over(-1, least4.at(-1) ?? 0), free = room - between - head - tail;
   const share = short === 0 ? 0 : Math.min(1, Math.max(0, free - least4.reduce((n, s) => n + s, 0)) / short);
   const slots = least4.map((s) => s + share * Math.max(0, PLATE_FOUR + GAP - s));
   let x = from + head + Math.max(0, free - slots.reduce((n, s) => n + s, 0)) * (row.length === 1 ? 0.55 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
-    const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy)));
+    const slot = slots[i]!, k = ks[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy)));
     x += slot + GAP;
   });
   return {
