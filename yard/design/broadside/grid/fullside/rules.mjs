@@ -55,6 +55,8 @@ export const ROAD = {
   opens: Object.fromEntries(FIGHTS.map(({ id, foes }) => [id, foes.map(([, kind]) => kind).find((kind) => FOES[kind].lobs)]).filter(([, kind]) => kind)), // whose first blow it is
   next: ['tailed', 'underWay', 'first'],
 }
+/** On the road a fight grows with the stop it stands at (`at`): from the third on somebody more comes, `more` in road.mjs, and from the sixth on everybody is one size heavier. (The lead, 2026-12-23, after two people had come through the Harbor on Hard nearly unhurt: "so that a volley no longer ends it". Counted: README.md, "A fight grows".) */
+export const GROWS = { more: 3, heavy: 6 }
 /** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
 const TAIL = [0, 'pilot', -5, -1, 4]
 const PIECE = { battery: 'twin', ironbow: 'plating', doors: 'plating', magazine: 'turret', mast: 'claw', passage: 'plating', gallery: 'twin', bench: 'claw', anchor: 'anchor', fires: 'thruster', deck: 'hangar', boatyard: 'hangar' }
@@ -63,10 +65,10 @@ const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, 
 
 /** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts: which ones, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
-  const on = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, next = deck.next ?? [], foes = [...(hard && on.hard || on).foes, ...(next.includes('tailed') ? [TAIL] : [])], hull = deck.of ?? HULL[difficulty]
+  const on = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), stop = deck.at ?? 1, hard = difficulty === 'hard' ? 1 : 0, next = deck.next ?? [], foes = [...(hard && on.hard || on).foes, ...(stop >= GROWS.more && on.more || []), ...(next.includes('tailed') ? [TAIL] : [])], hull = deck.of ?? HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
-  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken, heavy: +(stop >= GROWS.heavy) }); s.hull = deck.lights ?? hull
   if (next.includes('underWay')) { const { orders } = s; wheel(s, seed % 2 ? 1 : -1); s.orders = orders }
   if (next.includes('first')) for (const p of s.pieces) if (p.wait > 0) p.wait--
   return s

@@ -152,9 +152,10 @@ const uid = (s, id) => { if (s.dealtOn !== s.turn) { s.dealtOn = s.turn; s.dealt
 export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push(uid(s, s.deck.pop())) } }
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
-export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0, taken = [] } = {}) {
+export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0, taken = [], heavy = 0 } = {}) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, dark: 0, sprung: 0, fallen: [], gaps: {}, fell: 0, fellB: 0, over: null } // in this fight: cards knocked out, and districts gone dark
   s.deck = shuffle(s, deck.slice()); for (const id of taken) s.deck.push(...s.deck.splice(s.deck.indexOf(id), 1)) // what she has just been given is in her first hand
+  if (heavy) s.heavy = heavy
   const mirror = rnd(s) < 0.5 ? -1 : 1
   for (const [t, kind, f, l, wait, quiet] of lineup) {
     const jf = Math.abs(f) < 3 && !FOES[kind].wide && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
@@ -168,7 +169,7 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
  *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20, every fourth 67 against 18, every fifth 46. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
 const fly = (s) => { if (flies(s)) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
-  const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
+  const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs + (kind === 'chain' ? 0 : Math.min(s.heavy ?? 0, FOES[kind].needs)), wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
   s.pieces.push(p); say({ t: 'new', piece: bodyOf(s, p) })
 }
