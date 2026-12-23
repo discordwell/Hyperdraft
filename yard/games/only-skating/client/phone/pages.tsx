@@ -166,7 +166,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: props.face.name, line });
   const shown = faceOf(props.face, props.uid);
-  const face = props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w}><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
+  const face = props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (

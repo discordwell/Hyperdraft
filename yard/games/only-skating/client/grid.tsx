@@ -562,8 +562,10 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const last = (s as Stop).pays?.relic === true && s.been === undefined;
         // A phone's stops stand too near each other for every name: it says the way out and who is last.
         if (phone && !up && (s as Stop).pays?.relic !== true) return null;
+        // There the way out's ends under its own ring, clear of the last one's name, which starts beside it.
+        const ends = last ? p.x - 20 : phone ? p.x + 6 : null;
         return (
-          <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: last ? p.x - 20 : p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${last ? "-100%" : "-50%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
+          <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
             {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up)}
           </span>
         );

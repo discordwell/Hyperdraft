@@ -302,7 +302,8 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
     <div data-region="won-page" className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 6 : 14, padding: phone ? "8px 14px" : "36px 60px" }}>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
       {phone ? (
-        <div className="row" style={{ gap: 14, alignItems: "baseline" }}>
+        // Clear of the rules' button, which hangs over the page's corner.
+        <div className="row" style={{ gap: "0 14px", alignItems: "baseline", paddingRight: 104 }}>
           {title}
           <EndLine style={{ ...P, fontSize: "var(--fs-md)", marginLeft: "auto" }} />
         </div>
