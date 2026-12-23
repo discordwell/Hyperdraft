@@ -31,14 +31,15 @@ export const VALUES = {
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['swarm', 'escorts'], patrol: ['swarm'], escort: ['escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
-/** Such a part counted twice, by `count.mjs wear` against the same deck without it: [in the decks the best sailor had, in a deck it is for], and how many cards for it lay in the two. */
+/** Such a part counted in several decks, by `count.mjs wear` against the same deck without it: [cards for it in the deck, what it saved], the fewest cards first. */
 export const IN = {}
 /** How many cards of these plans lie in the deck. */
 export const kin = (plans, deck) => deck.filter((c) => plans.some((p) => of(p, c.replace(/2$/, '')) !== undefined)).length
-/** What a part is worth in this deck: between the two that were counted by how many cards for it the deck holds, and never past either. (The lead, 2026-12-23: "the sailor chooses a part by what the deck holds and not by one list".) */
+/** What a part is worth in this deck: between those that were counted by how many cards for it the deck holds, and never past the first or the last. (The lead, 2026-12-23: "the sailor chooses a part by what the deck holds and not by one list".) */
 export function partIn(id, deck) {
-  const q = IN[id]; if (!q) return VALUES[id] ?? 0
-  const { worth: [mixed, own], cards: [few, many] } = q; return mixed + (own - mixed) * Math.min(1, Math.max(0, (kin(FOR[id], deck) - few) / (many - few)))
+  const l = IN[id]; if (!l) return VALUES[id] ?? 0
+  const n = kin(FOR[id], deck), i = l.findIndex(([at]) => n <= at); if (i <= 0) return (i ? l.at(-1) : l[0])[1]
+  const [[few, less], [many, more]] = l.slice(i - 1, i + 1); return less + ((more - less) * (n - few)) / (many - few)
 }
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
 const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }
