@@ -6,7 +6,7 @@ You win late: six in ten of the matches that go past nine turns each, one in ten
 
 ## What to keep
 
-Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Lullaby for the turn after you put something large in front.
+Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Firecracker for a small one it finishes, on the bench too. Bad Bargain for a creature that would fall anyway: three cards, and one more feeding to eat its ghost with.
 
 ## Lines
 

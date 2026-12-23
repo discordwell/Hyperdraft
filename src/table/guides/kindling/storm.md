@@ -8,7 +8,7 @@ Be quick. Of the matches that end within five turns each you win more than half,
 
 ## What to keep
 
-Bellows, until you hold three cards you can spare. One Storm Glass for the vast form. Deep Breath for when the hand is empty: play everything else first. Undertow and Temper for the blow that ends it.
+Bellows, until you hold three cards you can spare. One Storm Glass for the vast form. Deep Breath for when the hand is empty: play everything else first. Undertow and Temper for the blow that ends it. Lullaby for the turn their large one would fell yours: it sleeps through it, and you get to strike again.
 
 ## Lines
 

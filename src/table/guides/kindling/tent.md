@@ -20,6 +20,8 @@ With Ringmistress on the bench every small one of yours does two more. She never
 
 Grand Finale hurts everything when he comes, yours too: step your own out of three health first, and count how many of theirs fall at once.
 
+Sudden Spring grows a creature without the lights it lacks: with it Grand Finale can come a turn or two early.
+
 Call Them Back brings a fallen grown one back with lights on it, ready to strike the turn after.
 
 ## Traps

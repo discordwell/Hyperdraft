@@ -162,10 +162,10 @@ vast("carrion", "The Carrion Priest", (M, M, M, ANY), ("drainsting", "webmother"
 # ── Night flyers: moon and rain ──────────────────────────────────────────────
 _of("Night Flyers", "fang")
 small("flitter", "Flitter", M, 4, hit("Nip", 0, 2), art=_r("mirklet"), powers=[always("free step")])
-grown("moonwing", "Moonwing", (M, M), ("flitter",), 10, hit("Hit and Run", 2, 5, Do("swap", 0, "target"), aim="bench"),
+grown("moonwing", "Moonwing", (M, M), ("flitter",), 8, hit("Hit and Run", 2, 5, Do("swap", 0, "target"), aim="bench"),
       art=_r("duskmantle_seer"))
 grown("coinfang", "Coinfang", (R, M), ("flitter",), 9, hit("Collect", 2, 4, Do("draw", 1)), art=_r("tithe_drinker"))
-vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 15, hit("Hush", 4, 6, Do("sleep", 0, "foe"), Do("drain")),
+vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hush", 4, 6, Do("sleep", 0, "foe"), Do("drain")),
      art=_r("mirko_vosk_mind_drinker"))
 
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
