@@ -36,10 +36,13 @@ const PARTS: readonly Thing[] = Object.entries(run.PARTS).map(([id, size]) => ({
 const kindPool = (kind: number): string => `cards-${kind}`;
 const ofKind = (kind: number): readonly string[] => Object.keys(ROAD.cards).filter((id) => ROAD.cards[id]![0] === kind);
 const pool = (ids: readonly string[], more: Partial<Pool> = {}): Pool => ({ holds: ids.map((id) => ({ id })), ...more });
+/** Whether it can come in this act: some things are held back for a later one. */
+const comes = (id: string, act: number): boolean => (ROAD.from[id] ?? 1) <= act + 1;
+const inTime = (ids: readonly string[], as: (id: string) => string, more: Partial<Pool> = {}): Pool => ({ holds: ids.map((id) => ({ id: as(id), ...(comes(id, 0) ? {} : { acts: ACTS.flatMap((_, a) => (comes(id, a) ? [a + 1] : [])) }) })), ...more });
 
-/** The odds of a draw as the game rolls them: what a kind has none of goes to the nearest rarity it has. */
-function odds(kinds: readonly number[], given: Partial<Record<Rarity, number>>): Record<string, number> {
-  const has = new Set(kinds.flatMap(ofKind).map((id) => ROAD.cards[id]![1]));
+/** The odds of a draw as the game rolls them: what a kind has none of in this act goes to the nearest rarity it has. */
+function odds(kinds: readonly number[], given: Partial<Record<Rarity, number>>, act: number): Record<string, number> {
+  const has = new Set(kinds.flatMap(ofKind).filter((id) => comes(id, act)).map((id) => ROAD.cards[id]![1]));
   const out: Record<string, number> = {};
   for (const [r, n] of Object.entries(given) as [Rarity, number][]) {
     const comes = RARE[NEAREST[r].find((q) => has.has(q))!];
@@ -48,7 +51,7 @@ function odds(kinds: readonly number[], given: Partial<Record<Rarity, number>>):
   return out;
 }
 const every = Array.from({ length: KINDS }, (_, k) => k);
-const oneOfEach = (given: Partial<Record<Rarity, number>>): readonly Draw[] => every.map((k) => ({ pool: kindPool(k), odds: odds([k], given) }));
+const oneOfEach = (given: Partial<Record<Rarity, number>>, act: number): readonly Draw[] => every.map((k) => ({ pool: kindPool(k), odds: odds([k], given, act) }));
 
 // ---- the maps ------------------------------------------------------------------------------------------------------------
 
@@ -71,7 +74,7 @@ const share = (weighed: ReadonlyMap<string, number>): readonly (readonly [string
   return [...weighed].map(([id, n]) => [id, n / all] as const);
 };
 
-const cardOffer = (kind: number, act: number): Offer => ({ how: "choose", draws: [{ pool: kindPool(kind), odds: odds([kind], FIGHT.offer.odds), luck: "rare", times: FIGHT.offer.cards }], improved: FIGHT.offer.refitted, acts: [act + 1] });
+const cardOffer = (kind: number, act: number): Offer => ({ how: "choose", draws: [{ pool: kindPool(kind), odds: odds([kind], FIGHT.offer.odds, act), luck: "rare", times: FIGHT.offer.cards }], improved: FIGHT.offer.refitted, acts: [act + 1] });
 
 /** The fights of an act, each as often as the maps have it, and the kind of card it carries. */
 function fightsOf(act: number): readonly Who[] {
@@ -91,31 +94,55 @@ function fightsOf(act: number): readonly Who[] {
     });
   return share(weight).map(([id, chance]) => ({ name: fightName(id), chance, foes: foesOf(id), offers: [cardOffer(carries.get(id)!, act)], says: [`It carries ${ROAD.trades[carries.get(id)!]}.`] }));
 }
-/** What a captain leaves: some of the cards of his own deck, and the parts of his ship. */
-const deckOf = (id: string): readonly string[] => [...new Set(run.captain(id).deck.map(cardId))];
-const leaves = (id: string, act: number, cards: number): readonly Offer[] => [
-  { how: "choose", draws: [{ pool: `deck-${id}`, times: cards }], acts: [act + 1] },
+/** What a captain leaves: some of the cards of his own deck, so many of them the rarest he has, and the parts of his ship. */
+const deckOf = (id: string): readonly string[] => [...new Set(run.captain(id).deck)];
+/** His cards by how rare they are, the rarest first; a refitted one before the same one as it was. */
+function ranks(id: string): readonly (readonly string[])[] {
+  const order = Object.keys(NEAREST);
+  const by = new Map<number, string[]>();
+  for (const c of deckOf(id)) { const at = order.indexOf(ROAD.cards[run.plain(c)]?.[1] ?? "plain") * 2 + (run.plain(c) === c ? 0 : 1); by.set(at, [...(by.get(at) ?? []), c]); }
+  return [...by].sort(([a], [b]) => b - a).map(([, cards]) => cards);
+}
+const deckPools = (id: string): readonly (readonly [string, Pool])[] => {
+  const held = (cards: readonly string[]): Pool => ({ holds: [...tally(cards.map(cardId))].map(([card, n]) => ({ id: card, ...(n === 1 ? {} : { weight: n }) })) });
+  return [[`deck-${id}`, held(deckOf(id))], ...ranks(id).map((cards, i) => [`deck-${id}-${i}`, held(cards)] as const)];
+};
+function fromDeck(id: string, { cards, best }: { readonly cards: number; readonly best: number }): readonly Draw[] {
+  const out: Draw[] = [];
+  let left = best;
+  ranks(id).forEach((of, i) => { const n = Math.min(left, of.length); if (n > 0) out.push({ pool: `deck-${id}-${i}`, times: n }); left -= n; });
+  return cards > best ? [...out, { pool: `deck-${id}`, times: cards - best }] : out;
+}
+type Lies = { readonly cards: number; readonly best: number };
+const leaves = (id: string, act: number, offer: Lies): readonly Offer[] => [
+  { how: "choose", draws: fromDeck(id, offer), acts: [act + 1] },
   ...(run.captain(id).parts.length === 0 ? [] : [{ how: "choose" as const, draws: [{ pool: `ship-${id}`, times: run.captain(id).parts.length }], acts: [act + 1] }]),
 ];
-const shipOf = (id: string): string => { const c = run.captain(id); return `${c.hull} hull${c.parts.length === 0 ? "" : `, ${listed(c.parts.map((p) => WORDS.parts[p]!.name))}`}. His deck: ${listed([...tally(c.deck)].map(([card, n]) => `${n} ${WORDS.cards[card]!.name}`))}.`; };
-const matches = (ids: readonly string[], act: number, cards: number): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, chance: 1 / ids.length, foes: foesOf(id), says: [shipOf(id)], ...(cards === 0 ? {} : { offers: leaves(id, act, cards) }) }));
-const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN.offer.cards);
-const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, act === ACTS.length - 1 ? 0 : END.offer.cards);
+/** His ship and his deck, a line each. */
+export const shipOf = (id: string): readonly [string, string] => {
+  const c = run.captain(id);
+  const card = (k: string): string => `${WORDS.cards[k]!.name}${run.plain(k) === k ? "" : " (refitted)"}`;
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
+};
+export const captainId = (id: string): string => `w:${id}`;
+const matches = (ids: readonly string[], act: number, offer: Lies | null): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer) }) }));
+const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN.offer);
+const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, act === ACTS.length - 1 ? null : END.offer);
 
 type Signal = (typeof SIGNALS)[string];
 /** What a signal says, a line for each thing one can do there, and what it lays there for a price. */
 export const signalLines = (s: Signal): readonly string[] => Object.values(s.choices).map((c) => { const t = told(c, ROAD.trades); return `${c[0]}. ${Object.keys(c[1]).length === 0 ? "" : `Costs ${t.costs}. `}Gives ${t.gives}.`; });
-function signalOffers(s: Signal): readonly Offer[] {
+function signalOffers(s: Signal, act: number): readonly Offer[] {
   return Object.values(s.choices).flatMap((c): Offer[] => {
     const [, , { card, part }] = c;
     const { costs } = told(c, ROAD.trades);
-    if (card !== undefined) { const o = odds([card[0]], { [card[1]]: 1 }); return [{ how: "buy", draws: [{ pool: kindPool(card[0]), odds: o }], price: Object.fromEntries(Object.keys(o).map((r) => [r, costs])) }]; }
+    if (card !== undefined) { const o = odds([card[0]], { [card[1]]: 1 }, act); return [{ how: "buy", draws: [{ pool: kindPool(card[0]), odds: o }], price: Object.fromEntries(Object.keys(o).map((r) => [r, costs])) }]; }
     return part === undefined ? [] : [{ how: "buy", draws: [{ pool: "parts" }], price: Object.fromEntries(Object.keys(YARD.price).map((r) => [r, costs])) }];
   });
 }
 const signalsOf = (act: number): readonly Who[] => {
   const here = Object.values(SIGNALS).filter((s) => s.acts.includes(act));
-  return here.map((s) => ({ name: s.name, chance: 1 / here.length, says: signalLines(s), offers: signalOffers(s).map((o) => ({ ...o, acts: [act + 1] })) }));
+  return here.map((s) => ({ name: s.name, chance: 1 / here.length, says: signalLines(s), offers: signalOffers(s, act).map((o) => ({ ...o, acts: [act + 1] })) }));
 };
 
 // ---- the acts --------------------------------------------------------------------------------------------------------------
@@ -166,13 +193,13 @@ const [, ...further] = WRECK.looks;
 
 const STOPS: readonly Stop[] = [
   { id: "fight", name: STOP_NAMES["fight"]!, as: "fight", once: true, gives: [...won(FIGHT.steel), `One of ${FIGHT.offer.cards} cards, all of the kind the map shows, or none.`, jam] },
-  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", gives: [...won(CAPTAIN.steel), `One of ${CAPTAIN.offer.cards} cards out of his own deck, his rarest among them, or none. And a part off his ship, or none.`, "If he gets away, there is nothing to take.", jam] },
+  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", once: true, gives: [...won(CAPTAIN.steel), `One of ${CAPTAIN.offer.cards} cards out of his own deck, his rarest among them, or none. And a part off his ship, or none.`, "If he gets away, there is nothing to take.", jam] },
   { id: "signal", name: STOP_NAMES["signal"]!, as: "event", gives: ["The map shows which one it is. One of the things you can do there costs nothing."], mayPay: true },
   {
     id: "wreck", name: STOP_NAMES["wreck"]!, as: "treasure", mayPay: true,
     gives: [`One thing you see when you are there: a card, a part or ${WRECK.steel} steel. You can leave it.`, `Look further in for another: ${listed(further.map((n) => `${n} hull`))}, one after the other.`],
     offers: [
-      { how: "choose", chance: chance(WRECK.odds.card), draws: [{ pool: "cards", odds: odds(every, WRECK.card) }] },
+      ...ACTS.map((_, act): Offer => ({ how: "choose", chance: chance(WRECK.odds.card), draws: [{ pool: "cards", odds: odds(every, WRECK.card, act) }], acts: [act + 1] })),
       { how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: "parts" }] },
     ],
   },
@@ -197,18 +224,18 @@ export const plan: RunPlan = {
   kinds: [{ id: "card", one: "card", many: "cards", steps: ["As found", "Refitted"] }, { id: "part", one: "part", many: "parts" }],
   things: [...CARDS, JAM, ...PARTS],
   pools: {
-    ...Object.fromEntries(every.map((k) => [kindPool(k), pool(ofKind(k).map(cardId))])),
-    cards: pool(CARDS.map((c) => c.id)),
-    parts: pool(PARTS.map((p) => p.id), { leaves: "owned" }),
-    ...Object.fromEntries(ACTS.flatMap((_, a) => [...run.act(a).captains, ...run.act(a).end]).flatMap((id) => [[`deck-${id}`, pool(deckOf(id))], [`ship-${id}`, pool(run.captain(id).parts.map(partId), { leaves: "owned" })]])),
+    ...Object.fromEntries(every.map((k) => [kindPool(k), inTime(ofKind(k), cardId)])),
+    cards: inTime(Object.keys(ROAD.cards), cardId),
+    parts: inTime(Object.keys(run.PARTS), partId, { leaves: "owned" }),
+    ...Object.fromEntries(ACTS.flatMap((_, a) => [...run.act(a).captains, ...run.act(a).end]).flatMap((id) => [...deckPools(id), [`ship-${id}`, pool(run.captain(id).parts.map(partId), { leaves: "owned" })]])),
   },
   luck: { rare: { raises: RARE.old, from: RARE.plain, start: LUCK.start, adds: { [RARE.plain]: LUCK.adds, [RARE.seldom]: LUCK.adds } } },
   stops: STOPS,
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
-  opens: [{ how: "choose", draws: oneOfEach(START.offer.odds), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
+  opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
   hard: [`You have ${HULL.hard} hull, not ${HULL.regular}.`, `A won fight mends ${FIGHT.mended} hull, not ${REGULAR.mended}.`],
-  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low.`,
+  taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Some ways meet the same captain twice; the chances take him for another one, and are some points high for what he leaves.`,
 };
 
 // ---- a run dealt by the game -----------------------------------------------------------------------------------------------
@@ -220,15 +247,19 @@ const R = road({ ...fight, start: (_seed: number, _id: string, _hard: string, ha
 /** The map of the act she is in with the way laid along its first lane: each stop of it taken from this very map, where it has one, and nothing standing twice. */
 function along(s: Run, way: readonly StopId[], pick: (below: number) => number): Run {
   const rows = s.chart.rows.map((row) => [...row]);
+  const met = new Set<string>();
   const lane = way.slice(0, -1).map((stop, at): Place => {
     const [kind, who] = stop.split("@");
     const is = (q: Place): boolean => q.kind === kind && (who === undefined || (q.id === undefined ? SIGNALS[q.signal ?? ""]?.name : q.kind === "captain" ? run.captain(q.id).name : fightName(q.id)) === who);
     const all = rows.flatMap((row, r) => row.flatMap((q, l) => (is(q) && (at === 0 || r > 0 || kind !== "fight") ? [{ r, l, q }] : [])));
     const near = all.filter((q) => q.r === at);
-    const from = near.length > 0 ? near : all;
+    // A real way meets a captain twice now and then, and one taken row by row by lot does so far more often: so one he has not met goes first in its row.
+    const fresh = (of: typeof all): typeof all => of.filter(({ q }) => q.kind !== "captain" || !met.has(q.id!));
+    const from = [fresh(near), near, all].find((of) => of.length > 0) ?? [];
     if (from.length === 0) return { kind: kind! };
     const { r, l, q } = from[pick(from.length)]!;
     rows[r]![l] = { kind: "quiet" };
+    if (q.kind === "captain") met.add(q.id!);
     return q;
   });
   return { ...s, chart: { ...s.chart, rows: rows.map((row, r) => [lane[r]!, ...row]), cross: s.chart.cross.map((c) => [0, ...c.map(() => 0)]) } };

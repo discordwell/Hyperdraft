@@ -3,6 +3,7 @@
 //   Turned twice on one spot is one long turn.
 //   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
 //   work  { id, to, n, how }: a ship of hers does its work, and the hit it makes is in `does`       home { id, bay }: it goes aboard
+//   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
@@ -16,10 +17,11 @@ export function acts(events, bodies) {
       const was = at.get(e.id); now.to = e.at; now.n += Math.max(1, was ? Math.abs(e.at[0] - was[0]) + Math.abs(e.at[1] - was[1]) : 1); at.set(e.id, e.at)
     } else if (e.t === 'turn') { if (now?.do === 'turn' && now.id === e.id) { now.by += e.by; now.face = e.face } else now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
     else if (e.t === 'shove' || e.t === 'crash') {
-      if (!['move', 'turn', 'push'].includes(now?.do)) now = push({ do: 'push' })
+      if (!['move', 'turn', 'push', 'ram'].includes(now?.do)) now = push({ do: 'push' })
       const had = now.with.find((w) => w.id === e.id)
       if (e.t === 'crash') { if (had) had.crash = true; else now.with.push({ id: e.id, to: at.get(e.id), n: now.n ?? 0, crash: true }) }
       else { if (had) had.to = e.at; else now.with.push({ id: e.id, to: e.at, n: now.n ?? 0 }); at.set(e.id, e.at) }
+    } else if (e.t === 'ram') { going.clear(); now = push({ ...e, do: 'ram', id: e.by === 'both' ? 'me' : e.by, to: e.by === 'both' ? 'him' : e.to, n: 1 })
     } else if (e.t === 'gun') {
       if (now?.do !== 'side' || now.id !== e.id || now.side !== e.side) now = push({ do: 'side', id: e.id, side: e.side, face: e.face, lines: [] })
       now.lines.push({ from: e.from, cells: e.cells }); if (e.shot) now.some = e.shot

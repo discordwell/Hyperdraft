@@ -132,6 +132,14 @@ const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) flat.pu
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })
 /** one flame out of a bell: at rest it only glimmers */
 const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
+/** Where it has been a moment ago: one thin pale line behind each of its engines, or behind each of a flight. It is made only while it goes, and is gone a breath later */
+const LAST = 1.1
+function trail(p) {
+  const { it, k } = p, w = it.swarm, from = p.dark || p.gone ? [] : w ? (p.hull.where ?? []).map(([X, Y, Z]) => [X, Y, Z]) : it.jets.map(([X, Z]) => [X, 0.3, Z]), way = p.way ??= [], q = way.at(-1)
+  if (p.run > 0.12 && !p.act?.still && (!q || Math.hypot(p.position.x - q.x, p.position.z - q.z) > 5)) { if (q && Math.hypot(p.position.x - q.x, p.position.z - q.z) > 120) way.length = 0; way.push({ x: p.position.x, z: p.position.z, t: clock, at: from.map((a) => at(p, ...a)) }) }
+  while (way.length && clock - way[0].t > LAST) way.shift()
+  for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], f = 1 - (clock - b.t) / LAST; b.at.forEach((e, j) => a.at[j] && light.streak(a.at[j], e, (w ? 0.9 : 1.3) * k * Math.max(0, f), it.light.drive, 1, 0.85)) }
+}
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); p.hull.fly?.(clock + p.seed, p.run, p.load); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : [1, 0.7, 0.34].map((q) => q * p.warm)
@@ -140,6 +148,7 @@ function lie(p, dt) {
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
   if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [X, Y, Z, h] of p.hull.where) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.run, h) }
   for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, p.run)
+  trail(p)
   for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
 }
 

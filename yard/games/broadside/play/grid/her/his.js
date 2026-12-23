@@ -1,23 +1,24 @@
-// his.js: what he is built of. As long and as wide as she is, with his bays at the same places, and by other hands: long low narrow slabs laid beside each other with nothing between them, six bays that hang on them like buckles, black, and red where he opens.
-// From above one tells him from her by the holes in him: she is one mass, he is a frame. In front three thick plates to a side, one behind the other, swept back; behind them nothing is covered, and at his stern his engines hang in the open.
-import { barrel, bake, bell, cut, hue, KIND, rect, steps } from './build.js'
+// his.js: what he is built of. As long and as wide as she is, with his bays at the same places, and by other hands: deep red, a long low spine of four sloping planes, and six bays that hang on it like buckles.
+// From above one tells him from her by the holes in him: she is one mass, he is a frame. In front two thick plates to a side, swept back; behind them nothing is covered, and at his stern his engines hang in the open.
+import { barrel, bake, bell, cut, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { BAYS, HIS, MOUTH } from './line.js'
 
-const DECK = 12, FLOOR = 1, BACK = 22, WIDE = 58
-const O = { side: INK.himToo, deck: INK.him, slab: INK.himToo, edge: INK.him, red: INK.foe, deep: INK.himDark, dark: INK.himDark, steel: INK.himToo }
+export const DECK = 12, FLOOR = 1, BACK = 22, WIDE = 58
+/** down from the slit along his middle */
+const SLOPE = (x, z) => 17.4 - 0.27 * Math.abs(z)
+export const O = { side: INK.himToo, deck: INK.him, slab: INK.himToo, edge: INK.him, red: INK.foe, deep: INK.himDark, dark: INK.himDark, steel: INK.himToo }
 const GREAT = { long: 96, at: [-13, 0, 13], y: 7.5, r: 2.1, in: 42, out: 62 }
 
-function hull(g) {
-  // the spine: one low beam from end to end, and two long slabs on it with a slit between them
-  hue(g, O.side).prism(cut(-150, 150, 21, 6), -16, 6, { bev: 0.6 })
-  g.sides((s) => {
-    for (const [a, b, y] of [[-146, -72, 12], [-70, 28, 13], [30, 146, 12]]) hue(g, O.deck).prism(rect(a, b, s * 1.8, s * 19.5), 5.5, y, { bev: 0.8 })
-    // and to each side of the spine a rail as long as he is, on which the bays hang
-    hue(g, O.slab).prism(rect(-146, 118, s * 43, s * 56), -14, -4, { bev: 0.8 })
-    for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 })
-  })
-  hue(g, O.dark, KIND.hollow).prism(rect(-140, 140, -1.6, 1.6), 7, 8.3, { bev: 0 })
+/** the spine: one low beam from end to end, and on it long planes that slope down from the slit between them. to: how far forward they go */
+export function spine(g, to = 132) {
+  hue(g, O.side).prism(cut(-150, Math.min(150, to + 18), 21, 6), -16, 6, { bev: 0.6 }); const n = to > 90 ? 3 : 2, at = (i) => -147 + (to + 147) * i / n
+  g.sides((s) => { for (let i = 0; i < n; i++) plate(g, [[at(i), s * 1.4], [at(i + 1), s * 1.4], [at(i + 1) - 14, s * 21], [at(i) - (i ? 14 : 0), s * 21]], SLOPE, i % 2 ? O.slab : O.deck, { thick: 6 }) })
+  hue(g, O.dark, KIND.hollow).prism(rect(-140, to, -1.6, 1.6), 7, 8.3, { bev: 0 })
+}
+/** what every one of them has: a rail to each side of the spine, and his six bays on it like buckles */
+export function frame(g) {
+  g.sides((s) => { hue(g, O.slab).prism(rect(-146, 118, s * 43, s * 56), -14, -4, { bev: 0.8 }); for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 }) })
   for (const { x, s } of BAYS) {
     hue(g, O.side).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * WIDE), -15, FLOOR, { bev: 0.8 }); hue(g, O.slab).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * BACK), FLOOR, DECK, { bev: 0.6 })
     for (const e of [-1, 1]) {
@@ -26,20 +27,24 @@ function hull(g) {
     }
     hue(g, '#4a3230', KIND.floor).box(x, FLOOR, s * 40, 2 * MOUTH, 0.12, 35, { bev: 0 }); hue(g, INK.lamp, KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.6), 2 * MOUTH, 0.7, 2.6, { bev: 0 }); hue(g, O.red).prism(rect(x - MOUTH, x + MOUTH, s * (WIDE - 1), s * (WIDE + 1)), -9, -1, { bev: 0.5 })
   }
-  // where he is steered from: long and flat, at the end of his spine and not in the middle
-  steps(g, (d) => cut(-128 + d, -76 - d, 8 - d * 0.6, 3), 13.5, 19, O.deck, 2, 1.4); steps(g, (d) => cut(-122 + d, -92 - d, 5 - d * 0.5, 2), 19, 22.5, O.slab, 2, 1); hue(g, O.dark, KIND.hollow).box(-91.4, 19.6, 0, 1.2, 1.4, 7, { bev: 0 })
-  bow(g); stern(g);
 }
-/** Three plates to a side, one behind the other, each as thick as a bay is wide and swept back from the slit between the two halves of his bow */
-function bow(g) {
-  for (const [i, [tip, end, z, t, y]] of [[180, 124, 56, 21, 7], [158, 118, 45, 19, 13], [135, 112, 34, 17, 19]].entries()) g.sides((s) => {
-    const o = (d) => [[tip - 2 - d, s * (6 + d)], [tip - d, s * (11 + d)], [end + 3 - d, s * (z - d * 0.3)], [end - t + 6 + d, s * (z - d)], [end - t + 6 + d, s * (z - 9 + d)], [tip - t - 4 + d, s * (6 + d)]], p = s > 0 ? o : (d) => o(d).reverse()
-    hue(g, O.side).prism(p(0), -18 + 3 * i, y - 4, { bev: 0.9 }); hue(g, i === 1 ? O.slab : O.deck).prism(p(1.6), y - 4.2, y, { bev: 0.9 })
+/** where he is steered from: long and flat, at the end of his spine and not in the middle */
+export function bridge(g, y = 13) {
+  hue(g, O.slab).prism(mirror([[-130, 9], [-86, 9], [-76, 3.5]]), y, y + 7.5, { bev: 0.8, taper: 2.4 }); hue(g, O.deck).prism(mirror([[-124, 4.6], [-96, 4.6], [-90, 1.8]]), y + 7, y + 11, { bev: 0.7, taper: 1.2 })
+}
+const hull = (g) => { spine(g); frame(g); bridge(g); bow(g); stern(g) }
+/** Two plates to a side, one behind the other, each as thick as a bay is wide and swept back from the slit between the two halves of his bow; and the edge of the first one is bright */
+export function bow(g) {
+  const down = (h, k) => (x, z) => h - k * Math.abs(z) - 0.03 * Math.max(0, x - 110)
+  g.sides((s) => {
+    const o = (l) => l.map(([x, z]) => [x, z * s]); hue(g, O.side).prism(o([[179, 5], [178, 14], [121, 55], [104, 55], [104, 5]]), -18, 2, { bev: 0.5 })
+    plate(g, o([[179, 1.4], [179.4, 14], [118, 57], [103, 57], [150, 1.4]]), down(12, 0.12), O.deck, { thick: 11 })
+    plate(g, o([[150, 1.4], [150, 6], [112, 46], [106, 46], [106, 20], [118, 1.4]]), down(20, 0.17), O.slab, { thick: 11 })
+    plate(g, o([[180.4, 1.4], [180.4, 14.4], [118, 58], [116, 56], [178, 13]]), down(12.6, 0.12), INK.himEdge, { thick: 3, seam: 0, edge: 0.3, kind: KIND.rim })
   })
-  hue(g, O.red).prism(cut(100, 156, 4.2, 2), 6, 16, { bev: 0.6 })
 }
 /** Nothing over it and nothing beside it: a thin frame, four engines, and what feeds them */
-function stern(g) {
+export function stern(g) {
   hue(g, O.side).prism(rect(-172, -146, -4.4, 4.4), -9, 3, { bev: 0.6 }); for (const x of [-150, -164]) hue(g, O.slab).prism(rect(x - 1.8, x + 1.8, -44, 44), -7, -3, { bev: 0.4 })
   g.sides((s) => {
     bell(g, -181, -2, s * 15.5, 9.6, { long: 21, skin: O.steel, inner: INK.himDark }); bell(g, -174, -4, s * 38, 6.6, { long: 15, skin: O.steel, inner: INK.himDark })
@@ -51,10 +56,13 @@ const great = (g) => { hue(g, O.slab).box(0, -5.6, -58, 36, 4, 18, { bev: 0.6 })
 const lid = (g) => { for (let i = 0; i < 4; i++) { hue(g, i % 2 ? O.slab : O.deck).box((i - 1.5) * 11.1, -2.4, 17, 10.8, 2.8, 35, { bev: 0.5 }) } hue(g, O.deep).box(0, 0.2, 17, 36, 0.7, 3, { bev: 0.2 }) }
 const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).box((i - 0.5) * 22, -14, 0, 21.6, 14, 2.8, { bev: 0.5 }) }
 
-let made = null
-export const his = {
-  side: HIS.side, shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0) }),
+const ENGINES = [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]]
+let same = null // what moves is the same on all of them
+/** a ship of his side: its hull, and where its engines are, if they are others */
+export const built = (hull, engines = ENGINES) => { let made = null; return {
+  side: HIS.side, shapes: () => (made ??= { hull: bake(hull, 13, 1.3), ...(same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0) }) }),
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -20, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -3, up: DECK - 1.2 }, besides: null, great: GREAT,
   muzzles: GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 0.8]),
-  engines: [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]], jets: [[126, 2, 50], [-140, -2, 55]], edge: INK.himEdge, burns: [INK.foe, INK.fire]
-}
+  engines, jets: [[126, 2, 50], [-140, -2, 55]], edge: INK.himEdge, burns: [INK.foe, INK.fire]
+} }
+export const his = built(hull)

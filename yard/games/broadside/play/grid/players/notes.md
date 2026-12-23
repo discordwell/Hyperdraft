@@ -16,7 +16,7 @@ The captain (match.mjs, captain.mjs, chairs.mjs), 23 December:
 - The sealed swing is a small game of its own: his three against her three, odds for each, and a draw by a hash of what only he knows. So he is not read by playing the match twice from her side.
 - In odd games 8 parts of 10 go by the worst that can come of a swing and 2 by the plan itself: pure odds made him wait.
 - Whole strikes are tried first and then a beam over single orders: a beam alone never found three ships on one bay.
-- After a card that shows others (Scramble) he stops and thinks again. He once planned with flights that were not there.
+- What Scramble brings goes by the cards in the deck and not by their order, so he can count on it. Before that he planned with flights that were not there.
 - Looking three turns ahead against two is worth 3 hull a match with equal decks; twice as wide is worth nothing that can be measured.
 - When there is nothing in reach a ship goes toward him: without that he lay idle for half a match.
 - Hard and Regular differ in how far he looks and how many plans he weighs. His cards and his hull are not touched by it.

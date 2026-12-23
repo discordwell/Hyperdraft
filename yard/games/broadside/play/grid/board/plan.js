@@ -2,7 +2,7 @@
 // Everything is read from `see` and from END played on a copy (future.js). Numbers and names, no sentences: ../shadow/README.md has the door. Her black is drawn by the page, after this, and stays the loudest.
 import { bodies } from './future.js'
 
-import { GOLD, HARM, HERS, PALE, THEIRS } from './tones.js'
+import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, THEIRS } from './tones.js'
 
 const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 
@@ -39,7 +39,7 @@ export function plan(t, f) {
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
   // what they shoot, at whom, and what stands in the way
-  const lands = new Map(), add = (c, e) => { const k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
+  const lands = new Map(), add = (at, e) => { const c = e.bay >= 0 ? v.me.bays?.[e.bay]?.at ?? at : at, k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
   for (const s of turn.shots) {
     if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
     if (s.mine) continue // the line of a ship of hers is there already
@@ -51,12 +51,12 @@ export function plan(t, f) {
     for (const h of hits) if (h.to === 'me') add(h.cell ?? end, h)
   }
   for (const h of turn.bumps) if (h.to === 'me' && h.cell) add(h.cell, h)
-  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || h.stopped || 0), 0); if (n) t.tag(at(c), sc.UP, `−${n}`, `hit${all.some((h) => h.dmg) ? '' : ' held'}`) }
+  for (const { c, all } of lands.values()) { const sum = (is) => all.reduce((k, h) => k + (h[is] || 0), 0), n = sum('dmg'), held = sum('stopped'); if (n || held) t.tag(at(c), sc.UP, `−${n || held}`, `hit${n ? '' : ' held'}`) } // one number for a bay: what the hull loses there, or what the card in it takes
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
     const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
-    if (q.ends === 'crushed') { low.hatch(sc.poly(q.cell), GOLD, 0.9, 0.7); t.outline(low, [q.cell], GOLD, 1, { w: 4, y: 0.8 }) } // it lies in the way of a great ship, hers or his
+    if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const html = `${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 

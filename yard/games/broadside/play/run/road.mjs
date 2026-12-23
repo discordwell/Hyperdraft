@@ -252,8 +252,8 @@ export function road(toy) {
   function migrate(s) {
     try {
       const rows = s.chart.rows.flat(), h = s.here ?? {}, f = s.fight ?? {}, ids = (...list) => list.flat().filter(Boolean).map((q) => q.id ?? q)
-      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, h.offer ?? [], h.card, (h.finds ?? []).map((q) => q.card), f.hand ?? [], f.deck ?? [], f.pile ?? []).every((id) => toy.NAMES[id])) return null
-      if (!ids(s.parts, h.part, h.parts ?? [], h.stock ?? [], (h.finds ?? []).map((q) => q.part)).every((id) => PARTS[id]) || !ids(rows.map((q) => q.id), s.chart.end, s.fighting).every(lineup) || !ids(rows.map((q) => q.signal), h.signal).every((id) => SIGNALS[id])) return null
+      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, h.offer ?? [], h.card, (h.finds ?? []).map((q) => q.card), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
+      if (!ids(s.parts, f.him?.parts ?? [], h.part, h.parts ?? [], h.stock ?? [], (h.finds ?? []).map((q) => q.part)).every((id) => PARTS[id]) || !ids(rows.map((q) => q.id), s.chart.end, s.fighting).every(lineup) || !ids(rows.map((q) => q.signal), h.signal).every((id) => SIGNALS[id])) return null
       if (s.fight) toy.see(s.fight); see(s); return s.end || legal(s).length ? s : null
     } catch { return null }
   }

@@ -23,10 +23,11 @@ export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights
     void main(){ vec3 N = normalize(vN), c = back(vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0);
       if(k > 2.5 && k < 3.5) c = mix(c*0.3, ${vec(INK.lamp)}, step(0.5, well)); // the lamps of an open bay
       else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 ? 0.40 : 0.0); } // its floor, and as far as their light goes on it
-      else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.75*sun) : c; // a gun: dark, and one line of light along it
+      else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
+      else if(k > 7.5) c = uLine*(well < 0.5 ? 0.3 : 1.0);
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.80 ? ${vec(INK.space)} : piece(vL.xz*0.15 + vL.y*0.07) > 0.965 ? ${vec(INK.fire)} : c*0.44; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
+      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.34; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       gl_FragColor = vec4(c*(1.0 - 0.22*uHush), 1.0); }` })
