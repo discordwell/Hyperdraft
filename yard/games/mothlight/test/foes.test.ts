@@ -197,6 +197,23 @@ describe("what your cards do to its blow", () => {
     expect(marks(next)).toEqual({ heavy: 5 });
   });
 
+  // Regression (a test player, 2026-12-23): with 1 Exposed on Pip, gone by the time it strikes, the Star Dial's sign said 100 for a blow of 67, and the run was lost by it.
+  it.each([["exposed", 1], ["exposed", 2], ["shaken", 1], ["none", 0]] as const)("a sign tells the moves ahead as the plate will, with %s %i standing", (mark, n) => {
+    const marked = (room: string): GameState => {
+      const s = fight(room, ["fold", "flash", "fold", "fold", "fold", ...FILL], { hp: 900 }), enc = (s.screen as unknown as { enc: { player: { statuses: Record<string, number> }; enemies: { statuses: Record<string, number> }[] } }).enc;
+      if (mark !== "none") (mark === "exposed" ? enc.player : enc.enemies[0]!).statuses[mark] = n;
+      return s;
+    };
+    const plate = (s: GameState): string => foes(s)[0]!.intent!.text;
+    const dial = marked("3_compass");
+    const ahead = plateOf(dial)["dial"]!.match(/Next: (.+)\.$/)![1]!.split(". Then: ");
+    const one = play(dial, "play:1"), two = play(one, "play:3"), three = play(two, "play:4");
+    expect(ahead).toEqual([plate(one), plate(two), plate(three)]);
+    const mother = marked("2_beacon");
+    const [, attack, other] = plateOf(mother)["answers"]!.match(/If your last card is an attack: (.+)\. If not: (.+)\.$/)!;
+    expect([attack, other]).toEqual([plate(play(mother, "play:2:e1")), plate(play(mother, "play:1"))]);
+  });
+
   it("one drinks the light you hold and the other fears it", () => {
     const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL], { lit: 1 });
     const at = (state: GameState) => foes(state).map(shown);

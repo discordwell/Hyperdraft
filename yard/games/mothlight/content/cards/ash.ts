@@ -44,7 +44,7 @@ export const ashCards: CardDef[] = [
   card("sunrise", "Daybreak", "rare", 2, () => [does("burnUpTo", 2), sweep(scale(burned, 12, 7))],
     ["Burn up to #0 cards. Deal $1.",
     "Burn up to #0 cards. Deal $1. Costs 1 less for every 3 burned."], { less: (up) => (up ? { by: just(own("burnedBy3")) } : null) }),
-  habit("boats", "Burn the Boats", "rare", 2, () => [does("spend", 0)], (up) => [rule("boats"), on("burned", [sweep(6 + up)])],
+  habit("boats", "Burn the Boats", "rare", 2, () => [does("spend", 0)], (up) => [rule("boats"), on("burned", [sweep(6 + 2 * up)])],
     "Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal $t0.0."),
   card("bonfire", "Beach Fire", "rare", 0, (up) => [does("burnHand"), draw(scale(own("burnt"), 1)), ...(up ? [oil(1)] : [])],
     ["Burn your hand. Draw as many cards and one more.",

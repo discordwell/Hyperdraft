@@ -306,8 +306,14 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
   return ` ${said.join(" ")}`;
 }
 
-/** A move of a foe as it would land now. */
-const moveText = (es: EncSim, e: EnemyState, id: ActionId): string =>
+/** The fight as this foe comes to act, if your turn ended now: where its plate reads its blow. */
+const asItActs = (es: EncSim, e: EnemyState): EncSim => forecastTurn(es).enemies.get(e.uid)?.at ?? es;
+/**
+ * A move of a foe as its plate would say it. The signs read the marks as they stood in your turn, so with 1 Exposed on
+ * you, gone by the time it strikes, the Star Dial's said 100 for a blow of 67: a test player lost a run by it (2026-12-23).
+ */
+const moveText = (es: EncSim, e: EnemyState, id: ActionId): string => moveAt(asItActs(es, e), e, id);
+const moveAt = (es: EncSim, e: EnemyState, id: ActionId): string =>
   actionText({ game: es.game, combat: { es, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false } } }, actionDef(enemyDef(es.game.content, e.enemy).pattern, id, es.run.difficulty), "enemy");
 
 /**
@@ -332,7 +338,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
     return [{ id: t.is, title: traitDef(t, "").name, n, says: said }];
   };
   const pattern = enemyDef(es.game.content, e.enemy).pattern;
-  const move = (id: ActionId): string => moveText(es, e, id);
+  let acts: EncSim | null = null;
+  const move = (id: ActionId): string => moveAt((acts ??= asItActs(es, e)), e, id);
   const marks = traitsOf(es, e.enemy).flatMap((t): Mark[] => {
     switch (t.is) {
       case "guard":
