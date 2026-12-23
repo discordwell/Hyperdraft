@@ -3,7 +3,6 @@
 
 import type { ReactNode } from "react";
 import type { TuningName } from "@yard/core";
-import { wineCellarExample } from "@yard/content-noir";
 import { unavailable } from "../../../shell/src/cinema/available.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useLater } from "../shared/app/later.tsx";
@@ -17,7 +16,7 @@ import { useAnim } from "./parts.tsx";
 import type { Press, TitleRun } from "./TitlePage.tsx";
 import TITLE_FLAT from "./title-flat.webp";
 import { TitleBackdrop, TitlePage, TitleStill } from "./TitlePage.tsx";
-import { guidedSession } from "./teach/guided.ts";
+import { lessonsOwed, startLessons } from "./teach/course.ts";
 import { variantShown } from "./variant.ts";
 
 /** Who stands in the doorway behind Augie: who ended the last run, by the paintings he wears; nobody after a won one, or for someone who has no body. */
@@ -86,10 +85,11 @@ export function pressTitle(store: Store, what: Press): void {
       store.continueRun();
       break;
     case "new-run":
-      store.openNewRun();
+      if (lessonsOwed(store.getSnapshot())) startLessons(store, "newRun");
+      else store.openNewRun();
       break;
     case "guided":
-      store.load(guidedSession(store.pageGame, wineCellarExample));
+      startLessons(store, "title");
       break;
     case "wiki":
       openWiki();

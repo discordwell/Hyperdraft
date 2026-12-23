@@ -178,7 +178,7 @@ button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }
 .enc-badge[data-preview="true"] { border-style: dotted; outline: none; }
 [data-region=inspect] a { color: inherit; }
-/* The guided cellar's suggestion (SPEC §11.1): the next card, its target, the bands to spend and END TURN pulse.
+/* The lesson's marks (guide.ts): the next card, its target, the bands to spend and END TURN pulse.
    The one animation here is a hint, not a game event; reduced motion holds it still. */
 @keyframes enc-guide { 0%, 100% { outline-offset: 2px; } 50% { outline-offset: 8px; } }
 .enc-hand-card[data-guide="play"] > .enc-lift > .enc-card,

@@ -73,7 +73,7 @@ describe("the page's errands", () => {
 });
 
 describe("what comes next", () => {
-  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, lesson: false, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
   const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {

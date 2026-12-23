@@ -157,9 +157,8 @@ export type Snapshot = {
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
+  /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
-  /** Guided: the script's actions taken so far, "off" once the player left it (SPEC §11.1). */
-  readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
   readonly save: SaveLoad;
@@ -468,7 +467,6 @@ export class Store {
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
-      guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
       save: this.saveLoad,
@@ -613,7 +611,7 @@ export class Store {
     if (beats && straight) this.prologue = { phase: "black", straight: true };
     else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
-      // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
+      // the fight with the case's name over it; a fixture or a lesson goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
       else this.nameTheCase();
     }
@@ -696,6 +694,7 @@ export class Store {
   /** Settings' SHOW TIPS AGAIN (§8): every pencil note shows once more. */
   clearTaught(): void {
     this.session?.clearTaught();
+    if (this.settings.lessons === "learnt") return this.setSettings({ lessons: "met" });
     this.emit();
   }
 
@@ -996,7 +995,7 @@ export class Store {
     return true;
   }
 
-  /** Starts any prepared session: the guided cellar, a fixture. */
+  /** Starts any prepared session: a lesson, a fixture. */
   load(session: Session, beats = false): void {
     this.begin(session, beats);
   }
