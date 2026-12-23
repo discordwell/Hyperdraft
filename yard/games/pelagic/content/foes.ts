@@ -287,10 +287,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(5)], [light(9), light(7)], [light(8), light(7), light(4)], [light(10), light(8)], [light(8), light(7), light(5)]],
     frenzy: [[light(9), heavy(8), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
-  // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 116,
-    own: { word: "mouth", at: 58, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
+  // out. Then she is at her worst, and all of them are back. Most of her health lies behind her light: with half of it there,
+  // her second half was over in a turn.
+  "boss-2": { name: "Auntie Glim", health: 136,
+    own: { word: "mouth", at: 104, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    turns: [[grow(1)], [light(6), light(3)], [heavy(12, "gape"), light(3)], [light(7), heavy(9, "beckon")], [heavy(13, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(14, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
