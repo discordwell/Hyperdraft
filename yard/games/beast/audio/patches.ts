@@ -268,6 +268,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }),
 
   // ---- His scare, and what it does to a thing
+  // He sets out for it: big feet, and the air going with him up to where he crouches.
+  "beast.leaps": fx(300, -8, (s) => {
+    s.tone({ type: "sine", freq: s.vary(120, 0.05), to: 62, at: 0, dur: 0.09, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 700, q: 0.9, attack: 0.001, peak: 0.6 });
+    s.burst({ at: 0.04, dur: 0.22, type: "bandpass", freq: s.vary(520, 0.06), to: 1500, q: 0.9, attack: 0.13, peak: 0.8 });
+  }),
   // He scares: a clown's squeeze horn, twice, as a host would.
   "beast.honk": fx(360, -3, (s) => {
     const f = s.vary(330, 0.04);
@@ -311,6 +317,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   "thing.lunge": fx(400, -3, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
+  }),
+  // It gathers itself for a blow to come: wound up a notch at a time, each higher, over a growl that swells.
+  "thing.winds": fx(560, -5, (s) => {
+    for (let i = 0; i < 6; i++) {
+      s.burst({ at: i * 0.07, dur: 0.012, type: "bandpass", freq: 1500 + i * 260, q: 3, attack: 0.0005, peak: 0.4 + i * 0.08 });
+      s.modal(i * 0.07, [{ f: s.vary(300 + i * 55, 0.02), decay: 0.05, amp: 0.35 + i * 0.05 }]);
+    }
+    growl(s, 0.05, 0.45, 95, 0.45);
   }),
   // Cornered: it got out, and it hisses at him with its back to the wall.
   "status.cornered": fx(460, -5, (s) => {
