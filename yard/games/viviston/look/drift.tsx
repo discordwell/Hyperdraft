@@ -86,7 +86,7 @@ export function DriftPage(props: Props) {
       <Dust obs={obs} />
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
-      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!.src]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
+      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {DEEDS.map((deed, i) => there([pictures[deed]]) && <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
       </div>

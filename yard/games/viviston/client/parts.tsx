@@ -149,7 +149,7 @@ export function Undo() {
   const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${why}.`, key: "Ctrl+Z" });
   return (
     <button type="button" className="hf-undo" {...tip} data-control="undo" disabled={depth === 0} onClick={() => { point.leave(); store.send({ kind: "undo" }); }}>
-      <Mark name="undo" size={18} /><b>{UNDO.word}</b>{depth === 0 && <small>{why}</small>}
+      <Mark name="undo" size={18} /><b>{UNDO.word}</b>{depth === 0 && /* there the arrow is dull, and says why when one points at it (asked for so, 2026-12-23) */ !wanted && <small>{why}</small>}
     </button>
   );
 }

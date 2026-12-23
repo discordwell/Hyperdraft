@@ -129,10 +129,13 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
+  wreck: "A wreck",
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",
   gives: { eat: (n: number): string => `+${n} blood`, strip: (n: number): string => `+${boxes(n)}` },
+  /** What the drop and the container at a wreck mean, said when one points at them (asked for so, 2026-12-23). `strip`: null: no rack is free. */
+  worth: (eat: number, strip: number | null, feasts: boolean): string => (strip === null ? `She eats it for ${eat} blood. No rack is free for a container.` : `She eats it for ${eat} blood${strip === 0 ? "" : `, ${feasts ? "and" : "or"} strips it for ${boxes(strip)}`}.`),
   fate: { graft: "grafted", eat: "eaten", strip: "stripped" },
 } as const;
 
