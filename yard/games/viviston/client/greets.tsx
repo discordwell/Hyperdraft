@@ -73,7 +73,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const ship = her();
       if (ship === null) return;
       // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
-      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
+      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone && rests) arms = body.arms(host); /* a few pictures, and nothing to prepare */ else if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
       if (ship.coming() || arms === null) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
