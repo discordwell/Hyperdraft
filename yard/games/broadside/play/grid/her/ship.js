@@ -167,7 +167,7 @@ export function fit(p, list) { const key = list.map((q) => `${q.id}${q.bay}`).jo
 /** where a part sits at bay i, in cells from her middle: ahead, and to starboard */
 export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
 /** Whose sky it is: 0 to 2, the act of a run (sky.js). */
-export const heavens = (act) => sky.world(act)
+export const heavens = (act) => { voice.world(act); return sky.world(act) }
 /** What belongs to the great ships and is not in their groups: what burns and shines. Whoever shows them alone on another stage keeps it (../board/title.js, chart.js) */
 export const stays = () => [light]
 export function drop(p) { mends(p); fit(p, []); for (const q of [...adrift]) if (q.p === p) ends1(q); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }

@@ -12,7 +12,8 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: -2.4, loads: -0.4, groan: -9.5,
+  bed: -0.5, loads: -0.4, groan: -9.5,
+  'sails on': -0.5, 'sails into': -8, 'sails first': -9.9, 'lands yard': -11.3, 'lands wreck': -10.1, 'lands quiet': -15, 'lands signal': -3, steel: -6.2,
   laid: 1.2, taken: 4.3, dead: 1.4, turn: -6.7, pressed: 4.1, lifted: 2.8, drawn: 0.4, spent: -3.2,
   'far goes': -2.8, 'far turns': 2.8, 'far shot': -0.5, 'far gun': -2.8, 'far hit': 3.5, 'far stopped': 4.7, 'far held': 5.3, 'far in': 1.5, 'far lost': 2.5, 'far breaks': 4.1, 'far sweeps': -0.1, 'far blunt': 3.1, 'far blown': -2.2, runs: -5, 'stops his': 2.2, 'stops hers': 3.6,
   'lies gun': -2.6, 'lies again': -3, 'lies torpedo': 1.5, 'lies ship': 3.7, lid: -4.4, 'leaves flight': -0.2, 'leaves ship': -2.8, 'leaves torpedo': -5.1, home: -0.4, mends: -7.3,
@@ -21,7 +22,7 @@ const LEVEL = {
   'strip hers': -2.5, 'strip his': 0.4, ice: -5.3, crush: -3.7, comes: -8.1, board: 0.7, holds: -7.2, ram: -7.6, won: 0.3, lost: -0.9,
 }
 /** what else decides which row it is */
-const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
+const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
 const times = (dB) => 10 ** (dB / 20)
 let level = 1, lies = false // of what is being said; lies: it goes on under everything else, and gives way to the greatest blows
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
@@ -80,15 +81,17 @@ const later = (n, f) => { for (let i = 0; i < n; i++) f(i) }
 
 // ---------------------------------------------------------------- the bed: her engines, always
 /** rounds that never stop, each with a level of its own and a ceiling over it */
-const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240 }, layers = {}
+const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 900 }, layers = {}
+/** Where she is, by acts, and only the bed says it: how much of her low and of her hum is left there, how fast she runs, and what there is besides. In the Outer Ring there is nothing but her; in the Dense Ring small things run along her skin; at the Inner Edge she works against what pulls at her */
+const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 1.1, hum: 0.7, rate: 0.86, dust: 0, pull: 0.2 }]
 const STRAINS = 0.3 // how loud the high of a waiting swing is beside the low of it
-let she = { run: 0, swing: 0, q: 0, dead: false }, loads = 0, creaks = null
+let she = { run: 0, swing: 0, q: 0, dead: false }, place = 0, loads = 0, creaks = null
 function begins(name, b) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, bed); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = LAYERS[name]; f.Q.value = 0.4; s.connect(f); f.connect(g); s.start(now(), r() * b.duration); layers[name] = { s, f, g }; stands(1.2); if (name === 'loads') { const turns = loads; loads = 0; voice.loads(turns) } }
 /** by the quarters of hull she has lost: how much is left of the low of her, how thin she is, how rough, how fast she runs */
 const LOST = [[1, 1, 0, 1], [0.8, 1.05, 0.28, 0.985], [0.58, 1.1, 0.6, 0.965], [0.36, 1.2, 1.1, 0.94]]
 function stands(sec = 0.12) {
-  const t = now(), [low, hum, limp, rate] = LOST[she.q], { run, swing, dead } = she, to = (name, k, rate, s = sec) => { const l = layers[name]; if (!l) return; l.g.gain.setTargetAtTime(dead ? 0 : k * times(LEVEL.bed), t, dead ? 0.9 : s); l.s.playbackRate.setTargetAtTime(dead ? 0.3 : rate, t, dead ? 1.3 : 0.5) }
-  to('low', 0.20 * low * (1 + 0.8 * run + 0.5 * swing), rate * (1 + 0.05 * run - 0.07 * swing)); to('hum', 0.10 * hum * (1 + 1.1 * run + 1.3 * swing), rate * (1 + 0.04 * run - 0.05 * swing)); to('limp', 0.10 * limp * (0.6 + 0.6 * run + swing), rate)
+  const t = now(), [low, hum, limp, rate] = LOST[she.q], { run, swing, dead } = she, here = PLACES[place], to = (name, k, rate, s = sec) => { const l = layers[name]; if (!l) return; l.g.gain.setTargetAtTime(dead ? 0 : k * times(LEVEL.bed), t, dead ? 0.9 : s); l.s.playbackRate.setTargetAtTime(dead ? 0.3 : rate, t, dead ? 1.3 : 0.5) }
+  to('low', 0.20 * low * here.low * (1 + 0.8 * run + 0.5 * swing), here.rate * rate * (1 + 0.05 * run - 0.07 * swing)); to('hum', 0.10 * hum * here.hum * (1 + 1.1 * run + 1.3 * swing), here.rate * rate * (1 + 0.04 * run - 0.05 * swing)); to('limp', 0.10 * limp * (0.6 + 0.6 * run + swing), rate); to('dust', here.dust * (1 + 0.8 * run), 1); to('sand', here.dust * (1 + 0.8 * run), 1); to('pull', here.pull, 1)
 }
 
 // ---------------------------------------------------------------- what the ship and the table say
@@ -102,6 +105,19 @@ export const voice = {
     for (const s of creaks ?? []) s?.stop(t + 0.05); creaks = null
     if (turns) { let at = 1.6 + r(); creaks = Array.from({ length: 14 }, () => { const s = play('creak', { at, k: 0.032 * (0.5 + 0.7 * r()), rate: 0.7 + 0.3 * r(), p: r() * 1.6 - 0.8, low: 1100, wet: 1, onto: page }); at += 2.6 + 4.5 * r() + at * 0.06; return s }) } else if (was) play('creak', { k: 0.028, rate: 0.6, low: 700, wet: 0.6 })
   },
+  /** Which act it is, 0 to 2 */
+  world(act) { if (place === act || !PLACES[act]) return; place = act; if (A) stands(1.4) },
+  /** She goes from one place to another and the eye goes with her, in so many seconds: one stroke of her engines, there from the first moment and over when she has come, and never two. how: a row of WAYS */
+  sails(sec, how = 'on') { const { k, high, top, gives } = WAYS[how]; under(sec, k, high, top); if (gives) play(how === 'first' ? 'moan' : 'groan', { at: sec * (top - 0.42), k: gives, rate: how === 'first' ? 0.72 : 0.8, wet: 0.9, low: 1800 }) },
+  /** She has come to a stop, and what is there touches her. kind: as the map names it; in a fight it is the fight that does */
+  lands(kind) {
+    if (kind === 'yard') { play('shut', { k: 0.30, rate: 0.8, p: -0.6, wet: 0.7 }); play('shut', { at: 0.19 + 0.06 * r(), k: 0.24, rate: 0.88, p: 0.6, wet: 0.7 }); play('bolt', { at: 0.03, k: 0.15, rate: 0.72, p: -0.6, wet: 0.5 }); play('bolt', { at: 0.42 + 0.05 * r(), k: 0.18, rate: 0.7, p: 0.6, wet: 0.5 }) } // two clamps, and she is held
+    else if (kind === 'wreck') { play('torn', { k: 0.15, rate: 0.58, low: 2400, high: 90, p: -0.4, wet: 0.8 }); play('loose', { at: 0.3, k: 0.09, rate: 0.8, low: 2600, p: 0.2, wet: 0.6 }) } // something of it runs along her side
+    else if (kind === 'quiet') { let at = 0; later(3, (i) => { play('creak', { at, k: 0.17 / (1 + 0.5 * i), rate: 0.95 - 0.08 * i, high: 120, p: r() * 1.2 - 0.6, wet: 0.9 }); at += 0.34 + 0.2 * i + 0.12 * r() }) } // nothing burns any more, and she settles
+    else if (kind === 'signal') { let at = 0; later(3 + Math.floor(3 * r()), (i) => { play('rap', { at, k: 0.15 - 0.02 * i, rate: 0.8 + 0.5 * r(), p: 0.5, wet: 0.3 }); at += 0.09 + 0.2 * r() }) } // something small, off her side
+  },
+  /** Steel goes from hand to hand, in so many seconds */
+  steel(sec = 0.5) { later(4, (i) => play('laid', { at: sec * i / 4 + 0.05 * r(), k: 0.07 - 0.01 * i, rate: 0.62 + 0.09 * i + 0.1 * r(), wet: 0.3, onto: page })) },
   /** She comes round, in so many seconds: the engines at one end of a flank, then those at the other end of the other, then her whole length, and near the end what burns against it; then it settles. a, b: where her bow and her stern lie in the picture */
   groan(sec, a = 0, b = 0) {
     if (!on) return; loads = 0; for (const s of creaks ?? []) s?.stop(now() + 0.3); creaks = null
@@ -229,6 +245,13 @@ function blow(p, by, through) {
   }
   else if (by === 'ice') { play('ice', { k: 0.42, rate: 0.7, p, wet: 0.5 }); play('torn', { at: 0.05, k: 0.26, rate: 0.62, p, low: 1300, wet: 0.6 }) }
   else if (by === 'gun') { play('stopped', { k: through ? 0.40 : 0.50, rate: through ? 0.7 : 0.84, p, wet: through ? 0.4 : 0.2 }); if (through) play('inside', { k: 0.62, rate: 0.95, p, wet: 0.6 }) }
+}
+/** Her ways outside a fight: how loud, how high it opens, where in its time it is at its height, and how much her hull gives. on: to the next stop; into: down to a fight, and it grows until she is there; first: the one way of the eye from the first page into the run, into an act, and to the last page */
+const WAYS = { on: { k: 0.22, high: 1500, top: 0.45, gives: 0 }, into: { k: 0.42, high: 2300, top: 0.82, gives: 0.13 }, first: { k: 0.46, high: 1900, top: 0.55, gives: 0.2 } }
+function under(sec, k, high, top) {
+  const b = made.burn?.[0], onto = acts?.[act]; if (!on || !b || now() + shift < hush) return; const t = now() + shift + 0.004, s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), up = Float32Array.from({ length: 65 }, (_, i) => { const u = i / 64; return Math.sin(Math.PI / 2 * (u < top ? u / top : (1 - u) / (1 - top))) ** 1.6 }), rate = 0.72 + 0.08 * r()
+  s.buffer = b; s.loop = true; f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueCurveAtTime(up.map((v) => 150 + (high - 150) * v), t, sec); s.playbackRate.setValueCurveAtTime(up.map((v) => rate * (0.8 + 0.4 * v)), t, sec); g.gain.setValueCurveAtTime(up.map((v) => v * k * level), t, sec)
+  s.connect(f); f.connect(g); g.connect(onto.into); g.connect(gain(0.4, onto.steel)); onto.live.add(s); s.onended = () => onto.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.05)
 }
 /** Engines on a flank, felt through the wall they stand on */
 function burn(at, sec, k, p) { const b = made.burn?.[0]; if (!b) return; const t = now() + at, s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), q = A.createStereoPanner(), to = acts[act].low; s.buffer = b; s.loop = true; s.playbackRate.value = 0.92 + 0.12 * r(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(980, t + 0.35); q.pan.value = clamp(p, -1, 1) * 0.6; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(k * level, t, 0.09); g.gain.setTargetAtTime(0, t + sec, 0.13); s.connect(f); f.connect(g); g.connect(q); q.connect(to.into); g.connect(gain(0.25, to.steel)); to.live.add(s); s.onended = () => to.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.9) }
