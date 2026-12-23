@@ -24,8 +24,7 @@ A game with `audio: null` gets the shell's nine sounds and one track from these 
    (`client/test/words.test.tsx`, "the credits") also expects that `audio/table.ts` does not exist, and that line goes.
 5. `games/<id>/client/index.tsx`: `import { audio } from "./audio.ts";` and `audio,` for `audio: null`.
 
-Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game <id>`, and
-`pnpm yard check --check audio.heard --game <id>`. The built track and its download are git-ignored; commit neither.
+Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --game <id>`, and play a fight with the sound on. The built track and its download are git-ignored; commit neither.
 
 - **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
   slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays

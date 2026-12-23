@@ -1,9 +1,9 @@
-# Moult: the build of 02:40 on 23 December 2026 (da0d318bc), read by 03:30
+# Moult: the build of 02:40 on 23 December 2026 (da0d318bc), read by 03:30, put right at 04:00
 
-- **As it stands a strong human should win about one run in ten on Hard.** Our strongest test player, which chooses its cards by trial fights, won 3 of 30 runs, so 3 to 26 in 100. The player with a person's habits won 2 of 30, so 2 to 21 in 100.
-- **Act 1 is where a run is lost, for everybody.** 20 of the strongest player's 27 lost runs end there, and 25 of the other's 28.
-- **Its hard fights end most of them.** Annis Thrupp ended 9 of the 20 fights with it and The Ant-lion 9 of 22; they take 26 and 18 of 70 health.
-- **Fights with two foes cost far more than fights with one.** Trap-jaw and Bombardier takes 24 health, Snail-hunter and Trap-jaw 16, Squire and three Keds 15; Trap-jaw alone takes 5 and the Lousy Watchman 4.
-- **Act 3 is nearly free for whoever gets there:** an ordinary fight takes 7 health of the strongest player and none of the other, and nobody who reached its boss Perkin Loy lost to it (five times).
-- **What to change first:** the pairs of Act 1 down by a quarter to a third and The Ant-lion later, then Act 3 up. Act 2 needs about half of that rise. The game's lead is doing this now.
-- How: 60 runs on Hard, the same 30 starts for two test players that see only what a player sees. The kinds of deck were not played on this build; the next build changes these numbers and is read again.
+- **A strong human should win about four runs in five on Hard.** The game's own test player, which knows how a moult pays, won 24 of 30 runs, so 63 to 90 in 100. This page first said one in ten: our own strongest player won 3 of the same 30, and that said how little it knows of moulting, not how hard the game is.
+- **What it takes to know this game is the road and the cards, more than the fights.** Our player on the other's road won 16 of 30, and the other on our player's road 5 of 30.
+- **For that strong player nothing here is dear.** An ordinary fight takes 2 to 4 of 70 health and a hard one 5 to 9, in every act. The three bosses take 7, 2 and 1.
+- **It goes round most hard fights:** a little over one in a run. What a hard fight gives is not yet worth going there for.
+- **For a player with a person's habits the game is hard:** 2 of 30, and 25 of its 28 lost runs end in Act 1. There the hard fights Annis Thrupp and The Ant-lion end the most, and fights with two foes cost three to five times what one foe does.
+- **What to change first:** Act 3 and the bosses of Acts 2 and 3 up, for whoever knows the game; the pairs of Act 1 a little down, for whoever is learning it.
+- How: 60 runs on Hard by our two test players and 90 by the game's own and its two halves, all on the same 30 starts. All of them see only what a player sees. The kinds of deck were not played.

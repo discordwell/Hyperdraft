@@ -15,8 +15,8 @@ import type { CardUid, EncSim, Game, GameState, Mechanic, RngKey } from "../../.
 import { SCHEMA, cloneState, contentHash, createLog, encSim, encounterKey, endTurnThroughEnemyTurn, initialRun, legalAction, observe, rngKeys, seed, startEncounter, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
 import type { BotSpec } from "../../../packages/sim/src/index.ts";
 import { evaluate, makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
-import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
-import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
+import contractCheck from "../../../packages/lint/src/mechanic/contract.ts";
+import type { Ctx, Verdict } from "../../../packages/lint/src/types.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { EXAMPLE, STARTER, card, fight } from "../content/keys.ts";

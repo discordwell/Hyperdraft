@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, HubView, Observation } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";

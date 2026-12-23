@@ -70,10 +70,10 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Roguelikes are usually better with a story that is invisible if you have to have one." (12-23) "A lot of the story is told in the gameplay."
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
-  relic: "What is she doing?" It is "fine if you pick one up from a low-security area".
+  relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
 - "Go very light on essential story beats." (12-02)
-- "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
-- Between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Short: "I kinda skip through it to get straight to the gameplay." (12-20)
+- Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
+- Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
 
 *Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
