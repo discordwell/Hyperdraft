@@ -591,7 +591,7 @@ A campaign train on the lake trestle, election eve · a room of its own, `case/t
 
 *He is worth as much as the people clapping for him.*
 
-- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech." On Hard, 9.
+- **Says:** "Everyone clapping mends him 8. Everybody else in the room puts 7 on his speech." On Hard, 9. With nobody clapping, the sign under the file is struck out.
 - **Who:** Mayor Hale, 250. From T2, in turn: a speech, 12, and 7 more for each other person in the room; he strikes it from the record, 20, and 3 off the book (*answer: book*), or with the book read waves the engineer on, 20, and 3 off *Stop the train* (*answer: key*; with the train stopped too, 24); and he cuts the ribbon, 18 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
 - **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
@@ -1138,7 +1138,7 @@ The department store, the street windows · plate `district/lantern_row`
 *The mannequins only move when you're not looking.*
 
 - **Says:** "They step nearer every turn. Each lens you spend holds one still; a scry holds all, the doorway too."
-- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16, a blow he shows in grey the turn before, as he takes the last step. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.

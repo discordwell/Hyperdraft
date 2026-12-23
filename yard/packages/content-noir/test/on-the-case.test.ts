@@ -86,7 +86,7 @@ describe("what stops a move is shown with it, from the first moment it is shown"
           if (answer !== undefined) answered++;
           expect(i?.stop === undefined ? null : i.stop.symbol ?? "gold", `${kase}, turn ${turn}: ${e.enemy} ${i?.action}`).toBe(answer === undefined ? null : "gold" in answer ? "gold" : answer.symbol);
         }
-        for (const e of seen(s)) if (turn > 1 && !e.justIn && e.intent !== null && !e.intent.hesitate && moveOf(e.enemy, e.intent.action)?.ahead === true) expect(told.get(`${e.enemy} ${e.intent.action}`), `${kase}, turn ${turn}: ${e.enemy} ${e.intent.action} was not told the turn before`).toBe(e.intent.stop!.symbol);
+        for (const e of seen(s)) if (turn > 1 && !e.justIn && e.intent !== null && !e.intent.hesitate && ((a) => a?.ahead === true && a.answer !== undefined)(moveOf(e.enemy, e.intent.action))) expect(told.get(`${e.enemy} ${e.intent.action}`), `${kase}, turn ${turn}: ${e.enemy} ${e.intent.action} was not told the turn before`).toBe(e.intent.stop!.symbol);
         told = ahead(s);
         s = end(game, edit(s, (x) => { x.run.hp = x.run.maxHp = 5000; }));
       }
@@ -153,6 +153,19 @@ describe("Benny's envelope", () => {
     expect(him(taken, "benny_lusk").intent!.action).toBe("pistol_whip");
     expect(board(taken).incoming.total - board(refused).incoming.total).toBe(said);
   });
+});
+
+// Regression (a player, 2026-12-23): what a drink costs stood by END TURN once he had been told no, and on turns he offered nothing.
+it("Benny's sign says what taking it costs while he holds it out, and is struck out at every other time", () => {
+  const sign = (x: GameState) => (board(x).mech!["case"] as { says: { short: string; sign: { off?: true } } }).says;
+  const { s, who } = about({ case: "bennys_envelope", who: "benny_lusk", move: "have_a_drink_augie", answer: "lips", step: "" });
+  expect([sign(s).sign.off, sign(s).short]).toEqual([undefined, expect.stringContaining("Take it")]);
+  const told = act(game, s, { t: "answer", enemy: him(s, who).uid, card: enc(s).piles.hand[0]!.uid }).state;
+  expect(sign(told).sign.off).toBe(true);
+  // Told no, he whips you next, and that is no offer.
+  expect(sign(end(game, told)).sign.off).toBe(true);
+  // Taken, it is the slow turn's.
+  expect(sign(end(game, s)).sign.off).toBeUndefined();
 });
 
 // He was easily let be on most boards, and on five of twelve there was no answering him at all (2026-12-23): now there is, two turns of three.
