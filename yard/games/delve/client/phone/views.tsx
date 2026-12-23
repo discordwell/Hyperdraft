@@ -360,7 +360,7 @@ export function PhoneReward(props: Props) {
     <PhonePage {...props} region="reward">
       {kind === "fight" && <RoomOpens />}
       {heading !== null && (
-        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
           {kind === "fight" && cards.length > 0 ? ` ${TAKE_LINE}` : null}
         </h2>
