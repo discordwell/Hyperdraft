@@ -31,7 +31,7 @@ import { picturesOf, useThere } from './there.ts';
 /** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
 const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56, IN = 1.05;
 /** All of them are smaller by as much as the longest words over one need. */
-const SMALLER = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
+export const SMALLER = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** So long, in ms, until a hand that was pulled out lies along her back. */
 const LIES = 950, OUT = 380;
@@ -82,19 +82,19 @@ export function GrowPage(props: Props) {
 /** As `shownOf` has it; null: it is held between the fingers of one. */
 export const handOf = (c: CardOffer): InHand['whole'] => shownOf(c.id, faceOf(c).family);
 /** Its grip, beside the hand. */
-export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: thing.y - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
+export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false, tip }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean; /** Where the fingers begin, if they are not as high as they can be. */ readonly tip?: number }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: Math.max(thing.y, tip === undefined ? 0 : tip + (phone ? 4 : 10)) - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
 /** How high the fingers of a hand reach that is so large (`hands.tsx`), or the thing that lies in one. */
 export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / highOf(hand); return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
 /** The least and the largest letters of such words. */
-export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number, most: number]>> = { desk: [15.4, 18], phone: [9.5, 12] };
+export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number, most: number]>> = { desk: [15.8, 18], phone: [9.5, 12] };
 /** What these pages ask stands at the upper left, always, where a signal has its title, in these very words (asked for so, 2026-12-23). `line`: all in one line over the words, where a phone has no room beside them. */
 export const Asking = ({ title, under, line = false }: { readonly title: string; readonly under?: ReactNode; readonly line?: boolean }) => <header className="lk-asking" {...(line ? { 'data-line': '' } : {})}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
 export const ASKS = {
   grow: { title: 'A new hand.', under: 'Take one.' }, take: { title: 'Take one.' }, further: 'One hand grows stronger.', home: 'One of our parts goes home.',
   room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'We hold more than she has racks for.' : `No rack is free for ${name}.`, under: 'Cut one of these loose.' }),
 } as const;
-/** How high that line is, and what stands beside the words at the upper left on a desk. */
-export const LINE = 15, BESIDE = 72;
+/** How high that line is on a phone. */
+export const LINE = 15;
 /** So much air is between the bar and the longest words. */
 const UNDER_BAR = 24;
 /** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
