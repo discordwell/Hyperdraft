@@ -4,8 +4,6 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
-import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
@@ -14,12 +12,10 @@ import { GLYPH, Thing, figureIn, whoLine } from "../event.tsx";
 import { cardFace, upgradesOf } from "../pack.tsx";
 import { Face } from "./face.tsx";
 import type { Props } from "./page.tsx";
-import { Beside, actNow, Heading, Page, onPhone, pageObs, unitOf } from "./page.tsx";
+import { Beside, actNow, Heading, Page, onPhone, pageObs, unitOf, useStill } from "./page.tsx";
 
 /** What the choice just made did, while its page is open. */
 export const cameOf = (m: Model): CameAt | null => (m.came === null ? null : ((pageObs(m) as Tried | null)?.came ?? null));
-
-const useStill = (): boolean => levelOf(useSnap().shell.settings.motion) === "off";
 
 const COUNT_MS = 700, WAIT_MS = 250;
 /** A number on its way from what it was to what it is. */

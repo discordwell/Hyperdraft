@@ -27,7 +27,7 @@ const semitones = (n: number): number => 2 ** (n / 12);
 const held = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 const fightOf = (o: ObsOf<Shape> | null | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
 /** She stands at a stop of the kind `chest`, which is an oyster. */
-const atOyster = (o: ObsOf<Shape> | null | undefined): boolean => o != null && fightOf(o) === null && o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind === "chest";
+export const atOyster = (o: ObsOf<Shape> | null | undefined): boolean => o != null && fightOf(o) === null && o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind === "chest";
 const inside = (within: Within, kind: Block<GameEvent>["block"]) => within.find((b) => b.block === kind) ?? null;
 
 /** The foe `uid`, by what the step began or ended with. */
@@ -116,7 +116,9 @@ function hurt(e: Event<"hit">, within: Within, at: At): Ask[] {
   const who = actor(within, null, at);
   const under = -held(1.5 * k, 0, 6);
   const by = who?.foe.hits[who.move] ?? who?.foe.hit;
-  const how: Ask[] = act === null || who === null || by === undefined ? [] : [{ sound: typeof by === "string" ? by : by[k === hits.length - 1 ? 1 : 0], rate: who.foe.size * semitones(held(3 - e.amount / 7, -3, 3) + 0.6 * k), gain: under }];
+  // A cuff beside something greater that it does (a door shut, an arm lifted) is not to be heard over it.
+  const cuff = who !== null && hits.length === 1 && e.amount < 16 && who.foe.moves?.[who.move] !== undefined && who.foe.hits[who.move] === undefined ? 6 : 0;
+  const how: Ask[] = act === null || who === null || by === undefined ? [] : [{ sound: typeof by === "string" ? by : by[k === hits.length - 1 ? 1 : 0], rate: who.foe.size * semitones(held(3 - e.amount / 7, -3, 3) + 0.6 * k), gain: under - cuff }];
   if (through <= 0) return e.amount > 0 && e.absorbed > 0 ? [...how, { sound: "shell.held", rate: semitones(held(4 - e.amount / 4, -5, 3)), gain: under }] : how;
   const part = share(through, at);
   if (part >= 0.2) return [...how, { sound: "hurt.3", dip: 9, gain: under }];
@@ -268,11 +270,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
-    case "day": {
-      // Out of the oyster, once it has shut.
-      const shut = atOyster(at.before) && inside(within, "reward")?.label === "takeRelic" ? 420 : 0;
-      return [{ sound: "pen", after: shut }, { sound: "road", after: shut + 130 }];
-    }
+    case "day": return [{ sound: "pen" }, { sound: "road", after: 130 }];
     // The last of it is a man on a floor, and then pictures.
     case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];

@@ -17,8 +17,9 @@ import { Deal, fitCards } from "./face.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
+import { Falls, useShut } from "./oyster.tsx";
 import type { Props } from "./page.tsx";
-import { Beside, FRIEZE, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Beside, FRIEZE, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf, useStill } from "./page.tsx";
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -36,9 +37,13 @@ export function Reward(props: Props) {
   const boss = last?.kind === "last";
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o);
+  // The replay holds this page once she has taken one: the run has it already, and the page not yet.
+  const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
+  const taken = chest ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
+  useShut(chest);
   return (
     <Page {...props} region="reward" ground={chest || fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never)} className="m-offer">
-      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture="page/chest-1" from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
+      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? "Take one" : "Take it"}</Heading>
         <PaidOut paid={moreOf(o).paid} />
@@ -54,7 +59,7 @@ export function Reward(props: Props) {
       {relics.length > 0 && (
         <div data-region="options" className="m-things" data-as={chest ? "rows" : undefined}>
           {relics.map((r) => (
-            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
+            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" gone={taken !== null && taken !== r} />
           ))}
         </div>
       )}

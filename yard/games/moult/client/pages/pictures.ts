@@ -11,6 +11,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "person/pask": new URL("./pictures/person/pask.webp", import.meta.url).href,
   "person/walkelin": new URL("./pictures/person/walkelin.webp", import.meta.url).href,
   "page/chest-1": new URL("./pictures/page/chest-1.webp", import.meta.url).href,
+  "page/chest-shut": new URL("./pictures/page/chest-shut.webp", import.meta.url).href,
   "page/her": new URL("./pictures/page/her.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
@@ -26,7 +27,7 @@ export const PLATES: Readonly<Record<string, string>> = {
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/cut", "relic/horn", "relic/wedge", "person/lugg", "page/chest-1", "page/her", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/cut", "relic/horn", "relic/wedge", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -39,6 +40,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "person/pask": 0.505,
   "person/walkelin": 0.417,
   "page/chest-1": 1.000,
+  "page/chest-shut": 1.000,
   "page/her": 0.909,
   "page/rest-1": 1.500,
   "page/shop-1": 0.666,

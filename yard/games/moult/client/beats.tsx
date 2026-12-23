@@ -10,6 +10,7 @@
 
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Weight } from "../../../packages/shell/src/game.ts";
+import { atOyster } from "./audio/cues.ts";
 import type { Shape } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
@@ -22,6 +23,8 @@ import { HERO, enemyId, weightOf } from "./table.tsx";
 
 /** How long the hand waits for the foes as a fight opens. */
 const OPENS_MS = 430;
+/** How long an oyster's page stays once she has taken one of its things: it shuts (pages/oyster.tsx). */
+const SHUTS_MS = 480;
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Within = readonly Block<GameEvent>[];
@@ -221,6 +224,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "turnStarted":
       if (e.turn === 1) return [];
       return [{ beat: "turn", who: HERO }];
+    case "relic":
+      return atOyster(at.before) ? [{ beat: "hold", ms: SHUTS_MS, press: "ends" }] : [];
     case "encounterStarted":
     case "encounterEnded":
     case "day":
