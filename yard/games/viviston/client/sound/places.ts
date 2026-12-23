@@ -90,7 +90,7 @@ export const PLACES = {
   },
   /** Her hand lies on the hull of a ship that sleeps, and through it she feels whoever is in there breathe: in and out, twice, slow, with all that iron between them. */
   sleeper: {
-    bus: "effects", takes: 2, ms: 6400, level: -13,
+    bus: "effects", takes: 2, ms: 6400, level: -8,
     draw: (b, take, out) => {
       const g = near(b, 0.15, out), hull = b.filter("peaking", 148 + take * 9, 5, g, 9), long = 2.75 + take * 0.2;
       for (let i = 0; i < 4; i++) finger(b, 0.01 + i * 0.05, 112 + i * 8, 0.45 - i * 0.07, g);
@@ -123,7 +123,7 @@ export const PLACES = {
   },
   /** The shadow of the Harrow falls on her. There is nothing to hear: there is one tone under everything, so low that it is felt, and it grows until he is there (asked for so, 2026-12-23). */
   "shadow.look": {
-    bus: "effects", takes: 1, ms: 3600, level: -9,
+    bus: "effects", takes: 1, ms: 3600, level: -7,
     draw: (b, _take, out) => {
       const g = b.gain(0, out);
       line(g.gain, [[0, 0], [0.6, 0.6], [1.25, 1], [1.7, 0.85], [2.6, 0.3], [3.5, 0]]);

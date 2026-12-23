@@ -190,9 +190,9 @@ export const BITES = {
   },
   /** The Harrow shuts its jaw: two halves of a bow as long as a street, the one a little after the other, with a rib of hers between them. It is the heaviest thing of the first act (asked for so, 2026-12-23): what is under it gives far down, all of her shakes with it, and it is a while until that is still. */
   "harrow.look": {
-    bus: "effects", takes: 2, ms: 2300, level: 2,
+    bus: "effects", takes: 2, ms: 2300, level: 2.8,
     draw: (b, take, out) => {
-      const g = near(b, 0.34, out), hard = b.strain(3, g), second = 0.052 + take * 0.008;
+      const g = near(b, 0.34, out), hard = b.strain(3, g), second = 0.105 + take * 0.012;
       for (const [at, f, l] of [[0, 74 - take * 3, 1], [second, 57 - take * 2, 1.15]] as const) {
         thud(b, at, f, f * 0.4, 0.6, 1.4 * l, hard);
         thud(b, at + 0.003, f * 2.3, f * 0.9, 0.2, 0.7 * l, hard);
@@ -202,7 +202,7 @@ export const BITES = {
       // Forty teeth, from the hinge to the tip.
       grains(b, second + 0.01, second + 0.15, 16, 300, 1100, 0.6, hard, 1.2);
       // It bears down, and she gives: slowly, and deep.
-      yields(b, 0.12, 0.55, [[0, 150], [0.43, 86]], 1.3, g);
+      yields(b, 0.18, 0.55, [[0, 150], [0.37, 86]], 1.3, g);
       grind(b, [[0.14, 41], [0.55, 33]], [[0.14, 0], [0.26, 0.4], [0.5, 0.45], [0.56, 0]], g);
       trembles(b, [[0.1, 0], [0.26, 0.8], [0.52, 0.8], [1.3, 0.12], [1.7, 0]], 46, g);
       // It opens, and what it held comes back up.
