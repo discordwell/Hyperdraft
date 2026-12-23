@@ -2,7 +2,7 @@
 // in hands of one to twelve (each width a card has there once). Every card has its name. By the browser's own boxes its
 // letters touch neither the card's numbers nor its cost nor its pearls and are all inside the box they are drawn in, and
 // cost and numbers stand apart. On a desk its words stand at 16 px wherever the hand keeps them so (client/table.tsx
-// `wordsAt`). With --phone the card read over the hand is held to the same. Then it says how large the words stand and what
+// `wordsAt`). With --phone, in the hand of one, the card read over it is held to the same. Then it says how large the words stand and what
 // the pictures keep. Regressions (2026-12-23): with the numbers at the card's top, "Wreckfish" ran 15 px under its own 4/4 in
 // a hand of seven; and in a phone's hand of eight The Shoal Turns had no name.
 // On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
@@ -110,7 +110,7 @@ for (const n of COUNTS) {
     }
     done.add(size);
     all.push(...got.map((g, j) => ({ id: ids[j]!, ...g })));
-    if (o.phone && n === COUNTS[0]) for (const [j, id] of ids.entries()) {
+    if (o.phone && n === 1) for (const [j, id] of ids.entries()) {
       await page.locator("[data-hand-card]").nth(j).tap({ timeout: 5000 });
       look.push(...(await settled("[data-peek]", 1)).map((g) => ({ id, ...g })));
       await page.locator("[data-hand-card]").nth(j).tap({ timeout: 5000 });
