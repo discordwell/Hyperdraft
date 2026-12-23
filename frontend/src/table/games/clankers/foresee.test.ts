@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
+import { aboutOf } from '../../module';
 import { foresee } from './foresee';
-import type { Clankers } from './types';
+import clankers from './index';
+import type { Card, Clankers } from './types';
 
 const robot = (power: number, body: number) => ({ name: 'Tinkerling', power, body, parts: [] });
 const side = (robots: string[], workshop: number) => ({ robots, workshop, workshop_if_they_all_strike_back: null });
@@ -13,11 +15,21 @@ const attacked = (by: 'you' | 'foe') => ({
 it('while they attack, your workshop reads what their whole turn leaves of it', () => {
   const seen = foresee(attacked('foe'), null);
   expect(seen.shop.you).toBe(4);
-  expect(seen.if.you).toBeTruthy();
+  expect(seen.if.you).toBe('end');
 });
 
 it('your own attack reads what the fight leaves, for the turn goes on', () => {
   expect(foresee(attacked('you'), null).shop.foe).toBe(7);
+});
+
+// On what the number in the ring hangs was a sentence on the page (the owner, 2026-12-23): it is a sign, and told where one points at it.
+it('the number beside a workshop that is attacked says what it hangs on where one points at it', () => {
+  const told = (by: 'you' | 'foe', phase: string, back: number | null = null) => {
+    const plain = attacked(by), board = { ...plain, phase, you: { ...plain.you, core: 'mine', workshop_if_they_all_strike_back: back }, foe: { ...plain.foe, core: 'theirs' } } as unknown as Clankers;
+    return ['mine', 'theirs'].map((id) => aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, id, board).now);
+  };
+  expect(told('you', 'attacking', 5)).toEqual(['[back] If every robot over there attacks next turn, and nobody blocks, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
+  expect(told('foe', 'blocks')).toEqual(['[end] At the end of this turn, with all that fires then, this workshop is down to 4.', undefined]);
 });
 
 it('a robot in an attack reads the power it hits with', () => {

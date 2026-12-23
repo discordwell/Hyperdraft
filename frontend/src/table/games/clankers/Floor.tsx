@@ -6,6 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, styleOf, type SetsOut } from './beat';
+import { Hangs, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -173,7 +174,7 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
 /** How far down a workshop is, seen on its AI: a hole for each third, then smoke and a lean; at nothing it hangs over, dark. */
 const wornOf = (left: number): number => (left <= 0 ? 4 : [0.6, 0.35, 0.15].filter((part) => left <= part * SAID.numbers.workshop).length);
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
-export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: string; at: { x: number; y: number } }) {
+export function Core({ who, board, struck, hall, next, open, at }: { who: Who; board: Clankers; struck: Struck | null; hall: Hall; next: unknown; open?: Ahead; at: { x: number; y: number } }) {
   const side = board[who], card = board.cards[side.core], cut = cutOf(card);
   const blow = struck?.beat, hurt = blow?.side === who && !!blow.through;
   // The hit comes by way of a robot in between, or straight; only then is anything seen of it.
@@ -209,7 +210,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
         {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
-        {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
+        {open && next !== undefined && <Hangs on={open} n={next} />}
       </span>
     </Thing>
   );
