@@ -447,6 +447,7 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
   const cell = Math.min(h/ROWS, half/NAME.w, (line-4)/NAME.line), wide = NAME.w*cell;
   return `
   .mine-title [data-region=title]{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important}
+  .mine-title [data-words=story]{text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
   .mine-title [data-region=title] h1{position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
 `;
 }
@@ -457,7 +458,7 @@ export const firstStyle = (phone: boolean): string => `
   ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
   ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}
   ${FIRST}:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 ${I.workDeep},0 0 0 ${I.key}}
-  ${FIRST} [data-region=goes-on]{display:block;font-size:${phone ? 12 : 16}px;font-weight:600;letter-spacing:.02em}
+  ${FIRST} [data-region=goes-on]{display:block;text-transform:none;font-size:${phone ? 12 : 16}px;font-weight:600;letter-spacing:.02em}
 ${phone ? "" : `  ${OTHERS}{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}
 `}`;
 
