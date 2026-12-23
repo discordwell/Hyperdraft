@@ -230,6 +230,8 @@ const noCast = (before: boolean): Cast => ({ is: "none", before, t: Number.NEGAT
 /** As it is there at rest, for the next to come to; and not what was there before it. */
 const atRest = ({ was, ...c }: Cast): Cast => ({ ...c, t: Number.NEGATIVE_INFINITY, over: Number.NEGATIVE_INFINITY, from: 1, knocks: [] });
 
+/** How long one takes to its new place when others come or go, ms. */
+const SLIDES_MS = 260;
 /** The dead beast she drags over, stood on end, and how it stands. */
 const DRAGGED = "foe/slater/rest", ON_END = 1.38;
 /** What its splinters are of. */
@@ -1273,10 +1275,10 @@ export class Company {
     return ease.both(shut) * (d === null || end === null ? 1 : 1 - ease.both(Math.min(part(t, d.t, d.t + DOOR.ms), 1 - part(t, end - DOOR.ms, end))));
   }
   private slide(a: Actor, t: number): number {
-    return a.slid.from * (1 - ease.both(part(t, a.slid.t, a.slid.t + 260)));
+    return a.slid.from * (1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS)));
   }
   private slips(a: Actor, t: number): number {
-    return a.slid.up === undefined ? 0 : a.slid.up * (1 - ease.both(part(t, a.slid.t, a.slid.t + 260)));
+    return a.slid.up === undefined ? 0 : a.slid.up * (1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS)));
   }
   private size(a: Actor, t = Number.POSITIVE_INFINITY): number {
     if (a.kind !== "hero") return a.shut && !a.fallen ? (this.actors.get(HERO)?.tall ?? a.tall) * grown(this.moults) : a.tall * this.apart(a)[0];
@@ -1861,6 +1863,17 @@ export class Company {
       return a !== undefined && !(a.doing?.is === "enter" && t < a.doing.t + a.doing.ms * 0.8);
     });
   }
+  /** How far each on its way from one place in the fight to another still is from it, px, and what share of the way is left: its bar and its signs go with it. */
+  away(clock: number): ReadonlyMap<FigureId, { readonly x: number; readonly y: number; readonly left: number }> {
+    const t = this.felt(clock), out = new Map<FigureId, { readonly x: number; readonly y: number; readonly left: number }>();
+    for (const id of this.order) {
+      const a = this.actors.get(id);
+      if (a === undefined || a.slid.t >= 1e15 || t >= a.slid.t + SLIDES_MS || t < a.slid.t) continue;
+      const left = 1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS));
+      if (left > 0) out.set(id, { x: a.slid.from * left, y: (a.slid.up ?? 0) * left, left });
+    }
+    return out;
+  }
   placed(t: number): boolean {
     return this.present(t).length === this.order.length;
   }
@@ -1898,7 +1911,7 @@ export class Company {
         if (d.is === "blow" && a.over !== undefined) a.slid = { from: a.over * d.step.to, t: 1e15 };
         if (d.is !== "fall" && d.is !== "dies") a.doing = null;
       }
-      if ((t < a.slid.t + 260 && a.slid.t < 1e15) || t < (a.posed ?? -1e9) + (a.foe === DOOR.is ? DOOR.ms : a.turns ?? TURNS_MS)) return true;
+      if ((t < a.slid.t + SLIDES_MS && a.slid.t < 1e15) || t < (a.posed ?? -1e9) + (a.foe === DOOR.is ? DOOR.ms : a.turns ?? TURNS_MS)) return true;
       if (a.knocks.some((k) => t < knockEnds(k)) || a.swells.some((w) => t < w.t + w.ms)) return true;
       if (a.knocks.length > 0) a.knocks = [];
       a.swells = a.swells.filter((w) => w.stays === true);

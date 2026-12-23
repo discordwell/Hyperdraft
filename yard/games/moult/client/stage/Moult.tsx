@@ -31,14 +31,14 @@ const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 export function climbWords(v: MoultView, now: EncounterView, then: EncounterView | null, hit?: { readonly by: string; readonly n: number; readonly costs: number }): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}${v.idle > 0 ? `, ${v.idle} of it for no Might this turn` : ""}: ${v.moult.might + (v.moult.taken ?? 0)} Might, 1 for every ${TUNING.per}${(v.moult.taken ?? 0) > 0 ? `, less the ${v.moult.taken} they take` : ""}${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
+  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}${v.idle > 0 ? `, ${v.idle} of it for no Might this turn` : ""}: ${v.moult.might} Might, 1 for every ${TUNING.per}${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   // What each of them does then stands over it while this is pointed at, as it will land.
   const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => `${turned.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it.`).join(" ");
   const cost = hit?.costs ?? coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
