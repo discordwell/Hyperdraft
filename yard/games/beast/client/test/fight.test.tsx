@@ -1257,10 +1257,10 @@ describe("SCP-3125 on his lens", () => {
   };
   const obs = (s: GameState): BeastObs => engine.observe(s as BeastState) as BeastObs;
 
-  it("sits on his lens in a fight from the control room on, and not before it, in Act 1, or in the run's last fight", () => {
+  it("sits on his lens in a fight from Act 2 on, and not in Act 1 or in the run's last fight", () => {
     expect(lensOn(obs(start))).toBeNull();
-    expect(lensOn(obs(on(2, 9)))).toBeNull();
-    expect(lensOn(obs(on(2, 10)))).toBe(0);
+    expect(lensOn(obs(on(2, 1)))).toBe(0);
+    expect(lensOn(obs(on(2, 10)))).toBeGreaterThan(0);
     expect(lensOn(obs(on(3, 1)))).toBeGreaterThan(0);
     const three = obs(on(3, 1));
     if (three.screen.view !== "encounter") throw new Error("no fight");
@@ -1270,7 +1270,7 @@ describe("SCP-3125 on his lens", () => {
 
   // The coordinator, 2026-12-23 (ADDENDUM-289): "in the same corner of his video, a little larger each time".
   it("is a little larger every day, in the same corner", () => {
-    const days = [...[10, 11, 12].map((d) => [2, d] as const), ...Array.from({ length: 11 }, (_, i) => [3, i + 1] as const)];
+    const days = [2, 3].flatMap((act) => Array.from({ length: 12 }, (_, i) => [act as 2 | 3, i + 1] as const));
     const { layout } = render(on(2, 12), 1728, 934);
     const spots = days.map(([act, day]) => lensSpot(layout, [], [], lensOn(obs(on(act, day)))!)!);
     for (const [i, s] of spots.entries()) {

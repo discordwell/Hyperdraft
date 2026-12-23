@@ -1765,7 +1765,7 @@ export const LENS = { most: SLOT.w, first: SLOT.w * 0.5, least: 36 } as const;
  * wall behind him, about as wide as a card in the hand, and never on a figure, a plate, an intent, a caption or a card):
  * in the stage's top left corner, at the width it has `grown` to by today (art.tsx `lensGrown`) or the widest under it
  * that stands clear of every figure, intent and caption, else under the captions; null where it stands clear nowhere at its least size. Regression (the G2 integrator, 2026-12-17): it was
- * drawn in the scenes alone, and the packet puts it in every shot from the control room on, fights among them.
+ * drawn in the scenes alone, and the packet puts it in every shot, fights among them.
  */
 export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[], grown: number): LensSpot | null {
   const captions = captionBoxes(l, figures, said);
@@ -1784,7 +1784,7 @@ export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: read
 }
 
 /**
- * How far SCP-3125 has grown on his lens in this fight, or null: from the Offices' control room on (art.tsx `lensGrown`), but not in the
+ * How far SCP-3125 has grown on his lens in this fight, or null: from Act 2 on (art.tsx `lensGrown`), but not in the
  * run's last fight, where it has left the lens and stands in the yard (packet, "The thing at the gate").
  */
 export function lensOn(o: Observation, g: Game = gameAt(o)): number | null {
@@ -2259,7 +2259,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x + l.stage.w - MARK.size - MARK.inset, top: l.stage.y + MARK.inset, pointerEvents: "none" }}>{dress.mark(MARK.size)}</div>}
-      {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
+      {/* SCP-3125 on his lens, from Act 2 on: a picture, never a control (`lensSpot`). */}
       {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h }, lens.grown)} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
       {l.camera.w > 24 && <Camera r={l.camera} />}
