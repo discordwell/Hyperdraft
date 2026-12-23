@@ -140,6 +140,9 @@ describe("the bodies out of files", () => {
         goer.root.position.x = -over;
         goer.animate(1 + (runs * ms) / 1000 - (1 - runs), 0, 0, null, { ...told, ...(ms < 200 ? { steps: { at: ms / 67, of: 3, way: -1 as const } } : ms >= 400 && ms < 600 ? { steps: { at: (ms - 400) / 67, of: 3, way: 1 as const } } : {}) });
         expect(seen(goer).hem, `goes ${ms} ${runs}`).toBeLessThan(0.12);
+        // The coil swings on his shoulder and never up before his face.
+        const [top, end] = ["hang-rope", "hang-hook"].map((name) => goer.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y);
+        expect(top! - end!, `coil ${ms} ${runs}`).toBeGreaterThan(0.15);
       }
     }
   });
