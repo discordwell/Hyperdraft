@@ -50,16 +50,16 @@ function posture(M, a, b, T) {
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
-  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
+  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0), calm = (q) => (q.aimed ? { ...q, aimed: 0 } : q), s0 = calm(s), h0 = calm(h) /* what Hold Fire adds is gone with the turn it is for */; let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
   if (T.home) for (let b = 0; b < 6; b++) { if (s.bays[b]?.what === 'out') v += shipWorth(M, s.bays[b].card) * T.ships * T.home; if (h.bays[b]?.what === 'out') v -= shipWorth(M, h.bays[b].card) * T.hunt * T.home } // as many as may be are out: it waits in its bay and goes when one is lost
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
-  const s0 = s.aimed ? { ...s, aimed: 0 } : s, h0 = h.aimed ? { ...h, aimed: 0 } : h; for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } /* what Hold Fire adds is gone with the turn: it counts above, where the other lies before the guns, and nowhere else (it was held turn after turn and never let go) */ // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
+  for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me, s.mass); you = M.next(you, s.mass) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s.mass); you = M.next(calm(you), s.mass) }
   return v
 }
 
