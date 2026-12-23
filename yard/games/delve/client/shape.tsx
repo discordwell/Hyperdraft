@@ -13,7 +13,7 @@
 // counts (T3 r6, T4 r4, T5 r10: Drive Home's Cairns, the Fold's walls, Temper's edges; Temper, Light the Room and
 // the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
-// their `VALUE` fields, the glyphs they need, a harder way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
+// their `VALUE` fields, the glyphs they need, a way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
@@ -117,8 +117,8 @@ export type DelveObs = {
    */
   readonly next?: Next | null;
   /**
-   * On the reward of a harder fight: the ore it paid beyond what was dug; null on every other page and after a fight that
-   * paid none (LN117 (1), 2026-12-11, the maintainer).
+   * On the reward of a plain fight chosen on the map: the ore it paid beyond what was dug; null on every other page and
+   * after a fight that paid none.
    */
   readonly paid?: OrePay | null;
   /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`). */
@@ -153,7 +153,7 @@ export type DelveObs = {
 };
 
 /**
- * Ore a harder fight pays beyond what is dug in it: its count, how a person says it ("3 bluesilver ore"), and its metal,
+ * Ore a plain fight chosen on the map pays beyond what is dug in it: its count, how a person says it ("3 bluesilver ore"), and its metal,
  * whose ink its glyph is filled with as the bar's is (T7 r11 fixer, 2026-12-11, looker-first-timer F4: the Thing in the
  * Lake's "+4" wore bluesilver's ink and said lake-iron).
  */
@@ -174,11 +174,10 @@ export type Next = {
    * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
    */
   readonly heal?: number;
-  /**
-   * Set when it is a harder fight the run goes straight on to, with no run page to mark its way: what it pays beyond the
-   * ore dug in it, or null when it pays none (LN117, 2026-12-11, the maintainer).
-   */
-  readonly harder?: OrePay | null;
+  /** Set when it is a harder fight the run goes straight on to, with no run page to mark its way (LN117, 2026-12-11, the maintainer). */
+  readonly harder?: true;
+  /** What it pays beyond the ore dug in it, with no run page to say it; absent when it pays none. */
+  readonly pay?: OrePay;
 };
 
 /**
@@ -466,7 +465,7 @@ export type Local = {
   /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
   readonly healed?: number;
   /**
-   * G2 r1 p1: the gold and the ore the fight's end put in the run (the ore by metal, a harder fight's pay among it), while
+   * G2 r1 p1: the gold and the ore the fight's end put in the run (the ore by metal, a plain fight's pay among it), while
    * its reward stands (looker-rules 5, looker-first-timer F9: the 15 gold and the ore dug went into the bar unseen).
    * Absent: none.
    */

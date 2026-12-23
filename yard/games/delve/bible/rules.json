@@ -142,12 +142,12 @@
       ]
     },
     {
-      "id": "course.harder-pay",
+      "id": "course.plain-pay",
       "by": "course",
-      "text": "A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
+      "text": "A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
       "kind": "exact",
       "examples": [
-        "harder-pay"
+        "plain-pay"
       ]
     },
     {
@@ -393,7 +393,7 @@
       "kind": "exact",
       "examples": [
         "act-count",
-        "harder-pay"
+        "harder-noise"
       ]
     },
     {
@@ -609,7 +609,7 @@
       ],
       "examples": [
         "act-count",
-        "harder-pay"
+        "harder-noise"
       ]
     },
     {

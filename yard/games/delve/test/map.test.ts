@@ -134,14 +134,20 @@ describe("the plan of every act (synthesis 12.1)", () => {
 });
 
 describe("what each stop shows and does (LN28, LN46)", () => {
-  it("the harder way says what it pays before it is chosen, the ore of a harder fight among it", () => {
+  it("each way says what it pays before it is chosen: a harder fight its keepsake and no ore, a plain one its ore and no keepsake", () => {
     for (let n = 1; n <= 20; n++) {
       const s = boardAt(n, 1, () => null, 1);
       for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "vein")) {
-        expect(v.says).toMatch(/\d+ gold/);
-        expect(v.says).toMatch(/\d+ bluesilver ore/);
-        expect(v.modules?.some((m) => m.what === "ore" && m.n > 0)).toBe(true);
+        expect(v.says).toMatch(/\d+ gold, a keepsake/);
+        expect(v.says).not.toMatch(/ ore/);
       }
+      for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "hollow")) {
+        expect(v.says).toMatch(/\d+ gold, a card and \d+ bluesilver ore/);
+        expect(v.says).not.toMatch(/keepsake/);
+        expect(v.modules).toMatchObject([{ what: "ore", n: 3 }]);
+      }
+      // The rows every path runs through are chosen by nobody, and pay no ore beyond what is dug.
+      for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "open" || x.kind === "middle")) expect(v.modules).toBeUndefined();
     }
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
   });
@@ -264,7 +270,8 @@ describe("map transitions", () => {
     expect(text).toMatch(/^Map \(7 rows/m);
     // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
     // ADDENDUM-12 part 1 (2026-12-19; LN540): its gold is a range, said as one.
-    expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake, a card and \d+ bluesilver ore/);
+    expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake and a card/);
+    expect(text).toMatch(/Ahead: Fight, .*10 to 20 gold, a card and \d+ bluesilver ore/);
     // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
     expect(text).not.toMatch(/Leads:/);
   });

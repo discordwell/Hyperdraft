@@ -9,7 +9,7 @@
 // - `examples`: the rules' executable examples (examples/), each shown with the rules bible/rules.json says it shows.
 // - `drawn`, `pictures`: the client draws every picture in code (client/art.tsx `art.standIn`), so the wiki draws them
 //   with it; the picture table names the drawing of each key the wiki names otherwise.
-// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a Hard fight's ore, what its noise
+// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a chosen Fight's ore, what its noise
 //   wakes.
 // - `own.enemyParts`: what a foe's own course data sets, on its page: whether it snaps and for what, whether it is a night
 //   thing.
@@ -41,6 +41,7 @@ import { siteOf } from "../mechanics/course/digsite.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
+import { plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
@@ -143,8 +144,8 @@ const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guar
 
 /**
  * What a fight's own data sets, on its page (L84: what makes the fight what it is): its place, with the course's length
- * there and the place's dark; the seam it opens with; and the ore a Hard fight pays as it is won (mechanics/course
- * index.ts, the seam and `harderOre`; rules course.face, course.harder-pay, light.fell, light.salt, light.hall).
+ * there and the place's dark; the seam it opens with; and the ore a Fight chosen on the map pays as it is won (mechanics/course
+ * forge.ts `plainPay`; rules course.face, course.plain-pay, light.fell, light.salt, light.hall).
  */
 function fightParts(caseId: string): { readonly title: string; readonly lines: readonly string[] }[] {
   const c = game.content.cases[caseId as keyof typeof game.content.cases];
@@ -156,11 +157,12 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   // W1 r1 p1 (looker-rules F9): what the noise wakes here, the case's `mech.noise.sends` (rule noise.bill: "one thing of the
   // place comes in").
   const sends = (c as { readonly mech?: { readonly noise?: { readonly sends?: string } } }).mech?.noise?.sends;
+  const pay = plainPay(game, caseId);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
-    ...(c.tier === "elite" ? [`Won, it pays ${COURSE.harderOre[at]} ${tierName(COURSE.seamMetal[at]!)} ore beyond what was dug.`] : []),
+    ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
     ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
