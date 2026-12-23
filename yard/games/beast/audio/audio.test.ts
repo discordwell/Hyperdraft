@@ -186,7 +186,7 @@ describe("the cue table", () => {
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
-    for (const s of ["star.shuts", "spider.gone", "line.door"] as const) played.add(s);
+    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     // A heavy blow's own tail, and Block as it gives way (client/beats.tsx).
@@ -272,8 +272,8 @@ describe("the mechanic's own sounds", () => {
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
-    "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
+    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],

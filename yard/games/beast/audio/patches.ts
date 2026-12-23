@@ -303,6 +303,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0.27, s.vary(640, 0.05), 0.15, 0.6);
     steel(s, 0.3, s.vary(910, 0.05), 0.12, 0.4);
   }),
+  // It runs for it, out of the room: a start, and feet that scrabble for a hold and go off, fainter and duller each step.
+  "thing.flees": fx(820, -3, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(430, 0.06), to: 760, at: 0, dur: 0.1, attack: 0.006, peak: 0.45 });
+    s.grains({ at: 0.13, span: 0.1, count: 9, dur: [0.004, 0.01], freq: [900, 2600], q: 3, db: [-18, -8] });
+    for (let i = 0; i < 8; i++) s.footfall(0.2 + i * 0.068, 0.95 * 0.76 ** i, s.vary(1900 - i * 170, 0.1));
+    s.burst({ at: 0.24, dur: 0.42, type: "bandpass", freq: 1300, to: 420, q: 0.9, attack: 0.04, peak: 0.28 });
+  }),
   // It calms back down to its nerve: a breath let out, low, and a soft open fifth.
   "thing.calms": fx(720, -7, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 900, to: 300, q: 0.8, attack: 0.004, peak: 0.6 });

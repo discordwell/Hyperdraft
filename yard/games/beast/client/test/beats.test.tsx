@@ -24,7 +24,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, staying } from "../skin/acts.ts";
-import { BURSTS, FLEES } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
@@ -315,6 +315,25 @@ describe("beast's cue table on the cage", () => {
     };
     expect(taken(BOSSES_LATER.enemies.scp3125)).toEqual([[ZONE.hand, ZONE.field]]);
     expect(taken(BOSSES_LATER.enemies.doorman)).toEqual([[ZONE.hand, ZONE.discard]]);
+  });
+
+  // Regression (seen on film, 2026-12-23): as the Doorman was shut in for good, what was still loose was there in one
+  // picture and gone in the next, without a sound, and the room's door opened on it.
+  it("has what is still loose run out of the room as the Doorman is shut in for good, each heard, and the room empty before its door opens", () => {
+    const { view, obs } = handOpen();
+    const { unlocked, door } = BOSSES_LATER.enemies;
+    const yard = { ...obs, screen: { ...enc(obs), enemies: [unlocked, "beast_moth", "beast_moth"].map((enemy, k) => ({ uid: k + 1, enemy, intent: null })) } } as unknown as BeastObs;
+    const gone = (enemy: number) => ({ e: "defeated", enemy, how: "fled" }) as unknown as BeastEvent;
+    const opens = { e: "arrived", enemy: 9, def: door, hp: 1, cast: null, from: null } as unknown as BeastEvent;
+    const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), gone(2), gone(3), opens)], yard, yard);
+    const goes = all(laid, "defeat").filter((x) => x.b.how === "flee");
+    expect(goes.map((x) => x.b)).toEqual([2, 3].map((uid) => expect.objectContaining({ who: thingFigure(uid), by: expect.objectContaining({ pose: RUNS_OFF }) })));
+    expect(all(laid, "sound").filter((x) => x.b.sound === "thing.flees").map((x) => x.c.at)).toEqual(goes.map((x) => x.c.at));
+    const opened = laid.find((c) => eventOf(c)?.e === "arrived")!;
+    expect(opened.at).toBeGreaterThan(goes.at(-1)!.c.at + RUNS_OFF_MS);
+    // It starts where it stands, is off in a moment, and is out of the picture as it ends.
+    const runs = (t: number) => foeActOf(RUNS_OFF)!.at(t, null).across ?? 0;
+    expect([runs(0), Math.abs(runs(120)) < 0.1, runs(RUNS_OFF_MS) > 8]).toEqual([0, true, true]);
   });
 
   // Regression (seen on film, 2026-12-23): on the script's last turn each spider was there in one picture and gone in the
