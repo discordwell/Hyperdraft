@@ -1197,6 +1197,27 @@ test("a ship out of reach has a broken ring without a number, and says so and un
   }
 });
 
+/** What a phone writes at so many ships that all burn and load, and how far each of it lies from the middle of its own ship and of the others, in sizes of that ship. */
+const atShips = async (kinds: readonly string[], caught: readonly number[]): Promise<{ readonly s: string; readonly own: number; readonly near: number }[]> => {
+  const s = board({ hand: ["palm:1"], foes: kinds.map((kind, i) => ({ kind, hull: 41 + 11 * i, ...(caught.includes(i) ? { caught: true as const } : { pull: 40 }), acts: [{ t: "load", n: 13 + i, in: i + 2 }, { t: "graze", n: i + 1, always: true }] as Act[] })), turn: 3 });
+  const stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot; radius(id: string): number };
+  await lies(stage, s);
+  const all = s.foes.map((f) => ({ ...seen.p(f.id), r: seen.radius(f.id) })), out = s.foes.flatMap((f, i) => [`${41 + 11 * i}`, `burns ${i + 1}`, `${13 + i}`, `in ${i + 2} turns`].map((text) => {
+    const it = written.find((q) => q.s === text);
+    expect(it, `${text} of ${kinds.join()}`).toBeDefined();
+    const far = all.map((q) => Math.hypot(it!.x + it!.w / 2 - q.x, it!.y + it!.h / 2 - q.y) / q.r);
+    return { s: `${text} of ${kinds[i]} among ${kinds.join()}, caught ${caught.join()}`, own: far[i]!, near: Math.min(9, ...far.filter((_, k) => k !== i)) };
+  }));
+  expect(clashes(), kinds.join()).toEqual([]);
+  stage.dispose();
+  return out;
+};
+test("on a phone all the numbers of a ship stand on that ship, and none on its neighbour", async () => {
+  // A stranger (2026-12-23) read "8 in 2 turns" as what a caught ship would fire: it stood on that one, and was the next one's.
+  for (const kinds of [["picket", "boom"], ["boom", "kettle", "bouncer"], ["cutter", "picket", "boom", "kettle"], ["picket", "boom", "picket", "kettle", "bouncer"]]) for (const caught of [[], [0], [1], [0, 1]])
+    for (const { s, own, near } of await atShips(kinds, caught)) { expect(own, s).toBeLessThan(1.45); expect(near, s).toBeGreaterThan(1.45); }
+});
+
 test("what is out of reach by the board is out of reach by the rules, for every kind of ship beside every other", () => {
   let far = 0;
   for (const kind of Object.keys(KINDS)) for (const other of ["bailiff", "cable", "blockship", "tagalong", "duellist"]) {
