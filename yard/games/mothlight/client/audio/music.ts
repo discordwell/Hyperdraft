@@ -1,7 +1,7 @@
 // The keepers' music. The night ferry's melody (places.ts) comes back in it as each keeper would have it: a wreckers' dance
 // for the Buoy King, a peal of six bells for the Mother of Bells, a slow falling bass for the Last Eclipse. Each has a
 // second layer, as long as the first, that joins it in step once the keeper is under half its health. None comes round
-// before 90 s (the owner's yardstick, 2026-12-23).
+// before 90 s (2026-12-23).
 //
 // Nothing here can be heard by whoever writes it without a browser: render.ts writes every loop to a file and draws it.
 

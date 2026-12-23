@@ -1,5 +1,5 @@
 // How loud the game is as a whole, what gives way to what, and what keeps a sound from being heard twice alike.
-// `pnpm yard film check mothlight` says where a session stands: some -20 LUFS, its peak under -1 dB, as in the other
+// `pnpm yard film check mothlight` says where a session stands: some -18.5 LUFS, its peak under -1 dB, as in the other
 // games here (2026-12-23: it stood at -28.5, for its sea and its tunes are soft and lie under most of a run).
 
 import type { SoundAsk } from "../../../../packages/shell/src/game.ts";
