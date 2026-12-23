@@ -26,8 +26,8 @@ const freighter = (half) => (g) => {
 /** a wall of plates between two rocks. half: which side of the gap */
 const gate = (half) => (g) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) hue(g, (i + j) % 2 ? INK.him : INK.himToo).box(half * (15 + i * 29), -34 + j * 35, 0, 28, 34, 7, { bev: 1.2 }); hue(g, INK.himDark).box(half * 45, -4, 5, 88, 5, 5, { bev: 0.4 }) }
 /** one frame over her, as a foundry has them side by side: two legs and a beam, open to +z */
-const frame = (g) => { for (const z of [-86, 86]) hue(g, INK.herSide).box(0, -40, z, 9, 104, 7, { bev: 0.8 }); hue(g, INK.herToo).box(0, 58, 0, 10, 8, 184, { bev: 0.8 }); hue(g, INK.lamp, KIND.lamp).box(0, 57, 0, 3, 1, 120, { bev: 0 }) }
-const wall = (z) => (g) => { hue(g, INK.herSide).box(0, -46, z, 392, 22, 8, { bev: 0.8 }); for (let i = 0; i < 9; i++) hue(g, i % 2 ? INK.her : INK.herToo).box(-168 + i * 42, -24, z, 40, 40, 5, { bev: 1 }) }
+export const frame = (g) => { for (const z of [-86, 86]) hue(g, INK.herSide).box(0, -40, z, 9, 104, 7, { bev: 0.8 }); hue(g, INK.herToo).box(0, 58, 0, 10, 8, 184, { bev: 0.8 }); hue(g, INK.lamp, KIND.lamp).box(0, 57, 0, 3, 1, 120, { bev: 0 }) }
+export const wall = (z) => (g) => { hue(g, INK.herSide).box(0, -46, z, 392, 22, 8, { bev: 0.8 }); for (let i = 0; i < 9; i++) hue(g, i % 2 ? INK.her : INK.herToo).box(-168 + i * 42, -24, z, 40, 40, 5, { bev: 1 }) }
 const slab = (w, d, c = INK.her) => (g) => { hue(g, c).prism([[-w / 2, -d / 2 + 5], [-w / 2 + 5, -d / 2], [w / 2, -d / 2], [w / 2, d / 2 - 6], [w / 2 - 7, d / 2], [-w / 2, d / 2]], 0, 5, { bev: 1.1 }) }
 
 const stone = flat('stone', 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', `varying vec3 vN; uniform vec3 uSun, uInk; void main(){ float l = dot(normalize(vN), uSun); gl_FragColor = vec4(mix(${vec(INK.space)}, uInk, l > 0.72 ? 0.80 : l > 0.15 ? 0.46 : 0.17), 1.0); }`, { uniforms: { uInk: { value: new T.Color() } } })
