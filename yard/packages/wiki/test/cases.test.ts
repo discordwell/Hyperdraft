@@ -105,9 +105,11 @@ describe("a fight's foes in a line", () => {
     expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
   });
 
-  it("says of those who come in on Hard alone that they do, with Hard's health", () => {
-    const hardWaves = [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] as NonNullable<CaseDef["hardWaves"]>;
-    expect(line({ ...plain, enemies: [slot("sewer_rat")], hardWaves })).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+  // 2026-12-23: core's `hardWaves`.
+  it("says of those who come in on Hard alone that it is so, with Hard's health, in the line and among the waves", () => {
+    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] };
+    expect(line(c)).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): Victor comes in\. It is the last wave/)]);
   });
 
   // 2026-12-23: the one more foe of Delve!'s ordinary rooms may stand there before the room's own second wave has come.
@@ -115,8 +117,8 @@ describe("a fight's foes in a line", () => {
     const said = (id: string) => describeWaves(delve, delve.content.cases[id as never]!);
     const both = said("delve_fight_8"), alone = said("delve_fight_13");
     expect([both.length, alone.length]).toEqual([2, 1]);
-    expect(both.join(" ")).not.toContain("It is the last wave");
-    expect(both[1]).toMatch(/^On Hard alone, turn 2, .* The fight is won once the room is clear and nobody is left to come \(rule 181\)\.$/);
+    expect(both[0]).toMatch(/ It is the last wave on Regular\.$/);
+    expect(both[1]).toMatch(/^On Hard, as turn 2 starts, .* The fight is won once the room is clear and nobody is left to come \(rule 181\)\.$/);
     expect(alone[0]).toContain("It is the last wave: clear the room after it and the fight is won (rule 181).");
   });
 

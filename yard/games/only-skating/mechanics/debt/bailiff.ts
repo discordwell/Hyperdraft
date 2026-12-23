@@ -131,6 +131,12 @@ function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   return placed(e) ? hitFrom(es.game, debtTuning(es.game).bailiff.room.hit[actAt(es.run.act)]!, god) : walkInSize(es, s).hit;
 }
 
+/** The health and first hit of a god's Bailiff a fight has in its own room, by act. */
+export function roomSize(game: Game, act: number, god: Kind): { readonly hp: number; readonly hit: number } {
+  const { hp, hit } = debtTuning(game).bailiff.room;
+  return { hp: hp[actAt(act)]!, hit: hitFrom(game, hit[actAt(act)]!, god) };
+}
+
 /** The gods' Bailiffs a fight has in its room stand at the health the act gives those (`room`). */
 export function sizePlaced(es: EncSim): void {
   const hp = debtTuning(es.game).bailiff.room.hp[actAt(es.run.act)]!;

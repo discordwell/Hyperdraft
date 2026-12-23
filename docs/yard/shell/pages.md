@@ -42,6 +42,19 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## A run begins on the newest build
+
+A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
+way on, first ask which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
+Where it is a newer one the page loads itself anew and that run begins on it, with the difficulty and the deal he picked: one
+press and one run. Nothing has to be written for it.
+
+- The page asks ahead, on the new-run page and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
+  answer, or a newer page that does not come in 3 s, the run begins where he is.
+- A title he comes back to loads itself anew by itself, once the browser has the newer build. A title with a run to go on with
+  does not, for the newer build may not open that run, and an ending stays until he leaves it.
+- A game begins a run by `send({ kind: "newRun", ... })`, as before. A page under `?hooks=1` stays the build it was opened on.
+
 ## The title over a saved run
 
 `goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
