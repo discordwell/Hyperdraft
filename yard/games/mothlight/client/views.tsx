@@ -156,7 +156,9 @@ const OPEN: ReadonlySet<PageKind> = new Set(["title", "newRun", "reward"]);
  */
 export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
   if (unavailable()) return null;
-  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), pip = pipOn(page, box);
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box);
+  // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
+  const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study";
   return {
     rect: sea,

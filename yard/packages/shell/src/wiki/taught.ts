@@ -1,5 +1,5 @@
 // What this device has been taught of the game: the first fight's guide's flag (wiki/Tutorial.tsx) and the steps of it the
-// lesson has taught (wiki/Lesson.tsx).
+// lesson has taught (wiki/Coached.tsx).
 
 import type { Namespace } from "../game.ts";
 import { storageKey } from "../game.ts";

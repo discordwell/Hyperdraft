@@ -173,7 +173,9 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
   // T6 opens on the scene that ends T5, and T8 on the close: both once he has come through the turn before.
-  say(es, SCRIPT[t] ?? [], t);
+  // What the machine says of a fight turn comes once its spider is in, so one is looked at after the other.
+  const lines = SCRIPT[t] ?? [], typed = lines.filter((l) => l.by === "terminal");
+  say(es, lines.filter((l) => !typed.includes(l)), t);
   if (t === 2) {
     const healed = healPlayer(es.run, es.run.maxHp);
     if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
@@ -184,6 +186,7 @@ export function gateTurnStart(es: EncSim, s: CageState): void {
     bring(es, s, g.spider);
     if (t === (FIGHT_TURNS[FIGHT_TURNS.length - 1] as FightTurn)) leave(es, onBoard(es, g.portal));
   }
+  say(es, typed, t);
   delete s.gate.behind;
   if (t === LAST_TURN) derealize(es, g);
   else inLine(es, s);

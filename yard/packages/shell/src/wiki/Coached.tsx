@@ -1,10 +1,10 @@
-// The lesson (game.ts `Lesson`): what one step asks, in one sentence at the top of the picture, a ring round what it speaks
+// The lesson (game.ts `Coached`): what one step asks, in one sentence at the top of the picture, a ring round what it speaks
 // of, and SKIP, which is there at every moment and ends all of it. A step is done by doing it on the fight page itself; one that
 // can no longer be done goes back to where it began, and a puzzle that went wrong twice shows its move. The store holds
-// where the lesson is and the run that waits (app/store.ts `openLesson`).
+// where the lesson is and the run that waits (app/store.ts `openCoached`).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { GameShape, LessonStep, PageKind, TutorialSeen } from "../game.ts";
+import type { GameShape, CoachedStep, PageKind, TutorialSeen } from "../game.ts";
 import { LESSON_TRIES } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
@@ -19,24 +19,24 @@ const LOOK = 900;
 const SEEN = 800;
 
 /** `covered`: a drawer or the wiki is over the page. `frame`: the window the page's picture stands in, or null for the whole `box`. */
-export function LessonLayer(props: { readonly page: PageKind; readonly covered: boolean; readonly frame: WindowAt | null; readonly box: { readonly w: number; readonly h: number } }) {
+export function CoachedLayer(props: { readonly page: PageKind; readonly covered: boolean; readonly frame: WindowAt | null; readonly box: { readonly w: number; readonly h: number } }) {
   const store = useStore();
   const snap = useSnap();
   const input = useInputKind();
   const phone = useForm() === "phone";
-  const now = snap.shell.lesson;
-  const steps = (store.game.lesson?.steps ?? []) as readonly LessonStep<GameShape>[];
+  const now = snap.shell.coached;
+  const steps = (store.game.coached?.steps ?? []) as readonly CoachedStep<GameShape>[];
   const step = now === null ? undefined : steps[now.at];
   const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input, again: false };
-  const from = store.lessonFrom();
+  const from = store.coachedFrom();
   // At rest, or as the page leaves the fight: the page after it is never drawn.
   const still = !snap.shell.busy || props.page !== "fight";
   const done = step !== undefined && from !== null && still && safe(() => step.done(seen, from));
   useLayoutEffect(() => {
     if (now === null || step === undefined || from === null || !still) return;
-    if (done) return store.lessonNext(safe(() => steps[now.at + 1]?.serves?.(seen) ?? true));
+    if (done) return store.coachedNext(safe(() => steps[now.at + 1]?.serves?.(seen) ?? true));
     if (!safe(() => step.missed(seen, from))) return;
-    const back = setTimeout(() => store.lessonBack(), LOOK);
+    const back = setTimeout(() => store.coachedBack(), LOOK);
     return () => clearTimeout(back);
   }, [now?.at, now?.wrong, still, done, snap.shell.revision, snap.shell.session]);
   // The step is the store's at once, so a quick hand is never held; its words come once what he did has been seen, and
@@ -52,10 +52,10 @@ export function LessonLayer(props: { readonly page: PageKind; readonly covered: 
   const said = useRef("");
   if (step === undefined) said.current = "";
   else if (fresh && !snap.shell.busy && !done) said.current = safeWords(() => step.says(seen));
-  const end = now !== null && step === undefined ? store.game.lesson?.end : undefined;
+  const end = now !== null && step === undefined ? store.game.coached?.end : undefined;
   useEffect(() => {
     if (end === undefined || props.covered) return;
-    const goes = setTimeout(() => store.endLesson(), end.ms);
+    const goes = setTimeout(() => store.endCoached(), end.ms);
     return () => clearTimeout(goes);
   }, [end, props.covered]);
   if (now === null || (step === undefined && end === undefined) || props.covered) return null;
@@ -65,7 +65,7 @@ export function LessonLayer(props: { readonly page: PageKind; readonly covered: 
     <>
       {points && <Pointer at={safeWords(() => targetOf(step, seen))} />}
       {end !== undefined && (
-        <div data-lesson-end="" onClick={() => store.endLesson()} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, borderRadius: props.frame?.radius ?? 0, overflow: "hidden", zIndex: "calc(var(--z-flight) + 4)" }}>
+        <div data-lesson-end="" onClick={() => store.endCoached()} style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, borderRadius: props.frame?.radius ?? 0, overflow: "hidden", zIndex: "calc(var(--z-flight) + 4)" }}>
           <end.View w={room.w} h={room.h} />
         </div>
       )}
@@ -74,7 +74,7 @@ export function LessonLayer(props: { readonly page: PageKind; readonly covered: 
           <span role="status" data-words="line" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.2 }}>
             {end?.says ?? said.current}
           </span>
-          <button type="button" data-control="lesson-skip" onClick={() => store.endLesson()} style={{ pointerEvents: "auto", flex: "none", minHeight: 44, minWidth: 44, padding: phone ? "0 10px" : "0 16px" }}>
+          <button type="button" data-control="lesson-skip" onClick={() => store.endCoached()} style={{ pointerEvents: "auto", flex: "none", minHeight: 44, minWidth: 44, padding: phone ? "0 10px" : "0 16px" }}>
             {GUIDE_WORDS.skip.toUpperCase()}
           </button>
         </div>

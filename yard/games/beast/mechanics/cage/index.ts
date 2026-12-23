@@ -41,6 +41,7 @@ import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
+import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
@@ -419,7 +420,13 @@ export const cage: Mechanic = {
         const step = s === null ? null : closeStep(es, cageOf(s), pay + more);
         owed = step?.owed;
         if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
-        if (more > 0) extra.push({ from: "trophy", n: more });
+        if (more > 0) {
+          // Named by the trophy that paid, where one did; what no plain use paid is Donation Box's cards.
+          const plain = plainPays(es, cageOf(s!), trophiesOf(es));
+          const by = new Set(plain.map((x) => x.trophy));
+          if (more > plain.reduce((n, x) => n + x.n, 0)) by.add("donation_box");
+          extra.push({ from: "trophy", n: more, ...(by.size === 1 ? { by: [...by][0]! } : {}) });
+        }
         if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
       }
       // A step owed by an earlier fight is gone with its reward page.

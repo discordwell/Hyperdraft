@@ -405,7 +405,7 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_bo
     worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR + GIVEAWAY_TROPHIES.gaffer.more * FIGHT.turns * BAR,
   },
   donation_box: {
-    text: (game: Game) => `Each fight you win pays ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up.`,
+    text: (game: Game) => `Each fight you win pays ${PLAIN.donation_box.money} ${wordsOf(game).money ?? "gold"}, and ${GIVEAWAY_TROPHIES.donation_box.money} more for each card used up.`,
     worth: (game: Game) => GIVEAWAY_TROPHIES.donation_box.money * USED_FIGHT * moneyWorth(game),
   },
   prize_wheel: {

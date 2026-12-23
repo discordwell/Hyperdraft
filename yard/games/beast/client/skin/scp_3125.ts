@@ -3,6 +3,7 @@ import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { lidNow, type Lid } from './lid.ts';
 import { ruthAt } from './room-acts.ts';
+import { mouthOf } from './saying.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -603,6 +604,10 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
   head.ball(skin,-1,-4.5,15,3.6,4.7,2.55,-.35);
   head.ball(blush,-1,-4.2,16.94,1.98,2.86,.86,-.35);
   head.ball(cream,-1,-7.7,16.7,1.1);
+  const mouth = joint(head,-13.6,-8.4,3.7);
+  mouth.rotation.y = -.95;
+  mouth.ball(0x7b2736,0,0,0,2.7,2.5,1.1);
+  mouth.ball(0xff8f86,0,-1.2,.45,1.5,.9,.8);
   const strand = joint(head,-11,11,10);
   taper(strand,hair,[2,2.2,1.5,.9,0],[0,0,0],[-1,-5,2],[1,-11,3],[3,-16,3],[1.5,-21,1]);
   const tail = joint(head, 15, -6, -1);
@@ -677,6 +682,9 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
     for (const part of [back,limbs,laptop]) part.visible = here;
     sitting.visible = here && up === 0;
     running.visible = here && up > 0;
+    const says = mouthOf('her', t);
+    mouth.visible = says > .08;
+    mouth.scale.y = says;
     const sec = t%7;
     const ease = (a: number, b: number) => THREE.MathUtils.smoothstep(sec,a,b);
     const lift = runs ? 0 : ease(2.35,2.93)-ease(3.54,4.15);
@@ -689,7 +697,7 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
     back.rotation.z = .12 + .015*sin(t*3) - .09*lift + .08*lean;
     back.rotation.x = -.08-.085*lean;
     head.rotation.y = -.20+.06*lift;
-    head.rotation.z = -.1 + .022*sin(t*3) + .018*lean + .038*lift;
+    head.rotation.z = -.1 + .022*sin(t*3) + .018*lean + .038*lift + .07*open;
     head.rotation.x = .13 + .06*lift;
     tail.rotation.z = .055*sin(t*2)+lean*.13-.15*lift;
     strand.rotation.z = .05*sin(t*1.8)+.54*(tuck-ease(5.5,6.95));

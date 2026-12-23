@@ -47,7 +47,7 @@ const EVENTS: readonly GameEvent[] = [
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
   // SCP-3125's room: the star, and a spider out of it.
-  ...["beast_a3_portal", "beast_a3_spider"].map((def) => ev({ e: "arrived", enemy: 2, def, hp: 125, cast: null, from: null })),
+  ...["beast_a3_portal", "beast_a3_spider", "beast_a3_terminal"].map((def) => ev({ e: "arrived", enemy: 2, def, hp: 125, cast: null, from: null })),
   ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
@@ -259,7 +259,7 @@ describe("the mechanic's own sounds", () => {
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
-    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "thing.lunge", "fright.panic", "door.shut"],
+    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
   };
