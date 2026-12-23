@@ -131,7 +131,7 @@ export type Blows = { readonly n: number; readonly times: number };
  * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
  * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** The foes it would break the shell of (Perkin Loy climbs into another, and has all of that one's health). */ readonly breaks?: Readonly<Record<string, readonly number[]>>; /** And the Shell each foe would have left. */ readonly shells?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the Shell she would then wear. */ readonly wears?: Readonly<Record<string, number>>; /** And what each foe would strike her for on the spot, before Shell. */ readonly answers?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** What a hit now does to a foe in place of harm, in its rule's own words, by foe. */ readonly instead?: Readonly<Record<number, string>>; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null; /** What the choice just made at one did, until she walks on. */ readonly came?: CameAt | null };
+export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** The foes it would break the shell of (Perkin Loy climbs into another, and has all of that one's health). */ readonly breaks?: Readonly<Record<string, readonly number[]>>; /** And the Shell each foe would have left. */ readonly shells?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the Shell she would then wear. */ readonly wears?: Readonly<Record<string, number>>; /** And what each foe would strike her for on the spot, before Shell. */ readonly answers?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the foe that would spray her for it (the Vinegaroon). */ readonly sprays?: Readonly<Record<string, number>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** What a hit now does to a foe in place of harm, in its rule's own words, by foe. */ readonly instead?: Readonly<Record<number, string>>; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null; /** What the choice just made at one did, until she walks on. */ readonly came?: CameAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -205,10 +205,10 @@ function blowsIn(events: readonly LogEntry[]): Readonly<Record<number, Blows>> {
 }
 
 /** `before` is the fight as it stands. What a play leaves is read off its state: a view of it for each card in the hand cost more than all the rest of the page. */
-function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "breaks" | "blows" | "shells" | "wears" | "answers">> {
-  if (before.screen.view !== "encounter" || state.screen.screen !== "encounter") return { tries: {}, breaks: {}, blows: {}, shells: {}, wears: {}, answers: {} };
+function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "breaks" | "blows" | "shells" | "wears" | "answers" | "sprays">> {
+  if (before.screen.view !== "encounter" || state.screen.screen !== "encounter") return { tries: {}, breaks: {}, blows: {}, shells: {}, wears: {}, answers: {}, sprays: {} };
   const g = played(state), had = struckIn(state.screen.enc), foes = before.screen.enemies;
-  const wears: Record<string, number> = {}, breaks: Record<string, readonly number[]> = {}, out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {}, answers: Record<string, Readonly<Record<number, number>>> = {};
+  const wears: Record<string, number> = {}, sprays: Record<string, number> = {}, breaks: Record<string, readonly number[]> = {}, out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {}, answers: Record<string, Readonly<Record<number, number>>> = {};
   for (const l of before.legal) {
     if (l.action.t !== "play") continue;
     const r = step(g, state, l.action);
@@ -216,13 +216,14 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     if (!r.ok || walk(r.events, drew)) continue;
     const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
+    walk(r.events, (e) => { if (e.e === "mech" && e.ev === "squirts") sprays[l.key as string] = (e.about as { readonly foe: number }).foe; return false; });
     if (r.state.screen.screen === "encounter") wears[l.key as string] = r.state.screen.enc.player.block;
     shells[l.key as string] = Object.fromEntries(left.map((e) => [e.uid, e.block]));
     if (r.state.screen.screen === "encounter") answers[l.key as string] = Object.fromEntries(Object.entries(struckIn(r.state.screen.enc)).flatMap(([uid, n]) => ((now) => (now > 0 ? [[uid, now]] : []))(n - (had[Number(uid)] ?? 0))));
     breaks[l.key as string] = foes.filter((e) => (e.enemy as string).startsWith("loy_") && left.some((x) => x.uid === e.uid && x.enemy !== e.enemy)).map((e) => e.uid);
     out[l.key as string] = Object.fromEntries(foes.map((e) => [e.uid, left.find((x) => x.uid === e.uid)?.hp ?? 0]));
   }
-  return { tries: out, breaks, blows, shells, wears, answers };
+  return { tries: out, breaks, blows, shells, wears, answers, sprays };
 }
 
 const played = (state: GameState) => gameForRun(game, state.run);

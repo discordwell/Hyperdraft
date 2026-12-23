@@ -27,6 +27,8 @@ export type Fight = {
   shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
   /** Shell still on her from last turn: what she wore when their turn ended. How much of the last moult's was that. */
   old: number; oldShed: number;
+  /** A foe has sprayed her this turn: of what she wears as it ends nothing is old in the next. */
+  wet: boolean;
   /** What the card being played cost her: a card in the hand is worded with its own price here (`asPaid`), so what asks this in `hitBonus` shows in its number. */
   price: number;
   /** Shell and health knocked off her since her last turn ended. */
@@ -153,6 +155,8 @@ const oldOf = (es: EncSim, s: Fight, n: number = es.enc.player.block): number =>
   const worn = es.enc.player.block, old = Math.min(s.old ?? 0, worn);
   return Math.min(old, Math.max(0, n - (worn - old)));
 };
+/** Of the Shell she wears as her turn ends, how much will still be on from it in her next. */
+export const oldNext = (s: Pick<Fight, "wet">, worn: number): number => (s.wet ? 0 : worn);
 /** The Might that `n` Shell is worth, at 1 for every `per`. */
 const worth = (n: number, per: number = TUNING.per): number => Math.floor(n / per);
 /** The Might of half her Shell shed for it. */
@@ -844,7 +848,7 @@ const mechanic: Mechanic<Fight & Json> = {
     firstHand(es);
     return {
       holds: TUNING.holds + sum(es, "holds"), cap: null,
-      shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, old: 0, oldShed: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
+      shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, old: 0, oldShed: 0, wet: false, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
@@ -1036,7 +1040,7 @@ const mechanic: Mechanic<Fight & Json> = {
   firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
-      Object.assign(s, { old: es.enc.turn > 1 ? es.enc.player.block : 0, shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
+      Object.assign(s, { old: es.enc.turn > 1 ? oldNext(s, es.enc.player.block) : 0, wet: false, shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
         better: 0, chin: false, holding: [], raps: {}, met: {}, front: null, doubled: [], waiters: s.waiters.map((w) => ({ ...w, now: false })), turned: [], due: s.due + s.owed, dueHurts: s.waiting === 2, owed: 0, waiting: 0 });
       readHealth(es, s);
       for (const times of s.halfway.splice(0)) climbs(es, "halfMoult", times * s.knocked);

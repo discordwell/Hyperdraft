@@ -134,7 +134,7 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
 const PLATES: ReadonlySet<string> = new Set([
   "springs", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
-  "sours", "drinksDeep", "seen", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
+  "drinksDeep", "seen", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
@@ -186,6 +186,7 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
       return foe === null || into === null ? [] : [own(`puts:${into as string}`, foe, still ? 0 : 860, (into as string) === "loy_cast" ? { to: CAST } : {})];
     }
     case "sheds": return foe === null ? [] : [own("sheds", foe, still ? 0 : 420)];
+    case "squirts": return foe === null ? [] : [own("squirts", foe, still ? 0 : 200)];
     default: return [];
   }
 }
@@ -268,7 +269,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return told(e, at);
     case "turnStarted":
       if (e.turn === 1) return [];
-      return [{ beat: "turn", who: HERO }, ...(at.level !== "off" && oldOf(at.obs) > oldOf(at.before) ? [own("hardens", HERO, HARDENS.ms - 40)] : [])];
+      return [{ beat: "turn", who: HERO }, ...(at.level === "off" ? [] : oldOf(at.obs) > oldOf(at.before) ? [own("hardens", HERO, HARDENS.ms - 40)] : oldOf(at.obs) === 0 && oldOf(at.before) > 0 && (fightOf(at.obs)?.block ?? 0) > 0 ? [own("dulls", HERO, HARDENS.ms - 40)] : [])];
     // What she takes or buys goes to the bar (pages/goes.tsx), and an oyster shuts on it.
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];

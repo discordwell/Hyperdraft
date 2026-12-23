@@ -48,6 +48,8 @@ export const cardWord = (card: string): string => `blow:${card}`;
 export const COMES = { from: 240, ms: 450, steps: 3 } as const;
 /** Her turn begins, and the Shell she put on since the last one hardens, ms at normal speed: its blue from below upward, its gold after it. */
 export const HARDENS = { ms: 350, blue: 270, gold: 90 } as const;
+/** The Vinegaroon is hit and sprays, ms at normal speed: the hit is felt, the tail goes up, and it is on her. */
+export const SQUIRTS = { waits: 40, up: 110, flies: 150, ms: 560 } as const;
 /** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
 export const MOULT = {
   first: { splits: 380, out: 700, round: 1240, home: 1600, holds: 1300 },

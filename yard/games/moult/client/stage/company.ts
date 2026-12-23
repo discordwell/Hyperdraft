@@ -8,6 +8,7 @@ import type { Beast, Wings } from "./beasts.ts";
 import { chip } from "../book/chips.ts";
 import { BOOK } from "./bestiary.ts";
 import { HUSK, beastOf } from "./beasts.ts";
+import { GLAND } from "./beasts/act3.ts";
 import type { Burst } from "./bits.ts";
 import { SWEEPS_MS, lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
@@ -20,7 +21,7 @@ import { PARTS, SUIT, lordOf } from "./suit.ts";
 import { fromAbove, loomsBy, reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { CAST_AT, COMES, HARDENS, HERS, LANDS_MS, MOULT, QUIET, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { CAST_AT, COMES, HARDENS, HERS, LANDS_MS, MOULT, QUIET, SQUIRTS, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -753,6 +754,22 @@ export class Company {
         this.dried = true;
         this.hard = { from: this.hard.to, to: clamp(this.full), t };
         a.swells.push({ t, ms: HARDENS.ms, to: { sy: 1.012, sx: 1.008 } });
+        return;
+      }
+      // What was hard on her has been sprayed: the blue goes out of it as it came in.
+      case "dulls": {
+        this.dried = true;
+        this.hard = { from: this.hard.to, to: 0, t };
+        return;
+      }
+      // Up with its tail, and it goes over its back at her and runs down her.
+      case "squirts": {
+        const her = this.actors.get(HERO);
+        a.swells.push({ t: t + SQUIRTS.waits, ms: SQUIRTS.ms, to: { rear: -0.24, bend: -0.12, x: 0.04, shake: 0.02 } });
+        if (her === undefined) return;
+        const goes = t + SQUIRTS.waits + SQUIRTS.up, land = goes + SQUIRTS.flies, x = her.x + this.front(her, this.picture(her, her.pose)) * 0.4;
+        this.burst({ kind: "vinegar", t: goes, x: a.x + a.face * this.front(a, this.picture(a, a.pose)) * GLAND[0], y: a.y - a.tall * GLAND[1], dir: a.face, force: 0.5, size: a.tall, floor: a.y, to: { x, y: her.y - her.tall * 0.62, ms: SQUIRTS.flies } });
+        this.swell(HERO, land, 360, { x: -0.03, lean: -0.05, sy: 0.98 });
         return;
       }
       case "moult": case "moult.first": {

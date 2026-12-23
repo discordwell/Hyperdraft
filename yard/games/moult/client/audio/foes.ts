@@ -98,7 +98,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   victualler: { on: "on.cloth", size: 0.8, voice: "cook.voice", hit: "cook.ladle", hits: { cleaver: "cook.cleaver", skewers: "cook.skewers", eats: "cook.eats", lunge: "cook.skewers" }, moves: { eats: "cook.opens" }, says: { rakes: "cook.rakes", cools: "cook.cools" }, falls: "cook.falls" },
 
   // ---- the King ----
-  vinegaroon: { on: "on.dome", size: 0.9, voice: "vinegaroon.voice", hit: "vinegaroon.claws", hits: { sprays: "vinegaroon.burns" }, moves: { lifts: "vinegaroon.voice", sprays: "vinegaroon.sprays" }, says: { sours: "sours" }, falls: "down.floor" },
+  vinegaroon: { on: "on.dome", size: 0.9, voice: "vinegaroon.voice", hit: "vinegaroon.claws", hits: { sprays: "vinegaroon.burns" }, moves: { lifts: "vinegaroon.voice", sprays: "vinegaroon.sprays" }, says: { squirts: "vinegaroon.squirts" }, falls: "down.floor" },
   seam_louse: { on: "on.jelly", size: 1.1, voice: "louse.voice", hit: "louse.hooks", hits: {}, says: { drinksDeep: "louse.drinks" }, falls: "down.wet" },
   courser: { on: "on.thin", size: 1, voice: "courser.voice", hit: "courser.bites", hits: {}, moves: { looks: "courser.voice", runs: "courser.voice", runs_on: "courser.voice" }, says: { seen: "courser.seen" }, falls: "down.light" },
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "door.falls" },

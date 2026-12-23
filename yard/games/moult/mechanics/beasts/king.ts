@@ -13,7 +13,7 @@ export const GUARDS = "guards";
 export const WITH_GUARDS = "_g";
 
 export type KingRule =
-  | { readonly is: "sours"; readonly n: number }
+  | { readonly is: "squirts" }
   | { readonly is: "drinks"; readonly heals: number; readonly might: number }
   /** The move it looks in. */
   | { readonly is: "courses"; readonly on: string; readonly under: number }
@@ -103,12 +103,17 @@ function fastens(a: At): void {
 }
 
 export const KING: Table<KingRule> = {
-  sours: {
-    words: { name: "Sours your shell", says: (r) => `While it lives, you lose ${r.n} Shell as each of your turns starts.` },
-    turn(a, r) {
-      const n = loseBlock(a.es, PLAYER, r.n);
-      if (n > 0) say(a, "sours", n, `Sours off ${n} Shell.`);
+  // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
+  squirts: {
+    words: { name: "Sprays when hit", says: () => "Hit it, and the Shell you wear as your turn ends will not count double." },
+    turn: (a) => void (a.mine.done = false),
+    closing: (a) => void (a.mine.done = true),
+    struck(a) {
+      if (a.s.wet || a.mine.done || a.e.hp <= 0 || !yourTurn(a.es)) return;
+      a.s.wet = true;
+      say(a, "squirts", 1, null);
     },
+    marks: ({ s }) => [s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
   },
   // in: she has hit it this turn.
   drinks: {

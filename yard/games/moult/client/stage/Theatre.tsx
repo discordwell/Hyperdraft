@@ -141,7 +141,7 @@ function Stage(props: StageProps) {
         for (const b of d.beats) {
           company.beat(b, t, dur);
           if (b.beat === "own" && b.move.startsWith("says:")) spoken.say({ who: b.who, words: b.move.slice(5) }, clock.now());
-          if (b.beat === "own" && b.move === "hardens") dry.set(true);
+          if (b.beat === "own" && (b.move === "hardens" || b.move === "dulls")) dry.set(true);
           meant.set(meantAfter(meant.get(), b, t - landed < 24));
           if (b.beat === "hit") landed = t;
           if (b.beat === "hit" && b.who === CAST) castNow.loses(b.amount);

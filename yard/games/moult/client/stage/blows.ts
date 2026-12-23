@@ -12,7 +12,7 @@ import type { Bent } from "./shape.ts";
 /** The kind of blow it is; "none" strikes nobody. */
 export type Mark = "crush" | "snip" | "stab" | "bite" | "butt" | "shove" | "rake" | "splash" | "press" | "none";
 /** A thing that goes through the air to where the blow lands, leaving as `go` begins. */
-export type Flies = "limb" | "claw" | "sand" | "spray" | "dart" | "jar" | "cast";
+export type Flies = "limb" | "claw" | "sand" | "spray" | "vinegar" | "dart" | "jar" | "cast";
 
 export type Blow = {
   readonly wind: number; readonly wait: number; readonly go: number;

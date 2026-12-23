@@ -13,6 +13,7 @@ const round = (x: number, y: number, r: number): string => `M${x} ${y - r}A${r} 
 /** A lobster's claw, shut on nothing. */
 const CLAW = "M6 22.4C3 18 2.6 12 5 7.6C6.6 4.6 9 2.4 12.4 1.6C11.6 4.6 11.4 7.4 12.6 10.4L15 8.4C14.6 5.8 15.6 3.8 17.6 2.2C20.6 5.4 21.4 10 19.6 14.4C18.4 17.6 16 20 13.6 22.4Z";
 const DROP = "M12 2C16.4 8 19 10.8 19 14.8A7 7 0 0 1 5 14.8C5 10.8 7.6 8 12 2Z";
+const TAIL = "M15.4 15.4C19 12.6 20.6 8 18.6 2M9.6 21.8C10 17.8 12.6 15 16.2 15C19.8 15 22 17.8 22.4 21.8Z";
 const ARCH = "M3.6 22.6V11.4C3.6 6 7.4 2.6 12 2.6S20.4 6 20.4 11.4V22.6";
 const BUBBLE = "M1.8 3H22.2V16H12.6L7 22V16H1.8Z", SHOUT = "M10.8 5H13.2V10.4H10.8ZM10.8 11.8H13.2V14H10.8Z";
 /** A shell on its end at the right, and the arrow that goes to it. */
@@ -89,6 +90,7 @@ const RULES: GlyphSet = {
 
   // The King. What eats a plate.
   sours: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sours your shell" },
+  squirts: { svg: cut("M7.6 1.8C9.6 4.8 10.6 6.2 10.6 7.9A3 3 0 0 1 4.6 7.9C4.6 6.2 5.6 4.8 7.6 1.8ZM16.4 1.8C18.4 4.8 19.4 6.2 19.4 7.9A3 3 0 0 1 13.4 7.9C13.4 6.2 14.4 4.8 16.4 1.8ZM1.8 13.4H4.6A3 3 0 0 0 10.6 13.4H13.4A3 3 0 0 0 19.4 13.4H22.2V21.8H1.8Z"), title: "Sprays when hit" },
   // A drop, and what drinks it.
   drinks: { svg: cut("M9.8 5C14 10.4 16.6 13 16.6 16.2A6.8 6.4 0 0 1 3 16.2C3 13 5.6 10.4 9.8 5ZM20.8 0.8L23.2 2.8L11.4 17.4L9 15.4Z"), title: "Drinks" },
   // An eye, and then on.
@@ -146,6 +148,9 @@ const STATES: GlyphSet = {
   counted: { svg: line("M4.4 3.4V20.6M9.4 3.4V20.6M14.4 3.4V20.6M19.4 3.4V20.6M0.8 17.4L23.2 6.6", 2.4), title: "Cards counted" },
   dry: { svg: cut(`${DROP}M3.6 23.4L1.2 21.4L20.2 2.6L22.6 4.6Z`), title: "Hit" },
   thirsty: { svg: line(DROP, 2.3), title: "Not hit yet" },
+  // Its tail up, and nothing out of it yet; and what has come out at the root of it.
+  unhit: { svg: line(TAIL, 2.2), title: "Not hit yet" },
+  sprayed: { svg: line("M15.4 16C19 12.6 20.6 8 18.6 2", 2.4) + cut("M9.4 22.8C9.8 18 12.4 14.6 16.2 14.6C20 14.6 22.6 18 22.8 22.8ZM10.6 6.2C11.8 8.2 12.4 9 12.4 10A2 2 0 0 1 8.4 10C8.4 9 9.2 8.2 10.6 6.2ZM4 3C5.2 5 5.8 5.8 5.8 6.8A2 2 0 0 1 1.8 6.8C1.8 5.8 2.8 5 4 3ZM4.2 12.2C5.4 14.2 6 15 6 16A2 2 0 0 1 2 16C2 15 3 14.2 4.2 12.2Z"), title: "Has sprayed" },
   sees: { svg: cut("M0.8 12C4.6 6 8.2 3.6 12 3.6S19.4 6 23.2 12C19.4 18 15.8 20.4 12 20.4S4.6 18 0.8 12ZM12 7.4A4.6 4.6 0 1 0 12.01 7.4ZM12 9.8A2.2 2.2 0 1 1 11.99 9.8Z"), title: "Sees you" },
   shutDoor: { svg: cut("M3.2 22.6V11.4C3.2 5.8 7.2 1.8 12 1.8S20.8 5.8 20.8 11.4V22.6ZM12 8.4A2.6 2.6 0 0 0 10.8 13.3L10 18H14L13.2 13.3A2.6 2.6 0 0 0 12 8.4Z"), title: "Shut" },
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },

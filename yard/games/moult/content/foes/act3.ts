@@ -26,7 +26,7 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 205,
     moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
     lunge: move("lunge", "Claws", "hook", strikes(26)),
-    rules: [{ is: "sours", n: 7 }], grows: { sprays: 4 },
+    rules: [{ is: "squirts" }], grows: { sprays: 4 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
