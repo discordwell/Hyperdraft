@@ -29,6 +29,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
+import MIDDLES from "./middles.json" with { type: "json" };
 import { gaitOf, mirrored } from "./rail/ride.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
@@ -388,6 +389,7 @@ export function standInKind(key: string): StandInKind {
 
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),

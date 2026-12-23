@@ -1201,6 +1201,11 @@ export type ArtTable = {
   painted?(art: string): Painted | null;
   /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
   drawnFacing?(art: string): "left" | "right" | null;
+  /**
+   * Where a picture has what it is of, in shares of its width and height, [x, y]: a frame of another shape than the
+   * picture's cuts it so that this point stays in it, at the same share of the frame. Absent, or null: at its middle.
+   */
+  middle?(key: string): readonly [number, number] | null;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };

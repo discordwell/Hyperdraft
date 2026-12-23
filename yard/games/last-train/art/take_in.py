@@ -338,7 +338,7 @@ def stands(finals, foes, out, only):
 
 
 def sheet(job, out):
-    """The cards as the hand cuts them, and whole with the frame's edges drawn; the carriages and the foes behind the engine on
+    """The cards as the game's frames cut them, and whole; the carriages and the foes behind the engine on
     one rail, and larger with a ring on every wheel that turns and a bar under the boots a trolley carries; the fittings and
     the scenes."""
     from PIL import Image, ImageDraw, ImageOps
@@ -399,14 +399,9 @@ def sheet(job, out):
             small += [tile(name, tall(im, at["fitting"])), tile("", tall(im, 160))]
         elif kind == "card":
             im = final(name)
-            w, h = at["card"]
-            hand = ImageOps.fit(im.convert("RGB"), (w, h), Image.LANCZOS).convert("RGBA")
-            whole = tall(im, 183)
-            cut = max(0, (whole.width - 183 * w / h) / 2)
-            d = ImageDraw.Draw(whole)
-            for x in (cut, whole.width - cut):
-                d.line([(x, 0), (x, 183)], fill=(255, 240, 0), width=2)
-            small += [tile(name, hand), tile("", whole)]
+            middle = tuple(job["middles"].get(name, (0.5, 0.5)))
+            cuts = [ImageOps.fit(im.convert("RGB"), tuple(size), Image.LANCZOS, centering=middle).convert("RGBA") for size in at["cards"]]
+            small += [tile(name, cuts[0]), *(tile("", c) for c in cuts[1:]), tile("", tall(im, 160))]
         else:
             small.append(tile(name, tall(final(name), 260)))
     for id, names in figures.items():

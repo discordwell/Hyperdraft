@@ -16,6 +16,7 @@ import { fixtureTable, scene } from "./stage/fixture.ts";
 
 const art: ArtTable = {
   picture: (key) => (key === "card/none" ? null : `${key}.webp`),
+  middle: (key) => (key === "card/leap" ? [0.75, 0.5] : null),
   figure: (a, pose) => (a === "duelist" ? `${a}.${pose}.webp` : null),
   standIn: (key) => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><title>${key}</title></svg>`,
 };
@@ -52,6 +53,14 @@ describe("a picture on its way", () => {
     expect(m).not.toContain("data-art-coming");
     expect(m).not.toContain("background-image");
     expect(m).not.toContain("object-position");
+  });
+
+  it("keeps the picture's own middle in a frame that cuts it, on its way and once it is here", () => {
+    keepStills({ "card/leap.webp": "data:image/webp;base64,AA==" });
+    expect(shown("card/leap")).toContain("background-position:75% 50%");
+    hasLanded("card/leap.webp");
+    expect(shown("card/leap")).toContain("object-position:75% 50%");
+    expect(shown("card/leap", { style: { objectPosition: "50% 0%" } })).toContain("object-position:50% 0%");
   });
 
   // Regression (2026-12-22): on that line a title's hero stood as a rough drawing for nine seconds.

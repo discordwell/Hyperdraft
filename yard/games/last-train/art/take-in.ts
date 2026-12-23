@@ -19,7 +19,8 @@
 // 3. measured: its box into client/sizes.tsx (sizes.ts), the wheels that turn and the boots that stand on a trolley into
 //    client/rail/stands.json (take_in.py `stands`);
 // 4. a carriage's picture at work into style/poses.json, and a foe's way of keeping up with the train into
-//    client/rail/foes.json. That row is the hand's from then on; what it says of an older picture goes with it (`rowAfter`).
+//    client/rail/foes.json. That row is the hand's from then on; what it says of an older picture goes with it (`rowAfter`),
+//    as does where an older card had its middle (client/middles.json).
 //
 // It ends with a sheet of what it took in, each at the size the game draws it, outside the repository: look at it. What was
 // taken in is kept in grown.json by the sum of the painter's file, under its folder, so a picture painted again is taken in
@@ -47,6 +48,8 @@ const PY = join(HERE, "take_in.py");
 const POSES_FILE = join(HERE, "../style/poses.json");
 const FOES_FILE = join(HERE, "../client/rail/foes.json");
 const STANDS_FILE = join(HERE, "../client/rail/stands.json");
+/** Where a card's picture has its middle, where that is not the picture's own: [x, y], said by eye (client/art.tsx `middle`). */
+const MIDDLES_FILE = join(HERE, "../client/middles.json");
 
 /** What goes into the game together: its pictures, a figure's rest first, and the words they are painted from (take_in.py `words`). */
 export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object };
@@ -208,6 +211,7 @@ async function main(argv: readonly string[]): Promise<number> {
       foes[a.id] = rowAfter(old, (a.says as GrownFigure).like, !a.names.some((n) => n in own), a.names.filter((n) => own[n] !== painted.get(n)).map((n) => n.split(".")[2]!));
       if (old !== undefined && spaced(old) !== spaced(foes[a.id])) notes.push(`char.${a.id}: foes.json said ${spaced(old)} of its older picture, and says now ${spaced(foes[a.id])}`);
     }
+  const middles = Object.fromEntries(Object.entries(JSON.parse(readFileSync(MIDDLES_FILE, "utf8")) as Record<string, unknown>).filter(([n]) => !names.includes(n) || was.taken[folder]?.[n] === painted.get(n)));
   const work = tempDir("last-train-take-in-");
   try {
     if (names.length > 0) {
@@ -271,6 +275,7 @@ async function main(argv: readonly string[]): Promise<number> {
     writeFileSync(POSES_FILE, posesFile({ ...poses, pieces: { "*": every!, ...Object.fromEntries(Object.entries(pieces).sort(([a], [b]) => (a < b ? -1 : 1))) } }));
 
     writeFileSync(FOES_FILE, rowsFile(foes));
+    writeFileSync(MIDDLES_FILE, rowsFile(middles));
     const figures = [...new Set(names.filter((n) => n.startsWith("char.")).map((n) => n.split(".")[1]!))];
     for (const line of python(["stands", FINAL_DIR, FOES_FILE, STANDS_FILE, "--only", ...figures]).split("\n")) if (line !== "") notes.push(line);
 
@@ -279,7 +284,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (names.length > 0) {
       const sheet = resolve(values.sheet ?? join(tmpdir(), "last-train-take-in", `${folder}-${new Date().toISOString().slice(5, 16).replaceAll(/\D/g, "")}.png`));
       mkdirSync(dirname(sheet), { recursive: true });
-      writeFileSync(join(work, "sheet.json"), JSON.stringify({ finals: FINAL_DIR, stands: STANDS_FILE, sizes: AT, names }));
+      writeFileSync(join(work, "sheet.json"), JSON.stringify({ finals: FINAL_DIR, stands: STANDS_FILE, sizes: AT, middles, names }));
       python(["sheet", join(work, "sheet.json"), sheet]);
       notes.push(`look at them all: ${sheet}`);
     }
@@ -312,8 +317,15 @@ function renamed(asks: string, ids: readonly string[]): readonly string[] {
   return !existsSync(file) ? [] : readFileSync(file, "utf8").split("\n").filter((l) => ids.includes(/^\| `(\w+)` \|/.exec(l)?.[1] ?? ""));
 }
 
-/** How large the sheet draws them, in px: a fight in a window of 1728 by 934 (client/layout.tsx `ENGINE_MOST`, `CAR` and `FOE`), a card in the hand, and a fitting in the run's bar. */
-const AT = { engine: 0.2 * 934, car: 0.42, foe: 0.245 * 934, card: [124, 61], fitting: 40 } as const;
+/** How large the sheet draws them, in px: a fight in a window of 1728 by 934 (client/layout.tsx `ENGINE_MOST`, `CAR` and `FOE`), a card's picture in each shape of frame, and a fitting in the run's bar. */
+const AT = {
+  engine: 0.2 * 934,
+  car: 0.42,
+  foe: 0.245 * 934,
+  // The frame of most cards; of a long card in the hand; of a short one in a reward; and of one held up on a phone.
+  cards: [[124, 61], [158, 34], [208, 160], [36, 54]],
+  fitting: 40,
+} as const;
 
 /**
  * A foe's row in client/rail/foes.json, whose other parts ride.ts reads. By eye, where the measure is not sure: `drawn`,
