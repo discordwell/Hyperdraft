@@ -12,6 +12,6 @@ import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
  * What Hard does to a fight, in one sentence, said where the difficulty is chosen and once in the wiki, and nowhere else.
  * The words are as asked, 2026-12-23. The wall that opens is the hole behind her (mechanics/course/behind.ts).
  */
-export const HARD_SAYS = "In Acts 2 and 3 one more comes in on turn two, and the wall behind you opens.";
+export const HARD_SAYS = "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.";
 
 export const second = (enemies: readonly EnemySlot[]): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn: 2, afterTurnEnd: true });
