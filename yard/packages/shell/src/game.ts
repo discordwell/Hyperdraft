@@ -16,8 +16,10 @@ import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
+import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { HandMoves } from "./ui/hand/way.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -96,6 +98,8 @@ export type Envelope<G extends GameShape> = {
   readonly won?: true;
   /** What the runs remembered here need of this one (session/past.ts): absent in a save of before they were. */
   readonly run?: RunKept;
+  /** The page's first script when it was written, whose name is another in each build. */
+  readonly by?: string;
 };
 
 export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
@@ -114,6 +118,8 @@ export type EnvelopeExpect = {
   readonly schema: number;
   contentHash(variant: string | null): string | null;
   migrateSave?(state: unknown, previousHash: string, currentHash: string): unknown;
+  /** This page's first script (`Envelope.by`): a save another wrote is carried over, whatever its content. Absent: only one of other content is. */
+  readonly by?: string | undefined;
 };
 
 /**
@@ -166,19 +172,22 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (variant !== null && typeof variant !== "string") return refused("the save's variant is not a name", SAVE_REFUSED.unread, profile);
   const hash = expect.contentHash(variant);
   if (hash === null) return refused(`this build has no variant ${String(variant)}`, SAVE_REFUSED.variant, profile);
-  if (e.contentHash !== hash) {
+  // A build may keep more of a fight than the last one did and leave the content alone: its save is carried over too, or,
+  // where the game cannot, opened as stored. Regression (a game's lead, 2026-12-23): opened raw, the page went blank at the
+  // first blow.
+  const same = e.contentHash === hash;
+  if (!same || (expect.by !== undefined && e.by !== expect.by)) {
     const previous = e.contentHash;
-    const stale = refused("the save is of another build's content", SAVE_REFUSED.version, profile);
-    if (typeof previous !== "string" || !expect.migrateSave) return stale;
-    const state = expect.migrateSave(e.state, previous, hash);
-    if (state == null) return stale;
-    const undo = undoOf<G>(e.undo);
-    const base = undo && expect.migrateSave(undo.base, previous, hash);
-    e.undo = base == null || !undo ? null : { ...undo, base };
-    e.state = state;
+    const state = typeof previous !== "string" || !expect.migrateSave ? null : expect.migrateSave(e.state, previous, hash);
+    if (state != null) {
+      const undo = undoOf<G>(e.undo);
+      const base = undo && expect.migrateSave!(undo.base, previous as string, hash);
+      e.undo = base == null || !undo ? null : { ...undo, base };
+      e.state = state;
+    } else if (!same) return refused("the save is of another build's content", SAVE_REFUSED.version, profile);
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
-  // Trusted from here: this build's schema and content hash say this build wrote it.
+  // Trusted from here: it is of this build's schema and content, or the game carried it over.
   return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)) } };
 }
 
@@ -566,6 +575,8 @@ export type Replayer<G extends GameShape> = {
   onSettle(fn: (s: Settled) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
+  /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
+  coming(): readonly Pick<Delivered<EventOf<G>>, "cue" | "beats" | "at" | "dur">[];
   /**
    * How long `who` needs before its blow on `at` lands, in ms at Normal (a step out of the row, a dash), as the stage
    * measures it from where the figures stand; null with no stage, and then no blow waits.
@@ -705,6 +716,12 @@ export type SoundAsk = {
    * move, with a drawing's (`scenery`), or with a sound before it. The `hold` that waits for it is `real` too.
    */
   readonly real?: true;
+  /**
+   * The ms of it, as drawn, that falls as its cue ends, in place of `after`: a swing's loudest, or its whole length for a
+   * sound that ends there. An attack's cue ends as its first blow lands, however far the stage has him step for it. In a
+   * cue shorter than that the sound comes in part way.
+   */
+  readonly lands?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
   /**
@@ -1444,14 +1461,14 @@ export type SoundBus = "effects" | "ui";
 
 /**
  * A sound, drawn in the page by the game's own synth: each take (`variant`) is drawn into an offline context's
- * destination, `ms` long at 48 kHz, then levelled to its bus's peak less `level` dB, or to the momentary ceiling under
+ * destination, `ms` long at 48 kHz, then levelled to its bus's peak and `level` dB, or to the momentary ceiling under
  * that peak, whichever is lower, as the shared renderer levels it for the audio report. Takes play in turn.
  */
 export type AudioSound = {
   readonly bus: SoundBus;
   readonly variants: number;
   readonly ms: number;
-  /** dB under the bus's peak: a frequent tick sits under a heavy blow. */
+  /** dB added to the bus's peak: a frequent tick, below zero, sits under a heavy blow. */
   readonly level: number;
   draw(ctx: BaseAudioContext, variant: number): void;
 };
@@ -1464,7 +1481,7 @@ export type AudioSound = {
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
  * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
  * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
- * lies on, once the tunes before it are gone.
+ * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
@@ -1626,6 +1643,13 @@ export type GameClient<G extends GameShape> = {
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
+   * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
+   * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
+   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. 0 for none of
+   * it. Absent: the shell's. `false`: each stands where the page puts it at once.
+   */
+  readonly handMoves?: false | Partial<HandMoves>;
+  /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
    * the run, on its last. Absent: a run is remembered by its result alone.
@@ -1652,6 +1676,12 @@ export type GameClient<G extends GameShape> = {
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
    */
   readonly tutorial?: readonly TutorialStep<G>[];
+  /**
+   * The first lesson (lesson/play.ts): a few steps on the game's own board, one thing to do and one sentence each, Skip
+   * always there. It lies on the page before this browser's first fight and never returns unasked (Settings plays it
+   * again), and the run waits under it. For a fight that a few words beside it (`tutorial`) do not teach. Absent: none.
+   */
+  readonly lesson?: Lesson<G>;
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**

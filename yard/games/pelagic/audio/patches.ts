@@ -15,7 +15,7 @@
 
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { Synth } from "../../../packages/client/tools/audio/synth.ts";
-import type { Gather, Hand, Ladder, One, PelagicSound } from "./cues.ts";
+import type { EndSound, Gather, Hand, Ladder, One, PelagicSound } from "./cues.ts";
 import { LADDERS, RUNGS, rungOf } from "./cues.ts";
 
 // ---- pitch -----------------------------------------------------------------------------------------------------------------
@@ -325,6 +325,26 @@ const heart = (s: Sea, at: number, peak: number): void => {
   s.boom(at + 0.17, 50, 0.17, peak * 0.7, 0.05);
 };
 
+/** A hunter's end. */
+const END: { readonly [K in EndSound]: Patch } = {
+  // The loudest of a fight: bone and weight at once, then the water that was shoved coming back.
+  "end.blow": fx(1500, 6, (s) => { s.press(0.005, 0.9, 1); s.boom(0, 52, 0.9, 1.2, 0.9); s.shell(0, 176, 0.2, 0.9); s.shell(0.012, 118, 0.26, 0.6); s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2100, to: 420, q: 0.6, attack: 0.0006, peak: 1 }); s.tone({ type: "triangle", freq: D3, to: D2 * 0.7, at: 0, dur: 0.7, peak: 0.6, attack: 0.002 }); s.rush(0.14, 1.1, 1500, 120, 0.8, 0.16, 0.6); s.grains({ at: 0.02, span: 0.4, count: 36, dur: [0.005, 0.02], freq: [320, 1900], q: 1.4, db: [-14, -5], accel: 1.6 }); }, 3, 0.7, 1),
+  // Its breath goes out of it as it turns, and it goes down.
+  "end.over": fx(1700, -4, (s) => { s.call(0, 1.35, [[0, 196], [0.2, 185], [1, 58]], 0.9); s.voice(0.05, 1.3, D2 * 1.5, D2 * 0.72, 0.8, 5, 0.25); s.glup(0.1, 96, 0.3, 0.7); s.rush(0.2, 1.2, 760, 120, 0.7, 0.45, 0.7); s.bubbles(0.12, 1, 18, 190, 900, 0.5); }, 2, 0.6, 0.9),
+  // The ink lets go; its colours run out over five drops; and it swings down, a little lower each time.
+  "end.slack": fx(1800, -4, (s) => { jet(s, 0.46, 88); for (const [i, k] of [9, 7, 8, 5, 3].entries()) s.drop(0.1 + i * 0.075, note(D4, k), 0.09, 0.5 - i * 0.05, 0.86); s.call(0.2, 1.4, [[0, 294], [0.22, 220], [0.42, 247], [0.64, 175], [0.8, 185], [1, 110]], 0.62); s.rush(0.3, 1.2, 520, 140, 0.4, 0.4, 0.8); s.bubbles(0.35, 0.9, 9, 300, 1100, 0.3); }, 2, 0.7, 0.9),
+  // One light out after another, each on its own note, and the last alone.
+  "end.apart": fx(1900, -5, (s) => { for (let i = 0; i < 9; i++) { const at = 1.45 * (i / 9) ** 0.86; s.shell(at, note(D4, 9 - i), 0.09, 0.55 - i * 0.03); s.glass(at, note(D5, 9 - i), 0.42, 0.5 - i * 0.035); } s.tone({ type: "triangle", freq: D4, to: D2 * 1.5, at: 0.05, dur: 1.3, peak: 0.4, attack: 0.03 }); s.rush(0, 1.4, 640, 150, 0.45, 0.25, 0.8); s.bubbles(0.2, 1.1, 12, 360, 1500, 0.3); }, 2, 0.7, 0.9),
+  // Its legs snap in, and then nothing holds it up.
+  "end.folds": fx(1500, -4, (s) => { for (let i = 0; i < 7; i++) s.shell(0.02 + i * 0.032, 420 - i * 34, 0.06, 0.8 - i * 0.05); s.shell(0.27, 150, 0.16, 0.9); s.tone({ type: "triangle", freq: D4 * 1.1, to: D2 * 0.9, at: 0.34, dur: 0.95, peak: 0.55, attack: 0.05 }); s.rush(0.34, 1, 420, 1300, 0.6, 0.85, 0.8); s.bubbles(0.3, 0.7, 10, 260, 900, 0.4); }, 2, 0.6, 0.8),
+  // One long breath let go, and the note under it is a rest and not a fall.
+  "end.sleeps": fx(2300, -5, (s) => { s.call(0, 1.7, [[0, 147], [0.25, 165], [0.6, 110], [1, 73]], 0.9); s.rush(0.05, 1.3, 420, 1700, 0.8, 0.3, 0.6); s.bubbles(0.05, 1.4, 30, 170, 1300, 0.6); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 0.8 + i * 0.08, 1.3), s.swell(0.8 + i * 0.08, 0.45, 0.2, 0.62, 0.26)); }, 1, 0.8, 1.1),
+  "end.up": fx(1600, -5, (s) => { for (let i = 0; i < 14; i++) s.rush(1 * (i / 14) ** 0.8, 0.1, 900 + 60 * i, 2100 + 90 * i, 0.7 * (1 - i / 16), 0.4, 1.4); s.call(0.05, 0.8, [[0, 587], [0.3, 494], [1, 330]], 0.5); s.bubbles(0.1, 1.2, 26, 300, 2000, 0.6); }, 1, 0.7, 0.8),
+  // What it weighs, the sand it lands in, and what was lying there coming down again.
+  "end.lands": fx(1100, 2, (s) => { s.press(0.01, 0.5, 0.7); s.boom(0, 46, 0.6, 1.2, 0.35); s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 620, to: 160, attack: 0.004, peak: 0.9 }); s.grains({ at: 0.03, span: 0.5, count: 46, dur: [0.006, 0.022], freq: [380, 1500], q: 1.1, db: [-20, -8], accel: 1.7 }); s.boom(0.24, 60, 0.22, 0.4, 0.2); for (let i = 0; i < 5; i++) s.shell(0.2 + i * 0.05, note(D5, i % 3), 0.05, 0.22); }, 2, 0.5, 0.7),
+  "end.settles": fx(1000, -7, (s) => { s.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 520, to: 150, attack: 0.05, peak: 0.9 }); s.boom(0.01, 66, 0.3, 0.5, 0.05); s.grains({ at: 0.04, span: 0.6, count: 30, dur: [0.006, 0.02], freq: [420, 1400], q: 1.1, db: [-24, -13], accel: 1.5 }); s.bubbles(0.15, 0.6, 5, 420, 1100, 0.3); }, 2, 0.6, 0.7),
+};
+
 const ONE: { readonly [K in One]: Patch } = {
   // ---- her turn
   "turn.start": fx(620, -9, (s) => { s.rush(0, 0.42, 350, 1100, 0.45, 0.5); s.drop(0.05, D4, 0.2, 0.8, 1.1); s.drop(0.17, up(D4, 7), 0.24, 0.8, 1.1); }, 2),
@@ -527,6 +547,10 @@ const ONE: { readonly [K in One]: Patch } = {
   "run.lost": fx(5200, -3, (s) => { s.call(0, 3.4, [[0, 220], [0.25, 233], [0.6, 147], [1, 58]], 1); s.voice(0.4, 4, D2 * 1.06, D2, 0.7, 4, 0.35); s.rush(0, 4, 700, 90, 0.7, 0.2, 0.6); for (let i = 0; i < 12; i++) s.drop(0.5 + 3.8 * (i / 12) ** 0.6, s.between(420, 760), 0.09, 0.5 * (1 - i / 13), 1.4); }, 1, 0.7, 1.4),
   shuffle: fx(860, -9, (s) => { for (let i = 0; i < 9; i++) s.rush(i * 0.062, 0.12, 700 + 260 * Math.sin(i * 1.1), 1500 + 500 * Math.sin(i * 1.1 + 1), 0.7, 0.5, 1.3); s.bubbles(0.1, 0.5, 8, 420, 1100, 0.35); }, 2),
   "card.gain": fx(760, -8, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 1.1); s.drop(0.09, up(D5, 3), 0.16, 0.8, 1.1); s.glass(0.18, up(D5, 12), 0.44, 0.4); }, 2),
+  // Through a hoop: the water rushes by, and three notes go up with it.
+  "card.through": fx(620, -9, (s) => { s.rush(0, 0.42, 500, 2900, 0.7, 0.6, 1.2); for (const [i, st] of [0, 5, 9].entries()) s.drop(0.06 + i * 0.11, up(D4, st), 0.1, 0.5 + 0.1 * i, 1.1); s.bubbles(0.08, 0.36, 8, 500, 1500, 0.3); }, 2),
+  // One that goes back to the others: a drop, and the water shut over it.
+  "card.home": fx(420, -11, (s) => { s.drop(0, up(D4, 7), 0.12, 0.8, 1.15); s.rush(0.01, 0.16, 2200, 900, 0.35, 0.3); s.drop(0.085, up(D5, 2), 0.09, 0.35, 1.1); }, 2),
   "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
   "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
   "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
@@ -590,5 +614,6 @@ export const PATCHES = {
   ) as Readonly<Record<PelagicSound, Patch>>),
   ...GATHER,
   ...ONE,
+  ...END,
   ...HAND,
 } as Readonly<Record<PelagicSound, Patch>>;

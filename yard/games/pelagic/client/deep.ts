@@ -7,5 +7,6 @@ export { Fight, fightKeys } from "./fight.tsx";
 export { drawing } from "./flat.tsx";
 export { picturesIn } from "../skin/alive.ts";
 export { frame as storyFrame } from "../skin/story/frame.ts";
+export { hoopArt, stopAlive } from "../skin/stops/index.ts";
 export { storyAlive } from "../skin/story/index.ts";
 export { sceneOf } from "./table.tsx";

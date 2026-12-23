@@ -8,8 +8,9 @@ import { makeCast, subjectOf } from "../../skin/cast.ts";
 import type { Aim } from "../../skin/cephalopods.ts";
 import { ARMS } from "../../skin/cephalopods.ts";
 import type { Motion } from "../../skin/poses.ts";
-import { portrait, profile } from "../../skin/profile.ts";
+import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
+import { partAt } from "./end.ts";
 import type { Fore, Measure, Pt } from "./measure.ts";
 import { FORE } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
@@ -21,6 +22,10 @@ type Shown = {
   readonly within?: { readonly of: string; readonly x: number; readonly y: number };
   /** Only the parts of its drawing marked so (skin/hunters.ts), once more, over whoever was drawn since. */
   readonly part?: string;
+  /** It has come apart (end.ts `partAt`): how far, how long it was, and whether what is loose of it floats up. */
+  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean };
+  /** The page asks where its eye is (`marks`, `eye`). */
+  readonly eye?: boolean;
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
   readonly aims?: readonly (Pt & { readonly way: number })[];
 };
@@ -50,6 +55,22 @@ function release(root: T.Object3D): void {
 
 /** The view is five units high, as every stage of the skin's is: the ink round an animal is measured in it (skin/sculpt.ts `outlineHull`). */
 const HIGH = 5;
+
+/** A place on the part of it that has its near eye, so that it is found however it lies. */
+function eyeIn(art: string, model: ReturnType<typeof makeCast>): T.Object3D | null {
+  const subject = subjectOf(art);
+  const e = subject === null ? null : eyeOf(subject.id);
+  if (subject === null || e === null) return null;
+  const { w, h } = profile(subject.id, "blue", true);
+  const eye = new T.Object3D();
+  model.root.updateMatrixWorld(true);
+  const at = new T.Vector3(((subject.flip ? -1 : 1) * e.x * w) / h, -e.y, 0);
+  const seen = new T.Raycaster(new T.Vector3(at.x, at.y, 9), new T.Vector3(0, 0, -1)).intersectObject(model.root, true)[0];
+  const part = seen?.object.parent ?? model.body;
+  eye.position.copy(part.worldToLocal(seen?.point ?? at));
+  part.add(eye);
+  return eye;
+}
 
 const fores = new Map<string, Fore>();
 /** Measured once: the middle of what lies in the first few parts of its length as it strikes, and in the last few. */
@@ -93,7 +114,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   renderer.setClearColor(0x000000, 0);
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
-  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
+  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
   const made = new Map<string, Made>();
   const marks = new Map<string, Pt>();
   const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
@@ -141,7 +162,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
           // It rolls on its own length first, then turns in the water.
           group.rotation.order = "ZYX";
           group.add(model.root);
-          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts };
+          a = { art: x.art, group, model, eye: eyeIn(x.art, model), flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts };
           made.set(x.id, a);
         }
         if (x.part !== undefined) {
@@ -167,6 +188,18 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         a.group.scale.set(k * way * a.flip, over ? -k : k, k);
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
         a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+        if (x.apart !== undefined) {
+          const { k: far, long, up } = x.apart;
+          a.group.updateMatrixWorld(true);
+          a.model.parts((i, n, x, y) => {
+            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit });
+            return { x: q.x * unit, y: -q.y * unit, rot: q.rot, light: q.light };
+          });
+        }
+        if (x.eye === true && a.eye !== null) {
+          a.group.updateMatrixWorld(true);
+          marks.set("eye", onStage(a.eye.getWorldPosition(at)));
+        }
         if (a.maw !== null) {
           a.group.updateMatrixWorld(true);
           marks.set("maw", onStage(a.maw.getWorldPosition(at)));

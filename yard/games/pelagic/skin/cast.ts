@@ -71,10 +71,36 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   model.root.position.copy(bounds.getCenter(new T.Vector3())).negate()
   root.scale.setScalar(1 / (bounds.max.y - bounds.min.y))
   root.add(model.root)
+  // Its parts and how each stands on the body, while they are away from it (`parts`).
+  let loose: { part: T.Object3D, at: T.Vector3, turn: T.Quaternion }[] = []
+  const middles = new Map<T.Object3D, T.Vector3>()
   return {
-    root, animate: model.animate,
+    root, animate: model.animate, body: model.body,
+    // What is many comes apart: each part of its body, whose middle is at x, y from the body's own, so far from its place in
+    // the view, turned on its own middle, with so much of its light. It holds until the next `hold`, which has it whole again.
+    parts(of: (i: number, n: number, x: number, y: number) => { x: number, y: number, rot: number, light: number }) {
+      const { body } = model, all = body.children.filter(x => x.children.length > 0), whole = color.clone(), z = new T.Vector3(0,0,1)
+      loose = all.map(part => ({ part, at: part.position.clone(), turn: part.quaternion.clone() }))
+      const [here, there] = [body.getWorldPosition(new T.Vector3()), new T.Vector3()]
+      loose.forEach(({ part }, i) => {
+        let mid = middles.get(part)
+        if (!mid) middles.set(part, mid = body.worldToLocal(new T.Box3().setFromObject(part).getCenter(new T.Vector3())))
+        const set = body.localToWorld(there.copy(mid)), q = of(i, all.length, set.x-here.x, set.y-here.y)
+        const off = body.worldToLocal(there.set(here.x+q.x,here.y+q.y,here.z)), spin = new T.Quaternion().setFromAxisAngle(z,q.rot)
+        part.position.sub(mid).applyQuaternion(spin).add(mid).add(off)
+        part.quaternion.premultiply(spin)
+        part.traverse(node => {
+          if (node instanceof T.Mesh && node.material === model.material) node.onBeforeRender = () => {
+            color.copy(whole).multiplyScalar(q.light)
+            model.material.uniformsNeedUpdate = true
+          }
+        })
+      })
+    },
     // The fight holds a posture of its own making, and tints the whole animal by it.
     hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0) {
+      for (const { part, at, turn } of loose) { part.position.copy(at); part.quaternion.copy(turn) }
+      loose = []
       model.hold(m)
       glass.value = clear
       gloom.value = dark
