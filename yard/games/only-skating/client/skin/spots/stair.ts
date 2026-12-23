@@ -109,7 +109,7 @@ const set: SpotSet = {
     k.ground(-.06, bend-.012, .5-(top-16)/1000, P.slate, P.pewter);
     for (let i = 0; i<4; i++) {
       const from = bend-.012+i*(end-bend)/4, h = top-16-(i+1)*(drop-12)/4.4;
-      box(deck, P.slate, (x(from)+x(end+.006))/2, h-120, -14, x(end+.006)-x(from), 240, 16); box(deck, P.pewter, (x(from)+x(end+.006))/2, h-4, -7, x(end+.006)-x(from), 8, 16);
+      box(deck, P.slate, (x(from)+x(end+.006))/2, h-260, -14, x(end+.006)-x(from), 520, 16); box(deck, P.pewter, (x(from)+x(end+.006))/2, h-4, -7, x(end+.006)-x(from), 8, 16);
     }
     // Niches in the landing's side, a stub of candle in each that anybody paid for.
     for (const [i, u] of [.03, .1, .24].entries()) {

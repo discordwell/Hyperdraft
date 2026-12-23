@@ -72,67 +72,67 @@ export const SPOTS = {
   // The tram out in the dark with its one lamp, and then it runs through.
   "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
-  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: SIGN, moves: ["reflection"] },
+  nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: { x: 0.2, y: 0.67 }, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
-  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: SIGN, moves: ["stopper"] },
+  "nave-labelled": { in: "holy-ground", set: "nave", fights: ["a1-label"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window-low", ...LEVELS["holy-ground"], sign: { x: 0.234, y: 0.59 }, moves: ["stopper"] },
   // A rider with no head, and the head in the basin.
-  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: SIGN, moves: ["statue"] },
+  statue: { in: "holy-ground", fights: ["a1-statue"], rides: "the lip of the dry fountain", hour: "hard-moon", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.32 }, moves: ["statue"] },
   // A drawbridge stuck half up, its chains straining.
-  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["parapet"] },
+  bridge: { in: "holy-ground", fights: ["a1-bridge"], rides: "the broken end of the parapet", hour: "fog-red-lamp", ...LEVELS["holy-ground"], sign: { x: 0.236, y: 0.66 }, moves: ["parapet"] },
   // Organ pipes going up out of the picture.
-  organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  organ: { in: "holy-ground", fights: ["a1-walker"], rides: "the longest pipes, bent into a quarter pipe", hour: "thunder", ...LEVELS["holy-ground"], sign: { x: 0.392, y: 0.3 }, moves: [] },
   // Twelve statues of the Unbending in a row, and one empty plinth.
-  parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.428, y: 0.4 }, moves: [] },
 
   // ---- The undercity.
 
   // A drain mouth plugged with bones.
-  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  drain: { in: "undercity", fights: ["a1-under-robe"], rides: "a fat rusted pipe", hour: "drain", ...LEVELS["undercity"], sign: { x: 0.408, y: 0.43 }, moves: ["bones"] },
   // A bed as big as a room, under a hundred rules.
-  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  safety: { in: "undercity", fights: ["a1-under-safety"], rides: "its foot board", hour: "night-light", ...LEVELS["undercity"], sign: { x: 0.36, y: 0.2 }, moves: ["rules"] },
   // A wall of drowned books and one green lamp.
-  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.4 }, moves: ["lamp"] },
   // Every NO SKATING sign there ever was, in one heap.
-  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: SIGN, moves: [] },
+  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.35 }, moves: [] },
 
   // ---- Act 2, No Man's Land.
 
   // A landing ship nose down in the mud.
-  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["furrow"] },
+  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.5, y: 0.706 }, moves: ["furrow"] },
   // A concrete stair with a bite out of it.
-  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["holes"] },
+  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.74, y: 0.7 }, moves: ["holes"] },
   // Six steps left, a rope round them.
-  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["steps"] },
+  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.43, y: 0.67 }, moves: ["steps"] },
   // The trench running away to a point, signposts for streets it has not got.
-  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["daylight"] },
+  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.407, y: 0.497 }, moves: ["daylight"] },
   // A toll booth on each side, the striped poles down.
-  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["poles"] },
+  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.402, y: 0.56 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
-  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["stamp"] },
+  toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.393, y: 0.35 }, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
-  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["forms"] },
+  "toll-more": { in: "no-mans-land", set: "toll", fights: ["a2-bigger"], rides: "the licence office's counter", hour: "sunless-evening", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.393, y: 0.42 }, moves: ["forms"] },
   // A whole crater lifted out of the ground on four chains.
-  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["chains"] },
+  crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.285, y: 0.42 }, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
-  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["floater"] },
+  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.352, y: 0.34 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
-  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["letters"] },
+  "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.387, y: 0.24 }, moves: ["letters"] },
   // A pot on a fire, and a ladle in it as big as a rowing boat.
-  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["lid"] },
+  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.46 }, moves: ["lid"] },
   // Four shelves up into the dark, tinned men's boots on every one.
-  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["shelves"] },
+  larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.35, y: 0.4 }, moves: ["shelves"] },
   // Three pots as big as houses.
-  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["pots"] },
+  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.378, y: 0.38 }, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
-  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.365, y: 0.66 }, moves: ["gap", "lorry"] },
+  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: 0.365, y: 0.66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
-  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
   // A dead tree hung with skateboards, all with teeth marks.
-  wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
 
   // ---- Act 3, the Deep End.
 

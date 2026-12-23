@@ -105,11 +105,9 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
     turn = state.screen.enc.turn;
     const { key: pressed, action, state: to } = next(g, bot, state);
     keys.push(pressed);
-    // The trick may be what ends the fight, and the line goes with it: read it from the step's own events.
-    if (action.t === "endTurn" && doneAt === null) {
-      const after = lineOf(to)?.spot.trick ?? null;
-      const told = after !== null ? after.won > (now?.won ?? 0) || after.state === "done" : trickIn(g, state, action);
-      if (told) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
+    // A trick is done by an end of her turn; what a place does by itself may come of a card.
+    if (doneAt === null && now !== null && (action.t === "endTurn" || rowOf(now.key)?.place === true)) {
+      if (trickIn(g, state, action, rowOf(now.key)?.place === true)) (doneAt = turn), (door.state = state), (door.key = pressed), (door.at = keys.length - 1);
     }
     state = to;
   }
@@ -117,10 +115,11 @@ function fought(g: Game, bot: Bot, key: string, board: Board, keys: string[] = [
   return { hp, took: hp - (lost ? 0 : state.run.hp), lost, turns: turn, state: doneAt === null ? (now?.state ?? null) : "done", won: now?.won ?? 0, doneAt };
 }
 
-/** Whether the step that ended the fight did its trick. */
-function trickIn(g: Game, state: GameState, action: Action): boolean {
+/** Whether a step did the spot's trick, read from its events, since the line goes with a fight that ends on it; of a place that does a thing by itself, whether it did it. */
+function trickIn(g: Game, state: GameState, action: Action, place: boolean): boolean {
   const r = step(g, state, action, { events: true });
-  return r.ok && JSON.stringify(r.events).includes('"spotDone"');
+  const said = r.ok ? JSON.stringify(r.events) : "";
+  return said.includes('"spotDone"') || (place && said.includes('"spotMoved"'));
 }
 
 /** The boards kept for a fight's act (`--boards`). */
