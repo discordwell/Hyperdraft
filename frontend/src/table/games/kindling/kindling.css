@@ -3,7 +3,7 @@
 
 .t-table[data-game=kindling] .t-strip { background: linear-gradient(#4b615d, #3d5350 62%, #6d837b 66%, #475d59 74%, #2f4341); box-shadow: 0 3px 9px #1c26304d; }
 
-.kin { position: absolute; inset: 0; overflow: clip; container-type: size; font-family: var(--t-font); color: #2b2f4a; background: linear-gradient(#54807f 60%, #6c86a8 60%); }
+.kin { position: absolute; inset: 0; overflow: clip; container-type: size; font-family: var(--t-font); color: #2b2f4a; background: linear-gradient(#48697a, #446575 60.6%, #526f8b 60.6%, #597794); }
 .kin img { -webkit-user-drag: none; user-select: none; }
 .kin-walls, .kin-glow { position: absolute; inset: 0; pointer-events: none; }
 .kin-walls img { position: absolute; left: 0; top: -4.47%; width: 100%; height: 104.47%; }
@@ -308,6 +308,42 @@
 .t-moving [data-gone]:has(> .kin-slip) { visibility: hidden; } /* it burns instead */
 .t-table[data-game=kindling] .t-line path { fill: #a8363c; stroke: #fff8e8; stroke-width: 3; }
 
+/* ---- a match begins: its candles are lit one after another, and the room comes out of the dark */
+@keyframes kin-dawns { from { opacity: 0; } }
+@keyframes kin-lit { 0% { opacity: 0; scale: .1; } 45% { opacity: 1; scale: 1.5; } 100% { scale: 1; } }
+.kin[data-dawns] .kin-glow { animation: kin-dawns .9s .25s both; }
+.kin[data-dawns] .kin-halo { animation: kin-lit .45s calc(.18s + var(--i) * .075s) both; }
+.kin[data-dawns] .kin-candle[data-state=burns] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-lit .4s calc(.16s + var(--i) * .075s) both; }
+/* The light leans to whoever's turn it is, and as the turn begins their candles flare one after another. */
+.kin-glow { transition: opacity .6s; }
+.kin[data-turn=you] .kin-glow[data-who=foe], .kin[data-turn=foe] .kin-glow:not([data-who]) { opacity: .74; }
+.kin-candle { transition: opacity .6s; }
+.kin[data-turn=you] .kin-candles[data-who=foe] .kin-halo, .kin[data-turn=foe] .kin-candles[data-who=you] .kin-halo { opacity: .55; }
+.kin[data-turn=you]:not([data-dawns]) .kin-candles[data-who=you] .kin-candle[data-state=burns] .kin-halo { animation: kin-flares .62s calc(var(--i) * .05s); }
+.kin[data-turn=foe]:not([data-dawns]) .kin-candles[data-who=foe] .kin-candle[data-state=burns] .kin-halo { animation: kin-flares-2 .62s calc(var(--i) * .05s); }
+@keyframes kin-flares { 35% { scale: 1.5; } }
+@keyframes kin-flares-2 { 35% { scale: 1.5; } }
+
+/* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
+.kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
+.kin-spot[data-front] { --late: .38s; }
+@keyframes kin-topples { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(86deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(80deg); } 100% { transform: perspective(1100px) rotateX(87deg); } }
+.kin[data-won=you] .kin-form[data-who=foe], .kin[data-won=foe] .kin-form[data-who=you], .kin[data-won] .kin-wants { opacity: 0; animation: none; transition: opacity .7s .3s; }
+.kin[data-won=you] .kin-spot[data-front]:has([data-who=you]) .kin-body, .kin[data-won=foe] .kin-spot[data-front]:has([data-who=foe]) .kin-body { animation: kin-cheers .46s .75s 2 both; }
+@keyframes kin-cheers { 0%, 100% { transform: none; animation-timing-function: ease-out; } 18% { transform: scale(1.08, .9); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 52% { transform: translateY(-11%) scale(.97, 1.05); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 86% { transform: scale(1.06, .94); } }
+.kin[data-won=you] .kin-candles[data-who=you] .kin-halo, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-halo { opacity: 1; animation: kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
+.kin[data-won=you] .kin-candles[data-who=you] .kin-flame, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
+@keyframes kin-leaps { 40% { scale: 1.7; } 100% { scale: 1.25; } }
+/* The last page is a card that lay on the table and stands up. */
+.t-table[data-game=kindling] .t-end-shade { perspective: 1400px; background: color-mix(in srgb, #14202c 58%, transparent); }
+.t-table[data-game=kindling] .t-over { transform-origin: 50% 100%; animation: kin-page .52s .9s both; }
+@keyframes kin-page { 0% { opacity: 0; transform: translateY(12vh) rotateX(78deg) scale(.8); animation-timing-function: cubic-bezier(.3, .4, .4, 1); } 12% { opacity: 1; } 62% { opacity: 1; transform: rotateX(-9deg); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+/* On the door whoever is chosen stands up out of the table, and its shadow grows on the wall behind it. */
+.t-seat-face .kin-puppet-small { transform-origin: 50% 100%; animation: kin-stands .55s .08s both; }
+@keyframes kin-stands { 0% { opacity: 0; transform: perspective(1100px) rotateX(84deg); animation-timing-function: cubic-bezier(.3, .4, .4, 1); } 8% { opacity: 1; } 55% { transform: perspective(1100px) rotateX(-14deg); animation-timing-function: ease-in-out; } 80% { transform: perspective(1100px) rotateX(5deg); } 100% { transform: none; } }
+.t-seat-face .kin-puppet-shade { transform-origin: 50% 100%; animation: kin-looms .7s .2s both; }
+@keyframes kin-looms { from { opacity: 0; transform: scale(.72, .5); } }
+
 /* ---- the introduction */
 .t-table[data-game=kindling] .t-intro-picture { display: block; background: #54807f; }
 .kin-scene { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; --loop: 8s; font-family: var(--t-font); }
@@ -391,7 +427,8 @@
 .kin-story-fall:is(:hover, :focus-visible) > img { opacity: 1; scale: 1.14; }
 
 /* ---- the door: the room in the evening, a puppet for each deck, and on the wall what it can become */
-.kin-door { position: relative; overflow: hidden; background: #3d4f55; }
+.kin-door { position: relative; overflow: hidden; background: linear-gradient(#304754, #35505c var(--feet, 60%), #435b72 var(--feet, 60%), #3d5166); }
+.kin-door > img { animation: kin-dawns .5s both; }
 .kin-door > img { position: absolute; left: 50%; top: calc(var(--feet) - .634 * var(--room)); height: var(--room); width: auto; max-width: none; translate: -50% 0; }
 .kin-door-night { position: absolute; inset: 0; background: radial-gradient(38vw 46vh at 50% calc(var(--feet) - 150px), #ffd98a66, #ffd98a1f 45%, transparent 72%), linear-gradient(#1c2a3ad9, #22344399 calc(var(--feet) - 90px), #22303f66 var(--feet), #1b2433b0); }
 .kin-door-candles { position: absolute; left: 50%; top: calc(var(--feet) + 12px); width: 130px; height: 0; translate: -50% 0; }
@@ -422,7 +459,8 @@
   .kin-door-night { background: radial-gradient(62vw 190px at 80% 130px, #ffd98a5c, #ffd98a1c 48%, transparent 74%), linear-gradient(#1c2a3ad9, #22344399); }
 }
 
-@media (prefers-reduced-motion: reduce) { .kin-scene * { animation: none !important; } .kin *, .kin *::before { animation-duration: 0s !important; transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .kin-scene * { animation: none !important; } .kin *, .kin *::before { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
+  .t-table[data-game=kindling] .t-over { animation: t-in .2s .9s both; } .t-seat-face .kin-puppet > *, .kin-door > img { animation: none; } }
 
 /* The shadow comes off the wall and stands on the table; the one it is the shadow of turns until nothing is seen of it. */
 .kin-walks { position: absolute; transform-origin: 50% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .4, 1) both; }
@@ -452,8 +490,8 @@
 .kin-lands { position: absolute; width: var(--w); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-lands .43s both; }
 @keyframes kin-lands { 0% { transform: perspective(900px) translate(var(--dx), var(--dy)) scale(var(--k)); animation-timing-function: cubic-bezier(.45, 0, .85, .5); } 40% { transform: perspective(900px) rotateX(70deg); opacity: 1; } 58% { transform: perspective(900px) rotateX(74deg) scale(1.06); opacity: 1; } 100% { transform: perspective(900px) rotateX(76deg) scale(.9); opacity: 0; } }
 .kin-ash { position: absolute; }
-.kin-ash > span { position: absolute; inset: 0; filter: brightness(.8) saturate(.7); -webkit-mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; animation: kin-burns var(--burns) both linear; }
-.kin-ash > i { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: linear-gradient(to top, transparent 33%, #ff6b2c 37%, #fff3b0 42%, #ff8a2c 47%, #c2401899 54%, transparent 64%) 0 0 / 100% 250%; animation: kin-edge var(--burns) both linear; }
+.kin-ash > span { position: absolute; inset: 0; filter: brightness(.8) saturate(.7); -webkit-mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 46%) 0 0 / 100% 250%; animation: kin-burns var(--burns, 9s) both linear; }
+.kin-ash > i { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: linear-gradient(to top, transparent 33%, #ff6b2c 37%, #fff3b0 42%, #ff8a2c 47%, #c2401899 54%, transparent 64%) 0 0 / 100% 250%; animation: kin-edge var(--burns, 9s) both linear; }
 .kin-ash > i[data-turned] { transform: scaleX(-1); }
 @keyframes kin-edge { from { background-position: 0 0; } to { background-position: 0 100%; } }
 .kin-swallowed { position: absolute; animation: kin-swallowed .38s both cubic-bezier(.6, 0, .8, .5); }

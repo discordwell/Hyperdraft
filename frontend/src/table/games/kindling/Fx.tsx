@@ -164,6 +164,16 @@ function Again({ of, at, children, className, style }: { of: HTMLElement; at: Po
   return <span className={className} style={{ left: px(at.x - at.w / 2), top: px(at.y - at.h / 2), width: px(at.w), height: px(at.h), ...style }}><span ref={own} />{children}</span>;
 }
 
+/** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. */
+function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Point; form: string; mirror: boolean; burns: number | null; lies?: string }) {
+  const own = `url(${paper(form)})`;
+  return (
+    <Again of={of} at={at} className="kin-ash" style={burns === null ? { opacity: 0.01 } : { transform: lies, '--burns': `${burns}ms` } as CSSProperties}>
+      <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: own, maskImage: own }} />
+    </Again>
+  );
+}
+
 function show(beat: Beat, s: Stage) {
   if (still()) return;
   const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; last?: boolean; comes?: boolean };
@@ -235,7 +245,7 @@ function show(beat: Beat, s: Stage) {
       if (!at || !b.id) return;
       const who = sideOf(b.id);
       const d = -towards(who); // the way a blow at it goes
-      const f = force(b.n ?? 1);
+      const f = force(b.force ?? b.n ?? 1);
       const h = Math.min(at.h, 360 * unit);
       const moved = givesWay(b.struck ? d : 0, h, b.struck ? f : 0.2, !!b.last);
       run(bodyOf(el), moved.frames, { duration: moved.ms, fill: b.last ? 'forwards' : 'none' });
@@ -246,6 +256,8 @@ function show(beat: Beat, s: Stage) {
         <Crack x={hit.x} y={hit.y} size={(110 + 210 * f) * unit * (h < 170 * unit ? 0.6 : 1)} turn={jitter(b.n ?? 1, at.x) * 60} colour={b.struck ? '#ffd66b' : light} />
         <Scraps x={hit.x} y={hit.y} floor={at.y + at.h / 2} d={b.struck ? d : 0.4} n={n} reach={(90 + 190 * f) * unit} size={(13 + 12 * f) * unit} colours={[BLANK, light, '#fffaf0', light]} />
       </>, 950);
+      const form = cardOf(b.id)?.form;
+      if (b.last && at.body && form) s.add(<Ash of={at.body} at={at} form={form} mirror={turned(form, towards(who) as 1 | -1)} burns={null} />, 900);
       if (b.struck && f > 0.25) {
         shakes(s, d, f);
         blows(s, who, d, f * 0.6, 30);
@@ -352,10 +364,8 @@ function show(beat: Beat, s: Stage) {
       const d = side === 'you' ? -1 : 1;
       const burns = 520 * quick;
       if (to.body && b.form) {
-        const mirror = turned(b.form, towards(side) as 1 | -1);
-        s.add(<Again of={to.body} at={to} className="kin-ash" style={{ transform: s.step === 'attack' ? thrown(d, Math.min(to.h, 360 * unit), force(b.force ?? 1)) : undefined, '--burns': `${burns}ms`, '--d': d } as CSSProperties}>
-          <i data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: `url(${paper(b.form)})`, maskImage: `url(${paper(b.form)})` }} />
-        </Again>, burns + 80);
+        const lies = s.step === 'attack' ? thrown(d, Math.min(to.h, 360 * unit), force(b.force ?? 1)) : undefined;
+        s.add(<Ash of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80);
       }
       s.add(<Sparks x={to.x} y={to.y + to.h * 0.3} w={to.w * 0.9} h={to.h * 0.9} n={Math.round(10 + to.h / (30 * unit))} size={12 * unit} colours={SPARK} delay={40} over={burns} />, burns + 900);
       if (card?.size === 'vast') {

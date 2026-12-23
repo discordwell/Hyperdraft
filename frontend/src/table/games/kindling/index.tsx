@@ -41,6 +41,7 @@ export default defineGame<KinBoard>({
   banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
+  ends: () => 500, // whoever lost falls, and the frame waits a little longer before its last page (kindling.css: a match ends)
   tell,
   Story,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter

@@ -2,6 +2,9 @@
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
 
+/** How hard a blow looks and sounds: as much as it does, and the one that ends the match as hard as any. */
+const weight = (n: number, step: Step<KinBoard>): number => (step.board.you.candles && step.board.foe.candles ? n : Math.max(n, 7));
+
 /** The side a creature stands on, or null. */
 export function sideOf(board: KinBoard, id: string | null | undefined): Who | null {
   if (!id) return null;
@@ -132,12 +135,12 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));
       const force = all.slice(at + 1, until < 0 ? undefined : until).reduce((n, x) => n + (x.kind === 'hurt' && x.id === b.on ? x.n ?? 0 : 0), 0);
-      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force, set };
+      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), set };
     }
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
       const blow = all.slice(0, at).reverse().find((x) => x.kind === 'attack'); // a card or a fire hurts from nowhere
-      return { ...raw, kind: 'hurt', struck: blow?.on === id, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
+      return { ...raw, kind: 'hurt', force: weight(b.n ?? 0, step), struck: blow?.on === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
     }
     case 'heal':
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));

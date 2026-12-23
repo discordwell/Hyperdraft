@@ -31,7 +31,7 @@ export function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point;
   const spread = (t.spread ?? 60) * unit;
   const arc = (t.arc ?? 30) * unit;
   if (t.act === 'beam') {
-    return <>{Array.from({ length: n }, (_, i) => <Bolt key={i} from={from} to={{ ...to, x: to.x + jitter(i, 5) * to.w * 0.4, y: to.y + jitter(i, 6) * to.h * 0.5 }} w={size} i={i} delay={lands * 0.55 + i * 70} colour={t.colour ?? '#fff'} />)}</>;
+    return <>{Array.from({ length: n }, (_, i) => <Bolt key={i} from={from} to={{ ...to, x: to.x + jitter(i, 5) * to.w * 0.4, y: to.y + jitter(i, 6) * to.h * 0.5 }} w={size} i={i} delay={lands - 90 + i * 70} colour={t.colour ?? '#fff'} />)}</>;
   }
   return (
     <>
@@ -42,10 +42,10 @@ export function Throw({ t, from, to, unit, d, lands }: { t: Thrown; from: Point;
         const colour = t.colour || RAINBOW[i % RAINBOW.length];
         const turn = jitter(i, 4) * 200;
         let start = { x: from.x, y: from.y };
-        let end = { x: to.x + a, y: to.y + b };
+        let end = { x: to.x + a - d * to.w * 0.22, y: to.y + b }; // where it meets them, on their near side
         // The first of many arrives with the blow, the last a little after it.
         let ms = Math.max(200, lands * 0.62);
-        let delay = lands - ms + (i / Math.max(1, n)) * 170 - (n > 1 ? 60 : 0);
+        let delay = lands - ms + (i / n) * 130;
         let bend = arc * (0.7 + jitter(i, 7));
         let r0 = turn;
         let r1 = turn + 160 * d;

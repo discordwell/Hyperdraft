@@ -12,11 +12,13 @@ import { at, u, usePlan } from './layout';
 import { Candle, Flame, Wisp } from './signs';
 import { MOST_CANDLES, known, type KinBoard } from './types';
 
+/** The room of a match, to be there when the match begins. */
+export const roomFor = (wide: boolean) => (wide ? [deskDusk, deskMine, deskTheirs] : [phoneDusk, phoneMine, phoneTheirs]);
 const glow = (candles: number) => (candles > 0 ? 0.14 + (0.86 * Math.min(candles, MOST_CANDLES)) / MOST_CANDLES : 0);
 
 export function Room({ board }: { board: KinBoard }) {
   const plan = usePlan();
-  const [dusk, mine, theirs] = plan.wide ? [deskDusk, deskMine, deskTheirs] : [phoneDusk, phoneMine, phoneTheirs];
+  const [dusk, mine, theirs] = roomFor(plan.wide);
   return (
     <div className="kin-walls" aria-hidden>
       <img src={dusk} alt="" draggable={false} />
