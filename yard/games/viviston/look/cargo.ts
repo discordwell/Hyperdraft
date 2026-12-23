@@ -7,7 +7,7 @@ import { type End, HELD, lasts } from './lift.ts';
 import { type Load, loadsOn } from './loads.ts';
 
 /** How fast one goes, and one that is to be out of the way. */
-const PACE = 0.8, HURRIES = 4;
+const PACE = 1, HURRIES = 4;
 /** What is asked of her, in the window's pixels and as she lies when no blow has moved her: the sheets go with her. */
 type Asks = {
   /** Where this container stands in her, or would. */ readonly place: (box: string) => (Room & { readonly deck: boolean }) | null;
