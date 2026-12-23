@@ -154,8 +154,11 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
   parent.add(new THREE.Mesh(geometry, material));
 }
 
+/** What a picture of Pip in another stance is put together by (figures.ts); `arm` is the one that holds the lantern. */
+export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scarf" | "arm" | "hand" | "lantern", THREE.Group>> & { readonly wings: readonly THREE.Group[]; readonly feet: readonly THREE.Group[] };
+
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. */ worn(by: number, eased?: number): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. */ worn(by: number, eased?: number): void; animate(time: number, attack: number, hit: number): void };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -166,6 +169,7 @@ export function makePip(): Pip {
   const lids = joint(head, 0, -.012, .178);
   const scarf = joint(body, -.11, -.08, -.04);
   const arm = joint(body, .112, -.116, .03);
+  const hand = joint(body, -.093, -.115, 0);
   const lamp = joint(arm, .235, 0, .094);
   const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .67, metalness: .09 });
   const shine = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -230,13 +234,15 @@ export function makePip(): Pip {
     taper(leather,[0,-.235,0],[0,-.205,0],.135,.129);
     cord(gold,[[0,-.337,.156],[0,-.219,.131],[0,-.09,.097]],.006);
     for (const height of [-.165,-.22,-.274]) oval(gold,[0,height,.067-height*.27],[.014,.014,.009]);
-    taper(velvet,[-.093,-.115,0],[-.19,-.237,.066],.045,.038);
-    taper(amber,[-.177,-.216,.056],[-.19,-.237,.066],.042,.042);
-    oval(leather,[-.2,-.25,.074],[.04,.047,.042],-.45);
     oval(copper,[0,-.087,0],[.162,.064,.136]);
     oval(amber,[0,-.066,.005],[.174,.057,.145],.1);
     oval(gold,[.022,-.102,.135],[.041,.041,.019]);
     oval(0x32b2ad,[.022,-.102,.15],[.027,.027,.014]);
+  });
+  sculpt(hand, cloth, ({oval, taper}) => {
+    taper(velvet,[0,0,0],[-.097,-.122,.066],.045,.038);
+    taper(amber,[-.084,-.101,.056],[-.097,-.122,.066],.042,.042);
+    oval(leather,[-.107,-.135,.074],[.04,.047,.042],-.45);
   });
   sculpt(scarf, cloth, ({cord,taper}) => {
     cord(amber,[[0,0,0],[-.127,-.121,0],[-.219,-.147,0],[-.321,-.169,0]],.041);
@@ -324,5 +330,5 @@ export function makePip(): Pip {
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, light, swing, worn, animate};
+  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, worn, animate};
 }

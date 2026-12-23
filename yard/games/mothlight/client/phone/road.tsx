@@ -1,7 +1,7 @@
 // The road's pages on a phone: the night market, a cove, what stands in the dark water, and the last page. Each stands
 // over its own picture, out to the window's edges, and what is offered is read before it is taken (sheet.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
@@ -25,8 +25,9 @@ import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { burnedWords, endedWords } from "../road/ending.tsx";
+import { burnedWords, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
+import { standsOver } from "../road/figure.ts";
 import { deedNow, moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
@@ -252,19 +253,21 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
 
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
-  const beaten = useStore().ended()?.by?.foe != null;
+  const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won";
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
+  // The name stands in the sky left of whoever bears it.
+  const beside: CSSProperties | undefined = stands ? { position: "absolute", right: "19%", top: 2, margin: 0 } : undefined;
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -274,16 +277,16 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <div ref={comes} className="ph-last" data-scrolls="">
-        <header>
+        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 26 } : {}) }}>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
             <RunDeal />
             <EndLine />
           </div>
-          {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
-            <span className="ph-lost-to display">
-              <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
+          {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
+            <span className="ph-lost-to display" style={beside}>
+              {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
               {road.lostTo.names.join(", ")}
             </span>
           )}
