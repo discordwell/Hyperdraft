@@ -106,14 +106,15 @@ describe("who has grown by the noise of the act's earlier fights", () => {
 
 describe("one who sleeps there and one on his way", () => {
   // Regression (2026-12-23, a first-time player on Wolves at the Door): "two marks for coming wolves both said 16; only hover tells them apart."
-  it("wear signs of their own from the first turn, and the one on his way says in how many turns he comes", () => {
+  // As asked (2026-12-23): each has his health by the heart, and after it that he sleeps, or his turn.
+  it("each have their health by the heart, and after it the one says that he sleeps and the other in how many turns he comes", () => {
     const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ inner, row: [] });
-    const page = pageOf(store), signs = (from: string) => /data-glyph="(\w+)"/.exec(page.slice(page.indexOf(from)))?.[1];
-    expect([signs('data-den="delve_wolf"'), signs("data-waiting=")]).toEqual(["asleep", "arrive"]);
-    expect(page).toMatch(/data-turns="1"[^>]*>1 turn</);
+    const page = pageOf(store), chip = (from: string) => page.slice(page.indexOf(from));
+    expect(chip('data-den="delve_wolf"')).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span>16<\/span><span[^>]*><svg[^>]*data-glyph="asleep"/);
+    expect(chip("data-waiting=")).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span[^>]*>16<\/span>[^]*?data-turns="1"[^>]*>1 turn</);
   });
 });
 

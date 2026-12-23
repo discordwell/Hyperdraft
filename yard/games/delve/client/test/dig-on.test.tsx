@@ -119,13 +119,14 @@ describe("dig on's control", () => {
   });
 
   // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; on the control
-  // the foe about to come wears his blow by its sign in a fight, on the map his health by the sign he wears for it there.
-  it.each(FORMS)("on a %s, the health of him who comes never wears her heart", (form, size) => {
+  // the foe about to come wears his blow by its sign in a fight. As asked (2026-12-23), on the map his own health wears the
+  // heart at his feet, as everybody's does.
+  it.each(FORMS)("on a %s, the control shows his blow and no heart beside what she gets, and the map his health by the heart", (form, size) => {
     const glyphs = (m: string) => [...m.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
     const first = frame("reward"), run = frame("run"), dug = press(first);
     for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size)))).toEqual(["ore", "hit"]);
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
-    expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
+    expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("health");
   });
 
   // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
