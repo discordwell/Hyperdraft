@@ -5,40 +5,14 @@
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { INK } from "./inks.ts";
 import grenze from "./fonts/grenze-600.woff2";
 import grenzeBold from "./fonts/grenze-700.woff2";
 import sans from "./fonts/alegreya-sans-500.woff2";
 import sansBold from "./fonts/alegreya-sans-700.woff2";
 import figures from "./fonts/alegreya-sans-figures.woff2";
 
-export const INK = {
-  /** The ground of every page. */
-  chalk: "#e8ebe6",
-  /** The painter's paper, where a picture runs out into the page (tools/plates.mjs VELLUM). */
-  vellum: "#ece9e2",
-  /** Paper: cards, plates, buttons. */
-  flake: "#fbfcf9",
-  /** Words. */
-  iron: "#17222b",
-  /** What a thing's shadow falls as, and an empty trough. */
-  cast: "#b4c0c2",
-  /** The same shadow where it may fall on a picture. */
-  fall: "rgb(23 34 43 / .27)",
-  hollow: "#d2dad8",
-  /** Exact lines. */
-  line: "#7f93a0",
-  /** What she is, what she may do, and Shell. */
-  lobster: "#1f4672",
-  sky: "#2f78a8",
-  /** What stays, what heals. */
-  verdigris: "#2c7566",
-  /** A blow, as a wasp says it: horn yellow with black on it. */
-  horn: "#e2b64a",
-  hornDark: "#8a6414",
-  /** Beasts bleed green. */
-  chafer: "#75912a",
-  umber: "#5a4a36",
-} as const;
+export { INK };
 
 /** The least a face is sized up by, so that its small letters stand as tall as another face's at the same size. */
 const FACES = [

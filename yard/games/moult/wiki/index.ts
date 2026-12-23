@@ -1,10 +1,20 @@
 // The wiki's data for Moult, on what the game declares (packages/wiki/src/pack.ts `packWiki`): its cards, relics, foes and
-// fights are read from the pack, its words from terms.ts. Here is only what a person writes.
+// fights are read from the pack, its words from terms.ts. Here is only what a person
+// writes, and what its intents are drawn by.
 
+import { cardTextAt, caseSlots } from "../../../packages/core/src/index.ts";
+import type { MechChips } from "../../../packages/wiki/src/intents.ts";
+import { loadTerms } from "../../../packages/wiki/src/load-terms.ts";
+import type { WikiGame } from "../../../packages/wiki/src/build.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import { packWiki } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
+import { jarCards } from "../content/potions.ts";
+import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
+import { LOOK } from "./look.ts";
+import { draw, glyphs, manifest } from "./pictures.ts";
 
 const { economy: eco, tuning } = game.content;
 
@@ -25,4 +35,37 @@ const differ: PackWikiData["differ"] = {
   ],
 };
 
-export const wikiData: PackWikiData = { differ, terms: [], sectionTitles: { moult: "Shell and moult" }, credits: CREDITS };
+/** A foe's own deeds are drawn by their names, as the fight draws them (client/glyphs.tsx `wordGlyph`). */
+const mechChips: MechChips = (op) => (op.id === MOULT ? [{ glyph: op.ev, n: typeof op.n === "number" && op.n > 0 ? String(op.n) : "", family: "board" }] : []);
+
+export const wikiData: PackWikiData = {
+  differ,
+  sectionTitles: { moult: "Shell and moult" },
+  // What the site has no page of: her jars.
+  terms: jarCards.map((c) => ({ id: `jar-${String(c.id).slice(4)}`, name: c.name, kind: "term", short: cardTextAt({ game, combat: null }, c, 0), rules: [] })),
+  // Who waits in an act you have not come to is folded away.
+  foldsFrom: 2,
+  partGlyphs: { hit: "hit", block: "guard", arrives: "arrive", flees: "flee", heal: "health", junk: "junk", hesitate: "still" },
+  mechChips,
+  glyphs: {
+    ...glyphs,
+    hit: { ...glyphs["hit"]!, title: "Hit", line: "It hits you for the number beside it. Your Shell stops it first." },
+    guard: { ...glyphs["guard"]!, title: "Shell", line: "It gains the number beside it in Shell." },
+    arrive: { ...glyphs["arrive"]!, title: "Arrives", line: "More of them come in." },
+    health: { ...glyphs["health"]!, title: "Mends", line: "It heals the number beside it." },
+    still: { ...glyphs["still"]!, title: "Does nothing", line: "Nothing this turn." },
+  },
+  credits: CREDITS,
+  look: LOOK,
+};
+
+const whole = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, wikiData, (await loadTerms(manifest)) ?? undefined);
+/** The whole of it, as its site is built (packages/wiki/bin/which-game.ts): with the pictures, a fight's that of the first who stands in it. */
+export const wikiGame: WikiGame = {
+  ...whole,
+  source: () => {
+    const s = whole.source();
+    return { ...s, art: { ...s.art, place: (id) => `char/${String(caseSlots(game.content.cases[id as keyof typeof game.content.cases]!)[0]!.enemy)}/idle` } };
+  },
+  draw,
+};

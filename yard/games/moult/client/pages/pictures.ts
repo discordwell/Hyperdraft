@@ -7,7 +7,12 @@ export const PLATES: Readonly<Record<string, string>> = {
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
   "page/title": new URL("./pictures/page/title.webp", import.meta.url).href,
+  "scene/open-1": new URL("./pictures/scene/open-1.webp", import.meta.url).href,
+  "scene/open-4": new URL("./pictures/scene/open-4.webp", import.meta.url).href,
+  "event/heap": new URL("./pictures/event/heap.webp", import.meta.url).href,
   "person/cheale": new URL("./pictures/person/cheale.webp", import.meta.url).href,
   "person/loy": new URL("./pictures/person/loy.webp", import.meta.url).href,
+  "person/lugg": new URL("./pictures/person/lugg.webp", import.meta.url).href,
   "person/pask": new URL("./pictures/person/pask.webp", import.meta.url).href,
+  "person/walkelin": new URL("./pictures/person/walkelin.webp", import.meta.url).href,
 };

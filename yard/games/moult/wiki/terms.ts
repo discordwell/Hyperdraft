@@ -13,9 +13,9 @@ export const reading: RoleReading = { block: "holds" };
 const roles = rolesOf(game, reading);
 const { economy: eco } = game.content;
 
-type More = { readonly forms?: readonly string[]; readonly rules?: readonly string[] };
+type More = { readonly forms?: readonly string[]; readonly rules?: readonly string[]; readonly kind?: GameTerm["kind"] };
 const word = (id: string, name: string, short: string, page: readonly string[] = [], more: More = {}): GameTerm => ({
-  id, name, kind: "keyword", short, page: [short, ...page], rules: more.rules ?? [], ...(more.forms === undefined ? {} : { forms: more.forms }), makes: roles.makes(id), reads: roles.reads(id),
+  id, name, kind: more.kind ?? "keyword", short, page: [short, ...page], rules: more.rules ?? [], ...(more.forms === undefined ? {} : { forms: more.forms }), makes: roles.makes(id), reads: roles.reads(id),
 });
 
 const WORDS: readonly GameTerm[] = [
@@ -31,13 +31,17 @@ const WORDS: readonly GameTerm[] = [
   word("energy", "energy", `Pays for the cards you play. You have ${eco.energy} each turn.`, ["What you do not use is lost when the turn ends."]),
   word("goes", "Gone once played", "Once you play it the card is out until the fight ends."),
   word("stays", "Stays", "It stays in your hand when your turn ends."),
-  // The stops of the map.
-  word("stop-fight", "Fight", "A beast or several. Pays gold and a card.", [`${gold(eco.gold.normal)} gold, and one card of ${eco.offerSize}, or none.`]),
-  word("stop-hard", "Hard fight", "A worse beast. Pays more gold, a better card and a relic.", [`${gold(eco.gold.elite)} gold, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),
-  word("stop-event", "Event", "Somebody is there, or something is. You choose what to do about it.", ["You can always walk on."]),
-  word("stop-shop", "Shop", "Cards and relics for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
-  word("stop-rest", "Rest", `Heal ${eco.restHeal / 100}% of your health, or upgrade a card.`),
-  word("stop-chest", "Chest", "Three relics. You take one."),
+];
+
+/** The stops of the map. */
+const stop = (id: string, name: string, short: string, page: readonly string[] = []): GameTerm => word(id, name, short, page, { kind: "term" });
+const STOPS: readonly GameTerm[] = [
+  stop("stop-fight", "Fight", "A beast or several. Pays gold and a card.", [`${gold(eco.gold.normal)} gold, and one card of ${eco.offerSize}, or none.`]),
+  stop("stop-hard", "Hard fight", "A worse beast. Pays more gold, a better card and a relic.", [`${gold(eco.gold.elite)} gold, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),
+  stop("stop-event", "Event", "Somebody is there, or something is. You choose what to do about it.", ["You can always walk on."]),
+  stop("stop-shop", "Shop", "Cards and relics for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
+  stop("stop-rest", "Rest", `Heal ${eco.restHeal / 100}% of your health, or upgrade a card.`),
+  stop("stop-chest", "Chest", "Three relics. You take one."),
 ];
 
 function gold(g: number | { readonly min: number; readonly max: number }): string {
@@ -46,4 +50,4 @@ function gold(g: number | { readonly min: number; readonly max: number }): strin
 
 const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0].id] })));
 
-export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS] };
+export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS, ...STOPS] };
