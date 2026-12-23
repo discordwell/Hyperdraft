@@ -28,7 +28,7 @@ export type Sizes = {
   readonly third: number;
   readonly last: number;
 };
-export const SIZES: Sizes = { shuffles: 3, second: 360, third: 48, last: 26 };
+export const SIZES: Sizes = { shuffles: 2, second: 360, third: 48, last: 26 };
 
 /** Plays units of one round and gives their fights in order. */
 export type Play = (round: string, units: readonly Unit[]) => Promise<readonly (readonly Fight[])[]>;
@@ -63,6 +63,8 @@ export type Found = {
   readonly without: Numbers;
   readonly who: Who;
   readonly decides: Decides | null;
+  /** The boards it did it on. */
+  readonly on: readonly Board[];
 };
 export type Share = { readonly did: number; readonly of: number };
 export type Numbers = {
@@ -86,6 +88,8 @@ export type Decides = {
   readonly thinking: Share;
   readonly rote: Share;
   readonly careless: Share;
+  /** The same with the shuffle as it falls: the pair is not dealt into the first hand. */
+  readonly drawn: { readonly thinking: Share; readonly rote: Share; readonly careless: Share };
   /** Turns in which the best acts were those of the turn before. */
   readonly same: number;
   /** In the middle turn, ways to play it that end as good as the best, of those searched. */
@@ -139,8 +143,9 @@ export function kindShown(f: Fight): "lock" | "forever" | null {
   if (endless) return "forever";
   if (f.end === "won" && grows(f)) return "forever";
   if (!held(f) || f.turns < 5) return null;
-  // Its blows land and the health comes back.
-  if (f.healed >= 0.25 * f.maxHp && f.healed >= 0.5 * f.swung) return "forever";
+  // Blows land, and as much health comes back.
+  const gone = f.hp0 + f.healed - f.hp.at(-1)!;
+  if (f.healed >= 0.2 * f.maxHp && f.healed >= 0.5 * gone) return "forever";
   return f.foeTurns > 0 ? "lock" : null;
 }
 
@@ -182,6 +187,9 @@ export function pairsOf(things: readonly Thing[]): string[][] {
 // ---- the rounds -----------------------------------------------------------------------------------------------------
 
 const THINKERS: readonly Who[] = ["quick", "patient", "eager"];
+const QUICKER: readonly Who[] = ["quick", "eager"];
+/** A fight at the foe's own health, for a win at once. */
+const real = { long: 1, turns: AT_ONCE } as const;
 
 export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const sizes = s.sizes ?? SIZES;
@@ -247,18 +255,15 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     [...scored].sort((x, y) => by(y) - by(x)).filter((x) => by(x) > 0).slice(0, Math.round(sizes.second * share)).map((x) => x.pair);
   const second = distinct([...top((x) => x.lock, 0.4), ...top((x) => x.lock0, 0.12), ...top((x) => x.lock1, 0.12), ...top((x) => x.burst, 0.2), ...top((x) => x.late, 0.16), ...top((x) => x.plays, 0.05)]);
 
-  // Those that stood out, as a run would draw them: on the two boards and a third, each player.
-  const third = worth.filter((w) => !screens.some((x) => x.board.case === w.board.case)).sort((a, b) => b.rate - a.rate)[0]?.board;
-  const near = [...new Set([...screens.map((x) => x.board), ...(third === undefined ? [] : [third])])];
-  const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[] = THINKERS): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who })));
-  const again = near.flatMap((b) => [0, 1].map((k): Board => ({ ...b, turns: 14, seed: seedOf(20 + k) })));
-  const real = near.flatMap((b) => [0, 1, 2].map((k): Board => ({ ...b, long: 1, turns: AT_ONCE + 2, seed: seedOf(30 + k) })));
-  const quicker: readonly Who[] = ["quick", "eager"];
-  const unitOf = (pair: readonly string[]): Unit => ({ pair, jobs: [...longJobs(pair, again), ...longJobs(pair, real, quicker)] });
-  const read = (fs: readonly Fight[]): { readonly shown: number; readonly once: number; readonly rate: number; readonly late: number } => {
-    const cut = again.length * THINKERS.length;
-    const long = groups(fs.slice(0, cut), THINKERS.length);
-    const short = groups(fs.slice(cut), quicker.length);
+  // Those that stood out: on the two boards and a third, by two players.
+  const third = worth.filter((w) => !screens.some((x) => x.board.case === w.board.case)).sort((x, y) => y.rate - x.rate)[0]?.board;
+  const near = [...new Set(screens.map((x) => x.board))];
+  const at2 = [...near.flatMap((b) => [0, 1].map((k): Board => ({ ...b, seed: seedOf(20 + k) }))), ...(third === undefined ? [] : [{ ...third, seed: seedOf(20) }])].map((b): Board => ({ ...b, turns: 12, dealt: true }));
+  const real2 = at2.map((b): Board => ({ ...b, ...real }));
+  const unitOf = (pair: readonly string[]): Unit => ({ pair, jobs: [...longJobs(pair, at2, QUICKER), ...longJobs(pair, real2, QUICKER)] });
+  const read = (fs: readonly Fight[]): Read => {
+    const long = groups(fs.slice(0, at2.length * QUICKER.length), QUICKER.length);
+    const short = groups(fs.slice(at2.length * QUICKER.length), QUICKER.length);
     return {
       shown: mean(long.map((g) => (g.some((f) => kindShown(f) !== null) ? 1 : 0))),
       once: mean(short.map((g) => (g.some(wonAtOnce) ? 1 : 0))),
@@ -271,85 +276,95 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const one2 = new Map(keys.map((k, i) => [k, read(singles2[i]!)]));
   const none2 = read((await play("bare2", [unitOf([])]))[0]!);
   const pairs2 = await play("second", second.map(unitOf));
-  const does = (x: { readonly shown: number; readonly once: number }): boolean => x.shown >= 0.6 || x.once >= 0.6;
-  // The things that do it alone go on to the last boards as themselves, and none of their pairs do.
-  const strong = keys.filter((k) => does(one2.get(k)!)).sort((a, b) => sum(one2.get(b)!) - sum(one2.get(a)!)).slice(0, 14);
-  const ranked = second
-    .map((pair, i) => {
-      const x = read(pairs2[i]!);
-      const both = pair.map((k) => one2.get(k)!);
-      const best = (g: (v: typeof x) => number): number => Math.max(...both.map(g));
-      const rate = Math.min(...both.map((v) => v.rate));
-      return { pair, shown: x.shown - best((v) => v.shown), once: x.once - best((v) => v.once), rate: (rate - x.rate) / Math.max(0.01, none2.rate), late: x.late - best((v) => v.late) };
-    })
-    .filter((x) => !x.pair.some((k) => does(one2.get(k)!)));
+  const ranked = second.map((pair, i) => {
+    const x = read(pairs2[i]!);
+    const both = pair.map((k) => one2.get(k)!);
+    const over = (g: (v: Read) => number): number => g(x) - Math.max(...both.map(g));
+    return { pair, shown: over((v) => v.shown), once: over((v) => v.once), late: over((v) => v.late), rate: (Math.min(...both.map((v) => v.rate)) - x.rate) / Math.max(0.01, none2.rate) };
+  });
   const pick = (by: (x: (typeof ranked)[number]) => number, share: number): string[][] => [...ranked].sort((x, y) => by(y) - by(x)).filter((x) => by(x) > 0.15).slice(0, Math.round(sizes.third * share)).map((x) => x.pair);
   const last = distinct([...pick((x) => x.shown + 0.5 * Math.max(0, x.rate), 0.65), ...pick((x) => x.once, 0.25), ...pick((x) => x.late, 0.1)]);
-  say(`${last.length} pairs are played everywhere; ${strong.length} things do it alone`);
+  const strong = keys.filter((k) => Math.max(one2.get(k)!.shown, one2.get(k)!.once) >= 0.6).sort((x, y) => sum(one2.get(y)!) - sum(one2.get(x)!)).slice(0, 12);
+  say(`${last.length} pairs are played everywhere, and ${strong.length} things that may do it alone`);
 
-  // Every boss and hard fight, in the starting deck and in usual ones.
+  // Every boss and hard fight, in the starting deck and in usual ones; the first turns of the ordinary fights as well.
   const usualAt = (act: number): number[] => {
     const all = s.usual.flatMap((u, i) => (u.act === act ? [i] : []));
     const from = all.length === 0 ? 0 : (s.salt * 7) % all.length;
     return [...all.slice(from), ...all.slice(0, from)].filter((_, i) => i % Math.max(1, Math.floor(all.length / 2)) === 0).slice(0, 2);
   };
-  const everywhere = fights.filter((c) => c.tier !== "normal").flatMap((c): Board[] => {
-    const at = { case: c.id, act: c.act, health: healthIn(c.act), long: LONG, turns: 16 };
-    return [...Array.from({ length: sizes.shuffles }, (_, k): Board => ({ ...at, base: "start", seed: seedOf(40 + k) })), ...usualAt(c.act).flatMap((u, i) => [0, 1].map((k): Board => ({ ...at, base: u, seed: seedOf(50 + 10 * i + k) })))];
+  const boardsIn = (cs: readonly CaseSeen[]): Board[] =>
+    cs.flatMap((c): Board[] => {
+      const at = { case: c.id, act: c.act, health: healthIn(c.act), long: LONG, turns: 14, dealt: true } as const;
+      return [...Array.from({ length: sizes.shuffles }, (_, k): Board => ({ ...at, base: "start", seed: seedOf(40 + k) })), ...usualAt(c.act).map((u, i): Board => ({ ...at, base: u, seed: seedOf(50 + i) }))];
+    });
+  const long = boardsIn(fights.filter((c) => c.tier !== "normal"));
+  const short = boardsIn(fights).map((b): Board => ({ ...b, ...real }));
+  const jobsOn = (things: readonly string[], ls: readonly Board[], ss: readonly Board[]): FightJob[] => [...longJobs(things, ls, THINKERS), ...longJobs(things, ss, QUICKER)];
+  const tried = [...last, ...strong.map((k) => [k])];
+  const all = await play("third", tried.map((pair): Unit => ({ pair, jobs: jobsOn(pair, long, short) })));
+  const ways: readonly Way[] = [
+    { kind: "lock", boards: long, whos: THINKERS, from: 0, did: (f) => kindShown(f) !== null },
+    { kind: "once", boards: short, whos: QUICKER, from: long.length * THINKERS.length, did: wonAtOnce },
+  ];
+  // Each of its things alone, on the boards it did it on.
+  const shown = tried.flatMap((pair, i) => {
+    const w = ways.map((way) => ({ way, by: groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length) }))
+      .map((x) => ({ ...x, hits: x.by.flatMap((g, n) => (g.some(x.way.did) ? [n] : [])) }))
+      .map((x) => ({ ...x, at: Math.max(...[true, false].map((start) => low(shareOf(x.hits, x.way.boards, start)))) }))
+      .sort((x, y) => y.at - x.at)[0]!;
+    return w.at >= 0.25 ? [{ pair, ...w }] : [];
   });
-  const short = everywhere.map((b): Board => ({ ...b, long: 1, turns: AT_ONCE + 2 }));
-  const wanted = distinct([...last, ...strong.map((k) => [k]), ...last.flatMap((p) => p.map((k) => [k]))]);
-  const all = await play("third", wanted.map((pair): Unit => ({ pair, jobs: [...longJobs(pair, everywhere), ...longJobs(pair, short, quicker)] })));
-  const byKey = new Map(wanted.map((p, i) => [keyOf(p), all[i]!]));
-  const cut = everywhere.length * THINKERS.length;
-  const judged = (pair: readonly string[], singles: readonly string[]): Found | null => {
-    const of = (key: string): { readonly long: Fight[][]; readonly short: Fight[][] } => ({ long: groups(byKey.get(key)!.slice(0, cut), THINKERS.length), short: groups(byKey.get(key)!.slice(cut), quicker.length) });
-    const mine = of(keyOf(pair));
-    const others = singles.map((k) => of(k));
-    const tests: readonly { readonly kind: Kind; readonly fights: Fight[][]; readonly theirs: Fight[][][]; readonly did: (f: Fight) => boolean; readonly whos: readonly Who[] }[] = [
-      { kind: "lock", fights: mine.long, theirs: others.map((o) => o.long), did: (f) => kindShown(f) !== null, whos: THINKERS },
-      { kind: "once", fights: mine.short, theirs: others.map((o) => o.short), did: wonAtOnce, whos: quicker },
-    ];
-    let best: { readonly found: Found; readonly score: number } | null = null;
-    for (const t of tests) {
-      const hits = t.fights.map((g) => g.some(t.did));
-      const theirs = t.theirs.map((o) => o.map((g) => g.some(t.did)));
-      const share = (xs: readonly boolean[], start: boolean): Share => {
-        const mineOnly = xs.filter((_, i) => (everywhere[i]!.base === "start") === start);
-        return { did: mineOnly.filter(Boolean).length, of: mineOnly.length };
-      };
-      const most = (start: boolean): Share => theirs.map((x) => share(x, start)).sort((a, b) => b.did - a.did)[0] ?? { did: 0, of: share(hits, start).of };
-      const [start, usual, start1, usual1] = [share(hits, true), share(hits, false), most(true), most(false)];
-      // The surer of the two decks: how far its share stands over the better thing's alone, at its low end.
-      const over = (a: Share, b: Share): number => (a.of === 0 ? -1 : low(a) - part(b));
-      const score = Math.max(over(start, start1), over(usual, usual1));
-      if (singles.length > 0 ? score < 0.15 : Math.max(low(start), low(usual)) < 0.5) continue;
-      const at = hits.flatMap((h, i) => (h ? [i] : []));
-      const good = at.map((i) => bestOf(t.fights[i]!, t.did));
-      const kinds = good.map(kindShown);
-      const kind: Kind = t.kind === "once" ? "once" : kinds.filter((k) => k === "forever").length * 2 > kinds.length ? "forever" : "lock";
-      const cases = [...new Set(everywhere.map((b) => b.case))];
-      const inCase = (c: string): boolean[] => hits.filter((_, i) => everywhere[i]!.case === c);
-      const who = [...t.whos].sort((a, b) => count(t, t.whos.indexOf(b)) - count(t, t.whos.indexOf(a)))[0]!;
-      const found: Found = {
-        pair, kind, start, usual, alone: { start: start1, usual: usual1 },
-        foes: cases.filter((c) => inCase(c).filter(Boolean).length * 2 >= inCase(c).length), tried: cases,
-        numbers: numbersOf(good), without: numbersOf(at.map((i) => bestOf(t.theirs.flatMap((o) => o[i]!), t.did))), who, decides: null,
-      };
-      if (best === null || score > best.score) best = { found, score };
-    }
-    return best === null ? null : best.found;
+  const pairsShown = shown.filter((x) => x.pair.length > 1);
+  const without = pairsShown.flatMap((x) => [...new Set(x.pair)].map((k) => ({ x, k })));
+  const theirs = await play("without", without.map(({ x, k }): Unit => ({ pair: x.pair, jobs: longJobs([k], x.hits.map((n) => x.way.boards[n]!), x.way.whos) })));
+  const judged = (x: (typeof shown)[number]): Found | null => {
+    const { boards, whos, did } = x.way;
+    const others = without.flatMap((w, i) => (w.x === x ? [groups(theirs[i]!, whos.length)] : []));
+    const hitsOf = (gs: readonly (readonly Fight[])[]): number[] => gs.flatMap((g, n) => (g.some(did) ? [x.hits[n]!] : []));
+    const most = (start: boolean): Share => others.map((o) => shareOf(hitsOf(o), boards, start)).sort((a, b) => b.did - a.did)[0] ?? { did: 0, of: 0 };
+    const [start, usual, start1, usual1] = [shareOf(x.hits, boards, true), shareOf(x.hits, boards, false), most(true), most(false)];
+    // The surer of the two decks: how far the low end of its share stands over the better thing's alone.
+    const over = (a: Share, b: Share): number => (a.of === 0 ? -1 : low(a) - part(b));
+    if (Math.max(over(start, start1), over(usual, usual1)) < (others.length > 0 ? 0.2 : 0.5)) return null;
+    const good = x.hits.map((n) => bestOf(x.by[n]!, did));
+    const cases = [...new Set(boards.map((b) => b.case))];
+    const inCase = (c: string): boolean => {
+      const ns = boards.flatMap((b, n) => (b.case === c ? [n] : []));
+      return ns.filter((n) => x.hits.includes(n)).length * 2 >= ns.length;
+    };
+    const times = (i: number): number => x.by.filter((g) => did(g[i]!)).length;
+    return {
+      pair: x.pair,
+      kind: x.way.kind === "once" ? "once" : good.filter((f) => kindShown(f) === "forever").length * 2 > good.length ? "forever" : "lock",
+      start, usual, alone: { start: start1, usual: usual1 },
+      foes: cases.filter(inCase), tried: cases,
+      numbers: numbersOf(good), without: numbersOf(x.hits.map((_, n) => bestOf(others.flatMap((o) => o[n]!), did)).filter((f) => f !== undefined)),
+      who: whos[whos.map((_, i) => i).sort((i, j) => times(j) - times(i))[0]!]!,
+      decides: null,
+      on: x.hits.map((n) => boards[n]!),
+    };
   };
-  const count = (t: { readonly fights: Fight[][]; readonly did: (f: Fight) => boolean }, i: number): number => t.fights.filter((g) => t.did(g[i]!)).length;
-  const aloneFound = strong.flatMap((k) => judged([k], []) ?? []);
-  const byThemselves = new Set(aloneFound.flatMap((f) => f.pair));
-  const found = last.filter((p) => !p.some((k) => byThemselves.has(k))).flatMap((p) => judged(p, [...new Set(p)]) ?? []).sort((a, b) => sure(b) - sure(a)).slice(0, sizes.last);
-  say(`${found.length} pairs do it together; now each by rote`);
-
-  // Whether anything is left to decide: watched where it does it, then played by rote and carelessly on the same boards.
-  const decided = await decide(found, everywhere, short, all, wanted, play);
-  return { pairs: pairs.length, alone: aloneFound, found: decided };
+  const judge = (xs: readonly (typeof shown)[number][]): Found[] => xs.flatMap((x) => judged(x) ?? []).sort((a, b) => sure(b) - sure(a));
+  const alones = judge(shown.filter((x) => x.pair.length === 1));
+  const byThemselves = new Set(alones.flatMap((f) => f.pair));
+  const found = judge(pairsShown.filter((x) => !x.pair.some((k) => byThemselves.has(k)))).slice(0, sizes.last);
+  say(`${found.length} pairs do it together, ${alones.length} things alone; now each by rote`);
+  const decided = await decide([...alones, ...found], play);
+  return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length) };
 }
+
+type Read = { readonly shown: number; readonly once: number; readonly rate: number; readonly late: number };
+/** One way to have done it: the boards it is asked on, who plays them, where their fights begin in a unit's, and what counts. */
+type Way = { readonly kind: "lock" | "once"; readonly boards: readonly Board[]; readonly whos: readonly Who[]; readonly from: number; readonly did: (f: Fight) => boolean };
+
+const shareOf = (hits: readonly number[], boards: readonly Board[], start: boolean): Share => {
+  const of = boards.flatMap((b, n) => ((b.base === "start") === start ? [n] : []));
+  return { did: of.filter((n) => hits.includes(n)).length, of: of.length };
+};
+
+/** Fights on long boards are left once a quarter of the health is gone since the pair stood. */
+const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who, ...(board.long > 1 ? { let: 0.25 } : {}) })));
 
 const sum = (x: { readonly shown: number; readonly once: number }): number => x.shown + x.once;
 const part = (s: Share): number => (s.of === 0 ? 0 : s.did / s.of);
@@ -403,16 +418,16 @@ function numbersOf(fs: readonly Fight[]): Numbers {
 /** Boards a pair found is watched on. */
 const WATCHED = 12;
 
-async function decide(found: readonly Found[], long: readonly Board[], short: readonly Board[], all: readonly (readonly Fight[])[], wanted: readonly (readonly string[])[], play: Play): Promise<Found[]> {
-  const boardsFor = found.map((f): Board[] => {
-    const fs = all[wanted.findIndex((p) => keyOf(p) === keyOf(f.pair))]!;
-    const [boards, whos, from] = f.kind === "once" ? [short, 2, long.length * THINKERS.length] : [long, THINKERS.length, 0];
-    const did = f.kind === "once" ? wonAtOnce : (x: Fight): boolean => kindShown(x) !== null;
-    const hits = boards.filter((_, i) => fs.slice(from + i * whos, from + (i + 1) * whos).some(did));
-    const step = Math.max(1, hits.length / WATCHED);
-    return Array.from({ length: Math.min(WATCHED, hits.length) }, (_, i) => hits[Math.floor(i * step)]!);
+/** Whether anything is left to decide: watched where it does it, then played by rote and carelessly there, and on the same boards as the shuffle deals them. */
+async function decide(found: readonly Found[], play: Play): Promise<Found[]> {
+  const didOf = (f: Found) => (f.kind === "once" ? wonAtOnce : (x: Fight): boolean => kindShown(x) !== null);
+  const dealt = found.map((f): Board[] => {
+    const step = Math.max(1, f.on.length / WATCHED);
+    return Array.from({ length: Math.min(WATCHED, f.on.length) }, (_, i) => f.on[Math.floor(i * step)]!);
   });
-  const watched = await play("watch", found.map((f, i): Unit => ({ pair: f.pair, jobs: boardsFor[i]!.map((board): FightJob => ({ things: f.pair, board, who: f.who, watch: true })) })));
+  const drawn = dealt.map((bs) => bs.map(({ dealt: _, ...b }): Board => b));
+  const jobs = (f: Found, boards: readonly Board[], more: Partial<FightJob> & { readonly who: Who }): FightJob[] => boards.map((board) => ({ things: f.pair, board, ...more }));
+  const watched = await play("watch", found.map((f, i): Unit => ({ pair: f.pair, jobs: [...jobs(f, dealt[i]!, { who: f.who, watch: true }), ...jobs(f, drawn[i]!, { who: f.who })] })));
   const rotes = watched.map((fs): Rote => {
     const out: Record<string, [number, number]> = {};
     for (const f of fs) {
@@ -424,26 +439,32 @@ async function decide(found: readonly Found[], long: readonly Board[], short: re
     }
     return out;
   });
-  const blind = await play("rote", found.map((f, i): Unit => ({ pair: f.pair, jobs: boardsFor[i]!.flatMap((board): FightJob[] => [{ things: f.pair, board, who: "rote", rote: rotes[i]! }, { things: f.pair, board, who: "careless" }]) })));
+  const blind = await play("rote", found.map((f, i): Unit => {
+    const both = [...dealt[i]!, ...drawn[i]!];
+    return { pair: f.pair, jobs: [...jobs(f, both, { who: "rote", rote: rotes[i]! }), ...jobs(f, both, { who: "careless" })] };
+  }));
   return found.map((f, i): Found => {
-    const did = f.kind === "once" ? wonAtOnce : (x: Fight): boolean => kindShown(x) !== null;
-    const share = (fs: readonly Fight[]): Share => ({ did: fs.filter(did).length, of: fs.length });
-    const [thinking, rote, careless] = [share(watched[i]!), share(blind[i]!.filter((_, k) => k % 2 === 0)), share(blind[i]!.filter((_, k) => k % 2 === 1))];
-    const turns = watched[i]!.flatMap((x) => (x.log ?? []).map((t, n, log) => ({ ...t, before: log[n - 1]?.did })));
+    const n = dealt[i]!.length;
+    const share = (fs: readonly Fight[]): Share => ({ did: fs.filter(didOf(f)).length, of: fs.length });
+    const [thinking, thinkingDrawn] = [share(watched[i]!.slice(0, n)), share(watched[i]!.slice(n))];
+    const [rote, roteDrawn, careless, carelessDrawn] = [0, 1, 2, 3].map((k) => share(blind[i]!.slice(k * n, (k + 1) * n))) as [Share, Share, Share, Share];
+    const turns = watched[i]!.slice(0, n).flatMap((x) => (x.log ?? []).map((t, k, log) => ({ ...t, before: log[k - 1]?.did })));
     const after = turns.filter((t) => t.before !== undefined);
     const kinds = new Map<string, number>();
     for (const t of turns) for (const k of new Set(t.did)) kinds.set(k, (kinds.get(k) ?? 0) + 1);
     const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+    // As well without a thought as with one, but for one board in ten.
+    const asWell = (blindly: Share, drawnBlindly: Share): boolean =>
+      part(blindly) >= 0.75 && blindly.did + drawnBlindly.did >= 0.9 * (thinking.did + thinkingDrawn.did) && (f.kind !== "once" || part(drawnBlindly) >= 0.75);
     return {
       ...f,
       decides: {
-        thinking, rote, careless,
+        thinking, rote, careless, drawn: { thinking: thinkingDrawn, rote: roteDrawn, careless: carelessDrawn },
         same: mean(after.map((t) => ([...t.did].sort().join("|") === [...t.before!].sort().join("|") ? 1 : 0))),
         good: middle(turns.filter((t) => t.ways > 0).map((t) => t.good)),
         ways: middle(turns.filter((t) => t.ways > 0).map((t) => t.ways)),
-        kinds: [...kinds.values()].filter((n) => n >= turns.length / 10).length,
-        // As well without a thought as with one, but for one board in ten.
-        itself: thinking.of > 0 && Math.max(rote.did, careless.did) >= thinking.did - Math.max(1, Math.round(0.1 * thinking.of)) && Math.max(part(rote), part(careless)) >= 0.7,
+        kinds: [...kinds.values()].filter((k) => k >= turns.length / 10).length,
+        itself: asWell(rote, roteDrawn) || asWell(careless, carelessDrawn),
       },
     };
   });

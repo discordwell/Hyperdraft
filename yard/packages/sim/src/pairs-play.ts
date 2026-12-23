@@ -12,7 +12,7 @@ import type { Action, ActNo, CardId, CaseId, Difficulty, EncSim, Game, GameState
 import type { PlanStep } from "../src/bots.ts";
 import { followPlan, planActions, planRest } from "../src/bots.ts";
 import { EVAL_WEIGHTS } from "../src/eval.ts";
-import { applyInPlace, mix, mixString, publicModel, simIn, simOf, unit } from "../src/model.ts";
+import { applyInPlace, mix, publicModel, simIn, simOf, unit } from "../src/model.ts";
 import type { T2Params } from "../src/turn-search.ts";
 import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn, takeChoice, takesOne } from "../src/turn-search.ts";
 
@@ -65,6 +65,8 @@ export type FightJob = {
   readonly fast?: true;
   /** Leave the fight after this turn if by then as much health is lost, or more, and no more is taken from the foe. */
   readonly quit?: { readonly turn: number; readonly lost: number; readonly dealt: number };
+  /** Leave the fight when this share of the most health is gone since the end of the third turn: it is no lock. */
+  readonly let?: number;
 };
 
 export type TurnSeen = {
@@ -206,7 +208,7 @@ function runWith(game: Game, base: RunState, act: number, things: readonly strin
 }
 
 /** Shuffles looked at for one that deals the things tried into the first hand. */
-const DEALS = 24;
+const DEALS = 60;
 
 /** The fight of `board` as it begins, with `things` owned. `pair`: both things of the pair, whichever are owned. */
 export function begin(game: Game, usual: readonly Usual[], board: Board, things: readonly string[], pair: readonly string[] = things): GameState {
@@ -494,6 +496,7 @@ export function playFight(game: Game, usual: readonly Usual[], job: FightJob, pa
     state = next.state;
     const { quit } = job;
     if (quit !== undefined && action.t === "endTurn" && hp.length === quit.turn && !over && hp0 - state.run.hp >= quit.lost && dealt.reduce((x, y) => x + y, 0) <= quit.dealt) break;
+    if (job.let !== undefined && action.t === "endTurn" && hp.length > 3 && !over && hp[2]! - state.run.hp > job.let * maxHp) break;
   }
   const over = state.screen.screen !== "encounter";
   const won = over && state.run.lastEncounter?.result === "victory";
@@ -567,5 +570,3 @@ export type CaseSeen = { readonly id: string; readonly name: string; readonly ac
 
 export const casesOf = (game: Game): CaseSeen[] => Object.values(game.content.cases).map((c) => ({ id: c.id, name: c.name, act: c.act, tier: c.tier, foes: c.enemies.length, later: c.waves.length }));
 
-/** A roll of a word, for choices that must fall the same way every time. */
-export const rollOf = (word: string, salt = 0): number => unit(mix(mixString(word), salt));
