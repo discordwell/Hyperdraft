@@ -206,7 +206,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots, clears: true, ground: DECK.z,
+    makeShots, clears: true, walks: true, ground: DECK.z,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

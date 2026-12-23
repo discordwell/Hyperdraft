@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
+import { Director } from "../../src/stage/director.ts";
 import type { Cast } from "./fixture.ts";
-import { act } from "./fixture.ts";
+import { act, scene, tableEnv } from "./fixture.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { mount } from "./stage-harness.ts";
 
@@ -76,5 +77,24 @@ describe("a body that goes and falls by itself", () => {
     const all = toldEach(m, 2400);
     expect(all.flatMap((t) => t?.steps ?? [])).toEqual([]);
     for (const f of all.flatMap((t) => t?.felled ?? [])) expect(f.ms).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("strikes as it comes in, where it is to: from the edge up to whom it strikes in one way, drawn back before it is there", () => {
+    const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true });
+    d.enters = true;
+    d.place(scene([]), 0);
+    for (let t = 0; t <= 3000; t += 16) d.present(t);
+    const [came, there, lands] = [3000, 3350, 3450];
+    d.beat({ beat: "arrive", who: "foe", from: "right" }, came, 350, []);
+    d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium", raises: 350 }, came, lands - came, []);
+    d.place(scene(CAST), came + 8, true);
+    const r = d.rigs.get("foe")!, all = Array.from({ length: (lands - came) / 8 }, (_, i) => came + 8 * (i + 1)).map((t) => ({ t, x: r.slot.at(t) - r.lunge.at(t), told: d.toldOf(r, t) }));
+    for (let i = 1; i < all.length; i++) expect(all[i]!.x, `at ${all[i]!.t}`).toBeLessThanOrEqual(all[i - 1]!.x + 0.01);
+    expect(all[0]!.x).toBeGreaterThan(1200);
+    expect(all.at(-1)!.x).toBeLessThan(700);
+    const on = all.filter((a) => a.t > came + 16 && a.t < there - 16);
+    expect(on.every((a) => a.told?.steps?.way === -1)).toBe(true);
+    const swing = (t: number): number => all.find((a) => a.t >= t)!.told?.swing?.at ?? 0;
+    expect([swing(came + 100), swing(there), swing(lands - 1 - 8)].map((n) => Math.round(n * 10) / 10)).toEqual([0, 0.5, expect.closeTo(1, 0)]);
   });
 });
