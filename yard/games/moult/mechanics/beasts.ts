@@ -39,6 +39,14 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
   rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: words.name, says: words.says(r) }]; });
 
+/** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */
+export function moreOf(e: EnemyDef): readonly { readonly name: string; readonly says: string }[] {
+  const rules = (e.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? [];
+  const more = rules.flatMap((r) => { const { words } = answers(r), says = words?.more?.(r) ?? ""; return says === "" ? [] : [{ name: words!.name, says }]; });
+  const smells = e.traits?.find((t) => t.id === "smells_moult");
+  return smells !== undefined && e.pattern.actions.some(drawsBack) ? [...more, { name: smells.name, says: STAYS_DRAWN }] : more;
+}
+
 /** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), for the card to say; null where it does harm. */
 export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
   const e = enemyByUid(es, foe), s = es.enc.mech?.[MOULT] as unknown as S | undefined;
