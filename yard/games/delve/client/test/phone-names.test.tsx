@@ -16,9 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { LINE_GAP, chipHeight } from "../table.tsx";
-import { PHONE_CHIP_U, headFootLeast } from "../phone/fight.tsx";
-import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, QUIET_NAMES } from "../phone/names.tsx";
+import { PHONE_QUIET_CSS, QUIET_NAMES } from "../phone/names.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { script } from "./scripted.ts";
 
@@ -75,20 +73,6 @@ function elementAt(markup: string, from: number): string {
 const inside = (markup: string, index: number, attr: string): boolean =>
   tagsOf(markup).some((t) => t.index < index && carries(t.tag, { [attr]: null }) && t.index + elementAt(markup, t.index).length > index);
 
-/** A phone foe line's room as fight.tsx `onFoot` stands it: its left, its foot (`top`), the most it stands across. */
-const footOf = (tag: string): { readonly x: number; readonly foot: number; readonly w: number } => {
-  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
-  return { x: n("left"), foot: n("top"), w: n("max-width") };
-};
-
-/** Where a foe's intent's foot stands in its line's room (fight.tsx `headOver`) when the line is `h` tall as laid. */
-function headFoot(markup: string, fig: string, foot: number, h: number): number {
-  const held = tagsWith(markup, { "data-head-room": fig })[0]!;
-  const m = /bottom:max\((-?[\d.]+)px, min\(calc\(100% \+ ([\d.]+)px\), (-?[\d.]+)px\)\)/.exec(held);
-  if (m === null) throw new Error(`${fig}: no bottom in ${held}`);
-  return foot - Math.max(Number(m[1]), Math.min(h + Number(m[2]), Number(m[3])));
-}
-
 describe("a phone's fight with Names on", () => {
   // Regression (delve-merge verify-r3 C1, blocking, 2026-12-21): with Names on, a block's chips kept a tap's height each
   // with a name under it, so a wall's forecast ("→10", what the Work as laid leaves of it) wrapped a row lower, out of
@@ -107,7 +91,7 @@ describe("a phone's fight with Names on", () => {
         }
         if (chips.length > 0) expect(named.includes(PHONE_QUIET_CSS), `${id} ${at(s)}: the rule`).toBe(true);
         // Names off: the page as it was.
-        expect(plain.includes(QUIET_NAMES) || plain.includes(HEAD_QUIET), `${id} ${at(s)}: Names off`).toBe(false);
+        expect(plain.includes(QUIET_NAMES), `${id} ${at(s)}: Names off`).toBe(false);
       }
     expect(walls).toBeGreaterThan(10);
     // The rule itself: no name, no press room over and under the chip.
@@ -116,52 +100,21 @@ describe("a phone's fight with Names on", () => {
   });
 
   // Regression (delve-merge verify-r3 C2, blocking, 2026-12-21): with Names on, a foe's line was a name's line taller a
-  // row and its intent stopped lower under the run bar, so where the bar stopped it the intent lay over the line's top
-  // row: at 750 by 340 and 800 by 360 the "6" of "Snaps 6" stood under the intent's Hit, and a crawler's line took four
-  // rows at 750, its "Dark" read "Dar.".
-  it("stands each foe's intent clear over its line's top wherever Names off does", () => {
-    const rowH = chipHeight(PHONE_CHIP_U);
+  // row, and its intent lay over the line's top row. The line stands in the plate since 2026-12-23 and prints no names.
+  it("stands each foe's line where it stands with Names off, and prints no name in it", () => {
     let lines = 0;
-    let named = 0;
-    let quiet = 0;
     for (const id of ["fell-woken", "tor-stood", "salt-crawlers", "salt-row", "fell-broken", "tor", "fight"])
       for (const s of PHONES) {
-        const on = onPhone(frame(id), s, true);
-        const off = onPhone(frame(id), s, false);
+        const place = (tag: string) => /style="([^"]*)"/.exec(tag)![1]!;
+        const on = onPhone(frame(id), s, true), off = onPhone(frame(id), s, false);
         for (const t of tagsWith(on, { "data-marks-of": null })) {
           const fig = /data-marks-of="([^"]*)"/.exec(t)![1]!;
-          const what = `${id} ${at(s)} ${fig}`;
-          // The line prints no names, so it stands where it stands with Names off.
-          expect(t, what).toContain(QUIET_NAMES);
-          const room = tagsWith(on, { "data-line-room": fig })[0];
-          if (room === undefined) continue;
-          expect(footOf(room), what).toEqual(footOf(tagsWith(off, { "data-line-room": fig })[0]!));
-          if (tagsWith(on, { "data-head-room": fig }).length === 0) continue;
-          const head = tagsWith(on, { "data-head-room": fig })[0]!;
-          const prints = !head.includes(HEAD_QUIET);
-          if (prints) named++;
-          else quiet++;
-          const { foot } = footOf(room);
-          const chips = (elementAt(on, on.indexOf(t)).match(/ data-(status|mark)="/g) ?? []).length;
-          for (let rows = 1; rows <= chips; rows++) {
-            const h = rows * rowH + (rows - 1) * LINE_GAP;
-            const top = foot - h;
-            const was = headFoot(off, fig, foot, h);
-            const now = headFoot(on, fig, foot, h);
-            const why = `${what}: ${rows} rows (${h} px) from ${foot}; the intent's foot ${now} with Names, ${was} without`;
-            // Under the run bar, by its own height: a tap tall with its name, its press round its ink without.
-            expect(now, why).toBeGreaterThanOrEqual(headFootLeast(prints) - 0.01);
-            // Clear over the line's top wherever Names off stands it clear.
-            if (was <= top - 2) expect(now, why).toBeLessThanOrEqual(top - 2);
-          }
+          expect(t, `${id} ${at(s)} ${fig}`).toContain(QUIET_NAMES);
+          expect(place(t), `${id} ${at(s)} ${fig}`).toBe(place(tagsWith(off, { "data-marks-of": fig })[0]!));
           lines++;
         }
+        if (tagsWith(on, { "data-marks-of": null }).length > 0) expect(on.includes(PHONE_QUIET_CSS), `${id} ${at(s)}: the rule`).toBe(true);
       }
     expect(lines).toBeGreaterThan(20);
-    expect(named).toBeGreaterThan(0);
-    expect(quiet).toBeGreaterThan(0);
-    // An intent with no name stands as with Names off: no name, its press round its ink.
-    expect(PHONE_HEAD_QUIET_CSS).toMatch(/\[data-label-of\] \{ display: none !important; \}/);
-    expect(PHONE_HEAD_QUIET_CSS).toContain("margin-top: -9px !important; margin-bottom: -9px !important;");
   });
 });

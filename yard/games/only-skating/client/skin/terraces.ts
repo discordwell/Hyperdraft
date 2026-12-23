@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import { SET, countryOf, type FightPlace } from '../shape.tsx';
 import { P, random } from './palette.ts';
+import { GOES_ON } from './spot.ts';
 import { box, cord, egg, group, plate, rod, type Pt } from './materials.ts';
 
 // Coordinates are fractions of the stage, not the surrounding UI. At the
@@ -54,7 +55,7 @@ export function fightTerraces(root:T.Group, at:FightPlace) {
     }
   }
   for(const perch of perches) tread(x(perch.x-.113),x(perch.x+.113),y(perch.y),true);
-  tread(x(.38),1060,walk);
+  tread(x(.38),x(GOES_ON.to),walk);
 
   // A worn flat over the round rail or coping. The near edge is at SET,
   // the far edge projects slightly higher, so a wheel can sit on the top

@@ -13,12 +13,12 @@ import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
-import { EACH_ONCE, ONE_EACH, debtPrice, priceWords } from "../../mechanics/debt/price.ts";
+import { debtPrice, priceWords } from "../../mechanics/debt/price.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { DEAL_RULE, HELD_RULE, ONCE_RULE, TWICE_RULE, dealLines, godName, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HELD_RULE, dealLines, godName, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -97,22 +97,14 @@ describe("the gods' offer", () => {
     }
   });
 
-  // 2026-12-23, a fresh player who took every blessing: three kinds in one line paid both prices they read, and paid one;
-  // four grinds with two in the deck read as two; and why the second Bailiff hit harder was said nowhere.
-  it("says before she owes two that a way to pay works once, and once she holds one why the next hits harder", () => {
+  // 2026-12-23, a fresh player who took every blessing: why the second Bailiff hit harder was said nowhere.
+  it("says once she holds one why the next hits harder, and of two debts nothing: the line shows what pays which", () => {
     const none = { places: [{ act: 1, blessing: null }], seen: [], owed: [] } as unknown as Parameters<typeof dealLines>[0];
     const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [], owed: [{}] } as unknown as Parameters<typeof dealLines>[0];
-    expect(dealLines(none, 1)).toEqual([...DEAL_RULE]);
-    expect(dealLines({ ...one, owed: [] }, 1)).toEqual([HELD_RULE]);
-    expect(dealLines(one, 1)).toEqual([HELD_RULE, ONCE_RULE]);
-    expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
-    expect(dealLines(one, 2)).toEqual([HELD_RULE, TWICE_RULE]);
-    for (const k of KINDS) {
-      expect(priceWords(debtPrice(game, k, 1, 0, []), 1)).toContain(EACH_ONCE);
-      for (const act of [2, 3, 4]) expect(priceWords(debtPrice(game, k, act, 0, []), 1)).toContain(ONE_EACH);
-      // Who owes nothing has no second debt to be told of (the lead, 2026-12-23: an offer says what is asked now).
-      for (const act of [1, 2, 3, 4]) for (const x of [EACH_ONCE, ONE_EACH]) expect(priceWords(debtPrice(game, k, act, 0, []))).not.toContain(x);
-    }
+    expect(dealLines(none)).toEqual([...DEAL_RULE]);
+    expect(dealLines(one)).toEqual([HELD_RULE]);
+    // A feat that has paid another debt is not among those an offer draws.
+    for (const k of KINDS) expect(debtPrice(game, k, 1, 0, ["hatTrick"]).ways.map((w) => w.feat)).toEqual(["ultimate"]);
   });
 
   it("says who offers, over the offer", () => {

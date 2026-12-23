@@ -310,7 +310,7 @@ describe("a turn of many plays", () => {
   // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play every card drawn was a thud at one pitch.
   it("a row of hits no card struck gets lighter and higher", () => {
     let state = engine.newRun({ seed: 12, difficulty: "regular", variant: null }, engine.profiles.fresh);
-    while (fight(state) === null) state = act(state, engine.legal(engine.observe(state))[0]!.key)!.to;
+    while (fight(state) === null) state = act(state, engine.legal(engine.observe(state)).find((l) => !/flint/.test(l.key))!.key)!.to;
     state = structuredClone(state);
     if (state.screen.screen !== "encounter") throw new Error("no fight");
     for (const [n, card, tier] of [[900, "moth_chorus", 0], [901, "moth_bonfire", 0]] as const) {

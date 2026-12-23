@@ -42,7 +42,7 @@ export function useTrade(page: RefObject<HTMLElement | null>, m: Model): boolean
       if (term?.firstElementChild == null || end === null) return;
       const card = isCut(x, side === "pays") ? term.querySelector<HTMLElement>(".m-entered") : null;
       if (card !== null) {
-        const cuts = setTimeout(() => undo.push(cutsOut(on, card, pace, "nothing")), time.delay), landed = setTimeout(() => lands(end, TRADES.lands * pace), time.delay + sideMs(trade, side) * pace);
+        const cuts = setTimeout(() => undo.push(cutsOut(on, card, pace)), time.delay), landed = setTimeout(() => lands(end, TRADES.lands * pace), time.delay + sideMs(trade, side) * pace);
         undo.push(() => { clearTimeout(cuts); clearTimeout(landed); });
         return;
       }
