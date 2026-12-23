@@ -35,8 +35,8 @@ import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
 import { whyNot } from "./wiki.tsx";
-import type { Outcome } from "./outcome.tsx";
-import { Loss, Mouths, outcomeOf, wonBy } from "./outcome.tsx";
+import type { After, Outcome } from "./outcome.tsx";
+import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -123,12 +123,18 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
   return { lit, out: false, short: `${numbers(ones)} energy → +${flame} Flame`, line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
 }
 
-function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  const cost = costSaid(o.turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= o.run.hp, hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const wick = wickSaid(wickOf(enc), enc);
+/** What the button says of ending the turn: as it is now, or as the card held would leave it (`then`). */
+export function endSaid(o: Shape["obs"], now: EncounterView, then: After | null) {
+  const { enc, hp, turnEnd } = then ?? { enc: now, hp: o.run.hp, turnEnd: o.turnEnd };
+  const cost = costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0);
+  return { cost, wick: wickSaid(wickOf(enc), enc) };
+}
+
+function EndTurn({ o, enc, then, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly then: After | null; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+  const now = endSaid(o, enc, null), { cost, wick } = then === null ? now : endSaid(o, enc, then);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={wick.lit && action !== null ? { "data-lit": "" } : undefined}>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={{ ...(now.wick.lit && then === null && action !== null ? { "data-lit": "" } : {}), ...(cost.short === now.cost.short && wick.short === now.wick.short ? {} : { "data-would": "" }) }}>
       {dress?.endTurn}
       <b>End turn</b>
       <small data-region="turn-cost">{cost.short}</small>
@@ -172,6 +178,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const ways = shown === null || dragged ? [] : waysOf(m.legal, shown);
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
   const onFoe = (uid: number): Outcome | null => tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(uid))?.key ?? null) : null);
+  // The turn's end as it would leave it: said on the button that ends it, before the card is let go of.
+  const goes = heldKey !== null ? [heldKey] : shown === m.aim || ways.some((w) => w.at === TABLE) ? ways.map((w) => w.key) : [];
+  const then = afterAll(m.obs, goes), yours = tried ?? sameFor(goes.map((key) => outcomeOf(m.obs, key)));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -210,7 +219,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
-      {tried !== null && <Loss at={hero} lost={tried.you === 0 ? null : tried.you} />}
+      {yours !== null && <Loss at={hero} lost={yours.you === 0 ? null : yours.you} gets={yours.gets} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
@@ -257,7 +266,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
+          ) : choice !== null ? null : <EndTurn o={o} enc={enc} then={then} action={end} dress={dress} />}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
