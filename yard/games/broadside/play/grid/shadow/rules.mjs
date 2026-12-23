@@ -381,13 +381,16 @@ function doings(s) {
       out.push({ keys: [k.key], ...what, state }); if (p) for (const q of legal(state)) if (q.ship === sid(p)) out.push({ keys: [k.key, q.key], ...what, state: step(state, q.key).state }) }
   } return out
 }
-/** What of his is on its way to her, and what of hers can still stop it, asked by whoever points at it: [{ id, hurts, by: [{ keys, ship, card, bay, left }] }], the one that hurts most first. left: the hull it still takes then. hurts: the hull it takes when this turn ends, 0 for a torpedo that has yet to come. (The owner's second run on Hard, 2026-12-23: Fighters that could take the torpedo out were in hand, and nothing on the board said so.) */
+/** What of his is on its way to her, and what of hers can still stop it, asked by whoever points at it: [{ id, hurts, by: [{ keys, ship, card, bay, left, lost }] }], the one that hurts most first. left: the hull it still takes then. lost: what lies in the bay it strikes goes for it. Of all ways for one of hers the best is told, and sent straight at it before any other. hurts: the hull it takes when this turn ends, 0 for a torpedo that has yet to come. (The owner's second run on Hard, 2026-12-23: Fighters that could take the torpedo out were in hand, and nothing on the board said so.) */
 export function stops(s) {
   if (over(s) || s.waits) return []
   const now = ended(s), come = new Set([...now.hurt.keys()].filter((id) => /^[sf]\d/.test(id))); for (const q of s.torps) if (!q.mine && !now.gone.has(sid(q))) come.add(sid(q)); if (!come.size) return []
   const all = [...come].map((id) => ({ id, hurts: Math.floor(now.hurt.get(id) ?? 0), by: [] }))
-  for (const { state, ...d } of doings(s)) { const then = ended(state); for (const q of all) if (now.hurt.has(q.id) ? (then.hurt.get(q.id) ?? 0) < now.hurt.get(q.id) : then.gone.has(q.id)) if (!q.by.some((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay)) q.by.push({ ...d, left: Math.floor(then.hurt.get(q.id) ?? 0) }) }
-  for (const q of all) q.by.sort((a, b) => a.left - b.left)
+  for (const { state, ...d } of doings(s)) { const then = ended(state); for (const q of all) {
+    const n = then.hurt.get(q.id) ?? 0; if (!(now.hurt.has(q.id) ? n < now.hurt.get(q.id) : then.gone.has(q.id))) continue
+    const way = { ...d, left: Math.floor(n), lost: n % 1 > 0, rank: n + (d.keys.at(-1).endsWith(`:${q.id}`) ? 0 : 0.25) }, i = q.by.findIndex((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay); if (i < 0) q.by.push(way); else if (way.rank < q.by[i].rank) q.by[i] = way
+  } }
+  for (const q of all) q.by = q.by.sort((a, b) => a.rank - b.rank).map(({ rank, ...r }) => r)
   return all.sort((a, b) => b.hurts - a.hurts)
 }
 /** Where this End turn is the end of her: every single thing after which she lives, or [] when there is none. */

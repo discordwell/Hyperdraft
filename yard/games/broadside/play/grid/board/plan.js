@@ -16,7 +16,9 @@ export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LON
 export const burns = (turn) => { const out = new Map(); for (const e of turn?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.his && e.dmg > 0 && /^[sf]\d/.test(e.by)) out.set(e.by, (out.get(e.by) ?? 0) + e.dmg); return out }
 /** A way that burns: heavier than anything else on the board, with a glow round it. */
 const blaze = (low, [a, b]) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line([a, b], 22, HARM, 0.22, { y: 1.2 }); low.line([a, b], 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
-export function plan(t, f) {
+/** The hull it takes; and what is left of it with what is held or pointed at (left: a map by its id). */
+const toll = (n, left) => `−${n}${left === undefined ? '' : `<i>${left ? `−${left}` : '0'}</i>`}`
+export function plan(t, f, left = new Map()) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
   const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
   const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
@@ -39,7 +41,7 @@ export function plan(t, f) {
   for (const q of ships) {
     if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0; if (burn) { blaze(low, [a, b]); t.tag(b, sc.UP, `−${burn}`, 'burns'); continue } arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
+    const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0; if (burn) { blaze(low, [a, b]); t.tag(b, sc.UP, toll(burn, left.get(q.id)), 'burns'); continue } arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
@@ -66,10 +68,10 @@ export function plan(t, f) {
   }
 
   // where each torpedo runs, and where it arrives
-  for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id))
+  for (const q of v.small ?? []) if (q.run?.length) track(t, q, hurts.get(q.id), left.get(q.id))
 }
 /** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
-export function track(t, q, burn = 0) {
+export function track(t, q, burn = 0, left = undefined) {
   const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
@@ -79,7 +81,7 @@ export function track(t, q, burn = 0) {
   }
   const last = met ?? q.run.at(-1), n = last.in; if (!burn) low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
   if (!met) return
-  if (burn) return void t.tag(at(from), sc.UP, `−${burn}`, 'burns')
+  if (burn) return void t.tag(at(from), sc.UP, toll(burn, left), 'burns')
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
   const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, q.face, sc.g.dirs)].armor
   if (great?.armor && n === 1) return
