@@ -437,7 +437,7 @@ export class Stage {
     this.nudge = [[0, 0], [0, 34], [0, -30], [-40, 0], [40, 0], [0, 62], [-40, 40], [40, 40], [-80, 0]].map(([x = 0, y = 0]) => ({ x: x * z, y: y * z })).reduce((best, d) => (free(d) > free(best) + 1 ? d : best));
   }
   /** Where the palm of a hand on a wound is, from its middle: beside it, and only the finger tips over the one end of its line, so that she is seen to press it shut (asked for so, 2026-12-23). A second hand lies over the other end. */
-  private pressing(hand: string, i: number): { readonly r: number; readonly turn: number } { const s = this.palm(hand), z = this.z, x = (i === 0 ? 1 : -1) * (30 * z + 2 * s), y = -12 * z - 2.9 * s; return { r: Math.hypot(x, y), turn: Math.atan2(y, x) }; }
+  private pressing(hand: string, i: number): { readonly r: number; readonly turn: number } { const s = this.palm(hand), z = this.z, x = (i === 0 ? 1 : -1) * (34 * z + 1.7 * s), y = -14 * z - 3.35 * s; return { r: Math.hypot(x, y), turn: Math.atan2(y, x) }; }
   /** How far from the middle of what it holds a palm stands: the fingers are long, and a small ship must be seen. */
   private reachOf(hand: string, to: string): number { const r = this.radius(to); return isWound(to) ? 62 * this.z : foeOf(this.view as Fight, to) === undefined ? r + 14 * this.z : Math.max(r + 14 * this.z, 0.45 * r + 2.5 * this.palm(hand)); }
   /** Half the breadth of its palm; on a ship it is no larger than the ship lets it be. */
