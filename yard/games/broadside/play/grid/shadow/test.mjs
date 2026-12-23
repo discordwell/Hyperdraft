@@ -214,7 +214,7 @@ test('a flight whose way home closes is told while it can still come home, and t
 })
 test('what a part has ready when a fight begins is there, for him as for her, and is no card of the deck', () => {
   const has = (parts, lineup = rules.LINEUPS[0].id) => rules.start(3, lineup, 'hard', { deck: rules.DECKS.first, parts }), all = (s) => [...s.hand.map((c) => c.id), ...s.deck, ...s.pile].sort(), bare = has([])
-  for (const [part, bays] of [['gundeck', [1, 4]], ['magazine', [0, 3]]]) { const s = has([part]); assert.deepEqual(s.bays.flatMap((c, b) => (c ? [b] : [])), bays); assert.deepEqual(all(s), all(bare)); const t = press(s, ...(part === 'gundeck' ? ['fire'] : []), 'end'); assert.ok(all(t).length <= all(s).length, `${part}: a card too many`) }
+  for (const [part, bays] of [['gundeck', [1, 4]], ['magazine', [0, 3]]]) { const s = has([part]); assert.deepEqual(s.bays.flatMap((c, b) => (c ? [b] : [])), bays); assert.deepEqual(all(s), all(bare)); const t = press(s, ...(part === 'gundeck' ? ['fire'] : []), 'end'); assert.ok(all(t).length <= all(s).length, `${part}: a card too many`); if (part === 'gundeck') assert.deepEqual([t.bays[1]?.card, t.bays[4]?.card], ['gun', 'gun'], 'both lie loaded again after they have fired') }
   const p = has(['patrol']), c = has(['escort']); assert.deepEqual(p.ships.map((q) => [q.kind, q.fuel]), [['fighters', CARDS.fighters.fuel + 1]]); assert.deepEqual(c.ships.map((q) => q.kind), ['corvette']); assert.deepEqual(all(p), all(bare))
   const his = Object.keys(rules.CAPTAIN_OF).find((id) => rules.CAPTAIN_OF[id].parts.includes('patrol')); assert.deepEqual(has([], his).him.ships.map((q) => q.kind), ['fighters'])
 })
@@ -225,6 +225,11 @@ test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   assert.equal(rules.step({ ...guard, parts: ['rail'] }, 'end').events.filter((e) => e.t === 'hit' && e.by === 'rail').length, 1); assert.ok(!bare.some((e) => e.by === 'rail'))
 })
 
+test('what a side hits is told when the guns of that bay have fired, one bay after the other', () => { // 2026-12-23: how strong a shot was stood in the place of when it lands, and three bays of his were hit in one moment
+  const s = rules.start(5, 'match.headlong'), h = s.him, gun = { card: 'gun', what: 'gun', hull: 1 }; Object.assign(s, { helm: null, rubble: [], face: 0, bays: [null, null, null, { ...gun }, { ...gun }, { ...gun }] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 5, bays: [null, null, null, { card: 'torpedo', what: 'torpedo', hull: 1 }, { card: 'corvette', what: 'out', hull: 2 }, { ...gun }], hand: [], deck: [], dash: 0 })
+  const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')
+  assert.deepEqual(hits.map((d) => [Math.round(d.f * side.lines.length), d.open]), [[2, true], [5, true], [7, true]]); assert.deepEqual(side.lines.map((l) => l.bay), [3, 3, 4, 4, 4, 5, 5])
+})
 test('a great ship that is lost, his or hers, is told as the last thing of the turn and lies there afterwards', () => { // the lead and two players, 2026-12-23: a beaten captain was simply gone, and her own end was not told at all
   for (const who of ['him', 'me']) {
     const s = rules.start(3, 'match.headlong'), h = s.him, [a, b] = who === 'him' ? [s, h] : [h, s]; s.helm = null; s.rubble = []; a.face = 0; b.face = 1; b.x = a.x + 6; b.y = a.y; b.lights = 1; b.still = 2 // one bow goes into the other's side

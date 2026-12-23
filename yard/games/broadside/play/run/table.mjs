@@ -3,6 +3,8 @@
 
 /** Sections of her hull, the same in all three acts. */
 export const HULL = { hard: 12, regular: 24 }
+/** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
+export const PLACES = 6
 export const REGULAR = { mended: 2, crew: 6 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.

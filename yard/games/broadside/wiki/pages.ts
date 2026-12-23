@@ -33,7 +33,7 @@ const cardPage = (id: string): Page => {
     lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
   });
 };
-const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`] });
+const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] });
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. Hits for ${f.hits}. ${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id);
