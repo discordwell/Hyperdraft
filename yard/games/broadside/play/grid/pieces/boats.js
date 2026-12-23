@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
-import { BOATS, boatOf, body, CELL, chips, clamp, lerp, rnd, SIZE, smooth, sunAt } from './hulls.js'
+import { bars, BOATS, boatOf, body, CELL, chips, clamp, lerp, rnd, SIZE, smooth, sunAt } from './hulls.js'
 import { there } from '../her/ship.js'
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
@@ -18,12 +18,14 @@ export const OF = Object.fromEntries([...Object.keys(NAMES.you), ...Object.keys(
 export const has = (kind) => !!hullOf(kind)
 /** the seconds a shot is on its way to her, and how long the next one waits when another shoots after it */
 export const FLY = 0.55, NEXT = 0.34
+/** how long one takes to look at what it stands beside, and how long its shot is on the way there */
+export const AIM = 0.16, NEAR = 0.15
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
-const all = new Set(); let light, bits, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
+const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(400); space.scene.add(bits, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); space.scene.add(bits, marks, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
@@ -51,26 +53,30 @@ const DO = {
     return { len: T1, end: { x: to[0], z: to[1], turn: wrap(a.turn + h) }, f: (t) => { const q = t / T1, e = quick(q); put(p, { x: a.x + dx * e, z: a.z + dz * e, turn: a.turn + h * smooth(0, 0.35, q), run: 1 - smooth(0.5, 1, q), roll: -h * 0.5 * bump(q / 0.5) }) } }
   },
   turn(p, { turn = p.at0.turn } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 0.35 + 0.2 * Math.abs(d); sound('tick', p); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1; put(p, { turn: a + d * quick(q), roll: 0.4 * Math.sign(d) * bump(q), run: 0.3 * bump(q) }) } } },
-  /** at: where it ends; on: every place it lands on; deep: on a small ship and not on a great one */
-  fire(p, { at: end, on = [end], deep = false } = {}) {
-    const a = { ...p.at0 }, k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p); if (p.turret) p.aim = Math.atan2(dz, dx)
-    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ t0: clock + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...from(j)), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
-    return { len: 0.7, end: {}, f: (t) => put(p, { x: a.x - dx / d * 3 * bump(t / 0.5), z: a.z - dz / d * 3 * bump(t / 0.5), roll: 0.08 * bump(t / 0.6) }) }
+  /** at: where it ends; on: every place it lands on; deep: on a small ship and not on a great one; near: it stands beside what it shoots at, so it looks at it first, and the shot is there AIM and NEAR later */
+  fire(p, { at: end, on = [end], deep = false, near = false } = {}) {
+    const a = { ...p.at0 }, k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p); if (p.turret) p.aim = Math.atan2(dz, dx)
+    const c = Math.cos(turns), n = Math.sin(turns), aimed = ([x, y, z]) => [x * c - z * n, y, x * n + z * c]
+    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + (near ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
+    const kick = (t) => bump((near ? t - AIM : t) / 0.5)
+    return { len: near ? 0.95 : 0.7, end: {}, f: (t) => put(p, { turn: a.turn + turns * smooth(0, AIM, t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * kick(t) }) }
   },
   /** It lies against a bay and holds on to it: three lines go over, and at each of them it burns through the wall. at: whom it boards; of a great ship it is the bay beside which it lies */
   board(p, { at: whom } = {}) { const a = { ...p.at0 }, big = greats.find((g) => Math.hypot(g.at0.x - whom[0], g.at0.z - whom[1]) < 1), [u, v] = big ? local(big, a.x, a.z) : [], w0 = big?.localToWorld(V(u, 0, Math.sign(v) * 34)), end = big ? [w0.x, w0.z] : whom, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1; sound('crack', p); return { len: 1.1, end: {}, f: (t) => { const e = quick(t / 0.3) * (1 - smooth(0.8, 1.1, t)), k = 0.3 * e; put(p, { x: a.x + dx * k, z: a.z + dz * k, turn: a.turn + wrap(Math.atan2(dz, dx) - a.turn) * e, run: e })
     for (let i = -1; i <= 1; i++) { const go = smooth(0.12 + 0.06 * i, 0.32 + 0.06 * i, t) * (1 - smooth(0.85, 1, t)); if (go < 0.02) continue; const from = at(p, p.it.long * 0.4, 1, i * 5), to = V(end[0] - dx / d * 6 - dz / d * 13 * i, 16, end[1] - dz / d * 6 + dx / d * 13 * i), w = from.clone().lerp(to, go); light.streak(from, w, 2.2 * size, p.it.light.drive, 1, 0.6); if (go > 0.9) light.glow(to, (9 + 4 * Math.sin(clock * 43 + i * 2)) * size, INK.fire, 1) } } } },
   /** it runs into a great ship, and that is what it is for */
   strike(p, { at: end } = {}) { const a = { ...p.at0 }, T1 = 0.4; sound('torpedo', p); return { len: 1.3, end: { sunk: true }, f: (t) => { const q = clamp(t / T1); put(p, { x: lerp(a.x, end[0], q * q), z: lerp(a.z, end[1], q * q), turn: Math.hypot(end[0] - a.x, end[1] - a.z) > 4 ? Math.atan2(end[1] - a.z, end[0] - a.x) : a.turn, run: 1, hide: q >= 1 }); if (q >= 1 && !p.burst) { p.burst = true; prick(V(end[0], 14, end[1]), p.it.light, 1.5) } } } },
-  /** a shot fell on it and was too small */
-  hit(p, { from = [p.at0.x + S, p.at0.z] } = {}) { const a = p.at0, d = Math.atan2(a.z - from[1], a.x - from[0]); sound('crack', p); return { len: 0.9, end: {}, f: (t) => { const k = Math.exp(-t * 5); put(p, { x: a.x + Math.cos(d) * 6 * k * smooth(0, 0.05, t), z: a.z + Math.sin(d) * 6 * k * smooth(0, 0.05, t), roll: 0.5 * k * Math.sin(t * 16), warm: 1.2 * Math.exp(-t * 7), dark: t < 0.4 && Math.sin(t * 55) > 0 ? 1 : 0 }) } } },
+  /** it was hit and stays: it is pushed away from whoever did it, and its lights fail for a moment */
+  hit(p, { from = [p.at0.x + S, p.at0.z] } = {}) { const a = p.at0, d = Math.atan2(a.z - from[1], a.x - from[0]); sound('crack', p); return { len: 0.9, end: {}, f: (t) => { const k = Math.exp(-t * 5); put(p, { x: a.x + Math.cos(d) * 9 * k * smooth(0, 0.05, t), z: a.z + Math.sin(d) * 9 * k * smooth(0, 0.05, t), roll: 0.5 * k * Math.sin(t * 16), dark: t < 0.4 && Math.sin(t * 55) > 0 ? 1 : 0 }) } } },
   /** in and under way: a newcomer, or a torpedo out of its tube */
   launch(p, { from, to } = {}) { if (p.it.still) return { len: 0.4, end: {}, f: (t) => put(p, { grow: Math.min(1, 0.2 + 2.6 * t) }) }; const T1 = 0.6, h = Math.atan2(to[1] - from[1], to[0] - from[0]); sound(isTorpedo(p) ? 'torpedo' : 'dart', p); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const e = quick(t / T1); put(p, { x: lerp(from[0], to[0], e), z: lerp(from[1], to[1], e), turn: lerp(h, h + wrap(p.at0.turn - h), smooth(0.3, 1, e)), run: 1 - e }) } } },
-  /** A great ship's side takes it: it is there, then the light is on it, then it is not there. from: where the light comes from; warm: the light is of guns; much: 0 one gun, 1 a whole side */
-  taken(p, { from = [p.at0.x, p.at0.z + S], warm = true, much = 0 } = {}) {
-    const a = { ...p.at0 }, dx = a.x - from[0], dz = a.z - from[1], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, c = Math.cos(a.turn), n = Math.sin(a.turn), tone = [1.0, 0.94, 0.80]; sound('break', p, 0.25)
-    p.hull.dress({ uFrom: [ux * c + uz * n, uz * c - ux * n], uTo: V(-ux, 0.8, -uz).normalize().toArray() })
-    return { len: 0.78, end: { sunk: true }, f: (t) => { const lit = smooth(0, 0.07, t) * (1 - smooth(0.5, 0.78, t)), e = quick(t / 0.7); put(p, { x: a.x + ux * 7 * e, z: a.z + uz * 7 * e, roll: 0.10 * lit, dark: t > 0.05 ? 1 : 0, gone: smooth(0.26, 0.70, t) }); p.lit = { k: lit, tone }; if (t > 0.30 && !p.over) { p.over = true; remain(p, a.x + ux * 4, a.z + uz * 4, ux, uz, much) } } }
+  /** It is lost, and one sees whose it was. The blow, then its marks go out one by one, then: hers breaks across in two dead halves that drift apart; his goes up in one flash and leaves splinters; of a flight one after the other is gone; a Decoy only falls in.
+   *  from: where the blow comes from; much: 0 one gun, 1 a whole side */
+  taken(p, { from = [p.at0.x, p.at0.z + S], much = 0 } = {}) {
+    const a = { ...p.at0 }, dx = a.x - from[0], dz = a.z - from[1], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, w = p.it.swarm, small = p.it.still || isTorpedo(p), hollow = p.own === 'decoy', T1 = small ? 0.04 : w ? 0.02 : 0.10 + OUT * (p.shown ?? 0), n = w ? w.at.length : 1; if (!small && !w) met(p, ux, uz); p.lives = 0; sound('break', p, T1)
+    return { len: T1 + (hollow ? 0.9 : w ? 0.07 * n + 0.2 : 0.3), end: { sunk: true }, f: (t) => { const e = quick(t / 0.5), x = a.x + ux * 7 * e, z = a.z + uz * 7 * e, k = clamp((t - T1) / 0.7), over = t >= T1; if (over && !p.over) { p.over = true; if (!w) ends(p, x, z, ux, uz, much, small, hollow) }
+      if (w) for (p.hull.lost ??= 0; p.hull.lost < Math.min(n, Math.ceil((t - T1) / 0.07)); p.hull.lost++) one(p, p.hull.lost, ux, uz)
+      put(p, { x, z, hide: over && !w && !hollow, roll: w ? 0 : 0.14 * Math.sin(t * 40) * (1 - k), dark: hollow || w ? 0 : t > 0.05 && Math.sin(t * 74) > -0.2 ? 1 : 0 }); if (hollow && over) p.scale.set(p.k * (1 - 0.25 * k), p.k * (1 - 0.8 * k), p.k * (1 - 0.94 * quick(k))) } }
   },
   /** A great ship goes over it. It sees that and tries to get away; the great ship notices nothing. At the bow it breaks in two, and a half goes down each side; a flank only rolls it away */
   under(p) {
@@ -86,6 +92,26 @@ const DO = {
   /** it has met what it was sent to, on the way */
   spent(p) { return { len: 0.05, end: { sunk: true }, f: () => { if (p.burst) return; p.burst = true; prick(at(p, 2, 6, 0), p.it.light, 1.4) } } },
 }
+/** the seconds from one mark that goes out to the next */
+const OUT = 0.085
+/** How many hits it takes and how many are left, as the rules have it: at rest its marks say that, and what was torn out of it stays torn out until it is mended */
+export function counts(p, { hull = 1, hullMax = 1 } = {}) { p.lives = p.shown = hull; p.whole = hullMax; if (hull >= hullMax) p.bite = null; else p.bite ??= bite(p, Math.cos(p.seed), Math.sin(p.seed)); if (p.hull.lost) p.hull.lost = 0 }
+const bite = (p, x, z) => { const { long, wide } = p.it, d = Math.hypot(x * wide, z * long) || 1; return [x * wide / d * long * 0.42, z * long / d * wide * 0.42, Math.min(long, wide) * 0.2] }
+/** where the blow from there meets it: a hard point of light, and a few plates that go on past it */
+const met = (p, ux, uz) => { const r = Math.min(p.it.long, p.it.wide) * p.k * 0.4; prick(V(p.at0.x - ux * r, 7, p.at0.z - uz * r), p.it.light, 1.1) }
+/** So much was shot out of it, from there, and it stays: n of its marks go out */
+export function struck(p, from, n) {
+  const dx = p.at0.x - from[0], dz = p.at0.z - from[1], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, c = Math.cos(p.at0.turn), s = Math.sin(p.at0.turn); p.lives = Math.max(1, (p.lives ?? 1) - n); met(p, ux, uz); if (!p.it.swarm) p.bite = bite(p, -(ux * c + uz * s), -(uz * c - ux * s)); left.push(pieces(p, 5, p.at0.x - ux * 12, p.at0.z - uz * 12, ux, uz, 26))
+}
+/** The end of one ship */
+function ends(p, x, z, ux, uz, much, small, hollow) {
+  if (hollow) return void left.push(pieces(p, 9, x, z, ux, uz, 12, { thin: 1 })); if (small) return void left.push(Object.assign(pieces(p, 10, x, z, ux, uz, 26), { flash: 0.6 }))
+  if (!p.it.ours) return void left.push(Object.assign(pieces(p, 26, x, z, ux, uz, 60 + 24 * much, { long: 1 }), { flash: 0.7 + much * 0.35 }))
+  const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); left.push(Object.assign(pieces(p, 14, x, z, ux, uz, 20 + 14 * much), { crack: p.at0.turn }))
+  for (const s of [1, -1]) { const g = body(p.own, p.it); g.dress({ uCut: s, uBite: p.bite ?? [0, 0, 0] }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); halves.push({ g, s, k: p.k, it: p.it, seed: p.seed, x, z, turn: p.at0.turn, v: [ux * (9 + 9 * much) + c * s * 8, uz * (9 + 9 * much) + n * s * 8], w: s * (0.28 + 0.3 * rnd(p.seed, 4)) * (ux * n - uz * c > 0 ? 1 : -1), t0: clock }) }
+}
+/** One of a flight goes out: a point of light where it was, and splinters */
+function one(p, i, ux, uz) { const [X, Y, Z] = p.hull.where[i] ?? [0, 0, 0], q = at(p, X, Y, Z); prick(q, p.it.light, 0.9); left.push(Object.assign(pieces(p, 5, q.x, q.z, ux, uz, 34, { long: p.it.ours ? 0 : 1 }), { near: true })) }
 /** how each of them shoots: how many, from where, how high it goes, how thick */
 const GUN = {
   torpedoBoat: { n: 2, from: [10, 1, 5.2], high: 0, w: 2 }, gunboat: { n: 2, high: 0, w: 2.4 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 0, w: 1.4 }, monitor: { n: 1, from: [14.6, 1.4, 0], high: 0, w: 5 }, breaker: { n: 2, from: [13, 3, 2], high: 0, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 0, w: 1.6 }, screen: { n: 2, from: [6, 3, 5], high: 0, w: 1.6 }, minelayer: { n: 1, from: [12, 1, 0], high: 0, w: 1.6 }, boarder: { n: 2, from: [12, 1, 2], high: 0, w: 1.6 },
@@ -95,14 +121,16 @@ export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolv
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
 // ---------------------------------------------------------------- what is left
-const KEEP = 9, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c) => { if (bits.count >= 400 || s < 0.02) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
-/** pieces of it: each goes on the way it was thrown, away from what did it, and never slower. hot: they glow at first */
-const pieces = (p, n, x, z, ux, uz, fast) => { const big = p.it.long * p.k, tone = rgb(p.it.ours ? INK.hersToo : INK.foe); return { x, z, y: 2, t0: clock, light: p.it.light, size: big, tone, bits: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 4.2, v = fast * (0.25 + 0.75 * rnd(i, p.seed + 3) ** 1.5), up = (rnd(i, p.seed + 7) - 0.5) * v * 0.9; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.4, vx: Math.cos(a) * v, vy: up, vz: Math.sin(a) * v, s: (1.6 + 4 * rnd(i, 5) ** 3) * p.k, r: rnd(i, 6) * 6, w: (rnd(i, 8) - 0.5) * 5 } }) } }
-const remain = (p, x, z, ux, uz, much = 0) => left.push(Object.assign(pieces(p, Math.round(10 + p.it.long / 2), x, z, ux, uz, 22 + 14 * much), { flash: p.it.still || isTorpedo(p) ? 0.6 : 1 + much * 0.5 }))
+const KEEP = 9, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c, as = null) => { if (bits.count >= 600 || s < 0.02) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); if (as) chip.scale.set(s * as[0], s * as[1], s * as[2]); else chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
+/** pieces of it: each goes on the way it was thrown, away from what did it, and never slower. long: splinters, that fly as they were torn; thin: sheets */
+const pieces = (p, n, x, z, ux, uz, fast, { long = 0, thin = 0 } = {}) => { const big = p.it.long * p.k, tone = rgb(p.it.ours ? INK.hersToo : INK.foe); return { x, z, y: 2, t0: clock, light: p.it.light, size: big, tone, seed: p.seed, as: long ? [2.6, 0.6, 0.42] : thin ? [2.2, 0.2, 1.8] : null, bits: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 4.2, v = fast * (0.25 + 0.75 * rnd(i, p.seed + 3) ** 1.5), up = (rnd(i, p.seed + 7) - 0.5) * v * 0.9; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.4, vx: Math.cos(a) * v, vy: up, vz: Math.sin(a) * v, s: (1.6 + 4 * rnd(i, 5) ** 3) * p.k, r: long ? -a : rnd(i, 6) * 6, w: (rnd(i, 8) - 0.5) * (long ? 1.2 : 5) } }) } }
+/** it was taken back, and stands there again */
+const back = (e) => { if (e.seed && !e.near && (e.flash || e.v || e.crack !== undefined)) for (const p of all) if (p.seed === e.seed && !p.act && p.visible && !p.over) return true; return false }
 function drift(e) {
-  const t = clock - e.t0; if (t > KEEP) return false; if (e.flash) for (const p of all) if (!p.act && p.visible && !p.over && Math.hypot(p.position.x - e.x, p.position.z - e.z) < 24) return false // taken back: it stands there again
+  const t = clock - e.t0; if (t > KEEP) return false; if (back(e)) return false
   const go = calm ? 2 : t + 0.35 * (1 - Math.exp(-t * 5)), k = 1 - smooth(KEEP - 4, KEEP, t), [r, g, b] = e.tone
-  for (const q of e.bits) plate(e.x + q.x + q.vx * go, e.y + q.vy * go, e.z + q.z + q.vz * go, q.r + q.w * go, q.s * k, q.w * 0.7 * go, t < 0.18 ? ink.set(INK.fire) : ink.setRGB(r, g, b))
+  for (const q of e.bits) plate(e.x + q.x + q.vx * go, e.y + q.vy * go, e.z + q.z + q.vz * go, q.r + q.w * go, q.s * k, q.w * 0.7 * go, t < 0.18 ? ink.set(INK.fire) : ink.setRGB(r, g, b), e.as)
+  if (e.crack !== undefined && t < 0.32) { const w = V(e.x, 6, e.z), a = Math.PI / 2 + e.crack, r = e.size * (0.35 + 0.5 * quick(t / 0.2)), d = V(Math.cos(a) * r, 0, Math.sin(a) * r), f = 1 - t / 0.32; light.streak(w.clone().sub(d), w, 7 * f, INK.fire, 1, 0.05); light.streak(w.clone().add(d), w, 7 * f, INK.fire, 1, 0.05) } // hers: one line of light goes across it where it breaks
   if (e.flash && t < 0.9) { const w = V(e.x, 5, e.z), f = e.flash, u = t / 0.9; light.glow(w, e.size * (0.7 + 0.9 * quick(u)) * f, INK.fire, 1.5 * (1 - u) ** 3); light.glow(w, e.size * 1.7 * f, INK.fire, 0.9 * (1 - u) ** 2, { core: 0 }); for (let i = 0; i < 14; i++) { const a = rnd(i, e.t0) * 6.28, d = V(Math.cos(a), 0.5 * (rnd(i, 4) - 0.5), Math.sin(a)), s = e.size * (0.5 + 1.3 * rnd(i, 3)) * f; light.streak(w.clone().addScaledVector(d, s * quick(u) * 0.7), w.clone().addScaledVector(d, s * quick(u)), 1.3 * size / SIZE, INK.fire, (1 - u) ** 1.5, 0.2) } }
   return true
 }
@@ -118,6 +146,9 @@ function halve(p, o, she, s, cut) {
   halves.push({ g, s, cut, she, k: p.k, it: p.it, seed: p.seed + s, x: o.x, z: o.z, turn: o.turn, mid: [c * m, n * m], t0: clock }); left.push(pieces(p, 12, o.x, o.z, -Math.sin(-she.rotation.y) * s, Math.cos(-she.rotation.y) * s, 16))
 }
 function roll(e) {
+  if (e.v) { // it broke in open space: each half goes on by itself, dead
+    const t = clock - e.t0; if (t > KEEP || back(e)) { e.g.removeFromParent(); return false } const go = calm ? 1 : t + 0.3 * (1 - Math.exp(-t * 5)); e.x0 ??= e.x; e.z0 ??= e.z; e.g.position.set(e.x0 + e.v[0] * go, -1.5 * go, e.z0 + e.v[1] * go); e.g.rotation.set(e.w * 0.8 * go, -(e.turn + e.w * go), 0.12 * e.s * go); e.g.scale.setScalar(e.k * (1 - smooth(KEEP - 3, KEEP, t))); e.g.dress({ uDark: t < 0.5 && Math.sin(t * 61) + Math.sin(t * 97) > -0.3 ? 0 : 1 }); return true
+  }
   const t = clock - e.t0, { she } = e; if (!she.parent || t > 7) { e.g.removeFromParent(); return false }
   const [u, v0] = local(she, e.x, e.z), b = Math.max(0, wide(she, clamp(u, -177, 173))), out = Math.max(Math.abs(v0), b + e.it.wide * e.k * 0.55 + 2), rub = out > Math.abs(v0) + 0.01, w = she.localToWorld(V(u, 0, e.s * out)), away = -she.rotation.y + e.s * Math.PI / 2, dt = Math.min(0.1, t - (e.was ?? 0)); e.was = t
   // where it has been pushed to it goes on by itself: a great ship only ever pushes outwards
@@ -130,10 +161,10 @@ function roll(e) {
 const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
 const SUNNY = V()
 export function frame(camera, seconds) {
-  greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = 0
+  greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = marks.count = 0
   for (const p of all) { step(p); if (p.parent) lie(p, dt) } for (const g of greats) sweep(g, dt)
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
-  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
 }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })
@@ -147,11 +178,18 @@ function trail(p) {
   while (way.length && clock - way[0].t > LAST) way.shift()
   for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], f = 1 - (clock - b.t) / LAST; b.at.forEach((e, j) => a.at[j] && light.streak(a.at[j], e, (w ? 0.9 : 1.3) * k * Math.max(0, f), it.light.drive, 1, 0.85)) }
 }
+/** Its marks: a dark slot for every hit it takes, and a light in each that is left. One that goes out flares once */
+const bar = (p, x, y, z, w, h, d, c) => { if (marks.count >= 160) return; marks.setMatrixAt(marks.count, tile.makeScale(w, h, d).setPosition(x, y, z).premultiply(p.sway.matrixWorld)); marks.setColorAt(marks.count++, ink.set(c)) }, tile = new T.Matrix4()
+function lights(p, dt) {
+  const m = p.it.marks, n = Math.min(m.at.length, p.whole ?? 0); if (n < 2) return; if (p.shown > p.lives) { p.since = (p.since ?? OUT) + dt; if (p.since >= OUT) { p.since = 0; p.shown--; p.flare = { i: p.shown, t0: clock } } } else p.since = OUT
+  if (p.over) return; p.updateMatrixWorld(true); const [w, d] = m.size; m.at.slice(0, n).forEach(([x, z], i) => { const f = p.flare?.i === i ? 1 - (clock - p.flare.t0) / 0.16 : 0; bar(p, x, m.y, z, w + 0.7, 0.3, d + 0.7, INK.space); if (i < p.shown) bar(p, x, m.y + 0.2, z, w, 0.3, d, p.it.ours ? INK.hersMark : INK.foeMark); if (f > 0) light.glow(at(p, x, m.y + 1, z), 5 * p.k, INK.fire, f) })
+}
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
-  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); p.hull.fly?.(clock + p.seed, p.run, p.load); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : [1, 0.7, 0.34].map((q) => q * p.warm)
-  for (const g of p.turret ? [p.hull, p.turret] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
+  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); p.hull.fly?.(clock + p.seed, p.run, p.load); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
+  for (const g of p.turret ? [p.hull, p.turret] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
+  if (it.marks) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
   if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [X, Y, Z, h] of p.hull.where) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.run, h) }
@@ -167,8 +205,8 @@ export const beside = (p, she, { x: u, z: v }) => { const s = Math.sign(v) || 1,
 export const send = (from, to) => { const k = { w: 1.4, high: 0 }; for (let i = 0; i < 3; i++) shots.push({ t0: clock + i * 0.07, a: V(from[0] + i * 6 - 6, 26, from[1]), b: V(to[0] + i * 5 - 5, 3, to[1]), k, light: BOATS.fighters.light }) }
 /** a shot on its way: a spark and the thread behind it, small against a great ship */
 function fly(e) {
-  const t = clock - e.t0, { k } = e; if (t < 0) return true; const way = (q) => e.a.clone().lerp(e.b, q).add(V(0, k.high * 4 * q * (1 - q), 0)), q = t / FLY, w = k.w * size / 1.2
-  if (t < 0.16) light.glow(e.a, 17 * size, e.light.lamp, 1 - t / 0.16)
+  const t = clock - e.t0, { k } = e; if (t < 0) return true; const way = (q) => e.a.clone().lerp(e.b, q).add(V(0, k.high * 4 * q * (1 - q), 0)), q = t / (e.fly ?? FLY), w = k.w * size / 1.2; if (e.p?.over && t < 0.02) return false // it was gone before it could
+  if (t < 0.12) light.glow(e.a, (e.fly === NEAR ? 9 : 17) * size, e.light.lamp, 1 - t / 0.12)
   if (q < 1) { light.streak(way(Math.max(0, q - 0.42)), way(q), w * 2.3, e.light.drive, 1, 0.1); light.streak(way(Math.max(0, q - 0.14)), way(q), w * 1.3, e.light.lamp, 1, 0.2) } // one long point in the color of its side, white at the tip
   else prick(e.b, e.light, 0.7)
   return q < 1

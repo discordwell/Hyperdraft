@@ -2,7 +2,7 @@
 // Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
 //   Turned twice on one spot is one long turn.
 //   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
-//   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes       home { id, bay }: it goes aboard
+//   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes; same: what the one that is lost by it does in the same moment       home { id, bay }: it goes aboard
 //   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id }: a great ship is lost     order { is, text, ... }
@@ -42,7 +42,8 @@ export function acts(events, bodies) {
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
   }
+  for (let i = 0; i < out.length; i++) { const a = out[i], j = a.do === 'work' ? out.findIndex((b, k) => k > i && b.do === 'work' && b.id === a.to && a.does.some((d) => d.t === 'gone' && d.id === b.id)) : -1; if (j > 0) a.same = out.splice(j, 1)[0] } // both shoot at once by the rules, so whoever is lost has shot in the same moment, and not after it
   for (const a of out) if (a.do === 'side') for (const d of a.does) { const { bay } = a.lines[d.i - 1] ?? {}; while (bay != null && a.lines[d.i]?.bay === bay) d.i++ } // the lines of one bay are one blow, and what it hits is hit when all of it is there
-  for (const a of out) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.i } }
+  for (const a of out.flatMap((b) => (b.same ? [b, b.same] : b))) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.i / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.i } }
   return out
 }
