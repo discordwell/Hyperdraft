@@ -6,7 +6,7 @@ import { pageKindOf } from "../app/App.tsx";
 import type { Snapshot, Store } from "../app/store.ts";
 import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
-import { bedsSoon, bedsWanted, heardAs, soundsOf } from "./pick.ts";
+import { bedsSoon, bedsWanted, heardAs, placeOf, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
 import { AudioPlayer } from "./player.ts";
 import { watchTouch } from "./touch.ts";
@@ -77,7 +77,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   const { views } = store.game;
   audio.byItself?.((a) => player.onItself(a), () => {
     const s = store.page.getSnapshot();
-    return { page: pageOf(views, s), busy: s.shell.busy };
+    return { page: pageOf(views, s), at: placeOf(audio, s.shell.screen === "game" ? s.shown : null), busy: s.shell.busy };
   });
   // The page as it is drawn, not the store as it stands: a turn is heard with its first frame (app/turn.ts).
   const follow = () => {
