@@ -133,7 +133,7 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     torn,
     devil: { x, feet, h: devil },
     says,
-    beat: { ...side, y: (sleepers + ticket.y - foe) / 2, foe, px: desk ? d * 34 : Math.min(17, 20 * d) },
+    beat: { ...side, y: (sleepers + ticket.y - foe) / 2, foe, px: desk ? d * 34 : Math.min(17, 16 * d) },
     /** What the run was to him, under all of it. */
     ran: { x: from, y: title.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
     choose: chosen,

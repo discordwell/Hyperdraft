@@ -489,12 +489,10 @@ export function App() {
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
   const alone = useAlone(store.game, intro, s.screen === "game");
-  // A moment later: what he pressed before the script stood may turn the page on at once (early.ts `doLeft`).
+  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen === "title" || alone) return;
-    const at = setTimeout(() => void part?.want());
-    return () => clearTimeout(at);
-  }, [part, s.screen, alone]);
+    if (s.screen !== "title" && !none) void part?.want();
+  }, [part, s.screen, none]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   const waiting = useRef(false);
   waiting.current = waits;
@@ -542,7 +540,7 @@ export function App() {
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
   // A stage that stood on the page before stays where it is.
-  const drawn = staged.includes(on) && (first || on !== kind) && (!alone || built.current) ? views.stage(snap.model, f, on) : null;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!alone || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
   built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };

@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
@@ -263,6 +263,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
+  store.passing = left.presses.includes(START);
   flushSync(() =>
     createRoot(root).render(
       <StoreContext.Provider value={store}>
@@ -274,5 +275,6 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (store.passing && !store.atWork()) store.stay();
   void behind(parts, () => Promise.race([quiet(), goneOn()])).then(wantPages);
 });

@@ -202,7 +202,7 @@ export const leftStills = (): Readonly<Record<string, string>> => (globalThis as
 
 const NEW_RUN = '[data-control="new-run"]';
 const BACK = '[data-control="back"]';
-const START = '[data-control="start"]';
+export const START = '[data-control="start"]';
 const REGULAR = '[data-setting="difficulty-regular"]';
 const HARD = '[data-setting="difficulty-hard"]';
 

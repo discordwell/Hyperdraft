@@ -42,7 +42,7 @@ export const PAGES: readonly Page[] = [
       ],
     },
     phone: {
-      keeps: [0.5, 0.35],
+      keeps: [0.5, 0.45],
       told: { x: 18 / 844, y: 14, px: 28 },
       said: [
         { mouth: [0.683, 0.369], side: "below", toward: "right", along: 42, w: 60 },
