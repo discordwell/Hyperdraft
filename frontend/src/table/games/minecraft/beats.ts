@@ -71,7 +71,15 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
     case 'burn': return there ? { kind: 'burn', targets: [id], words: 'Burns' } : null;
     case 'frozen': return there ? { kind: 'frozen', targets: [id], words: 'Frozen', set: { [`${id}.tired`]: true, [`${id}.frozen`]: true } } : null;
-    case 'home': return there ? { kind: 'home', targets: [id], words: 'Back to hand', set: without(board, id) } : null;
+    case 'home': {
+      if (!there) return null;
+      const { hand } = board[side];
+      const kept = step.board[side].hand.includes(id); // a token is gone, and so is a card their hand has no room for
+      return {
+        kind: 'home', targets: [id], words: kept ? 'Back to hand' : undefined,
+        set: { ...without(board, id), ...(kept && { [`${side}.hand`]: [...hand, id], [`${side}.hand_size`]: board[side].hand_size + 1, [`cards.${id}`]: step.board.cards[id] }) },
+      };
+    }
     case 'become': return { kind: 'become', targets: there ? [id] : [], words: log.name, set: id in step.board.cards ? { [`cards.${id}`]: step.board.cards[id] } : {} };
     case 'turncoat': {
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);

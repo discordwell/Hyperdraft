@@ -56,8 +56,10 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
     const [path, was, sign] = who ? [`${who}.life`, board[who].life, -1] : typeof loyalty === 'number' ? [`${to}.loyalty`, loyalty, -1] : [`${to}.damage`, board.cards[to]?.damage ?? 0, 1];
     if (who || board.cards[to]) set[path] = (set[path] ?? was) + sign * n;
   }
+  // Long enough to draw back, to be there for a moment, and to see what comes of it. What falls on the person has more time already (`pace.ts`).
+  const mine = hits.some(([, to]) => to === board.you.id || board.you.creatures.includes(to));
   // No line from the frame: the creature goes there itself.
-  return { ...(raw as Beat), targets: [], says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
+  return { ...(raw as Beat), targets: [], lasts: mine || board.active === 'you' ? 1.3 : 1.8, says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
 }
 
 /** What it does where it is aimed, read from its words. */

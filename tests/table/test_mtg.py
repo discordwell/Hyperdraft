@@ -281,6 +281,15 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
 
+def test_a_card_that_exploring_turned_up_cannot_be_forgotten():
+    """A Map read the top card of the library, and the move could be taken back."""
+    match = table({"board": ["Forest"] * 4, "hand": ["Sentinel of the Nameless City"], "library": ["Shock"] * 9}, {})
+    do(match, "Cast Sentinel")
+    assert match.undo_refusal is None
+    do(match, "Map")
+    assert "Map: Leave Shock on top" in [a.label for a in match.legal()] and match.undo_refusal is not None
+
+
 def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],

@@ -489,11 +489,17 @@ _RECUT: dict[str, dict[str, int]] = {
     "jeskai_control_netdeck": {
         "Rest in Peace": 0, "Ultima": 1, "Spell Snare": 1, "Consult the Star Charts": 3, "Quantum Riddler": 4,
         "Marang River Regent": 1},
-    # It sat on two lands, and its fire kills only small creatures: nothing in it ended a match. Now a dragon does.
+    # Its fire stops at creatures, and what it built beside it (Talents, Monuments) blocked nobody: it died with them on
+    # the table. Now cheap bodies hold the first turns, half the fire also reaches the player, and a dragon ends it.
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": {
         "Boomerang Basics": 0, "It'll Quench Ya!": 0, "Three Steps Ahead": 0, "Abandon Attachments": 0, "Sear": 0,
-        "Iroh's Demonstration": 2, "Gran-Gran": 3, "Artist's Talent": 2, "Monument to Endurance": 2, "Tersa Lightshatter": 3,
+        "Artist's Talent": 0, "Monument to Endurance": 0, "Accumulate Wisdom": 0, "Burnout Bashtronaut": 4, "Burst Lightning": 4,
+        "Iroh's Demonstration": 2, "Gran-Gran": 3, "Tersa Lightshatter": 3,
         "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
+    # The demons lay in the hand while quick decks won; Duress took nothing from them.
+    "sc64_2026_02_02_7th_ub_netdeck": {"Duress": 0, "Winternight Stories": 0, "Doomsday Excruciator": 3, "Qarsi Revenant": 4},
+    # Ouroboroid is Simic's card. With three, this deck won 53 of 74 from the creature decks, without 18 of 35.
+    "golgari_midrange_netdeck": {"Ouroboroid": 0, "Deep-Cavern Bat": 4, "Maelstrom Pulse": 2},
 }
 
 

@@ -1,4 +1,4 @@
-// What the census and the growth bins share of a measure on a budget (harness unit IB; src/breadth.ts): the budget and
+// What the growth and the player-cause bins share of a measure on a budget (harness unit IB; src/breadth.ts): the budget and
 // the first pass from the limits (the bins may read the harness, the library may not), the key a measure's spend is
 // kept under, the chunk keys' code and content, and the estimate a job asks for before it starts one.
 //
@@ -18,8 +18,8 @@ import type { ChunkKind, Pool } from "../src/index.ts";
 import type { CensusJob } from "../src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
-export type Measure = "census" | "growth" | "cause";
-const SLOT: Readonly<Record<Measure, number>> = { census: 0, growth: 1, cause: 2 };
+export type Measure = "growth" | "cause";
+const SLOT: Readonly<Record<Measure, number>> = { growth: 0, cause: 1 };
 
 /** The budget in thread-seconds the flags ask (`--budget H`, `--no-budget`), else the limits' for `measure`. */
 export function budgetSeconds(argv: readonly string[], measure: Measure): number | null {
@@ -48,12 +48,12 @@ export function packPath(ref: GameRef): string {
  * found a status retuned (delve's Rise, ticking each turn in place of never) moved no chunk's key, so every chunk played
  * on the old table was read as the new one's.
  */
-export function chunkSalt(tool: string, yardRoot: string, ref: GameRef, parts: string | null, specs: readonly unknown[], game: Pick<Game, "statuses">): string {
+export function chunkSalt(tool: string, yardRoot: string, ref: GameRef, specs: readonly unknown[], game: Pick<Game, "statuses">): string {
   const statuses = game.statuses === undefined ? "" : `|statuses:${createHash("sha256").update(JSON.stringify(game.statuses)).digest("hex").slice(0, 16)}`;
-  return `${tool}|${censusCodeStamp(yardRoot, { pack: packPath(ref), parts: parts !== null && existsSync(parts) ? parts : null, specs })}${statuses}`;
+  return `${tool}|${censusCodeStamp(yardRoot, { pack: packPath(ref), specs })}${statuses}`;
 }
 
-/** Keys each census job by the content its arm plays (arm-standing.ts armContent), as well as by the salt and the job. */
+/** Keys each arm's chunk by the content the arm plays (arm-standing.ts armContent), as well as by the salt and the job. */
 export function keyByArm(pool: Pool, parts: ContentParts): void {
   const of = armContent(parts);
   pool.jobContent = (kind, input) => (kind === "census" ? of((input as CensusJob).arm) : "");

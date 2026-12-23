@@ -12,7 +12,7 @@ What falls leaves a ghost: one light for each size, and a haunt for good. Either
 
 ## Growing
 
-Get one creature to grown in your first two or three turns and one to vast by your third to fifth. The side that has a vast one first wins about six matches in ten; being first to a grown one decides nothing.
+Get one creature to grown in your first two or three turns and one to vast by your third to fifth. The side that has a vast one first wins about six matches in ten; being first to a grown one decides little.
 
 Feed the one that can use the light, not always the front. A light on the bench is safe; a light on a front that falls next turn is gone.
 
@@ -32,7 +32,7 @@ A hurt vast creature that steps back keeps its form and saves three candles for 
 
 ## Counting
 
-With two candles left, any grown creature in front that can fall loses the match; with three, any vast one. Below that line send small ones forward. The first candle means little, a lead of two wins two matches in three. The other way round: when they are at two or three, a charm that pulls a hurt grown creature to the front wins on the spot.
+With two candles left, any grown creature in front that can fall loses the match; with three, any vast one. Below that line send small ones forward. The first candle means little, a lead of two wins seven matches in ten. The other way round: when they are at two or three, a charm that pulls a hurt grown creature to the front wins on the spot.
 
 Sudden Spring works on their creatures too: a hurt small one made grown is worth two candles instead of one.
 

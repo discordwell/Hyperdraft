@@ -59,7 +59,13 @@ export type Skin = {
     /** owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals. */
     readonly brand: string;
     readonly name: string;
-    readonly place: string;
+    /**
+     * The name's width in ems as the title screen sets it, in the display font's capitals at `trackDisplay`, from the
+     * font's own widths: the title keeps to one line, no wider than its cover (run/Title.tsx).
+     */
+    readonly nameEm: number;
+    /** The cover the name and the menu stand on: the title picture's own darkest colour, nearly shut, so the street is felt behind the words and not read. */
+    readonly cover: string;
   };
   /** The wiki, relative to the page, so the static site works from any subpath (SPEC §7.9). */
   readonly wikiHref: string;
@@ -195,9 +201,9 @@ export type Skin = {
     readonly dip: string;
     /**
      * Acts 2 and 3 drawn in code (stage/look-layer.ts; run-whole R12): Hale's Shadow's flat plum-black, the flood's
-     * water and its edge, the pour's concrete and its edge, and a lit lamp's glow.
+     * water and its edge, the pour's concrete and its edge, a lit lamp's glow, and a window with its light out.
      */
-    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string };
+    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string; readonly glassOut: string };
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {
@@ -249,7 +255,7 @@ export type Skin = {
     readonly inspect: number;
     readonly dialog: number;
     /**
-     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog and a card's peek above it.
+     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog above it.
      * Regression (scry look, defect 2, 2026-12-06): at `inspect` the scry panel's own tooltips drew under the panel.
      */
     readonly tip: number;
@@ -289,3 +295,6 @@ export function withAlpha(hex: string, a: number): string {
 export function pixiColor(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
+
+/** Light on a floor, from its middle to its edge, where it is gone: white, so the stage tints it (stage/actors.ts). */
+export const SOFT_LIGHT: readonly (readonly [number, string])[] = [[0, "#FFFFFF"], [0.45, "#FFFFFFD0"], [1, "#FFFFFF00"]];

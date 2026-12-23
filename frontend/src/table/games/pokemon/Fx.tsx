@@ -9,9 +9,10 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 
 const LASTS = 1150;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
+const FOUND = 1900; // nothing was found: the same, in a few words
 
 /** Cards laid out in the middle, where the one that is held up stands too. */
-const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan']);
+const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan', 'nothing']);
 
 /** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time. */
 export function Fx() {
@@ -29,7 +30,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, Math.max(seen.kind === 'look' ? READ : LASTS, ms * END));
+    }, Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const held = shows?.id;
@@ -57,8 +58,19 @@ function Happening({ beat, ms }: { beat: PkBeat; ms: number }): ReactNode {
     case 'prize': return <Fly from={`pk:prizes:${beat.seat}`} to={`pk:hand:${beat.seat}`} beat={beat} big />;
     case 'draw': return <Fly from={`zone:${beat.seat}.deck`} to={`pk:hand:${beat.seat}`} beat={beat} />;
     case 'look': case 'find': case 'recover': case 'discard': case 'mulligan': return <Shown beat={beat} />;
+    case 'nothing': return <Nothing beat={beat} />;
     default: return null;
   }
+}
+
+/** A search that finds nothing shows no cards: this is all there is to see of it. */
+function Nothing({ beat }: { beat: PkBeat }) {
+  return (
+    <div className="pk-shown" data-kind="nothing">
+      <small>{beat.name}</small>
+      <div><Back /><strong>{beat.seat === 'foe' ? 'Finds nothing' : `Nothing in your ${beat.where === 'discard' ? 'discard pile' : 'deck'} fits`}</strong></div>
+    </div>
+  );
 }
 
 const named = (s = '') => s.charAt(0).toUpperCase() + s.slice(1);

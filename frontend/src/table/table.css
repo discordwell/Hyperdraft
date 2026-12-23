@@ -190,7 +190,7 @@
 @media (max-width: 700px) {
   .t-table { --t-card-w: 92px; --t-strip: 44px; }
   .t-strip { gap: 6px; padding: 0 4px 0 12px; }
-  .t-strip-decks, .t-strip[data-said] .t-strip-turn, .t-strip[data-said] .t-strip-name { display: none; }
+  .t-strip-decks, .t-strip[data-said] .t-strip-turn, .t-strip:is([data-said], [data-part]) .t-strip-name { display: none; } /* "Opening hand" is longer than "Turn 3" */
   .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; font-size: 13px; line-height: 1.2; }
   .t-strip-said[data-long] { -webkit-line-clamp: 3; font-size: 11.5px; line-height: 1.15; }
   .t-strip:has(.t-strip-call) .t-icon:not([aria-label='Menu'], [aria-label='What happened']) { display: none; }

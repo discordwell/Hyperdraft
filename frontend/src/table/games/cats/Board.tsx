@@ -8,6 +8,7 @@ import { whyWon, type CatBeat } from './beats';
 import { Blow } from './Blow';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
+import rules from './rules.json';
 import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
 import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
@@ -117,7 +118,7 @@ function Curtains({ at, px }: { at: Layout; px: number }) {
 
 /** Behind the hedge: ears of those in their hand that you cannot see. */
 function Neighbours({ at, board }: { at: Layout; board: CatsBoard }) {
-  const known = board.foe.hand.length, all = Math.max(board.foe.hand_size, known), gap = at.ears.w / Math.max(5, all);
+  const known = board.foe.hand.length, all = Math.max(board.foe.hand_size, known), gap = at.ears.w / Math.max(rules.hand, all);
   return (
     <>
       {Array.from({ length: all - known }, (_, i) => {
@@ -153,12 +154,12 @@ function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout;
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
       {PLACES.map((p) => <PlaceSign key={p} who={who} place={p} size={house.sign} over={leading ? over : null} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
-      <Head who={who} house={house} board={board} s={s} mine={mine} over={over} />
+      <Head who={who} house={house} board={board} s={s} mine={mine} above={mine && at.phone} over={over} />
     </>
   );
 }
 
-function Head({ who, house, board, s, mine, over }: { who: Who; house: HouseAt; board: CatsBoard; s: number; mine: boolean; over: PlaceName | null }) {
+function Head({ who, house, board, s, mine, above, over }: { who: Who; house: HouseAt; board: CatsBoard; s: number; mine: boolean; above: boolean; over: PlaceName | null }) {
   const { head, next } = board[who], u = house.head.u * s, wide = 100 * u;
   return (
     <>
@@ -169,7 +170,7 @@ function Head({ who, house, board, s, mine, over }: { who: Who; house: HouseAt; 
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span>{house.rule.w / s < 200 ? board.cards[`${who}_head`]?.short : head.text}</span>
       </span>
-      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-118%' : '12%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
+      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (above ? -0.5 : 0.5), translate: `-50% ${above ? '-118%' : '12%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
     </>
   );
 }
