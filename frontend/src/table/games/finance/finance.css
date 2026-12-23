@@ -178,7 +178,7 @@
 .fi-trader[data-can=spot] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
 .fi-trader[data-aimed] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
 .fi-trader[data-struck] .fi-body { animation: fi-struck .3s; }
-.fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.5) brightness(.86); } .fi-trader[data-rest=new]:not([data-fresh]) .fi-air { filter: saturate(.72) brightness(.94); }
+.fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.76) brightness(.95); } .fi-trader[data-rest=new]:not([data-fresh]) .fi-air { filter: saturate(.86) brightness(.97); }
 .fi-trader[data-ghost] { opacity: .45; }
 .fi-rope { position: absolute; left: 50%; top: calc(var(--h) * .8); width: calc(2 * var(--u)); height: var(--rope); background: linear-gradient(rgb(243 226 189 / var(--there, .85)), rgb(217 192 143 / var(--there, .85))); transform-origin: 50% 0; transform: rotate(5deg); pointer-events: none; z-index: 2; }
 .fi-trader[data-who=foe] .fi-rope { transform: rotate(-9deg); --there: .5; }
@@ -234,6 +234,7 @@ button.fi-pin { cursor: pointer; }
 .fi :is(.fi-pump, .fi-cash)[data-can=spot]::after, .fi .fi-kept[data-can=spot]::after { box-shadow: 0 0 0 3px #fff6e2, 0 0 18px #ffe27a; }
 /* The match is over: what else a Trader got from the last blow is nobody's news. */
 .t-table:has(.fi [data-won]) .t-float[data-way=good] { display: none; }
+.t-table[data-game=finance] .t-float { animation-duration: .6s; } /* gone before the next thing begins */
 /* One that is taken from the street is with the pointer; where it hung, one sees through it. */
 .t-table:not(:has(.fi-till:is([data-pouring], [data-poured]))) .fi-trader[data-carried] { opacity: .3; }
 /* What the pointer carries is no sheet of card: its shadow is small and round, far below it. */

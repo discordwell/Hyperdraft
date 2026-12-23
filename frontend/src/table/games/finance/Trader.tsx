@@ -159,7 +159,8 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
+  const grown = Math.max(0, (card.attack ?? 0) - (card.debt ?? 0) - (card.printed_attack ?? card.attack ?? 0)) + Math.max(0, (card.health ?? 0) - (card.printed_health ?? card.health ?? 0)); // by whatever it has taken in
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)) * (1 + 0.03 * Math.min(8, grown)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
   const turned = who === 'foe' && (lined || comes !== null) && !LOOKS_LEFT.test(card.draw); // theirs come from the right
