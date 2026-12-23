@@ -8,7 +8,8 @@ import { FIRST, bake } from './bake';
 import type { CatBeat } from './beats';
 import { countsAt, grownBy, sharesOf, uncounted, type Share } from './count';
 import { Num, bodyOf, catJob } from './Drawn';
-import type { Layout } from './layout';
+import { poseAt, type Layout } from './layout';
+import type { PoseName } from './paint/poses';
 import { countScene, sumScene } from './scene';
 import type { Spot } from './Stage';
 import type { CatsBoard, Who } from './types';
@@ -109,15 +110,21 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
   };
 }
 
-/** Whoever will sit up is painted so before that, and what is heard with it is drawn. */
+/** Whoever will sit up is painted so before that, and a friend who is brought as she runs and as she lies; and what is heard with them is drawn. */
 function usePaintAhead(at: Layout, { coming }: BoardProps<CatsBoard>['table']) {
   useEffect(() => {
-    const beats = (coming?.beats ?? []).filter((b) => b.gains) as CatBeat[];
-    if (!coming || !beats.length) return;
-    for (const voice of ['count', 'sum']) ahead(voice);
-    for (const { who, cat } of beats.flatMap((b) => sharesOf(b.gains))) {
-      const card = coming.board.cards[cat];
-      if (card) void bake(catJob(card.key, 'sit', at[who].u * at.s), FIRST);
+    if (!coming) return;
+    const paint = (who: Who, cat: string, pose: (key: string) => PoseName) => {
+      const key = coming.board.cards[cat]?.key;
+      if (key) void bake(catJob(key, pose(key), at[who].u * at.s), FIRST);
+    };
+    for (const { kind, gains, cat, side, place } of coming.beats as CatBeat[]) {
+      if (kind === 'counts') for (const voice of ['count', 'sum']) ahead(voice);
+      for (const share of sharesOf(gains)) if (kind === 'counts') paint(share.who, share.cat, () => 'sit');
+      if (kind !== 'visits' || !cat || !side || !place) continue;
+      ahead('scurry');
+      paint(side, cat, () => 'leap');
+      paint(side, cat, (key) => poseAt(key, place, coming.board[side][place].indexOf(cat)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming?.n, at]);
