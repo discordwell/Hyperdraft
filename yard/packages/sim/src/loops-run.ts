@@ -83,7 +83,7 @@ function linesOf(head: string, said: readonly Said[], all: boolean, seconds: num
   const [tried, idled] = said.reduce(([n, m], s) => [n + s.tried, m + s.idled], [0, 0]);
   if (tried === 0) return [`${head}not one deck was looked at in ${seconds} s; give it more time.`];
   const looked = `${tried} small decks looked at in ${seconds} s${all ? "" : `, of ${said[0]!.all}: the time ran out, and there may be more`}`;
-  const idle = idled === 0 ? [] : [`In ${idled} of these decks the turn goes on and on but gives nothing more, or costs health each time round: those are not told.`];
+  const idle = idled === 0 ? [] : [`In ${idled} of these decks the turn goes on and on but gives nothing more, or takes the last of the health before it has done enough for the first boss: those are not told.`];
   // The threads do not hear of one another. Of two finds the smaller is kept, and none beside a piece that needs no other.
   const every = said.flatMap((s) => s.found ?? []).sort((a, b) => a.pieces.length - b.pieces.length || (a.short < b.short ? -1 : 1));
   const alone = every.filter((t, i) => t.own.length === 1 && every.findIndex((u) => u.own.length === 1 && u.own[0] === t.own[0]) === i);
@@ -109,6 +109,7 @@ function linesOf(head: string, said: readonly Said[], all: boolean, seconds: num
 
 function lineOf(t: Told): string {
   if (t.how === "chain") return `${t.names}: one play sets off the next and that one the next, and the turn does not end by itself. Seen ${t.beside}.`;
+  if (t.how === "bought") return `${t.names}: ${t.round}, again and again, for ${t.adds[0]} each time: ${t.adds[1]} before the health is gone, enough for ${t.adds[2]}. Seen ${t.beside}.`;
   const adds = t.adds.length === 0 ? "nothing that is counted" : t.adds.join(", ");
   const round = t.round === null ? `the cards go on coming, in no fixed order; every 10 moves add ${adds}` : `${t.round}, again and again; each time adds ${adds}`;
   return `${t.names}: ${round}.${t.how === "stopped" ? ` The game stops it after ${t.times} times.` : ""} Seen ${t.beside}.`;

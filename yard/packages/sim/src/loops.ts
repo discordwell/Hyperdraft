@@ -15,7 +15,7 @@
 
 import type { Action, CardDef, CardUid, CaseId, EncSim, Game, GameState, RelicDef, RunState } from "@yard/core";
 import { blockWord, cardId, cloneState, compareRiskWrites, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
-import type { Rand } from "./bot.ts";
+import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
 import { countRefs, readCount } from "./counts.ts";
 import { applyInPlace, nodeKey, simIn } from "./model.ts";
@@ -28,9 +28,10 @@ type Numbers = Readonly<Record<string, number>>;
 /**
  * How a turn went on: it was `over`; it went round and added nothing (`idle`); it still added at the last (`endless`); it
  * came round STOPPED times at no cost until a rule of the game's own stopped it (`stopped`: moult's 30 moults a turn); or
- * its last move sets off one play after another and never comes to an end (`chain`).
+ * its last move sets off one play after another and never comes to an end (`chain`). Or each round costs health, and before
+ * that is gone the foes have lost more than the first boss has (`bought`; Only Skating had three, 2026-12-23).
  */
-type How = "over" | "idle" | "endless" | "stopped" | "chain";
+type How = "over" | "idle" | "endless" | "stopped" | "chain" | "bought";
 type Walk = { readonly start: GameState; readonly end: GameState; readonly moves: readonly Action[]; readonly kinds: readonly string[]; readonly how: How };
 export type Endless = { readonly pieces: readonly Piece[]; readonly walk: Walk };
 /** An endless turn as it is told: the pieces a run must find for it, all of them with where each is met and without (`short`), the moves of one round (null where they come in no order), what a round adds, how often it came round, and what a deck may hold beside the pieces. */
@@ -122,6 +123,8 @@ export class LoopFinder {
   private readonly pool: readonly Piece[];
   private readonly starters: readonly Piece[];
   private readonly caseId: CaseId;
+  /** What the boss of each act has at the most, on Hard, the first act first. */
+  readonly bosses: readonly { readonly act: number; readonly hp: number }[];
 
   constructor(game: Game, caseId?: CaseId) {
     const { cards, cases, economy, favors, relics, starterDeck } = game.content;
@@ -138,6 +141,12 @@ export class LoopFinder {
     // An ordinary fight of the first act, with as many foes as one has.
     const fights = Object.values(cases).filter((c) => c.enemies.length > 0).sort((a, b) => Number(b.tier === "normal") - Number(a.tier === "normal") || a.act - b.act || b.enemies.length - a.enemies.length);
     this.caseId = caseId ?? fights[0]!.id;
+    const boss = Object.values(cases).filter((c) => c.tier === "boss").map((c) => ({ act: c.act, hp: sum(encOf(this.fight(c.id, "hard", 1, { act: c.act }))?.enemies.map((e) => e.maxHp) ?? []) }));
+    this.bosses = boss.filter((b) => b.hp > 0 && boss.every((o) => o.act !== b.act || o.hp <= b.hp)).sort((a, b) => a.act - b.act);
+  }
+  /** The start of a fight, as a run at its full health comes to it. */
+  private fight(caseId: CaseId, difficulty: "regular" | "hard", seed: number, with_: Partial<EncounterSetup>): GameState {
+    return encounterState(this.game, { caseId, difficulty, soured: false, deck: [], relics: [], flags: [], hp: this.game.content.economy.maxHp, ...with_ }, seed);
   }
 
   private def = (p: Piece): CardDef | RelicDef => {
@@ -169,7 +178,7 @@ export class LoopFinder {
     const { game, caseId } = this;
     const jars = those("jar ", pieces) as never[];
     const deck = pieces.filter(isCard).map((p) => ({ card: cardId(plain(p)), upgraded: p.endsWith("+") }));
-    const state = encounterState(game, { caseId, difficulty: "regular", soured: false, deck, relics: [...new Set(those("relic ", pieces))] as never[], flags: [], hp: 60, ...(jars.length === 0 ? {} : { favors: jars }) }, seed);
+    const state = this.fight(caseId, "regular", seed, { deck, relics: [...new Set(those("relic ", pieces))] as never[], ...(jars.length === 0 ? {} : { favors: jars }) });
     const enc = encOf(state);
     if (enc === null) return null;
     const es = simIn(game, state);
@@ -295,9 +304,9 @@ export class LoopFinder {
   }
 
   /**
-   * One turn gone on with for as long as it lasts, `most` moves at most. What costs health is left for last, and an act
-   * that brings the turn back to where it stood is not done again. `way` 0 plays the cheapest first, 1 what was played
-   * least, and the others roll between the two; `held` are cards it never plays.
+   * One turn gone on with for as long as it lasts, `most` moves at most. An act that brings the turn back to where it
+   * stood is not done again. `way` 0 plays the cheapest first, 1 what was played least, whether or not it costs health,
+   * and the others roll between the two; but for 1, what costs health is left for last. `held` are cards it never plays.
    */
   private walk(start: GameState, most: number, way: number, r: Rand, held: ReadonlySet<number>): Walk {
     const { game, feeds } = this;
@@ -315,6 +324,13 @@ export class LoopFinder {
       stood.push(() => (has ??= this.numbers(then)));
     };
     const adds = (): boolean => this.adds(stood.slice(-3).map((has) => has()));
+    /** The turn as it stood before the last move that costs health, and after how many moves; and whether the rounds are paid for so, and do damage each time. */
+    let [before, paid]: [{ readonly state: GameState; readonly n: number } | null, boolean] = [null, false];
+    const buys = (): boolean => before !== null && stood.slice(-3).every((has, i, all) => i === 0 || (has()[ENDS] ?? 0) > (all[i - 1]!()[ENDS] ?? 0));
+    const bought = (how: How): Walk => {
+      if (before === null || lapOf(kinds.slice(0, before.n)) === null || (this.numbers(before.state)[ENDS] ?? 0) <= (this.bosses[0]?.hp ?? Infinity)) return told(how);
+      return { ...told("bought", before.n), end: before.state };
+    };
     /** What each move left her with: energy, cards, and what is on her. */
     const left: (readonly number[])[] = [];
     /** Whether the first `n` moves lived on something that would run out: each round leaves less of it, or, where no round comes again, the last fourth of them took more than is still there. */
@@ -336,12 +352,13 @@ export class LoopFinder {
           const kind = kindOf(es, a);
           if (idle.has(kind)) continue;
           const [price, n] = [costOf(es, a) - (feeds.get(kind) ?? 0), often.get(kind) ?? 0];
-          const v = wild ? r.next() : (dear.has(kind) ? 1000 : 0) + (way % 2 === 0 ? 10 * price + n / 10 : 10 * n + price) + r.next() / 20;
+          const v = wild ? r.next() : (dear.has(kind) && way !== 1 ? 1000 : 0) + (way % 2 === 0 ? 10 * price + n / 10 : 10 * n + price) + r.next() / 20;
           if (best === null || v < best.v) best = { a, kind, v };
         }
       }
       if (best === null) {
         // Nothing is left to do. What was done most is the round, and what came after its last time are leftovers.
+        if (paid) return bought("idle");
         const n = kinds.lastIndexOf([...often].reduce((x, y) => (y[1] > x[1] ? y : x), ["", 0])[0]) + 1;
         const lap = stood.length < 2 ? null : lapOf(kinds.slice(0, n));
         if (lap === null || n - lap.from < STOPPED * lap.n || wanes(n)) return told("over");
@@ -351,6 +368,7 @@ export class LoopFinder {
       const { a, kind } = best;
       const hp = state.run.hp;
       if (a.t === "mech") seen.add(nodeKey(es));
+      if (dear.has(kind)) before = { state: cloneState(state), n: moves.length };
       moves.push(a);
       kinds.push(kind);
       try {
@@ -360,16 +378,17 @@ export class LoopFinder {
         throw x;
       }
       if (es.enc.turnState.played >= LIMIT) return told("chain");
-      if (es.enc.outcome !== null || state.run.hp <= 0 || es.enc.turn !== turn) return told("over");
+      if (es.enc.outcome !== null || state.run.hp <= 0 || es.enc.turn !== turn) return bought("over");
       if (a.t === "mech" && seen.has(nodeKey(es))) idle.add(kind);
       if (state.run.hp < hp) dear.add(kind);
       often.set(kind, (often.get(kind) ?? 0) + 1);
       left.push([...this.have(es).slice(0, 2), player.block, ...Object.values(player.statuses).map(Number)]);
       if (es.enc.pending !== null || moves.length < MARKS[stood.length]!) continue;
       mark();
-      if (stood.length >= 3 && !adds()) return told("idle");
+      paid = stood.length >= 3 && !adds();
+      if (paid && !buys()) return told("idle");
     }
-    return told(wanes(moves.length) ? "over" : "endless");
+    return paid ? bought("idle") : told(wanes(moves.length) ? "over" : "endless");
   }
 
   /** A turn of this deck that goes on for ever and keeps adding, or null: `tries` turns are played, each another way. */
@@ -404,16 +423,16 @@ export class LoopFinder {
     }
     const last = least === null ? null : goes(least.pieces, LONG);
     if (last === null) return far < LONG ? this.shrink(found, LONG) : null;
-    if (this.room(last.pieces, 0) === null) return null;
+    if (this.room(last.pieces, 0, last.walk.how) === null) return null;
     // Rounds that came often enough are no lucky deal; cards in no order may each have a last time to come.
     const lap = lapOf(last.walk.kinds);
     return last.walk.how !== "endless" || (lap !== null && LONG - lap.from >= ROUNDS * lap.n) ? last : goes(last.pieces, SURE);
   }
 
   /** With how many cards of the starting deck beside these the turn still goes on, up to `most`, by three deals of each, with others of them each time; null where not even alone. */
-  private room(pieces: readonly Piece[], most: number): number | null {
+  private room(pieces: readonly Piece[], most: number, how: How): number | null {
     const { starterDeck } = this.game.content;
-    const goes = (n: number): boolean => [1, 2, 3].some((seed) => this.endless([...pieces, ...mixed(starterDeck, seed).slice(0, n)], 6, seed, WITH) !== null);
+    const goes = (n: number): boolean => [1, 2, 3].some((seed) => this.endless([...pieces, ...mixed(starterDeck, seed).slice(0, n)], 6, seed, how === "bought" ? LONG : WITH) !== null);
     let n = -1;
     while (n < Math.min(most, starterDeck.length) && goes(n + 1)) n++;
     return n < 0 ? null : n;
@@ -494,7 +513,7 @@ export class LoopFinder {
   tell({ pieces, walk: { start, moves, kinds, how } }: Endless): Told | null {
     const { game } = this;
     const named = (p: Piece): string => `${this.def(p).name}${p.endsWith("+") ? "+" : ""}`;
-    const [room, whole] = [this.room(pieces, Infinity) ?? 0, game.content.starterDeck.length];
+    const [room, whole] = [this.room(pieces, Infinity, how) ?? 0, game.content.starterDeck.length];
     const told = { how, pieces, beside: room === whole ? "with the whole starting deck beside them" : room === 0 ? "in a deck of these alone" : `in a deck of these and at most ${room} other card${room === 1 ? "" : "s"}`, own: this.own(pieces).map(named), short: counted(pieces, named), names: counted(pieces, (p) => `${named(p)} (${this.met(p, start.run)})`) };
     if (how === "chain") return { ...told, round: counted(kinds.filter((k) => k !== "" && !k.startsWith("act ")), named), adds: [], times: 0 };
     const lap = lapOf(kinds);
@@ -508,6 +527,12 @@ export class LoopFinder {
       stood.push(r.state);
     }
     const [x, y, last, end] = [from + n, from + 3 * n, moves.length - 4 * n, moves.length].map((i) => this.numbers(stood[i]!)) as [Numbers, Numbers, Numbers, Numbers];
+    if (how === "bought") {
+      const [laps, did] = [(moves.length - from) / n, end[ENDS]!];
+      const beats = this.bosses.filter((b) => b.hp < did).reduce((a, b) => (b.hp > a.hp ? b : a));
+      const pays = Math.max(1, Math.round((y["health"]! - end["health"]!) / (laps - 3)));
+      return { ...told, round: counted(names.slice(-n).filter((x) => x !== "")), adds: [`${pays} health`, `${Math.round(did)} damage`, `the boss of act ${beats.act} on Hard (${beats.hp})`], times: Math.floor(laps) };
+    }
     if (!this.adds([y, last, end])) return null;
     const adds = [...new Set([ENDS, TOOK, ...Object.keys(end)])].flatMap((k) => {
       if (k === TOOK && end[k]! >= TALL) return [{ k, says: `${TOOK}, soon more than any health` }];
