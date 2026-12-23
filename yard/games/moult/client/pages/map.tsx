@@ -15,8 +15,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import type { Props } from "./page.tsx";
-import { Page, Said, figureOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
-import { PLATES } from "./pictures.ts";
+import { Ground, Page, Said, figureOf, inAct, onPhone, pageObs, pictureOf, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
@@ -255,7 +254,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const o = pageObs(props.model);
   const map = o?.run.map;
   return (
-    <Page {...props} region="run" picture={map === undefined ? undefined : `page/map-${o!.run.act}`} bare>
+    <Page {...props} region="run" picture={map === undefined ? undefined : inAct("map", props.model)} quiet>
       {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
     </Page>
   );
@@ -268,6 +267,6 @@ export function MapSheet(props: Props) {
   const room = roomFor(props.box);
   // What the sheet's own head leaves it.
   const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
-  const picture = PLATES[`page/map-${o.run.act}`];
-  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h }} /></div>;
+  const picture = inAct("map", props.model).find((k) => pictureOf(k) !== undefined);
+  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <Ground of={picture} quiet />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h }} /></div>;
 }

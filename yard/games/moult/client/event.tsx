@@ -84,6 +84,10 @@ function Choice(props: { readonly choice: ChoiceAt; readonly scale: number; read
 /** Who stands there: whoever she meets, and herself where that is nobody. Loy speaks from the steps in what he took. Nobody where the painter put them in the picture of the place. */
 export const figureIn = (at: Pick<EventAt, "id" | "who">): readonly Stands[] => PLATES[`event/${at.id}`] !== undefined ? [] : [...(at.id === "steps" ? person("loy-as-her") : []), ...(at.who === null ? [] : person(at.who)), ...painted("her", "hero/idle")].slice(0, 1);
 
+/** Where an event of the town is, whose place has no picture of its own; the rest are on their act's own ground. */
+const PLACES: Readonly<Record<string, string>> = { yard: "hasp-street", locks: "hasp-street", acres: "hasp-street", left: "hasp-street", butter: "hasp-kitchen", fourth: "hasp-kitchen", steps: "hasp-front" };
+export const placeOf = (id: string): readonly string[] => [`event/${id}`, ...(PLACES[id] === undefined ? [] : [`ground/${PLACES[id]}`])];
+
 /** Whoever she meets, by name and trade, the trade left out where the event is called by it. */
 export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
   const who = at.who === null ? null : PEOPLE[at.who];
@@ -95,7 +99,7 @@ export function Event(props: Props) {
   if (at === null) return null;
   const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
   return (
-    <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
+    <Page {...props} region="event" picture={placeOf(at.id)} className="m-event">
       <Figures of={figureIn(at)} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">

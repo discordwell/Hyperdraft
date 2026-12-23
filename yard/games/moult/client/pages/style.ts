@@ -13,6 +13,8 @@ const PAGE = `
 .m-head h1 { font-size: calc(58 * var(--u)); }
 .m-head p { font-size: max(15px, calc(24 * var(--u))); max-width: 34em; }
 
+.m-page:has(> .m-ground[data-quiet]) { background: ${INK.vellum}; }
+.m-ground[data-quiet] { opacity: .44; }
 .m-page:has(> .m-ground) .m-head, .m-page:has(> .m-ground) .m-foot .m-way, .m-page:has(> .m-ground) .m-paid { background-color: ${INK.flake}; box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 ${INK.fall}; }
 .m-page:has(> .m-ground) .m-head { padding: calc(16 * var(--u)) calc(32 * var(--u)) calc(24 * var(--u)); }
 .m-page:has(> .m-ground) .m-foot .m-way { padding: calc(10 * var(--u)) calc(30 * var(--u)) calc(16 * var(--u)); }
@@ -258,7 +260,7 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 
 const SHOP = `
 .m-ground[data-of="page/shop-1"] { object-position: 100% 72%; }
-.m-shop > .m-head { position: absolute; right: calc(48 * var(--u)); bottom: calc(40 * var(--u)); }
+.m-shop > .m-head { position: absolute; z-index: 1; right: calc(48 * var(--u)); bottom: calc(40 * var(--u)); padding: calc(16 * var(--u)) calc(32 * var(--u)) calc(24 * var(--u)); background: ${INK.flake}; box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 ${INK.fall}; }
 .m-shop > .m-head h1 { font-size: calc(40 * var(--u)); }
 .m-shop > .m-head p { font-size: max(14px, calc(23 * var(--u))); }
 .m-shop .m-deal { flex-wrap: nowrap; position: absolute; left: calc(40 * var(--u)); top: calc(26 * var(--u)); justify-content: flex-start; overflow: visible; margin: 0; }
@@ -285,7 +287,7 @@ const REST = `
 .m-rest > .m-head { position: absolute; left: calc(96 * var(--u)); top: calc(64 * var(--u)); }
 .m-doings { position: absolute; left: calc(96 * var(--u)); top: calc(210 * var(--u)); display: flex; flex-direction: column; gap: calc(30 * var(--u)); }
 .m-doing, .m-doing:hover { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; width: calc(450 * var(--u)); height: calc(290 * var(--u)); padding: calc(22 * var(--u)) calc(32 * var(--u)) calc(26 * var(--u)); background: ${INK.verdigris}; color: ${INK.flake}; border: none; border-radius: 0; box-shadow: calc(10 * var(--u)) calc(10 * var(--u)) 0 ${INK.fall}; transition: translate .12s, box-shadow .12s; }
-.m-doing[data-does="study"] { background: ${INK.lobster}; }
+.m-doing[data-does="study"]:not(:disabled) { background: ${INK.lobster}; }
 .m-doing b { display: flex; align-items: center; gap: calc(18 * var(--u)); font-family: var(--font-display); font-weight: 700; font-size: max(26px, calc(84 * var(--u))); line-height: 1; white-space: nowrap; }
 .m-doing b svg { width: calc(78 * var(--u)); height: calc(78 * var(--u)); }
 .m-doing span { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(26 * var(--u))); }
@@ -304,6 +306,8 @@ const EVENT = `
 .m-event [data-region="choices"] { display: flex; align-items: stretch; gap: calc(26 * var(--u)); width: calc(1096 * var(--u)); }
 .m-page:has(> .m-event):not(:has(> .m-ground)) { background: ${INK.vellum}; }
 .m-page > .m-event .m-foot .m-way { background-color: ${INK.flake}; box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 ${INK.fall}; padding: calc(10 * var(--u)) calc(30 * var(--u)) calc(16 * var(--u)); }
+.m-shop > .m-standing { z-index: 0; right: calc(34 * var(--u)); bottom: calc(26 * var(--u)); }
+.m-rest > .m-standing { z-index: 0; right: calc(60 * var(--u)); bottom: calc(56 * var(--u)); }
 .m-event .m-standing { z-index: 0; right: calc(10 * var(--u)); bottom: calc(18 * var(--u)); }
 .m-event > :not(.m-standing) { position: relative; z-index: 1; }
 .m-choice, .m-choice:hover { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; gap: calc(18 * var(--u)); flex: 1 1 0; min-width: 0; max-width: calc(535 * var(--u)); min-height: calc(250 * var(--u)); padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u)); background: ${INK.flake}; color: ${INK.iron}; border: none; border-radius: 0; box-shadow: calc(8 * var(--u)) calc(8 * var(--u)) 0 ${INK.fall}; white-space: normal; transition: translate .12s ease-out, box-shadow .12s ease-out; }

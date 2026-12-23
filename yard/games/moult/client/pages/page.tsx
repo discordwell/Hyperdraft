@@ -53,20 +53,32 @@ export function Her() {
 /** Words for a control that shows a picture alone: they are on the page to be read out, and not to be seen. */
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
-/** The ground of an act under a page that has no picture of its own; paper where the act's is not painted yet either. */
-const GROUND: Readonly<Record<number, string>> = { 1: "ground/hanger-wood", 2: "ground/hasp-street", 3: "ground/king-stairs" };
-/** A page's picture in this act, and the first act's until it is painted. */
-export const inAct = (page: string, m: Model): readonly string[] => [`page/${page}-${pageObs(m)?.run.act ?? 1}`, `page/${page}-1`];
+/** Where a page of an act happens that has no picture of its own yet: one of the fights' grounds, or the act's own; paper where that is not painted either. */
+const GROUNDS: Readonly<Record<number, Readonly<Record<string, string>> & { readonly own: string }>> = {
+  1: { own: "hanger-wood" },
+  2: { own: "hasp-stair", map: "hasp-street", shop: "hasp-street", chest: "hasp-kitchen" },
+  3: { own: "king-stairs", rest: "king-back", study: "king-back", chest: "king-back" },
+};
+const actOf = (m: Model): number => pageObs(m)?.run.act ?? 1;
+/** A page's picture in this act, else the ground it happens on. */
+export const inAct = (page: string, m: Model): readonly string[] => {
+  const of = GROUNDS[actOf(m)] ?? GROUNDS[1]!;
+  return [`page/${page}-${actOf(m)}`, `ground/${of[page] ?? of.own}`];
+};
+/** A picture a page can stand on, by its key: one painted for the pages, or the ground of a fight. */
+export const pictureOf = (key: string): string | undefined => PLATES[key] ?? PICTURES[key]?.url;
 
-/** A page under the bar. `picture`: the page's own grounds, painted for the whole window, the first of them there is; until one is there, the act's. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | readonly string[] | undefined; /** Nothing where the picture is not painted yet, not the act's ground. */ readonly bare?: boolean; readonly className?: string; readonly children: ReactNode }) {
+/** The picture a page stands on, over all of the window. */
+export const Ground = (props: { readonly of: string; readonly quiet?: boolean }): ReactNode => <img className="m-ground" data-of={props.of} data-quiet={props.quiet === true && props.of.startsWith("ground/") ? "" : undefined} src={pictureOf(props.of)} alt="" draggable={false} />;
+
+/** A page under the bar. `picture`: what it stands on, the first of them that is painted; until one is, the act's own ground. `quiet`: a fight's ground is made pale, for what is drawn over it to be read. */
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | readonly string[] | undefined; readonly quiet?: boolean; readonly className?: string; readonly children: ReactNode }) {
   const room = roomOf(props.box);
-  const own = [props.picture ?? []].flat().find((k) => PLATES[k] !== undefined);
-  const picture = own !== undefined ? PLATES[own] : props.picture === undefined || props.bare === true ? undefined : PICTURES[GROUND[pageObs(props.model)?.run.act ?? 1] ?? ""]?.url;
+  const own = props.picture === undefined ? undefined : [props.picture, inAct("own", props.model)].flat().find((k) => pictureOf(k) !== undefined);
   return (
     <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      {picture !== undefined && <img className="m-ground" data-of={own} src={picture} alt="" draggable={false} />}
-      <Bar box={props.box} model={props.model} send={props.send} />
+      {own !== undefined && <Ground of={own} quiet={props.quiet === true} />}
+      <Bar box={props.box} model={props.model} send={props.send} map={props.region === "run"} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.children}
       </main>

@@ -27,8 +27,10 @@ export type More = {
   readonly last: Last | null;
   /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, and the jars left in its litter, by id. */
   readonly paid: Paid | null;
+  /** The last fight, by its id, while the page after it is open: it stands on the same ground. */
+  readonly fought: string | null;
 };
-const NOTHING: More = { jars: [], owed: [], tally: null, last: null, paid: null };
+const NOTHING: More = { jars: [], owed: [], tally: null, last: null, paid: null, fought: null };
 
 export const moreOf = (o: Observation | null): More => (o as { readonly more?: More } | null)?.more ?? NOTHING;
 
@@ -68,6 +70,7 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
       tally: tallyOf(run),
       last: screen === "over" ? lastOf(run) : null,
       paid: screen === "reward" ? paidBy(run) : null,
+      fought: screen === "reward" ? (run.lastEncounter?.case ?? null) : null,
     };
     return { ...inner.observe(state), more } as Observation;
   },

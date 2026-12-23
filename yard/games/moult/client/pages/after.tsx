@@ -11,7 +11,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { game } from "../../content/index.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Model, Tried } from "../engine.tsx";
-import { GLYPH, Thing, figureIn, whoLine } from "../event.tsx";
+import { GLYPH, Thing, figureIn, placeOf, whoLine } from "../event.tsx";
 import { cardFace, upgradesOf } from "../pack.tsx";
 import { Face } from "./face.tsx";
 import { Figures } from "./figures.tsx";
@@ -84,11 +84,11 @@ export function After(props: Props) {
   if (at === null || purse === null) return null;
   const phone = onPhone(props.box), u = unitOf(props.box);
   const pairs = [...at.pays, ...at.gets].reduce((n, x) => n + (x.cards?.length ?? 0), 0);
-  const scale = phone ? 0.6 : Math.min(1, pairs < 2 ? 1 : 2.35 / pairs) * u;
+  const scale = phone ? 0.6 : Math.min(1, pairs < 2 ? 1 : 1.7 / pairs) * u;
   const who = whoLine(at);
   const did = (xs: readonly Told[], paid: boolean): ReactNode => xs.map((x) => <Did key={x.done} of={x} paid={paid} purse={purse} scale={scale} phone={phone} />);
   return (
-    <Page {...props} region="came" picture={`event/${at.id}`} className="m-event m-came">
+    <Page {...props} region="came" picture={placeOf(at.id)} className="m-event m-came">
       <Figures of={figureIn(at)} room={phone ? { w: 190, h: 310 } : { w: 540 * u, h: 850 * u }} />
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
       <section className="m-done" data-still={still ? "" : undefined}>

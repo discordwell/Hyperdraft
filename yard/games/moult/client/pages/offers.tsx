@@ -11,6 +11,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
+import { groundOf } from "../stage/scene.ts";
 import { faceOf } from "../table.tsx";
 import { Deal, fitCards } from "./face.tsx";
 import { useTipOn } from "./meaning.tsx";
@@ -34,8 +35,9 @@ export function Reward(props: Props) {
   const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
   const boss = last?.kind === "last";
   const chest = last?.kind === "chest";
+  const { fought } = moreOf(o);
   return (
-    <Page {...props} region="reward" picture={inAct(chest ? "chest" : "reward", model)} className="m-offer">
+    <Page {...props} region="reward" picture={[...(chest || fought === null ? [] : [groundOf({ enemies: [], case: { id: fought } } as never)]), ...inAct(chest ? "chest" : "reward", model)]} className="m-offer">
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
         <PaidOut paid={moreOf(o).paid} />
