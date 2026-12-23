@@ -76,6 +76,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, time: 55, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
   const all = R.ROAD.lineups.map((l) => l.id), wants = list(o.fight), of = (act) => Object.values(R.ROAD.acts[Math.min(act, R.ROAD.acts.length) - 1])
   const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
+  if (!fights.length) { console.log(`no fight ${wants.join(', ')}: ${all.map((id) => id.replace('road.', '')).join(', ')}`); process.exit(1) }
   let first = [...(R.DECKS[o.deck ?? 'first'] ?? Object.values(R.DECKS)[0])]; for (const id of list(o.less)) first.splice(first.indexOf(id), 1); first.push(...list(o.add))
   const seeds = Array.from({ length: +o.seeds }, (_, i) => +o.from + i), t0 = Date.now()
   /** Plays them, `round` jobs at a time belonging together: what is not whole when the time is up is left out of jobs and answers alike. */
