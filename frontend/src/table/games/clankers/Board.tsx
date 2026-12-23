@@ -6,11 +6,11 @@ import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
-import { Clock, Crane, Plate, useLoad } from './Crane';
+import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
-import { hallFor, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Spot } from './layout';
+import { hallFor, homeward, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPrograms } from './pictures';
 import { Smash } from './Smash';
@@ -134,11 +134,23 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     known.current = steps.length;
   }, [steps]);
   const last = useRef({ board, places });
+  // The fight is over: they walk home one after another, and the frame leaves that to us (`data-own-way`, only while this is drawn for the first time).
+  // One is lifted out of the hall: the others close its gap once it hangs over their heads.
+  const { el } = play, { board: was, places: stood } = last.current, walking = useRef<Animation[]>([]), moves = was !== board && !table.over && !table.lookingBack && !still();
+  const home = !moves ? null : was.attack && !board.attack ? homeward(hall, stood, places, was.attack, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300)))
+    : table.step && isLifted(was, board, table.step) ? new Map([...places.keys()].filter((id) => stood.has(id)).map((id) => [id, { wait: liftsMs(table.pace) * 0.5, ms: 300 }])) : null;
   useLayoutEffect(() => {
+    const { board: shown, places: from } = last.current;
     last.current = { board, places };
+    if (shown !== board) for (const walk of walking.current.splice(0)) walk.cancel(); // where it is by now the frame knows, and takes it on from there
+    for (const [id, { wait, ms }] of home ?? []) {
+      const old = from.get(id)!, to = places.get(id)!, x = (old.x - to.x) * s, y = (old.y - to.y) * s;
+      const walk = Math.hypot(x, y) > 2 ? el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(old.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: ms, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' }) : null;
+      if (walk) walking.current.push(walk);
+    }
   });
   // Somebody has fallen in this beat: once that is seen, the others close the gap. (What moves between two steps the frame moves.)
-  const { el } = play, begun = struck?.beat ?? null, shown = useRef({ beat: begun, places, lying });
+  const begun = struck?.beat ?? null, shown = useRef({ beat: begun, places, lying });
   useLayoutEffect(() => {
     const was = shown.current;
     shown.current = { beat: begun, places, lying };
@@ -177,7 +189,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       </div>
       {(who === 'you' ? you : foe).map(({ id, ghost }) => {
         const spot = places.get(id);
-        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} goes={strikesAt(id)} /> : null;
+        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} struck={struck} goes={strikesAt(id)} home={home?.get(id)} /> : null;
       })}
     </>
   );
