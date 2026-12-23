@@ -104,8 +104,6 @@ function changed(from: Model, to: Model): Ask | null {
   if (to.shell.revision !== from.shell.revision) return to.shell.undoDepth < from.shell.undoDepth && to.shell.announce[0]?.startsWith("Taken back") === true ? TAKES_BACK : null;
   if (to.shell.drawer !== from.shell.drawer) return to.shell.drawer === null ? SHUTS : OPENS;
   if (to.removing !== from.removing) return to.removing === undefined ? SHUTS : OPENS;
-  // On a phone Buck is met in a picture of his own, and what lies over the page has the one name on both (gift.tsx).
-  if (to.seamAt > from.seamAt) return PICTURE;
   return null;
 }
 

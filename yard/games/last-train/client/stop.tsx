@@ -128,9 +128,6 @@ export function stopPicture(o: LtObs, id: string): Staging | null {
   return picture === null ? null : painted(picture);
 }
 
-/** The train on its way, over the act's line. A narrow window keeps the engine, where some of the riders sit. */
-export const onItsWay = (o: LtObs): Staging => ({ picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0, stood: trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }) });
-
 /** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides past, far off and dark against the sky: he wears his long black coat from here on, and no figure of him on his horse has it on. */
 export function collecting(o: LtObs): Staging | null {
   const was = o.road?.collected;

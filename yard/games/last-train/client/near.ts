@@ -217,7 +217,7 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor): BenchLay {
     };
   }
   const deck = Math.round((what === "shed" ? 838 : 790) * s);
-  const [x0, gap] = [34 * u, 12 * u];
+  const [x0, gap] = [34 * u, (n > ONE_ROW ? 12 : 16) * u];
   const room = w - 2 * x0;
   const seven = (room - 6 * gap) / ONE_ROW;
   const least = Math.max(LEAST.any, LEAST.drawn * s);

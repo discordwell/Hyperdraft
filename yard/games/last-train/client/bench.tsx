@@ -156,7 +156,7 @@ export function Bench(props: {
         </div>
       )}
       <div data-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: L.title.px / 2.4 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
           {L.phone && said !== undefined && <Under px={12.5}>{said}</Under>}
@@ -214,6 +214,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
   const { face } = t;
   const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
   const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." });
+  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, { focusable: false });
   const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
   const inside = (
     <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
@@ -238,7 +239,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       </ActionButton>
     );
   return (
-    <UiButton control={TAKE_OUT.pick(t.uid)} label={`Pick ${face.title}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
+    <UiButton control={TAKE_OUT.pick(t.uid)} tip={picks} label={`Pick ${face.title}`} selected={props.picked} onClick={props.onPick} attrs={{ [TAP_WHOLE]: "", "data-ware": "", "data-copies": String(t.n), "aria-pressed": String(props.picked) }} style={at}>
       {inside}
     </UiButton>
   );

@@ -29,7 +29,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
 import { STOP_LOW, askedMark, givenLaid, givenMarks, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
 import { shownOf } from "../staged.tsx";
-import { PHONES, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
+import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -126,10 +126,12 @@ describe("a stop on its page", () => {
     const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
     const { deck } = observe(game, s).run;
     for (const [form, size] of BOXES) {
-      const feet = [...at(s, form, size).markup.matchAll(/data-given-foot="([^"]*)"/g)].map((m) => m[1]!);
-      expect(feet.length, form).toBe(waysOf(asks(s)).choices.length);
-      for (const f of feet) expect(f, form).toMatch(/(^|  )\+\d+$/);
-      expect(feet.some((f) => f.startsWith(`×${deck.filter((c) => String(c.card) === "brace").length}  +`)), form).toBe(true);
+      const things = at(s, form, size).markup.split(/(?=<button[^>]*data-control="pick-out:)/).slice(1);
+      expect(things.length, form).toBe(waysOf(asks(s)).choices.length);
+      for (const t of things) expect(t, form).toMatch(/data-tag="can".*?\+\d+</s);
+      const braces = things.find((t) => t.includes('data-card="Brace"'))!;
+      expect(attr(braces, "data-copies"), form).toBe(String(deck.filter((c) => String(c.card) === "brace").length));
+      expect(attr(braces, "data-count"), form).toBe(attr(braces, "data-copies"));
     }
   });
 

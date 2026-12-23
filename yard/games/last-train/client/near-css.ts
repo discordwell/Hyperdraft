@@ -11,8 +11,13 @@ export const NEAR_CSS = `
 [data-ware][aria-pressed="true"] > [data-forward] { translate: 0 var(--rises, -20px); }
 @media (hover: hover) { [data-ware]:hover:not(:disabled) > [data-forward] { translate: 0 var(--rises, -20px); } }
 [data-ware]:focus-visible > [data-forward] { translate: 0 var(--rises, -20px); }
-[data-ware][aria-pressed="true"] [data-frame], [data-ware]:focus-visible [data-frame] { stroke: var(--game-ink-lemon) !important; }
-@media (hover: hover) { [data-ware]:hover:not(:disabled) [data-frame] { stroke: var(--game-ink-lemon) !important; } }
+[data-ware]:is([aria-pressed="true"], :focus-visible) [data-ticket] [data-glow] { opacity: 1; }
+@media (hover: hover) { [data-ware]:hover:not(:disabled) [data-ticket] [data-glow] { opacity: 1; } }
 [data-ware]:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
 [data-ware]:focus-visible { outline: none; box-shadow: none; }
+/* A price hangs on two bolts. Pressed while it can't be paid, one lets go: the tag swings down on the other, hangs, and snaps back; nothing else moves (the shell's shake of the whole thing: theme/css.ts). */
+:is([data-ware], [data-why-not]) > [data-tag]::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 7px 50%, var(--game-ink-steel) 0 2px, var(--game-ink-plum-deep) 2.4px 3.4px, transparent 3.8px), radial-gradient(circle at calc(100% - 7px) 50%, var(--game-ink-steel) 0 2px, var(--game-ink-plum-deep) 2.4px 3.4px, transparent 3.8px); }
+@keyframes lt-tag-swings { 0% { rotate: 0deg; } 24% { rotate: 27deg; } 40% { rotate: 17deg; } 54% { rotate: 22deg; } 70% { rotate: 20deg; animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 90% { rotate: -2.5deg; } 100% { rotate: 0deg; } }
+[data-refused]:has([data-tag="not"]) { animation: none; }
+[data-refused] [data-tag="not"] { transform-origin: 7px 50%; animation: lt-tag-swings 320ms ease-out; }
 `;

@@ -109,7 +109,7 @@ export class Travel {
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
     const rest = this.halted ? 0 : 1;
     const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : rest;
-    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.
     const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);

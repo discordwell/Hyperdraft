@@ -40,7 +40,7 @@ export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> =
   "panel/a3_mid": { ox: { at: [0.86, 0.29], side: "below", grows: "left" } },
   "panel/a3_late": { stoker: { at: [0.66, 0.29], side: "below", grows: "left" } },
   "panel/a1_desk": { filer: { at: [0.27, 0.76], side: "above", grows: "right" } },
-  "panel/a3_end_2": { retired: { at: [0.88, 0.5], side: "below", grows: "left", unseen: true }, stoker: { at: [0.67, 0.39], side: "below", grows: "left", unseen: true } },
+  "panel/a3_end_2": { retired: { at: [0.875, 0.5], side: "below", grows: "left", unseen: true }, stoker: { at: [0.67, 0.39], side: "below", grows: "left", unseen: true } },
   "panel/a3_end_3": { ox: { at: [0.468, 0.54], side: "above", grows: "left" } },
   "panel/a3_end_5": { villain: { at: [0.76, 0.17], side: "below", grows: "left" } },
 };
