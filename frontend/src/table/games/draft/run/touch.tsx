@@ -255,7 +255,7 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: HTMLElemen
   }, [card]);
   const up = pinned || at.clientWidth <= READABLE;
   useLayoutEffect(() => {
-    const box = own.current, r = at.getBoundingClientRect(), top = (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6;
+    const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
     if (!box) return;
     const room = { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 }, size = { width: box.offsetWidth, height: box.offsetHeight };
     const inside = (left: number, y: number): { left: number; top: number; side?: string } => ({ left: Math.max(room.left, Math.min(room.left + room.width - size.width, left)), top: Math.max(room.top, Math.min(room.top + room.height - size.height, y)) });

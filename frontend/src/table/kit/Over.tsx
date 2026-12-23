@@ -4,7 +4,7 @@ import { POINTER, usePlay } from '../here';
 import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
-import { TABLE, thing } from './acting';
+import { TABLE, refusalOf, thing } from './acting';
 import { clearOf } from './clear';
 import { follow, lean, type Carried } from './carry';
 import { within } from './flies';
@@ -214,13 +214,15 @@ export function standClear(box: HTMLElement, about: DOMRect[]) {
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
-  const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
-  const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: window.innerHeight - strip - 14 });
+  const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
+  const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight; // and never over your hand
+  const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(home.height, foot - strip - 14) });
   if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
   for (const { a, at } of comes) a.currentTime = at;
 }
 
 const WAY_MS = 360; // a card out of their hand to where it is read, at the most
+const MEANT_PX = 6; // the pointer went to it, it did not only lie there
 
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
@@ -247,6 +249,28 @@ export function Announce() {
     return comesUp({ box: box.current, face: card.current, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
+  // With the pointer on it, it stays. One that comes up under a pointer that lies still does not: nobody has asked for it.
+  useEffect(() => {
+    if (!shows) return;
+    let from: { x: number; y: number } | null = null, on = false;
+    const look = (e: PointerEvent) => {
+      from ??= { x: e.clientX, y: e.clientY };
+      if (e.type === 'pointermove' && !on && Math.hypot(e.clientX - from.x, e.clientY - from.y) < MEANT_PX) return;
+      const lifted = e.type !== 'pointerdown' && e.pointerType !== 'mouse' && (e.type === 'pointerup' || e.type === 'pointercancel');
+      const is = !lifted && [box.current, ...(box.current?.children ?? [])].some((part) => {
+        const r = part?.getBoundingClientRect();
+        return !!r?.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      });
+      if (is !== on) table.keep(on = is);
+    };
+    const all = ['pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const;
+    for (const type of all) window.addEventListener(type, look, true);
+    return () => {
+      for (const type of all) window.removeEventListener(type, look, true);
+      if (on) table.keep(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming?.n, shows?.id]);
   if (!coming) return null;
   const id = coming.source;
   const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;
@@ -306,7 +330,8 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer } = usePlay();
+  const { notes, el, pointer, game, looking, hold, table } = usePlay();
+  const said = !!notes && !!game.says && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -317,7 +342,7 @@ export function Notes() {
   }, [notes, el, pointer]);
   return (
     <div role="status" aria-live="polite">
-      {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
+      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
     </div>
   );
 }
@@ -337,14 +362,15 @@ export function LastCards() {
   return zone ? <div ref={own} className="t-note" data-forecast="">Takes the last card</div> : null;
 }
 
-/** Says that it is your turn, once, and gets out of the way. */
+/** Says that it is your turn, once, and gets out of the way. It lies on the line between the halves, where a board marks that with `data-seam`. */
 export function Banner({ words }: { words: string | null }) {
-  const [shown, setShown] = useState<{ words: string; n: number } | null>(null);
+  const [shown, setShown] = useState<{ words: string; n: number; seam?: number } | null>(null);
   useEffect(() => {
     if (!words) return;
-    setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
+    const seam = document.querySelector('[data-seam]')?.getBoundingClientRect();
+    setShown((was) => ({ words, n: (was?.n ?? 0) + 1, seam: seam && seam.top + seam.height / 2 }));
     const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
-  return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;
+  return shown ? <div className="t-banner" key={shown.n} style={shown.seam === undefined ? undefined : { bottom: 'auto', height: 2 * shown.seam }} aria-live="polite"><span>{shown.words}</span></div> : null;
 }

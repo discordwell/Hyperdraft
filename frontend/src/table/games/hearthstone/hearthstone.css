@@ -16,7 +16,7 @@
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
 }
 .t-table[data-game=hearthstone] .t-strip { background: #453d3a; box-shadow: 0 1px 0 #2a2523, 0 2px 9px rgb(0 0 0 / .35); }
-.t-table[data-game=hearthstone] .t-banner span { background: #453d3a; color: #fbeecb; border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 2px #8a7a5a; }
+.t-table[data-game=hearthstone] .t-banner span { padding: .14em 1.1em .2em; font-size: clamp(20px, min(3.2vh, 5.4vw), 30px); background: #453d3a; color: #fbeecb; border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 2px #8a7a5a; }
 .hs { position: absolute; inset: 0; overflow: clip; background: #8c8176; }
 .hs > * { position: absolute; }
 .hs-wall { inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -120,7 +120,7 @@
 .t-table[data-game=hearthstone] .t-announce-words { display: none; } /* the frame's; here they hang under the pane */
 
 /* ---- a card of theirs, held up against the light of their window to be read. It is the pane itself: from here it goes to its place. */
-.t-table[data-game=hearthstone] .t-announce-card { left: calc(50vw + 246 * var(--u)); top: calc(var(--t-strip, 40px) + 112 * var(--u)); width: calc(236 * var(--u)); translate: none; }
+.t-table[data-game=hearthstone] .t-announce-card { left: calc(50vw + 246 * var(--u)); top: calc(var(--t-strip, 40px) + 112 * var(--u)); width: calc(236 * var(--u)); }
 .hs-up { position: relative; display: block; container-type: inline-size; }
 .hs-up-glass { position: relative; display: block; aspect-ratio: 160 / 208; }
 .hs-up[data-kind=spell] > .hs-up-glass, .hs-up[data-kind=power] > .hs-up-glass { aspect-ratio: 1; }
@@ -183,6 +183,8 @@
 .hs-minion { flex: 0 1 calc(var(--pane-w) * var(--u)); min-width: 0; aspect-ratio: 160 / 208; container-type: inline-size; border-radius: 0; background: none; }
 /* Its shadow, and a lit stone's glow further down, are blurred shapes under the glass: as a filter on the glass, which is two canvases, each costs a render pass in every picture. */
 .hs-minion > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 208' preserveAspectRatio='none'%3E%3Cpath d='M0 17.6A190.6 190.6 0 0 1 160 17.6V208H0Z' fill='%231e1218' fill-opacity='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; transform: translateY(calc(3 * var(--u))); filter: blur(calc(4 * var(--u))); }
+.t-float[data-on=pane] { font-size: calc(58 * var(--pane-w) / 160 * var(--u)); -webkit-text-stroke-width: .2em; } /* over the breast of the one it befell, large: on a phone the panes are half as wide */
+.t-float[data-gains] { font-size: max(20px, calc(32 * var(--u))); }
 .hs-minion { --day: .2; }
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }
@@ -300,6 +302,7 @@
 .hs[data-phone] .hs-hand .t-hand-gauge { width: var(--t-card-w); }
 .t-table[data-game=hearthstone] .t-hand-card { aspect-ratio: 146 / 190; border-radius: 6px; }
 .t-table[data-game=hearthstone] .t-hand-card::after { box-shadow: none !important; }
+.t-table[data-game=hearthstone] .t-hand-card[data-held][data-raised] { transform: translate(var(--up-x, var(--x)), 4%) scale(1.14); } /* one that points at a stone does not lie over the stones */
 .hs-hand[data-can=spot] { box-shadow: 0 0 calc(40 * var(--u)) calc(12 * var(--u)) rgb(255 222 140 / .55); }
 .hs-controls { pointer-events: none; } /* it lies over your deck and graveyard */
 .hs-controls .t-controls { position: absolute; inset: 0; display: block; }
@@ -372,9 +375,9 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 
 /* ---- phone */
 @media (max-width: 700px) {
-  .t-table[data-game=hearthstone] .t-announce-card { left: auto; right: 16px; top: calc(var(--t-strip, 40px) + 128 * var(--u)); width: 158px; }
+  .t-table[data-game=hearthstone] .t-announce-card { display: block; left: auto; right: 14px; top: calc(var(--t-strip, 40px) + 8px); width: 138px; translate: none; } .t-table[data-game=hearthstone] .t-announce-face { width: auto; }
   .t-table[data-game=hearthstone] .t-hand-card[data-raised] { transform: translate(clamp(-30vw, var(--x), 30vw), -30%) scale(1.5); }
-  .t-table[data-game=hearthstone] .t-hand-card:is([data-held=tap], [data-held][data-raised]) { transform: translate(clamp(-34vw, var(--x), 34vw), 4%) scale(1.14); } /* one that points at a stone does not lie over the stones */
+  .t-table[data-game=hearthstone] .t-hand-card:is([data-held=tap], [data-held][data-raised]) { transform: translate(clamp(-34vw, var(--x), 34vw), 4%) scale(1.14); }
 }
 .hs[data-phone] .hs-gem { --g: calc(40 * var(--u)); }
 .hs[data-phone] .hs-minion .hs-gem { --g: 40cqw; }

@@ -38,13 +38,16 @@ const DOWN = 0.35;
 /** After your own move. */
 const TURNS = 0.15;
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
-const KNOWN = 0.44;
+const KNOWN = 0.3;
+/** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
+const TURNED = 0.44;
 const GLANCE = 0.25;
 /** What is used is seen to do it by itself. */
 const ACTS = 0.1;
 
-/** To read a card nobody has shown you before: a moment to see what it is, and then its words. */
-export const reading = (words: number): number => Math.min(1.9, 0.55 + 0.11 * words);
+/** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
+ * pace at the most. Who wants longer lays the pointer on it (`Announce`), and what it does is seen in any case. */
+export const reading = (words: number): number => Math.min(1.15, 0.5 + 0.1 * words);
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
@@ -172,6 +175,10 @@ function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Re
   return 0;
 }
 
+/** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. */
+export const atIt = <B extends Board>(steps: readonly Step<B>[], n: number, game: Pick<GameModule<B>, 'leaves'>, still = 0): number => (
+  Math.max(still, n > 0 ? game.leaves?.(steps[n], steps[n - 1].board, steps[n + 1]) ?? 0 : 0));
+
 /** How `steps[n]` is told after the one before it. */
 export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {
   const step = steps[n], last = steps[n - 1];
@@ -204,7 +211,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const at = inside.map(({ beat }) => named(beat));
   const on = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies));
   const beats = inside.map(({ beat }, i) => {
-    if (turned[i]) return Math.max(upTo(turned[i]!), KNOWN * (beat.lasts ?? 0)); // known or not, it is first to be turned up
+    if (turned[i]) return Math.max(upTo(turned[i]!), TURNED * (beat.lasts ?? 0)); // known or not, it is first to be turned up
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
     const f = on[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : on[i];
     // The blow is on its way: what comes of it has the time.
@@ -222,7 +229,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     left -= beats[i];
   });
   if (falls(board(inside.length - 1), step.board, game.dies)) down = DOWN + (inside.length ? 0 : lands(step, SWINGS));
-  const still = Math.max(to.still ?? 0, n > 1 ? game.leaves?.(last, steps[n - 2].board, step) ?? 0 : 0);
+  const still = atIt(steps, n - 1, game, to.still);
   const told = (before: number, stands: number): Telling<B> => ({ inside, own, turned, before, stands, beats, still: Math.max(0, down, still - before - stands - all) });
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;

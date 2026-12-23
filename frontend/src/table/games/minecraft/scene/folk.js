@@ -14,10 +14,22 @@ export class Fig {
       const q = pose[p.name] || {}, r = q.r || [0, 0, 0], t = q.t || [0, 0, 0], up = p.parent ? done.get(p.parent) : base;
       const J = mat.all(up, mat.move((p.pivot[0] + t[0]) / U, (p.pivot[1] + t[1]) / U, (p.pivot[2] + t[2]) / U), mat.rz(r[2] * D), mat.ry(r[1] * D), mat.rx(r[0] * D));
       done.set(p, J);
-      if (p.vox && !q.hide) out.push({ vox: p.vox, M: mat.mul(J, mat.move(p.off[0] / U, p.off[1] / U, p.off[2] / U)), tint: o.tint, flash: o.flash, fade: o.fade, lifted: o.lifted });
+      if (p.vox && !q.hide) out.push({ vox: p.vox, M: mat.mul(J, mat.move(p.off[0] / U, p.off[1] / U, p.off[2] / U)), tint: o.tint, flash: o.flash, fade: o.fade, lifted: o.lifted, rim: o.rim });
     }
     return out;
   }
+}
+const lights = new WeakMap();
+/** What burns in a model's face (EYE), an eye to the left and one to the right: where, in cells, how large, and its colour. */
+export function lightsOf(vox) {
+  let out = lights.get(vox);
+  if (out) return out;
+  const all = [], { w, h, d, c } = vox;
+  for (let y = 0, i = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++, i++) if (c[i] >>> 24 === EYE) all.push([x + .5, y + .5, z + .5, c[i] & 0xffffff]);
+  const mean = (list, k) => list.reduce((s, q) => s + q[k], 0) / list.length, mid = mean(all, 0), wide = all.length > 1 && Math.max(...all.map((q) => q[0])) - Math.min(...all.map((q) => q[0])) > 1;
+  out = (wide ? [all.filter((q) => q[0] < mid), all.filter((q) => q[0] >= mid)] : [all]).filter((l) => l.length).map((l) => ({ at: [0, 1, 2].map((k) => mean(l, k)), n: l.length, hex: l[l.length >> 1][3] }));
+  lights.set(vox, out);
+  return out;
 }
 export const FIGS = {}; export const figure = (name, make) => { Object.defineProperty(FIGS, name, { configurable: true, enumerable: true, get() { const f = make(); Object.defineProperty(FIGS, name, { value: f }); return f; } }); };
 export const bx = (w, h, d, col, m, j) => new Vox(w, h, d).box(0, 0, 0, w, h, d, col, m, j);

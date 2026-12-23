@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallFor, homeward, placesOf, sending, settingOut, sizeOf } from './layout';
+import { grownSpot, hallFor, homeward, meets, placesOf, sending, settingOut, sizeOf } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -58,6 +58,25 @@ it('while a crowd sets out, only those who are sent move, each of them once', ()
   expect(sending([...steps, { kind: 'fight', by: 'foe', board: all }], 7)).toBeNull(); // and with the last of them the hall is laid out
 });
 
+// Yours changed places as their third or fourth set out, and again as the workshop fell (the critic, 2026-12-23).
+it('who is attacked stays where he is, however many come, and nobody changes places when one steps into the way', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800], [360, 596]]) {
+    const at = hallFor(w, h);
+    for (const you of [1, 2, 3, 5, 8]) for (const foe of [1, 3, 7, 11]) {
+      const zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots, all = hall(foe, you, 'foe', foe, 0), home = placesOf(at, { ...all, attack: null }, zone(all));
+      const mine = all.you.robots, places = (lanes: Lane[]) => placesOf(at, { ...all, attack: { by: 'foe', lanes } } as unknown as Clankers, zone(all));
+      for (let sent = 1; sent <= foe; sent++) for (const id of mine) expect(places(all.attack!.lanes.slice(0, sent)).get(id)).toMatchObject({ x: home.get(id)!.x, y: home.get(id)!.y });
+      for (const blocker of mine) {
+        const then = places(all.attack!.lanes.map((lane, i) => (i ? lane : { ...lane, blocker }))), rest = mine.filter((id) => id !== blocker);
+        rest.forEach((a, i) => rest.slice(i + 1).forEach((b) => {
+          const far = (p: string, q: string) => Math.hypot(home.get(p)!.x - then.get(q)!.x, home.get(p)!.y - then.get(q)!.y);
+          expect(far(a, a) + far(b, b)).toBeLessThan(far(a, b) + far(b, a) + 1.5); // no two of them walk to each other's side
+        }));
+      }
+    }
+  }
+});
+
 it('after a fight those who struck go home first, one after another, then those in their way, then the rest', () => {
   for (const [w, h] of [[1728, 894], [390, 800]]) for (const quick of [1, 0.6]) {
     const at = hallFor(w, h), all = hall(5, 6, 'you', 4, 2), zone = (who: 'you' | 'foe') => all[who].robots, ways = homeward(at, placesOf(at, all, zone), placesOf(at, { ...all, attack: null }, zone), all.attack!, quick);
@@ -67,5 +86,27 @@ it('after a fight those who struck go home first, one after another, then those 
     expect(Math.min(...struck)).toBe(0);
     expect(Math.min(...stopped, ...waits(['you4', 'you5', 'foe2']))).toBeGreaterThan(Math.max(...struck));
     expect(Math.max(...[...ways.values()].map((way) => way.wait + way.ms))).toBeLessThan(900);
+  }
+});
+
+// Ten that struck were ankle high, and on a phone 45 px (the critic, 2026-12-23).
+it('whoever strikes is as large while it strikes as one that stands in front, and inside the hall', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800]]) {
+    const at = hallFor(w, h), high = (sent: number, target: string, shoots = false) => {
+      const board = hall(sent, 2, 'foe', sent, 0), places = placesOf(at, board, (who) => board[who].robots), cores = { you: { x: at.w - 90 * (at.phone ? 0.5 : 1), y: at.wall }, foe: { x: 90, y: at.wall } };
+      return board.foe.robots.map((id) => {
+        const met = meets(at, { ...board, you: { ...board.you, core: 'core' } }, places, cores, id, target, shoots).get(id)!, spot = grownSpot(places.get(id)!, met), { w: wide, h: tall } = sizeOf(board.cards[id], spot);
+        expect(spot.x - wide / 2).toBeGreaterThan(-1);
+        expect(spot.x + wide / 2).toBeLessThan(at.w + 1);
+        expect(spot.y).toBeLessThanOrEqual(at.bench);
+        expect(met.grown).toBeGreaterThanOrEqual(1);
+        return tall;
+      });
+    };
+    for (const target of ['core', 'you0']) {
+      const few = Math.min(...high(1, target)), crowd = high(10, target);
+      expect(Math.min(...crowd)).toBeGreaterThan(few * 0.6);
+      expect(Math.min(...crowd) * at.s).toBeGreaterThan(at.phone ? 60 : 130);
+    }
   }
 });
