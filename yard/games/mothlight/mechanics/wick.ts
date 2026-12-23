@@ -12,6 +12,7 @@ import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kind
 import { MARKS, WICK } from "./kinds.ts";
 import { giveFirefly, isFirefly, make } from "./made.ts";
 import { cardWords, lineWords } from "./words.ts";
+import { MONEY } from "../content/economy.ts";
 import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
 import { FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
@@ -46,7 +47,7 @@ export const unarmedRule = "When you have burned every card that can hurt a foe,
 const options = () => [""];
 
 /** What the run keeps: the lantern's lights, what the last fight did to them, the Block a Limpet holds, and the road (mechanics/road.ts). */
-export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | "given" | null; readonly gave?: number; readonly healed?: number; readonly road?: Road };
+export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | "given" | null; readonly gave?: number; readonly healed?: number; readonly road?: Road; /** What the run counts its money in: a run from before 2026-12-23 has nothing here, and gold (client/saved.ts). */ readonly money?: typeof MONEY };
 
 /**
  * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), and
@@ -552,7 +553,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   hub, sees,
   draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (takesCard(es, s, chassis) ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
-    init: () => ({ lit: 0, last: null }),
+    init: () => ({ lit: 0, last: null, money: MONEY }),
     close(es, s, run) {
       if (s === null || es.enc.outcome !== "victory") return { ...run, lit: 0, last: run.lit > 0 ? "out" : "dark", road: closeFight(es, run, 0) };
       const { lit, last, pays, gave, heals } = lightsAfter(es, s);
