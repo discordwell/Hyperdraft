@@ -5,7 +5,7 @@
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
 import { LETTER_FOUND } from "../act1/flags.ts";
-import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
+import { RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { A2_8, BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "./cases.ts";
 import { DOWN_NUMBER_NINE, SECTION_FOUR } from "./spine.ts";
 
@@ -30,10 +30,11 @@ export const A2_7 = leadId("a2_7_bennys_envelope");
 export const ACT2_CALENDAR = [SPECIAL_POLICE, STRIKE_BROKEN] as const;
 
 export const act2Leads: readonly LeadDef[] = [
-  // Down Number Nine brings no calendar people (story v2 C4's table), so its lead shows no calendar flag (rule 105).
+  // Down Number Nine brings no calendar people (story v2 C4's table), so its lead shows no calendar flag (rule 105). The man
+  // on the Hill who was rung from the Night Exchange sends one more.
   {
     id: A2_MIDPOINT, act: 2, kind: "midpoint", title: "Down Number Nine",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: DOWN_NUMBER_NINE }, reads: [],
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: DOWN_NUMBER_NINE }, reads: [RANG_MIDPOINT],
   },
   {
     id: A2_1, act: 2, kind: "pool", title: "Crates Off the Molly B.",
@@ -45,7 +46,7 @@ export const act2Leads: readonly LeadDef[] = [
   },
   {
     id: A2_2, act: 2, kind: "pool", title: "The Steward's Report",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: STEWARD }, reads: ACT2_CALENDAR,
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: STEWARD }, reads: [STRIKE_BROKEN],
   },
   {
     id: A2_3, act: 2, kind: "pool", title: "Rosa Hears Things",

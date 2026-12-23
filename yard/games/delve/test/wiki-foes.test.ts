@@ -4,10 +4,14 @@
 import { describe, expect, it } from "vitest";
 import type { RngKey } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
+import { corePlan } from "../../../packages/wiki/src/plan/core.ts";
+import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
 import { act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
-import { KIT, KIT_FLAGS } from "../content/kit.ts";
-import { fightsOf } from "../wiki/foes.ts";
+import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
+import { caseData } from "../mechanics/course/data.ts";
+import { ruleOf } from "../mechanics/course/foes/index.ts";
+import { KEEPERS } from "../wiki/foes.ts";
 import { wikiData } from "../wiki/index.ts";
 import { turnsOf } from "../wiki/king.ts";
 import { NAMES, names, own, pageNames } from "../wiki/plan.ts";
@@ -20,16 +24,31 @@ const ENEMIES = Object.values(game.content.enemies);
 const LATE = [...new Set(ENEMIES.filter((e) => Math.min(...e.acts) === LAST).map((e) => e.name))].filter((n) => !ENEMIES.some((e) => e.name === n && Math.min(...e.acts) < LAST));
 
 describe("what the plan says of an act", () => {
-  it.each(game.content.acts.map((a) => a.act))("Act %i: every fight with each of its foes and its health on Regular and on Hard", (act) => {
-    const cases = CASES.filter((c) => c.act === act), told = fightsOf(act);
-    expect(told).toHaveLength(cases.length);
+  const plan = corePlan({ game, wiki: { title: "Delve!" }, art: { card: (id) => id, relic: (id) => id } }, own);
+  it.each(game.content.acts.map((a) => a.act))("Act %i: every fight a run may meet with each of its foes and its health on Regular and on Hard", (act) => {
+    const { who = {}, hidden = [] } = plan.acts[act - 1]!;
+    const told = [...Object.values(who).flat(), ...hidden.flatMap((h) => h.who ?? [])];
+    const cases = CASES.filter((c) => c.act === act && told.some((w) => w.name === c.name));
+    expect(cases.length).toBeGreaterThan(8);
     for (const c of cases) {
-      const text = told.find((f) => f.name.replace(/ \((?:hard fight|boss)\)$/, "") === c.name)!.lines.join(" ");
+      const text = foesSaid("", told.find((w) => w.name === c.name)!.foes!, { health: "health", named: (f) => f.name });
       for (const { enemy } of [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]) {
         const foe = game.content.enemies[enemy]!;
         expect(text).toContain(foe.name);
         for (const difficulty of ["regular", "hard"] as const) expect(text).toMatch(new RegExp(`\\b${enemyMaxHp(game, { difficulty, day: 1 }, foe, c)}\\b`));
       }
+    }
+  });
+
+  it("says what each keeper's fight gives after its foes, and what that does to the last boss in his own act alone", () => {
+    const keepers = CASES.filter((c) => c.onClose.some((op) => op.op === "setFlag" && pieceOf(op.flag) !== null));
+    expect(keepers.length).toBeGreaterThan(1);
+    expect(Object.keys(KEEPERS).sort()).toEqual(keepers.map((c) => c.id as string).sort());
+    for (const c of keepers) {
+      const lines = [plan.acts[c.act - 1]!].flatMap((a) => [...Object.values(a.who ?? {}).flat(), ...(a.hidden ?? []).flatMap((h) => h.who ?? [])]).find((w) => w.name === c.name)!.says!;
+      expect(lines).toEqual(KEEPERS[c.id]);
+      expect(lines.join(" ")).toMatch(/^Won, it gives the /);
+      expect(Object.values(KIT_DOES).some((does) => lines.join(" ").includes(does))).toBe(c.act === LAST);
     }
   });
 
@@ -58,6 +77,18 @@ describe("what a fight's page of cards names", () => {
     }
     for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
   }, 120_000);
+});
+
+describe("the page of a foe that asks something of its own in one room", () => {
+  it("says it under the room's name, after what it asks in every other", () => {
+    const rooms = CASES.flatMap((c) => Object.entries(caseData(game, c.id)?.asks ?? {}).map(([key, as]) => ({ c, id: `delve_${key}`, as })));
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const { c, id, as } of rooms) {
+      const parts = wikiData.own!.enemyParts!(id);
+      expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
+      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+    }
+  });
 });
 
 describe("The King's page", () => {

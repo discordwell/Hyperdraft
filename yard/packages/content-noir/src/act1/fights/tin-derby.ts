@@ -52,7 +52,7 @@ export const tinDerby: Fight = {
   close: {
     speaker: "bust/vendor", knows: ["street"],
     cracked: ["Nobody's been paid at that stall since spring. A gray car, he says, and she got in like she knew it."],
-    passed: ["Well, that's one way to beat the horses."],
+    passed: ["Well, that's one way to beat the horses. It was a gray car, he says, if you'd only asked him."],
     hands: {},
   },
   comes: { channel: "paper", circles: ["street"] },

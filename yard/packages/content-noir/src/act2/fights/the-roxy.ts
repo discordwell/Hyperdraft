@@ -12,15 +12,15 @@ const GUNMAN = enemyId("roxy_torpedo");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const looks = action("looks_for_you", "Looks for You", []);
-const flashlight = action("flashlight", "Flashlight", [attack(10)], "club");
-const shoots = action("shoots", "Shoots", [attack(5, 2)], "gun");
+const flashlight = action("flashlight", "Flashlight", [attack(7)], "club");
+const shoots = action("shoots", "Shoots", [attack(3, 2)], "gun");
 /** He walks the aisle with a flashlight until the picture is down to his number (the room rule `reel`). */
 const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
   ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(looks, finds) });
 /** The cards left in your draw pile at which the first of them sees you, the second, and so on along the row. */
-const NUMBERS = [20, 15, 10, 5];
+const NUMBERS = [15, 10, 5, 2];
 /** The cards of it that run by between two turns, whatever you do. */
-const RUNS = 3;
+const RUNS = 4;
 
 export const theRoxy: Fight = {
   kase: {

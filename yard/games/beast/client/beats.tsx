@@ -39,7 +39,7 @@ import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
-import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
+import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
@@ -550,7 +550,7 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
 
 /**
  * A burst's own events just before it in its block (rules.ts `burst`), nearest last: for each thing let out, its nerve
- * given back and then its Cornered (under The Padded Cage too, since A3 r1). A Cornered with no nerve given back just before
+ * given back and then its Cornered. A Cornered with no nerve given back just before
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {
@@ -779,7 +779,10 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string |
     while (list[j]?.e === "cardMoved") j += step;
     return list[j] === undefined ? null : signIn(list[j]!);
   };
-  if ((e.to === "exhausted" && beside(1)?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
+  // What a machine worked on comes out of its booth (signs.tsx `ComesOut`), wherever it goes.
+  const by = beside(1);
+  if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
+  if ((e.to === "exhausted" && by?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
   const next = list[i + 1];
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
@@ -799,7 +802,9 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
 function turnEndBeats(at: At): readonly Beat[] {
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
-  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
+  // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
+  const inside = new Set((before?.turn?.signs ?? []).flatMap((s) => (isMade(s.kind) && "card" in s.on ? [s.on.card] : [])));
+  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */

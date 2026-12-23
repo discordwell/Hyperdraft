@@ -29,9 +29,10 @@ import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
-import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
+import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { whyNot } from "./wiki.tsx";
-import { Loss, outcomeOf } from "./outcome.tsx";
+import type { Outcome } from "./outcome.tsx";
+import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -168,6 +169,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // to each foe it can be played at.
   const ways = shown === null || dragged ? [] : waysOf(m.legal, shown);
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
+  const onFoe = (uid: number): Outcome | null => tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(uid))?.key ?? null) : null);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -181,6 +183,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const rule = rules.get(h.uid);
     return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
+  const lost = lostToDark(o, enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
@@ -208,7 +211,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
-        const would = tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(e.uid))?.key ?? null) : null);
+        const would = onFoe(e.uid);
         const taken = would?.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
@@ -244,7 +247,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} />}
+            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
@@ -253,12 +256,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
       </div>
+      {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
+      <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
       <Hand
         cards={cards}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
-        spots={layHand(cards.length, l.hand.w, HAND_LAY)}
+        spots={spots.slice(0, cards.length)}
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}

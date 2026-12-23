@@ -8,7 +8,6 @@
 import type { SentTable } from "../../../packages/shell/src/art/sent.ts";
 
 export const sent: SentTable = {
-  "char.beast_counting": { tall: 838 },
   "char.beast_eyes": { tall: 674 },
   "char.beast_moth": { tall: 474 },
   "char.beast_hands": { tall: 458 },

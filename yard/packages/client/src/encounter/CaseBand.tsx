@@ -223,8 +223,17 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
   const tone = lost ? "lost" : t.over ? "over" : t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   // A step drawn under a tap's height (a crowded band fits its width) is pressed as a tap on a phone (.enc-tile is positioned).
   const pad = useTapPad(true);
+  // Where steps are paid for by a press on them, one that fills keeps the width it had: the steps after it, and their
+  // presses, stay where the hand is.
+  const el = useRef<HTMLDivElement>(null);
+  const sold = (m.enc.mech?.["case"] as CaseView | undefined)?.sale !== undefined;
+  const [wide, setWide] = useState(0);
+  useLayoutEffect(() => {
+    if (sold && t.state !== "done" && el.current !== null && el.current.offsetWidth > wide) setWide(el.current.offsetWidth);
+  });
   return (
     <div
+      ref={el}
       className="enc-tile"
       data-step-key={t.key}
       data-optional={optional ? "true" : undefined}
@@ -247,7 +256,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})` } : undefined}
+      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})` } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />

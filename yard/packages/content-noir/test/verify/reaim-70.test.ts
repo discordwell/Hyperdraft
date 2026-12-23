@@ -149,6 +149,6 @@ describe("the hand shows the numbers the play deals (LN446)", () => {
     const exposed = (s: GameState) => withStatus(withStatus(s, 1, "exposed", 2), 2, "exposed", 2);
     const filled = exposed(play(g, start(g, { case: "r70_steps_dummies", deck: deck("r70_fill_two", "r70_by_the_book") }), 1));
     expect(hitsOf(g, filled, 2, 1)).toEqual([[1, 12], [2, 12]]);
-    expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 8 damage again.");
+    expect(handText(g, filled, 2)).toBe("Deal 12 damage. If 2 or more steps are filled, deal 12 damage.");
   });
 });

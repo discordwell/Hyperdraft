@@ -20,15 +20,15 @@
 // a switch or once a turn or a fight. Make Some Noise!, Louder!, Megaphone and Scaffolding count their copies (B2 to B5);
 // Spooked stacks (B7); Party Popper draws on every big card (B8); Everybody Back In's echo of 33 is exactly a third
 // (B12); The Bullhorn lifts every big card and an aimed card after one (B14); The Old Padlock keeps half of every door's
-// surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
-// past the first, and Mixed Bag pays once more for each class past the first (index.ts).
+// surplus, The Stick of Chalk grows with the heads past the first, and Mixed Bag pays once more for each class past the
+// first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -88,22 +88,51 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
  * A thing's push in the cage, worked out anew each time it is read, here alone: its number, what it has gathered and what
  * its company adds (cage/foes `pushes`), its panic (2.1; panic "off": none), and then what the families' `push` point
  * makes of it: the half, once at most whoever halves it (There, There, or a thing in there with it: `halvedBy`), is one of
- * those. A loose thing's is what it would be in the cage as it stands.
+ * those. A loose thing's is what it would be in the cage as it stands. Under A Cell for Two who it is paired with comes last
+ * (`pairOf`).
  */
 export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, told?: PushTold): number {
-  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
+  return pushAs(s, port, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
 }
 
 /** Whose push a thing in the cage halves now, and which thing does (cage/foes `halves`), by uid; null where none does. */
 export const halvedBy = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly by: number; readonly on: number } | null =>
-  s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, ctx, th, false) })));
+  s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, port, ctx, th, false) })));
 
 /** A thing's push, with or without the half a thing in there with it gives it. */
-function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+function pushAs(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+  const panic = ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0;
+  const pair = pairOf(s, port, ctx, th);
   const rule = s.foes === undefined ? 0 : foesPush(s, ctx, th.uid);
   if (rule !== 0) told?.("rule", rule);
-  const own = th.push + rule + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
+  const own = (pair === "paired" ? 0 : th.push + rule) + panic;
+  const made = acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
+  return pair === "leftOver" ? made * 2 : pair === "paired" ? Math.min(made, panic) : made;
+}
+
+/** Two things in the cage that push as a pair, or one: a thing of two heads, which is a pair by itself, or `over`, the one left over. */
+export type Pairing = { readonly of: readonly ThingView[]; readonly over?: true };
+
+/** The heads in the cage as they pair off, in the order they ran in, with `next` as the next one in (deals.ts, A Cell for Two); none in any other run. */
+export function pairsIn(s: CageState, port: CagePort, ctx: RuleCtx, next?: ThingView): readonly Pairing[] {
+  if (ctx.pairsOff !== true) return [];
+  const pairs: Pairing[] = [];
+  let over = -1;
+  for (const th of [...caged(s, port), ...(next === undefined ? [] : [next])]) {
+    if (headsOf(s, th, ctx) % 2 === 0) pairs.push({ of: [th] });
+    else if (over < 0) over = pairs.push({ of: [th], over: true }) - 1;
+    else {
+      pairs[over] = { of: [...pairs[over]!.of, th] };
+      over = -1;
+    }
+  }
+  return pairs;
+}
+
+/** How a thing in the cage stands in its pairs, and one outside it as the next one in. Null in a run whose heads don't pair off. */
+export function pairOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): "paired" | "leftOver" | null {
+  const mine = pairsIn(s, port, ctx, inCage(s, th.uid) ? undefined : th).find((p) => p.of.some((x) => x.uid === th.uid));
+  return mine === undefined ? null : mine.over === true ? "leftOver" : "paired";
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
@@ -114,6 +143,21 @@ export function headsOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
 /** The heads in the cage: each thing in it by `headsOf`. */
 export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return caged(s, port).reduce((n, th) => n + headsOf(s, th, ctx), 0);
+}
+
+/** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Clicker). */
+const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
+  const n = headsIn(s, port, ctx);
+  return acts("headsRead") ? at.headsRead({ s, ctx }, n) : n;
+};
+
+/** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Clicker adds is named. */
+export function countHeads(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const n = headsRead(s, port, ctx);
+  const more = n - headsIn(s, port, ctx);
+  if (n === 0) idle(port, "emptyCage");
+  if (more > 0) port.emit("trophies:clicker", more);
+  return n;
 }
 
 /** His Hype as a card reads it: the families' `hypeRead` point folded in (A3 r1: Second Camera). */
@@ -534,7 +578,7 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
  * here. A Hundred Days holds the thing it takes.
  */
 export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHow): readonly { readonly uid: number; readonly kind: OutKind }[] =>
-  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
+  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: barsCounting(s), push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
@@ -614,9 +658,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
 export { burstFright };
 
 /**
- * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more. The Padded Cage (A3 r1, the
- * fixer's F10: no first) lets every burst out at three quarters of the nerve and keeps the Cornered, so a burst again
- * still costs more each time (B5.29-fights-end, LN152, LN154).
+ * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more, so a burst again costs more
+ * each time (B5.29-fights-end, LN152, LN154).
  *
  * A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the bars are not gone with the burst. Those it lets out are
  * breaking out (`breaking`): on the things' turn after it, each of their hits breaks bars first, a bar for each point,
@@ -630,7 +673,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.breaking = out.map((th) => th.uid);
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
-    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
+    const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     const times = (s.cornered[key(th.uid)] ?? 0) + 1;
@@ -649,7 +692,7 @@ export function burstNow(s: CageState, port: CagePort, ctx: RuleCtx): void {
   if (s.inCage.length > 0) burst(s, port, ctx);
 }
 
-/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Gaffer Tape, Steel Bars' weld), and never more than stand. Returns the bars it took. */
+/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Steel Bars' weld), and never more than stand. Returns the bars it took. */
 function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
   const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
   const took = Math.min(s.bars, Math.max(0, cuts));
@@ -660,16 +703,13 @@ function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. So does every hit of a thing whose rule says it
- * (cage/foes `breaks`), told as that rule's sign. Any other hit passes whole.
+ * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  const out = (s.breaking ?? []).includes(by);
-  if ((!out && !foeBreaks(s, by)) || amount <= 0 || s.bars <= 0) return amount;
+  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
-  if (out) port.emit("breaks", broke, by);
-  else port.sign({ foe: by, kind: "cutsBars", on: { bars: broke }, n: broke });
+  port.emit("breaks", broke, by);
   return amount - broke;
 }
 
@@ -820,7 +860,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     cagePush: () => cagePush(s, port, ctx),
     short: () => short(s, port, ctx),
     headsOf: (th) => headsOf(s, th, ctx),
-    heads: () => headsIn(s, port, ctx),
+    heads: () => headsRead(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
     cutBars: (n) => cutBars(s, ctx, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
@@ -1068,8 +1108,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     }
     case "drawByHeads":
-      if (s.inCage.length === 0) idle(port, "emptyCage");
-      draw(s, port, ctx, n * headsIn(s, port, ctx));
+      draw(s, port, ctx, n * countHeads(s, port, ctx));
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");

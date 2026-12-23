@@ -1,9 +1,10 @@
-# Mothlight: the build of 22 December 2026, 22:14 (08d798472), read by 22:40
+# Mothlight: the build of 22 December 2026, 23:44 (9c5e370c2), read by 00:18
 
-- **Hard is as winnable as on the build before:** the test player that looks one turn ahead won 8 of 30 runs, so 14 to 44 in 100. From the same thirty starts it won 6 on the build of 21:24, and 18 of 60 there in all.
-- **The North Star still decides a run.** Of the 12 runs that held it as Act 3 began 7 won; of the 12 that did not, 1. It gives one light less now, and that changed nothing we can see.
-- **The fifteen new rooms cost what the old ones do:** 1 or 2 health in Act 1, 5 in Act 2, 9 in Act 3.
-- **Glass Shallows (Act 3) is the dearest of them:** 16 health in two or three turns. The Drop takes 9, The Cold Vent 6, The Long Stair (Act 2) 5; each of the four ended one run.
-- **Act 3 ends most runs, as before:** 16 of the 22 lost ones, and none was lost in Act 1. The Light That Walks ended 3 of the 4 that met it, The Wake 3 of 5; in Act 2 All the Stops ended 3 of 18.
-- **Slipstream costs 3 now and looks better:** 3 of the 6 runs that ended with it won, where 2 of 15 did. Urchin Spines strikes once more: 2 of 7 won, where 2 of 12 did. Both are too few to be sure.
-- How: 30 runs on Hard by one test player that sees only what a player sees. Regular and the player with a person's habits were not played on this build.
+- **Hard is about as winnable as before:** the test player that looks one turn ahead won 7 of 30 runs, so 12 to 41 in 100. It won 9 from the same thirty starts on the build before, which luck explains.
+- **The Coral Crown (1 more energy, now 2 Flame for every foe on turn 1) no longer hurts, and it does not pay yet.** Eighteen starts were played both ways: 4 won with it and 5 without.
+- **It still costs in Act 2:** 9 health an ordinary fight with it and 8 without, and 13 against 11 in a hard one. In Act 3 an ordinary fight takes 8 with it and 10 without.
+- **It was taken less:** in 12 of the 19 runs that were offered it (16 of 19 before).
+- **Cold Mooring is mended:** 16 health in 2 turns (44 before). Three met it and one ended there.
+- **Noon Hole is still the worst ordinary room:** it takes 20 health and ended 3 of the 9 that met it. Its 10 health less is not felt.
+- **The Dark Lantern has won 0 of 8, on this build and the last.** Whoever holds it at the end has lost.
+- How: 30 runs on Hard by one test player that sees only what a player sees, and 18 more for the Crown. Regular and the player with a person's habits were not played on this build.

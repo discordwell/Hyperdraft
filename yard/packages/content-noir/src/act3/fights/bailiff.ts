@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, fleeAll, heHesitates, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 
 const CASE = caseId("the_bailiff_calls");
 const LOTT = enemyId("ezra_lott");
@@ -29,7 +29,7 @@ const people: readonly EnemyDef[] = [
     id: LOTT, name: "Ezra Lott", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [tags], [{ when: { swap: "stepFilled", step: WRIT }, from: tags, to: empty }]),
   },
-  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Lifts with His Knees", [attack(11)], "fist") },
+  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Carries You Out", [attack(11)], "fist") },
 ];
 
 export const bailiff: Fight = {
@@ -45,7 +45,7 @@ export const bailiff: Fight = {
     beats: [
       together(
         step(WRIT, "Read the writ", [symbols(4, "lens", "book")], { at: 0.2, pose: "book", onFill: [{ op: "untag" }] }),
-        step("whose_name_is_on_it", "Whose name is on it", [symbols(4, "lips", "key")], { at: 0.28, pose: "lips" }),
+        step("whose_name_is_on_it", "Whose name is on it", [symbols(4, "lips", "key")], { at: 0.28, pose: "lips", onFill: [heHesitates(LOTT), fleeAll(MOVER)] }),
         step("defeat_lott", "Defeat Ezra Lott", [defeat(LOTT)], { at: 0.36, pose: "boot", names: LOTT }),
       ),
     ],
@@ -65,6 +65,7 @@ export const bailiff: Fight = {
   story: {
     speaker: "bust/super", head: "bust/ezra_lott", knows: ["flats"],
     cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],
+    unpaid: ["He left you a receipt. It's made out to the fella who had your office before you."],
     hands: {},
   },
 };

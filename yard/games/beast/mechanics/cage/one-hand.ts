@@ -37,8 +37,9 @@ export const oneHandOf = (game: Game, caseId: string): OneHand | null => caseDat
 const noneLeft = (game: Game): number => game.content.economy.relicPrice.common;
 
 /**
- * The room as he walks in: who is in the cage already, their nerve gone as it is of anything in there; its bars, over what
- * those in there push; and the trophies it shows, for each rung its own, no two alike. Nothing in a room that is a fight.
+ * The room as he walks in: who is in the cage already, their nerve gone as it is of anything in there; who sleeps badly,
+ * with some of its nerve gone; its bars, over what those in the cage push; and the trophies it shows, for each rung its
+ * own, no two alike. Nothing in a room that is a fight.
  */
 export function openOneHand(es: EncSim, s: CageState): void {
   const room = oneHandOf(es.game, es.enc.caseId);
@@ -57,6 +58,8 @@ export function openOneHand(es: EncSim, s: CageState): void {
     nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);
   }
+  const dreamer = es.enc.enemies[room.inside ?? 0];
+  if (dreamer !== undefined) nerveGone(es, dreamer.uid, room.dreams ?? 0);
   s.bars += room.bars + cagePush(s, cagePort(es, null), ruleCtx(es));
 }
 

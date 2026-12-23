@@ -66,6 +66,9 @@ const names = (state: GameState): string[] => foes(state).map((e) => e.name);
 /** Each foe's marks by name, with their numbers. */
 const marks = (state: GameState, i = 0): Record<string, number | null> =>
   Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).filter((m) => m.id !== "next").map((m) => [m.id, m.n]));
+/** The words of each of its marks. */
+const plateOf = (state: GameState, i = 0): Record<string, string> =>
+  Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.says]));
 /** What a foe's move would take from someone with no Block: the number on its plate. */
 const shown = (e: EnemyView): number => (e.intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
 /** Ends the turn, and holds the fight to the numbers it showed. */
@@ -77,6 +80,8 @@ function end(state: GameState): GameState {
 }
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
+/** A whole hand, as with a lit lantern, and none of its Flame. */
+const plain = (state: GameState): GameState => { if (state.screen.screen === "encounter") state.screen.enc.player.statuses.grit = 0; return state; };
 
 describe("whom a card reaches, and with how much", () => {
   it("Guard takes the first card you aim each turn, and no other", () => {
@@ -91,7 +96,7 @@ describe("whom a card reaches, and with how much", () => {
   });
 
   it("Crust halves a hit and loses one to each, till it is gone", () => {
-    let s = fight("2_shore", ["flash", "flash", "flash", "flash", "flash", ...FILL]);
+    let s = plain(fight("2_shore", ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit: 1 }));
     const crust = marks(s)["crust"]!;
     s = play(s, "play:1:e1");
     expect(hps(s)[0]).toBe(foes(s)[0]!.maxHp - 3);
@@ -144,7 +149,7 @@ describe("the number a card shows", () => {
   });
 
   it("tells each hit apart where the shell gives way between them", () => {
-    const s = play(fight("2_shore", ["flash", "flash", "flash", "flash", "spark", ...FILL]), "play:1:e1", "play:2:e1", "play:3:e1", "play:4:e1");
+    const s = play(plain(fight("2_shore", ["flash", "flash", "flash", "flash", "spark", ...FILL], { lit: 1 })), "play:1:e1", "play:2:e1", "play:3:e1", "play:4:e1");
     expect(page(s).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2, 2 and 3 damage.");
     expect(hps(s)[0]! - hps(play(s, "play:5:e1"))[0]!).toBe(7);
   });
@@ -179,12 +184,29 @@ describe("what your cards do to its blow", () => {
     expect(foes(next)[0]!.intent!.hesitate).toBe(false);
   });
 
+  it("a Heavy foe feels the first five hits of each turn, and Bleeding gets under it", () => {
+    const s = plain(fight("3_drop", ["echo", "echo", "flash", "salt", "fold", ...FILL], { lit: 1, foes: [180] }));
+    expect(marks(s)).toEqual({ heavy: 5 });
+    // Three hits of 2, then three of 4, of which the last is one too many.
+    const five = play(s, "play:1:e1", "play:2:e1");
+    expect([hps(five), marks(five)]).toEqual([[166], { heavy: 0 }]);
+    expect(hps(play(five, "play:3:e1"))).toEqual([166]);
+    const next = end(play(s, "play:4:e1", "play:1:e1"));
+    expect(hps(next)[0]!).toBeLessThan(174);
+    expect(marks(next)).toEqual({ heavy: 5 });
+  });
+
   it("one drinks the light you hold and the other fears it", () => {
     const s = fight("2_font", ["fold", "fold", "fold", "fold", "fold", ...FILL], { lit: 1 });
     const at = (state: GameState) => foes(state).map(shown);
     const none = play(s, "play:1", "play:2", "play:3");
     expect(at(s)).toEqual([at(none)[0]! + 12, Math.ceil(at(none)[1]! / 2)]);
     expect(marks(s)).toEqual({ drinks: 12 });
+    // Three guests read the number for the energy they held as the whole blow (2026-12-22): the mark says both.
+    const said = (state: GameState) => foes(state).map((f) => (page(state).mech as { foes: FoesView }).foes.foes[f.uid]!.find((m) => /drinks|fears/.test(m.id))!.says.match(/\d+(?=\. With|\.$)/g)!.map(Number));
+    expect(said(s)).toEqual(said(none));
+    expect(said(s).map(([dark]) => dark)).toEqual(at(none));
+    expect(said(s).map(([, one]) => one)).toEqual(at(play(s, "play:1", "play:2")));
     end(s);
     end(none);
   });
@@ -197,7 +219,7 @@ describe("what your cards do to its blow", () => {
   });
 
   it("Counts your cards over the turns, and the fifth costs you a hit Block can take", () => {
-    const s = fight("2_nave", ["fold", "flash", "flash", "flash", "flash", "flash", "fold", "fold", "fold", "fold"], { hp: 200 });
+    const s = fight("2_nave", ["fold", "flash", "flash", "flash", "flash", "flash", "fold", "fold", "fold", "fold"], { hp: 200, lit: 1 });
     const four = play(s, "play:2:e2", "play:3:e2", "play:4:e2", "play:5:e2");
     expect(marks(four)).toEqual({ counts: 1 });
     expect(four.run.hp).toBe(200);
@@ -340,19 +362,23 @@ describe("what comes of felling it", () => {
     expect(play(one, "play:2:e2").screen.screen).not.toBe("encounter");
   });
 
-  it("the Buoy King gets up once, unless you hold exactly 1 energy as he falls", () => {
+  it("the Buoy King gets up once, if you hold exactly 1 energy as he falls", () => {
     const s = fight("1_beacon", ["flash", "flash", "lens", "lens", "lens", ...FILL], { foes: [5] });
-    expect(marks(s)).toEqual({ rights: 60 });
-    const up = play(s, "play:1:e1");
+    expect(marks(s)).toEqual({ rights: null });
+    expect(play(s, "play:1:e1").screen.screen).not.toBe("encounter");
+    const one = play(fight("1_beacon", ["lens", "lens", "flash", "flash", "flash", ...FILL]), "play:1:e1", "play:2:e1");
+    expect(page(one).energy).toBe(1);
+    expect(marks(one)).toEqual({ rights: 60 });
+    foesOf(one)[0]!.hp = 5;
+    const up = play(one, "play:3:e1");
     expect([names(up), hps(up), marks(up)]).toEqual([["The Buoy King"], [60], {}]);
     // He is there at once: he can be struck, and he strikes as the turn ends.
-    expect(hps(play(up, "play:2:e2"))).toEqual([55]);
+    const uid = foes(up)[0]!.uid;
+    expect(hps(play(up, `play:4:e${uid}`))).toEqual([55]);
     expect(end(up).run.hp).toBeLessThan(up.run.hp);
-    const one = play(fight("1_beacon", ["lens", "lens", "lens", "flash", ...FILL]), "play:1:e1", "play:2:e1");
-    expect(page(one).energy).toBe(1);
-    expect(marks(one)).toEqual({ rights: 0 });
-    foesOf(one)[0]!.hp = 5;
-    expect(play(one, "play:4:e1").screen.screen).not.toBe("encounter");
+    // And the second time he stays down, on 1 as well.
+    foesOf(up)[0]!.hp = 5;
+    expect(play(up, `play:4:e${uid}`).screen.screen).not.toBe("encounter");
   });
 
   it("the Rose Window breaks in two at half, each with what is left, and one great blow leaves nothing", () => {
@@ -376,6 +402,28 @@ describe("what comes of felling it", () => {
     expect(names(next)).toEqual(["Pane", "Pane"]);
     expect(hps(next)).toEqual([80, 80]);
     expect(next.run.hp).toBe(s.run.hp);
+  });
+
+  it("two Droplets left standing at the end of your next turn are a Moon Drop again, with their health and Bleeding, and it strikes", () => {
+    const s = fight("3_pool", ["flash", ...FILL, ...FILL], { foes: [5, 5], hp: 200 });
+    foesOf(s).splice(1, 1);
+    const split = play(s, "play:1:e1");
+    expect(names(split)).toEqual(["Droplet", "Droplet"]);
+    // They came in this turn, so this turn's end leaves them two.
+    const next = play(split, "endTurn:");
+    expect(names(next)).toEqual(["Droplet", "Droplet"]);
+    expect(next.run.hp).toBe(split.run.hp);
+    foesOf(next).forEach((e, i) => { e.hp = 10 + i; e.statuses.bleeding = 2 * i; });
+    const told = page(next).incoming.total, says = plateOf(next)["joins"], whole = play(next, "endTurn:");
+    expect(names(whole)).toEqual(["Moon Drop"]);
+    expect(hps(whole)).toEqual([21 - 2]);
+    expect(told).toBeGreaterThan(0);
+    expect(says).toContain(`${told} damage`);
+    // Its blow, and the 2 Bleeding that come with it.
+    expect(whole.run.hp).toBe(next.run.hp - told - 2);
+    // One that will not live to move does not join.
+    foesOf(next)[1]!.statuses.bleeding = 11;
+    expect(names(play(next, "endTurn:"))).toEqual(["Droplet"]);
   });
 
   it("a Moon Drop leaves two Droplets", () => {
@@ -444,7 +492,7 @@ describe("a boss in its shapes", () => {
     expect(most(late, "blow") >= most(early, "blow") + 6 || most(late, "shadows") >= 3).toBe(true);
   });
   it("the Eclipse's second shape is the one your light calls", () => {
-    const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5] });
+    const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5], lit: 1 });
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
     expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
   });
@@ -468,8 +516,9 @@ describe("a boss in its shapes", () => {
 });
 
 // The Shoal was a room of every act, and a guest took three fights for the same one met again (2026-12-22).
-it("no two rooms go by one name", () => {
-  const names = Object.values(game.content.cases).map((c) => c.name);
+it("no room goes by the name of another, or of a card, a relic or a foe", () => {
+  const { cases, cards, relics, enemies } = game.content;
+  const names = [cases, cards, relics, enemies].flatMap((all) => Object.values(all).map((d: { readonly name: string }) => d.name));
   expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
 });
 
@@ -483,21 +532,21 @@ it("no foe stands in more than a third of a coast's fights", () => {
 });
 
 describe("a second wave", () => {
-  const plate = (state: GameState, i = 0): Record<string, string> =>
-    Object.fromEntries(((page(state).mech as { foes: FoesView }).foes.foes[foes(state)[i]!.uid] ?? []).map((m) => [m.id, m.says]));
   const down = (state: GameState): GameState => { for (const e of foesOf(state)) e.hp = 1; return state; };
 
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
-  it("comes once the first has fallen, as its plate said, unhurt until your next turn, and in an ordinary fight makes no move before it", () => {
+  it("comes once the first has fallen, as its plate said; in an ordinary fight your next card strikes it behind its Block, and it makes no move that turn", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plate(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes\. Nothing hurts/);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\. Wax Acolyte: Hits half as hard if you end your turn with energy left\.$/);
+    // Regression (a test player, 2026-12-22): Fireflies thrown at an Urchin just in were paid for one by one, its rule untold.
+    expect(plateOf(fight("3_shoal", ["flash"]))["next"]).toMatch(/Black Urchin: Each hit from a card you play pricks you for \d+\.$/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
-    expect(plate(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
-    expect(hps(play(after, "play:2:e2", "play:3:e2"))).toEqual(hps(after));
+    expect(plateOf(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
+    expect(foes(play(after, "play:2:e2"))[0]!.block).toBeLessThan(foes(after)[0]!.block);
     const next = play(after, "endTurn:");
     expect(next.run.hp).toBe(after.run.hp);
-    expect(plate(next)["next"]).toBeUndefined();
+    expect(plateOf(next)["next"]).toBeUndefined();
     expect(foes(next)[0]!.block).toBe(foes(after)[0]!.block);
     expect(foes(play(next, "play:6:e2"))[0]!.block).toBeLessThan(foes(next)[0]!.block);
     const last = end(next);
@@ -513,7 +562,7 @@ describe("a second wave", () => {
     foesOf(set)[0]!.hp = 1;
     const turn = end(set);
     expect(names(turn)).toEqual(["Wax Acolyte"]);
-    expect(plate(turn)["rising"]).toBeUndefined();
+    expect(plateOf(turn)["rising"]).toBeUndefined();
     const card = page(turn).hand.find((c) => c.name === "Flash")!.uid;
     expect(foes(play(turn, `play:${card}:e2`))[0]!.block).toBeLessThan(foes(turn)[0]!.block);
     expect(end(turn).run.hp).toBeLessThan(turn.run.hp);
@@ -523,16 +572,24 @@ describe("a second wave", () => {
   it("says before it what each that strikes at once will strike with, and strikes with that", () => {
     for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_compass", "3_beacon", "3_light"]) for (const lit of [0, 2]) {
       const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
-      const told = plate(s)["next"] ?? plate(s)["returns"]!;
+      const told = plateOf(s)["next"] ?? plateOf(s)["returns"]!;
       const after = play(s, "play:1:e1");
-      const move = plate(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
+      const move = plateOf(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
       expect(told, room).toContain(move);
     }
   });
 
+  // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).
+  it("says of one that turns with each card what it comes with on the next, and what if your turn's end brings it", () => {
+    const s = down(fight("3_compass", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
+    const [, next, late] = plateOf(s)["next"]!.match(/If your next card brings it, the Star Dial opens with (.+)\. If your turn's end does: (.+)\.$/)!;
+    expect(next).not.toBe(late);
+    expect(page(play(s, "play:1:e1")).enemies[0]!.intent!.text).toBe(next);
+  });
+
   it("strikes at once in a hard fight, and says so before", () => {
     const s = down(fight("2_deep", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plate(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this is your turn\./);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Choir Gull \(\d+ health\) comes, and strikes at once if this is your turn\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Choir Gull"]);
     expect(end(after).run.hp).toBeLessThan(after.run.hp);
@@ -549,10 +606,10 @@ describe("a second wave", () => {
 
   it("comes though those before it left with the one who led them", () => {
     const s = down(fight("2_stalls", ["flash", "flash", "flash", "flash", "flash", ...FILL]));
-    expect(plate(s)["next"]).toMatch(/^When the last of these falls, 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
+    expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this is your turn\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
-    expect(plate(after)["rising"]).toContain("Nothing hurts it");
+    expect(plateOf(after)["rising"]).toContain("Nothing hurts it");
   });
 
   it("comes with Flame while your lantern is dark, as those before it did", () => {

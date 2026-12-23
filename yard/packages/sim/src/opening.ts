@@ -1,8 +1,11 @@
-// A player held to a list still takes one of the run's opening offers.
+// A player held to a list, or one whose cards are drawn at random, still takes one of the run's opening offers.
 //
 // `--omit` keeps a card from a player for the whole run, and it outweighs leaving the offer. Held to one kind of deck, a
 // player so walks past the run's first choice whenever its own kind is not laid out, and starts some cards short of
 // every other run: 22 of Delve!'s 44 for one kind, and none of those 22 was won (2026-12-22). A person takes one.
+//
+// `--draft random:P` takes a card or none by a roll made from what the player can see, and as a run opens that is the same
+// on every seed: one roll for all of them, by which none of 123 runs took an offer and every other player did.
 //
 // A kit file (kit.ts).
 
@@ -18,7 +21,7 @@ export function openingTakes(obs: Observation): Observation | null {
   return takes.length === 0 || takes.length === legal.length ? null : { ...obs, legal: takes };
 }
 
-/** `held`, but for an opening it would walk past: there `free`, the same player without its lists, takes the one it likes best. */
+/** `held`, but for an opening it would walk past: there `free`, the same player that chooses for itself, takes the one it likes best. */
 export class OpensLikeAPerson implements Bot {
   readonly name: string;
   private readonly held: Bot;

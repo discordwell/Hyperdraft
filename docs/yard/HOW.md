@@ -27,6 +27,9 @@ line for the lead to read.
   under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
   rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
   `packages/run` in that hour.
+- **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104 lists them), nor what a fresh agent says
+  first: ask a few for a hero and a world, and cross out what they agree on. Twelve asked on 12-22 all said salt or tolls, a debt or a tax
+  collector, and a disgraced woman called Oda, most with a mule. A comic world is not the safe choice either.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not a world he has not picked,
   nor thirty cards.
 - **No judge reads a toy before he has the link.** Three or four toys: six and two artists put one machine at a load of 65.
@@ -81,6 +84,8 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 - Codex and Opus each draw the same real frame, and he picks by eye. When Codex is out, Opus starts, Codex follows, and he sees both.
   Give Codex the job in a file and a short prompt; a long prompt drops its stream (and set `stream_idle_timeout_ms=1800000`).
+- **A new look starts with a handful of pictures.** If he is awake he sees them before the rest is painted: 34 ships of HOLD FAST were
+  painted before he had seen one, and he did not like them.
 - Before he plays, every foe of every game stands on one sheet. Two that could be swapped, and one is drawn again.
 - Each card's blow is its own: the figure goes there and does that thing.
 - The build does not wait for pictures. It starts on stand-ins, and they come as they are done.

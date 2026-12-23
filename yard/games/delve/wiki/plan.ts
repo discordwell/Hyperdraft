@@ -1,12 +1,12 @@
 // What a run of Delve! is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): the ore in a fight's
 // seam and what Keld raises a card for, what a Rest's raise reaches, what an Event may be, and of each act what its dark
-// does, what digging on gives and costs, and who stands in each of its fights. The words and the numbers are the course's
+// does, what digging on gives and costs, and what its keepers' fights give. The words and the numbers are the course's
 // own (mechanics/course), the events' (content/events.ts) and the foes' (foes.ts).
 
-import type { CardId, CaseTier } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseDef, CaseTier } from "../../../packages/core/src/index.ts";
 import { cardTextAt, rewardCards, starterTier } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
-import type { Hidden } from "../../../packages/wiki/src/plan/plan.ts";
+import type { Hidden, Pay } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
@@ -17,7 +17,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { fightsOf, foesNaming, inLastAct, nightThings } from "./foes.ts";
+import { KEEPERS, foesNaming, inLastAct, nightThings } from "./foes.ts";
 import { DARK, eventLine } from "./index.ts";
 import { said } from "./run.ts";
 
@@ -28,14 +28,24 @@ const metal = (act: number): number => t.seamMetal[act - 1]!;
 const joined = (all: readonly string[]): string => `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 const inActs = (of: (act: number) => string): string => joined(ACTS.map((act) => `${of(act)} in Act ${act}`));
 
+/** Whether a fight's seam is not its act's own. */
+const oddSeam = ({ id, act }: CaseDef): boolean => ((seam) => seam !== undefined && (seam.metal !== metal(act) || seam.ore !== t.seamOre[act - 1]))(caseData(game, id)?.seam);
 /** The seams of a tier's fights: each act's own, and by its name each fight whose seam holds more or less. The last act's names stay shut. */
 function seams(tier: CaseTier): string {
   const others = Object.values(game.content.cases).flatMap((c) => {
     const seam = caseData(game, c.id)?.seam;
-    if (c.tier !== tier || c.act === LAST || seam === undefined || (seam.metal === metal(c.act) && seam.ore === t.seamOre[c.act - 1])) return [];
+    if (c.tier !== tier || c.act === LAST || seam === undefined || !oddSeam(c)) return [];
     return [`“${c.name}” has ${seam.ore}${seam.metal === metal(c.act) ? "" : ` ${tierName(seam.metal)}`}.`];
   });
   return [`There is ore to dig: ${inActs((act) => `${t.seamOre[act - 1]} ${tierName(metal(act))}`)}.`, ...others].join(" ");
+}
+
+/** The ore a fight's seam holds, all of it his to dig, as a number for the sum of a way. */
+const ORE: Readonly<Record<string, CaseTier>> = { hollow: "normal", vein: "elite" };
+function orePays(stop: string, act: number): readonly Pay[] {
+  const tier = ORE[stop];
+  const odd = Object.values(game.content.cases).some((c) => c.tier === tier && c.act === act && oddSeam(c));
+  return tier === undefined ? [] : [{ what: `${tierName(metal(act))} ore`, least: 0, most: t.seamOre[act - 1]!, ...(odd ? { but: true as const } : {}) }];
 }
 
 /** Whether a card is one the course's draw brings likelier (tuning `wallOffers`). */
@@ -45,9 +55,8 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : joined(xs));
 
 /**
- * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, digging on, and who
- * stands in each of its fights with their health, which was seventeen pages for Act 1. What stands on the press of the
- * first two is the fact itself, since no surprise is in it; the last act keeps its dark and its foes shut.
+ * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, and digging on. What
+ * stands on the press is the fact itself, since no surprise is in it; the last act keeps its dark shut.
  */
 function actSays(act: number): readonly Hidden[] {
   const last = act === LAST, night = nightThings(act);
@@ -61,7 +70,6 @@ function actSays(act: number): readonly Hidden[] {
     return foes.length === 0 ? [] : [`${{ cracks: "Cracks", light: "A light", wall: "A wall", ore: "Ore" }[k]}: ${listed(foes)}.`];
   });
   return [
-    { title: last ? "Each fight's foes, their health, and what is won from a keeper" : "Each fight's foes and their health", lines: [], named: fightsOf(act) },
     last ? { title: "What the dark does here", lines: [dark, ...things] } : { title: `The dark here: ${lower(dark)}`, lines: things },
     {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
@@ -118,6 +126,7 @@ export const own: OwnPlan = {
   // A fight's page weighs its walls (the course's `offerWeight`); the Trader's shelf does not. Their weight is said on the run's page (index.ts).
   pools: { cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}) })) } },
   page: () => ({}),
+  pays: orePays,
   stops: {
     hollow: {
       gives: [
@@ -138,6 +147,7 @@ export const own: OwnPlan = {
     },
   },
   hidden: Object.fromEntries(ACTS.map((act) => [act, actSays(act)])),
+  fights: KEEPERS,
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
   taken: "What an Event gives is not counted.",

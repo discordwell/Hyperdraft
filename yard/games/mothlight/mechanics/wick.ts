@@ -24,15 +24,18 @@ import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, ope
  * is to stand first on a page, once the deck is wholly of that kind. `beacon`: most health for each light a beacon takes;
  * 0 leaves the lantern lit past it, to measure what that is worth. `warm`: health for each light a win puts out. Nine new
  * players won 102 fights of 105 on 1 energy, mostly by throwing an idle card at a foe already beaten: the light had no
- * price once a win was safe (2026-12-22). Now that win asks which to have, the light or the health.
+ * price once a win was safe (2026-12-22). Now that win asks which to have, the light or the health. `dark`: cards the first
+ * hand is short of in the dark, from Act 2 on: foes with more Flame were "a number on the page" to three guests of three.
  */
-export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3 };
+export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3, dark: 1 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out: each light in it heals you 3.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
-export const darkRule = "From Act 2 on, every foe starts with Flame while your lantern is dark.";
+export const darkRule = "From Act 2 on, a dark lantern means a first hand 1 card short, and every foe starts with Flame.";
+/** The same between fights. */
+export const darkShort = "You start with 1 card fewer, foes with Flame";
 /** Regression (2026-12-22): a deck that had burned every card that strikes, and kept three that block, stood a hundred turns before a foe that could not get through. */
 export const unarmedRule = "When you have burned every card that can hurt a foe, each turn starts with a Firefly in your hand.";
 const options = () => [""];
@@ -80,8 +83,13 @@ type Play = {
   again: boolean;
   back: boolean;
   spent: number;
+  /**
+   * The energy its words had still to give as a foe last fell to it. A fight that is won stops the card there, so
+   * Kingfisher's "If it fells the foe, gain 1 energy" never came for the last foe, and the lantern went out on 0 (a test
+   * player, 2026-12-22): the win counts it.
+   */
+  owed: number;
   burnt: number;
-  burntCost: number;
   out: number;
   dropped: number;
   dealt: Record<string, number>;
@@ -123,7 +131,7 @@ export type Fight = {
   now: Event | null;
 };
 
-const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, spent: 0, burnt: 0, burntCost: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
+const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, spent: 0, owed: 0, burnt: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -199,7 +207,7 @@ function catches(es: EncSim, s: Fight, n: number): void {
   for (let k = 0; k < n; k++) {
     s.caught += 1;
     emitMech(es, WICK, "catch", s.caught, () => "The wick catches.");
-    later(es, s, { ev: "catch" });
+    later(es, s, { ev: "catch", n: s.caught });
   }
 }
 
@@ -214,7 +222,6 @@ function burnedWords(es: EncSim, s: Fight): void {
 }
 function burn(es: EncSim, s: Fight, cards: readonly CardUid[]): void {
   s.play.burnt = cards.length;
-  s.play.burntCost = cards.reduce((n, uid) => n + Math.max(1, faceCost(es, uid)), 0);
   for (const uid of cards) toExhausted(es, uid);
   burnedWords(es, s);
 }
@@ -321,7 +328,7 @@ function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   if (candle) s.candled = true;
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
-  Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, burntCost: 0, out: 0, dropped: 0 });
+  Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, out: 0, dropped: 0 });
   emitMech(es, WICK, "twice", 1, () => `${def.name} happens twice.`, { card });
   const face = es.run.deck[card]!.tier > 0 && def.type !== "junk" ? def.upgraded : def.type === "junk" ? null : def.base;
   if (face === null) return;
@@ -340,9 +347,10 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   near: (es) => (countsAsOne(es) || es.enc.player.energy === 2 ? 1 : 0),
   wins: (es, s) => (countsAsOne(es, energyAtWin(es, s)) ? 1 : 0),
   caught: (_es, s) => s.caught,
+  /** Which catch of the turn is being answered. */
+  nth: (_es, s) => s.now?.n ?? 0,
   spent: (_es, s) => s.play.spent,
   burnt: (_es, s) => s.play.burnt,
-  burntCost: (_es, s) => s.play.burntCost,
   burnedBy3: (es) => Math.floor(es.enc.piles.exhausted.length / 3),
   out: (_es, s) => s.play.out,
   dropped: (_es, s) => s.play.dropped,
@@ -359,7 +367,6 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   deck: (_es, s) => s.deck,
   lacks: (es, _s, ctx) => Math.max(0, 6 - COUNTS.hand(es, _s, ctx)),
   allBleeding: (es) => es.enc.enemies.reduce((n, e) => n + e.statuses.bleeding, 0),
-  twelves: (es) => Math.floor(es.enc.player.block / 12),
   came: (_es, s) => s.now?.n ?? 0,
   drew: (_es, s) => s.now?.n ?? 0,
   brighter: (_es, s) => s.brighter,
@@ -376,7 +383,14 @@ const stayedOf = (s: Fight, ctx: EffectCtx): number => (ctx.source.src === "card
 function energyAtWin(es: EncSim, s: Fight): number {
   const { phase, player, turnState, piles } = es.enc;
   const playing = phase === "player" && (turnState.played > 0 || piles.resolving !== null);
-  return playing ? player.energy : s.ended ?? player.energy;
+  return playing ? player.energy + (es.enc.outcome === null ? 0 : s.play.owed) : s.ended ?? player.energy;
+}
+
+/** The energy a card has still to give, by the words it has not got to yet. */
+function owed(es: EncSim): number {
+  const sum = (ops: Effect, ctx: EffectCtx): number =>
+    ops.reduce((n, op) => n + (op.op === "gainEnergy" ? Math.max(0, evalAmount(es, op.n, ctx)) : op.op === "if" ? sum(evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : 0), 0);
+  return es.stack.reduce((n, { effect, next, ctx, gate }) => (ctx.source.src === "card" && gate === undefined ? n + sum(effect.slice(next), ctx) : n), 0);
 }
 
 /** What the beacon you fight for gives for each light: the last one ends the run, and takes nothing. */
@@ -427,12 +441,12 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   return evalCondition(es, need.is, ctx);
 };
 
-const BEAM = key("beam");
+const GROUND = [key("beam"), key("wake")];
 const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
-/** First Light under the Ground Lens, which hits every foe. */
+/** First Light and Afterglow under the Ground Lens, which hit every foe. */
 function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
-  if (card !== BEAM || !run.relics.includes(LENS)) return face;
+  if (!GROUND.includes(card) || !run.relics.includes(LENS)) return face;
   let out = wide.get(face);
   if (out === undefined) wide.set(face, (out = { ...face, effect: face.effect.map((op) => (op.op === "damage" ? { ...op, target: { sel: "allEnemies" } } : op)) }));
   return out;
@@ -468,7 +482,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, drawn: 0, free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
-  draw: (es, s, chassis) => Math.max(0, chassis + (es.enc.turn === 1 ? drawBy(s.waiting) : handStays(es.game) ? -FEWER : 0)),
+  draw: (es, s, chassis) => Math.max(0, chassis + (es.enc.turn === 1 ? drawBy(s.waiting) - (s.lit === 0 && es.run.act > 1 ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
@@ -557,10 +571,12 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     const back = (hit.absorbed ?? 0) * s.wave;
     if (back > 0) dealHit(es, SELF.source, { unit: "player" }, { unit: "enemy", uid: hit.source.enemy }, back, false);
   },
-  foeFell(es, _s, foe) {
+  foeFell(es, s, foe) {
+    s.play.owed = owed(es);
     const [times] = rules(es, "gaff");
     const to = standingOr(es, foe.uid);
-    if (times === undefined || to === null) return;
+    // One that leaves with its health has not fallen.
+    if (times === undefined || to === null || foe.hp > 0) return;
     for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
   keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : 0),
@@ -568,7 +584,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   handChoice: {
     take(es, s, _ev, card) {
       s.play.burnt += 1;
-      s.play.burntCost += Math.max(1, faceCost(es, card));
       toExhausted(es, card);
     },
     words: (ev) => ({ pick: "burn", done: ev === "burn" ? "" : "burn no more" }),

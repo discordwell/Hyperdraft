@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
@@ -462,11 +462,18 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   let symbolTurns = 0;
   // One named by a Defeat step who lies beaten (core engine/down.ts) is done with, unless he is up again before the rest is.
   const lain: DownState[] = [];
-  for (const b of es.enc.progress.beats) {
+  const { enc } = es;
+  for (const [i, b] of enc.progress.beats.entries()) {
     // Any one of its steps is enough: the soonest.
     if (b.any === true) {
       const soonest = Math.min(...b.steps.map((s) => (s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace))))));
       if (Number.isFinite(soonest)) turns += soonest;
+      continue;
+    }
+    // A man whose fall ends the case is all of its last beat; one who gets up is beaten once and a half, or once with the rest done.
+    const his = b.steps.find((s) => s.key === endsWith(es.game.content, enc.caseId, enc.progress.beats, i));
+    if (his !== undefined) {
+      if (!his.filled) turns += hisTurns(es, b.steps, his, pace);
       continue;
     }
     for (const s of b.steps) {
@@ -493,6 +500,18 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   const rest = turns;
   for (const d of lain) turns += (metChance(d.up, es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
   return { turns, symbolTurns };
+}
+
+/** Turns until the man whose fall ends the case is down for good (core engine/down.ts): his health, and the half he gets up with or the steps that keep him down. */
+function hisTurns(es: EncSim, steps: readonly StepState[], his: StepState, pace: Pace): number {
+  const goal = his.def.goals[0] as { readonly goal: "defeat"; readonly enemy: DefeatTarget };
+  const down = lying(es).find((d) => defeats(goal.enemy, d.enemy));
+  const he = es.enc.enemies.find((e) => defeats(goal.enemy, e));
+  const first = down === undefined ? wayTurns(es, his, goal, pace) : 0;
+  if (typeof goal.enemy !== "string" || !mayGetUp(es, goal.enemy) || (he?.falls ?? 0) > 0) return Number.isFinite(first) ? first : 0;
+  const rest = steps.reduce((n, s) => n + (s === his || s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace)))), 0);
+  const again = standingHealth(es, down?.enemy ?? he ?? { enemy: goal.enemy, maxHp: enemyDef(es.game.content, goal.enemy).hp }) / pace.damage;
+  return (Number.isFinite(first) ? first : 0) + Math.min(rest, again);
 }
 
 /** The full HP of the enemy a Defeat way names that is not on the board yet: by type, or by the fixed cast of a slot in its case's waves; Infinity if none can come. */

@@ -101,10 +101,10 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   twice: makes(T.twice), spring: reads(T.later),
 };
 const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
-  spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches),
-  burnt: reads(T.burn), burntCost: reads(T.burn), burnedBy3: reads(T.burn),
+  spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches), nth: reads(T.catches),
+  burnt: reads(T.burn), burnedBy3: reads(T.burn),
   lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
-  dropped: reads(T.block), twelves: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
+  dropped: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
   hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
@@ -862,7 +862,7 @@ export const terms: GameTerms = {
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
-        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, and there a warm bed heals what you pay for, ${BED.each} gold for each health, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, as much again in a warm bed there for ${BED.each} gold a health, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
         `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
       ],
@@ -930,12 +930,11 @@ export const terms: GameTerms = {
       name: "cove",
       kind: "term",
       forms: ["[Cc]oves?", "Resting"],
-      short: "A quiet stop. Rest to heal, pay for a warm bed, or upgrade a card.",
+      short: "A quiet stop. Rest to heal, or upgrade a card. A warm bed there heals you for gold.",
       page: [
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
-        `A warm bed costs ${BED.each} gold for each health it heals. It heals you to full, or as far as your gold goes.`,
-        `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
-        "You do one of the three, then sail on.",
+        `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run. You do one of the two, then sail on.`,
+        `Before that you can sleep once in a warm bed. It heals as much as resting, for ${BED.each} gold a health, or as far as your gold goes.`,
         "Your lantern stays as it is.",
         ...each(RELICS.stone, (it, n) => `With a ${it}, resting puts ${n} lights in it.`),
       ],
@@ -1051,7 +1050,7 @@ export const terms: GameTerms = {
       id: "healing",
       title: "Healing",
       text: [
-        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, or pay ${BED.each} gold there for each health. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
+        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, and as much again in a warm bed there, for ${BED.each} gold a health. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
       ].join("\n"),

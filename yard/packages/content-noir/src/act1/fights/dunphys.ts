@@ -23,7 +23,7 @@ export const dunphys: Fight = {
     mech: says(`As your turn ends, add up what the cards left in your hand cost. Reach his number and you win ${POT} gold. Miss it and you pay ${STAKE}.`, "Your unused cards are your hand", {
       rule: { id: "his_number", who: SILK, step: TABLE, to: rewritten("Open his cash drawer", [symbols(5, "lens", "key")]), numbers: [3, 4, 5, 4, 5], pot: POT, stake: STAKE },
     }),
-    place: { plate: "bg/case/rosa_hears_things", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_back_room_at_dunphys", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: SILK }, says: "Cards don't care who's asking, Mr. Sloane." },
     people: [],
     enemies: [slot(SILK), slot(GOON), slot(GOON)],
