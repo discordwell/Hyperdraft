@@ -4,7 +4,7 @@
 //
 // Dame Gunnora Tull speaks in the opening, and as little as she can after that. Loy is always grateful.
 
-import type { ActNo, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
+import type { ActNo, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, RunView, Speaker } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "./people.ts";
 import { PEOPLE } from "./people.ts";
 
@@ -120,11 +120,14 @@ export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
   { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy sit there" },
 ].map((f) => [f.id, f]));
 
-/** What the dealer says as she comes to his stall, one of an act's two. Nobody says anything where she sleeps. */
-const STALL: Readonly<Record<number, readonly [string, string]>> = {
-  1: ["Everything’s had one owner.", "It’s all dead. I check."],
-  2: ["It’s dearer in town. It’s the same stuff.", "I don’t do soft. Soft’s three doors down."],
-  3: ["If you break it, I’ll buy it.", "I’m shut Friday."],
+/** What the dealer says as she comes to his stall: the first of an act's, then the next. Five, for a road has four of his stalls at most. Nobody says anything where she sleeps. */
+const STALL: Readonly<Record<number, readonly string[]>> = {
+  1: ["Everything’s had one owner.", "It’s all dead. I check.", "A crack’s a third off. Two cracks goes by weight.", "Nine pound of that’s glue. I’ve taken it off the price.", "I don’t hold things for people. They don’t come back."],
+  2: ["It’s dearer in town. It’s the same stuff.", "I don’t do soft. Soft’s three doors down.", "There’s no whole ones. They go before I’ve got them off the cart.", "They buy by the look here. I still weigh it.", "Seven a pound in, eleven out. The rest is rent."],
+  3: ["If you break it, I’ll buy it.", "I’m shut Friday.", "It’ll all be half this on Saturday.", "That’s court plate. A third of it’s paint.", "If it’s still wet I take it off the weight."],
 };
-/** `row`: the row the shop stands on, so that the next one says the other. */
-export const stallSays = (act: number, row: number): string => (STALL[act] ?? STALL[1]!)[row % 2]!;
+/** What he says at the stall she stands at: he never says a thing twice in a run. */
+export function stallSays(run: Pick<RunView, "act" | "map">): string {
+  const been = (run.map?.stops ?? []).filter((s) => s.kind === "shop" && s.been === "taken").length;
+  return STALL[run.act]?.[Math.max(0, been - 1)] ?? "";
+}

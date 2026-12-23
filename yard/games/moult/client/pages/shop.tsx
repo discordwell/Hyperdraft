@@ -57,14 +57,13 @@ export function Shop(props: Props) {
   const can = !shop.removalUsed && gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, gold);
   const open = taking && can;
-  const row = o.run.map?.stops.find((s) => s.id === o.run.map?.at)?.row ?? 0;
   const leave = legal.find((l) => l.action.t === "leaveFence");
   const scale = phone ? 0.78 : 1.03 * u;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" picture={inAct("shop", props.model)} className="m-shop">
-          <Heading line={<span data-words="story">{stallSays(o.run.act, row)}</span>}>{DEALER.name}</Heading>
+          <Heading line={<span data-words="story">{stallSays(o.run)}</span>}>{DEALER.name}</Heading>
           <div className="m-wares">
           <Deal
               zone="shop"
