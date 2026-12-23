@@ -13,6 +13,7 @@ import { World } from './World';
 import words from './words.json';
 import lesson from './lesson.json';
 import './minecraft.css';
+import './read.css';
 import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
@@ -101,6 +102,7 @@ export default defineGame<McBoard>({
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words.keywords,
+  says: (_, where) => (where === 'hand' ? ['name'] : []),
   spoken: words.spoken,
   wiki: true,
   about: (card) => ({
