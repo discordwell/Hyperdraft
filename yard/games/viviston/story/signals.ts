@@ -143,7 +143,7 @@ export const SIGNALS = {
   },
   directions: {
     acts: [2],
-    picture: "A Lapwing made for four, with a Melk engine bolted to it and all its lamps on.",
+    picture: "A Lapwing made for four, with a Melk engine bolted to it and every light it has on.",
     says: ["There are ten in there, Melk and Bitaxi together, all very young. They'd like to know which way Viviston is. We said there's a war on.", "They know, they said. That's why they can't ask anybody else."],
     choices: [
       { id: "tow", label: "Take them in past the guns", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }], then: "They've got a floor in the north quarter. You can see their light." },
@@ -177,7 +177,7 @@ export const SIGNALS = {
     says: ["There's one man with it. It's for the crew of the big ship, he says, and nobody's come for it.", "He can't go home until it's been taken."],
     choices: [
       { id: "all", label: "Take all nine hundred", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }], then: "It was packed in containers. We've kept the containers." },
-      { id: "table", label: "Take one, and ask if he needs all those lances", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
+      { id: "table", label: "Take one, and ask what else he'd like to be rid of", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
     ],
   },
   eastSide: {

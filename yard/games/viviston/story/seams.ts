@@ -90,7 +90,7 @@ export const PROVOST: Scene = {
 
 export const ENDINGS = {
   wonLit: {
-    picture: "Berth fourteen with every lamp on, and a small woman on it with a slate, looking up.",
+    picture: "Berth fourteen with every light on, and a small woman on it with a slate, looking up.",
     says: ["Berth fourteen. Mrs. Adeyemi's shorter than she sounds."],
   },
   wonDark: {
