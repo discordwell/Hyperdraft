@@ -16,7 +16,8 @@ import { game as skating } from "../../../games/only-skating/content/index.ts";
 import { game as pelagic } from "../../../games/pelagic/content/index.ts";
 import { changesOnHard, describeEnemy, foeHealth, plainSentence, sameOnHard, traitLines } from "../src/behaviour.ts";
 import type { Called } from "../src/behaviour.ts";
-import { onHard } from "../src/hard.ts";
+import { firstOnHard, onHard } from "../src/hard.ts";
+import { layActs } from "../src/plan/core-acts.ts";
 import { coreDeal, corePlan } from "../src/plan/core.ts";
 import type { OwnPlan, PlanSource } from "../src/plan/core.ts";
 import { held } from "../src/plan/held.ts";
@@ -51,10 +52,29 @@ describe("the page a run is planned from", () => {
     const at = html.indexOf('id="on-hard"');
     expect(at).toBeGreaterThan(0);
     const said = words(html.slice(at, html.indexOf("</article>", at)));
-    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
+    for (const line of ["The map and every chance on this page are the same as on Regular, except for Act 1's first fights: Hard has its own.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
     const taken = html.indexOf('class="pl-taken"');
     expect(html.slice(taken, html.indexOf("</p>", taken))).toContain('<a href="#on-hard">');
     expect(taken).toBeLessThan(html.indexOf('class="pl-view"'));
+  });
+
+  // Regression (2026-12-23): the page gave Wolves at the Door 9.6% and called every chance the same there, and no run on Hard
+  // meets them.
+  it("shows no fight with Regular's chance and no word whose chance on Hard is nothing or another", () => {
+    const runs = Array.from({ length: 1200 }, (_, n) => initialRun(delve, { seed: seed(n + 1), difficulty: "hard" }));
+    const stops = [...layActs(delve, runs).values()].flatMap((act) => [...act.met.values()]);
+    const met = new Map<string, number>(stops.flatMap((by) => [...by].map(([id, n]) => [`k:${id}`, n / [...by.values()].reduce((a, b) => a + b, 0)] as const)));
+    const who = plan.acts.flatMap((a) => Object.values(a.who ?? {}).flat());
+    const said = (word: string) => who.filter((w) => w.says?.includes(word)).map((w) => w.name).sort();
+    expect(said("On Hard it never comes.")).toEqual(who.filter((w) => !met.has(w.page!)).map((w) => w.name).sort());
+    expect(said("On Hard it comes more often.")).toEqual(who.filter((w) => (met.get(w.page!) ?? 0) > w.chance + 0.03).map((w) => w.name).sort());
+    expect(words(planPage(plan))).toMatch(/Wolves at the Door [\d.]+% [^%]*On Hard it never comes\./);
+    // A game whose Hard starts as Regular does says neither.
+    for (const game of [beast, lastTrain, mothlight, skating, pelagic]) {
+      const all = Object.values(game.content.cases).map((c) => c.id);
+      expect(onHard(game, all)[0], game.content.name).toBe("The map and every chance on this page are the same as on Regular.");
+      expect(all.flatMap((id) => firstOnHard(game, id) ?? []), game.content.name).toEqual([]);
+    }
   });
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one or two", () => {
