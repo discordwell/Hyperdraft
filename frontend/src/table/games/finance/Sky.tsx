@@ -11,7 +11,7 @@ const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
 const LIFE = 900;
 /** One that bursts swells and trembles for so long first. */
 export const SWELLS = 110;
-const PARTY = 150;
+const PARTY = 230;
 
 /** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. `party`: you have won, and all the paper of the street is in the air. */
 export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
@@ -73,14 +73,14 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
           g.rotate(now / 700 * (b.k - 0.5) + i);
           g.fillStyle = COLOURS[i % COLOURS.length];
           g.globalAlpha = 0.8;
-          const wide = party && i % 3 === 0 ? 9 : 6, tall = (party ? 15 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
+          const wide = party ? 8 + (i % 3) * 3 : 6, tall = (party ? 19 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
           g.fillRect(-wide / 2, -tall / 2, wide, tall);
           g.restore();
         });
       }
       scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
       for (const s of scraps.current) {
-        const early = Math.max(0, s.t0 - now) / SWELLS, t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
+        const early = Math.min(1, Math.max(0, s.t0 - now) / SWELLS), t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
         if (!s.img.complete || !s.img.naturalWidth) continue;
         const far = 1 - (1 - k) ** 3, swell = t ? 1 : 1.16 - 0.16 * early, shiver = t ? 0 : Math.sin(now / 9) * 2.5;
         g.save();

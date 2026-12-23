@@ -18,7 +18,7 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   const { step, steps, coming, beat, lookingBack, over } = table;
   const was = useRef<{ n: number; board: Board; beat: Beat | null; lookingBack: boolean } | null>(null);
   const ended = useRef(over !== null); // one that was over when it was opened ends without a sound
-  const begun = useRef(steps.length > 1);
+  const begun = useRef(step?.n !== 0); // gone on with, and not begun
   useEffect(listen, []);
 
   useEffect(() => {
@@ -72,14 +72,18 @@ function useHandHeard(): void {
   const source = hold?.source ?? null;
   const now = { raised, source, sent, aim, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);
+  const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
     const prev = was.current;
-    was.current = now;
-    if (prev.n !== now.n) return; // the board has changed under the hand
-    if (sent && !prev.sent) return source ? say('drop') : undefined;
+    was.current = prev.n === now.n ? now : { ...now, source: null }; // a new board puts down what was held
+    if (prev.n !== now.n) return;
+    if (sent && !prev.sent) {
+      letGo.current = now.n;
+      return source ? say('drop') : undefined;
+    }
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
     if (source && source !== prev.source) return say('lift');
-    if (!source && prev.source && !sent && !prev.sent) return say('back');
+    if (!source && prev.source && letGo.current !== now.n) return say('back');
     if (aim !== null && aim !== prev.aim && !marked && !sent) return say('aim');
     if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
   });

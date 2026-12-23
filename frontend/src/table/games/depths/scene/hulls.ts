@@ -41,7 +41,7 @@ export function picture(url: string): Promise<HTMLImageElement | null> {
   if (!known) {
     known = new Promise((ok) => {
       const i = new Image();
-      i.onload = () => ok(i);
+      i.onload = () => void i.decode().catch(() => {}).then(() => ok(i)); // unpacked now, and not in the picture it is first drawn in
       i.onerror = () => ok(null);
       i.src = url;
     });
@@ -90,8 +90,11 @@ function dressed(img: HTMLImageElement, px: number): Dress {
   return { lit, dark, shade };
 }
 
+let fetched = false;
 /** Fetches every hull while nothing else is asked for: a boat that is found has its painting at once. */
 export function fetchHulls(): void {
+  if (fetched) return;
+  fetched = true;
   const left = [...HULLS.values()];
   const next = () => {
     const hull = left.pop();

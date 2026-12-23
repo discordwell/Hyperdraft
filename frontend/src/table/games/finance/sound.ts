@@ -163,7 +163,7 @@ export default {
       if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind];
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return [{ voice: 'block' }];
-      if (step.kind === 'send') return [{ voice: 'lift', gain: 4 }];
+      if (step.kind === 'send') return [{ voice: 'block' }]; // its rope is let out, and is taut again
       if (step.kind === 'back') return [{ voice: 'back' }];
       if (step.kind === 'borrow' || step.kind === 'repay') return step.by === 'you' && performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent', gain: step.by === 'you' ? 0 : -4 }]; // at the pump every stroke was heard
       return usual;
