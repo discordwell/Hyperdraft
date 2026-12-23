@@ -1098,7 +1098,9 @@ export class Store<G extends GameShape> {
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     // Read before the run is written: the first steps are for somebody who has not played here.
     const { storage, uncounted } = this.deps;
-    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
+    const played = storage !== null && playedBefore(storage, this.game.ns);
+    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !played;
+    const { intro } = this.game.words;
     const profile = this.profileNow();
     const gone = mode === "run" ? this.leaving() : null;
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
@@ -1128,7 +1130,7 @@ export class Store<G extends GameShape> {
     this.asOne(() => {
       this.begin(session, this.game.slice.init());
       // A new run opens with the game's introduction, when it has one (L109).
-      if (run && opts.intro !== false && this.game.words.intro !== undefined) {
+      if (run && opts.intro !== false && intro !== undefined && !(intro.once === true && played)) {
         this.boardsNext = teaches;
         this.openIntro();
       } else if (teaches) this.openBoards();

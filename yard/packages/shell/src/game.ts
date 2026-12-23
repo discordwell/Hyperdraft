@@ -1385,6 +1385,12 @@ export type Intro = {
   /** What the player is doing, and why. */
   readonly doing: string;
   /**
+   * It opens by itself over this browser's first run alone, and again only when a player asks for it, in Settings (as
+   * asked, 2026-12-23: "Story pictures come at the first run, later only when somebody asks for them"). Absent: over
+   * every new run but the ending's AGAIN.
+   */
+  readonly once?: true;
+  /**
    * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
    * point of a run, as one game's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
    * Absent: none, the introduction from the box's top.
