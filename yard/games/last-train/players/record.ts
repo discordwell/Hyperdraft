@@ -76,6 +76,8 @@ export type FightRecord = {
   readonly carDealt: number;
   /** Block Daisy gained. */
   readonly block: number;
+  /** The moves the foes made. */
+  readonly acts: number;
   /** Cars a foe took off the train (knocked loose, hooked, pulled), and how many of those cards were laid again. */
   readonly lost: number;
   readonly relaid: number;
@@ -326,6 +328,9 @@ function decided(seat: Seat, state: GameState): LegalAction {
 
 export type FightMeta = { readonly tag: string; readonly deck: string; readonly player: string; readonly seed: number };
 
+/** The moves foes made in what a step told: a foe's turn that tells nothing was none. */
+const actsIn = (xs: readonly LogEntry[]): number => xs.reduce((n, x) => n + ("block" in x ? (x.block === "enemyAct" && x.children.length > 0 ? 1 : actsIn(x.children)) : 0), 0);
+
 /** One fight's track while it is played. */
 type Track = {
   turn: number;
@@ -343,6 +348,7 @@ type Track = {
   dealt: number;
   carDealt: number;
   block: number;
+  acts: number;
   lost: number;
   relaid: number;
   readonly lostCards: Set<number>;
@@ -369,10 +375,10 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
   const cap = o.cap ?? TURN_CAP;
-  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, cards: [], turnDealt: 0, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
+  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, cards: [], turnDealt: 0, dealt: 0, carDealt: 0, block: 0, acts: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
-    flatcars: trainOf(start)?.flatcars ?? 0, won, capped, hpStart: start.run.hp, hpEnd, dealt: t.dealt, carDealt: t.carDealt, block: t.block, lost: t.lost, relaid: t.relaid, hooked: t.hooked, turns: t.turns,
+    flatcars: trainOf(start)?.flatcars ?? 0, won, capped, hpStart: start.run.hp, hpEnd, dealt: t.dealt, carDealt: t.carDealt, block: t.block, acts: t.acts, lost: t.lost, relaid: t.relaid, hooked: t.hooked, turns: t.turns,
   });
   seat.bot.reset();
   let state = start;
@@ -419,6 +425,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     t.dealt += read.dealt;
     t.carDealt += read.carDealt;
     t.block += read.block;
+    t.acts += actsIn(r.events);
     for (const uid of read.lost) {
       t.lost++;
       t.lostCards.add(uid);

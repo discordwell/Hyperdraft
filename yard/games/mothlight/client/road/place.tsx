@@ -1,5 +1,5 @@
-// Where a road page stands: the whole window under the run bar, painted by one picture, with a layer over it that keeps
-// the size it was drawn at (898 high, as wide as the window's shape asks) and scales as one.
+// Where a road page stands: the whole window, painted by one picture, with a layer over it that keeps the size it was
+// drawn at (898 high, as wide as the window's shape asks) and scales as one. The string of lights hangs over its top.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -10,7 +10,6 @@ import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
-import { BAR_H } from "../table.tsx";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
@@ -29,14 +28,16 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 
 /**
  * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
- * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole.
+ * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole. `paint`: the picture
+ * with the same paint, where only who stands in this one is another.
  */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number };
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly paint?: Picture };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
 /** `out`: its left part, with the light that is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
+  ...(id.startsWith("lost:") ? { paint: pictureOf("lost", act) } : {}),
   ...(out ? { left: OUT_W } : {}),
   svg: async () => {
     await DRAWINGS.want();
@@ -57,10 +58,26 @@ const lives = new Map<string, Lives>();
 const ready = new Map<string, HTMLCanvasElement>();
 export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
-const KEPT = 8;
+const KEPT = 11;
+/** What of a drawing is not paint: what lives in it, and who stands there. */
+function peopled(key: string, drawn: string): void {
+  const living = livesOf(drawn);
+  if (living !== null) lives.set(key, living);
+  standing.set(key, standingIn(key, drawn));
+}
+/** The paint of another picture, with those who stand in this one. */
+async function shares({ key, svg }: Picture, of: Picture): Promise<HTMLCanvasElement> {
+  const [canvas, drawn] = await Promise.all([paint(of), svg()]);
+  peopled(key, drawn);
+  await standing.get(key);
+  ready.set(key, canvas);
+  return canvas;
+}
+
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
-export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
-  const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
+export function paint(of: Picture): Promise<HTMLCanvasElement> {
+  const { key, svg, share = 1, left } = of;
+  const known = painted.get(key) ?? (of.paint !== undefined ? shares(of, of.paint) : new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
@@ -73,13 +90,12 @@ export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanva
     };
     image.onerror = () => failed(new Error(`${key} did not draw`));
     void Promise.resolve(svg()).then(drawn => {
-      const living = livesOf(drawn);
-      if (living !== null) lives.set(key, living);
+      peopled(key, drawn);
       // They stand over the whole picture, not over the part of it that has lost its light.
-      standing.set(key, left === undefined ? standingIn(key, drawn) : Promise.resolve([]));
+      if (left !== undefined) standing.set(key, Promise.resolve([]));
       image.src = svgUrl(drawn);
     }, failed);
-  });
+  }));
   // One that did not come is asked for again by the next page that wants it.
   known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
   painted.delete(key);
@@ -108,25 +124,24 @@ export function Painted({ of }: { readonly of: Picture }) {
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
 }
 
-export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
+export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
-  const bar = props.bare === true ? 0 : BAR_H;
-  const scale = (props.box.size.h - bar) / HIGH;
+export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
+  const scale = props.box.size.h / HIGH;
   const page = useTurning("covered", paceOf(useStore().getSnapshot()));
   return (
-    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} />}
       {props.over}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
-      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>
   );
 }

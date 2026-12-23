@@ -93,7 +93,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps" | "twice">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
@@ -103,4 +103,5 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   // What comes is met, not told: the page of what comes says it, once it has stood before the player.
   then: { says: () => "When it falls, the fight isn't over." },
   keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
+  twice: { says: () => "It makes two moves each turn." },
 };

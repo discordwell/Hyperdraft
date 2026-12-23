@@ -197,7 +197,7 @@ export function payWords(w: Won): { readonly n: string; readonly tip: { readonly
 function Haul(props: { readonly won: Won; readonly o: Observation }) {
   const w = props.won;
   return (
-    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
+    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 4 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
         {w.fight}: beaten
       </h2>
@@ -267,7 +267,7 @@ function Sky(props: { readonly box: DesignBox; readonly won: Won | null; readonl
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const head = headOf(props.won);
   return (
-    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
+    <div className="col" data-part="sky" style={{ position: "absolute", left: -left, right: -right, top: BAR_H, height: head + DUSK, alignItems: "center", gap: 8, padding: "7px 16px 0", boxSizing: "border-box", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
       {props.children}
     </div>
   );

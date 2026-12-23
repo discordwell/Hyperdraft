@@ -586,7 +586,9 @@ export type CardPlayed = {
   readonly by: FigureId | null;
   /** When it is there, ms after the play's cue on the replay's clock; no effect of it lands sooner. */
   readonly there: number;
-  /** When it goes on: as its first effect lands, or as the hand has it back. */
+  /** When its first effect lands, and whether that is a blow; null for a play with none. */
+  readonly acts: { readonly at: number; readonly blow: boolean } | null;
+  /** When it goes on: a moment after its first effect has landed, or as the hand has it back. */
   readonly leaves: number;
   /** Where it ends, by the name a `card` beat gives it: a pile, or the hand; null for a card that lies in neither. */
   readonly to: string | null;
@@ -1195,10 +1197,13 @@ export type CardDrawn = {
   readonly readAt: number;
 };
 
+/** What a slot is drawn on: the page's form, and the face's width in design px. The shell always says it; a test that draws a slot by itself need not. */
+export type SlotAt = { readonly form: Form; readonly w: number };
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
-  readonly cost?: (face: CardFace) => ReactNode;
-  readonly rarity?: (face: CardFace) => ReactNode;
+  readonly cost?: (face: CardFace, at?: SlotAt) => ReactNode;
+  readonly rarity?: (face: CardFace, at?: SlotAt) => ReactNode;
   /**
    * How much of the title bar's right end the game's rarity mark takes, in design px, at a face `w` wide: the title
    * stops short of it (ask T7-rarity-pin: a tag pinned at the face's top right stood over the end of a long name on a
@@ -1207,14 +1212,14 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
-   * face too small to be read there (2026-12-23, as asked: "nothing one has to read stands under 16 px at 1728
+   * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
    * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes.
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
-  readonly pinned?: (what: string, h: number) => ReactNode;
+  readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
-  readonly band?: (face: CardFace, small?: boolean) => ReactNode;
+  readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
@@ -1338,7 +1343,7 @@ export type ShellTokens = {
   readonly button: Fill & { readonly frame: string };
   readonly tip: Fill;
   readonly chip: Fill & { readonly frame: string };
-  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield. */ readonly least?: number };
+  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number };
   readonly card: Fill & { readonly frame: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
   readonly stage: {
     /** The line round every figure, or null for none. */
