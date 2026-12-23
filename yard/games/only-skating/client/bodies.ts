@@ -101,7 +101,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.6 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.4, right: 0.52 }, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** The Attendants of three acts are one man. His coat is a little cooler than in his file, for beside blue stone the grey of it looks brown. */
 const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, coat: 0xe6edf8 };
 /** Whose body each foe has, and she (`player`). */
@@ -124,8 +124,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 }, top: 1.09 },
   deep_attendant: { ...attendant, coat: 0x828b9b },
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
-  // His sword on his shoulder, and trailing behind him.
-  oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.52 } },
+  // His sword on his shoulder, or trailing behind him: over the ground of the next man, and never off the page. Three of them with all of that to themselves stood at five eighths of his height, and she with them.
+  oathless: { body: "oathless", tall: 1, reach: { left: 0.33, right: 0.52 } },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.3 }, top: 1.07 },

@@ -214,9 +214,9 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
 /** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. */ readonly near?: Share })[]>> = {
   "a1-bells": [
-    { x: 0.56, y: 0.21 },
-    { x: 0.724, y: 0.21 },
-    { x: 0.922, y: 0.21 },
+    { x: 0.56, y: 0.21, near: { x: 0.56, y: 0.07 } },
+    { x: 0.724, y: 0.21, near: { x: 0.724, y: 0.07 } },
+    { x: 0.922, y: 0.21, near: { x: 0.922, y: 0.07 } },
   ],
   "a2-boss": [{ x: 0.412, y: 0.572, near: { x: 0.386, y: 0.56 } }],
   "a2-gap": [
@@ -228,6 +228,14 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
   "a3-private": [{ x: 0.428, y: 0.331 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],
 };
+
+/** How high such a number is, on a desk and on a phone, in px. */
+const CHALK_PX = { desk: 40, phone: 17 } as const;
+/** Where the foot of a place's `i`th number is on the page, all of it on the page, or null where it has none. */
+export function chalkedAt(key: string, i: number, stage: Rect, phone: boolean): Point | null {
+  const at = CHALKED[key]?.[i], to = phone ? (at?.near ?? at) : at;
+  return to === undefined ? null : { x: stage.x + to.x * stage.w, y: Math.max(stage.y + CHALK_PX[phone ? "phone" : "desk"], stage.y + to.y * stage.h) };
+}
 
 /** Places whose number is written on a thing that goes when the trick is done: it goes with it, and the next one's comes with that. */
 const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
@@ -244,9 +252,9 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
   return (
     <>
       {chalkedNow(props.trick, props.paid, since).map((n, i) => {
-        const at = CHALKED[props.trick.key]?.[i], to = props.phone ? (at?.near ?? at) : at;
-        return to === undefined || n === null ? null : (
-          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        const to = chalkedAt(props.trick.key, i, stage, props.phone);
+        return to === null || n === null ? null : (
+          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: CHALK_PX[props.phone ? "phone" : "desk"], lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}
           </span>
         );

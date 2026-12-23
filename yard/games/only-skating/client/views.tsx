@@ -660,7 +660,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     stays: was === undefined ? "stands" : "turns",
     take: (
       <>
-        <Glyph name={WORK[does].glyph} size={22} />
+        <Glyph name={WORK[does].glyph} size={24} />
         <span className="display">{WORK[does].take}</span>
       </>
     ),

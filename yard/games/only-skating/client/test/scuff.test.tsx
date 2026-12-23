@@ -37,7 +37,6 @@ function her() {
   const onBoard = (of: Map<string, T.Object3D>, name: string): T.Vector3 => at(of, name).sub(at(of, "board")).applyQuaternion(of.get("board")!.getWorldQuaternion(new T.Quaternion()).invert());
   return { root: rig.root, theirs, bones, draw, at, onBoard };
 }
-/** Upside down on the one hand that stands on the ground, she is no nearer to her board than her arm is long. */
 const ON_ONE_HAND = ["handplant", "inverted_540", "say_your_prayers"];
 /** On the board's own edge or its belly, whose sides her file has at places of their own. */
 const ON_ITS_SIDE = ["primo", "casper"];
@@ -58,10 +57,50 @@ describe("Scuff in the body out of her file", () => {
       if (!ON_ITS_SIDE.includes(slug)) for (const [shoe, was] of Object.entries(stood)) if (onBoard(theirs, shoe).distanceTo(was.theirs) < 0.02 && onBoard(bones, shoe).distanceTo(was.hers) > 0.02) off.push(`${slug} ${i}/8 ${shoe}`);
       for (const [hand, hold] of [["fist-1", stance.left], ["fist1", stance.right]] as const) {
         const apart = at(theirs, hand).sub(at(theirs, "board")).distanceTo(at(bones, hand).sub(at(bones, "board")));
-        if (hold && hold.w > 0.98 && apart > (ON_ONE_HAND.includes(slug) ? 0.18 : 0.02)) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
+        if (hold && hold.w > 0.98 && apart > 0.02) off.push(`${slug} ${i}/8 ${hand} by ${apart.toFixed(3)}`);
       }
     }
     expect(off).toEqual([]);
+  });
+
+  // Seen 2026-12-23: her fingers were a hand's length deep in the ledge, and her other hand as far short of the board over her.
+  it("stands on her hand in a handplant, with her fingers on the ground and not in it", () => {
+    const { root, draw } = her(), p = new T.Vector3(), low: number[] = [];
+    for (const slug of ON_ONE_HAND) for (const u of [0.3, 0.38, 0.44]) {
+      draw(stanceOf(trickFor(slug), u));
+      root.traverse((node) => {
+        if (!(node instanceof T.SkinnedMesh)) return;
+        let y = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < node.geometry.getAttribute("position").count; i += 3) y = Math.min(y, cornerOf(node, i, p).y);
+        low.push(y);
+      });
+    }
+    for (const y of low) expect(Math.abs(y + 0.5)).toBeLessThan(0.02);
+  });
+
+  it("has both feet level on the ground where she is off her board: behind it in a Block, knocked down, raising it", () => {
+    const { bones, draw, at } = her();
+    for (const [slug, u] of [["guards/900", 0.5], ["falls", 1], ["raise", 0.5]] as const) {
+      draw(stanceOf(trickFor(slug), u));
+      expect(Math.abs(at(bones, "shoe1").y - at(bones, "shoe-1").y), slug).toBeLessThan(0.015);
+    }
+  });
+
+  it("pushes with her back foot as she rides on: it stands in one place on the ground beside the board while she goes on past it", () => {
+    const { theirs, bones, draw, at } = her(), ride = trickFor("ride_on");
+    draw(stanceOf(ride, 0));
+    const [from, on] = [at(bones, "crown").x, at(bones, "shoe-1")];
+    const stood = [0.13, 0.2, 0.26, 0.32].map((u) => {
+      draw(stanceOf(ride, u), 1 / 60);
+      return { hers: at(bones, "shoe-1"), drawn: at(theirs, "shoe-1") };
+    });
+    for (const foot of ["hers", "drawn"] as const) {
+      expect(Math.max(...stood.map((s) => s[foot].x)) - Math.min(...stood.map((s) => s[foot].x)), foot).toBeLessThan(0.03);
+      expect(Math.max(...stood.map((s) => s[foot].y)), foot).toBeLessThan(on.y - 0.06);
+    }
+    expect(at(bones, "crown").x - from).toBeGreaterThan(0.2);
+    draw(stanceOf(ride, 1));
+    expect(at(bones, "shoe-1").distanceTo(on)).toBeLessThan(0.02);
   });
 
   it("lands a board that came half round under her with each foot on its own side and her toes the way they were", () => {
@@ -77,7 +116,7 @@ describe("Scuff in the body out of her file", () => {
 
   it("goes from picture to picture as the drawn one does: no hand, foot or head of hers jumps", () => {
     const { theirs, bones, draw, at } = her(), jumps: string[] = [], joints = ["fist1", "fist-1", "shoe1", "shoe-1", "crown"];
-    for (const slug of ["ollie", "pop_shove_it", "roast_beef", "kick_out", "casper", "stalefish", "guards/900"]) {
+    for (const slug of ["ollie", "pop_shove_it", "roast_beef", "kick_out", "casper", "stalefish", "guards/900", "ride_on"]) {
       const trick = trickFor(slug), last = Math.round((trick.ms * 60) / 1000);
       let was: readonly T.Vector3[] = [];
       for (let i = 0; i <= last; i++) {

@@ -24,7 +24,7 @@ import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { SLOT, apart as spread, crestOf, mayAsk, roomOf, scaleOf } from "../table.tsx";
+import { SLOT, apart as spread, crestOf, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -73,7 +73,7 @@ const INTENT_CHIP = { drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 
 export const INTENT_ROOM = INTENT_CHIP.above;
 /** How far over its figure's head a foe's intent stands on a phone: on it, the room a tap-high row of chips takes being dear. */
 const INTENT_GAP = 0;
-/** How much more room there is over a Bailiff: what a debt asks stands over his chips (phone/fight.tsx `ASKS_OVER`), and not across the horns under them. */
+/** How much more room there is over a Bailiff who asks a debt back: that stands over his chips (phone/fight.tsx `ASKS_OVER`), and not across the horns under them. */
 const OVER_HORNS = 9;
 /** Where the foes' part of the width starts, as a share of it, and the least that leaves her half of the stone. */
 const FOES_FROM = 0.46;
@@ -297,7 +297,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
   let u = Math.max(1, hero.y - TOP.foot);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - (mayAsk(f.enemy) ? OVER_HORNS : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
+  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - (f.asks === true ? OVER_HORNS : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));

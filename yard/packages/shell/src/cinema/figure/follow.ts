@@ -214,7 +214,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   }
 
   /** How far she has gone down for a hand and for a foot, and when. */
-  const down = { hand: new THREE.Vector3(), foot: new THREE.Vector3(), time: Number.NEGATIVE_INFINITY };
+  const down = { hand: new THREE.Vector3(), foot: new THREE.Vector3(), board: new THREE.Vector3(), time: Number.NEGATIVE_INFINITY };
   /** What a hand is short of the board by, she goes down: not in a handplant, where she stands on the other one. She goes there and comes up again as a body does, not from one picture to the next. */
   function goesDown(upright: number, time: number): void {
     const gone = time - down.time, share = gone >= 0 && gone < GAP ? 1 - Math.exp(-SINKS * gone) : 1;
@@ -226,8 +226,12 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
       const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * 0.97;
       if (short > 0) to.addScaledVector(way, (held * short) / far);
     }
-    to.multiplyScalar(smooth(upright * 1.4)).clampLength(0, 0.2 * tall);
-    lowers(down.hand.lerp(to, share), 0.8);
+    to.clampLength(0, 0.2 * tall);
+    down.board.lerp(to.clone().multiplyScalar(-smooth(-upright * 1.4)), share);
+    lowers(down.hand.lerp(to.multiplyScalar(smooth(upright * 1.4)), share), 0.8);
+    // Upside down on her other hand she cannot go to it: there the board comes to the hand, and her feet come with the board.
+    for (const name of ["board", "shoe-1", "shoe1"]) now.get(name)?.at.add(down.board);
+    for (const { c, arm } of limbs) if (arm) now.get(c)!.at.addScaledVector(down.board, smooth(holds(c)));
     to.set(0, 0, 0);
     // And for a foot that stands on the board where her leg is too short.
     for (const { c, a, long: [upper, lower], arm } of limbs) {
@@ -242,6 +246,12 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   function lies(): void {
     const low = lowest(solid);
     if (low < ground) lowers(new THREE.Vector3(0, ground - low, 0), 1);
+  }
+  /** Upside down she stands on a hand: the ground is under its fingers and not over them. */
+  const palms = cornersOn(["fist-1", "fist1", ...fingers.map(({ name }) => name)], ASKED);
+  function onHands(upright: number): void {
+    const up = Math.max(0, ground - lowest(palms)) * smooth(-upright * 1.4);
+    if (up > 0) for (const { at } of now.values()) at.y += up;
   }
   /** All of her but her feet and hands goes by so much, her seat by a `share` of it. */
   function lowers(by: THREE.Vector3, share: number): void {
@@ -302,7 +312,8 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
       fist(`fist${side}`, time);
     }
     const whole = stance.quaternion.clone().multiply(stood.turn.clone().invert());
-    goesDown(UP.clone().applyQuaternion(whole).y, time);
+    const upright = UP.clone().applyQuaternion(whole).y;
+    goesDown(upright, time);
     for (const { at, turn } of now.values()) {
       at.sub(stood.at).applyQuaternion(whole).add(stance.position);
       turn.premultiply(whole);
@@ -311,6 +322,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     // Her legs before her arms, which go round them.
     for (const limb of limbs) bend(limb, whole, time);
     closes();
+    onHands(upright);
     cloth(time);
     for (const { name, corners } of hung) now.get(name)!.at.y += Math.max(0, ground - lowest(corners));
     for (const [name, bone] of bones) {
