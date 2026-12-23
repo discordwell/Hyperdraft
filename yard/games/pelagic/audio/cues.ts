@@ -26,13 +26,15 @@ export const ONES = [
   "turn.start", "turn.hunt", "card.play", "lay", "unlay", "leave", "rise", "room", "eat.big", "vent.small", "vent.big", "hit.heavy", "stung", "dazzle",
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  // What a card does, on its way and where it lands (client/works.ts)
+  "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
   "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  // A boss's, each of which turns its fight but the last two: his sword breaks, he cannot stop bleeding, her lamp goes out; her jaws shut on one, his arm brings him one
   "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
   // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
   "boss.holds", "boss.closes",

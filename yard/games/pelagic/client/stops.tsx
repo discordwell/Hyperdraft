@@ -533,9 +533,15 @@ export function Unknown(props: Props) {
     );
   }
   const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
+  // On a ground of its own: the picture behind it has bright things anywhere.
+  const head = (
+    <div className="plate col" style={{ alignItems: "center", gap: 0, padding: phone ? "2px 16px" : "4px 24px 8px" }}>
+      {title}
       {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
+    </div>
+  );
+  return (
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={head} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
       {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );

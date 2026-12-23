@@ -10,8 +10,8 @@ import { frame } from './frame.ts'
 export type Den = { readonly full?: boolean, readonly asleep?: boolean }
 /** An act's den: the water and the rock, her lamp, the place she sleeps in, the place they practise in, and what stands before both. */
 export type Place = Readonly<Record<'behind' | 'before',() => readonly Piece[]>> & Readonly<Record<'lamp' | 'sleep' | 'practise',(d: Den) => readonly Piece[]>>
-/** What is drawn of it: all of it; one of its two places alone, with a light round it, to lie over the whole; or the den gone dark with her asleep. */
-export type Part = 'whole' | 'sleep' | 'practise' | 'asleep'
+/** What is drawn of it: all of it; one of its two places alone, with a light round it, to lie over the whole; the den gone dark with her asleep; or its water, rock and floor with nobody in, for the page of who stays home. */
+export type Part = 'whole' | 'sleep' | 'practise' | 'asleep' | 'empty'
 
 const dens: Readonly<Record<Act,Place>> = { blue, sparks, bottom }
 
@@ -23,6 +23,7 @@ export function restArt(act: Act, part: Part, full = false) {
   const den = dens[act], d = { full, asleep: part === 'asleep' }
   return inked(act,() => {
     if (part === 'sleep' || part === 'practise') return lit(lined(flat(den[part](d))) + flat(den.before()))
+    if (part === 'empty') return lit(flat([...den.behind(),...den.before()]))
     const whole = flat([...den.behind(),...den.lamp(d),...den.sleep(d),...den.practise(d),...den.before()])
     return lit(whole + (part === 'asleep' ? path(`M0 0H${frame.w}V${frame.h}H0Z`,'#0a1c2c').replace('/>',' opacity=".62"/>') : ''))
   })

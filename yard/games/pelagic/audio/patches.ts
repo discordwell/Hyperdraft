@@ -414,6 +414,20 @@ const ONE: { readonly [K in One]: Patch } = {
   "hunt.winds": fx(520, -9, (s) => { s.rush(0, 0.46, 160, 720, 1, 0.88, 1.1); s.voice(0, 0.46, D2 * 1.06, D2 * 1.5, 0.7, 4, 0.85); }, 2),
   // And again, out of the blow before it: shorter, and higher.
   "hunt.comes": fx(340, -8, (s) => { s.rush(0, 0.28, 240, 1100, 0.95, 0.86, 1.15); s.voice(0, 0.28, D2 * 1.4, D2 * 2.1, 0.45, 4, 0.8); }, 2),
+  // Her own cards, each over as it lands. Something small draws back, and darts.
+  "works.dart": fx(380, -11, (s) => { s.rush(0, 0.13, 1500, 800, 0.5, 0.4, 1.4); s.rush(0.12, 0.21, 900, 3400, 1, 0.88, 1.3); s.drop(0.02, up(D5, 5), 0.06, 0.35, 0.8); }),
+  // An arm of hers: the water it winds up in, and the lash of it.
+  "works.arm": fx(400, -8, (s) => { s.rush(0, 0.16, 420, 240, 0.7, 0.6); s.rush(0.12, 0.22, 260, 1700, 1, 0.9, 1); s.voice(0.02, 0.32, D3 * 0.75, D3 * 1.2, 0.35, 4, 0.8); }),
+  // Drawn in, and let out all at once through a narrow place.
+  "works.jet": fx(560, -7, (s) => { s.rush(0, 0.14, 900, 380, 0.6, 0.8, 1.2); s.rush(0.12, 0.4, 700, 2600, 1, 0.3, 0.8); s.burst({ at: 0.13, dur: 0.36, type: "highpass", freq: 3000, attack: 0.05, peak: 0.24 }); s.bubbles(0.16, 0.3, 10, 420, 1300, 0.35); }),
+  // It comes up from under them.
+  "works.boil": fx(620, -6, (s) => { s.rush(0, 0.42, 160, 1300, 1, 0.76, 0.7); s.bubbles(0.02, 0.5, 26, 150, 900, 0.7); s.voice(0, 0.34, D2, D2 * 1.4, 0.4, 5, 0.85); }),
+  "works.quake": fx(820, 0, (s) => { s.voice(0, 0.4, D2 * 0.75, D2 * 0.95, 0.9, 6, 0.8); s.press(0.05, 0.6, 0.6); s.grains({ at: 0.02, span: 0.6, count: 70, dur: [0.006, 0.03], freq: [180, 900], q: 1.4, db: [-12, 0], accel: 1.3 }); s.boom(0.33, 52, 0.42, 0.9); }),
+  "works.ink": fx(560, -8, (s) => { s.rush(0, 0.42, 520, 170, 1, 0.7, 0.8); s.voice(0.02, 0.36, D3 * 0.8, D3 * 0.62, 0.45, 4, 0.7); s.bubbles(0.2, 0.3, 7, 240, 420, 0.35); }),
+  // What it lands with, over the hit itself: teeth, a wet slap, and what boils off.
+  "works.snap": fx(200, -9, (s) => { s.shell(0, 980, 0.035, 0.7); s.bite(0.004, 0.09, 0.8); }),
+  "works.slap": fx(260, -6, (s) => { s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: 900, to: 260, q: 0.9, attack: 0.001, peak: 1 }); s.boom(0, 120, 0.13, 0.7); s.grains({ at: 0.02, span: 0.12, count: 14, dur: [0.004, 0.014], freq: [500, 1900], q: 3, db: [-14, -3] }); }),
+  "works.hiss": fx(620, -12, (s) => { s.burst({ at: 0, dur: 0.5, type: "highpass", freq: 3400, attack: 0.012, peak: 0.45 }); s.bubbles(0.02, 0.42, 14, 320, 900, 0.5); }),
   "hunt.eats": fx(760, -6, (s) => { s.voice(0, 0.4, 66, 58, 0.5, 7, 0.3); s.bite(0.02, 0.13, 0.6); s.glup(0.14, 92, 0.24, 1.5); s.glup(0.36, 78, 0.26, 1.2); }),
   "hunt.grows": fx(900, -6, (s) => { s.voice(0, 0.75, D2, D2 * 1.5, 1.1, 8, 0.7); s.voice(0, 0.75, D2 * 1.06, D2 * 1.6, 0.7, 6, 0.75); s.rush(0, 0.7, 180, 520, 0.5, 0.8); }, 2),
   // More of them: dark flicks closing in.

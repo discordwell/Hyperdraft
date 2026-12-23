@@ -48,7 +48,7 @@ function heard(store: Store<Shape>, does: () => void): string[] {
     const is = store.getSnapshot().model;
     const a = is === was ? null : audio.model!(was, is);
     was = is;
-    if (a !== null) out.push(a.sound);
+    for (const x of a === null ? [] : "sound" in a ? [a] : a) out.push(x.sound);
   });
   does();
   store.settleNow();
