@@ -41,7 +41,7 @@ import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, doormanAtHisDoor, greyManLetOut } from "./skin/after_you.ts";
-import { type Him, afterYou, gateShut, roomLeftOpen, roomShut } from "./skin/day_one.ts";
+import { type Him, afterYou, gateShut, hisPage, morning, notGoing, roomLeftOpen, roomShut, spiderKept, stillWaiting } from "./skin/day_one.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
@@ -129,8 +129,13 @@ const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on:
   [ART.close(1)]: { painting: "panel.act1_close", on: greyManShutIn },
   "scene/a3-end-room-open": { painting: "bg.yard.gate", on: roomLeftOpen, top: 90 },
   "scene/a3-end-room-shut": { painting: "bg.yard.gate", on: roomShut, top: 90 },
+  "scene/a3-end-kept": { painting: "bg.yard.gate", on: spiderKept, top: 90 },
   "scene/a3-end-gate": { painting: "bg.yard.gate", on: gateShut, top: 86 },
   "scene/a3-end-after-you": { painting: "panel.intro_2", on: afterYou, top: 0 },
+  "scene/a3-end-inside": { painting: "panel.intro_1", on: notGoing, top: 0 },
+  "scene/a3-end-waiting": { painting: "panel.intro_1", on: stillWaiting, top: 0 },
+  "scene/a3-end-page": { painting: "panel.intro_1", on: hisPage, top: 86 },
+  "scene/a3-end-morning": { painting: "panel.intro_1", on: morning, top: 0 },
 };
 
 /** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */

@@ -460,7 +460,8 @@ const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
  * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
  *
  * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
- * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in.
+ * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. The
+ * last is the end card's, his block with everybody this run shut in (client/back_in.tsx).
  */
 const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
 const WON_SET: Condition = { cond: "flag", flag: WON, set: true };
@@ -470,14 +471,14 @@ const ENDING_CHOICES: readonly (readonly { readonly shows: string; readonly line
   [{ shows: "scene/a3-end", lines: [0], when: [WON_SET] }, { shows: "scene/a3-end-room-open", lines: [4], when: [] }],
   [{ shows: "scene/a3-end", lines: [1, 2], when: [WON_SET] }],
   [{ shows: "scene/a3-end-room-shut", lines: [3], when: [WON_SET] }],
-  [{ shows: "scene/a3-end", lines: [5], when: [KEPT_SET] }],
+  [{ shows: "scene/a3-end-kept", lines: [5], when: [KEPT_SET] }],
   [{ shows: "scene/a3-end-gate", lines: [6], when: [] }],
   [{ shows: "scene/a3-end-after-you", lines: [7, 8], when: [] }],
-  [{ shows: "scene/a3-end", lines: [9, 10], when: [] }],
-  [{ shows: "scene/a3-end", lines: [11], when: [] }],
-  [{ shows: "scene/a3-end", lines: [12], when: [] }],
-  [{ shows: "scene/a3-end", lines: [13], when: [] }],
-  [{ shows: "scene/a3-end", lines: [14], when: [] }],
+  [{ shows: "scene/a3-end-inside", lines: [9, 10], when: [] }],
+  [{ shows: "scene/a3-end-waiting", lines: [11], when: [] }],
+  [{ shows: "scene/a3-end-page", lines: [12], when: [] }],
+  [{ shows: "scene/a3-end-morning", lines: [13], when: [] }],
+  [{ shows: "panel/end_card", lines: [14], when: [] }],
 ];
 const ENDING: readonly EndingSlot[] = ENDING_CHOICES.map((choices) => {
   const [first, ...rest] = choices.map((c) => ({ when: c.when, panel: c.shows, says: picturesOf("a3-end", [c.lines.map((i) => ENDING_LINES[i]!)])[0]![0].says }));
