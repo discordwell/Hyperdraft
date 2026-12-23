@@ -56,6 +56,7 @@ export function Shop(props: Props) {
   const can = !shop.removalUsed && gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, gold);
   const open = takesOut(model), short = (price: number): number => Math.max(0, price - gold);
+  const { shown, obs } = model, cut = shown === null || obs === null || shown === obs ? null : ((shown.run.deck.find((c) => !obs.run.deck.some((d) => d.uid === c.uid))?.uid ?? null) as number | null);
   const leave = legal.find((l) => l.action.t === "leaveFence");
   return (
     <>
@@ -99,6 +100,7 @@ export function Shop(props: Props) {
           cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: faceOf(c), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), why: staysWhy(c.card, o.run.deck) }))}
           gone={ends ? "Nothing else here is in your reach, so you leave." : ""}
           price={<Price n={shop.removalPrice} sold={false} short={0} />}
+          cut={cut}
           onBack={() => taking(false)}
         />
       )}

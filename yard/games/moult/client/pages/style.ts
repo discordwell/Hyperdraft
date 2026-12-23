@@ -440,6 +440,8 @@ const DECK = `
 .m-take.m-take:disabled { opacity: .45; }
 .m-take.m-take > span { text-transform: none; }
 .m-take.m-take:not(:disabled):not(:hover) .m-price { color: inherit; }
+.m-out[data-cutting] .m-top > :not(.m-head) { visibility: hidden; }
+.m-out[data-cutting] { overflow: hidden; }
 .m-out .m-card { position: relative; }
 .m-out .m-card[data-picked] { outline: calc(7 * var(--u)) solid ${INK.lobster}; outline-offset: calc(5 * var(--u)); }
 .m-stays { position: relative; display: block; opacity: .4; }
