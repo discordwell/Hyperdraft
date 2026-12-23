@@ -420,19 +420,23 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
   if (row === null) return null;
   const at: SpotAt = { es, s, now };
   const open = now.state === "open";
-  const still = now.state === "gone" && row.still !== undefined;
-  const own = open ? row.now?.(at) : still ? { says: said(row.still, isHard(es)), rule: said(row.still, isHard(es)) } : undefined;
+  const still = now.state === "gone" ? (row.still?.(at) ?? null) : null;
+  const note = open ? (row.note?.(at) ?? null) : null;
+  const own = open ? row.now?.(at) : still === null ? undefined : { says: still, rule: still };
   return {
     key: now.key,
+    here: row.foes === true ? "foes" : row.place === true && row.does === undefined && row.good === undefined ? "place" : "trick",
     state: now.state,
     n: now.n,
     on: [...now.on],
     things: { [row.thing]: now.state === "done" ? restsAt(row, at) : (row.at?.(at) ?? 0), ...row.things?.(at) },
-    note: open ? (row.note?.(at) ?? null) : null,
+    note: note === null || typeof note === "string" ? note : note.bad,
+    noteBad: note !== null && typeof note !== "string",
+    good: open && row.good?.(at) === true,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
-    still,
-    pays: still ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
+    still: still !== null,
+    pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? null) : null,

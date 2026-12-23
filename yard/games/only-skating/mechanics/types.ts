@@ -309,11 +309,17 @@ export type Lot = readonly { readonly name: string; readonly n: number }[];
 /** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
 export type SpotTrickView = {
   readonly key: string;
+  /** What is here: a `trick` to go for; a `place` that does what it does by itself, with nothing to be done to it; or only the `foes`, who say it themselves. */
+  readonly here: "trick" | "place" | "foes";
   readonly state: SpotNow["state"];
   readonly n: number;
   readonly on: readonly number[];
   readonly things: Readonly<Record<string, number>>;
   readonly note: string | null;
+  /** What the note says is bad news: past what the trick asks for, or what the next step costs her. */
+  readonly noteBad: boolean;
+  /** The place has turned the line to her good already, by its own count. */
+  readonly good: boolean;
   readonly says: string;
   readonly rule: string;
   /** It can't be done any more, and what `says` says goes on all the same. */

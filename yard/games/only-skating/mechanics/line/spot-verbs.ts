@@ -44,6 +44,10 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
 /** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. */
 export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean };
 
+/** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
+export type BadNews = { readonly bad: string };
+export const bad = (says: string): BadNews => ({ bad: says });
+
 export type SpotRow = {
   readonly says: Says;
   readonly rule: Says;
@@ -59,6 +63,8 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
+  readonly foes?: true;
   readonly boss?: FoeKey;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
@@ -126,14 +132,16 @@ export type SpotRow = {
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
-  /** What of its sentence goes on once the trick can't be done any more: a price it still takes. */
-  readonly still?: Says;
+  /** What of its sentence goes on once the trick can't be done any more: a price it still takes; null once it takes none. */
+  readonly still?: (at: SpotAt) => string | null;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
   /** Where the thing is left once the trick is done, 0 to 1; all the way, where the row doesn't say. */
   readonly rests?: (at: SpotAt) => number;
-  readonly note?: (at: SpotAt) => string | null;
+  readonly note?: (at: SpotAt) => string | BadNews | null;
+  /** Whether the place has turned the line to her good, for one that does it by its own count and not as the turn ends. */
+  readonly good?: (at: SpotAt) => boolean;
   /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where), null for one that is off it. */
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */

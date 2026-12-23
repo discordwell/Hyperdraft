@@ -35,9 +35,10 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
-import { phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, Model, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import { godName } from "./offer.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { besideHer, phoneLayoutOf } from "./phone/table.ts";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -51,13 +52,13 @@ export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
 
 // ---- sizes, in design px ------------------------------------------------------------------------------------------------
 
-/** The run bar's height over the fight: bar.tsx's on every other page, so the bar stands still from page to page. */
-export const BAR_H = 40;
-/** The hand's band along the bottom: a card's height with its margins. */
-export const BAND_H = 200;
+/** The hand's band along the bottom, under the kerb: a card's height, its margins, and the room the dearest stands taller by. */
+export const BAND_H = 240;
+/** The kerb over the band, as the page is 900 high, and the least share of it a lower page has: the iron the line runs on, and the stone under it. */
+const KERB = { iron: 54, stone: 96, at: 900, least: 0.85 } as const;
 /** The band's left column (Energy and the piles) and its right column (UNDO and the sticker). */
 export const COUNTERS_W = 150;
-export const END_W = 236;
+export const END_W = 246;
 /** The slots the hand always lays, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
@@ -80,19 +81,22 @@ const INTENT_ROOM = 48;
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
 const PERCH_REACH = 0.08;
-/** How far across the line's row reaches, as a share of the width: under the plates, it has the row to itself. */
+/** How far along the iron the line reaches, as a share of the width: what the crowd and her board say and her parts come after it. */
 const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
-const HERO_PLATE_W = 220;
-const PLATE_W = 200;
-/** The least a foe's plate is wide: three figures of health, the most beside them, and the bar ("161/161"). */
-const PLATE_HOLDS = 128;
-const PLATE_H = 64;
-/** The line under the plates: its chips and counts in one row, and the counter's words under it (line.tsx `LINE_ROW_H`). */
-const LINE_H = 60;
-/** The gaps under the plates: to the line, and from the line to the band. */
-const UNDER = { line: 8, band: 8 } as const;
+const PLATE_W = 210;
+/** A foe's part of the stone in a crowd, while there is room for every one: three figures of health, and a bar as long as the next one's. */
+const PLATE_HOLDS = 158;
+/**
+ * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
+ * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
+ * of them nearer her (the Last Park's first perch), his health is under him there too, `reach` px to her side on a narrow page.
+ */
+const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
+const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : PLATE_W / 2))));
+/** Where the line starts on the iron: past the act and its place, on a page that has the room to say them. */
+const LINE_FROM = { act: 176, narrow: 12, under: 1300 } as const;
 
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
@@ -304,10 +308,11 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const set: SetLevels = SET[place];
   const { w: W, h: H } = size;
   const bandTop = H - BAND_H;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: bandTop - BAR_H };
+  const stage: Rect = { x: 0, y: 0, w: W, h: bandTop };
   const on = (s: Share): Point => ({ x: stage.x + s.x * stage.w, y: stage.y + s.y * stage.h });
-  // The plates' row and the line stand from the band up; the contacts are the set's.
-  const plateY = bandTop - (UNDER.band + LINE_H + UNDER.line + PLATE_H);
+  // The kerb lies over the stage's foot; the contacts are the set's.
+  const tall = Math.max(KERB.least, Math.min(1, H / KERB.at)), iron = Math.round(KERB.iron * tall), stone = Math.round(KERB.stone * tall);
+  const kerb = { y: bandTop - iron - stone, iron, stone };
   const heroAt = on(set.hero);
   const floorY = stage.y + set.floor * stage.h;
   const perchesX = set.perches.map((p) => on(p).x);
@@ -358,7 +363,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
   const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
-  return { stage, bandTop, plateY, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
+  return { stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
 /**
@@ -396,9 +401,8 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   // foe's head to stand under the stage's top. Where the choice's rooms do not fit across, all stand on the floor.
   const chosen = pinsOf(foes, place);
   const g = rooms(box.size, foes, place, foes.map((_, i) => chosen.find((c) => c.i === i)?.perch ?? null));
-  const { stage, bandTop, plateY, heroAt, floorY, perchY, unit, k, drawn, heights, widths, reach, lefts0, from, to } = g;
+  const { stage, bandTop, kerb, heroAt, floorY, perchY, unit, k, drawn, heights, widths, reach, lefts0, from, to } = g;
   const heroX = Math.round(heroAt.x);
-  const heroPlateW = Math.min(HERO_PLATE_W, 2 * (heroX - EDGE));
   const pins = chosen.map((c) => ({ ...c, x: g.perchesX[c.perch]!, left: reach[c.i]! }));
   const arranged = pins.length === 0 ? null : arrange(widths, from, to, pins);
   const placed = arranged === null ? { pins: [] as typeof pins, lefts: lefts0 } : { pins, lefts: arranged };
@@ -408,16 +412,19 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
     const p = placed.pins.find((x) => x.i === i);
     return p === undefined ? floorY : perchY[p.perch]!;
   });
-  // A foe's plate stands under its feet, inside its own part of the row between its neighbours'. Where a crowd's feet
-  // stand closer than a plate's health needs, the plates stand apart as little as holds it, over the free ground by hers.
-  const least = Math.min(PLATE_HOLDS + GAP, (to - (heroX + heroPlateW / 2 + GAP)) / Math.max(1, foes.length));
-  const mids = apart(feetX, least, to - least / 2);
-  const bounds = mids.map((x, i) => ({ lo: i === 0 ? Math.min(from, x - least / 2) : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
+  // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
+  // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it.
+  const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
+  const mids = apart(feetX, least, to - least / 2, theirs + least / 2);
+  const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
+  const stoneY = kerb.y + kerb.iron;
+  const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
   const heroDrawn = unit * k;
   return {
     stage,
     bandTop,
-    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: Math.round(heroX - heroPlateW / 2), y: plateY, w: Math.round(heroPlateW), h: PLATE_H } },
+    kerb,
+    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: 0, y: stoneY, w: theirs - GAP, h: kerb.stone } },
     foes: foes.map((f, i) => {
       const x = Math.round(feetX[i]!);
       const height = Math.round(heights[i]!);
@@ -431,32 +438,35 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
         uid: f.uid,
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
         height,
-        plate: { x: plateX, y: plateY, w: plateW, h: PLATE_H },
+        plate: { x: plateX, y: stoneY, w: plateW, h: kerb.stone },
         intent: { x, y: Math.round(Math.max(stage.y + INTENT_ROOM - 6, head - 6)) },
-        land: { x: land, y: Math.round(Math.min(contact, plateY) - LAND_HALF) },
+        land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
       };
     }),
-    line: { x: EDGE, y: plateY + PLATE_H + UNDER.line, w: Math.round(W * LINE_TO) - EDGE, h: LINE_H },
+    line: { x: lineX, y: kerb.y, w: Math.round(W * LINE_TO) - lineX, h: kerb.iron },
     hand: { x: COUNTERS_W, y: bandTop + BAND_H - SLOT_MOST.h - 8, w: W - COUNTERS_W - END_W, h: SLOT_MOST.h + 8 },
     counters: { x: 0, y: bandTop, w: COUNTERS_W, h: BAND_H },
     endColumn: { x: W - END_W, y: bandTop, w: END_W, h: BAND_H },
   } satisfies FightLayout;
 };
 
+/** Half a foe's row of three signs, the most he shows of what he will do. */
+const INTENT_HALF = 90;
 /**
  * Where a line said over the stage stands (fight.tsx `SaidOver`): the top of the stage over Scuff, from the window's
  * edge to where the first foe's intent and plate stand, so it covers no intent, plate, card or control, and Scuff, the
  * shortest of the cast, stands under it.
  */
-const INTENT_HALF = 40;
 export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox): Rect {
   const to = Math.round(Math.min(box.size.w * FOES_FROM, ...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - INTENT_HALF)))) - GAP;
   return { x: EDGE, y: l.stage.y + GAP, w: Math.max(0, to - EDGE), h: Math.round(l.stage.h * 0.3) };
 }
 
-/** Where the Styles in play stand (the shell's ui/InPlay.tsx): at the desk where a line is said over the stage, on a phone under her line. */
-export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "line">, box: DesignBox): Rect {
-  return box.form === "phone" ? { x: l.line.x, y: l.line.y + l.line.h + GAP, w: l.line.w, h: IN_PLAY_H } : { ...saidRect(l, box), h: IN_PLAY_H };
+/** Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage. */
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox): Rect {
+  // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
+  if (box.form === "phone") { const r = besideHer(l, box); return { ...r, y: r.y + PHONE.tap + 2, h: IN_PLAY_H }; }
+  return { ...saidRect(l, box), h: IN_PLAY_H };
 }
 const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: under their row. */
@@ -803,14 +813,6 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means. */
-export function debtChip(gods: Gods): StatusChip | null {
-  const n = gods.owed.length;
-  if (n === 0) return null;
-  // The cold read (T7 r1 fixer, 2026-12-15): said as a person says it, each part of it one plain step.
-  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${DEBT_MEANS}` };
-}
-
 /** A foe's name as the fight shows it, by uid. */
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
 
@@ -855,17 +857,16 @@ export function phoneLineChips(mech: FightMech | null): StatusChip[] {
   ];
 }
 
-/** Her plate: health, Block, the game's statuses, her marks and the debts she owes; on a phone, the line's held and sand too. */
-export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, gods: Gods, phone = false): PlateModel {
+/** Her plate: health, Block, the game's statuses and her marks; on a phone, the line's held and sand too. What she owes stands on the kerb (kerb-bar.tsx). */
+export function heroPlate(o: Observation, enc: EncounterView, v: View | null, mech: FightMech | null, phone = false): PlateModel {
   const p = v?.encounter ?? null;
-  const debt = debtChip(gods);
   return {
     figure: FIG.hero,
     hp: v?.hp ?? o.run.hp,
     maxHp: o.run.maxHp,
     block: p?.block ?? enc.block,
     owner: "hero",
-    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(phone ? phoneLineChips(mech) : []), ...(debt === null ? [] : [debt])],
+    statuses: [...statusChips(p?.statuses ?? enc.statuses), ...markChips(mech, enc), ...(phone ? phoneLineChips(mech) : [])],
     intent: null,
     tip: `Health ${v?.hp ?? o.run.hp} of ${o.run.maxHp}. At 0 the run is over.`,
     page: HERO_PAGE,

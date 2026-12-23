@@ -46,11 +46,11 @@ describe("cards to pick from", () => {
       }
   });
 
-  it("stand two shelves deep in the shop with their prices, the parts and Leave", () => {
+  it("stand two shelves deep in the shop with their prices and the parts, over the kerb", () => {
     for (const [w, h] of [[1696, 876], [1600, 780], [2400, 1300]] as const) {
       const c = shopCard({ w, h });
       expect(7 * c.w + 6 * 12 + 40, `${w}x${h}`).toBeLessThanOrEqual(w);
-      expect(2 * (c.h + 24 + 26) + 162 + 3 * 14 + 44, `${w}x${h}`).toBeLessThanOrEqual(h);
+      expect(2 * (c.h + 24 + 26) + 162 + 2 * 14, `${w}x${h}`).toBeLessThanOrEqual(h);
     }
   });
 });

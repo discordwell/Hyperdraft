@@ -16,7 +16,7 @@ import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { acts, bad, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -110,6 +110,8 @@ function inLine({ es }: SpotAt, uid: number): readonly FoeTrait[] {
 
 /** Whether nobody has stepped in yet. */
 const firstRoom = (es: EncSim): boolean => es.enc.waves.every((w) => w.came === 0);
+/** What each who steps in does, for as long as somebody is to come: the sign's words once the room's own trick can't be done any more. */
+const toCome = (es: EncSim, says: string): string | null => (es.enc.waves.some((w) => w.came === 0) ? says : null);
 
 const number = (n: number): string => n.toLocaleString("en-US");
 
@@ -186,7 +188,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : tricksOf(s).length / LEDGES),
     note: ({ s }) => {
       const n = tricksOf(s).length;
-      return n === 0 ? null : n > LEDGES ? `${numberWord(n)}: too many` : `${numberWord(n)} of six`;
+      return n === 0 ? null : n > LEDGES ? bad(`${numberWord(n)}: too many`) : `${numberWord(n)} of six`;
     },
     worth: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : (0.5 * tricksOf(s).length) / LEDGES),
   },
@@ -242,7 +244,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     turnStarts: ({ now }) => void (now.n = 0),
     arrives: sawIt,
     at: ({ now }) => (now.n > THIRD ? 1 : now.n === THIRD ? 0.45 : 0),
-    note: ({ es, now }) => (now.n === THIRD - 1 ? `next one costs you ${third(isHard(es))} health` : now.n === THIRD ? "one more doubles it" : null),
+    good: ({ now }) => now.n > THIRD,
+    note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
     says: (h) => `A landing stops at one. Ride on: the flood hits for ${flood(h)}, takes the wet.`,
@@ -296,6 +299,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     thing: "frame",
     pays: [],
     arrives: ({ es, s }) => hangsBest(es, s),
+    still: ({ es }) => toCome(es, "Whoever steps in hangs your landing's best trick until he falls."),
     counts: (_, foe, card) => (card.framed !== undefined && card.framed === foe ? 2 : 1),
     does: ({ s }, end) => {
       const hung = end.t === "land" ? framedBy(s, end.foe) : undefined;
@@ -362,6 +366,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     pays: BIDS,
     either: true,
     arrives: ({ es }) => takesBlock(es.enc.player.block),
+    still: ({ es }) => toCome(es, "Whoever steps in takes the Block you have left."),
     opens: ({ es, now }) => void (now.on = theirs(es).slice(0, BIDS.length)),
     does: ({ es, s, now }, end) => {
       if (end.t !== "land" || s.landings > 0 || !now.on.includes(end.foe)) return null;
@@ -438,7 +443,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-rewrite": {
     says: (h) => `Landing with any Grip left costs ${heldOn(h)} health. Wipe out: the fight is over.`,
-    still: (h) => `Landing with any Grip left costs ${heldOn(h)} health.`,
+    still: ({ es }) => `Landing with any Grip left costs ${heldOn(isHard(es))} health.`,
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
     name: "The new ending",
     thing: "curtain",
@@ -460,6 +465,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es }, end) => (end.t === "ride" && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
     did: ({ es }) => walkOff(es),
     arrives: ({ es }) => takesCoin(longWay(isHard(es))),
+    still: ({ es }) => toCome(es, `Each to come takes ${longWay(isHard(es))} coin.`),
     came: ({ es, now }) => {
       if (!firstRoom(es)) now.state = "gone";
     },

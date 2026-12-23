@@ -400,6 +400,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "bones",
     pays: [],
     place: true,
+    foes: true,
     gone: ({ es, now }) => {
       if (now.n > 0) return;
       now.n = 1;
@@ -414,6 +415,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "rules",
     pays: [],
     place: true,
+    foes: true,
     ended: ({ es, now }, end) => {
       if (end.t === "ride") now.n += 1;
       else if (end.t === "land" && kindOf(es, "bedtime").includes(end.foe)) now.n = 0;
@@ -427,6 +429,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "lamp",
     pays: [],
     place: true,
+    foes: true,
     at: ({ s }) => (s.tricksThisTurn >= 3 ? 1 : 0),
   },
 };

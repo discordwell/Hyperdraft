@@ -43,11 +43,11 @@ import { script } from "../facts.tsx";
 import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, nextShort, offWords } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
-import { boardAt, stands } from "../spot-board.tsx";
+import { besideBoard, boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
@@ -373,11 +373,12 @@ describe("the replay of their turn", () => {
         for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
         expect(at.x, key).toBeGreaterThan(0);
       }
-      // By the last boss it hung behind the gods' feats, which stand along the top at the page's left (2026-12-23).
+      // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      expect(by.x).toBeLessThan(middle.x);
-      expect(by.drop).toBeGreaterThan(middle.drop);
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      expect(by.x).toBeGreaterThan(0);
+      expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
     }
   });
 
@@ -391,9 +392,20 @@ describe("the replay of their turn", () => {
     for (const box of [boxOf(1728, 934), box1024]) {
       const foes = layoutFor(box, encounterOf(o)!).foes;
       const at = boardAt(box.size.w, false, foes, says);
-      const foot = 94 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
+      const foot = 46 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
       for (const f of foes.filter((x) => x.intent.y < foot)) expect(at.x + at.w).toBeLessThan(f.intent.x - 60);
     }
+  });
+
+  // Regression (2026-12-23, a stranger at 1024 by 768): who is next in lay over the end of the sign, and hid what the trick pays.
+  it("says who is next in by number where their names have no room beside the place's sign", () => {
+    const shortAt = (key: string, box: (typeof box1024)): boolean => {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act: 3 } as never));
+      const { line } = mechOf(o)!;
+      const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
+      return nextShort(line, room, low);
+    };
+    for (const key of ["a3-hook", "a3-seen", "a3-lost"]) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, true]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
