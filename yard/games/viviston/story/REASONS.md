@@ -257,7 +257,7 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Curfew | It works by a slow swing that puts tired muscle to sleep, the longest-held first. |
 | Clearance | A blade a kilometre wide that everything has to let go for. |
 | Edict | It forbids one thing at a time, and announces the next. |
-| The Harrow | Its shield is as thick as tar, so the first thing we do each turn arrives a turn late. |
+| The Harrow | Its shield is as thick as tar, so the first two things we do each turn arrive a turn late. |
 | Runner | A small ship sent out to defend The Harrow. |
 | The Winter Garden | A garden behind glass must not be reached, so it keeps us out at the end of a tether. |
 | Lapwing | It is sent out to keep us off the glass. |
