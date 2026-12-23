@@ -83,8 +83,9 @@ export const PEOPLE = {
   },
   keepDry: {
     tier: "ship", looks: "container",
+    // One of the two comes back: with both lost he helped nobody (asked for so, 2026-12-23).
     fight: rule({
-      n: { x: 2, all: 14 }, text: "A hand that takes a container off your back takes {x:word}, as one container of {all}.",
+      n: { x: 2, all: 14 }, text: "A hand that takes a container off your back takes {x:word}, as one container of {all}. If it breaks, one of them is on your back again.",
       on: {
         grab: (c, a, _n, id, from) => {
           const x = c.thing(id);
@@ -93,10 +94,17 @@ export const PEOPLE = {
           const [next] = c.back().map((y, i) => ({ y, i, far: Math.abs((y.home ?? from) - from) })).sort((p, q) => p.far - q.far || (p.y.home ?? 0) - (q.y.home ?? 0) || q.i - p.i);
           if (!next) return;
           const both = c.bundle([x, next.y]);
-          if (both && !c.held(a).includes(both.id)) c.give(a, both.id);
+          if (!both) return;
+          if (!c.held(a).includes(both.id)) c.give(a, both.id);
+          c.note("keepDry", "pairs", `${String(c.noted("keepDry", "pairs") ?? "")},${both.id},`);
+        },
+        anyBroke: (c, _a, _n, what) => {
+          const pairs = String(c.noted("keepDry", "pairs") ?? "");
+          if (!pairs.includes(`,${what.id},`)) return;
+          c.note("keepDry", "pairs", pairs.replace(`,${what.id},`, ""));
+          c.stow(c.crate({ stands: true }));
         },
       },
-      asks: { text: "If it breaks, both containers are lost.", on: {} },
     }),
   },
   sixtieth: {

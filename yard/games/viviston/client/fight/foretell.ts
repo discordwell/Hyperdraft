@@ -8,7 +8,7 @@ import { caughtIn, foeOf, handOf, isWound, thingOf } from "./seam.ts";
 
 const sum = (events: readonly Ev[]): number => events.reduce((n, e) => n + (e.n ?? 0), 0);
 const said = (lines: readonly string[]): string => lines.filter((x) => x !== "").join(" ");
-/** What the rules say when a foe's act is done. An act that is not here is one of the foe's own, and says its name: a caught Cutter that still scraped seemed to cut as well (player five, 2026-12-22). */
+/** What the rules say when a foe's act is done. An act that is not here is one of the foe's own, and says its name: a caught Cutter that still scraped seemed to cut as well (2026-12-22). */
 const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
   shot: (e, f) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t),
   lob: (e, f) => e.by === f.id && e.t === "lob",
@@ -43,7 +43,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
   if (foe !== undefined) {
     const caught = ask.caught(foe), loses = sum(of("hurt", (e) => e.id === foe.id)), breaks = of("break", (e) => e.id === foe.id).length > 0, done = foe.acts.filter((a) => does(foe, a, end, caughtIn({ caught: (_, x) => ask.caught(x) }, f)));
-    // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", player five, 2026-12-22).
+    // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", a player, 2026-12-22).
     const goes = (a: Act): Act => { const at = a.t === "shot" ? of("aim", (e) => e.by === foe.id && e.at === foe.acts.indexOf(a))[0] : undefined; return at === undefined ? a : { ...a, rib: at.rib ?? null }; };
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
     const acts = shown.map((a) => {
@@ -51,12 +51,12 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
       return said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""]);
     });
-    // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (player five, 2026-12-22).
+    // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (2026-12-22).
     const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }
-    // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (player five, 2026-12-22).
+    // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
     return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);
   }
