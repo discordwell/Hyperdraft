@@ -549,9 +549,6 @@ const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
 /** The board she has taken, said once, over the run's first fight. */
 export const boardLine = (o: Pick<SkateObs, "run">, deal: Deal | null): Line_ | null => (deal !== null && o.run.act === 1 && o.run.day === 1 ? { by: deal.name, text: deal.face } : null);
 
-/** Whether her line waits for a ride before it lands (Hold It). */
-export const notYet = (line: LineView): boolean => line.board?.on === "hold-it" && line.board.held && line.cards.length > 0;
-
 /** What is said over the stage until her first action: on the first fight the board she has taken; else the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
 export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null, board: Line_ | null = null): readonly Line_[] => {
   if (board !== null) return [board];
@@ -778,7 +775,7 @@ export function Fight(props: Props) {
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
-            {mech !== null && notYet(mech.line) && m.shell.replayKind !== "other" && <NotYet rect={landRect(f)} />}
+            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f)} />}
           </div>
         );
       })}
