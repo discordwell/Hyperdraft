@@ -101,17 +101,20 @@ export function Garden() {
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
 export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly of: number; readonly ore: number; readonly ink: string; /** The art of what digging on wakes. */ readonly who: string; /** Whether its things move. */ readonly lively: boolean };
 
+/** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
+export type Strikes = { readonly of: object; readonly lead: number };
+
 /** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly open?: OpenRoom | null }) {
+export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
   return <>
     <Behind scene="reward" paints={chamber} />
-    {props.open != null && <Digging {...props.open} />}
+    {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
   </>;
 }
 
 /** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
-function Digging(props: OpenRoom) {
-  const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made);
+function Digging(props: OpenRoom & { readonly strikes: Strikes | null }) {
+  const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
   latest.current = props;
   const { home, face, hole, w: wide } = props.room, form = useForm();
@@ -157,6 +160,8 @@ function Digging(props: OpenRoom) {
     const s = stage.current;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
     dug.current = props.made;
+    if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
+    struck.current = props.strikes?.of ?? struck.current;
     s?.draw();
   });
   return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
