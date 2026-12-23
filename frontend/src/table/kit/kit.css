@@ -174,28 +174,12 @@
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }
 
-/* ---- a card held up to be read, in the games that do not do it themselves yet */
-.t-inspect-shade { z-index: 69; }
-.t-inspect { position: fixed; z-index: 70; display: flex; gap: 0; width: max-content; max-width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; border-radius: 14px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .45); pointer-events: none !important; animation: t-in .12s; }
-.t-inspect[data-pinned] { pointer-events: auto !important; }
-.t-inspect-face { flex: none; width: 290px; padding: 10px; }
-.t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
-.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
-.t-inspect-name { font: 700 21px/1.1 var(--t-display); }
-.t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
-.t-inspect-why { color: var(--t-bad); font-weight: 700; }
-.t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
-.t-inspect dt { font-weight: 700; }
-.t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
-.t-inspect > .t-close { position: absolute; top: 4px; right: 4px; }
+.t-announce-words { white-space: pre-line; }
 .t-term { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; }
 button.t-term { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 @media (max-width: 700px) {
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
-  .t-inspect { flex-direction: column; align-items: center; width: min(330px, calc(100vw - 16px)); }
-  .t-inspect-face { width: 230px; padding-bottom: 0; }
-  .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-undo small { display: none; }

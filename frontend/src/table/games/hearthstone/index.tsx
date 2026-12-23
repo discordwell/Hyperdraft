@@ -48,7 +48,6 @@ export default defineGame<Hearthstone>({
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,
-  says: () => [],
   terms: TERMS,
   wiki: true,
   about: (card, id, board) => ({
