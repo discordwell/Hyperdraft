@@ -273,12 +273,11 @@ export type CaseLine = {
  * One thing a spot's trick pays. The board, the map and the wiki draw it from here and the fight gives it from here
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
- * act's next hard fight; so many of those still to come who don't. `here` is what it does in the fight itself, in two or
- * three words. `for`: only where the trick was done with that kind (a shelf of the Larder's). `each`: what so much is paid
- * for each of ("a star").
+ * act's next hard fight. `here` is what it does in the fight itself, in two or three words. `for`: only where the trick was
+ * done with that kind (a shelf of the Larder's). `each`: what so much is paid for each of ("a star").
  */
 export type SpotPay = { readonly for?: Kind } & (
-  | { readonly pays: "coin" | "fewer" | "most"; readonly n: number; readonly each?: string }
+  | { readonly pays: "coin" | "most"; readonly n: number; readonly each?: string }
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
@@ -917,6 +916,10 @@ export type LineTuning = {
     readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
     readonly cargoFewer: number;
+    /** The cards more she draws on a fight's first turn under them, in place of the fewer: the pocket starts full. */
+    readonly cargoFirst: number;
+    /** Unbending Plate: the Block a fight starts with. */
+    readonly plateBlock: number;
     /** Blood Tape: the health each energy she is short of takes. */
     readonly bloodPer: number;
     /** The Sponsor's Sticker: the coin a fight takes, and the energy it gives every turn of it. */
@@ -940,6 +943,9 @@ export type LineTuning = {
     readonly thinHealth: number;
     /** Pit Pass: how many times the closing-in hit every foe takes. */
     readonly pitTimes: number;
+    /** Locals Only: the points a trick of the spot's kind has more. Razor Tail: how much less her cards cost on a fight's first turn. */
+    readonly localsPoints: number;
+    readonly razorOff: number;
     /** Heavy Wheels: the points any trick has more, and those one of a printed cost of `heavyCost` or more has in their place. */
     readonly heavyLight: number;
     readonly heavyPoints: number;

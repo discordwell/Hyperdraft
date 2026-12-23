@@ -1,0 +1,71 @@
+// Whole turns of Only Skating as files, with every sound of them written down with its moment (turns.tsx) and how far
+// it stands over the music, and a picture of each. From yard/, with ffmpeg on the machine:
+//
+//   node games/only-skating/audio/listen-turns.ts --out <dir> [--track <file>] [--stems] [--fast] [--only <word>[,<word>…]]
+//
+// `--track`: the built track (tools/audio/build.ts), or none. `--stems`: the effects alone, and the music and air alone, as
+// files too.
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { RATE, encodeWav } from "../../../packages/client/tools/audio/loudness.ts";
+import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
+import { loadClientWith } from "../../../packages/shell/node/load.ts";
+import { over } from "./ears.ts";
+import type { Turn } from "./turns.tsx";
+
+type Turns = { turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }, only?: readonly string[]): Promise<readonly Turn[]> };
+
+const flag = (name: string): string | undefined => {
+  const i = process.argv.indexOf(name);
+  return i < 0 ? undefined : process.argv[i + 1];
+};
+const out = flag("--out");
+if (out === undefined) throw new Error("--out <dir>: where the files go");
+const dir = resolve(out);
+mkdirSync(dir, { recursive: true });
+
+function ffmpeg(args: readonly string[]): { readonly out: Buffer; readonly said: string } {
+  const r = spawnSync("ffmpeg", ["-nostdin", "-y", ...args], { maxBuffer: 1 << 30 });
+  if (r.status !== 0) throw new Error(`ffmpeg ${args.join(" ")}: ${r.stderr}`);
+  return { out: r.stdout, said: String(r.stderr) };
+}
+
+const file = flag("--track");
+let track: readonly Float32Array[] | null = null;
+if (file !== undefined) {
+  const raw = ffmpeg(["-v", "error", "-i", resolve(file), "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]).out, all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  track = [0, 1].map((c) => Float32Array.from({ length: all.length / 2 }, (_, i) => all[i * 2 + c]!));
+}
+
+const { client, other } = await loadClientWith<Turns>(readManifest("only-skating"), join(import.meta.dirname, "turns.tsx"));
+const speed = process.argv.includes("--fast") ? "fast" : "normal", only = flag("--only")?.split(",");
+const all = (music: number, effects: number): Promise<readonly Turn[]> => other.turns(client, OfflineAudioContext, track, { music, effects, speed }, only);
+const mono = (t: Turn): Float32Array => Float32Array.from(t.channels[0]!, (v, i) => (v + t.channels[1]![i]!) / 2);
+
+/** Writes it down as a file and a picture, and says what it measures. */
+function write(name: string, x: Float32Array): string {
+  const wav = join(dir, `${name}.wav`);
+  writeFileSync(wav, encodeWav(x));
+  ffmpeg(["-v", "error", "-i", wav, "-lavfi", "showspectrumpic=s=1800x420:scale=log:legend=0:stop=6000:gain=2:drange=80", join(dir, `${name}.png`)]);
+  const said = ffmpeg(["-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-"]).said, last = said.slice(said.lastIndexOf("Summary"));
+  return `${name}  ${(x.length / RATE).toFixed(1)} s  ${/I:\s+(-?[\d.]+)/.exec(last)?.[1]} LUFS  peak ${/Peak:\s+(-?[\d.]+)/.exec(last)?.[1]} dBFS`;
+}
+
+const [whole, effects, music] = [await all(1, 1), await all(0, 1), await all(1, 0)];
+for (const [i, t] of whole.entries()) {
+  const fx = mono(effects[i]!), under = mono(music[i]!);
+  console.log(write(t.name, mono(t)));
+  if (process.argv.includes("--stems")) console.log(`${write(`${t.name}.effects`, fx)}\n${write(`${t.name}.music`, under)}`);
+  // Each sound, and how far it stands over the music and the air where it stands furthest over them, in its first tenth of a second.
+  const rows = [
+    ...t.started.map((s) => {
+      const o = over(fx, under, s.at, 100);
+      return { at: s.at, say: `  ${`${s.sound}${s.rate === 1 ? "" : ` x${s.rate.toFixed(2)}`}${Math.abs(s.gain) < 0.05 ? "" : ` ${s.gain > 0 ? "+" : ""}${s.gain.toFixed(0)} dB`}`.padEnd(28)} ${o.db.toFixed(0).padStart(4)} dB at ${o.hz}` };
+    }),
+    ...t.pressed.map((p) => ({ at: p.at, say: `PRESS ${p.key}` })),
+  ].sort((a, b) => a.at - b.at);
+  for (const x of rows) console.log(`${x.at.toFixed(3).padStart(8)}  ${x.say}`);
+}

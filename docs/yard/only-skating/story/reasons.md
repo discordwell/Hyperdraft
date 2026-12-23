@@ -8,6 +8,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **Scuff** is a skater in a city at war, and all she wants is to skate the Deep End, the oldest pool there is, on the far side of it.
 - **The road goes this way** because there is one gate out of the city, one road over the front, and one door in the lord's dome, where the
   pool now is.
+- **The dome can be seen all the way from the city** because it is the one thing out there with its lights on. Lord Alabaster built it over
+  the pool when he took it, and leaves them on so that it can be looked at.
 - **Nobody is after her for herself.** Each wants something she has, or wants her to stop, and she would go round them all if she could.
 - **They quit, they do not die:** she lands on them until they have had enough and go home.
 - **Wheels** had the skate shop, and got as far as the pool's wall once, on legs the gods then took; she comes along to see somebody skate it.
@@ -21,6 +23,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   at three and takes one, because that is the custom.
 - **The first gifts** are there too because Velvet sits on that rail: every skater comes to it sooner or later, and she must bring buyers.
 - **A trick after a fight** is one she has just worked out at that spot; one, because it takes until the next spot to get it right.
+- **A soldier's hit takes coin** where it gets through, because coin is what they were sent for: the point of the bayonet goes in her bag.
 - **Coin after a fight** is what somebody leaving in a hurry drops.
 - **A part after a hard fight** is off the one she beat, or out of what they had taken off skaters before her.
 - **The Colonel's parts** are Wheels's best stock, out of the strongbox: the regiment took her shop for its back pay.
@@ -32,7 +35,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
   `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.
 - **The Shop** is Wheels's cart, with what the Levy left her. She sells to anybody with coin, soldiers, brutes and the lord's guests
-  alike, which is why none of them has robbed the cart, and why it is always a little ahead on the road.
+  alike, which is why none of them has robbed the cart, and why it is always a little ahead on the road. She stands by it.
 - **A Rest** is a squat skaters have used for years. There is one night: she sleeps, or she sits up and mends the board.
 - **The gods' offer at a Rest** is there because she is hurt, alone and in the dark, which is when they ask.
 - **She is whole again between acts** because she has got clear of a place and slept: on the far side of the gate, with the wagon lying in it,

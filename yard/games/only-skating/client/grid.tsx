@@ -35,10 +35,11 @@ import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
 import { readsKinds, rowOf, spotSays } from "../mechanics/line/spots.ts";
-import type { CaseLine } from "../mechanics/types.ts";
+import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
-import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
+import type { Figure } from "./quits.tsx";
+import { Standing, WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
@@ -189,6 +190,13 @@ export function stopWords(s: Stop, word: string, act: number | null = null, read
 export function bossName(act: number, g: Game = game): string | null {
   const id = g.content.acts.find((a) => a.act === act)?.boss.fallback;
   return id === undefined ? null : ((g.content.cases as Readonly<Record<string, { readonly name: string } | undefined>>)[id as string]?.name ?? null);
+}
+
+/** Whoever the act's boss fight ends on, by their key: the last of its last room. */
+export function bossFoe(act: number, g: Game = game): string | null {
+  const id = g.content.acts.find((a) => a.act === act)?.boss.fallback;
+  const fight = id === undefined ? undefined : g.content.cases[id];
+  return (fight?.waves.at(-1)?.enemies ?? fight?.enemies)?.[0]?.enemy ?? null;
 }
 
 // ---- where the page puts each stop -----------------------------------------------------------------------------------------
@@ -420,6 +428,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {geo.orient === "across" && <Keeper map={map} geo={geo} />}
+      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} />}
       {geo.orient === "across" && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} />}
       {map.stops.map((s) => {
@@ -430,6 +439,7 @@ export function ZineMap(props: ZineMapProps) {
         if (s.lifted !== undefined) return <LiftedStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} x={p.x} y={p.y} size={size} />;
         return <ZineStop key={s.id} stop={stop} word={map.kinds[s.kind] ?? s.kind} glyph={glyphs[s.kind] ?? "unknown"} hard={hard.has(s.kind)} x={p.x} y={p.y} size={size} actionKey={open} here={map.at === s.id} planned={course.includes(s.id)} plot={toggle} kinds={kindsAt(stop, map.at, hard, reads)} act={props.act} reads={reads} />;
       })}
+      <AtTheEnd map={map} geo={geo} act={props.act} w={w} />
       {/* A stop left behind is scribbled out, over its ring: a picture, never pressed. */}
       {map.stops.flatMap((s) => {
         if (s.been !== "passed") return [];
@@ -441,8 +451,9 @@ export function ZineMap(props: ZineMapProps) {
         const stop = s as Stop;
         if (!hard.has(s.kind) || s.been !== undefined || stop.pays?.relic !== true) return [];
         const p = geo.at(s.id);
-        // Under the ring, clear of it: a press on the ring is the stop's, a press on the tag its own words (desk).
-        return [<PaysTag key={`${s.id}:pays`} stop={stop} x={p.x} y={p.y + geo.sizeOf(s, props.open[s.id] !== undefined) / 2 + 12} />];
+        // Under the ring, clear of it: a press on the ring is the stop's, a press on the tag its own words (desk). In the
+        // lowest row it stands on the ring's foot, whole on the page.
+        return [<PaysTag key={`${s.id}:pays`} stop={stop} x={p.x} y={Math.min(p.y + geo.sizeOf(s, props.open[s.id] !== undefined) / 2 + 12, mapH - 14)} />];
       })}
       {/* What a fight's own trick pays, or the kinds of trick its spot helps, a tag inside its ring (LN616, LN617): at its foot, or at its head where a
           hard fight's pay hangs under it. Inside the ring, so it stands on no road and no other stop. */}
@@ -468,7 +479,7 @@ export function ZineMap(props: ZineMapProps) {
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={MARKS.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={size} />]),
         ];
       })}
-      {props.keyApart !== true && <MapKey map={map} faces={facesOnMap} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH }} />}
+      {props.keyApart !== true && <MapKey map={map} faces={facesOnMap} pays={w >= 560} act={props.act} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH }} />}
     </div>
   );
 }
@@ -582,6 +593,72 @@ function Keeper(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
   );
 }
 
+/** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
+const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
+/** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
+const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
+
+/**
+ * The dome over the Deep End, lit, on the horizon behind the last stop: far off in Act 1 and near in Act 2, so she rides
+ * toward it all the way and nobody has to say where she is going. A picture, never a control.
+ */
+function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number }) {
+  const { map, geo } = props;
+  const last = map.stops.find((s) => s.kind === LAST_STOP), size = DOME[props.act];
+  if (last === undefined || size === undefined) return null;
+  const p = geo.at(last.id);
+  const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
+  // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
+  const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
+  return (
+    <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+      <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
+    </div>
+  );
+}
+
+/** Each boss's picture, as `Standing` stands it. */
+const BOSS_FIGURE: Readonly<Record<string, Figure>> = {
+  pay_wagon: { art: "char/pay_wagon/idle", wide: 2528 / 2512, tall: 0.634, broad: 0.805, mid: 0.43, foot: 0.028 },
+  cook: { art: "char/cook/idle", wide: 4000 / 2938, tall: 0.596, broad: 0.616, mid: 0.47, foot: 0.023 },
+  lord: { art: "char/lord/idle", wide: 1616 / 1376, tall: 0.888, broad: 0.314, mid: 0.413, foot: 0.052 },
+};
+/** Whether the act's boss stands at the end of its road. */
+const bossStands = (act: number): boolean => BOSS_FIGURE[bossFoe(act) ?? ""] !== undefined;
+/** How large a boss may stand at the road's end, in the last stop's rings. */
+const BOSS_IN_RINGS = { tall: 1.5, broad: 1.6 } as const;
+
+/**
+ * Whoever waits at the end of the act's road, standing at the last stop in the place of a sign: the wagon in the gate, the
+ * cook, the lord. The ring under him is the stop. A picture, never a control.
+ */
+function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number }) {
+  const { map, geo } = props;
+  const last = map.stops.find((s) => s.kind === LAST_STOP), who = bossFoe(props.act), figure = who === null ? undefined : BOSS_FIGURE[who];
+  if (last === undefined || figure === undefined || last.id === map.at || last.been !== undefined) return null;
+  const p = geo.at(last.id), ring = geo.sizeOf(last, false);
+  /** His breadth for his height. */
+  const stout = (figure.wide * figure.broad) / figure.tall;
+  const tall = Math.min(ring * BOSS_IN_RINGS.tall, (ring * BOSS_IN_RINGS.broad) / stout), broad = tall * stout;
+  return (
+    <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: Math.min(p.x - broad / 2, props.w - broad - 2), top: p.y + ring * 0.46 - tall, pointerEvents: "none" }}>
+      <Standing figure={figure} tall={tall} />
+    </div>
+  );
+}
+
+/** What a mark at a fight's foot pays, by its word in the key. */
+const PAY_WORD: Readonly<Record<Exclude<SpotPay["pays"], "here">, string>> = { coin: "Coin", card: "Card", rare: "Rare card", fixed: "Fixed card", fix: "Fix", throw: "Throw", double: "Double", part: "Part", most: "Health", tip: "Part to pick" };
+
+/** The pays the page's fights wear on their tags, one of each, for the key. */
+export function paysOn(map: MapFacts, g: Game = game): readonly SpotPay[] {
+  const rows = map.stops.flatMap((s) => rowOf(trickOf(s as Stop, g) ?? "")?.pays ?? []);
+  const part: readonly SpotPay[] = map.stops.some((s) => (s as Stop).pays?.relic === true) ? [{ pays: "part" }] : [];
+  const seen = new Map<string, SpotPay>();
+  for (const p of [...rows, ...part]) if (p.pays !== "here" && !seen.has(p.pays)) seen.set(p.pays, p);
+  return [...seen.values()];
+}
+
 /** The party faces a page's fights wear, for the key's Fight beside its star: `most` of them. */
 export const keyFaces = (map: MapFacts, most: number): readonly string[] => [...new Set(map.stops.flatMap((x) => marksOf(x as Stop).party ?? []))].slice(0, most).map(partyGlyph);
 
@@ -590,14 +667,15 @@ export const keyFaces = (map: MapFacts, most: number): readonly string[] => [...
  * kind says in a line what it is for, and a click opens its page). Along the page's foot on a desk; apart, under the
  * page's box, on a phone, where every anchor of words is a tap's size (`screen.phone-press-size`).
  */
-export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly string[]; readonly style?: CSSProperties; readonly kinds?: boolean }) {
+export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly string[]; readonly style?: CSSProperties; readonly kinds?: boolean; readonly pays?: boolean; /** The act, whose boss stands on the page himself (`AtTheEnd`) and is no sign to name. */ readonly act: number }) {
   const glyphs = mapGlyphs();
   const map = props.map;
+  const pays = props.pays === true ? paysOn(map) : [];
   return (
     <div className="col small" data-region="map-key" style={{ alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, color: INK.onPaper, borderTop: `var(--stroke-hair) solid ${INK.key}`, ...props.style }}>
       <div className="row" style={{ alignItems: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap" }}>
         {/* The undercity's kinds are named by its pocket. */}
-        {keyKinds({ ...map, stops: map.stops.filter((s) => !isBelow(s)) }).map((k) => (
+        {keyKinds({ ...map, stops: map.stops.filter((s) => !isBelow(s) && !(s.kind === LAST_STOP && bossStands(props.act))) }).map((k) => (
           // Any kind the key words as a fight wears the party faces: the key names "Fight" once, by the kind of the first
           // such stop ahead, and when that was the act's first fight or a follow-up the faces went (T7 r5 p1, first-timer
           // 3: after a1-mid the key's Fight was the star alone while the map drew a bell, a dome, a helmet and a skull).
@@ -609,6 +687,19 @@ export function MapKey(props: { readonly map: MapFacts; readonly faces: readonly
           {KINDS.map((k) => (
             <KeyKind key={k} kind={k} />
           ))}
+          {pays.length > 0 && (
+            <span data-region="map-key-pays" className="row" style={{ columnGap: 14, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", paddingLeft: 18, borderLeft: `var(--stroke-hair) solid ${INK.key}` }}>
+              <span style={{ opacity: 0.75 }}>Pays</span>
+              {pays.map((p) => (
+                <span key={p.pays} data-key-pays={p.pays} className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+                  {payMark(p).glyphs.map((g) => (
+                    <Glyph key={g} name={g} size={18} />
+                  ))}
+                  <span>{p.pays === "here" ? "" : PAY_WORD[p.pays]}</span>
+                </span>
+              ))}
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -741,7 +832,7 @@ function ZineStop(props: {
     overflow: "visible",
   };
   const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={open} kinds={props.kinds} />;
+  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={open} kinds={props.kinds} drawn={bossStands(props.act)} />;
   if (open)
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
@@ -767,11 +858,13 @@ function ZineStop(props: {
  * two). A Shop's wheel is in her pen's ink only while it is open now: that is the ink of a way on, and a Shop not reached
  * yet drawn in it read as one (the T7 verifier's finding 12, 2026-12-15).
  */
-export function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number; readonly open: boolean; readonly kinds?: "head" | "foot" | null }) {
+export function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number; readonly open: boolean; readonly kinds?: "head" | "foot" | null; readonly drawn?: boolean }) {
   const { party } = marksOf(props.stop);
   const kinds = props.kinds ?? null;
   // Beside the kinds' tag the face stands a little smaller, moved off it.
   const g = Math.round(props.size * (kinds === null ? 0.6 : 0.5));
+  // Whoever the act ends on stands here himself (`AtTheEnd`).
+  if (props.stop.kind === LAST_STOP && props.drawn === true) return null;
   const off = kinds === null ? undefined : { transform: `translateY(${kinds === "foot" ? -12 : 12}%)` };
   const isFight = props.glyph === "fight" || props.glyph === "hard";
   if (!isFight || party === null) return <Glyph name={props.glyph} size={g} title={props.word} style={{ ...(props.glyph === "shop" && props.open ? { color: INK.pen } : {}), ...off }} />;
