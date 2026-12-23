@@ -13,7 +13,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
           <i className="pk-screen-rays" aria-hidden /><i className="pk-screen-dots" aria-hidden />
           {did && <span className="pk-screen-did"><Scan card={did.card} width={340} /></span>}
           <div className="pk-screen-says">
-            <h2 data-long={words.length > 10 ? '' : undefined}>{words}</h2>
+            <h2 data-long={words.length > 9 ? '' : undefined}>{words}</h2>
             <p>{cause}</p>
             {told && <p className="pk-screen-told">{told}</p>}
           </div>

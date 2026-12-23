@@ -167,6 +167,19 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.05, 0.5, 16, 0.6);
   }),
+  slay: v(420, -3, (s) => { // shears, driven in
+    struck(s, { at: 0, f: s.vary(1240, 0.03), ring: 0.16, peak: 0.55, modes: MODES.steel, dull: 0.8 });
+    beam(s, 0, s.vary(104, 0.04), 1.1);
+    s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.0006, peak: 0.9 });
+    threads(s, 0.02, 0.22, 22, 900, 3600, 0.8, 0.9);
+  }),
+  rip: v(1300, 0, (s) => s.hall(1, 1500, -11, () => { // the whole cloth, from its middle to both sides
+    beam(s, 0, 84, 1.3);
+    thud(s, 0, 62, 0.4, 1);
+    s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 900, to: 420, q: 0.6, attack: 0.0007, peak: 1.6 });
+    s.burst({ at: 0.02, dur: 0.42, type: 'bandpass', freq: s.vary(700, 0.06), to: 3000, q: 0.7, attack: 0.02, peak: 1.1 });
+    threads(s, 0.01, 0.5, 60, 700, 3900, 1, 0.9);
+  }), 2),
   grow: v(700, -9, (s) => {
     for (const [i, name] of (['D4', 'F#4', 'A4', 'D5'] as const).entries()) gut(s, i * 0.045, note(name), 0.5, 0.6);
     creak(s, 0, 0.2, 210, 0.35);
@@ -208,20 +221,20 @@ const voices: Record<string, Voice> = {
     beam(s, 0.13, 100, 1);
     for (const [i, name] of (['D3', 'A3', 'D4', 'E4', 'A4'] as const).entries()) gut(s, 0.3 + i * 0.05, note(name), 1, 0.6);
   }), 1),
-  win: v(2900, -3, (s) => s.hall(1.6, 1900, -12, () => {
-    beam(s, 0, 104, 0.8);
-    for (const [i, name] of (['D3', 'A3', 'D4', 'F#4', 'A4', 'D5'] as const).entries()) gut(s, 0.05 + i * 0.065, note(name), 1.4, 0.65);
-    for (const [i, name] of (['D4', 'G4', 'B4', 'D5'] as const).entries()) gut(s, 0.62 + i * 0.05, note(name), 0.8, 0.4);
-    for (const [i, name] of (['D3', 'A3', 'F#4', 'A4', 'D5', 'F#5'] as const).entries()) gut(s, 0.98 + i * 0.05, note(name), 1.7, 0.7);
-    bell(s, 1.02, note('D4'), 1.4, 0.3, 4);
+  // The last page, to its picture: the words are sewn on in 0.4 s, and the band under them is beaten in at 0.5.
+  win: v(2600, -4.5, (s) => s.hall(1, 1900, -12, () => {
+    for (let i = 0; i < 9; i++) knock(s, i * 0.048, 1900 + i * 70, 0.45, 0.007); // stitch after stitch
+    for (const [i, name] of (['D4', 'F#4', 'A4', 'B4'] as const).entries()) gut(s, 0.02 + i * 0.1, note(name), 0.5, 0.45);
+    beam(s, 0.5, 104, 0.7);
+    for (const [i, name] of (['D3', 'A3', 'F#4', 'A4', 'D5', 'F#5'] as const).entries()) gut(s, 0.52 + i * 0.045, note(name), 1.7, 0.7);
+    bell(s, 0.76, note('D4'), 1.3, 0.28, 4);
   }), 1),
-  loss: v(3000, -5, (s) => s.hall(1.6, 900, -10, () => {
-    thud(s, 0, 88, 0.4, 0.8);
-    let at = 0.05;
-    for (let i = 0; i < 26; i++, at += 0.05 * 0.97 ** i) knock(s, at, 1900 - i * 40, 0.3, 0.007); // stitch after stitch
-    for (const [i, name] of (['D4', 'C4', 'A3', 'F3', 'D3'] as const).entries()) gut(s, 0.1 + i * 0.24, note(name), 1, 0.7 - i * 0.05);
-    cloth(s, 1.2, 0.6, 700, 160, 1);
-    thud(s, 1.28, 96, 0.25, 0.6);
+  loss: v(2700, -6, (s) => s.hall(0.9, 900, -10, () => { // and begin to come out again
+    for (let i = 0; i < 9; i++) knock(s, i * 0.048, 1700 - i * 50, 0.5, 0.007);
+    cloth(s, 0.5, 0.45, 700, 160, 0.9);
+    thud(s, 0.5, 92, 0.28, 0.7);
+    for (const [name, at] of [['D4', 0.04], ['C4', 0.27], ['A3', 0.52], ['F3', 0.86], ['D3', 1.3]] as const) gut(s, at, note(name), 1, 0.62);
+    threads(s, 0.9, 1.1, 12, 1100, 2800, 0.3, 0.8);
   }), 1),
 };
 

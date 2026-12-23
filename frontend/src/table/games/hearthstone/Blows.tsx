@@ -10,7 +10,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { beside, copyOf, still, within } from '../../kit/motion';
+import { beside, flies } from '../../kit/flies';
+import { copyOf, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
 import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
 import { upJob } from './Face';
@@ -41,21 +42,11 @@ function middle(e: HTMLElement | null): Spot | undefined {
 /** What stands on the board and can be hit. */
 const standing = (b: Hearthstone) => [b.you.hero, b.foe.hero, ...b.you.minions, ...b.foe.minions];
 
-/** A number that flies off a hero's: one that comes while the last is in the air says both as one. */
-function says(hero: HTMLElement | null, gem: string, by: number, late: number) {
-  const over = document.querySelector('.t-moving'), at = (hero?.querySelector(gem) ?? hero?.querySelector('.hs-health'))?.getBoundingClientRect();
+/** What a blow took flies off the number of whom it struck. `n`: the step. */
+function says(e: HTMLElement | null, gem: string, by: number, late: number, n?: number) {
+  const over = document.querySelector<HTMLElement>('.t-moving'), at = (e?.querySelector(gem) ?? e?.querySelector('.hs-health'))?.getBoundingClientRect();
   if (!over || !at?.width || !by) return;
-  const of = `${hero!.dataset.thing ?? hero!.dataset.own} ${gem}`, last = [...over.querySelectorAll<HTMLElement>('.t-float')].find((f) => f.dataset.of === of);
-  const n = by + (last && Number(last.dataset.by) * by > 0 ? Number(last.dataset.by) : 0), float = document.createElement('span');
-  last?.remove();
-  Object.assign(float.dataset, { of, by: String(n), way: n > 0 ? 'good' : 'bad' });
-  float.className = 't-float';
-  float.textContent = `${n > 0 ? '+' : '\u2212'}${Math.abs(n)}`;
-  Object.assign(float.style, { top: `${at.top + at.height / 2}px`, animationDelay: `${late}ms` });
-  float.onanimationend = () => float.remove();
-  over.append(float);
-  float.style.left = `${beside(at, hero!.getBoundingClientRect(), float.offsetWidth)}px`;
-  within(float);
+  flies(over, { of: `${e!.dataset.thing ?? e!.dataset.own} ${gem}`, by, late, step: n }, at.top + at.height / 2, (wide) => beside(at, e!.getBoundingClientRect(), wide));
 }
 
 /** Takes away what the frame has just set moving on a thing, and says from where it would have come and how large it was there. */
@@ -99,11 +90,14 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** Their fire licks again after this. */
+const LICK_MS = 560;
+
 /** One who strikes or is struck: the thing itself, or for one that is gone now a likeness of it that stands until it breaks. */
 interface Body { e: HTMLElement; at: Spot; w: number; h: number; gone: boolean }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { beatMs, shows, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
+  const { board, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
   const canvas = useRef<HTMLCanvasElement>(null), own = useRef<Sheet | null>(null), spots = useRef(new Map<string, Spot>());
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
@@ -129,6 +123,11 @@ export function Blows({ l }: { l: Layout }) {
   useEffect(() => {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
+    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    // The fire at its foot is heard for as long as it climbs, and no longer.
+    const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
+    return () => licks.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shows]);
   // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
   const told = steps.length;

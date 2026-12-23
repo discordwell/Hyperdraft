@@ -8,7 +8,7 @@ import { bodyOf, cutOf } from './art';
 import { programOf, sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
-import { across, sizeOf, type Hall, type Spot } from './layout';
+import { across, grownFor, grownSpot, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
@@ -21,7 +21,7 @@ const PAINTS = { forge: '#c65f38', mirth: '#cf6b98', ethos: '#4f97a3', bulwark: 
 /** How hard a hit of so much is, 0 to 1.5: a poke is small, a cannon fills the hall. */
 const hardness = (n: number) => Math.min(1.5, 0.12 + n / 10);
 
-export function Smash({ board, hall, places, cores, struck }: { board: Clankers; hall: Hall; places: Map<string, Spot>; cores: CoreSpot; struck: Struck | null }) {
+export function Smash({ board, hall, places, cores, struck, met }: { board: Clankers; hall: Hall; places: Map<string, Spot>; cores: CoreSpot; struck: Struck | null; /** Where those who strike and are struck are at the contact. */ met: ReadonlyMap<string, Meets> }) {
   const { table } = usePlay<Clankers>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const running = useRef<{ paint: Paint; from: number }[]>([]);
@@ -75,7 +75,11 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
     const clock = struck?.clock ?? timesOf({ ...b, source: null, thrown: undefined }, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
     const hear = (voice: string, ms: number, x: number, gain = 0, pitch = 0) => say(voice, { after: s(ms), gain, pitch, pan: pan(x), theirs });
-    const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
+    // Who fights is where the two meet, and as large as there; who only throws something is large where it stands.
+    const spotOf = (id: string | null | undefined) => {
+      const spot = id ? stood.get(id) : undefined;
+      return spot && grownSpot(spot, met.get(id!) ?? (id === b.thrown ? { x: spot.x, y: spot.y, grown: grownFor(hall, was.cards[id!], spot) } : undefined));
+    };
     const point = (id: string | null | undefined, up = 0.5): At | null => {
       const spot = spotOf(id);
       return id === was.you.core ? cores.you : id === was.foe.core ? cores.foe : spot ? { x: spot.x, y: spot.y - spot.h * up } : null;
@@ -95,7 +99,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const row = b.volley?.nth ?? 0, ends = !!b.volley && row === b.volley.of - 1;
     const strikes = () => {
       if (!from || !at || !striker) return;
-      if (!isShot(style)) return void (row > 1 && !ends ? 0 : hear('wind', 0, from.x, -2)); // of a whole row the first are heard to swing, and the last
+      if (!isShot(style)) return void (row > 1 && !ends ? 0 : hear('wind', 0, stood.get(striker)!.x, -2)); // of a whole row the first are heard to swing, and the last
       // The shot comes out of the gun that is welded on last.
       const robot = was.cards[striker] as Robot, spot = spotOf(striker), size = spot && sizeOf(robot, spot);
       const gun = size && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
@@ -106,7 +110,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
       hear(style === 'lob' ? 'mortar' : 'gun', leaves, from.x, Math.min(3, force * 0.35 - 3));
     };
     const breaks = (ids: readonly string[] | undefined, force: number) => (ids ?? []).forEach((id, i) => {
-      const spot = stood.get(id), robot = was.cards[id] as Robot | undefined, side = sideOf(was, id), cut = robot && cutOf(robot);
+      const spot = spotOf(id), robot = was.cards[id] as Robot | undefined, side = sideOf(was, id), cut = robot && cutOf(robot);
       if (!spot || !robot || !cut || !side) return;
       const { w, h } = sizeOf(robot, spot), looks = side === 'you' ? -1 : 1;
       later(Math.max(0, clock.gives - 16), shards(picture(cut.src), { x: spot.x, y: spot.y - h / 2, w, h }, bodyOf(robot).looks !== looks, id === b.source ? (-way as 1 | -1 | 0) : way, hardness(force), seed + i));
@@ -299,13 +303,18 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         const one = canvas.current?.parentElement?.querySelector<HTMLElement>(`.clk-robot[data-thing="${CSS.escape(id)}"]:not([data-ghost])`), fig = one?.querySelector('.clk-fig'), heavy = bulkOf(board.cards[id]);
         if (!fig?.animate) return;
         if (!dead) return void (over.won !== null && fig.animate(cheers(u, heavy), { duration: 640, delay: 260 + (i % 5) * 90 }));
-        const wait = 120 + APART(all.length) * i;
+        const nth = waveOf(i, all.length), wait = 120 + APART * nth + (i % 3) * 9;
         fig.animate(drops(who === 'you' ? 1 : -1, u), { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelector('.clk-whole')?.animate([{ filter: 'none' }, { filter: 'brightness(1.35)', offset: 0.1 }, { filter: 'brightness(.6)', offset: 0.16 }, { filter: 'brightness(1.15)', offset: 0.3 }, {}], { duration: DROPS, delay: wait, fill: 'backwards' });
         one!.querySelectorAll('.clk-marks').forEach((m) => m.animate([{ opacity: 1 }, {}], { duration: 160, delay: wait + 60, fill: 'backwards' }));
-        const lands = (wait + DROPS * 0.6) / 1000;
-        down.push(after(lands, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
-        say('thud', { after: lands, gain: heavy * 7 - 7, pitch: -Math.min(5, i * 0.6), pan: pan(at.x), theirs: who === 'foe' });
+        down.push(after((wait + DROPS * 0.6) / 1000, dust({ x: at.x, y: at.y }, sizeOf(board.cards[id] as Robot, at).w * 1.05, heavy * 0.8)));
+      });
+      // Those of a wave come down as one: one thud, the heavier the more they are, and each deeper than the last. (Twelve by themselves were a rattle.)
+      const waves = dead ? wavesOf(all.length) : [];
+      waves.forEach((end, i) => {
+        const fell = all.slice(waves[i - 1] ?? 0, end), ms = 120 + APART * i + DROPS * 0.6, heavy = Math.max(...fell.map(({ id }) => bulkOf(board.cards[id]))), last = i > 0 && i === waves.length - 1;
+        say('thud', { after: ms / 1000, gain: heavy * 7 - 6 + 2.2 * Math.log2(fell.length) + (last ? 2 : 0), pitch: -1.3 * i - (last ? 1 : 0), pan: pan(fell.reduce((sum, { at }) => sum + at.x, 0) / fell.length), theirs: who === 'foe' });
+        shake(2 + heavy * 2 + fell.length * 1.3 + (last ? 2 : 0), 0, ms);
       });
     }
     begin(...down);
@@ -319,11 +328,16 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
 
-/** Ms one takes to go down, and between two of `n` that do. */
-const DROPS = 460;
-const APART = (n: number): number => Math.min(95, 640 / Math.max(1, n));
+/** Ms one takes to go down, and between two waves of them. */
+const DROPS = 460, APART = 175;
+/** So many of `n` lie after each wave: never more than four, and the later ones are the larger. */
+const wavesOf = (n: number): number[] => {
+  const waves = Math.min(n, n > 6 ? 4 : 3);
+  return Array.from({ length: waves }, (_, i) => Math.max(i + 1, Math.round(n * ((i + 1) / waves) ** (n > 3 ? 1.5 : 1))));
+};
+const waveOf = (i: number, n: number): number => wavesOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
-export const allDown = (n: number): number => (n ? 120 + APART(n) * (n - 1) + DROPS : 0);
+export const allDown = (n: number): number => (n ? 120 + APART * (wavesOf(n).length - 1) + 18 + DROPS : 0);
 /** Seconds until one that is let off its chains stands on its feet. */
 const LET_DOWN = 0.17;
 /** Seconds one falls that a card has built. */

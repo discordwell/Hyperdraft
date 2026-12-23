@@ -1,6 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { Profiler, useEffect, useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
@@ -75,11 +75,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** Told of every picture there is: this page's MutationObserver goes by a timer, and on a busy machine passes some over. */
+let drawn: (() => void) | null = null;
+afterEach(() => { drawn = null; });
+
 async function sit(ready = 'Bolt') {
   render(
-    <MemoryRouter initialEntries={['/play/m1']}>
+    <Profiler id="page" onRender={() => drawn?.()}><MemoryRouter initialEntries={['/play/m1']}>
       <Routes><Route path="/play/:matchId" element={<MatchPage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
-    </MemoryRouter>,
+    </MemoryRouter></Profiler>,
   );
   await screen.findByLabelText('Your hand');
   await waitFor(() => expect(screen.getByLabelText(ready).dataset.can).toBe('use'));
@@ -114,10 +118,9 @@ describe('a match in the page', () => {
         const is = then === undefined ? `${now}` : `${now} (${then})`;
         if (said[said.length - 1] !== is) said.push(is);
       };
-      const by = new MutationObserver(look);
       look();
-      by.observe(document.body, { childList: true, subtree: true, characterData: true });
-      return { said, end: () => { if (by.takeRecords().length) look(); by.disconnect(); } }; // what is not told to it yet counts, too
+      drawn = look;
+      return { said, end: () => { drawn = null; } };
     };
     const hit = (life: number) => board({}, { life }), strike = MOVES[0];
     const slowly = (ms: number) => {
@@ -151,13 +154,13 @@ describe('a match in the page', () => {
       expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
     });
 
-    it('through two blows in one move, to the last of them', async () => {
+    it('through two blows in one move, until the first of them: from there each says its own', async () => {
       moved = page([step(1, hit(5), { source: 'bolt', targets: ['imp'], beats: [7, 5].map((left) => ({ kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'foe.life': left } })) })], { moves: [MOVES[2]] });
       const { said, end } = await aim(hit(5));
       letGo();
       await is('5');
       end();
-      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7 (5)', '5']);
+      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7', '5']);
     });
 
     it('through their answer to a spell, until it does what it was to do', async () => {
@@ -227,6 +230,21 @@ describe('a match in the page', () => {
       by.disconnect();
       expect(gone).toEqual([]);
     });
+  });
+
+  it('what a card can do is looked at as soon as it is held, one move after another, and there when it is pointed at', async () => {
+    const two = [move('bolt-imp', { source: 'bolt', targets: ['imp'] }), move('bolt-rock', { source: 'bolt', targets: ['rock'] }), MOVES[2]];
+    first = page([step(0, board({ you: { hand: ['bolt'], units: ['rock'] } }))], { moves: two });
+    preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }, { life: 6 }) };
+    await sit();
+    const looked = () => sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 150);
+    await waitFor(() => expect(looked()).toEqual(['bolt-imp', 'bolt-rock']));
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('.foe-life .t-then')).not.toBeNull());
+    expect(looked()).toEqual(['bolt-imp', 'bolt-rock']);
   });
 
   // Who was to fall stood as smoke over its candles before the blow had come (2026-12-23, Kindling).
@@ -644,6 +662,57 @@ describe('a match in the page', () => {
     await sit();
     await act(() => new Promise((done) => { setTimeout(done, 60); }));
     expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
+  });
+
+  // A sheet with the card's picture a second time opened over the table, in every game (2026-12-23).
+  describe('the card under the pointer', () => {
+    const box = (el: Element) => (el.matches('.t-hand-card') ? new DOMRect(10, 150, 100, 140) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : el.matches('[data-hand]') ? new DOMRect(0, 150, 800, 140) : new DOMRect(0, 0, 0, 0));
+    const over = (el: Element, x: number, y: number) => { under(el); point('pointerover', el, x, y); point('pointermove', window, x, y); };
+    const read = () => document.querySelector<HTMLElement>('.t-read');
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return box(this); });
+      vi.mocked(loadGame).mockResolvedValue({ ...small, says: () => ['name'], about: () => ({ text: 'Burns.' }), Face: ({ card }) => <><img alt="" /><i>{card?.name}</i></> });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('comes up itself out of the hand, at once and only once, and what is printed on it is not said again', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt');
+      over(bolt, 40, 200);
+      expect(read()?.dataset.way).toBe('hand');
+      expect(read()?.querySelectorAll('.t-read-face')).toHaveLength(1);
+      expect(read()?.querySelector('.t-read-name')).toBeNull();
+      expect(read()).toHaveTextContent('Burns.');
+      expect(bolt.dataset.read).toBe(''); // its place in the hand is empty as long
+      over(document.querySelector('.t-board')!, 300, 20);
+      expect(read()).toBeNull();
+      expect(bolt.dataset.read).toBeUndefined();
+    });
+
+    it('of a thing on the table its words are told beside it, and no second picture', async () => {
+      await sit();
+      const imp = screen.getByLabelText('Imp');
+      over(imp, 520, 120);
+      await waitFor(() => expect(read()?.dataset.way).toBe('table'));
+      expect(read()?.querySelector('.t-read-face')).toBeNull();
+      expect(read()).toHaveTextContent('Burns.');
+    });
+
+    it('is taken up from there, and hardly moved it goes back', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt'), top = document.querySelector('.t-board')!;
+      over(bolt, 40, 200);
+      under(top); // large, it stands over the table
+      point('pointerdown', bolt, 40, 60);
+      expect(read()).not.toBeNull();
+      point('pointermove', window, 60, 30);
+      point('pointermove', window, 80, 20);
+      expect(bolt.dataset.held).toBe('drag');
+      expect(read()).toBeNull();
+      point('pointerup', window, 80, 20);
+      expect(bolt.dataset.held).toBeUndefined();
+      expect(moves()).toEqual([]);
+    });
   });
 
   // On a slow phone the card's sheet opened under a drag, and the drag was lost (2026-12-22).
@@ -1104,7 +1173,7 @@ describe('a match in the page', () => {
     point('pointerup', window, 40, 100);
     await waitFor(() => expect(imp.querySelector('.t-chosen')).not.toBeNull());
     expect(screen.getByLabelText('Elf').querySelector('.t-chosen')).toBeNull();
-    await waitFor(() => expect(sent[sent.length - 1]?.body.move).toBe('bolt-imp'));
+    await waitFor(() => expect(sent.map((s) => s.body.move)).toContain('bolt-imp'));
     await waitFor(() => expect(imp.querySelector('.t-then')).toHaveTextContent('1'));
     expect(moves()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

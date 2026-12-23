@@ -230,6 +230,24 @@ export function sending(steps: readonly { kind: string; by: string | null; board
   return steps[last].board.phase === 'attacking' && (last > n || !steps[last + 1]) ? steps[last].board.attack : null;
 }
 
+/** When somebody sets off for home, and how long the way takes, in ms. */
+export interface Way { wait: number; ms: number }
+/**
+ * After a fight they walk home one after another: first those who struck, and of them the one whose place is farthest out, so
+ * that nobody runs across another; then those who stood in the way; and those who only waited close up last. `quick`: 1 at the usual pace, less on a faster one.
+ */
+export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: ReadonlyMap<string, Spot>, { lanes }: Attack, quick = 1): Map<string, Way> {
+  const out = new Map<string, Way>(), farthest = (ids: string[]) => ids.filter((id) => from.has(id) && to.has(id)).sort((a, b) => Math.abs(to.get(b)!.x - hall.mid) - Math.abs(to.get(a)!.x - hall.mid));
+  const struck_ = farthest(lanes.map((l) => l.attacker)), stopped = farthest(lanes.flatMap((l) => l.blocker ?? [])), fought = new Set([...struck_, ...stopped]);
+  const walks = (id: string): number => (230 + Math.min(130, Math.hypot(from.get(id)!.x - to.get(id)!.x, from.get(id)!.y - to.get(id)!.y) * (hall.phone ? 0.9 : 0.24))) * quick;
+  const apart = (n: number) => Math.min(110, 330 / Math.max(1, n)) * quick;
+  struck_.forEach((id, i) => out.set(id, { wait: apart(struck_.length) * i, ms: walks(id) }));
+  const then = apart(struck_.length) * struck_.length;
+  stopped.forEach((id, i) => out.set(id, { wait: then + apart(stopped.length) * 0.6 * i, ms: walks(id) }));
+  for (const id of to.keys()) if (from.has(id) && !fought.has(id)) out.set(id, { wait: then + 60 * quick, ms: walks(id) });
+  return out;
+}
+
 /** Every figure and every number stands inside the hall; and who has another right before it is marked. */
 function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<string, Spot> {
   const all = [...places].flatMap(([id, spot]) => {
@@ -286,6 +304,37 @@ export function sizeOf(card: Card, spot: Pick<Spot, 'h' | 'wide'>): { w: number;
   if (w > most) [w, h] = [most, (most * cut.h) / cut.w];
   return { w, h };
 }
+
+/** One that strikes is as large as if it stood in front, however small a crowd has made it; and nobody is a toy then. */
+const FRONT = { desk: { h: 292, wide: 330 }, phone: { h: 114, wide: 146 } }, LEAST = 0.78;
+export function grownFor(hall: Hall, card: Card, spot: Spot): number {
+  const here = sizeOf(card, spot), front = sizeOf(card, FRONT[hall.phone ? 'phone' : 'desk']);
+  return Math.max(1, Math.min(front.w / here.w, front.h / here.h) * Math.max(1, LEAST / bodyOf(card).k));
+}
+
+/** Where one of the two in a blow is at the contact, down to its feet, and how much larger than at home. */
+export interface Meets { x: number; y: number; grown: number }
+/** Who strikes and who stands in its way, at the contact. `shoots`: it does not go there, but out of the crowd it does, to be seen. */
+export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, Spot>, cores: Record<Who, { x: number; y: number }>, source: string, target: string, shoots: boolean): Map<string, Meets> {
+  const out = new Map<string, Meets>(), from = places.get(source), to = places.get(target), card = board.cards[source];
+  if (!from || !card) return out;
+  const way = board.you.robots.includes(source) ? -1 : 1, grown = grownFor(hall, card, from), wide = sizeOf(card, from).w * grown, high = sizeOf(card, from).h * grown;
+  if (to && board.cards[target]) {
+    const more = grownFor(hall, board.cards[target], to), its = sizeOf(board.cards[target], to).w, x = to.x + way * (more - 1) * its * 0.2;
+    out.set(target, { x, y: to.y, grown: more });
+    const near = x - way * its * more * 0.42, least = grown * more > 1.1 ? near : way > 0 ? Math.max(near, from.x + (hall.phone ? 9 : 26)) : Math.min(near, from.x - (hall.phone ? 9 : 26));
+    out.set(source, shoots ? { x: from.x, y: from.y, grown } : { x: least, y: to.y, grown });
+  } else if (shoots) {
+    const x = hall.mid - way * (wide / 2 + (hall.phone ? 14 : 50)), low = hall.bench - (hall.phone ? 24 : 44);
+    out.set(source, grown > 1.12 ? { x: way > 0 ? Math.max(x, from.x) : Math.min(x, from.x), y: from.y + (low - from.y) * 0.8, grown } : { x: from.x, y: from.y, grown });
+  } else {
+    const core = cores[target === board.you.core ? 'you' : 'foe'];
+    out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32), y: core.y + high * 0.12, grown });
+  }
+  return out;
+}
+/** The same as a place to stand on, for all that is reckoned from one. */
+export const grownSpot = (spot: Spot, at: Meets | undefined): Spot => (at ? { ...spot, x: at.x, y: at.y, h: spot.h * at.grown, wide: spot.wide * at.grown } : spot);
 
 /** Whose workshop an attack goes for. */
 export const struck = (attack: Attack): Who => other(attack.by);

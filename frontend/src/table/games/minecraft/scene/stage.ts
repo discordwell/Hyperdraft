@@ -4,7 +4,7 @@
  * it rests.
  */
 import type { Fig } from './folk.js';
-import { poseOf } from './folk.js';
+import { lightsOf, poseOf } from './folk.js';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import type { Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
@@ -93,6 +93,7 @@ interface Shot { fig: Fig; from: P3; to: P3; born: number; lasts: number; arc: n
 interface Flash { at: P3; born: number; lasts: number; r: number; col: number[]; a: number }
 interface Bit { at: P3; v: P3; born: number; lasts: number; size: number; fig: Fig; spin: number; falls: number; /** Once it is up it goes there, and in. */ to?: P3 }
 
+const RIM = 1.7; // so many pixels of a figure's edge the moon lights, on the side it comes from
 const now = () => performance.now();
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -144,7 +145,7 @@ function between(a: Sky, b: Sky, t: number): Sky {
   if (t >= 1 || a === b) return b;
   const m = (x: number, y: number) => x + (y - x) * t;
   const l = (x: number[], y: number[]) => x.map((v, i) => m(v, y[i]));
-  return { ...b, sunDir: l(a.sunDir, b.sunDir), sunCol: l(a.sunCol, b.sunCol), skyUp: l(a.skyUp, b.skyUp), skySide: l(a.skySide, b.skySide), ground: l(a.ground, b.ground), haze: l(a.haze, b.haze), hazeAmt: m(a.hazeAmt, b.hazeAmt), dark: m(a.dark, b.dark), gain: m(a.gain, b.gain) };
+  return { ...b, sunDir: l(a.sunDir, b.sunDir), sunCol: l(a.sunCol, b.sunCol), skyUp: l(a.skyUp, b.skyUp), skySide: l(a.skySide, b.skySide), ground: l(a.ground, b.ground), haze: l(a.haze, b.haze), hazeAmt: m(a.hazeAmt, b.hazeAmt), dark: m(a.dark, b.dark), gain: m(a.gain, b.gain), rim: l(a.rim, b.rim), rimAmt: m(a.rimAmt, b.rimAmt) };
 }
 
 
@@ -686,6 +687,7 @@ export class Stage {
     const torches = seen.lamps.map((l) => [...l]);
     const pools: Mark[] = []; // light on the ground
     const quiet = soft || calm();
+    const burns = Math.max(0, (sky.dark - 0.4) / 0.6); // eyes in the dark
 
     for (const [id, l] of this.live) {
       const { a } = l;
@@ -834,7 +836,13 @@ export class Stage {
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
       const air = !!hand || ((!!l.let || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
-      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air }));
+      const drawn = a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air, rim: a.as !== 'thing' });
+      items.push(...drawn);
+      if (burns && a.as !== 'thing' && !l.down) for (const { vox, M } of drawn) for (const e of lightsOf(vox!)) {
+        const eye = mat.apply(M, e.at.map((v) => v / U)), { cam } = places;
+        const looks = M[8] * (cam.eye[0] - eye[0]) + M[9] * (cam.eye[1] - eye[1]) + M[10] * (cam.eye[2] - eye[2]); // seen from behind, it burns on the other side
+        if (looks > 0) (items === still.items ? still : stirs).glows.push({ at: eye, r: (0.15 + Math.min(6, e.n) * 0.022) * size, col: lin(e.hex), a: 0.85 * burns * Math.min(1, fade * 1.4), near: 0.4 });
+      }
       if (a.shadow && !l.gone && !air) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
       if (air) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
     }
@@ -898,7 +906,7 @@ export class Stage {
     }
     const cam = (sx || sy) && !quiet ? { ...places.cam, VP: mat.mul(mat.move(sx, sy, 0), places.cam.VP) } : places.cam;
     const { L } = places;
-    const light = { torches, sky, cave: seen.caveLit ? 0.75 : 0 };
+    const light = { torches, sky, cave: seen.caveLit ? 0.75 : 0, rim: sky.rimAmt > 0.02 ? { col: sky.rim, px: [Math.max(-1, Math.min(1, sky.sunDir[0] * 2)) * RIM * sky.rimAmt, 1.15 * RIM * sky.rimAmt] as [number, number] } : undefined };
     const done = painter.paint(soft
       ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
       : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {

@@ -35,7 +35,7 @@ it('whoever asked for less motion sees all that is told', () => {
   const fades = [...css.matchAll(/@keyframes ([\w-]+) \{.*(?:100%|to) \{[^}]*opacity: 0/g)].map((m) => m[1]);
   const ends = [...css.matchAll(/^(\.[^{]+) \{[^}]*animation: ([\w-]+)[^;}]* both/gm)].filter((m) => fades.includes(m[2])).map((m) => m[1]);
   const stands = /reduce\) \{\s+([^{]+) \{ animation: none !important; \}\s+\.pk-burst > :not\(b\) \{ display: none; \}/.exec(css)![1].split(', ');
-  const ornaments = ['.pk-was', '.pk-rays', '.pk-cheer i', '.pk-last-card > u', '.pk-toss', '.pk-flashes i', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i'];
+  const ornaments = ['.pk-cheer i', '.pk-last-card > u', '.pk-toss', '.pk-flashes i', '.pk-pane', '.pk-wave', '.pk-star', '.pk-burst i'];
   expect(ends).toContain('.pk-shown');
   expect(ends.filter((e) => !stands.includes(e) && !ornaments.includes(e))).toEqual([]);
 });
@@ -44,7 +44,7 @@ it('whoever asked for less motion sees all that is told', () => {
 it('the Prize card that wins stands there until the page of the end comes; theirs, and one before the last, do not', () => {
   vi.useFakeTimers();
   try {
-    const takes = (seat: 'you' | 'foe', left: number) => beat({ kind: 'prize', seat, n: 1, arts: ['a.png'] }, { you: { prizes_left: left, hand_size: 1 }, foe: { prizes_left: left, hand_size: 1 }, cards: {} } as unknown as PokemonBoard);
+    const takes = (seat: 'you' | 'foe', left: number) => beat({ kind: 'prize', seat, n: 1, arts: ['a.png'] }, { you: { prizes_left: left, hand_size: 1 }, foe: { prizes_left: left, hand_size: 1 }, cards: {} } as unknown as PokemonBoard)!;
     const lit = (one: object, n: number) => {
       table = { coming: { n }, beat: one, beats: [one], beatMs: 950, shows: null };
       const { unmount } = render(<Fx />);
