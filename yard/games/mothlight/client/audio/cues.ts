@@ -170,6 +170,9 @@ function won(at: At): Ask[] {
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
 
+/** The run lost: the light goes out for good. */
+const LOST: Ask = { sound: "run.lost", dip: 14, alone: 5200 };
+
 const isBoss = (foe: string | null): boolean => foe !== null && weightOf(foe) === "boss";
 
 /** A foe going down into the sea, and its own voice with it. */
@@ -235,7 +238,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "actStarted":
       return [{ sound: "act" }];
     case "runEnded":
-      return [e.result === "won" ? { sound: "run.won", after: 1500, dip: 14, alone: 9000 } : { sound: "run.lost", dip: 14, alone: 5200 }];
+      // A light put out in a fight is heard as it goes out there (`encounterEnd`), not on the page after it.
+      return e.result === "won" ? [{ sound: "run.won", after: 1500, dip: 14, alone: 9000 }] : fightOf(at.before) === null ? [LOST] : [];
     default:
       return [];
   }
@@ -261,7 +265,10 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
   }
   if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
-  if (cue.block.block === "encounterEnd") return flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? won(at) : [];
+  if (cue.block.block === "encounterEnd") {
+    const end = flat(cue.block).find((e) => e.e === "encounterEnded");
+    return end?.result === "victory" ? won(at) : end?.result === "loss" ? [{ ...LOST, after: 160 }] : [];
+  }
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);

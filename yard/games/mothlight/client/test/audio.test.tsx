@@ -22,7 +22,7 @@ import type { Rise, Trait } from "../../mechanics/foes.ts";
 import client from "../index.tsx";
 
 type Heard = Extract<Beat, { readonly beat: "sound" }> & { readonly at: number };
-type Step = { readonly key: string; readonly from: GameState; readonly to: GameState; readonly heard: readonly Heard[] };
+type Step = { readonly key: string; readonly from: GameState; readonly to: GameState; readonly heard: readonly Heard[]; /** When the last page comes, ms into the step. */ readonly over: number | null };
 
 const engine = client.engine;
 const audio = client.audio!;
@@ -34,7 +34,7 @@ function act(from: GameState, key: string): Step | null {
   const before = engine.observe(from);
   const obs = engine.observe(r.state);
   const laid = layoutReplay(engine.present(from), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0 } }, "normal");
-  return { key, from, to: r.state, heard: laid.cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [{ ...b, at: c.at + (b.after ?? 0) }] : []))) };
+  return { key, from, to: r.state, over: laid.cues.find((c) => c.cue.t === "event" && c.cue.event.e === "runEnded")?.at ?? null, heard: laid.cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [{ ...b, at: c.at + (b.after ?? 0) }] : []))) };
 }
 
 /** A run played by a dawdling hand from a seed, up to `most` actions, its hero kept on his feet where `held`. */
@@ -126,6 +126,21 @@ describe("a run's sounds", () => {
     const ends = steps.filter((s) => s.key.startsWith("endTurn:"));
     expect(ends.length).toBeGreaterThan(20);
     for (const s of ends) expect(s.heard[0]).toMatchObject({ sound: "turn.over", at: 0 });
+  });
+
+  // Regression (a film of a lost fight, 2026-12-23): the light went out, and was heard to 1.7 s later, on the page after.
+  it("the light put out for good is heard as it goes out, once, with the fight still there", () => {
+    const last = steps.filter((s) => s.key.startsWith("endTurn:") && fight(s.to) !== null && s.to.run.hp < s.from.run.hp).slice(0, 5).map((s) => {
+      const from = structuredClone(s.from);
+      from.run.hp = 1;
+      return act(from, s.key)!;
+    });
+    expect(last.length).toBe(5);
+    for (const s of last) {
+      const out = s.heard.filter((h) => h.sound === "run.lost");
+      expect(out.length).toBe(1);
+      expect(s.over! - out[0]!.at).toBeGreaterThan(1000);
+    }
   });
 
   // Regression (the listener's check, 2026-12-22): the lantern's figure had an F sharp in it over three keepers whose

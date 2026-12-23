@@ -145,9 +145,9 @@ ${fireInks}
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 .thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
 @media (hover: hover) {
-  .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
-  .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
-  .thing:hover .thing-picture::after { opacity: 1.6; }
+  .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
+  .shore:not([data-unmoved]) .thing:hover .thing-picture::after { opacity: 1.6; }
 }
 .shore button.thing:focus-visible { outline-offset: ${u(6)}; }
 
@@ -160,7 +160,7 @@ ${fireInks}
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
-  .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
 
 /* Setting out: Pip on the quay, and how hard */
