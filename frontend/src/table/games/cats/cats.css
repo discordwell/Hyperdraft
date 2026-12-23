@@ -5,6 +5,7 @@
 
 /* ---- a cat, from its sheets */
 .cats-at { position: absolute; width: 0; height: 0; }
+.cats canvas, .t-held canvas, .cats-scene canvas { overflow: visible; } /* a browser cuts a canvas to its box, and where a cat leans each of its sheets then costs a pass of its own: 41 passes a picture with a cat in the hand, 12 without */
 .cats-at canvas, .cats-whole, .cats-head, .cats-nod, .cats-shadow { position: absolute; display: block; }
 .cats-whole { left: 0; top: 0; }
 .cats-whole:not([data-ready]) { visibility: hidden; }
