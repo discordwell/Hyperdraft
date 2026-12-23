@@ -8,7 +8,11 @@ import { aside, bang, beast, does, fight, move, over, past, strikes, winds } fro
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
-const SUITS = [["queue_1", "First in the Queue", 64, 15], ["queue_2", "Second in the Queue", 44, 8], ["queue_3", "Third in the Queue", 30, 5], ["queue_4", "Last in the Queue", 16, 3]] as const;
+// Each hits with what its painting holds.
+const SUITS = [
+  ["queue_1", "First in the Queue", 64, 15, "Mace", "club"], ["queue_2", "Second in the Queue", 44, 8, "Short sword", "knife"],
+  ["queue_3", "Third in the Queue", 30, 5, "Stick", "club"], ["queue_4", "Last in the Queue", 16, 3, "Fists", "fist"],
+] as const;
 const suits = SUITS.map(([id]) => id);
 
 export const beasts2: EnemyDef[] = [
@@ -79,11 +83,11 @@ export const beasts2: EnemyDef[] = [
     lunge: move("lunge", "The other fist", "fist", strikes(16)),
     rules: [{ is: "bangs", cracks: 3 }], grows: { jab: 3, blow: 3 },
   }),
-  ...SUITS.map(([id, name, hp, hit], at) => beast(id, name, {
+  ...SUITS.map(([id, name, hp, hit, holds, how], at) => beast(id, name, {
     acts, hp, role: "elite" as const,
-    moves: [move("hits", at === 3 ? "Fists" : "Pike", at === 3 ? "fist" : "reach", strikes(hit)), move("steps", "Steps up", null, does("steps"))],
+    moves: [move("hits", holds, how, strikes(hit)), move("steps", "Steps up", null, does("steps"))],
     order: { opener: at === 0 ? [] : ["steps"], cycle: ["hits"] },
-    lunge: move("lunge", "Goes for you", at === 3 ? "fist" : "reach", strikes(hit)),
+    lunge: move("lunge", "Goes for you", how, strikes(hit)),
     rules: [{ is: "queues" as const, suits, at }],
   })),
   beast("death_watch", "Death-watch", {

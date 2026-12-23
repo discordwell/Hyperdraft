@@ -82,10 +82,15 @@ function orderOf(a: At, turn: number): number {
   return now;
 }
 function breaks(a: At, order: number | undefined): void {
-  if (a.mine.flat || !a.mine.done || orderOf(a, a.es.enc.turn) !== order) return;
+  if (!a.mine.flat && a.mine.done && orderOf(a, a.es.enc.turn) === order) broken(a);
+}
+function broken(a: At): void {
   a.mine.flat = true;
   say(a, "disobeys", 1, "The guards saw that.");
 }
+
+/** This turn's order is broken, or will be if she ends the turn as she stands: with Shell on where nobody may. */
+const guardsCome = (a: At): boolean => a.mine.flat || (a.mine.in && !soft(a.es));
 
 /** The Petitioner has her: at once, on the screen, and she has the rest of the turn to be rid of it. */
 function fastens(a: At): void {
@@ -265,14 +270,15 @@ export const KING: Table<KingRule> = {
 
   // ---- before the King's door ----
   // n: moves it has made; flat: this turn's order is broken; more: times the guards have come; done: the turn is hers, so what
-  // came to her by itself as it opened broke nothing.
+  // came to her by itself as it opened broke nothing; in: this turn nobody may sit there in armour. That one is broken by
+  // ending the turn, so the forecast works it out, and a forecast is never told what a seed will say: it is settled as the turn starts.
   orders: {
     words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards come with its move: ${r.guards}, and ${r.more} more each time.` },
     live: true,
-    put: (a, _r, picked) => (a.mine.flat ? picked + WITH_GUARDS : null),
-    lunges: (a) => (a.mine.flat ? (LUNGE as string) + WITH_GUARDS : null),
+    put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
+    lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
-    turn: (a) => void (a.mine.flat = false),
+    turn: (a) => void Object.assign(a.mine, { flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
     begun: (a) => void (a.mine.done = true),
     card(a, _r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, STRIKES);
@@ -282,14 +288,13 @@ export const KING: Table<KingRule> = {
     gained: (a) => breaks(a, WEARS),
     moulted: (a) => breaks(a, CASTS),
     dusk(a) {
-      // The forecast is told no more than she is: this order is broken by ending the turn, and she has not ended it.
-      if (!soft(a.es) && a.es.run.ahead !== true) breaks(a, ARMOUR);
+      if (!a.mine.flat && guardsCome(a)) broken(a);
       a.mine.done = false;
     },
     acted(a, _r, move) {
       if (!move.startsWith(LUNGE)) a.mine.n += 1;
       if (move.endsWith(WITH_GUARDS)) a.mine.more += 1;
-      a.mine.flat = false;
+      Object.assign(a.mine, { flat: false, in: false });
     },
     marks(a) {
       const now = ORDERS[orderOf(a, a.es.enc.turn)]!, next = ORDERS[orderOf(a, a.es.enc.turn + 1)]!;
