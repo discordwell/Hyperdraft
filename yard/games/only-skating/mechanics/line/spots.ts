@@ -10,7 +10,7 @@
 // the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
 // what any one trick is.
 
-import type { ActionId, EncSim, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
+import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
 import { debtOf } from "../state.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
@@ -23,7 +23,7 @@ import { SPOTS3 } from "./spots3.ts";
 import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
-import type { Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
+import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
 import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
@@ -265,10 +265,20 @@ export const spotOut = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
   return at?.row.out?.(at, uid) === true;
 };
+export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | null => {
+  const at = openAt(es, s);
+  return at?.row.outSays?.(at, uid) ?? null;
+};
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
   return at?.row.behind?.(at, uid) === true;
+};
+
+/** What the place has him get back up with when he falls; null where it has no say. */
+export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
+  const at = openAt(es, s);
+  return at?.row.rises?.(at, enemy) ?? null;
 };
 
 /** The one a boss's fight is about, while he stands: the fight is over when he is down. */
