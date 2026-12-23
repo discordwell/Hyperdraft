@@ -1,9 +1,9 @@
 // The pages: her fingertips, a day, the radio.
 
 import type { Drawn } from "./flesh.ts";
-import { gust, some, stretch, thud } from "./flesh.ts";
+import { gust, some, stretch, strike, thud } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
-import { fall, hz, line, radio } from "./kit.ts";
+import { PLATE, fall, hz, line, radio } from "./kit.ts";
 
 /** What is on the radio between two knocks: `from` it opens, `until` it shuts. */
 function open(b: Bench, from: number, until: number, loud: number, to: AudioNode): void {
@@ -98,6 +98,15 @@ export const PAGE = {
     draw: (b, take, out) => {
       thud(b, 0.004, 150, 80, 0.14, 0.7, out);
       some(b, 0.1, [[0, 57, 0.6], [0.6, take === 0 ? 62 : 64, 1.7]], 0.5, { unit: 0.3, singers: 5, loose: 0.02, low: 0.3, breath: 0.3, vowel: "mm" }, out);
+    },
+  },
+  /** She has not got that one: one dull knock on a container, and only the air in it answers. */
+  empty: {
+    bus: "ui", takes: 1, ms: 420, level: -3,
+    draw: (b, _take, out) => {
+      thud(b, 0.003, 142, 88, 0.1, 0.85, out);
+      strike(b, 0.004, 0.3, { freq: 187, ratios: PLATE, ring: 0.12, secs: 0.26, hard: 0.2 }, out);
+      thud(b, 0.045, 96, 82, 0.26, 0.42, out);
     },
   },
   /** It can't be done, and nobody is cross. */
