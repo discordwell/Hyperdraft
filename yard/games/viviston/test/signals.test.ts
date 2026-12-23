@@ -106,6 +106,19 @@ describe("signals", () => {
     });
   }
 
+  // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
+  test("a promise says when, and what each choice there gives", () => {
+    const said = Object.values(book.signals).flatMap((x) => x.choices.flatMap((c) => c.gain)).filter((u) => u.v === "promise").map((u) => [String(u["id"]), book.tongue.words([u])] as const);
+    expect(said.length).toBeGreaterThan(5);
+    for (const [id, words] of said) {
+      expect(words).toMatch(/^Next act, at the first signal: .+, or .+\.$/);
+      for (const u of book.signals[id]?.choices.flatMap((c) => c.gain) ?? []) {
+        if (u.v === "next") expect(u["how"]).toBe("unseen");
+        const what = u.v === "gain" || u.v === "card" ? book.tongue.name(String(u["id"])) : u["n"] !== undefined ? String(u["n"]) : { person: "somebody", further: "further", next: "first turn", parts: "rare", promise: "an act later" }[u.v];
+        expect(words, `${id}, ${u.v}`).toContain(what);
+      }
+    }
+  });
   test("a promise is kept at the first signal of the next act, and in the last act none can be made", () => {
     for (const [id, signal] of Object.entries(book.signals)) for (const c of signal.choices) {
       const promised = c.gain.find((u) => u.v === "promise")?.["id"];

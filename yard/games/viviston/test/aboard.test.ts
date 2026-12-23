@@ -1,10 +1,12 @@
 // Nobody comes aboard without a yes, but who was paid for. Every way that brings somebody unasked, taken once: they stand there and
-// ask, all of them at once, a yes takes that one, and a no leaves the run as it was.
+// ask, all of them at once, a yes takes that one, and a no leaves the run as it was. In a lifeboat there is no such word: one of them
+// costs nothing.
 
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
 import { broughtUp } from "../rules/older.ts";
 import { asked, rulesOf } from "../rules/reckon.ts";
+import { costless, layLifeboat } from "../rules/stock.ts";
 import type { Ask, Asker, RunEvent, RunState } from "../rules/types.ts";
 import { begin, find, must, press, quick, wander } from "./quick.ts";
 
@@ -21,7 +23,7 @@ const stopOf = (kind: string): { s: RunState; id: string } => {
   return { s: { ...s, been: s.chart.stops.filter((x) => x.id !== stop.id && x.kind !== "boss").map((x) => x.id) }, id: stop.id };
 };
 const signal = (id: string): RunState => ({ ...begin(5), containers: 5, place: { at: "signal", id }, shown: { ...begin(5).shown, signals: [id] } });
-const lifeboat = stopOf("lifeboat"), told = { ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain").slice(-3) } } };
+const lifeboat = stopOf("lifeboat"), told = { ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: layLifeboat(book, structuredClone(lifeboat.s)) } } };
 const port = (() => { const { s, id } = stopOf("port"); return { ...press(s, `go:${id}`), containers: 9 }; })();
 const passage = port.place.at === "port" ? port.place.deals.findIndex((d) => d.goods.kind === "person") : -1;
 
@@ -46,7 +48,7 @@ describe.each(WAYS)("$way", ({ s, key, from, n }) => {
     expect(new Set(ask.who).size).toBe(n);
     expect(events.filter((e) => e.e === "person")).toEqual([]);
     expect(ids(ready)).toEqual(ids(s));
-    expect(quick.legal(ready).map((a) => a.key)).toEqual([...ask.who.map((id) => `yes:${id}`), "nobody"]);
+    expect(quick.legal(ready).map((a) => a.key)).toEqual([...ask.who.map((id) => `yes:${id}`), ...(from === "lifeboat" ? [] : ["nobody"])]);
     expect(quick.observe(ready).page).toMatchObject({ ask: "aboard", who: ask.who });
   });
 
@@ -60,12 +62,29 @@ describe.each(WAYS)("$way", ({ s, key, from, n }) => {
     }
   });
 
-  test("a no leaves the run as it was", () => {
+  test.skipIf(from === "lifeboat")("a no leaves the run as it was", () => {
     const r = must(ready, "nobody");
     expect(rest(r.state)).toEqual(rest(ready));
     expect(r.state.asks).toEqual(ready.asks.slice(1));
     expect(r.reveals).toBe(false);
   });
+});
+
+// Asked for so, 2026-12-23: a lifeboat has somebody without a drawback every time, so nobody has to sail on alone.
+test("in whole runs one at least in every lifeboat costs nothing, also in one she was told of", () => {
+  const boats: string[][] = [];
+  for (let seed = 1; seed <= 150; seed++) {
+    const s = begin(seed), boat = s.chart.stops.find((x) => x.kind === "lifeboat")?.id as string;
+    wander(seed, (now) => { const [ask] = now.asks; if (ask?.ask === "aboard" && ask.from === "lifeboat") boats.push([...ask.who]); }, seed % 2 === 0 ? s : { ...s, told: { ...s.told, lifeboats: { [boat]: layLifeboat(book, s) } } });
+  }
+  expect(boats.length).toBeGreaterThan(150);
+  expect(boats.filter((who) => !who.some((id) => costless(book, id)))).toEqual([]);
+});
+
+test("a lifeboat of an older build with nobody in it who costs nothing can be left", () => {
+  const who = Object.keys(book.people).filter((p) => book.people[p]?.tier === "plain" && !costless(book, p)).slice(0, 3);
+  const there = press({ ...lifeboat.s, told: { ...lifeboat.s.told, lifeboats: { [lifeboat.id]: who } } }, `go:${lifeboat.id}`);
+  expect(quick.legal(there).map((a) => a.key)).toEqual([...who.map((id) => `yes:${id}`), "nobody"]);
 });
 
 test("whom she was told of is who sits there", () => {

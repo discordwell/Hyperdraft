@@ -68,7 +68,7 @@ const worst = (s: RunState, h: Habits): CardInDeck => {
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** Who of those that ask does most for her; null when each would do more harm than good. */
-const bestPerson = (s: RunState, who: readonly string[]): string | null => who.map((id) => ({ id, worth: personWorth(s, id) })).filter((x) => x.worth >= 0).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
+const bestPerson = (s: RunState, who: readonly string[], least = 0): string | null => who.map((id) => ({ id, worth: personWorth(s, id) })).filter((x) => x.worth >= least).sort((a, b) => b.worth - a.worth)[0]?.id ?? null;
 
 const has = (legal: readonly Act[], key: string): boolean => legal.some((a) => a.key === key);
 
@@ -90,7 +90,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       }
       case "aboard": {
         // In a port she has weighed the price before she asked.
-        const who = bestPerson(s, ask.who);
+        const who = bestPerson(s, ask.who, has(legal, "nobody") ? 0 : Number.NEGATIVE_INFINITY);
         return who === null ? "nobody" : `yes:${who}`;
       }
       case "arm": return `arm:${[...ask.kinds].sort((a, b) => personWorth(s, b) - personWorth(s, a))[0]}`;
