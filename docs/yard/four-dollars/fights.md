@@ -747,16 +747,17 @@ The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
 #### 40. The Breakwater Light
 The end of the Narrows · a room of its own, `case/the_breakwater_light`
 
-*You can only hit the man in the light, and only the men in the dark can hit you.*
+*Whoever is in the light can't see to hit, and it's on you first.*
 
-- **Says:** "Only the man in the light can be hit, and he can't swing. The light moves one man to the right each turn. A lens on the lamp holds it."
-- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 7, 5 twice, 7, 7. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
-- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 5. Optional *Hold the lamp*, lens 1: open again each turn.
+- **Says:** "Only the man in the light can be hit, and he can't swing. It's on you first, and again when you've hit one: no hitting, and spend 1 card fewer. A lens on the lamp holds it." Beside End Turn, where it goes next: "The light turns on you next".
+- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 4, 3 twice, 6, 4. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
+- **The light:** T1 it is in your eyes. From T2 Nye turns it down the row, one man a turn. Hit anybody, and as your turn ends it swings round on you: nobody to hit, every one of them swings, and you spend a card fewer. The turn after it goes on to the next man. With Nye down nobody turns it: it stays on a man until he falls.
+- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 5. Optional *Hold the lamp*, lens 1: open again each turn, and it keeps the light off you too.
 - **Pays:** 14 to 24 gold and a card.
 - **Rewards:** looking three turns ahead, one big hit, and Bleeding.
-- **Best:** hold the beam a second turn on the Torpedo. **Wrong:** the big hit on whoever happens to be lit.
+- **Best:** let the light go by, and hit once, hard, with it on Nye. **Wrong:** a small hit on whoever happens to be lit.
 - **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (part 10, rule `beam`)
-- **Built** 2026-12-22. The first man in the light loses his swing on T2 too, or the light looks like it does nothing. 8 played carefully, 12 blind, in four turns.
+- **Built** 2026-12-22. On you first, and back on you for a hit, since 2026-12-23: before, a strong hand hit whoever was lit and was out on T2 without having looked at the lamp. The hits came down as it went on you. On Hard: 12 played carefully, 7 by the habits player, in two to three turns.
 
 #### 41. The Long Drift
 A mile in, Number Nine · plate `case/section_four`, mirrored
@@ -1058,7 +1059,8 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
-- **Says:** "He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: 8."
+- **Says:** "He goes first, behind the best cover in your deck. Then he plays your next three cards at you: hits land on you, Block is his, and anything else he throws: 8."
+- **He goes first:** as T1 ends he plays the best cover left in your draw pile, and it stands in front of him through your T2. Beside End Turn all of T1: "First, your Case File".
 - **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile.
 - **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Beat him.
 - **Pays:** an elite's prize.
@@ -1072,8 +1074,8 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 
 *He has a writ, he is very polite, and he takes the newest thing first.*
 
-- **Says:** "Each turn he tags your newest relic, and it's off for this fight. Five tags, and he leaves with the last one."
-- **Who:** Ezra Lott, 143, *gets up*. Each turn from T2 he tags a relic, newest first, and hits for 18 and 4 more for each tag on your things. 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At five he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
+- **Says:** "Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one."
+- **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
 - **Breaks:** leaning on your relics.
@@ -1088,14 +1090,15 @@ The old colliery office · a room of its own, `case/forty_men_at_the_pay_window`
 
 *The drowned of 1889 want their last week's wages, and they get up until they are paid.*
 
-- **Says:** "Two symbols pay a man. One, if he's down. 15 gold is a symbol." Beside End Turn: "Half price if he's down".
+- **Says:** "2 symbols pay a man, or 1 if he's down. 15 gold is 1, once a turn. As you draw, each man on his feet wets a card: no symbols on it this turn." Beside End Turn, how many cards get wet next turn.
+- **Wet hands:** they come up out of the lake with a hand out, and the ink runs. T1 three of your five cards show nothing. They can still be played, so the cards that can't pay a man are the ones that put him down, and a man on the floor touches nothing.
 - **Who:** three drowned miners at the window, 44 each, and each swings for 10 from T2. Three more in line behind them: one steps up as one is paid. Put one down, and he is up two turns later, whole.
 - **Asks:** *Pay six men*, book or key 2 each, or 1 while he is down. A paid man tips his cap and walks into the lake.
 - **Pays:** 10 gold, a card, the pay book of 1889, which is an exhibit, and the last man leaves his lamp: a candle for the kit. With all of them on the floor nobody is paid, and neither are you.
 - **Breaks:** trying to clear the room. Fists and symbols do half each, and each makes the other cheaper.
-- **Best:** put one down, sign him at half price, next man. Money finishes the last two for 30 gold if they are down. **Wrong:** try to finish them.
+- **Best:** put one down with the wet cards, sign him at half price with a dry one, next man. **Wrong:** try to finish them.
 - **Cost** 10 · Comes as Evidence · **Needs** gets up; money; own rule (half price)
-- **Built** 2026-12-22; the money since the evening, two for a man standing and one for a man on his back like any other symbol. On Hard, with the money: 11 played carefully (5 fights) and 11 by the middle player (3), 19 blind (8), in four to five turns, one of the sixteen with everybody on the floor and nobody paid.
+- **Built** 2026-12-22; the money since the evening, two for a man standing and one for a man on his back like any other symbol. On Hard, with the money: 11 played carefully (5 fights) and 11 by the middle player (3), 19 blind (8), in four to five turns, one of the sixteen with everybody on the floor and nobody paid. Wet hands, and money once a turn, since 2026-12-23: before, 75 to 90 gold paid the whole line on T1.
 
 #### 61. The Wrong Husband
 Supper at the Sabos' · a room of its own, `case/the_wrong_husband`
@@ -1275,14 +1278,14 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 
 *You wake up in a box with ten cards, and that's all there is.*
 
-- **Says:** "10 cards, no more to draw, and he takes one every turn. Energy opens the lid too."
+- **Says:** "10 cards, no more to draw. In the dark each counts 1 on the lid, and so does 2 energy. He takes a card every turn." Beside End Turn: "A card is 1, and he takes 1".
 - **Who:** a man sits on the lid (70). As each of your turns ends he reaches in and takes the card at the right of your hand. Knock him off, and all of them fall back in, free. The top ten cards of your deck are in your hand on T1; what you do not use stays there. The air goes from T2: 8, and 5 more every turn.
-- **Asks:** together *The nails*, key or boot 6, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. Only the steps open the lid.
+- **Asks:** together *The nails* 4, *Get an arm loose* 4 and *Which way is up* 3, of anything: it is too dark to read a card, so each counts 1, whatever it shows. Eleven pushes, ten cards, and he takes one a turn. Only the steps open the lid.
 - **Pays:** gold and a card, and of the cards still in your hand when the lid opens, one made better.
-- **Breaks:** counting on next turn's hand, and leaving energy lying about.
-- **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
+- **Breaks:** two symbols on a card, counting on next turn's hand, and leaving energy lying about.
+- **Best:** count: two pushed a turn and one bought with what energy is left, and he is knocked off with the cards you can spare. **Wrong:** play it like a hand of five.
 - **Cost** 4 · its own pay · **Needs** own rule (no draw, no discard); new pay
-- **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (18 fights), 9 one turn ahead, 14 blind (8 each, one lost), in three and a half turns. Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two.
+- **Built** 2026-12-22. Hard, days 9 to 11: 9 health played carefully (18 fights), 9 one turn ahead, 14 blind (8 each, one lost), in three and a half turns. Before energy counted, a hand played out by T2 left you lying there until the air was gone: one careful player in three died, and one blind one in two. Dark since 2026-12-23: a deck with two symbols on every card had the lid open on T2 or T3 for 3 health. In the dark, on Hard: 7 played carefully, 12 by the habits player, in three turns, and nobody lost.
 
 #### 74. The Funhouse
 The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round
@@ -1340,7 +1343,8 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 - **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
   - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart. In the last two the masked gentleman rings for a Lamplighter of his own, so nobody else comes in on T2.
   - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill. In Act 3 that is three people and no more: with four in the room from T1 the Man in the Rain cost 42 played carefully, and with three 6 (and 22 one turn ahead, 11 blind).
-  - *Your own step brings them,* one man as each step fills: The Ashworth Study, Chalk on the Water Tower, The Packard on Pier Nine, No Name on the Tag, The Steward's Report, Last Call at the Gilded Bell, The Bag Man, Coffee on the Picket Line, Stop the Presses (built 2026-12-22: two of the League's men are there, and each step that fills calls one more, two in all; 5 played carefully, 19 blind).
+  - *Your own step brings them,* one man as each step fills: The Ashworth Study, Chalk on the Water Tower, The Packard on Pier Nine, No Name on the Tag, The Steward's Report, Last Call at the Gilded Bell, The Bag Man, Coffee on the Picket Line, and until 2026-12-23 Stop the Presses.
+  - *What you do is in the paper:* Stop the Presses. Two of the League's men are there. As each turn ends an edition comes off the press. Hit anybody, and it says SLOANE RUNS WILD: one more of them comes in, two in all. Hit nobody, and it says NOTHING TO SEE: an open step asks 1 more. *Read the type backwards* (lens or book 3) comes first, then *Ask the foreman* (lips 2) and *Pull the column* (lens or key 3) together. The foreman asked, nothing more is printed. (Built, rule `headline`)
 - **"Asks more" goes.** These four trouble the fighter now, and give the thinker something to do:
 
 | Who | Was | Is |
@@ -1360,7 +1364,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Down in the Wine Cellar | *The rats are eating your candle.* | Three rats, the drain's 1 or 2 a turn as he wrote them, and a Goon. The candle is 6: each rat standing as your turn ends eats 1. With it gone, every rat bites twice. (Built, rule `the_candle`, in place of a candle that went out as T4 started: that was a clock, and nothing you did moved it) |
 | The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn, the first of them turn 2, he reaches for it, *answer: key*, or a Goon comes, two at most. *Search the study* asks 5 and brings the driver, the cabinet asks 3. (Built) |
 | The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
-| No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 on the open step. *Who he was* asks 5. (Built, rule `the_sacks`) |
+| No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 on the open step. *Who he was* asks 5. All of them on the floor and no name to him pays 3 to 7 gold and no card, and he is buried as Number Eleven. (Built, rule `the_sacks`) |
 | Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |
 | The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer. The wagon cop starts with his club up, so that one of the two swings every turn. (Built: the Bull on the Take and the Wagon Cop) |
@@ -1841,8 +1845,8 @@ Whoever builds a part builds its piece of the screen, its line in the text game,
 Each is one file on part 1. An asterisk marks the ones that need a small new place in core as well.
 
 - **Act 1:** the Dance (cards stay in hand*, the tune's symbol counts twice, a swing that counts your hand) · Dunphy's (what your unused cards cost) · Five on the Stairs (what is left of a hit goes on to the next man*) · Day Twenty (Sway) · the Ice House (everybody's Block stays) · Taken for a Ride (a step that does something, then opens again) · Cuffed to the Witness (the next card along is pitched as you play*).
-- **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing) · Rosa's (rounds) · One of Each (votes) · Down Number Nine (who comes home).
-- **Act 3:** the Ball (your own cards, a turn late*) · the Reading Room (what the fire takes) · the last car (who wears the hat*) · the Dead Cart (who gets off) · the Wake (who picks your card up*) · Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*) · the Funhouse (health changes hands).
+- **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing) · Rosa's (rounds) · One of Each (votes) · the Breakwater Light (who is in the light, you among them) · Down Number Nine (who comes home).
+- **Act 3:** the Ball (your own cards, a turn late*) · the Reading Room (what the fire takes) · the last car (who wears the hat*) · the Dead Cart (who gets off) · the Wake (who picks your card up*) · Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down; wet hands) · Stop the Presses (what the paper prints) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*, and a card is a push) · the Funhouse (health changes hands).
 
 ---
 
