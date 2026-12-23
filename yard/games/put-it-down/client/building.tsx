@@ -112,8 +112,8 @@ export function Building(props: { readonly map: MapFacts; readonly act: number; 
 }
 
 /** The two of them with the piano, where they stand now; before the first floor, in the street beside the house. */
-export function Carried(props: { readonly map: MapFacts; readonly p: Plan }) {
-  const { map, p } = props;
+export function Carried(props: { readonly map: MapFacts; readonly p: Plan; /** The stop they are on their way to. */ readonly to?: string | undefined; /** How long they climb. */ readonly ms: number }) {
+  const { map, p, ms } = props;
   const here = map.stops.find((s) => s.id === map.at);
   const url = whole("map.two");
   if (url === null) return null;
@@ -122,7 +122,16 @@ export function Carried(props: { readonly map: MapFacts; readonly p: Plan }) {
   const on = here === undefined ? [] : (map.next ?? []).map((id) => Math.sign(p.x(id) - p.x(here.id)));
   const aside = on.length > 0 && on.every((d) => d === on[0]) ? -on[0]! * w * 0.26 : 0;
   const [x, foot] = here === undefined ? [Math.max(w / 2 + 4, p.side - w * 0.44), p.h - 4] : [Math.min(p.right - w / 2, Math.max(p.left + w / 2, p.x(here.id) + aside)), p.y(rowOf(here)) + 4];
-  return <img alt="" src={url} data-carried="" style={{ position: "absolute", left: x - w / 2, top: foot - h, width: w, height: h, zIndex: 3, pointerEvents: "none" }} />;
+  const next = props.to === undefined ? undefined : map.stops.find((s) => s.id === props.to), small = p.tall * 1.16 / h;
+  const by = next === undefined ? null : ([Math.min(p.right - (w * small) / 2, Math.max(p.left + (w * small) / 2, p.x(next.id))) - x, p.y(rowOf(next)) + 4 - foot] as const);
+  return (
+    <>
+      <style>{"@keyframes pid-climb { 0%, 100% { translate: 0 0; rotate: 0deg } 30% { translate: 0 -5px; rotate: -4deg } 70% { translate: 0 -5px; rotate: 3deg } }"}</style>
+      <div data-carried="" style={{ position: "absolute", left: x - w / 2, top: foot - h, width: w, height: h, zIndex: 3, pointerEvents: "none", transformOrigin: "50% 100%", transform: by === null ? "none" : `translate(${by[0]}px, ${by[1]}px) scale(${small})`, transition: by === null ? "none" : `transform ${ms}ms cubic-bezier(.4, .1, .4, 1)` }}>
+        <img alt="" src={url} style={{ display: "block", width: "100%", height: "100%", ...(by === null || ms === 0 ? {} : { animation: `pid-climb ${ms / 3}ms ease-in-out 3` }) }} />
+      </div>
+    </>
+  );
 }
 
 /** What the signs say, on the wall beside the galleries, where there is room for it. */

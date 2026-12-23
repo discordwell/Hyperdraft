@@ -27,12 +27,13 @@ const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filt
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
   starter: ["heave", "heave", "brace", "grip", "shove", "hoist", "hoist", "hoist", "startle", "foot"],
-  // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. An open door on every way,
-  // a floor where nobody is home in the middle and one before the last.
+  // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. The fifth is the shop and on the eighth
+  // nobody is home, whichever way one goes; between them the ways part and meet at nearly every floor. They lay slanting across the house
+  // before, which left most runs one single way from the third floor on, and up to five floors without a fight (a stranger, 12-23).
   map: rows({
-    rows: 12, ends: [2, 3], wide: [2, 3], ways: { apart: 2, fork: 2, join: 1 }, whole: { 0: "fight", 11: "rest" }, across: [{ kind: "shop", from: 3, to: 5 }, { kind: "rest", from: 5, to: 8 }],
+    rows: 12, ends: [3], wide: [3], ways: { apart: 0, fork: 1, join: 1 }, whole: { 0: "fight", 4: "shop", 7: "rest", 11: "rest" },
     others: { fight: { weight: 5 }, unknown: { weight: 3 }, hard: { weight: 2, from: 4 }, find: { weight: 1, from: 2 } },
-    promises: [{ kinds: ["fight"], least: 4, most: 6 }, { kinds: ["hard"], least: 0, most: 2, some: [0, 2] }, { kinds: ["unknown"], least: 2, most: 4 }], once: ["shop", "hard", "find", "rest"], running: 2, forks: "differ",
+    promises: [{ kinds: ["fight", "hard"], least: 5, most: 7 }, { kinds: ["fight"], least: 3, most: 6 }, { kinds: ["hard"], least: 0, most: 2, some: [0, 2] }, { kinds: ["unknown"], least: 1, most: 3 }], once: ["shop", "hard", "find", "rest"], running: 3, forks: "differ",
   }),
   numbers: {
     acts: 1, health: 16,

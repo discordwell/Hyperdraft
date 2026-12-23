@@ -4,7 +4,9 @@
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { sendOf } from "../../../packages/shell/src/app/store.ts";
 import type { MapFacts, Size } from "../../../packages/shell/src/game.ts";
 import { AgainButton, ChooseButton } from "../../../packages/shell/src/ui/Again.tsx";
@@ -26,7 +28,7 @@ import type { Fight } from "../fight/door.ts";
 import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
 import { type Item, STANDS, STANDS_PHONE, act, cutOf, pictureOf, press, seenAt } from "./front.tsx";
-import { phoneHigh, plan } from "./house.ts";
+import { CLIMBS_MS, phoneHigh, plan } from "./house.ts";
 import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
@@ -60,9 +62,9 @@ export function mapOf(m: Model): MapFacts | undefined {
 const spentOf = (m: Model): number => 1 - (m.obs?.gold ?? MORNING) / MORNING;
 
 /** The house, and the stops on it as large as a finger. `open`: those that can be gone to now. */
-function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number }) {
+function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number; readonly climbs?: string | undefined }) {
   const { map, w, h } = props, phone = useForm() === "phone";
-  const p = plan(map, w, h, phone);
+  const p = plan(map, w, h, phone), { settings } = useSnap().shell, climb = levelOf(settings.motion) === "off" ? 0 : CLIMBS_MS * speedFactor[settings.speed];
   // On a phone the house is higher than the page: it is slid to where the two stand, with the floors over them in sight.
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -79,7 +81,7 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} here="" style={{ position: "absolute", inset: 0 }}
         drawn={{ at: p.at, size: p.sign.h, glyph: 0, look: (s, how) => doorOf(p, s, how, s.id === map.at) }}
       />
-      <Carried map={map} p={p} />
+      <Carried map={map} p={p} to={props.climbs} ms={climb} />
       {!phone && <Names map={map} p={p} />}
     </div>
   );
@@ -90,7 +92,7 @@ export function MapPage(props: Props) {
   const map = mapOf(props.model);
   const phone = useForm() === "phone";
   if (map === undefined || props.model.obs === null) return null;
-  const house = (high: number) => <House map={map} act={props.model.obs!.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={high} spent={spentOf(props.model)} />;
+  const house = (high: number) => <House map={map} act={props.model.obs!.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={high} spent={spentOf(props.model)} climbs={props.model.view?.climbs} />;
   if (phone) return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>

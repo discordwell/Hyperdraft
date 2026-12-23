@@ -21,7 +21,7 @@ import { over } from "../fight/beam.ts";
 import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
-import { CARDS } from "../fight/cards.ts";
+import { pitch } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
@@ -35,8 +35,6 @@ import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, key, uidOf, useWhole } from "./parts.tsx";
 
-/** His keys lie to the left and hers to the right, as the low and the high ones do. */
-const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** A key pointed at, whole and larger: its words are read there. */
 const RAISED = { w: 226, h: 304 } as const;
@@ -51,12 +49,12 @@ const LOW_W = 88;
 /** END TURN is as wide as the longest it says, so that it stands still under the hand. */
 const END_W = 176;
 
-function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string; readonly at?: Rect | undefined }) {
+function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string; readonly zone?: string; readonly at?: Rect | undefined }) {
   const tip = useTip({ title: props.title, line: props.line });
   const { at } = props;
   const look = { display: "inline-flex", alignItems: "center", gap: at === undefined ? 8 : 4, fontSize: at === undefined ? "var(--fs-xl)" : 16 } as const;
   const says = <><Glyph name={props.glyph} size={at === undefined ? 26 : 19} />{props.n}</>;
-  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40, ...(at === undefined ? {} : { position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, minWidth: 0, padding: 0, justifyContent: "center" }) }}>{says}</button>;
+  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} data-zone={props.zone} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40, ...(at === undefined ? {} : { position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, minWidth: 0, padding: 0, justifyContent: "center" }) }}>{says}</button>;
 }
 
 /** What the keys of the hand lie in: the piano's own front, as on every other page (front.tsx), its board, the red felt under it, and the bed. */
@@ -159,11 +157,15 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
+  /** While a step plays none can be pressed, and those that can't be paid for go on lying low. */
+  const dear = new Set(now ? [] : f.hand.filter((uid) => whyNot(f, uid) !== null).map(uidOf));
   // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
-  const row = on === null ? rowAt(cards.length, w) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
+  // While they are dealt they lie as all of them will.
+  const many = Math.max(cards.length, m.view?.deals ?? 0);
+  const row = on === null ? rowAt(many, w) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
   const places = [...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   const table: Rect = on === null ? board : { x: 0, y: 0, w, h: on.bed };
-  const spots = on === null ? layHand(cards.length, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(cards.length, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 });
+  const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
   const raisedAt = (uid: number, size: Size): Rect => {
     const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set(cards[i]?.ways.map((x) => x.at));
@@ -173,7 +175,7 @@ export function FightPage(props: Props) {
   const lost = f.down !== null || (then !== null && then.end.down !== null);
   const has = whole;
   const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
-  const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
+  const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <Points />
@@ -204,7 +206,7 @@ export function FightPage(props: Props) {
         spots={spots}
         table={{ rect: table, says: "the piano" }}
         places={places}
-        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
+        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
         look={(card, how, close, place) => {
           if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
           const it = <Key face={{ ...card.face, uid: -1 }} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;

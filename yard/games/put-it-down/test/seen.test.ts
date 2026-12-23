@@ -63,7 +63,7 @@ test("every card has a key of its own, his low and hers high, sour until it is t
 
 test("a key that has them do something sounds its own note, and not the pedal of a turn's end", () => {
   const { cues } = seen(0, (f) => { Object.assign(f, { cards: [{ uid: "c1", id: "geton", level: 0 }], hand: ["c1"] }); add(f, "aunt", 1); }, "play:c1");
-  const heard = cues[0]!.heard.map((s) => s.sound);
+  const heard = cues.find((c) => c.e.e === "moment")!.heard.map((s) => s.sound);
   expect(heard).toContain(noteOf("geton", 0).sound);
   expect(heard).not.toContain("pedal");
 });

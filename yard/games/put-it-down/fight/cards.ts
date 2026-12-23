@@ -165,3 +165,6 @@ export const CARDS: Readonly<Record<string, Key>> = {
   worn: key("rare", "low", "his", 1, [{ v: "worn", n: 2 }], { does: [{ v: "worn", n: 2 }, { v: "wornHold", n: 1 }] }, once),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
+
+/** Where a key lies among the others: his to the left and hers to the right, as the low and the high ones do. */
+export const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];

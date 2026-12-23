@@ -5,7 +5,7 @@
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { HERS_LATER, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
+import { GLAD, HERS_LATER, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
@@ -84,8 +84,11 @@ export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back 
   }) };
 }
 
-/** One of the two with nothing in his hands: he stands beside the end of the piano that is on the floor. */
-export const gladAt = (l: Lay, e: End, floor: number, p: Painted, up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * 46 - p.w / 2}px, ${l.floor - floor * l.u - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
+/** What the two do when it is down, one after the other, by their pictures. */
+export const AFTER = ["glad", "cheers", "rests"] as const;
+export const afterOf = (e: End): readonly { readonly way: (typeof AFTER)[number]; readonly p: Painted }[] => AFTER.flatMap((way) => ((p) => (p === null ? [] : [{ way, p }]))(painted(`mover.${e}.${way}`)));
+/** One of the two with nothing in his hands: he stands beside the end of the piano that is on the floor, or sits with his back against it. */
+export const gladAt = (l: Lay, e: End, floor: number, { way, p }: ReturnType<typeof afterOf>[number], up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * (way === "rests" ? p.w / 2 - 10 : 46) - p.w / 2}px, ${l.floor - floor * l.u - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
 
 const FRAME = 1000 / 60;
 /** The first frame at or after a time: a number falls on the frame its blow lands on. */
@@ -223,12 +226,19 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     for (const e of ENDS) dust(l.x[e] + (e === 0 ? 40 : -40), l.floor - now.floor[e] * l.u, sets.to + HERS_LATER * e, 52);
   }
   for (const e of ENDS) {
-    const glad = sets === null ? null : painted(`mover.${e}.glad`), free = glad === null ? Infinity : sets!.to + HERS_LATER * e + 150;
+    const after = sets === null ? [] : afterOf(e), down = (sets?.to ?? 0) + HERS_LATER * e, free = after.length === 0 ? Infinity : down + GLAD.from;
     film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
     film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
     holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i && t < free ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
-    // It is down: he straightens up from it, and is glad.
-    if (glad !== null) film(find(`data-glad="${e}"`), ms, (t) => ((u) => ({ transform: gladAt(l, e, moves.floor(t)[e], glad, 26 * 4 * u * (1 - u), t < free ? 0.2 : 0.2 * Math.max(0, 1 - (t - free) / 110)), opacity: t < free ? 0 : 1, easing: "step-end" }))(Math.max(0, Math.min(1, (t - free - 260) / 300))));
+    // It is down: he straightens up from it, throws his arms up and hops twice, and sits down against it.
+    after.forEach((it, i) => {
+      const from = i === 0 ? free : down + GLAD[it.way as "cheers" | "rests"], to = after[i + 1] === undefined ? Infinity : down + GLAD[after[i + 1]!.way as "cheers" | "rests"];
+      film(find(`data-glad="${e}-${it.way}"`), ms, (t) => {
+        const u = t - from, hop = it.way !== "cheers" ? 0 : Math.max(0, Math.min(1.999, (u - 60) / 330)) % 1;
+        const soft = Math.max(0, 1 - u / (it.way === "rests" ? 190 : 120));
+        return { transform: gladAt(l, e, moves.floor(t)[e], it, 34 * 4 * hop * (1 - hop), u < 0 ? 0 : it.way === "rests" ? -0.16 * soft : 0.18 * soft), opacity: t >= from && t < to ? 1 : 0, easing: "step-end" };
+      });
+    });
     if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
   }
   if (ev.t === "lift") {

@@ -28,6 +28,8 @@ export const letsGo = (ev: Extract<Ev, { t: "weigh" }>): number => ((most) => (m
 /** With the last of them gone, nobody wants it put down any more, and they put it down: from when to when. Her end comes to the floor a little after his. */
 export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: number } | null => ((ev?.t !== "go" && ev?.t !== "lift") || ev.last !== true ? null : ev.t === "go" ? { from: 1080, to: 1600 } : { from: 1600, to: 2120 });
 export const HERS_LATER = 90;
+/** And then, so long after the end he carried has touched the floor: he straightens up and is glad, he throws his arms up, and he sits down against the piano. */
+export const GLAD = { from: 150, cheers: 660, rests: 1560, ms: 2150 } as const;
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 
@@ -67,14 +69,14 @@ export function when(ev: Ev | null): When {
     case "lift":
       switch (ev.does) {
         // Its doors are shut at `wind`, it goes at `at`, and is out of sight at `land`.
-        case "goes": return { wind: 420, at: 560, land: 1360, ms: ev.last === true ? 2900 : 1560 };
+        case "goes": return { wind: 420, at: 560, land: 1360, ms: ev.last === true ? 2120 + GLAD.ms : 1560 };
         // It is there at `at`, and its doors are open at `land`.
         case "comes": return { wind: 120, at: 820, land: 1080, ms: 1300 };
         case "rises": return plain(100, 560, 720);
         case "opens": return plain(180, 420, 760);
       }
       break;
-    case "go": return ev.last === true ? plain(420, 420, 2450) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
+    case "go": return ev.last === true ? plain(420, 420, 1600 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
     // It goes at `wind`, is over the end at `at`, and on the floor at `land`.

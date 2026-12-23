@@ -19,6 +19,8 @@ export const phoneHigh = (map: MapFacts): number => Math.round((Math.max(...map.
 
 /** The floor over the last one, as far as it is seen. */
 const PEEK = 0.42;
+/** How long the two climb from one stop to the next, in ms at Normal. */
+export const CLIMBS_MS = 560;
 export const rowOf = (s: Stop): number => s.row ?? 0;
 
 /** The house in a page of this size. The drawer in a fight is `narrow`: the house alone, and nothing beside it. `phone`: a page as wide as a phone's, along which the house is slid; what its signs say stands in a strip at its right (`KEY_W`). */
@@ -70,7 +72,7 @@ function placed(map: MapFacts, from: number, to: number, tall: number): Readonly
     for (const [a, b] of ways[r]!) {
       const [xa, d] = [at(a), at(b) - at(a)], far = Math.abs(d) / lean;
       n += far < 1 ? 5 * (1 - far) ** 2 : (far - 1) ** 2;
-      for (const c of row) if (c !== a && (at(c) - xa) * d > 0) n += 12 * Math.max(0, (Math.abs(d) - Math.abs(at(c) - xa)) / tall + 0.55) ** 2;
+      for (const c of row) if (c !== a && (at(c) - xa) * d > 0) n += 30 * Math.max(0, (Math.abs(d) - Math.abs(at(c) - xa)) / tall + 0.6) ** 2;
     }
     return n;
   };

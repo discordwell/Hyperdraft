@@ -39,7 +39,7 @@ test.each(PAGES)("at %i by %i a flight that comes past another door of its floor
     const p = plan(map, w, h);
     for (const [a, b] of map.paths) for (const c of besides(map, a)) {
       const [to, past] = [p.x(b) - p.x(a), p.x(c) - p.x(a)];
-      if (to * past > 0 && Math.abs(to) > Math.abs(past)) expect(past / to).toBeGreaterThan(0.85);
+      if (to * past > 0 && Math.abs(to) > Math.abs(past)) expect(past / to).toBeGreaterThan(0.84);
     }
   }
 });

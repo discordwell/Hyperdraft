@@ -33,7 +33,7 @@ export const BAR_H = 36;
 export const key = (k: string): ActionKey => k as ActionKey;
 
 /** The shell's parts tell cards apart by a number; the run's are "c12". */
-export const uidOf = (uid: string): number => Number(uid.slice(1));
+export { uidOf } from "./engine.ts";
 
 
 export function faceOf(id: string, level: number, uid = 0): CardFace {

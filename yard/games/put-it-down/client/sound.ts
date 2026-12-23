@@ -8,9 +8,11 @@ import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
 import { ENDS, type Ev, type Fight, type Shown } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
+import { cardOf } from "../fight/door.ts";
 import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
-import { FIGHT } from "./engine.ts";
+import { FIGHT, uidOf } from "./engine.ts";
+import { CLIMBS_MS } from "./house.ts";
 
 const semis = (n: number): number => 2 ** (n / 12);
 
@@ -273,6 +275,13 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
     return said(e.what === "upgraded" ? [{ ...noteOf(e.id, 0), gain: -3 }, { ...note, after: 520 }] : e.what === "added" ? [{ ...note, gain: -4 }] : [{ sound: "stuck" }]);
   }
   if (e.e === "artifact") return said([{ sound: "crate.on" }]);
+  // They climb to the next stop, the page turns to it, and the hand is run down the keys: each comes with its own note, and goes with the felt.
+  if (e.e === "climbs") return level === "off" ? [] : [{ beat: "hold", ms: CLIMBS_MS }, ...said(steps(5, 30, 96, 2))];
+  if (e.e === "opens") return [{ beat: "cut" }];
+  if (e.e === "key") {
+    const { id, level: up } = cardOf(e.shown.fight, e.uid), pile = e.shown.fight.gone.includes(e.uid) ? "discard" : "spent";
+    return e.goes === "in" ? [{ beat: "card", uid: uidOf(e.uid), from: "draw", to: "hand", gap: 78 }, ...said([{ ...noteOf(id, up), ...(level === "off" ? {} : { after: 90 }), gain: -13 }])] : [{ beat: "card", uid: uidOf(e.uid), from: "hand", to: pile, gap: 34, behind: true }, ...said([{ sound: "felt" }])];
+  }
   // A cue without a beat would begin with the last moment of the fight and wipe it off the board: these wait till it is over.
   const after: Beat = { beat: "hold", ms: 0 };
   if (e.e === "now") return [after];

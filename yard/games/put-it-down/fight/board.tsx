@@ -15,7 +15,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive } from "../client/alive.tsx";
 import { type Painted, figureOf, painted, whole } from "../client/art.tsx";
-import { IDLE, TALL, WIDE, boxAt, chipAt, gladAt, grandAt, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
+import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
@@ -42,7 +42,8 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
 
 /**
  * The fight with the held act done (its key, or null for none), and what the turn's end would then do. `still`: no act is held, or it moves
- * nobody by itself, so that what it does is seen at the turn's end. `left`: what each will want after the act, or then after the turn's end.
+ * nobody by itself, so that what it does is seen at the turn's end. `left`: what each will want after the turn's end, whatever is held: what a
+ * hand tries said only what the act itself does, and a man stood there with 43 who had 43 -> 37 before and after it (a stranger and a marker, 12-23).
  */
 export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. Where something else takes a part of it, or he slides twice, nothing: a row of sums said nothing to anybody. */ readonly how: Readonly<Record<string, string>> };
 export function tried(f: Fight, key: string | null): Then {
@@ -57,10 +58,10 @@ export function tried(f: Fight, key: string | null): Then {
   const lies = (g: Fight): string => JSON.stringify([g.h, g.who.map((w) => [w.uid, w.place, w.side, w.want])]);
   const still = fight === f || lies(fight) === lies(f);
   const how: Record<string, string> = {};
-  for (const { ev } of still ? log : (done?.events ?? []) as readonly Shown[]) if (ev !== null && "lost" in ev)
+  for (const { ev } of [...((done?.events ?? []) as readonly Shown[]), ...log]) if (ev !== null && "lost" in ev)
     for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
   for (const [uid, sum] of Object.entries(how)) if (sum.includes("?") || sum.includes("+")) delete how[uid];
-  for (const w of f.who) if (!isThing(w)) left[w.uid] = (still ? end : fight).who.find((x) => x.uid === w.uid)?.want ?? 0;
+  for (const w of f.who) if (!isThing(w)) left[w.uid] = end.who.find((x) => x.uid === w.uid)?.want ?? 0;
   return { fight, end, still, weigh, left, how };
 }
 
@@ -96,8 +97,8 @@ function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; re
   const { l, e, h } = props;
   const holds = holdsOf(e);
   if (holds.length > 0) {
-    const at = holdAt(l, e, h, props.floor), glad = painted(`mover.${e}.glad`);
-    return <>{glad !== null && <div aria-hidden="true" data-glad={e} style={{ position: "absolute", left: 0, top: 0, width: glad.w, height: glad.h, pointerEvents: "none", zIndex: 1, transformOrigin: "50% 100%", transform: gladAt(l, e, props.floor, glad), opacity: 0 }}><img src={glad.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%" }} /></div>}{holds.map((p, i) => <div key={i} aria-hidden="true" data-hold={`${e}-${i}`} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, pointerEvents: "none", zIndex: 1, transformOrigin: `${p.hand![0]}px 100%`, transform: at.box[i], opacity: at.way === i ? 1 : 0, transition: `transform ${props.glide}` }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>)}</>;
+    const at = holdAt(l, e, h, props.floor);
+    return <>{afterOf(e).map((it) => <div key={it.way} aria-hidden="true" data-glad={`${e}-${it.way}`} style={{ position: "absolute", left: 0, top: 0, width: it.p.w, height: it.p.h, pointerEvents: "none", zIndex: 1, transformOrigin: "50% 100%", transform: gladAt(l, e, props.floor, it), opacity: 0 }}><img src={it.p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%" }} /></div>)}{holds.map((p, i) => <div key={i} aria-hidden="true" data-hold={`${e}-${i}`} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, pointerEvents: "none", zIndex: 1, transformOrigin: `${p.hand![0]}px 100%`, transform: at.box[i], opacity: at.way === i ? 1 : 0, transition: `transform ${props.glide}` }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>)}</>;
   }
   const wide = WIDE[e], tall = TALL[e], x = 60;
   const now = moverAt(l, e, h, props.floor);
