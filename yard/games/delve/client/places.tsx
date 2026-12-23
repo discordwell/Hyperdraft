@@ -1,11 +1,11 @@
-// An event as the place it is (2026-12-23, as asked: "Places, not boxes": the cottage, the bench and the tinker fill the
-// page as the bunk does, and one presses the thing itself). What can be had stands side by side with the road on at its
+// An event as the place it is (2026-12-23, as asked: "Places, not boxes": the place fills the page as the bunk
+// does, and one presses the thing itself). What can be had stands side by side with the road on at its
 // right (skin/wayside.ts), each with its words under it, the whole of it the button; one that can't be had now is dark and
 // says why. Once one is taken, what it gave stands where the thing stood, and Go on is the road. The desk's page and the
 // phone's both draw it; the other events keep the page of views.tsx `EventPage`.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -39,8 +39,9 @@ const saysOf = (c: EventChoiceView): string | null => (c.walk ? null : c.short =
 export type Spots = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly words: number; readonly pitch: number };
 export function spotsOn(page: Size, choices: readonly EventChoiceView[], form: Form): Spots {
   const f = LOOK[form], w = Math.min(f.w, Math.floor((page.w - 2 * f.side - 2 * f.gap) / 3));
-  const lines = (text: string, px: number): number => wrap(text, px, w - 2 * f.pad).lines * lineH(px);
-  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
+  const lines = (text: string, px: number, wide = 1): number => wrap(text, px * wide, w - 2 * f.pad).lines * lineH(px);
+  // A name stands in capitals, which are a fifth wider.
+  const words = Math.max(TAP, ...choices.map((c) => 12 + lines(c.label, f.title, 1.2) + (saysOf(c) === null ? 0 : 4 + lines(saysOf(c)!, f.line))));
   const pitch = w + f.gap, x = Math.round((page.w - 2 * pitch - w) / 2);
   const texel = page.h / ROWS, high = topOf(ROWS, { left: x / texel, pitch: pitch / texel, foot: (f.under + words + 4) / texel });
   const y = Math.max(0, Math.round(page.h - high * texel));
@@ -50,7 +51,10 @@ export function spotsOn(page: Size, choices: readonly EventChoiceView[], form: F
 /** An event's place on a page `page` large, its choices or what came of the one taken. `keyOf`: a choice's action, by its payload; `on`: Go on's. */
 export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
   const { stop, ev, o, page, form, keyOf } = props;
-  const f = LOOK[form], at = spotsOn(page, ev.choices, form);
+  // Once one is taken the others may say something else, now that it is paid for: the place stays where it stood.
+  const asked = useRef(ev.choices);
+  if (ev.chose === null) asked.current = ev.choices;
+  const f = LOOK[form], at = spotsOn(page, asked.current, form);
   const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const chosen = ev.chose;
@@ -72,7 +76,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         {props.dug === "tin" && chosen !== null && <span data-tin="" style={{ position: "absolute", ...tinAt(page, rooms) }} />}
         {props.dug !== null && <Digging dug={props.dug} past={chosen !== null} place={place} page={page} rooms={rooms} />}
       </div>
-      {PAYS.has(stop) && <Slot stop={stop} page={page} rooms={rooms} />}
+      {PAYS.has(stop) && <Slot stop={stop} took={chosen} page={page} rooms={rooms} />}
       <HandedOver paid={props.paid} o={o} />
       <div className="col" style={{ ...ON_SLAB, position: "absolute", left: "50%", top: form === "desk" ? PAD : 6, transform: "translateX(-50%)", zIndex: 1, alignItems: "center", gap: 2, padding: form === "desk" ? "4px 16px" : "2px 10px", textAlign: "center", whiteSpace: "nowrap" }}>
         <h2 className="display" style={{ margin: 0, fontSize: f.name, lineHeight: 1.2 }}>
@@ -120,13 +124,13 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
 }
 
 /** How each place may stand once a choice there is taken, to be painted before it is. */
-const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
+const WAYS = { bench: [[0, "well"], [1, "well"]], tinker: [[0, "well"], [1, "well"]], cottage: [[0, "well"], [1, "gone"], [1, "well"], [1, "ill"]], melt: [[0, "well"], [1, "well"]], camp: [[0, "well"], [0, "ill"], [1, "well"]] } as const satisfies Readonly<Record<Stop, readonly (readonly [number, How])[]>>;
 /** The places where one pays into something that stands there. */
-const PAYS: ReadonlySet<Stop> = new Set<Stop>(["bench", "tinker"]);
+const PAYS: ReadonlySet<Stop> = new Set<Stop>(["bench", "tinker", "melt"]);
 
 /** Where what is paid goes, over the painted one: it lights as each coin gets there (stall-moves.tsx). */
-function Slot(props: { readonly stop: Stop; readonly page: Size; readonly rooms: Rooms }) {
-  const { stop, page, rooms } = props, w = texelsAcross(page.w, page.h), cell = page.h / ROWS, at = paidAt(stop, w, ROWS, inTexels(rooms, w, ROWS));
+function Slot(props: { readonly stop: Stop; readonly took: number | null; readonly page: Size; readonly rooms: Rooms }) {
+  const { stop, took, page, rooms } = props, w = texelsAcross(page.w, page.h), cell = page.h / ROWS, at = paidAt(stop, took, w, ROWS, inTexels(rooms, w, ROWS));
   return <span aria-hidden="true" data-slot="" style={{ position: "absolute", left: (at.x - at.w / 2) * cell, top: at.y * cell - 3, width: at.w * cell, height: 6, background: "var(--game-lit)", opacity: 0, pointerEvents: "none" }} />;
 }
 
