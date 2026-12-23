@@ -117,7 +117,7 @@ is counted in leaves: one a day, torn off each morning, and after a loss they li
 | 99 gold | **99¢** | A cheap detective of 1931 has less than a dollar. Nobody in Harrow pays in gold. |
 | 115 gold | **$1.15** | From a hundred on it is dollars, always two digits behind the point. |
 | a case pays 12 to 20, a hard one 28 to 40, a boss 90 to 110 | 12¢ to 20¢, 28¢ to 40¢, about a dollar | Now the story's sums weigh something: "a dollar a pint for his blood", "signed for two dollars", "twelve dollars and a watch". He counts in cents, those who ruin the city in dollars. |
-| a card 50, 75, 150; a thing 150, 250, 300, 350 | 50¢, 75¢, $1.50; $1.50, $2.50, $3, $3.50 | What a pawnshop asks. |
+| a card 50, 75, 150; a thing 150, 250, 300, 350 | 50¢, 75¢, $1.50; $1.50, $2.50, $3.00, $3.50 | What a pawnshop asks. |
 | 75 to take a card out, 25 more each time | **75¢, a quarter more each time** | The same sum. In no other game is it a quarter. |
 | 70/70 health | **70 large, "/70" small** | It stays 70, and here it has a reason: a man has threescore years and ten, and years are what Ashworth buys. That is for `reasons.md`, not for the screen. |
 | loudness 0 to 100 | ten boxes | Counted like his days. What is saved stays 0 to 100, in tens. |
