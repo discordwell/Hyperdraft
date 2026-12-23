@@ -454,7 +454,7 @@ export function PhoneReward(props: Props) {
         </div>
       )}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: "auto" }}>
+        <div data-opening-lines={morning ? "morning" : ""} style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: morning ? "hidden" : "auto" }}>
           <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />

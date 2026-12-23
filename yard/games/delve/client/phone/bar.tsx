@@ -18,6 +18,15 @@ import { BAR_GAP } from "./pages.tsx";
 import { SIDE, TAP } from "./rect.tsx";
 
 /**
+ * A marked word on a page is a finger high to a finger, as one in an explanation is (the shell's ui/Words.tsx `.kw-in`):
+ * its line is 16 px, so a tap a little off it said nothing (the first act by finger, 2026-12-23). Opening
+ * lines that scroll keep a word's reach inside its line's foot, which would be room to scroll into; the first morning's
+ * three lines are cut at a finger's height, and a word there reaches to their foot. A choice of two lines (views.tsx
+ * `PhoneChoice`) keeps its name and its middle for the choice.
+ */
+const WORD_CSS = `[data-form="phone"] .kw:not(.kw-in, .kw-link) { position: relative; } [data-form="phone"] .kw:not(.kw-in, .kw-link)::after { content: ""; position: absolute; inset: -14px -6px; } [data-form="phone"] [data-opening-lines=""] .kw::after { bottom: 0; } [data-form="phone"] [data-opening-lines="morning"] .kw::after { bottom: -28px; } [data-form="phone"] [data-under-name] .kw::after { inset: 0 -2px -8px; } [data-pair-says="finger"] .kw { pointer-events: auto; }`;
+
+/**
  * The phone's own rules for the game's parts, drawn with the run bar on every page: the game's own bar items, and every
  * other thing whose tap says what it is (the forge's head, a gain's mark, the ending's counts, a run's line), a finger's
  * size, as the shell's own are (ui/RunBar.tsx `BarItem`); the stage's line at 13 px, over the stage's top, so the
@@ -42,6 +51,7 @@ export const PHONE_BAR_CSS = [
   `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: 14px !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
+  WORD_CSS,
 ].join("\n");
 
 /** The keepsakes as one chip: the first one's picture and how many there are; a tap lists each with its words. */
