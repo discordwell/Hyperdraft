@@ -26,7 +26,7 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-sparks": piece("The Firefly Squid", "firefly squid", [1, 1], "Shoal. When it joins, Dazzle the biggest kin.", { keywords: ["Shoal"], rule: ["joins: dazzle(big_kin)"] }),
   // Fed in Act 2 he comes 1/2; the one who stays from Act 3's frozen pack comes 1/1.
   "kit-deserter": piece("The Squid Left Behind", "squid", [1, 2], "Shoal.", { keywords: ["Shoal"] }),
-  "kit-deserter-late": piece("The Squid Left Behind", "squid", [1, 1], "Shoal.", { keywords: ["Shoal"] }),
+  "kit-deserter-late": piece("The Frozen Squid", "squid", [1, 1], "Shoal.", { keywords: ["Shoal"] }),
   "kit-unfed": piece("The One That Hasn't Eaten", "giant isopod", [1, 3], "Gulp 1.", { keywords: ["Gulp 1"] }),
   "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 2], ""),
 };

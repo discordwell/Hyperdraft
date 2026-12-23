@@ -61,9 +61,9 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const turned = own.turned !== null;
   const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
-  // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
+  // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
-  const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
+  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
   // What the hungry one finds as its turn begins, and what it has inside it by then.
   if (own.word === "hungry") {
     const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds || t.ev === FALL_EV.noEats)?.n ?? n);

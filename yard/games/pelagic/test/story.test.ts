@@ -70,11 +70,12 @@ describe("the story's names", () => {
 describe("the story's checks", () => {
   const read = fromBible(story);
 
-  it("takes every default of the method", () => {
-    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual([]);
+  // Default 5 has everybody who comes back say something; the owner, 2026-12-23, wants a story that is seen and not said.
+  it("takes every default of the method but the one that has everybody speak", () => {
+    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual(["5"]);
   });
 
-  for (const rule of RULES)
+  for (const rule of RULES.filter((r) => r.method !== "5"))
     it(`finds nothing under ${rule.id}`, () => {
       const r = rule.read(read);
       expect(r.read).toBe(true);

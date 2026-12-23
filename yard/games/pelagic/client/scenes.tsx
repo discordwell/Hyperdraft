@@ -1,6 +1,6 @@
 // A picture of the story over the whole window (skin/story/), and across its foot a strip with its words and what goes on
-// from it: a screen of the run's introduction (intro.ts), the picture an act begins on (views.tsx `Begun`) and the
-// ending. On a desk the strip is a plate over the picture's foot, as an Unknown's words stand on one; on a phone it is a
+// from it: a screen of the run's introduction (intro.ts) and the ending. The picture an act begins on (views.tsx `Begun`)
+// says nothing, so its button stands alone in the corner. On a desk the strip is a plate over the picture's foot, as an Unknown's words stand on one; on a phone it is a
 // band from side to side, so no button stands on the picture. A picture keeps what matters in it clear of both
 // (skin/story/frame.ts).
 
@@ -29,12 +29,15 @@ body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { displ
  * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
  * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
  */
-export function ScenePage(props: { readonly picture: string; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right: ReactNode; readonly children: ReactNode }) {
+export function ScenePage(props: { readonly picture: string; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {
   const phone = props.box.form === "phone";
   const { w, h } = props.box.size;
   const ms = IN_MS[props.level];
   const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
-  const strip = phone
+  const bare = props.children === undefined;
+  const strip = bare
+    ? { right: phone ? PHONE.edge : STRIP_EDGE, bottom: phone ? PHONE.gap : STRIP_EDGE }
+    : phone
     ? { left: 0, right: 0, bottom: 0, gap: PHONE.gap, padding: `${PHONE.gap}px ${PHONE.edge}px`, borderWidth: "var(--stroke) 0 0", borderRadius: 0 }
     : { left: (w - wide) / 2, width: wide, bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
   return (
@@ -45,10 +48,12 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
           <Art artKey={props.picture} w={w} h={h} />
         </div>
       </div>
-      <div data-strip="" className="plate" style={{ position: "absolute", display: "grid", gridTemplateColumns: "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>
-        <div className="row" style={{ flexWrap: "nowrap" }}>
-          {props.left}
-        </div>
+      <div data-strip="" className={bare ? undefined : "plate"} style={{ position: "absolute", display: "grid", gridTemplateColumns: bare ? "auto" : "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>
+        {!bare && (
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            {props.left}
+          </div>
+        )}
         {props.children}
         <div className="row" style={{ flexWrap: "nowrap", justifyContent: "flex-end" }}>
           {props.right}
@@ -58,14 +63,14 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
   );
 }
 
-/** What is said in a picture: each speaker's name, and beside it the line; one line under another, or all `inRow`. */
-export function Lines(props: { readonly lines: readonly Said[]; readonly phone: boolean; readonly inRow?: boolean }) {
+/** What is said in a picture: each speaker's name, and beside it the line, one line under another. */
+function Lines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
   return (
-    <div data-scene-lines="" style={{ alignSelf: "center", display: "grid", gridTemplateColumns: `repeat(${props.inRow === true ? 2 * props.lines.length : 2}, auto)`, alignItems: "baseline", columnGap: props.phone ? 8 : 14, rowGap: props.phone ? 1 : 5, fontSize: props.phone ? "var(--fs-md)" : 24, lineHeight: 1.3 }}>
+    <div data-scene-lines="" style={{ alignSelf: "center", display: "grid", gridTemplateColumns: "auto auto", alignItems: "baseline", columnGap: props.phone ? 8 : 14, rowGap: props.phone ? 1 : 5, fontSize: props.phone ? "var(--fs-md)" : 24, lineHeight: 1.3 }}>
       {props.lines.map((l, i) => (
         <div key={i} style={{ display: "contents" }}>
           {l.by !== null && (
-            <span data-words="screen" data-intro-by="" className="display" style={{ fontSize: props.phone ? "var(--fs-xs)" : "var(--fs-md)", opacity: 0.85, textAlign: "right", ...(props.inRow === true && i > 0 ? { marginLeft: props.phone ? 12 : 26 } : {}) }}>
+            <span data-words="screen" data-intro-by="" className="display" style={{ fontSize: props.phone ? "var(--fs-xs)" : "var(--fs-md)", opacity: 0.85, textAlign: "right" }}>
               {l.by}
             </span>
           )}

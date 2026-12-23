@@ -1,8 +1,9 @@
 // The hunters' own rules (mechanics/fall/own.ts), each in its own hunt: what it does, and that the turn says it before it is ended.
 
 import { describe, expect, it } from "vitest";
-import { observe } from "../../../packages/core/src/index.ts";
+import { enemyId, observe } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { foeMark } from "../mechanics/fall/floor.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
@@ -187,9 +188,47 @@ describe("the Oarfish", () => {
   });
 });
 
+describe("the Daggertooth", () => {
+  const met = (): Water => new Water({ hunt: "a2-first-teeth", floor: ["rockfish^2", "rockfish^2", "rockfish^1"] });
+  const go = (w: Water, n: number): string => w.s.followers.slice(0, n).map((f) => `${f.id}:s`).join(",");
+
+  it("cuts each that takes health off it for as many as strike it, once they all have, and shows how many before the turn is ended", () => {
+    const [two, three] = [met(), met()];
+    expect([own(two).figure, endAhead(two.es, go(two, 2))!.own!.figure, endAhead(two.es, go(two, 3))!.own!.figure]).toEqual([0, 2, 3]);
+    two.take({ t: "endTurn", payload: go(two, 2) });
+    three.take({ t: "endTurn", payload: go(three, 3) });
+    // The third is a 3/3: it lives beside one other and not beside two. (Each strikes for 1 more beside another.)
+    expect([two.dealt, two.floor, three.dealt, three.floor]).toEqual([5 + 5, ["rockfish 4/4", "rockfish 4/4", "rockfish 3/3"], 5 + 5 + 4, ["rockfish 4/4", "rockfish 4/4"]]);
+  });
+
+  it("is sent nobody by the game's own proposal who would sink of it", () => {
+    const w = met();
+    const strikers = parsed(fallView(w.es, w.s).proposed ?? "").flatMap((o) => (o.kind === "s" ? [o.follower] : []));
+    expect(strikers).toEqual(w.s.followers.slice(0, 2).map((f) => f.id));
+  });
+});
+
+describe("the Long Arms", () => {
+  it("loses no more than 20 in a turn, says how much it has lost, and is out of reach until the next", () => {
+    const w = new Water({ hunt: "a2-giant", floor: ["sperm-whale", "sperm-whale", "sperm-whale"] });
+    const ids = w.s.followers.map((f) => f.id);
+    const end = endAhead(w.es, ids.map((f) => `${f}:s`).join(","))!;
+    expect([own(w).count, end.own!.count]).toEqual([{ n: 0, of: 20, what: "damage" }, { n: 20, of: 20, what: "damage" }]);
+    w.end([["sperm-whale", "s"]]);
+    const one = w.dealt;
+    w.take({ t: "endTurn", payload: ids.map((f) => `${f}:s`).join(",") });
+    expect([one, w.dealt - one, own(w).count!.n]).toEqual([9, 20, 0]);
+  });
+});
+
 describe("the Cookiecutters", () => {
-  /** Turn 3: the first two are here, each about to strike for 2. */
-  const met = (floor: readonly string[]): Water => new Water({ hunt: "a2-cookies", floor }).end();
+  /** Two are here, each about to strike for 2. */
+  const met = (floor: readonly string[]): Water => {
+    const w = new Water({ hunt: "a2-cookies", floor });
+    const { enc } = w.es;
+    (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e, i) => i === 0 || i > enc.enemies.length - 3);
+    return w;
+  };
   const small = (w: Water): readonly number[] => w.es.enc.enemies.filter((e) => e.uid !== w.foe("hunter")).map((e) => Number(e.uid));
   const holes = (w: Water): readonly number[] => fallView(w.es, w.s).followers.map((f) => f.holes);
 
@@ -199,7 +238,7 @@ describe("the Cookiecutters", () => {
     const [before, end] = [w.hurt, endAhead(w.es, "")!];
     expect([end.bitten, end.reaches]).toEqual([small(w).map((foe) => ({ foe, follower: big, n: 2 })), comes(w).reduce((a, x) => a + x, 0)]);
     w.end();
-    expect([w.hurt - before, w.floor[0], holes(w)]).toEqual([end.reaches, "rockfish 6/2", [4, 0]]);
+    expect([w.hurt - before, w.floor[0], holes(w)]).toEqual([end.reaches, "rockfish 2/2", [4, 0]]);
   });
 
   it("are stopped by a guard, which hits back and keeps the hole that was meant for another", () => {
@@ -343,6 +382,17 @@ describe("Broadbill", () => {
     w.end();
     expect(comes(w)).toEqual(slashes.map((x) => x + 2));
     expect(own(w).now).toBe(`His sword is broken. Next turn he rams for ${ram + 2}.`);
+  });
+
+  // Regression (the players' lead, 2026-12-23): a bot that has not met him yet reads his turns without the sword, and the
+  // search for the turn it comes on never ended.
+  it("says nothing of his sword where none of his turns is known to hold it", () => {
+    const { enemies } = game.content;
+    const him = enemies[enemyId("hunter_boss_1")]!;
+    const hidden = JSON.parse(JSON.stringify(him).replaceAll('"sword"', '"heavy"')) as typeof him;
+    const own = { ...hidden, mech: him.mech } as typeof him;
+    const w = new Water({ hunt: "boss-1" }, { ...game, content: { ...game.content, enemies: { ...enemies, [him.id]: own } } });
+    expect(fallView(w.es, w.s).hunter!.own!.now).toBeNull();
   });
 
   // Regression (who played him by hand, 2026-12-22): nobody could tell on turn 3 that the sword comes again, and how hard, so waiting was no choice.

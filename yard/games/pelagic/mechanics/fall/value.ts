@@ -285,7 +285,7 @@ const PER_TURN = 1;
 const PATIENCE = 0.4;
 /** How much of a position's worth is the plain sum of what lies there (`counted`), beside the fight played out from it: a small gain then always shows. */
 const COUNTED = 0.3;
-/** What a point of toughness gone for the fight is worth in health to her, for each round the one that bites still lives. */
+/** What a point of power and of toughness gone for the fight is worth in health to her, for each round the one that bites still lives. */
 const BITTEN = 0.5;
 /** How many of her turns are looked at. */
 const TURNS = 10;
@@ -322,6 +322,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const mouth = a.hunter.mouth.map((b) => ({ ...b }));
   /** The most one hit takes off it. */
   const cap = own?.word === "cap" ? own.most : Infinity;
+  /** The most a turn takes off it. */
+  const most = own?.word === "jets" ? own.most : Infinity;
   const barrel = own?.word === "barrels" ? enemyDef(es.game.content, enemyId(idOf(own.kin))) : null;
   let food = a.food;
   let mana = a.mana;
@@ -565,7 +567,18 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const rounds = Math.min(5, Math.max(0.5, (hunter + (rises?.health ?? 0)) / Math.max(2, force)));
     const dear = 1 + 8 / Math.max(5, a.health - lost);
     // Under a tail that is up a strike made now is one not made in the next round, so what stays home loses nothing.
-    const pays = (b: Body): number => (h.tails && rounds > 1 ? 0 : strikeOf(b) * price);
+    const needed = new Set<Body>();
+    if (most < Infinity) {
+      // Of one that is gone after so much, the biggest that make it up strike, and nothing is lost by those who stay home.
+      let sum = 0;
+      for (const b of [...mine].sort((x, y) => y.power - x.power)) {
+        if (sum >= most) break;
+        if (b.busy || b.fresh || b.young > 0) continue;
+        needed.add(b);
+        sum += strikeOf(b);
+      }
+    }
+    const pays = (b: Body): number => ((h.tails && rounds > 1) || (most < Infinity && !needed.has(b)) ? 0 : strikeOf(b) * price);
 
     // The young eat, and so does one for whom growing pays better than its strike.
     for (const b of mine) {
@@ -608,7 +621,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (best === null) {
         const bitten = x.bites === null ? null : biggest();
         if (bitten === null) through += x.n;
-        else if ((bitten.toughness -= x.n) <= 0) sinks(bitten);
+        else {
+          bitten.power = Math.max(0, bitten.power - x.n);
+          if ((bitten.toughness -= x.n) <= 0) sinks(bitten);
+        }
         continue;
       }
       best.busy = true;
@@ -621,7 +637,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       else if (x.sword && turned === null) {
         turned = turn + 1;
         best.power += x.n;
-      } else if (x.bites !== null) best.toughness -= x.n;
+      } else if (x.bites !== null) {
+        best.toughness -= x.n;
+        best.power = Math.max(0, best.power - x.n);
+      }
     }
 
     // The strikes, and the kin that block them.
@@ -639,6 +658,13 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         if (b !== undefined && b.toughness <= arm) fallen.push(b);
       }
     }
+    if (own?.word === "cuts" && out.reduce((sum, b) => sum + strikeOf(b), 0) < hunter)
+      // Each is cut by one for each that goes: the thinnest stay home until all that go live through it.
+      for (;;) {
+        const thin = out.reduce<Body | null>((x, b) => (x === null || b.toughness < x.toughness ? b : x), null);
+        if (thin === null || thin.toughness > out.length) break;
+        out.splice(out.indexOf(thin), 1);
+      }
     if (h.tails) for (const b of out) b.stunned = true;
     const lead = a.leads[k - 1] ?? 0;
     const first = lead > 0 ? out.shift() : undefined;
@@ -672,7 +698,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       }
 
     // The hunt's turn: its Sting first, then what no guard met, for as long as the hunter is likely to stand.
-    hits = sleeps ? 0 : hits + Math.min(cap, Math.max(0, sting));
+    hits = sleeps ? 0 : Math.min(most, hits + Math.min(cap, Math.max(0, sting)));
     sting = Math.max(0, sting - 1);
     hunter -= hits;
     dealt += hits;

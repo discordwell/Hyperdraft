@@ -15,7 +15,7 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, FoeEv, HitFlag, Was, Who } from "../types.ts";
+import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, Who } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
@@ -211,11 +211,11 @@ function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   if (!isKin(es, e)) ownHears(es, s, "ate", took);
 }
 
-/** It hits every follower for `n`, all of them at once. It is a hit and no strike (rules 5). */
-function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+/** It hits each of these for `n`, all of them at once. It is a hit and no strike (rules 5). */
+export function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, whom: readonly Follower[] = s.followers): void {
   const cause = foeCause(es, e.uid);
   oneThing(es, s, () => {
-    for (const f of [...s.followers]) {
+    for (const f of [...whom]) {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
       hurtFrom(f, cause);
