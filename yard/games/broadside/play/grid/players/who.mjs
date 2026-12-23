@@ -9,7 +9,7 @@ import { DULL } from './dull.mjs'
 /** As a person plays in the first runs: what this turn does and nothing of what comes of it, on a few plans. */
 const NOW = { ...REGULAR, far: 1 }
 /** Whoever forgets the ships that are out: what lies in a bay goes, and then it stays where it is. (The lead, 2026-12-23: how much of the game is that?) */
-const still = (s) => ({ ...s, ships: s.ships.map((p) => (p.bay === null ? { ...p, sent: 1 } : p)) })
+const still = (s) => ({ ...s, ships: s.ships.map((p) => ({ ...p, sent: 1 })) })
 export const PLAYERS = { forgets: (s, how) => (s.him ? { keys: answer(veiled(still(s)), how?.temper, how?.match) } : turn(G, s, { ...how, sends: (l) => l.slice(0, 1) })), now: (s) => (s.him ? { keys: answer(veiled(s), undefined, NOW) } : turn(G, s, { far: 0 })), looks: (s, how) => (s.him ? { keys: answer(veiled(s), how?.temper, how?.match) } : turn(G, s, how)), ...Object.fromEntries(Object.entries(DULL).map(([name, f]) => [name, (s) => f(G, s)])) }
 /** A whole turn: when a card came up that nobody could know, the rest is thought over again with it in the hand. */
 export function player(who, how) {

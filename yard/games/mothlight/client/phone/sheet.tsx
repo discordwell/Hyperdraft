@@ -2,11 +2,14 @@
 // beside it, and only the warm button there takes it, buys it or burns it. A tap anywhere else goes back.
 
 import type { ReactNode } from "react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { ActionKey, CardFace, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { createPortal } from "react-dom";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { paceOf } from "../pace.ts";
 import { upgradesOf } from "../table.tsx";
+import { takeAway } from "../taken.ts";
 import { ReadCard } from "./face.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 
@@ -32,16 +35,22 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
   const h = Math.min(SIZE.h, box.size.h - 2 * SIZE.edge), w = Math.round(h * SIZE.w);
   const [first, second] = offer.now !== undefined ? [offer.now, offer.face] : [offer.face, upgradesOf(offer.face)?.[0] ?? null];
   const card = (face: CardFace) => <ReadCard face={face} w={w} h={h} zone="sheet" />;
+  const pace = paceOf(useStore().getSnapshot()), offered = useRef<HTMLDivElement>(null);
+  /** On a page with a picture of its own the card read goes from here; on the sea the page sends its own (turning.ts). */
+  const goes = () => {
+    const page = document.querySelector<HTMLElement>(".shore:not([data-leaving], [data-sea])");
+    if (page !== null && offered.current !== null) takeAway(offered.current, page, pace);
+  };
   return createPortal(
     <div className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && close()}>
-      {card(first)}
+      <div ref={first === offer.face ? offered : undefined}>{card(first)}</div>
       {second !== null && (
         <>
           <span className="ph-becomes" aria-label="upgraded" role="img">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
             {offer.now === undefined && <small>Upgraded</small>}
           </span>
-          {card(second)}
+          <div ref={second === offer.face ? offered : undefined}>{card(second)}</div>
         </>
       )}
       <div className="ph-deeds">
@@ -49,7 +58,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
           Back
         </button>
         {offer.deed !== undefined && (
-          <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={close}>
+          <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
             <span className="ph-deed">{offer.deed}</span>
           </ActionButton>
         )}

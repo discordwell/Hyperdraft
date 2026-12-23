@@ -50,7 +50,7 @@ export const lessons = [
     state: board([['gunboat', 10, 6, 2, { count: 1 }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }), good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
   },
   { // armor
-    over: 'The other great ship', asks: 'His way is red. Armor lies on his bow and on his sides, and none behind. Drag the Bombers behind him.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one plate of it is gone.', wrong: 'The armor of that side took 2 of the 4.',
-    state: meeting({ at: [7, -5, 0] }, { ships: [['bombers', 8, 3]] }), good: (s, was) => was.him.lights - s.him.lights === 4, moves: /^send:s\d+:him/,
+    over: 'The other great ship', asks: 'His way is red. Armor lies on his bow and on his sides, and none on his stern. Drag the Bombers onto his stern, the end with the engines.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one plate of it is gone.', wrong: 'The armor of that side took 2 of the 4.',
+    state: meeting({ at: [7, -5, 0] }, { ships: [['bombers', 8, 3]] }), good: (s, was) => was.him.lights - s.him.lights === 4, moves: (key, s) => /^send:s\d+:him/.test(key) || legal(s).some((k) => k.key === key && k.to?.with === 'him'), // the spaces beside him as well, those behind his engines too
   },
 ]

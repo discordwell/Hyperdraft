@@ -100,7 +100,9 @@ export type FxEvent =
   | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
   /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
   | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
-  | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
+  | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string }
+  /** The engine's own word on a card, which no beat of the fixture's shows. */
+  | { readonly e: "cardMoved"; readonly card: number; readonly from: string; readonly to: string };
 
 /** Who stands, their health and weight, and who acts: what the fixture's views draw from. */
 export type FxView = { readonly hp: Readonly<Record<FigureId, number>>; readonly weight: Readonly<Record<FigureId, Weight>>; readonly gone: readonly FigureId[]; readonly turn: FigureId | null };
@@ -175,10 +177,17 @@ export const fixtureCues: CueTable<FxShape> = {
         return e.moves.map((m) => ({ beat: "pose", who: e.who, ...m }) as const);
       case "move":
         return [{ beat: "card", uid: e.uid, from: e.from, to: e.to }];
+      case "cardMoved":
+        return [];
     }
   },
   panels: () => [],
 };
+
+/** A card played out of the hand: it leaves at once, does what `children` say, and lies in `to`. */
+export function played(uid: number, children: Log<FxEvent>, to = "discard"): Log<FxEvent> {
+  return [{ block: "play", label: "", children: [{ e: "cardMoved", card: uid, from: "hand", to: "resolving" }, ...children, { e: "cardMoved", card: uid, from: "resolving", to }] }];
+}
 
 /** An act: `who`'s block, its blow on `at` with `hits` hits of `amount`, and the health each leaves. */
 export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; readonly amount?: number; readonly swing?: Swing; readonly blocked?: boolean } = {}): Log<FxEvent> {

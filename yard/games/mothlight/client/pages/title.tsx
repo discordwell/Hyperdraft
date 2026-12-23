@@ -1,6 +1,6 @@
 // The title and the page a run is set out from. Both stand on the sea itself (views.tsx `behind`), Pip on the bright side
-// of it and what they say on the dark side, so one goes over into the other with nothing cut. The title's sky is painted
-// until the sea is here.
+// of it and what they say on the dark side, so one goes over into the other with nothing cut. Until the sea is here
+// the title lies on a picture of it.
 
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -19,13 +19,14 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import { art, titleSky } from "../art.tsx";
-import { useSea } from "../sea.tsx";
+import { art } from "../art.tsx";
+import { useSea, useSeaDrawn } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
-import { overWindow } from "../phone/edges.ts";
+import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
 import { scaled } from "../skin/phone.ts";
+import { pipOn } from "../water.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -41,9 +42,30 @@ function Name() {
   );
 }
 
+const WATER = art.picture("panel/sea")!, PIP = art.picture("panel/pip")!;
+const NOTHING = () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
+/** How tall Pip's picture is beside Pip in it (skin/stills.ts `drawPip`), its shape, and how high over Pip's feet its middle is (skin/theatre.tsx). */
+const PIP_STILL = { tall: 1.141, wide: 1.2, middle: 0.53 } as const;
+
+/**
+ * The title's sea with Pip on it in pictures, until the sea itself is drawn and lies where they lay. Each is there from the
+ * page's first frame in a small copy of itself, before any script (art/use-coming.ts): the title was a name on dark blue
+ * for five seconds, and Pip came four after the water (filmed 2026-12-23).
+ */
+function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boolean }) {
+  const { x, y, w } = windowIn(box), { feet, height } = pipOn("title", box), h = height * PIP_STILL.tall;
+  const sea = useComing(WATER, NOTHING, { across: w, fit: "cover" }), pip = useComing(PIP, NOTHING, { across: h * PIP_STILL.wide, fit: "contain" });
+  return (
+    <div className="title-still" data-gone={gone ? "" : undefined}>
+      <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
+      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
+    </div>
+  );
+}
+
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSea();
+  const going = goingOn(save), sea = useSeaDrawn();
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
@@ -52,7 +74,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
-        <div className="title-sky" data-gone={sea ? "" : undefined} style={{ background: `url("${titleSky}") center/cover` }} />
+        <Still box={box} gone={sea} />
         <div className="title-shade" />
       </div>
       <style>{harbourStyle}</style>
@@ -91,11 +113,9 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   );
 }
 
-const PIP = art.picture("panel/pip")!;
-
 /** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
 function OnTheQuay() {
-  const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
+  const c = useComing(PIP, NOTHING, { across: 470, fit: "contain" });
   return <img ref={c.ref} src={c.src} alt="" draggable={false} onLoad={c.onLoad} onError={c.onError} style={{ aspectRatio: "6 / 5", ...c.style }} />;
 }
 
@@ -109,8 +129,9 @@ export function NewRun(props: Props) {
     { v: "regular", name: "Regular", line: "Easier fights. Good for a first run." },
     { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
   ];
-  // Won on Hard, three deals lie under the choice of Hard: a press on one sets out with it, and the button with none.
-  const hard = difficulty === "hard", laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
+  // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
+  // them. A press on one sets out with it, and the button with none.
+  const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
@@ -134,7 +155,7 @@ export function NewRun(props: Props) {
         </>
       }
     >
-      <div className="setting-out" data-deals={laid ? "" : undefined}>
+      <div className="setting-out" data-deals={deals ? (laid ? "lit" : "dark") : undefined}>
         {!sea && (
           <div className="pip" aria-hidden="true">
             <OnTheQuay />
@@ -154,10 +175,14 @@ export function NewRun(props: Props) {
             </div>
           )}
           <StreakLine difficulty={difficulty} style={{ marginTop: "0.9em", textAlign: "center", fontSize: "1.15em" }} />
-          {!laid && <div className="ways-wall"><DealWall shown={hard} /></div>}
+          {!deals && <div className="ways-wall"><DealWall shown={hard} /></div>}
           {notes.length > 0 && <div className="ways-notes">{notes}</div>}
         </div>
-        {laid && <DealOffer<Shape> send={props.send} none={false} style={{ alignSelf: "stretch", flex: "none", height: props.box.form === "phone" ? 176 : 330 * unitOf(props.box) }} />}
+        {deals && (
+          <div className="setting-deals" inert={!laid}>
+            <DealOffer<Shape> send={props.send} none={false} style={{ height: props.box.form === "phone" ? 188 : 330 * unitOf(props.box) }} />
+          </div>
+        )}
       </div>
     </Shore>
   );

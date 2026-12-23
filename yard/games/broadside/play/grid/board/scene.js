@@ -129,6 +129,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const arrivals = new Set(), arrived = () => (B?.open && !guest && on.has('me') ? new Promise((go) => arrivals.add(go)) : Promise.resolve())
   const arrives = (moves) => { if (arrivals.size && (!moves && !goes && !comes || guest || !on.has('me'))) { for (const go of arrivals) go(); arrivals.clear() } }
   /** The cell under a place on the screen, with what lies between two cells; h above the board. */
+  /** Whose drawn body lies under this point of the page: { id, d }, the nearest to the eye, or null. What is drawn there answers, and not the middle of a space. (The list, 2: "any point of a ship".) */
+  const ray = new T.Raycaster(), seenOf = (p, out = []) => { if (p.visible) { if (p.isMesh) out.push(p); for (const c of p.children) seenOf(c, out) } return out }
+  const bodyUnder = (x, y) => { ray.setFromCamera(new T.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); let best = null; for (const [id, p] of on) { const [hit] = ray.intersectObjects(seenOf(p), false); if (hit && (!best || hit.distance < best.d)) best = { id, d: hit.distance } } return best }
   const cellUnder = (x, y, h = 0) => { const a = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, -1).unproject(cam), b = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, 1).unproject(cam), k = (a.y - h) / (a.y - b.y); return cellAt([a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]) }
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
@@ -403,6 +406,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); boats.rushed(); eye.new = !!(B?.open || B?.turns) },
     lift, cast: ship.cast,
+    /** Everybody but her, who has just been put here, comes along his own course into his place in so many seconds. */
+    enters(seconds) { if (calm) return; for (const [id, p] of on) { if (id === 'me' || p.rides || p.wreck) continue; const { x, z, turn } = p.at0, far = S * 9, from = { x: x - Math.cos(turn) * far, z: z - Math.sin(turn) * far, turn }; pose(p, from); loose.add({ p, a: [from.x, from.z], b: [x, z], t0: clock, t1: clock + seconds, ease: quickly, turn: [turn, 0] }) } },
     over: (cells) => { const p = on.get('me'); if (p) ship.over(p, cells && flat(cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]))) },
     until: (who, bay) => ship.until(on.get(who), bay),
     jolt, falls, heaps, mass,
@@ -416,7 +421,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     broken: (id) => !!on.get(id)?.end, // does it lie there in pieces? For held.check.mjs
     plates: (id) => ship.platesOn(on.get(id)), // how many are seen on its bow, and the next:
     great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship? For shadow/open.check.mjs
-    arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
+    arrived, cellUnder, bodyUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
     info: () => R.info.render, TAU, get still() { return flies ? false : guest ? !!guest.still : !goes && eye.k === 1 && !waits.size && !blows.busy() && !ridges.busy() }, // the picture has come to where it is going, and nobody waits for the clock
   }
