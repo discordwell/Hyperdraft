@@ -394,7 +394,7 @@ def test_a_hero_shows_its_armor_on_its_card():
 
 def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
     """Nothing warned that what stood there could end the match."""
-    game, me, foe = table("Mage", "Hunter")
+    game, me, foe = table("Warrior", "Paladin")
     g = game.core
     threat = lambda: GAME.board(game, "p1")["you"]["threat"]
     assert threat() == 0
@@ -414,7 +414,7 @@ def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
 
 def test_the_board_says_what_one_card_open_in_their_fire_adds():
     """A player with a small lead was killed from a fire they could read (an evening's match, 2026-12-23)."""
-    game, me, foe = table("Mage", "Hunter")
+    game, me, foe = table("Warrior", "Paladin")
     g = game.core
 
     def adds():
@@ -439,6 +439,76 @@ def test_the_board_says_what_one_card_open_in_their_fire_adds():
     assert adds() == (3 + 1, 5, shot), "in their own turn, until they have burned or taken back"
     g.sides[foe].tended = "burn"
     assert adds() == (3 + 1, 0, None)
+
+
+STRIKES = {  # class: who stands on its side, and what the power is used on
+    "Hunter": (["trapper"], ""),
+    "Mage": (["trapper"], "hero"),
+    "Druid": (["trapper"], ""),
+    "Priest": (["trapper", "mercy_turned"], "own"),
+    "Shaman": (["trapper", "tide_walker"], ""),
+}
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+@pytest.mark.parametrize("theirs", [True, False])
+def test_the_sword_counts_the_hero_power(cls, theirs):
+    """The sword left the power out, and matches were lost by just that much (a critic's match, 2026-12-23). The other side does
+    all it can with what stands there, and that is the number that stood on the hero before."""
+    game, me, foe = table("Warrior", cls) if theirs else table(cls, "Warrior")
+    g, by = game.core, foe if theirs else me
+    at, s = 1 - by, g.sides[by]
+    board = lambda: GAME.board(game, "p1")["you" if theirs else "foe"]
+    others, aim = STRIKES.get(cls, (["trapper"], ""))
+    ids = [stand(game, by, k) for k in others]
+    s.life = 20
+    lay(game, by, *["old_river"] * 4)
+    s.mana = g.mana_next(by)
+    said, part = board()["threat"], board()["threat_by_power"]
+    plain = sum(g.attack_of(by, g.minion(i)[1]) for i in ids)
+    assert (part > 0) == (cls in STRIKES) and said == plain + part
+    if theirs:
+        make(game, "end")
+        assert board()["threat"] == said, "the same once their turn has begun"
+    before = g.sides[at].hurt
+    if cls in STRIKES:
+        target = {"hero": f":{g.sides[at].hero_id}", "own": f":{s.hero_id}", "": ""}[aim]
+        make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith(f"power:{s.power_id}{target}")))
+    for blow in [*ids, s.hero_id]:
+        if refused(game, f"attack:{blow}:{g.sides[at].hero_id}") is None and (blow != s.hero_id or g.hero_attack(by)):
+            make(game, f"attack:{blow}:{g.sides[at].hero_id}")
+    assert g.sides[at].hurt - before == said
+    assert board()["threat"] == 0
+
+
+def test_the_sword_counts_the_power_only_while_it_can_be_paid():
+    game, me, foe = table("Hunter", "Mage")
+    g, s = game.core, game.core.sides[me]
+    dealt = lambda: GAME.board(game, "p1")["foe"]["threat"]
+    s.mana = 2
+    assert dealt() == 2
+    s.mana = 1
+    assert dealt() == 0
+    s.mana = 9
+    make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("power:")))
+    assert dealt() == 0, "used"
+
+
+def test_the_flame_and_the_power_share_the_mana():
+    """Their card out of the fire and their power: both when both are paid, else the better of the two."""
+    game, me, foe = table("Warrior", "Hunter")
+    g, s = game.core, game.core.sides[foe]
+    make(game, "end")
+    lay(game, foe, "aimed_shot", *["old_river"] * 5)  # 3 mana, 3 damage; the Arrow is 2 for 2
+
+    def says():
+        you = GAME.board(game, "p1")["you"]
+        return you["threat"], you["threat_from_their_hearth"]
+
+    s.mana = 5
+    assert says() == (2, 3)
+    s.mana = 4
+    assert says() == (2, 1), "3 with the shot, 2 with the Arrow: not both"
 
 
 def test_the_warning_stands_still_when_the_hero_has_fallen():
