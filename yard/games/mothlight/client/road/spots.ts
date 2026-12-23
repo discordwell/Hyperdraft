@@ -28,7 +28,7 @@ export const SPOTS: Readonly<Record<string, Spots>> = {
   gap: { gives: water(476, 800), from: { x: 540, y: 600 } },
   fire: { gives: { x: 508, y: 756, into: "fire" }, from: { x: 500, y: 690 } },
   cat: { gives: water(430, 806), from: { x: 590, y: 404 } },
-  net: { gives: water(410, 806), from: { x: 520, y: 560 } },
+  net: { gives: water(300, 744), from: { x: 520, y: 826 } },
   // The Drowned Choir
   loft: { gives: water(330, 822), from: { x: 640, y: 590 } },
   oil: { gives: water(252, 640), from: { x: 540, y: 354 }, flame: { x: 554, y: 445 }, takes: { sell: { x: 554, y: 445 } } },

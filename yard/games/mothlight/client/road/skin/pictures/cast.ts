@@ -42,7 +42,7 @@ export const overPip = (foe: string): string => `foe-${wholeOf(foe)}`;
 export const MARK: Figure = { who: "pip", stance: "sails", look: [24, 4], x: 200, y: 200, h: 104, as: "mark" };
 
 /** About where the lantern's flame is, in his heights from his feet: across the way he looks, and up. */
-const FLAMES: Readonly<Record<Stance, readonly [number, number]>> = { stands: [0.38, 0.2], lifts: [0.43, 0.36], sails: [0.4, 0.3], reaches: [0.02, 0.2], sits: [0.34, 0.04], turns: [0.24, 0.34], sleeps: [0.3, 0.1], fallen: [0, 0], lands: [0.11, 0.27], warms: [0.463, 0.265], leans: [0.16, -0.04], gropes: [0.4, 0.2], lies: [0.57, 0.22], abed: [-0.2, -0.32] };
+const FLAMES: Readonly<Record<Stance, readonly [number, number]>> = { stands: [0.38, 0.2], lifts: [0.43, 0.36], sails: [0.4, 0.3], reaches: [0.02, 0.2], sits: [0.34, 0.04], turns: [0.24, 0.34], sleeps: [0.3, 0.1], fallen: [0, 0], lands: [0.11, 0.27], warms: [0.463, 0.265], leans: [0.16, -0.04], gropes: [0.41, 0.14], lies: [0.57, 0.22], abed: [-0.2, -0.32] };
 export const flameOf = (f: Pick<Figure, "stance" | "x" | "y" | "h" | "flip">): { readonly x: number; readonly y: number } => ({ x: f.x + (f.flip === true ? -1 : 1) * FLAMES[f.stance][0] * f.h, y: f.y - FLAMES[f.stance][1] * f.h });
 
 const short = (_: string, v: unknown): unknown => (typeof v === "number" ? Math.round(v * 10) / 10 : v);

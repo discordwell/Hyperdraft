@@ -6,6 +6,7 @@ import { blob, bollard, pier, reeds, shore } from "./places.ts";
 
 export { falselight } from "./falselight.ts";
 export { fire } from "./fire.ts";
+export { net } from "./net.ts";
 
 const N = nights[0];
 
@@ -83,34 +84,5 @@ export function cat(): string {
   // The feather: his colours.
   p.add(`<g transform="translate(652 410) rotate(24)"><path d="M0 0Q-60 -26 -138 6Q-80 36 0 6Z" fill="#2b8f97"/><path d="M0 2Q-60 -12 -138 6Q-80 22 0 6Z" fill="${FLAME.glow}"/><circle cx="-96" cy="4" r="9" fill="#14304a"/><circle cx="-96" cy="4" r="4" fill="${FLAME.heart}"/><path d="M4 3L-138 6" stroke="#4a2c22" stroke-width="2.500"/><path d="M-40 -13l14 12M-66 -14l16 14M-40 20l14 -14M-66 24l16 -17" stroke="#14304a" stroke-width="1.500"/></g>`);
   p.add(bollard(p, 916, 690, 92, hot), p.pip(300, 690, 146, { stance: "reaches", look: [54, 24] }));
-  return p.svg();
-}
-
-/** A full net hung over the water: jellyfish, still alive, and gold under them. */
-export function net(): string {
-  const p = new Paint(N, 560, 23);
-  p.sky({ x: 850, y: 130, r: 36 }, 0.65);
-  const far = shore(p, 1);
-  p.add(far); p.haze(0.45);
-  const bag = "M392 268Q352 420 408 536Q520 640 634 536Q690 420 648 268Q520 306 392 268Z";
-  p.water(far + `<path d="${bag}" fill="#5fb7c4" opacity=".7"/>`);
-  p.glitter(520, 260, 210, "#a5ecf0", 0.6, 640);
-  // The gallows it hangs from.
-  p.add(pier(p, -20, 330, 700, 32), p.solid("M150 700L166 96H204L214 700Z", ["#4a4250", "#17121f"], { cool: [4, 0], coolA: 0.6 }), p.solid("M150 128L552 72L556 100L160 166Z", ["#4a4250", "#17121f"], { cool: [0, 4], coolA: 0.7 }), p.solid("M196 330L372 124L394 130L200 366Z", ["#3a3444", "#17121f"], { cool: [3, 3], coolA: 0.5 }));
-  p.add(`<path d="M520 94V196M520 196L392 270M520 196L470 284M520 196L572 284M520 196L648 270" stroke="#6e6257" stroke-width="5" fill="none"/>`, `<ellipse cx="520" cy="420" rx="300" ry="290" fill="${p.rad([[0, "#9fe9ee", 0.5], [0.5, "#5fb7c4", 0.18], [1, "#5fb7c4", 0]])}"/>`);
-  let jellies = "";
-  for (const [x, y, r, turn] of [[446, 356, 62, -18], [590, 346, 58, 14], [520, 420, 74, 4], [430, 470, 54, -30], [610, 470, 56, 26], [522, 520, 56, 0], [520, 318, 46, 8]] as const) {
-    let arms = "";
-    for (let i = -3; i <= 3; i++) arms += `M${i * r * 0.24} ${r * 0.1}q${f(p.between(-14, 14))} ${f(r * 0.5)} ${f(p.between(-10, 10))} ${f(r * p.between(0.8, 1.3))}`;
-    jellies += `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="${arms}" stroke="#bff6f4" stroke-opacity=".55" stroke-width="3" fill="none"/><path d="M${-r} ${r * 0.16}C${-r} ${-r * 1.05} ${r} ${-r * 1.05} ${r} ${r * 0.16}Q${r * 0.66} ${-r * 0.02} ${r * 0.34} ${r * 0.2}Q0 ${-r * 0.02} ${-r * 0.34} ${r * 0.2}Q${-r * 0.66} ${-r * 0.02} ${-r} ${r * 0.16}Z" fill="${p.rad([[0, "#f2fffb", 0.95], [0.6, "#86dbe2", 0.8], [1, "#3b8fa8", 0.75]])}"/><path d="M${-r * 0.6} ${-r * 0.3}Q${-r * 0.3} ${-r * 0.66} ${r * 0.1} ${-r * 0.66}" stroke="#fff" stroke-opacity=".8" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
-  }
-  let mesh = "";
-  for (let i = 0; i <= 8; i++) { const a = 392 + i * 32, b = 408 + i * 28; mesh += `M${a} ${268 + Math.sin((i / 8) * Math.PI) * 18}Q${a + (i - 4) * 14} 420 ${b} ${536 + Math.sin((i / 8) * Math.PI) * 52}`; }
-  for (let i = 1; i < 8; i++) { const y = 268 + i * 36, w = 128 + Math.sin((i / 8) * Math.PI) * 26; mesh += `M${520 - w} ${y}Q520 ${y + 42} ${520 + w} ${y}`; }
-  const gold = [[486, 566], [508, 574], [530, 570], [552, 564], [498, 556], [520, 558], [542, 554]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="8" fill="${FLAME.edge}"/><ellipse cx="${x}" cy="${y! - 3}" rx="14" ry="7" fill="${FLAME.glow}"/>`).join("");
-  p.add(`<g clip-path="${p.clip(bag)}">${p.glow(520, 566, 120, 0.9)}${gold}${jellies}</g>`, `<path d="${mesh}" stroke="#2a2433" stroke-width="4" fill="none"/><path d="${mesh}" stroke="${N.rim}" stroke-opacity=".4" stroke-width="1.300" fill="none" transform="translate(-1.500 -1)"/>`, p.glow(520, 572, 90, 0.7));
-  let drips = "";
-  for (let i = 0; i < 12; i++) drips += `M${f(p.between(440, 600))} ${f(p.between(590, 690))}v${f(p.between(6, 22))}`;
-  p.add(`<path d="${drips}" stroke="#c9fbfa" stroke-opacity=".7" stroke-width="2.500" stroke-linecap="round"/>`, p.pip(250, 700, 138, { stance: "reaches", look: [54, 26] }), bollard(p, 60, 700, 66));
   return p.svg();
 }
