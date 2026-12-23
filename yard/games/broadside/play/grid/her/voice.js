@@ -14,13 +14,13 @@ const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
   sings: -2, bed: 6.7, loads: 11.1, groan: 1.1,
-  'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
-  laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, lifted: 17.6, drawn: 13.1, spent: 8.6,
+  'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -2.6, 'lands wreck': 0.6, 'lands quiet': -4, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
+  laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
   'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far bursts': 8.2, counts: 9, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 7, 'leaves torpedo': 2.5, home: 9.5, mends: 5.3,
-  aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3,
-  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -4, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
-  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -4.8, won: -2.5, lost: -6.5,
+  aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
+  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.7, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
+  'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -4.8, won: -2.2, lost: -6.5,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
@@ -232,6 +232,8 @@ export const voice = {
   dead() { said = performance.now(); play('dead', { k: 0.15, wet: 0, onto: page }) },
   /** Any other press. since: when it was made; whoever has answered it already has answered it */
   pressed(since = Infinity) { if (said < since) play('pressed', { k: 0.12, wet: 0.08, onto: page }) },
+  /** Something is pointed at. It is the softest thing there is, and softer still when the pointer runs over a row of them */
+  tick() { play('pressed', { k: 0.05 * again('tick', 0.6, 0.8, 0.35), rate: 1.75, high: 480, wet: 0, onto: page }) },
   /** A card is taken up; n cards come from the pile, one every `each` seconds; one goes to the other pile */
   lifted() { said = performance.now(); if (A) play('taken', { k: 0.10 * again('lifted', 8, 0.88, 0.6), rate: 1.2, wet: 0.08, onto: page }) },
   drawn(n = 1, each = 0.11) { if (A) later(n, (i) => play('drawn', { at: each * i + 0.03 * r(), k: 0.12 * again('drawn', 0.5, 0.78, 0.35), rate: 0.96 + 0.03 * i, wet: 0.1, onto: page })) },
