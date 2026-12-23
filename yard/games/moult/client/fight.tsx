@@ -35,11 +35,17 @@ import type { Blows, Shape, Tried } from "./engine.tsx";
 import { Counts } from "./counts.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
+import { TRIMS } from "./book/Border.tsx";
+import type { FieldOf } from "./book/Field.tsx";
+import { fieldOf, miniatureOn } from "./book/Leaf.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
+import { usePace } from "./pages/goes.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
-import { aimed as aimedAt, alone, did, dry, laid, meant, spoken, would } from "./stage/castnow.ts";
+import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
+import { groundOf } from "./stage/scene.ts";
+import { INK } from "./inks.ts";
 import { useStanding } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
@@ -242,6 +248,25 @@ ${Object.entries(SAYS).map(([g, words]) => `[data-region="fight"] [data-intent-o
 ${chipSays(" > *")} { opacity: 0.6; } ${chipSays(" > :only-child")} { grid-column: 1 / -1; } ${chipSays(" svg")} { width: 20px !important; height: 20px !important; }
 [data-form="phone"] ${chipSays("")} { font-size: 15px !important; padding: 1px 4px !important; } [data-form="phone"] ${chipSays("::before")} { font-size: 13px; }`;
 
+/** A great foe's name as he comes, written large on a band let into the picture's upper border; it goes as the hand is dealt. */
+function Named(props: { readonly name: string; readonly frame: Rect; readonly field: FieldOf; readonly phone: boolean }) {
+  const is = useSyncExternalStore(named.subscribe, named.get, named.get), pace = usePace();
+  if (is === null) return null;
+  const { frame: r, phone } = props, trim = TRIMS[props.field], size = phone ? 27 : 60;
+  return (
+    <div data-region="named" data-goes={is === "goes" ? "" : undefined} role="status" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + (phone ? 5 : 12.6), display: "flex", justifyContent: "center", translate: "0 -50%", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", "--pace": pace } as CSSProperties}>
+      <span className="m-named display" style={{ background: trim.bar, color: trim.shine[0], borderColor: trim.gold, borderWidth: phone ? 2 : 3.6, outlineWidth: phone ? 1.2 : 1.6, fontSize: size, padding: `${size * 0.05}px ${size * 0.95}px ${size * 0.15}px`, "--stop": trim.stop } as CSSProperties}><span>{props.name}</span></span>
+    </div>
+  );
+}
+/** In a fight the head of the leaf has no ground of its own: a claw that goes over the border goes on over the vellum there. */
+const NAMED_CSS = `[data-region="fight"] > [data-region="run-bar"] { background: none !important; }
+.m-named { position: relative; display: block; border-style: solid; outline: solid ${INK.iron}; box-shadow: inset 0 0 0 1.4px ${INK.iron}; line-height: 1; white-space: nowrap; font-weight: 700; clip-path: inset(-3px 50%); animation: m-named calc(220ms * var(--pace)) ease-out forwards; }
+.m-named::before, .m-named::after { content: ""; position: absolute; top: 50%; width: .2em; height: .2em; margin-top: -.1em; rotate: 45deg; background: var(--stop); box-shadow: 0 0 0 .025em ${INK.iron}; } .m-named::before { left: .4em; } .m-named::after { right: .4em; }
+.m-named > span { display: block; clip-path: inset(-10% 100% -20% 0); animation: m-writes calc(420ms * var(--pace)) calc(160ms * var(--pace)) linear forwards; }
+[data-goes] > .m-named { clip-path: inset(-3px); animation: m-shuts calc(190ms * var(--pace)) ease-in forwards; } [data-goes] > .m-named > span { clip-path: none; animation: none; }
+@keyframes m-named { to { clip-path: inset(-3px); } } @keyframes m-shuts { to { clip-path: inset(-3px 50%); } } @keyframes m-writes { to { clip-path: inset(-10% -4% -20% 0); } }`;
+
 /** Tells the stage who the held card can go to (`names`, one after another), and which of them is pointed at. */
 function AimLine(props: { readonly names: string; readonly over: string | null }): null {
   useEffect(() => {
@@ -439,7 +464,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
+      <style>{`${LIFTS_CSS} ${JAR_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${NAMED_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"], [data-region="moult"], [data-region="band"], [data-region="rack"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -511,6 +536,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
+      <Named name={enc.case.name} frame={miniatureOn(l.stage, hero.feet.y - l.stage.y)} field={fieldOf(groundOf(enc))} phone={phone} />
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
       {beasts?.eats === true && choice === null && (
@@ -553,7 +579,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </div>
       </div>
-      <AimLine names={canGo} over={aims.over} />
+      <AimLine names={canGo} over={heldWays.some((w) => w.at === TABLE) ? ALL : aims.over} />
       {/* A tooltip stands off the hand wherever it can. */}
       <span data-tip-spare="" aria-hidden="true" style={{ ...at({ ...l.hand, h: l.hand.h }), pointerEvents: "none" }} />
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}

@@ -14,7 +14,7 @@ import { atOyster } from "./audio/cues.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { COMES, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
+import { HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -25,7 +25,7 @@ import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
-const OPENS_MS = COMES.from + COMES.ms - 330, CLIMBS_MS = 170;
+const CUT_MS = 330, CLIMBS_MS = 170;
 /** How long an oyster's page stays once she has taken one of its things: it shuts (pages/oyster.tsx). */
 const SHUTS_MS = 480;
 
@@ -261,7 +261,10 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "arrived": {
       // The fight opens: they come on together, each shows what it means to do, and the hand is dealt as they draw back from it.
       const start = within.find((b) => b.block === "encounterStart"), opens = start === undefined ? [] : flat(start).filter((x) => x.e === "arrived");
-      if (opens.length > 0 && at.level !== "off") return e === opens.at(-1) ? [own("opens", enemyId(e.enemy), OPENS_MS)] : [];
+      if (opens.length > 0 && at.level !== "off") {
+        const { deals } = comingOf(opens.map((x) => weightOf(x.def as string)));
+        return e === opens.at(-1) ? [own("opens", enemyId(e.enemy)), { beat: "hold", ms: deals - CUT_MS, press: "ends" }] : [];
+      }
       if (flat(within[0] ?? { t: "none" } as never).some((x) => x.e === "defeated" && x.enemy === e.enemy)) return [];
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
     }

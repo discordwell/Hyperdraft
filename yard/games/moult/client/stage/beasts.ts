@@ -34,12 +34,14 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       lunge: rush({ wind: 90, wait: 0, go: 150, step: 1.1, hit: { rot: 0.08, lean: 0.1 }, poses: ["rest", "rest"], force: 0.55 }),
     },
   },
-  // Open, and shut in the next picture, and the recoil throws it back a yard.
+  // Its jaws go wide as it draws back and are shut where they meet, and stay so till they are set again; the recoil throws it back a yard.
   trapjaw: {
     ...PLAIN, breath: [2600, 0.008], heavy: 1.2, hurt: { x: -0.1, shake: 0.03, rear: 0.03 }, falls: { ...crumple, to: { rot: 0.32, sy: 0.8, y: -0.02 }, lands: 0.4 },
     holds: { stings: "shut", spent: "shut" },
+    limbs: [{ sways: 0.012, struck: 0.1, hangs: 0.16 }, { sways: -0.012, struck: -0.1, hangs: -0.3 }],
+    posed: { shut: { quick: 1, limbs: [{ sways: 0.004, struck: 0.02, hangs: 0.16, stands: -0.07 }, { sways: -0.004, struck: -0.02, hangs: -0.3, stands: 0.09 }] } },
     moves: {
-      jaws: bite({ wind: 130, wait: 0, go: 40, stop: 90, stay: 0, back: 420, step: 1, draw: { x: -0.1, rear: 0.07, sy: 0.94 }, hit: { reach: 0.06, rear: -0.03 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
+      jaws: bite({ wind: 130, wait: 0, go: 40, stop: 90, stay: 0, back: 420, step: 1, draw: { x: -0.1, rear: 0.07, sy: 0.94 }, hit: { reach: 0.06, rear: -0.03 }, limbs: [[0.27, -0.07, 0], [-0.24, 0.09, 0]], leaves: "shut", poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
       stings: point({ wind: 220, wait: 60, go: 90, draw: { bend: 0.12, sy: 0.92 }, hit: { bend: 0.2, reach: 0.04, sy: 0.96 }, poses: ["shut", "sting"], at: 0.3, force: 0.3 }),
       spent: quiet({ poses: ["shut", "shut"] }),
     },
