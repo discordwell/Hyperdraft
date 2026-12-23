@@ -1,0 +1,95 @@
+// The cards and the parts as numbers: ../../../cards.md says them in words. What a card does is in ships.mjs (whatever goes out) and core.mjs (guns, orders).
+/** cost: orders. kind of thing: `ship` goes out and stays, `torp` runs, `mine` lies, `gun` waits in its bay, `order` is done at once.
+ *  A ship: go spaces when it is sent, hull, hits: to the foe it is with, fuel: turns it can be out, fly: over everything, at: 'once' when it does not wait for the turn to end. */
+export const CARDS = {
+  // small craft
+  fighters: { cost: 1, ship: 1, fly: 1, at: 'once', go: 6, hull: 1, hits: 1, fuel: 3, clears: 1 }, // clears: torpedoes and flights it is sent to
+  bombers: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, hits: 4, loads: 1, fuel: 4 },
+  drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
+  lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
+  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 4 },
+  // escorts
+  corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
+  tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
+  boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
+  frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
+  tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
+  decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
+  destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
+  layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
+  // ordnance
+  torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
+  slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
+  mine: { cost: 0, mine: 1, hits: 4 },
+  spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
+  gun: { cost: 1, gun: 1, brings: 3 },
+  long: { cost: 2, gun: 1, brings: 4, through: 1 },
+  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded. (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
+  // orders
+  grapple: { cost: 1, order: 'foe', within: 4, turns: 2 }, // great: from hull to hull, on the other great ship. There it hangs at its side as a thing of its own (claw), and lets go when that is broken
+  scramble: { cost: 0, order: 'me', flights: 2 },
+  aboard: { cost: 0, order: 'me' },
+  again: { cost: 2, order: 'me' },
+  rerun: { cost: 1, order: 'me' },
+  ahead: { cost: 1, order: 'me', go: 4 },
+  over: { cost: 2, order: 'wheel' }, // once a fight
+  seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
+  hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
+  claw: { cost: 0, order: 'none', fly: 1, stays: 1, go: 0, hull: 1 }, // the Grapple that holds a great ship, as it hangs there: no card. Guns keep clear of it as of a flight, and whoever takes out flights takes it off
+  jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
+}
+/** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
+const up = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
+up('fighters', { fuel: 5 })
+up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hits them that turn. beside: so many spaces from her they are loaded and fueled when the turn ends, no bay, no order. (Until 23 December they had two loads, and were taken 53 of 54 times; then they loaded one space beside her, and were taken 4 of 49 times: of 57 that struck in act 3, 42 were gone the same turn and four of 78 ever loaded again. Against the plain card, 72 matches each: 2.3 hull in act 3 and 0.8 in act 2)
+up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
+up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
+up('guard', { guards: 2 })
+up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
+up('tug', { pulls: 1 })
+up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
+up('frigate', { heals: 1 })
+up('tender', { mends: 4 })
+up('decoy', { hull: 3 })
+up('destroyer', { sends: 1 })
+up('layer', { lays: 3 })
+up('torpedo', { turns: 1 }) // turns: once, toward the other great ship when that brings it there (ships.mjs, heading); in a fight without one, to a foe it comes level with (core.mjs, level). (Until 23 December only the second, in a match too, and nobody took it; for a day it ran on over what it broke, taken 1 of 33 times)
+up('slow', { turns: 1 })
+up('mine', { holds: 2 })
+up('spread', { both: 1 }) // from every free bay of both sides
+up('gun', { alone: 2 })
+up('long', { reach: 8 })
+up('close', { hold: 1 }) // what it hits and does not break does not move this turn
+up('grapple', { draws: 1 })
+up('scramble', { free: 1 })
+up('aboard', { free: 1 }) // and they go out again for nothing this turn
+up('again', { cost: 1 })
+up('rerun', { cost: 0 })
+up('ahead', { wheel: 1, pushes: 2 }) // and the wheel answers next turn as always. pushes: a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
+up('over', { cost: 1 })
+up('seal', { opens: 1 }) // what lies in her bays leaves all the same
+up('hold', { stays: 1 }) // and what fires then stays loaded
+/** Which card it is, upgraded or not. */
+export const plain = (id) => CARDS[id]?.of ?? id
+
+/** What can be bolted on for a run: two rules at most. Each is good by itself in most decks, and what it takes is said where it takes something; what it does with one certain card comes on top (the owner, 23 December). */
+export const PARTS = {
+  deck2: { out: 2, from: 2 }, // out: so many more ships can be out (five without). (until 23 December every ship had 1 more hull as well)
+  bunkers: { go: 2 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
+  catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
+  ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. (Until 23 December her bow began with 2 armor, not 4. That cost 3.4 hull a match, and she rammed less with the part than without. The lead: "a part for ramming that keeps her from ramming is a part against its own plan.")
+  magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more (as Torpedo+, and with it two)
+  bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
+  telegraph: { slow: 1, fast: 4 }, // once a turn a space more or less, for no order
+  crew: {}, // a bay that was hit can be used the same turn, and a ship sent home goes out again that turn for no order
+  // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
+  gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)
+  plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
+  rack: { every: 2, card: 'mine' }, // every so many turns, from the first on, this card lies in her hand beside the five
+  patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
+  escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
+  bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
+  rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
+}
+/** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
+for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }

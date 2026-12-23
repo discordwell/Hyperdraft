@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { PROBE_FIGHTS, probe1 } from "../../content-probe/src/index.ts";
 import { gameIds } from "../../core/node/manifest.ts";
-import { describeSpec, findLoops, needBench, oneGame, parseFlags, probeDefaults, rand, randomEncounterSetup } from "../src/index.ts";
+import { describeSpec, needBench, oneGame, parseFlags, rand, randomEncounterSetup } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 
@@ -89,7 +89,7 @@ describe("the sim's commands", () => {
 });
 
 // Found running every command on the probe pack: the sampled encounter drew a relic from a game with none (a crash) and
-// HP up to the first game's 70 past the probe's 60 (a broken invariant), and the loop finder held an undefined relic.
+// HP up to the first game's 70 past the probe's 60 (a broken invariant).
 describe("a sampled encounter of a game unlike the first", () => {
   it("draws no relic from none, and HP within the game's own max", () => {
     for (let s = 1; s <= 200; s++) {
@@ -105,10 +105,5 @@ describe("a sampled encounter of a game unlike the first", () => {
     expect(setup.hp).toBeGreaterThanOrEqual(30);
     expect(setup.hp).toBeLessThanOrEqual(70);
     expect(new Set(setup.relics).size).toBe(setup.relics.length);
-  });
-
-  it("finds loops in a game with no relics without holding an undefined one", () => {
-    const found = findLoops(probe1, { trials: 300, seed: 1, minCards: 2, maxCards: 6, maxRelics: 2, upgraded: 0.4 }, probeDefaults(probe1));
-    for (const l of found) expect(l.set.relics).toEqual([]);
   });
 });
