@@ -237,6 +237,13 @@ describe("Suet the Cook", () => {
     expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
   });
+  it("goes over first and reaches him behind it: a heat he can't stand ends the fight, and the button says so", () => {
+    const well = having(start("a2-boss"), 0, 150);
+    expect(viewOf(well).thing!.landing.endsFight).toBe(false);
+    const s = edit(game, well, (es) => void (es.enc.enemies.find((e) => e.enemy === foe("cook"))!.hp = 150));
+    expect(viewOf(s).thing!.landing.endsFight).toBe(true);
+    expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
+  });
   it("cooks four and no more: after the last he stands in the open", () => {
     const s = tipped(start("a2-boss"), 4);
     expect([heat(s), viewOf(s).spot.trick!.note]).toEqual([null, "The last one is over"]);

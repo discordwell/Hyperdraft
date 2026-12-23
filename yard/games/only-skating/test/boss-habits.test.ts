@@ -11,6 +11,7 @@ import { landingOf, standsAt } from "../mechanics/line/landing.ts";
 import { managementNow } from "../mechanics/line/habits.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
+import { LORD } from "../mechanics/line/spots-bosses.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
@@ -249,5 +250,20 @@ describe("the test player in a fight with more in it than one landing", () => {
       s = act(game, s, key).state;
     }
     expect(lineIn(game, s).cards.length).toBeGreaterThan(1);
+  });
+
+  // 2026-12-23: he falls and stands there at once at his next floor's health, and till her next turn that floor counted as still
+  // to come as well. So felling him read as a loss to the test player: with him at 40 health it kept its tricks in her hand and
+  // rode on, turn after turn, until they had closed in.
+  it("fells one who gets up on a new floor, where a trick or two will do it", () => {
+    const HAND = ["kickflip", "kickflip", "kickflip"];
+    const alone = edit(game, fightOf(game, fight("a3-boss") as string, [...STARTER, ...HAND], { difficulty: "hard", hp: 80, act: 3 }), (es) => {
+      es.enc.enemies = es.enc.enemies.flatMap((e) => (e.enemy === foe("lord") ? [{ ...e, hp: 40 }] : []));
+      es.enc.player.block = 500;
+    });
+    let s = plantHand(game, alone, HAND);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9 && read(game, s).enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
+    expect(boss(s, "lord").hp).toBe(LORD.floor[1]);
   });
 });

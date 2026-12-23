@@ -360,12 +360,21 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
   "a3-boss": [{ x: 0.398, y: 0.72 }],
 };
 
+/** Places whose number is written on a thing that goes when the trick is done: it goes with it, and the next one's comes with that. */
+const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
+
+/** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. */
+const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
+/** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
+const BROUGHT_MS = 500;
+
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
-function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: Rect; readonly lit: boolean; readonly phone: boolean }) {
+function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly stage: Rect; readonly lit: boolean; readonly phone: boolean }) {
   const { stage } = props;
+  const since = useSince(props.paid);
   return (
     <>
-      {props.trick.chalked.map((n, i) => {
+      {chalkedNow(props.trick, props.paid, since).map((n, i) => {
         const at = CHALKED[props.trick.key]?.[i], to = props.phone ? (at?.near ?? at) : at;
         return to === undefined || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
@@ -378,7 +387,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -393,7 +402,7 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   return (
     <>
       {props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
-      <ChalkedNumbers trick={trick} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />
+      <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />
     </>
   );
 }
