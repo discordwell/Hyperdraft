@@ -196,7 +196,7 @@ describe("the cue table", () => {
     // And as its blow lands on him (client/beats.tsx `landsAs`).
     for (const s of Object.values(LANDS_SOUND)) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
-    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts"] as const) played.add(s);
+    for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
