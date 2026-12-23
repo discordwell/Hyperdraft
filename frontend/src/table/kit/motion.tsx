@@ -355,7 +355,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
       if (!key.startsWith('stat:')) continue;
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
-      if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
+      if (!change?.by || !r.width || (board && r.top > board.bottom) || el.dataset.fades !== undefined) continue; // `data-fades`: it goes back to what it was by itself, and nobody is hit
       const [, of] = /([^.]+)$/.exec(key) ?? [], tells = !!of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage');
       flies(this.over, {
         of: key, by: change.by, good: el.dataset.good === 'down' ? 'down' : 'up', step: step.n,
