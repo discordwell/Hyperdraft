@@ -1,8 +1,10 @@
 // What refuses in Delve (client/no.ts), and the quiet before a boss (client/foe-looks.ts `NEARS`).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { workWaits } from "../course.tsx";
 import { NEARS } from "../foe-looks.ts";
 import { NO_MS, dearAttrs, noOf, sayNo, saidNow } from "../no.ts";
+import { KEY } from "../shape.tsx";
 import { bossComes, bossNears, nearing, takeBeds } from "../skin/quiet.ts";
 
 afterEach(() => {
@@ -56,6 +58,9 @@ describe("the quiet before a boss", () => {
     expect(NEARS.map((n) => n.ms)).toEqual([...NEARS.map((n) => n.ms)].sort((a, b) => a - b));
     expect(still).toEqual([...still].sort((a, b) => a - b));
     for (const n of NEARS) expect([...n.drips, ...n.runs, n.last]).toEqual([...n.drips, ...n.runs, n.last].sort((a, b) => a - b));
+  });
+  it("takes a press on Work for its own, as every fight's opening does", () => {
+    expect([workWaits("other", "travel:7a"), workWaits("other", KEY.work), workWaits("own", "lay:1@0"), workWaits(null, "travel:7a")]).toEqual([true, false, false, false]);
   });
   it("has his music back with him, and by itself where he is not seen to come", () => {
     vi.useFakeTimers();
