@@ -279,7 +279,7 @@ export const BOSSES = {
     name: "The Winter Garden", act: 2, frees: "obuya",
     looks: "Three keels, forests behind glass, and a hedge of lances in front of it.",
     does: "We can't reach it. Every hand on the tether hauls in one length, and it fires all the way in.",
-    half: "Each time a third of it is gone it backs off, and there's another tether.",
+    half: "Once half of it is gone it backs off, and there's another tether.",
     asks: "How many hands do you put on the rope, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
   },
