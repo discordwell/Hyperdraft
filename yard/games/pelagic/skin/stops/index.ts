@@ -1,4 +1,5 @@
-import { calmer, living } from '../alive.ts'
+import { calmer, image, living } from '../alive.ts'
+import { coats } from '../profile.ts'
 import type { Act } from '../palette.ts'
 import { inked } from '../scenes/kit.ts'
 import { asSheIs } from '../unknowns/kit.ts'
@@ -63,9 +64,11 @@ export function hoopArt(act: number, rx: number, ry: number, near: boolean, room
 
 /** The stones of each act's yard, back and belly. */
 const lies = { blue: [['#7c9a72','#c5d79a'],['#8aa35f','#d3dd98'],['#5f8a78','#a9cfa8']], sparks: [['#6f63a0','#b9aee0'],['#8a7ab4','#d3c8ee'],['#5a4f8e','#a094d0']], bottom: [['#8d8399','#d8d0dc'],['#a79db2','#efe8ee'],['#746a84','#bdb3c6']] } as const
-/** A row of flat stones `n` places of `every` across, one under each of those who lie on them, and small ones between (client/yard.tsx). */
+/** A row of flat stones, one under each of `n` who lie `every` apart, and small ones between (client/yard.tsx), as a picture's address: `STONES_HIGH` high, and `every` / 4 out at each end. */
+export const STONES_HIGH = 72
 export function stonesArt(act: number, n: number, every: number, row = 0): string {
-  const depth = acts[act-1] ?? 'blue', w = n*every, h = 40
-  const at = (from: number, many: number, size: number, y: number, seed: number) => stones([[from,y],[from+(many-1)*every,y]],many,size,lies[depth],seed+row)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;overflow:visible">${inked(depth,() => (n > 1 ? at(every,n-1,every*.42,24,3) : '') + at(every/2,Math.max(n,2),every*.86,18,11))}</svg>`
+  const depth = acts[act-1] ?? 'blue', out = every/4, w = n*every+2*out
+  const one = (x: number, size: number, y: number, seed: number) => stones([[x,y],[x+1,y]],1,size,[lies[depth][seed%3]!],seed)
+  const all = () => Array.from({ length: n+1 },(_,i) => one(out+i*every,every*.5,32,3+i+17*row)).join('') + Array.from({ length: n },(_,i) => one(out+(i+.5)*every,every*.8,26,20+i+31*row)).join('')
+  return image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${STONES_HIGH}" width="${w}" height="${STONES_HIGH}">${coats(inked(depth,all))}</svg>`)
 }

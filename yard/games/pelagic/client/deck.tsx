@@ -518,7 +518,7 @@ export function StaysHome(props: { readonly uid: number }) {
   if (o?.deck?.cards.some((c) => c.uid === props.uid && c.home) !== true) return null;
   return (
     <span style={{ position: "relative", zIndex: 3, width: 0, marginLeft: -4, alignSelf: "flex-end" }}>
-      <span className="ink" style={{ position: "absolute", left: -12, bottom: -14, transform: "translateX(-50%)", padding: "2px 8px", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
+      <span className="ink" style={{ position: "absolute", left: -12, bottom: -14, transform: "translateX(-50%)", padding: "2px 8px", border: "var(--stroke-hair) solid var(--line)", fontSize: 16, whiteSpace: "nowrap" }}>
         {DECK_WORDS.home}
       </span>
     </span>

@@ -522,6 +522,8 @@ function fresh(was: Element, now: Element): readonly HTMLElement[] {
  * it what it is now; what is new on it lights, piece by piece, and it goes home.
  */
 function practised(g: Going, pair: Element): ((at: number) => void) | null {
+  // One pressed while its cards still come up (yard.tsx) goes from where they will be: they were a fifth of their size there, and a card five times too large went through the hoop.
+  for (const a of pair.getAnimations({ subtree: true })) a.finish();
   const [old, up] = pair.querySelectorAll<HTMLElement>(".card");
   const lies = old === undefined ? null : boxOf(g.app, old);
   if (old === undefined || up === undefined || lies === null) return null;
