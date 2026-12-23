@@ -579,6 +579,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return x.e === "cardMoved" && (x.from === "discard" || x.from === "exhausted") && x.to !== "hand" && key !== undefined && cardIdOf(x.card, at) === key;
   });
 
+  /** Whether the ghost that the cloud at `i` holds finds the floor full, and is itself the one that makes room. */
+  const sinksAtOnce = (i: number): boolean => {
+    const j = kids.findIndex((x, at) => at > i && isEv(x, FALL_EV.join));
+    const its = j < 0 ? undefined : mechOf(kids[j])!.about?.block;
+    return its !== undefined && kids.slice(j + 1).some((x) => isEv(x, FALL_EV.room) && mechOf(x)!.about?.block === its);
+  };
+
   /** The card in her hand that one who joins at `i` was till now, with nobody playing it. */
   const outOfHand = (i: number): number | null => {
     const x = kids[i - 1];
@@ -851,7 +858,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         }
         return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) || isEv(kids[i - 1], FALL_EV.letsGo) ? FIG.foe(hunterOf(at) ?? 0) : back(i, was?.key) ? OUT_OF.bed : play && by === FIG.hero && chain[i]!.cause?.by === "card" ? OUT_OF.card : by) }, isEv(kids[i + 1], FALL_EV.join) ? 0.4 : 1)];
       case FALL_EV.room:
-        return fish === null ? [] : [own(lv, "room", fish)];
+        // One that has only just come is seen to come before it goes.
+        return fish === null ? [] : [own(lv, "room", fish, {}, kids.slice(0, i).some((x) => isEv(x, FALL_EV.join) && mechOf(x)!.about?.block === id) ? 2.4 : 1)];
       // What dies sinks, and is food: its body first where nothing else says it died.
       case FALL_EV.sink:
         // A guest that sinks in its host's place and goes back to the hand swims there.
@@ -918,7 +926,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return [own(lv, "ink", FIG.hero, { n: e.n, to: (inks.get(i) ?? []).map((j) => inkedAs(j)).join("+") })];
       case FALL_EV.cloud:
         // The first cloud goes out in full; each after it follows closer.
-        return colour === undefined ? [] : [own(lv, "cloud", FIG.hero, { to: colour }, kids.slice(0, i).some((x) => isEv(x, FALL_EV.cloud)) ? 0.55 : 1)];
+        return colour === undefined ? [] : [own(lv, "cloud", FIG.hero, { to: colour, ...(colour === "drift" && sinksAtOnce(i) ? { n: 1 } : {}) }, kids.slice(0, i).some((x) => isEv(x, FALL_EV.cloud)) ? 0.55 : 1)];
       case FALL_EV.rise:
         return fish === null ? [] : [own(lv, "leave", fish)];
       case FALL_EV.leave:

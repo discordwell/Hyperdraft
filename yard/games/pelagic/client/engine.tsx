@@ -453,10 +453,14 @@ export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
   schema: SCHEMA * 100 + 3,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
-  // A run goes on in the next build where it stands: what the turn had planned is worked out again.
+  /**
+   * A run goes on in the next build where it stands, each follower where she put it if it may still act there (turn.tsx `redraft`).
+   * Regression (harness's check of runs carried over, 2026-12-23): a turn half planned came back with every follower at home.
+   */
   migrateSave: (state) => {
-    const inner = continueRetired(game, (state as PgState).inner);
-    return inner === null ? null : held(inner);
+    const { inner: was, draft } = state as PgState;
+    const inner = continueRetired(game, was);
+    return inner === null ? null : { ...held(inner), draft: redraft(draft, inner) };
   },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),

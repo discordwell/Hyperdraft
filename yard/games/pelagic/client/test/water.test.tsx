@@ -247,7 +247,7 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, or there is nothing to eat; and never where it may act", () => {
+  it("is told why: it is new, eats nothing, or there is nothing to eat; and never where it may act", () => {
     // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
     const met = new Map<string, number>();
     for (const s of turns.filter((_, i) => i % 5 === 0)) {
@@ -264,7 +264,7 @@ describe("a fish held where it may not act", () => {
         };
         no(say({ x: u.zone.cx, y: u.zone.cy }), f.fresh ? "new" : null, "over the attack");
         const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" });
-        no(say({ x: u.food.x - 80, y: u.food.y }), f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
+        no(say({ x: u.food.x - 80, y: u.food.y }), !f.view.eats ? "never" : f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
         no(say(u.wait), null, "behind Maren");
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
@@ -272,7 +272,7 @@ describe("a fish held where it may not act", () => {
         }
       }
     }
-    for (const why of ["new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["never", "new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {

@@ -337,7 +337,9 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
       g.stroke();
     }
     const near = eyesOf()[0];
-    if (pale > 0.05 && near !== undefined) crossed(g, near[0] * o.w, near[1] * o.h, 1.1 * near[2] * o.h, pale * alpha);
+    // As light as its eyes were (2026-12-23), the cross of one that sinks was not seen.
+    g.globalAlpha = alpha;
+    if (pale > 0.05 && near !== undefined) crossed(g, near[0] * o.w, near[1] * o.h, Math.max(1.3 * near[2] * o.h, 7.5), Math.min(1, pale * 1.4));
   }
   g.restore();
 }
