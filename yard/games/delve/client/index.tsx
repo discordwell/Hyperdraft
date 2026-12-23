@@ -33,7 +33,7 @@ import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
-import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { GUIDE_CSS, cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -118,7 +118,7 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
