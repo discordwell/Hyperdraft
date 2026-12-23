@@ -211,6 +211,16 @@ describe("the page it is written into", () => {
     expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><script>stand\(\)<\/script>/);
   });
 
+  it("names the app's scripts after the title's own, so that the page itself comes first on a slow line", () => {
+    const app = ['<script type="module" crossorigin src="./assets/index-1.js"></script>', '<link rel="modulepreload" crossorigin href="./assets/react-1.js">'];
+    const page = withEarlyTitle(html.replace("</head>", `${app.join("\n")}</head>`), t, () => null);
+    const after = page.slice(page.indexOf("<script>stand()</script>"));
+    for (const tag of app) {
+      expect(page.split(tag), tag).toHaveLength(2);
+      expect(after, tag).toContain(tag);
+    }
+  });
+
   it("is refused where it has no place", () => {
     expect(() => withEarlyTitle("<body></body>", t, () => null)).toThrow(/no place/);
   });

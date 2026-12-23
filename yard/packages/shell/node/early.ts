@@ -247,19 +247,27 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
   return { css: `@font-face{font-family:${JSON.stringify(face.family)};src:${src};${words.join(";")}}`, files };
 }
 
+/** The app's own scripts in a built page's head, each with the white space before it. */
+const APP_SCRIPTS = /\s*<(?:script type="module"[^>]*><\/script>|link rel="modulepreload"[^>]*>)/g;
+
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
  * the waiting page still (node/waiting.ts), the script that puts the title in its place. `urlOf`: where the page has a
  * file the skin names.
+ *
+ * The app's scripts are named after it: a browser asks for a script the head names while the page itself is still
+ * coming, and on a slow line the two share the line, so the title would stand only when most of the app is there.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
-  const root = html.indexOf('<div id="root">');
-  const end = html.lastIndexOf("</body>");
-  if (root < 0 || end < root || !html.includes("</head>")) throw new Error("the page has no place for the title before the script");
+  const scripts = (html.match(APP_SCRIPTS) ?? []).join("");
+  const page = html.replace(APP_SCRIPTS, "");
+  const root = page.indexOf('<div id="root">');
+  const end = page.lastIndexOf("</body>");
+  if (root < 0 || end < root || !page.includes("</head>")) throw new Error("the page has no place for the title before the script");
   const faces = t.faces.flatMap((f) => faceCss(f, urlOf) ?? []);
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const look = `${asked.join("")}<style>${faces.map((f) => f.css).join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>`;
-  const withLook = html.slice(0, end) + `<script>${t.script}</script>\n  ` + html.slice(end);
+  const withLook = page.slice(0, end) + `<script>${t.script}</script>${scripts}\n  ` + page.slice(end);
   return withLook.replace("</head>", () => `${look}</head>`);
 }
 
