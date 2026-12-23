@@ -242,7 +242,7 @@ const labelOf = (move: Move) => move.label;
 
 /** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, marked, fires, gathered, queued, make, makeAll, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -262,6 +262,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   if (!waits && !queued) count.current = gathered.size;
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
+  const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
@@ -277,15 +278,16 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
       {/* While a card is raised to answer them, the place of Undo puts it back. */}
       {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button> : !table.page?.watch && <button
-        type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
-        title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
-        onClick={() => (undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
+        type="button" className="t-button t-undo" aria-disabled={!(back || undo.can) || undefined}
+        title={back ? 'Take the last one back' : undo.can ? 'Take the last move back' : undo.why ?? undefined}
+        onClick={() => (back ? lay(null, true) : undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
-        {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
+        {!back && !undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
       {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+        : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
