@@ -48,6 +48,9 @@ const FANG = "M2.4 2.4H21.6L16.8 9.6L12 22.8L7.2 9.6Z";
 const LUMP = "M12 1.2L22.1 9.6L16.8 22.1H7.2L1.9 9.6Z";
 const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 
+/** A glyph's name, as Names prints it under its chip. */
+export const glyphTitle = (g: string): string => (glyphs as Readonly<Record<string, { readonly title: string }>>)[g]?.title ?? g;
+
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the belt and the piles ----
   health: { svg: inked(HEART, INK.health), title: "Health" },

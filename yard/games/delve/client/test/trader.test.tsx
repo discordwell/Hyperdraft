@@ -227,7 +227,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       const box = boxOf(w, h);
       const l = stallLayout(box.size, n);
       const { h: high } = overBelt(box.size, "desk"), room = { w: box.size.w - WALL.desk + 8, h: high };
-      expect([w, h, l.stall + 40 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
+      expect([w, h, l.stall + 16 + l.pack.w <= room.w - 32]).toEqual([w, h, true]);
       // Everything stands in the window, and nothing over anything else: the tag under a ware is on its shelf's board.
       const all = [...[...l.first, ...l.own, ...l.keepsakes].map((r) => ({ ...r, h: r.h + 30 })), l.crusher, l.her.plate, { ...l.leave, w: 100, h: 44 }, { x: room.w - 16 - l.pack.w, y: 16, ...l.pack }];
       for (const [i, a] of all.entries()) {
@@ -243,7 +243,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       for (const cards of [1, 10, 11, 20, 30, 45]) {
         const g = packGrid(cards, l.pack, l.ware.w);
         const rows = Math.ceil(cards / g.cols);
-        expect([w, cards, g.cols * g.size.w + (g.cols - 1) * 10 <= l.pack.w, rows * g.size.h + (rows - 1) * 10 <= l.pack.h + rows]).toEqual([w, cards, true, true]);
+        expect([w, cards, g.cols * g.size.w + (g.cols - 1) * g.gap <= l.pack.w, rows * g.size.h + (rows - 1) * g.gap <= l.pack.h + rows]).toEqual([w, cards, true, true]);
         expect(g.size.w).toBeLessThanOrEqual(l.ware.w);
         expect(g.size.w, `${cards} cards at ${w}x${h}`).toBeGreaterThanOrEqual(cards <= 30 ? 64 : 48);
       }

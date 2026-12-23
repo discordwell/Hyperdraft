@@ -20,14 +20,14 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the two stones, and the rock under them. */
-function frameParts({ w, h }: Size): readonly Part[] {
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the two stones, and the rock under them, pressed down to `depthTo`. */
+function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
   const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw;
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
     part("deck", "control", { x: w - PILES_ON_BELT.right, y: h - belt, w: PILES_ON_BELT.right, h: belt }, { in: "belt", px: 19 }),
     ...["settings", "rules"].map((name, i) => part(name, "control", { x, y: 1 + i * sh, w: sw, h: sh })),
-    part("depth", "control", { x, y: 1 + 2 * sh, w: sw, h: h - belt - 1 - 2 * sh }),
+    part("depth", "control", { x, y: 1 + 2 * sh, w: sw, h: Math.min(h - belt, depthTo) - 1 - 2 * sh }),
   ];
 }
 
@@ -59,7 +59,7 @@ export type FightNeeds = { /** Its cards' names, and how many blocks each takes.
 /** The fight's page as parts, from its phone layout: what the tests hold and the wireframes draw. */
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
-  const parts: Part[] = [...frameParts(size)];
+  const parts: Part[] = [...frameParts(size, l.course.y - GAP)];
   // The stage is the picture behind the figures: a layer under the page's parts.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   for (const c of l.phone.columns) {
@@ -81,7 +81,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("beside", "explain", l.beside));
   parts.push(part("undo", "control", l.undo));
   parts.push(part("work", "control", l.work, { px: 16 }));
-  parts.push(part("piles", "control", l.phone.piles, { px: 12 }));
+  parts.push(part("piles", "control", l.phone.piles, { in: "belt", px: 12 }));
   parts.push(part("hand", "area", l.hand));
   const tabs = phoneHandSlots(l, need.hand, need.takes);
   tabs.slots.forEach((r, i) => {
@@ -301,20 +301,20 @@ export const PAIRS_ROW = { head: 176, narrow: 122, next: 104, skip: 72, under: 2
 /** The first morning's lines in that row: three lines at this size stand in a finger's height. */
 export const PAIRS_LINES_PX = 12;
 export const PAIRS_LINES_H = 14;
-/** A pair's slab: the room round its cards, its line in two lines at its size, and the least its two cards are wide. */
-const SLAB = { pad: 5, says: 12, saysH: 30, least: 2 * SHEET_FACE_LEAST } as const;
+/** A pair's slab: the room round its cards, its line at its size in two lines, in three on a slab less than so `wide`, and the least its two cards are wide. */
+const SLAB = { pad: 5, says: 12, lineH: 15, wide: 214, least: 2 * SHEET_FACE_LEAST } as const;
 
 /** Where a pair's parts stand on a slab `w` by at most `h`: the big card a little over half, its partner a step lower. */
 function phonePair(w: number, h: number): PairBox {
-  const inner = w - 2 * SLAB.pad;
+  const inner = w - 2 * SLAB.pad, saysH = (w < SLAB.wide ? 3 : 2) * SLAB.lineH;
   const front = Math.round(inner * 0.54);
-  const faceH = Math.min(READ_FACE_MOST.h, Math.round(front * 1.5), h - 2 * SLAB.pad - SLAB.saysH - 3);
+  const faceH = Math.min(READ_FACE_MOST.h, Math.round(front * 1.5), h - 2 * SLAB.pad - saysH - 3);
   const step = Math.round(faceH * 0.1);
   return {
-    size: { w, h: 2 * SLAB.pad + faceH + 3 + SLAB.saysH },
+    size: { w, h: 2 * SLAB.pad + faceH + 3 + saysH },
     front: { x: SLAB.pad, y: SLAB.pad, w: front, h: faceH },
     behind: { x: SLAB.pad + front, y: SLAB.pad + step, w: inner - front, h: faceH - step },
-    says: { x: SLAB.pad, y: SLAB.pad + faceH + 3, w: inner, h: SLAB.saysH },
+    says: { x: SLAB.pad, y: SLAB.pad + faceH + 3, w: inner, h: saysH },
     px: SLAB.says,
   };
 }
@@ -431,7 +431,10 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   const room: Rect = { ...c, h: c.h - (ledge ? row + GAP : 0) };
   // The column, from its foot: the hole, a leftover action, and the way out takes what is left.
   let foot = col.y + col.h;
-  const beside = need.tiles > 0 && !ledge && need.leftover === 0, most = foot - col.y - (beside ? row + GAP : 0) - need.leftover * (TAP + GAP) - TAP - GAP;
+  // What the fight gave and her side of the page can't hold stands on past her plate, and the tiles after that; keepsakes
+  // have that room, and there it stands in the column.
+  const down = Math.floor((plate.y - 2 - c.y) / GAIN.h), more = need.cards === 0 || need.cards > 2 ? Math.max(0, need.gains - down) : 0, inColumn = more > 0 && need.relics > 0, past = NARROW + GAP + (inColumn ? 0 : more) * (GAIN.w + 3);
+  const beside = need.tiles > 0 && !ledge && need.leftover === 0, most = foot - col.y - (beside ? row + GAP : 0) - (need.leftover + (inColumn ? 1 : 0)) * (TAP + GAP) - TAP - GAP;
   if (need.digOn === true) {
     const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, most));
     parts.push(part("dig on", "control", { x: col.x, y: foot - h, w: col.w, h }, { px: 14 }));
@@ -446,8 +449,11 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
     foot -= TAP + GAP;
   }
-  // What the fight gave and her side of the page can't hold stands on past her plate, and the tiles after that.
-  const down = Math.floor((plate.y - 2 - c.y) / GAIN.h), more = need.cards === 0 || need.cards > 2 ? Math.max(0, need.gains - down) : 0, past = NARROW + GAP + more * (GAIN.w + 3);
+  let extra = { x: plate.x + NARROW + 3, y: plate.y };
+  if (inColumn) {
+    extra = { x: col.x, y: foot - TAP };
+    foot -= TAP + GAP;
+  }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
     forge = { x: col.x, y: foot - row, w: col.w, h: row };
@@ -475,19 +481,23 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     const span = n * w + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;
-    parts.push(part("offer", "area", { ...room, x: left, w: room.x + room.w - left }));
+    // Where the cards reach back over her plate, the room they are looked through in ends over it.
+    const high = left < plate.x + plate.w ? Math.min(room.h, Math.max(face.h, plate.y - GAP - room.y)) : room.h;
+    parts.push(part("offer", "area", { x: left, y: room.y, w: room.x + room.w - left, h: high }));
     for (let i = 0; i < n; i++) {
       const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };
       if (r.x + r.w <= room.x + room.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "offer" }));
     }
   } else if (need.relics > 0) {
-    const r = relicParts(open, need.relics, need.relicChars);
+    const over = relicParts(open, need.relics, need.relicChars), x = plate.x + plate.w + GAP;
+    // More than stand over her plate stand past it, down the whole room.
+    const r = over.scrolls && x > open.x ? relicParts({ ...room, x, w: room.x + room.w - x }, need.relics, need.relicChars) : over;
     parts.push(...r.parts);
     relicsScroll = r.scrolls;
   }
   const across = Math.max(1, Math.min(3, Math.floor((left - c.x) / (GAIN.w + 3)))), high = need.gains - more, side = plate.y - 2 - c.y;
   const gainRows = Math.ceil(high / across), step = Math.max(GAIN.h, Math.min(GAIN.h + 2, Math.floor(side / Math.max(1, gainRows))));
-  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { ...(i < high ? { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step } : { x: plate.x + NARROW + 3 + (i - high) * (GAIN.w + 3), y: plate.y }), w: GAIN.w, h: GAIN.h }, { px: 16 }));
+  for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { ...(i < high ? { x: c.x + (i % across) * (GAIN.w + 3), y: c.y + Math.floor(i / across) * step } : { x: extra.x + (i - high) * (GAIN.w + 3), y: extra.y }), w: GAIN.w, h: GAIN.h }, { px: 16 }));
   if (need.next && !over) {
     const y = c.y + gainRows * step;
     if (y + TAP <= c.y + side) parts.push(part("next", "explain", { x: c.x, y, w: left - c.x - GAP, h: c.y + side - y }, { px: 11 }));
@@ -611,6 +621,8 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 /** The room over the trader's wares: why nothing trades, and the caption of the two for gold, at 12 px. */
 export const WARE_CAP = lineH(12) + 2;
+/** The least room why nothing trades stands in, on one line. */
+const WHY_W = 430;
 /** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
 export const WARE_PRICE = 26;
 /** The gap between the trader's groups of wares (those traded for, the two for gold, the keepsakes) along the shelf. */
@@ -730,7 +742,9 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
   // Why nothing trades stands over what is traded for, as the caption of the two for gold does over them.
-  if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
+  // On a narrow phone it begins over the crusher.
+  const traded = Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0));
+  if (need.line !== "") parts.push(part("line", "words", { ...(traded < WHY_W ? { x: all.x, w: c.x + c.w - all.x } : { x: x0, w: traded }), y: top, h: WARE_CAP }, { layer: 1, px: 12 }));
   const up = (y: number): number => Math.round((size.h - y) / cell);
   const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(3), hem: up(top + WARE_CAP - 2), ground: 2 };
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };

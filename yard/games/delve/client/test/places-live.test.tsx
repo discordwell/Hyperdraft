@@ -109,9 +109,12 @@ describe("what stirs at the stall", () => {
     const box = boxFor({ w, h }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const l = stallLayout(box.box.size, { first: 4, own: 2, keepsakes: 3 }), { hooks, lies } = underCart(l.cart), cell = overBelt(box.box.size, "desk").h / ROWS;
-    expect(lies).not.toBeNull();
-    expect((lies!.x + MINDER.w) * cell).toBeLessThanOrEqual(l.crusher.x);
-    expect(lies!.x * cell).toBeGreaterThan(l.leave.x + 100);
+    // In the narrowest window her plate and Leave have the ground he lay on.
+    expect(lies === null).toBe(w === 1024);
+    if (lies !== null) {
+      expect((lies.x + MINDER.w) * cell).toBeLessThanOrEqual(l.crusher.x);
+      expect(lies.x * cell).toBeGreaterThan(l.leave.x + 100);
+    }
     for (const [i, a] of hooks.entries()) {
       expect(a.y - HUNG.h).toBeGreaterThanOrEqual(l.cart.ground);
       for (const b of hooks.slice(i + 1)) expect(b.x - a.x).toBeGreaterThanOrEqual(HUNG.room);

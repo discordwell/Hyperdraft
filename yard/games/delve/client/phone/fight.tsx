@@ -3,9 +3,9 @@
 // stage, plates, course and hand needs 433 px before a figure stands (games map, "delve").
 //
 // Top to bottom (the reasons are the notes' "fight"):
-//   the stage, full width, Wren at the left and the foes toward the rim, each foe's intent over its head, its plate
-//   folded under its feet (health and Guard on one row, its bar a strip under it, its statuses and marks one row under
-//   that; past what the row holds, a "+N" chip, the rest in the foe's words);
+//   the stage, full width, Wren at the left and the foes toward the rim, each foe's blow or its one sign over its head,
+//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, a "+N" for
+//   its other signs, which its column lists, and what the Work as laid leaves of it). Nothing stands over a body;
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
 //   piles' one control in the left corner.
@@ -19,7 +19,7 @@ import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/g
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
-import { BELT, LIP, PILES_ON_BELT, WALL } from "../frame/room.ts";
+import { BELT, LIP, PILES_ON_BELT, STONE, WALL } from "../frame/room.ts";
 import { syllables } from "../../../../packages/shell/src/ui/card/name.ts";
 import { EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -47,8 +47,8 @@ export const TAB_H = { short: TAP, tall: 64 } as const;
 /** The gap between two tabs, and the least a tab is wide (a finger's). */
 export const TAB_GAP = 4;
 /**
- * A plate's height: the shell's phone plate (ui/plate/Plate.tsx: health, its bar and the statuses in one row, a tap's
- * height at least); what one row cannot hold is in the figure's words, a tap on its column away.
+ * A plate's height: the shell's phone plate (ui/plate/Plate.tsx: health and its bar in one row, a tap's height at least),
+ * the foe's line under them (fight.tsx `FoeLine`); what they cannot hold is in the figure's words, a tap on its column away.
  */
 export const PLATE_H = TAP;
 /**
@@ -85,12 +85,6 @@ export const INTENT_PRESS_TOP = (STAMP_H + TAP) / 2;
 /** The room over a foe's head its intent takes, by Names: its press under the page's top. */
 export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_H + 2 : INTENT_PRESS_TOP);
 /**
- * The highest a foe's intent's foot stands on a phone, by Names: its press under the page's top. Lifted over its line's rows
- * (fight.tsx `headOver`), it stops here, drawn over the line's top where the rows reach higher (712 by 300, a crawler's
- * three rows beside its forecast's tag).
- */
-export const headFootLeast = (names: boolean): number => intentRoom(names) - 4;
-/**
  * One mark of a foe's intent as its row reckons it: its number's digits (0: none), the hits of a blow that lands more
  * than once ("2×": its digits, 0 for one hit), and the letters of its name where Names prints it.
  */
@@ -109,10 +103,11 @@ export type HeadRow = { readonly joined: boolean; readonly u: number };
  */
 export const HEAD_MARK = { glyph: 20, frame: 13, gap: 2, px: 18, hitsPx: 12.6, plate: 11, joined: 4 } as const;
 /**
- * A row by form: the least a mark is wide (a finger's on a phone), the room between two, and whether a row too wide for
+ * A row by form: the least a mark is wide (a finger's on a phone), the room between two, the size of a name under one
+ * (a desk's is skin.tsx `NAMED_PX`: this file reads no look), and whether a row too wide for
  * its place is joined. A mouse reads each mark by its own hover, so a desk's row only shrinks.
  */
-const HEAD_FORM = { phone: { least: TAP, gap: 0, joins: true }, desk: { least: 0, gap: 6, joins: false } } as const;
+const HEAD_FORM = { phone: { least: TAP, gap: 0, joins: true, namePx: TEXT_LEAST }, desk: { least: 0, gap: 6, joins: false, namePx: 12.6 } } as const;
 export type HeadForm = keyof typeof HEAD_FORM;
 /** The least a foe's marks shrink: a number never under a phone's text. */
 export const HEAD_U_LEAST = TEXT_LEAST / HEAD_MARK.px;
@@ -124,9 +119,9 @@ const markInk = (m: HeadMark): number => HEAD_MARK.glyph + (m.digits > 0 ? HEAD_
 /** A row's width as it is drawn. */
 export function headWidth(marks: readonly HeadMark[], row: HeadRow, form: HeadForm): number {
   if (marks.length === 0) return 0;
-  const { least, gap } = HEAD_FORM[form];
+  const { least, gap, namePx } = HEAD_FORM[form];
   if (row.joined) return row.u * (HEAD_MARK.plate + marks.reduce((w, m) => w + markInk(m), 0) + (marks.length - 1) * HEAD_MARK.joined);
-  return marks.reduce((w, m) => w + Math.max(least, row.u * (HEAD_MARK.frame + markInk(m)), textW(m.name, TEXT_LEAST)), 0) + (marks.length - 1) * gap * row.u;
+  return marks.reduce((w, m) => w + Math.max(least, row.u * (HEAD_MARK.frame + markInk(m)), textW(m.name, namePx)), 0) + (marks.length - 1) * gap * row.u;
 }
 
 /**
@@ -235,7 +230,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
 
   // The bottom band, from the foot up: the hand's row, then the course's.
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
-  const handBottom = H - BELT.phone - LIP.phone + 1;
+  const handBottom = H - BELT.phone - LIP.phone;
   const handTop = handBottom - tabH;
   const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
   const workX = W - WALL.phone - 6 - workW;
@@ -330,7 +325,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
       const top = Math.max(0, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
       return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
     }),
-    ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
+    ...(told > 0 ? [{ id: "rim" as FigureId, r: { ...rim, w: Math.min(rim.w, W - STONE.phone.w - rim.x) } }] : []),
   ];
 
   // The raised card's room: over the course, from the page's top to the marks' row.
@@ -357,54 +352,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   };
 }
 
-/** The room a forecast's tag takes over its plate's top on a phone (fight.tsx `AfterTag`: 26 tall, `AFTER_OVER` 2 up). */
-export const AFTER_ROOM = 28;
-
-/** How many rows items of `widths` take in `w`, `gap` between them, each row as full as it holds. */
-export function rowsOf(widths: readonly number[], w: number, gap: number): number {
-  let rows = 1;
-  let used = 0;
-  for (const x of widths) {
-    if (used > 0 && used + gap + x > w) {
-      rows++;
-      used = x;
-    } else used += (used > 0 ? gap : 0) + x;
-  }
-  return rows;
-}
-
 /**
- * Where a foe's status line (its statuses and its marks: fight.tsx `FoeLine`) stands on a phone: over its plate's top
- * edge at the left, as its forecast's tag stands at the right, its rows growing up over the figure's feet; over the tag
- * where the room beside it holds not its widest item. Null for a line with nothing on it. `widths` are its items' widths,
- * `rowH` a row's height, `tagW` the forecast's tag's width (0: none), `gap` the room between items. A phone's plate is
- * one row a finger tall, with no room under its health. Regression (delve-merge, 2026-12-20; the second touch player at
- * 750): the line stood in the plate's foot as on the desk, and its rows ran down into the course's marks.
- *
- * The rect is the line's room: `w` the most it stands across, `y + h` its foot, `h` its rows as estimated here. FoeLine
- * draws the line on that foot, its own width and height its chips' as the browser lays them, so a row more than the
- * estimate grows up over the figure's feet, never down. Regression (delve-merge verify-r1): the line's box was the
- * estimate's, as wide as its chips were reckoned; chips drawn wider wrapped into a row more, and the line's reversed rows
- * spilled it down over the plate's health ("50/50" under Ravenous 3 in both browsers at every phone size).
- *
- * `w` is the room the rows were reckoned in, rounded up (under a pixel into the pad or the gap before the tag): rounded
- * down to 64 at 750 by 340, a crawler's line the reckoning stood in two rows took three in both browsers, as it had
- * two at 65 before (verify-r2). Whatever rows the browser lays, the foe's intent stands over them (fight.tsx `headOver`).
- */
-export function phoneFoeLine(plate: Rect, widths: readonly number[], rowH: number, tagW: number, gap: number): Rect | null {
-  if (widths.length === 0) return null;
-  const pad = 3;
-  const room = plate.w - 2 * pad - (tagW > 0 ? tagW + gap : 0);
-  const beside = room >= Math.max(...widths);
-  const w = beside ? room : plate.w - 2 * pad;
-  const rows = rowsOf(widths, w, gap);
-  const h = rows * rowH + (rows - 1) * gap;
-  const bottom = plate.y - 2 - (beside ? 0 : AFTER_ROOM);
-  return { x: plate.x + pad, y: bottom - h, w: Math.ceil(w), h };
-}
-
-/**
- * Where a refused lay's words stand on a phone: over the stage, above the plates and their forecasts' tags, centred on
+ * Where a refused lay's words stand on a phone: over the stage, above the plates, centred on
  * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
  * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
  * blocks at the left hid Wren's plate, her health and what the course will leave her.
@@ -417,7 +366,7 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   // A card let go away from every block (the lane's `refusalBox`): its words over the point, clear of the finger and of
   // the card flying back from there, inside the page; under the point where the page leaves no room over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
-  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
+  const y = point === undefined ? plates - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
   return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(GAP, y), w, h };
 }
 
@@ -547,7 +496,7 @@ export const READ_FACE_LEAST = 136;
  * The least a raised card's face is wide in its sheet: its words stand beside it at 13 px, so on the shortest phone (300
  * tall, a phone's Chrome) the face is the picture of the card, drawn narrow, and the words are read beside it.
  */
-export const SHEET_FACE_LEAST = 100;
+export const SHEET_FACE_LEAST = 92;
 /** A raised face's most: the desk's reward card (views.tsx `CARD`). */
 export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 /** The room round the sheet's parts. */
@@ -634,6 +583,3 @@ export const isPhone = (l: FightLayout): l is PhoneFightLayout => "phone" in l;
 
 /** A figure's column on a phone (its figure's box where it has none). */
 export const columnOf = (l: PhoneFightLayout, id: FigureId, fallback: Rect): Rect => l.phone.columns.find((c) => c.id === id)?.r ?? fallback;
-
-/** The least scale a foe's line of chips draws at on a phone: its numbers at 11 px (a chip's number is 13.5 at 1). */
-export const PHONE_CHIP_U = 0.82;

@@ -18,6 +18,7 @@ import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
+import { useNamePx } from "../plate/PlateParts.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
@@ -349,12 +350,12 @@ export type NamesOnFace = "under" | "after";
 /**
  * A glyph in rules text, sized in the text's own em so the face's fit measures it at every size it tries; with Names on,
  * its name is written under it, as a chip's is (ask T7-shell-words: the glyphs on a card's face took no name where the
- * intents' and statuses' did), never under `NAME_PX`; where that does not fit, after it, as a word of the text.
+ * intents' and statuses' did), never under `NAME_PX`, nor a desk's under the look's own least (`plate.named`); where that does not fit, after it, as a word of the text.
  * Regression (ask T7-names-card-size, the second game's slice, 2026-12-10): a name was 0.62 em of the fitted text, 6.82
  * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
 function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
-  const title = useGlyphTitle(props.name);
+  const title = useGlyphTitle(props.name), namePx = useNamePx();
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (props.labels === null) return glyph;
   if (props.labels === "after")
@@ -369,7 +370,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${NAME_PX}px)`, whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${Math.max(NAME_PX, namePx(0))}px)`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>
@@ -792,19 +793,19 @@ export function Card(props: CardProps) {
   const labels = useSnap().shell.settings.labels;
   // With Names on a face writes its signs' names too, and keeps the shell's sizes.
   const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
-  const rules = kept?.text ?? f.text;
+  const rules = kept?.text ?? f.text, title = kept?.title ?? f.title;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
-  const words = f.title.trim().includes(" ");
+  const words = title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -928,7 +929,7 @@ export function Card(props: CardProps) {
               {cost}
               <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%", ...(f.upgraded ? { paddingLeft: 3 } : {}) } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-                  <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
+                  <TitleWords title={title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
                 </span>
                 {f.upgraded && !nameStep.wrap && (
                   <span data-plus="true" style={{ flex: "none" }}>

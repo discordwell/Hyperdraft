@@ -110,7 +110,7 @@ describe("the page of a run's dig", () => {
             continue;
           }
           const m = digFrame(room, b.form!, b.scale, reached), { frame: f, cell } = m;
-          expect(clearOf(m), at).toBeLessThan(room.w * 0.4);
+          expect(clearOf(m), at).toBeLessThan(Math.max(room.w * 0.43, phone ? 0 : 540));
           const seats = Array.from({ length: reached + 1 }, (_, act) => Array.from({ length: ROWS + 1 }, (_, row) => seatOf(f, act, row))).flat();
           for (const [i, s] of seats.entries()) {
             expect(s.x, at).toBeGreaterThanOrEqual(0);

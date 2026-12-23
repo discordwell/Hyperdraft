@@ -356,7 +356,6 @@ describe("the run page: the act's map", () => {
     const mark = tagsWithAttr(page, "data-here-mark");
     expect(mark).toHaveLength(1);
     expect(mark[0]).toContain(`data-tip="${hero}"`);
-    expect(tagsWithAttr(page, "data-lamp-here")).toHaveLength(1);
     // G2 verifier, finding 6: break M31 emptied the tooltip's line and this test passed on its title alone.
     expect(mark[0]).toContain(`data-tip-line="${hero} is here."`);
     const { map } = o.inner.run, hill = pictured(harderBehind);

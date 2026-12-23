@@ -31,23 +31,3 @@ export const PHONE_QUIET_CSS = `[data-form="phone"] [${QUIET_NAMES}] [data-label
 
 /** Whether Names prints a quiet chip's name in this form: on the desk, as the setting says; on a phone, never. */
 export const namesPrinted = (labels: boolean, phone: boolean): boolean => labels && !phone;
-
-/** The attribute on a foe's intent over its line on a phone that prints no name with Names on (`PHONE_HEAD_QUIET_CSS`). */
-export const HEAD_QUIET = "data-head-quiet";
-
-/**
- * A foe's intent with no name on a phone, Names on: drawn as with Names off, its chips a tap's press round their ink
- * (PlateParts.tsx `chipRoom`: an intent's chip is 26 px high at its scale, the unread stamp 28), so it stops where the
- * intent does with Names off (phone/fight.tsx `headFootLeast(false)`).
- */
-export const PHONE_HEAD_QUIET_CSS = `[data-form="phone"] [${HEAD_QUIET}] [data-label-of] { display: none !important; } [data-form="phone"] [${HEAD_QUIET}] [data-intent-of] > [role="img"] { margin-top: ${-(TAP - 26) / 2}px !important; margin-bottom: ${-(TAP - 26) / 2}px !important; } [data-form="phone"] [${HEAD_QUIET}] [data-intent-of] > [data-intent-unread] { margin-top: ${-(TAP - 28) / 2}px !important; margin-bottom: ${-(TAP - 28) / 2}px !important; }`;
-
-/**
- * Whether a foe's intent over its line prints its name on a phone with Names on. Named it is a tap tall to its foot
- * (phone/fight.tsx `INTENT_NAMED_H`), so under the page's top it stops lower than without a name (`headFootLeast`), and
- * where the line's rows reach it there it is drawn over the top row. It prints its name only where the line's chips,
- * each in a row of its own, `gap` apart and `over` clear of it, never reach that stop: `room` from the line's foot. Its
- * name is in its figure's column then, a tap away.
- */
-export const headNamed = (labels: boolean, chips: number, rowH: number, gap: number, over: number, room: number): boolean =>
-  labels && chips * rowH + Math.max(0, chips - 1) * gap + over <= room;

@@ -66,7 +66,7 @@ import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
 import { NARROW, PAST, overBelt, phoneRoom } from "../frame/room.ts";
 import { Frame } from "../frame/frame.tsx";
-import { Herself, besideHer, hersIn, narrowIn } from "../frame/herself.tsx";
+import { Herself, besideHer, hersIn, narrowIn, onMap } from "../frame/herself.tsx";
 import { SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
@@ -165,8 +165,8 @@ export function PhoneRun(props: Props) {
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
-  // She stands at the left as large as in a fight, and the map past her plate.
-  const hers = hersIn(props.box), past = hers.plate.x + hers.plate.w - 4;
+  // She stands at the left and the map past her plate.
+  const { hers, past } = onMap(props.box);
   const l = movedBy(phoneRunLayout(phoneRoom(props.box.size, past), { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16, places = phonePlaces(map, l.map, acrossCentres(map, l.map), clear + HOUSE_W > l.map.x + l.map.w ? null : clear);
   return (
@@ -618,13 +618,13 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
       <OnHerRock model={props.model} box={props.box} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={size.h} />
+        {line !== null && (
+          <h2 className="display" style={{ ...at(line), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+            {t.line}
+          </h2>
+        )}
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
-          {line !== null && (
-            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
-              {t.line}
-            </h2>
-          )}
           {l.caption !== null && (
             <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center", ...ON_TAG, padding: 0 }}>
               {OWN_CAPTION}

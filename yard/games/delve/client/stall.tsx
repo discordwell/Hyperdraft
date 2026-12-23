@@ -610,25 +610,31 @@ const CAPTION = 24;
 /** The least room between the last shelf and the ground, for its wheels and the honesty box. */
 const UNDER = 84;
 /** The gap between the stall and the pack, and between the cards of the pack. */
-const ASIDE = 40;
-const PACK_GAP = 10;
+const ASIDE = 40, PACK_GAP = 10;
+/** In a window too narrow for those. */
+const CLOSE = { aside: 16, gap: 4 } as const;
+/** The least a card of the pack is wide while the gap can give way. */
+const PACK_LEAST = 64;
 /** How far the gold a starting card wears stands over the pack's first row. */
 const TAG_RISE = 12;
 const WORN = TAG_RISE + 2;
-const LEAVE = 44;
+const LEAVE = 44, LEAVE_W = 100;
+/** The least the cart and the crusher take of a page across. */
+const LEAST = 592;
 /** How far the rock at the right edge stands into the page's own edge. */
 const EDGE_W = WALL.desk - 8;
 
-/** The size of the pack's cards and how many stand in a line: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */
-export function packGrid(n: number, room: Size, most: number): { readonly cols: number; readonly size: Size } {
+/** The size of the pack's cards, how many stand in a line and the gap between two: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */
+export function packGrid(n: number, room: Size, most: number, gap: number = PACK_GAP): { readonly cols: number; readonly gap: number; readonly size: Size } {
   const k = SMALL.h / SMALL.w;
   let best = { cols: 1, w: 0 };
   for (let cols = 1; cols <= Math.max(1, n); cols++) {
     const rows = Math.ceil(n / cols);
-    const w = Math.floor(Math.min(most, (room.w - (cols - 1) * PACK_GAP) / cols, (room.h - (rows - 1) * PACK_GAP) / rows / k));
+    const w = Math.floor(Math.min(most, (room.w - (cols - 1) * gap) / cols, (room.h - (rows - 1) * gap) / rows / k));
     if (w >= best.w) best = { cols, w };
   }
-  return { cols: best.cols, size: { w: best.w, h: Math.round(best.w * k) } };
+  if (best.w < PACK_LEAST && gap > CLOSE.gap) return packGrid(n, room, most, CLOSE.gap);
+  return { cols: best.cols, gap, size: { w: best.w, h: Math.round(best.w * k) } };
 }
 
 export type StallLayout = {
@@ -659,7 +665,8 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const k = CARD.h / CARD.w;
   const w = box.w - 2 * PAD - EDGE_W;
   const { h } = overBelt(box, "desk");
-  const stall = Math.floor(0.594 * w);
+  // In the narrowest window a keepsake on its second shelf is still wide enough to be known.
+  const stall = Math.floor(Math.max(0.594 * w, Math.min(LEAST, 0.64 * w)));
   const across = Math.max(n.first, 4);
   const byWidth = (stall - 2 * POST - BESIDE - (across - 1) * WARE_GAP) / (across + WIDER);
   const fixed = PAD / 2 + CLOTH + 2 * BOARD + CAPTION + 4 + UNDER + 10 + LEAVE + PAD;
@@ -684,7 +691,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const keepsake = { w: kw, h: ware.h };
   const keepsakes = Array.from({ length: n.keepsakes }, (_, i): Rect => ({ x: x + inner - (n.keepsakes - i) * (kw + WARE_GAP) + WARE_GAP, y: y2, ...keepsake }));
   const foot = Math.min(ground + 14, h - PAD - LEAVE), hers = hersIn({ size: box, form: "desk" }).plate, plate = { ...hers, y: foot + Math.round((LEAVE - hers.h) / 2) };
-  const cell = h / ROWS;
+  const cell = h / ROWS, leave = plate.x + plate.w + 32;
   const up = (y: number): number => Math.round((h - y) / cell);
   return {
     ware,
@@ -693,11 +700,11 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
     own,
     keepsakes,
     crusher: { x: x + inner + POST + BESIDE, y: ground - crusherSize(crusherW).h, ...crusherSize(crusherW) },
-    leave: { x: plate.x + plate.w + 32, y: foot },
+    leave: { x: leave, y: foot },
     her: { feet: { x: plate.x + plate.w * 0.55, y: foot - 4 }, height: Math.min(150, foot - 4 - (y2 + ware.h + BOARD)), plate },
     stall,
-    pack: { w: w - stall - ASIDE, h: h - 2 * PAD - CAPTION - WORN },
-    cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground) },
+    pack: { w: w - stall - (0.594 * w < LEAST ? CLOSE.aside : ASIDE), h: h - 2 * PAD - CAPTION - WORN },
+    cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground), free: [Math.ceil((leave + LEAVE_W + 2) / cell), Math.floor((x + inner + POST + BESIDE) / cell)] },
   };
 }
 
@@ -801,7 +808,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
         {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
-        <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP, marginTop: WORN }}>
+        <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: grid.gap, marginTop: WORN }}>
           {s.pack.map((c) => (
             <PackTile key={c.uid} c={c} o={o} size={grid.size} came={came.has(c.uid)} lift={lift(c.uid)} {...t.mine(c.uid)} />
           ))}

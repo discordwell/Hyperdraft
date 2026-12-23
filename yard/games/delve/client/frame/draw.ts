@@ -70,13 +70,13 @@ export const pack = cached(6, (key): Raster => {
   return r;
 });
 
-/** A loose stone, `w` by `h` cells, its corners knocked off. */
+/** A loose stone, `w` by `h` cells, its corners knocked off; `lit` while what it opens is open. */
 export const stone = cached(6, (key): Raster => {
-  const [w, h, seed] = key.split(":").map(Number) as [number, number, number];
+  const [w, h, seed] = key.split(":").map(Number) as [number, number, number], ink = key.endsWith(":lit") ? I.lamp : I.stone;
   const r = new Raster(w, h), d = 6, right = w - d / 2, top = h - 3;
-  r.box(2, 0, 1, right - 4, top, d - 2, I.stone, "rock", 0, seed);
-  r.box(0, 2, 0, right, top - 5, d, I.stone, "rock", 0, seed + 1);
-  r.box(3, 1, 0, right - 8, top - 1, d - 1, I.stone, "rock", 1, seed + 2);
+  r.box(2, 0, 1, right - 4, top, d - 2, ink, "rock", 0, seed);
+  r.box(0, 2, 0, right, top - 5, d, ink, "rock", 0, seed + 1);
+  r.box(3, 1, 0, right - 8, top - 1, d - 1, ink, "rock", 1, seed + 2);
   return r;
 });
 

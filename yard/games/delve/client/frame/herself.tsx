@@ -10,7 +10,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { usePixels } from "../card.tsx";
 import { onRestPage, restedWords } from "../bar.tsx";
-import { PLATE_INKS } from "../fight.tsx";
+import { plateInks } from "../fight.tsx";
 import { Cells, cellOf } from "../painted.tsx";
 import { moving } from "../plate-moves.tsx";
 import { HERO } from "../shape.tsx";
@@ -21,7 +21,7 @@ import { lampPost } from "../skin/land.ts";
 import { GROUND, INK } from "../skin.tsx";
 import { Raster, cached, noise } from "../skin/voxels.ts";
 import { ledge } from "./draw.ts";
-import { NARROW, STONE, WALL } from "./room.ts";
+import { NARROW, PAST, STONE, WALL, phoneRoom } from "./room.ts";
 import { fightLayout, heroSaid, pageObs } from "../table.tsx";
 
 type Point = { readonly x: number; readonly y: number };
@@ -40,6 +40,14 @@ export function narrowIn(box: Pick<DesignBox, "size">): Hers {
   const f = hersIn({ size: box.size, form: "phone" }), plate = { ...f.plate, w: NARROW };
   return { feet: { x: plate.x + NARROW / 2, y: f.feet.y }, height: Math.min(f.height, 104), plate };
 }
+
+/** On a phone's map, and how far right of the page's left the map begins: as large as in a fight where the map's stops keep a finger's size beside her. */
+export function onMap(box: Pick<DesignBox, "size">): { readonly hers: Hers; readonly past: number } {
+  const hers = hersIn({ size: box.size, form: "phone" }), past = hers.plate.x + hers.plate.w - 4;
+  return phoneRoom(box.size, past).w >= MAP_LEAST ? { hers, past } : { hers: narrowIn(box), past: PAST };
+}
+/** The least a phone's map and its column are wide with seven stops in a row. */
+const MAP_LEAST = 526;
 
 /** What a page has free beside her across it: past her plate, short of the rock at the right edge and its stones. */
 export function besideHer(box: Box): { readonly from: number; readonly to: number } {
@@ -86,12 +94,12 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
         </span>
       )}
       {!plateOnly && (
-        <span aria-hidden="true" data-she="" style={at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell })}>
+        <span aria-hidden="true" data-wren="" style={at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell })}>
           <Cells of={she} cell={cell} />
         </span>
       )}
       <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} style={{ ...at(plate), pointerEvents: "auto" }} />
-      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={PLATE_INKS} {...(phone ? { u: PHONE.u } : {})} />
+      <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={plateInks(phone)} {...(phone ? { u: PHONE.u } : {})} />
       <Rested model={model} plate={plate} />
     </div>
   );

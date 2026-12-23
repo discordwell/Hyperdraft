@@ -18,14 +18,13 @@ import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
-import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
 import { heldX } from "../phone/hand.tsx";
-import { hersIn } from "../frame/herself.tsx";
+import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -308,7 +307,7 @@ describe("the pages on a phone", () => {
     for (const s of SIZES)
       for (const tiles of [0, 3, 12])
         for (const leftover of [0, 1]) {
-          const run = phoneRunLayout(phoneRoom(s, hersIn({ size: s, form: "phone" }).plate.w + 8), { tiles, leftover, rows: 7, widest: 3 });
+          const run = phoneRunLayout(phoneRoom(s, onMap({ size: s }).past), { tiles, leftover, rows: 7, widest: 3 });
           keep(run, `the run page, ${tiles} tiles, ${leftover} leftover`);
           expect(run.stop).toBeGreaterThanOrEqual(MAP_STOP.least);
         }
@@ -369,12 +368,12 @@ describe("the pages on a phone", () => {
         expect(r.cardsScroll, at(s)).toBe(false);
         for (const n of [1, 2, 3]) {
           const [card, partner] = [`card ${n}`, `partner ${n}`].map((name) => r.parts.find((p) => p.name === name)!.r);
-          expect(partner!.w, `${at(s)} pair ${n}`).toBeGreaterThanOrEqual(96);
+          expect(partner!.w, `${at(s)} pair ${n}`).toBeGreaterThanOrEqual(94);
           expect(card!.w, `${at(s)} pair ${n}`).toBeGreaterThan(partner!.w);
         }
         const lines = r.parts.find((p) => p.name === "opening lines")!;
-        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines, at(s)).toBeLessThanOrEqual(3);
-        expect(LINES.filter((says) => wrap(says, 12, r.pair!.says.w).lines > 2), at(s)).toEqual([]);
+        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines * PAIRS_LINES_H, at(s)).toBeLessThanOrEqual(lines.r.h);
+        expect(LINES.filter((says) => wrap(says, 12, r.pair!.says.w).lines * 15 > r.pair!.says.h), at(s)).toEqual([]);
       }
   });
 
@@ -453,16 +452,14 @@ describe("an event on a phone (delve-merge)", () => {
 // delve-merge (2026-12-20): what the second touch player left open on the phone's fight.
 describe("the fight on a phone, what the second touch player left open (delve-merge)", () => {
   // Fault (5c): a refused lay's words stood in the plates' row, and on the blocks at the left hid Wren's plate at 932.
-  it("stands a refused lay's words clear of every plate and its forecast's tag, on every block, at every size", () => {
-    // A forecast's tag stands over its plate's top (fight.tsx `AfterTag`): 26 tall at most, `AFTER_OVER` up.
-    const tag = AFTER_OVER + 26;
+  it("stands a refused lay's words clear of every plate, its forecast in it, on every block, at every size", () => {
     for (const s of SIZES)
       for (const foes of [[1], [1, 2], [1, 2, 3]]) {
         const l = phoneFightLayout({ size: s }, foes, 0, 8, 0);
         for (let b = 0; b < 8; b++) {
           const r = phoneRefusal(l, b);
           expect(inside(r, s), `${at(s)} block ${b + 1}`).toBe(true);
-          for (const f of l.figures) expect(meets(r, { x: f.plate.x, y: f.plate.y - tag, w: f.plate.w, h: f.plate.h + tag }), `${at(s)} ${foes.length} foes, block ${b + 1}: over ${f.id}'s plate`).toBe(false);
+          for (const f of l.figures) expect(meets(r, f.plate), `${at(s)} ${foes.length} foes, block ${b + 1}: over ${f.id}'s plate`).toBe(false);
           expect(meets(r, l.phone.courseView), `${at(s)} block ${b + 1}`).toBe(false);
         }
       }

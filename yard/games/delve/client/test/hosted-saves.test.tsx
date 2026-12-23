@@ -23,7 +23,6 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
-import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { lightsLit } from "../../mechanics/course/ops/counts.ts";
@@ -33,7 +32,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { HERO, VALUE } from "../shape.tsx";
+import { VALUE } from "../shape.tsx";
 import { playOn } from "./hosted.ts";
 
 const DIR = join(import.meta.dirname, "fixtures/hosted-36ecdf9d0");
@@ -120,7 +119,7 @@ describe("a run saved on the hosted build, 36ecdf9d0 (ADDENDUM 10 item 1)", () =
       expect(valuesOf(page, VALUE.deck), `${f}: the deck's count`).toContain(String(facts.deck.length));
       expect(o.inner.run.relics.map((r) => r.relic), `${f}: the keepsakes`).toEqual(facts.relics);
       for (const r of facts.relics) expect(page, `${f}: ${r} on her belt`).toContain(`data-relic="${r}"`);
-      expect(valuesOf(page, valueField.hp(HERO)), `${f}: the health`).toContain(`${facts.hp}/${facts.maxHp}`);
+      expect(page, `${f}: the health`).toContain(`Wren: health ${facts.hp} of ${facts.maxHp}`);
       expect(valuesOf(page, VALUE.gold), `${f}: the gold`).toContain(String(facts.gold));
       expect(page, `${f}: the act and the row`).toContain(`data-depth="${facts.act}.${facts.row}"`);
       expect(o.inner.run.day, `${f}: the day`).toBe(facts.day);
