@@ -646,9 +646,10 @@ class Work {
 
   /** Whoever was locked up in a ship she has opened. A hard one always held somebody. */
   freed(rank: "hard" | "boss", group: string): void {
-    const id = prisoner(this.book, this.s, rank, group)?.id ?? null;
-    if (id !== null) this.askAboard([id], rank);
-    else if (rank === "hard") this.stranger("hard");
+    const held = prisoner(this.book, this.s, rank, group);
+    if (held?.is === "person") this.askAboard([held.id], rank);
+    if (held?.is === "stranger") this.stranger("hard");
+    if (held?.is === "containers") this.containers(held.n, "gained");
   }
 
   /** She is told of what lies ahead: it is decided now, and that is how she will find it. */
