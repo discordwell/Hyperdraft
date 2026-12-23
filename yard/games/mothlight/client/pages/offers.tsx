@@ -146,6 +146,7 @@ export function DealCard({ k, deed, now, beside, ...f }: FaceAt & Omit<Dealt, "u
   return (
     <ActionButton actionKey={k} className="deal-card" tip={(better || beside !== undefined) && !touch ? tip : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }}>
       <Face {...f} />
+      {now !== undefined && beside?.uid === f.face.uid && <span className="deal-was" aria-hidden="true"><Face {...f} face={now} /></span>}
     </ActionButton>
   );
 }

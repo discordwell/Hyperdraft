@@ -36,6 +36,9 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
         expect(r.x + r.w).toBeLessThanOrEqual(pic.x + pic.w - (phone ? 9 : 24));
         expect(wide([...shell, ...on.map(wordOf)]), `${name}: its words on its own line`).toBeLessThanOrEqual(r.w + 1);
         expect(r.w, `${name}: its health and a bar`).toBeGreaterThan(measure(`${p.hp}`, by.health, "pen") + measure(`/${p.maxHp}`, by.most, "pen") + (row.length > 4 ? 6 : by.bar));
+        const lone = measure(name, by.name, "pen") + by.apart + measure(`${p.hp}`, by.health, "pen") + measure(`/${p.maxHp}`, by.most, "pen") + by.bar;
+        // Three grubs had no room for their names, and the Sexton before them had none either on a line three times as long as it (2026-12-23).
+        if (f.id !== HERO) expect(is.named, `${name}: its name on a line of ${r.w} that needs ${lone}`).toBe(r.w >= Math.floor(lone));
         const next = row[i + 1];
         if (next !== undefined) {
           expect(r.x + r.w, `${name}: apart from ${told.get(next.id)!.name}`).toBeLessThan(next.plate.x);
