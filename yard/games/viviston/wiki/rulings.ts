@@ -56,7 +56,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   somebodysAnchor: { as: ["A hand in the chain that holds two swings both. A ship at the end that is not caught, a wound and a person add nothing.", "It is not a throw: parts that answer a throw do nothing."], metal: ["No hand has let go. If the ship broke by it, they go on holding what they held."] },
   stillTicking: { as: ["It is enough that one hand on it is a Slow Fuse, whichever throws. Two on it do not multiply twice."], metal: ["For catching, it is its grip once."] },
   captainsChair: { as: ["Each ship strikes once a turn, however many Overrides are on it. A ship that goes off in a later turn does not go off by it. One that has been given a gift does nothing."], own: ["This Override has to be on the caught ship for it."], metal: ["After all the ships have acted."] },
-  bilgePump: { as: ["Of equally high stacks, the one furthest left. The container is gone, not broken. It may be the one the Garden Heart holds."], metal: ["With no ship left, the container just goes."] },
+  bilgePump: { as: ["Of bays that are equally full, the one furthest left. The container is gone, not broken. It may be the one the Garden Heart holds."], metal: ["With no ship left, the container just goes."] },
   paperweight: { as: ["For parts that ask how many hands there are, it is no hand, empty or not. Standing at a bay with no hand on it, it is held all the same."], metal: ["Once a turn at most. Let go of, it stays as large as it was."] },
   politeCough: { as: ["If the ship breaks at the first or the second, the rest are lost. A wound it squeezes as the turn ends, once, like any hand."], metal: ["If a ship breaks, the rest go on to the next one to the right."] },
   sundayBest: { as: ["The grip is gone as the blow goes back, not when the turn ends. A hand that holds this one does not stop that. With no grip left it sends back no more. A ship it was only just catching does nothing on that turn all the same, and may be free on the next.", "If whoever struck is gone, the blow is stopped all the same and hurts nobody."], metal: ["It need not hold anything itself, but it must not have let go this turn. Two of them do not send back a second blow."] },
@@ -90,7 +90,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
 export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   pim: ["The hand can also keep it, for as long as its grip lasts."],
   ulla: ["If the ship breaks with no hand on it, its wreck drifts."],
-  keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two stacks as near, the one further left."],
+  keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two bays as near, the one further left."],
   tam: ["The hand that gets such a wreck does not let go."],
   norm: ["While they squeeze for him, no other ship is shoved.", "On a Cradle each hand squeezes twice."],
   bashir: ["A hand that takes two places is one hand."],

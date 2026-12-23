@@ -87,7 +87,7 @@ export const PEOPLE = {
         grab: (c, a, _n, id, from) => {
           const x = c.thing(id);
           if (from === null || x?.kind !== "crate") return;
-          // The next one down, or the top of the nearest stack.
+          // The last one of that bay, or of the nearest.
           const [next] = c.back().map((y, i) => ({ y, i, far: Math.abs((y.home ?? from) - from) })).sort((p, q) => p.far - q.far || (p.y.home ?? 0) - (q.y.home ?? 0) || q.i - p.i);
           if (!next) return;
           const both = c.bundle([x, next.y]);

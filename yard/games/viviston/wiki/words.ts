@@ -113,7 +113,7 @@ export const FOE_SAYS = {
   acts: {
     shot: (n: number, secret: boolean, later = 0): string => `Strikes for ${n}${later === 0 ? "" : later === 1 ? " next turn" : ` in ${later} turns`}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Lets a missile of ${n} go, which lands when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
     load: (n: number, turns: number): string => (turns <= 1 ? "Gets ready" : `Gets ready for ${s(turns, "turn")}`) + (n > 0 ? ` for a blow of ${n}` : ""), call: (who: string, most: number): string => `Calls a ${who}, if fewer than ${count(most)} are there`,
-    cut: (n: number): string => `Takes ${n} grip off a hand`, mend: (n: number): string => `Gets ${n} hull back`, seize: "Takes something", stick: "Sticks to a hand", lift: "Takes the top container off her highest stack", light: "Puts out a light", leave: "Goes off with what it has", none: "Nothing",
+    cut: (n: number): string => `Takes ${n} grip off a hand`, mend: (n: number): string => `Gets ${n} hull back`, seize: "Takes something", stick: "Sticks to a hand", lift: "Takes a container out of her fullest bay", light: "Puts out a light", leave: "Goes off with what it has", none: "Nothing",
     times: (n: number, what: string): string => (what.startsWith("Strikes") ? what.replace("Strikes", `Strikes ${n === 2 ? "twice" : `${count(n)} times`}`) : `${what}. The same ${n === 2 ? "once" : `${count(n - 1)} times`} more`),
   },
 } as const;

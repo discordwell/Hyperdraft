@@ -14,7 +14,7 @@ const isWound = (id: string): boolean => id[0] === "w";
 /** The last fight of a run: nothing comes after it. */
 const isLast = (c: C): boolean => c.s.rank === "boss" && c.s.act === 3;
 const crates = (c: C): SeenThing[] => c.back().filter((x) => x.kind === "crate");
-/** The top container of her highest stack; of equal ones, the one furthest left. */
+/** The last container of her fullest bay; of equal ones, the one furthest left. */
 const topCrate = (c: C): SeenThing | undefined => {
   const all = crates(c);
   const tall = (x: SeenThing): number => all.filter((y) => y.home === x.home).length;

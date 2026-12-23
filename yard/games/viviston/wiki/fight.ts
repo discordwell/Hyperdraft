@@ -1,7 +1,7 @@
 // The fight in plain words: how a turn goes, what happens when it ends, and what each word on a part means. The numbers
 // are the engine's own. What a single part does beyond its words is in exact.ts.
 
-import { RULES as LAW, STACKING } from "../fight/engine.ts";
+import { RULES as LAW } from "../fight/engine.ts";
 import type { Term } from "./shape.ts";
 import { CITY } from "./words.ts";
 
@@ -78,7 +78,7 @@ export const WORDS: Readonly<Record<string, Word>> = {
   shot: { name: "Blow", forms: ["blows?"], short: "What a ship strikes a bay with. The line shows where, the number how hard.", more: ["What stands in front of the bay loses that much. What it cannot stop goes on and opens a wound."] },
   shell: { name: "Missile", forms: ["missiles?"], short: "A blow that is on its way for a turn, heavy and slow. A hand can take it before it lands, and throw it.", more: [] },
   scrape: { name: "Burn", forms: ["burns?"], short: "The heat of a ship takes blood off her when the turn ends. Nothing in front of a bay stops it, and it leaves no wound.", more: ["It comes from a caught ship as well, if the ship's line says \"even caught\" or \"caught or not\".", "The siege does not make it larger, and it is the same on Regular."] },
-  rib: { name: "Bay", forms: ["bays?"], short: `She has ${ribs} of them, open to space, and every blow goes to one.`, more: ["Room for one ship, container, wreck or missile in front of it, and for one wound.", `Containers are stacked in them. The first goes into ${RIBS[STACKING[0]]}, then come ${STACKING.slice(1).map((r) => RIBS[r]).join(", ")}, and round again.`, "Every three parts that join her make a machine of one bay, from her tail on. Containers are stacked in the others then. A blow can still go to it."] },
+  rib: { name: "Bay", forms: ["bays?"], short: `She has ${ribs} of them, open to space, and every blow goes to one.`, more: ["Room for one ship, container, wreck or missile in front of it, and for one wound.", "Each has four racks, two above and two below. Every rack holds one container, and a hand can take any of them out. One that comes back goes to its own rack again.", "A part that joins her takes one rack, from her tail on. Two take the upper half of a bay, three the whole of it, and it is a machine then. A blow can still go to it.", "Four racks are behind plates at first. A find can open them."] },
   bare: { name: "Unguarded", forms: ["unguarded"], short: "Nothing stands in front of that bay. A blow there reaches her.", more: ["Whether it has a wound does not matter."] },
   stand: { name: "Stand", forms: [], inFight: ["[Ss]tands?(?! back| on its page| on the hand| after)", "standing"], short: "To be in front of a bay and take what comes there.", more: ["It needs a hand on it, unless a part says otherwise. There is room for one in front of each bay."] },
   wound: { name: "Wound", forms: ["wounds?", "wounded"], short: "A hole in her side, with a number. When a turn ends, she loses that much blood.", more: ["A hand on it makes it smaller first, by its grip. At 0 it is closed.", "A blow that gets through at the same bay makes it larger. One that a blow opens bleeds when the next turn ends, so there is one turn to put a hand on it.", "One that a hand or a ship's edges make bleeds as that same turn ends. Their words then say \"bleeding at once\"."] },

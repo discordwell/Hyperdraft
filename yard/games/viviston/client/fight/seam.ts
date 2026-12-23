@@ -8,7 +8,7 @@ export type Foe = { readonly id: string; readonly kind: string; hull: number; re
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** How many of her bays, from the bow on, hold cargo. Left out: all. */ readonly bays?: number; readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { /** "boss": the great one of an act, which comes in its own way. */ readonly rank?: string; /** Her cubicles that hold cargo: first where each of her containers stood as it began. Left out: a fight from an older build. */ readonly cubicles?: readonly number[]; readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
 /** Nobody has done anything in it yet. */
 export const untouched = (f: Pick<Fight, "turn" | "arms">): boolean => f.turn === 1 && f.arms.every((a) => !a.acted && a.on === null);
 /** It begins with a boss that is still to come (`entry.ts`). */
@@ -102,8 +102,8 @@ export interface Rules {
   readonly relights: number;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
-  /** What a whole container takes, and over which ribs hers are stacked as a fight begins, one after the other. */
-  readonly crates: { readonly n: number; readonly stacks: readonly number[] };
+  /** What a whole container takes. */
+  readonly crates: { readonly n: number };
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
