@@ -4,6 +4,7 @@
 import { arch } from "./arch.ts";
 import { doors } from "./doors.ts";
 import { hall } from "./hall.ts";
+import { horn } from "./horn.ts";
 import type { PlaceArt } from "./index.ts";
 import { roofs } from "./roofs.ts";
 import { sills } from "./sills.ts";
@@ -15,5 +16,6 @@ export const COUNTRY: Readonly<Record<string, PlaceArt>> = {
   delve_fight_17: stoves,
   delve_fight_301: arch,
   delve_fight_18: roofs,
+  delve_fight_302: horn,
   delve_fight_20: hall,
 };
