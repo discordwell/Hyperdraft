@@ -27,7 +27,7 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   return to === "run" ? { ms: 380 } : undefined;
 }
 
-const PAGE = (end: "from" | "to"): string => ["intro", "title", "newRun"].map((p) => `:not([data-turn-${end}="${p}"])`).join("") + ["over:", "drawer:"].map((p) => `:not([data-turn-${end}^="${p}"])`).join("");
+const PAGE = (end: "from" | "to", at = "turn"): string => ["intro", "title", "newRun"].map((p) => `:not([data-${at}-${end}="${p}"])`).join("") + ["over:", "drawer:"].map((p) => `:not([data-${at}-${end}^="${p}"])`).join("");
 const OLD = "::view-transition-old(root)";
 /**
  * From the title to the page behind NEW RUN and back (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge as
@@ -51,7 +51,11 @@ ${AT_HOME}::view-transition-new(delve-under) { mix-blend-mode: normal; animation
 /** What still hangs over the stage of a fight that is over is no part of its picture, which lies over the room it was won in (2026-12-23, as asked: "nothing of the numbers' layer is on the page"). */
 const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [data-goes-to="ending"]) [data-region="fx"] { visibility: hidden; }\n`;
 
-export const TURN_CSS = `${HOME_CSS}${OVER_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+/** From one page of a run to the next her belt, the rock at the right edge and its two stones stay where they are: each is a picture of its own over the one that closes in or goes off, and under it the next page's takes presses. */
+const IN_RUN = `html[data-goes-from]${PAGE("from", "goes")}${PAGE("to", "goes")}`;
+const STAYS_CSS = ["belt", "depth", "stone", 'stone"] + [data-region="stone'].map((piece, i) => `${IN_RUN} [data-region="run-bar"] > [data-region="${piece}"] { view-transition-name: delve-stays-${i} !important; }\n`).join("");
+
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
