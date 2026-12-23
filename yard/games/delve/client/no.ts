@@ -13,7 +13,7 @@ export const noOf = (el: Element | null): No => (el?.closest(DEAR) != null ? "pu
 /** A choice whose price in gold she hasn't got (event.ts `shortOf`). */
 export const dearAttrs = (short: string | null): Readonly<Record<string, string>> => (short !== null && /\bgold\.$/.test(short) ? { "data-dear": "" } : {});
 
-const INKS: Readonly<Record<string, string>> = { k: INK.coal, s: INK.rime, l: INK.stone, w: INK.oak, b: INK.bark, d: INK.oak, y: INK.gold, g: INK.brass };
+const INKS: Readonly<Record<string, string>> = { k: INK.coal, s: INK.rime, l: INK.stone, w: INK.oak, b: INK.wood, d: INK.oak, y: INK.gold, g: INK.brass };
 const PICK = ["..kkkkkk..", ".ksssslok.", "kslkkkwwk.", "ksk.kwwwk.", "kk.kwwkkk.", "..kwwk....", ".kwwk.....", "kwwk......", "kwk.......", ".k........"];
 const PURSE = ["..kkkkkk..", ".kbbbbbbk.", "kbdbbbbbbk", "kbbbbbbdbk", "kbbbbbbbbk", ".kbbbbbbk.", "..kgyygk..", ".kbbkkbbk.", ".kbk..kbk.", "..k....k.."];
 const COIN = [".kkk.", "kyyyk", "kygyk", "kyyyk", ".kkk."];
@@ -46,16 +46,16 @@ let last: { readonly no: No; readonly at: number } | null = null;
 /** The No said just now, or about to be seen: what is heard with it (audio.ts). */
 export const saidNow = (): No => (last !== null && performance.now() - last.at < 400 ? last.no : "stone");
 
-/** Says No at the top of `el`, or in the middle of it for a block: where a finger on it leaves it to be seen. `seen`: whether things may move. */
+/** Says No over the top of `el`, and on a tall one in its upper half: where a finger on it leaves it to be seen. `seen`: whether things may move. */
 export function sayNo(no: No, el: Element | null, seen = true): void {
   last = { no, at: performance.now() };
   up?.remove();
   up = null;
   if (el === null || !seen) return;
-  const r = el.getBoundingClientRect(), box = document.createElement("div"), cell = window.innerHeight < 500 ? 2 : 3, side = 10 * cell;
+  const r = el.getBoundingClientRect(), box = document.createElement("div"), cell = window.innerHeight < 500 ? 3 : 4, side = 10 * cell;
   box.dataset["no"] = no;
   box.style.left = `${Math.round(Math.max(side, Math.min(window.innerWidth - side - 40, r.left + r.width / 2)))}px`;
-  box.style.top = `${Math.round(Math.max(side + 4, r.top + Math.min(6, r.height / 3)))}px`;
+  box.style.top = `${Math.round(Math.max(side + 4, r.top + (r.height > 100 ? r.height * 0.4 : 4)))}px`;
   const part = (name: string, art: readonly string[], left: number, top: number): string => `<span data-no-part="${name}" style="left:${left}px;top:${top}px">${drawn(art, cell)}</span>`;
   box.innerHTML = no === "stone" ? part("pick", PICK, 0, -side) + part("chip", CHIP, 0, -side * 0.7) : part("coin", COIN, -2.5 * cell, -side * 0.55) + part("purse", PURSE, -side / 2, -side * 1.1);
   document.body.append(box);
@@ -73,6 +73,7 @@ export function watchNo(): void {
     if (control !== null) last = { no: noOf(control), at: performance.now() };
   }, { capture: true, passive: true });
   document.addEventListener("animationstart", (e) => {
-    if (e.animationName === "yard-refused") sayNo(noOf(e.target as Element), e.target as Element);
+    // A press while a replay plays goes on to its end: nothing was refused.
+    if (e.animationName === "yard-refused" && document.querySelector("[data-busy=\"true\"]") === null) sayNo(noOf(e.target as Element), e.target as Element);
   }, { capture: true });
 }

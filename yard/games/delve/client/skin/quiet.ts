@@ -4,6 +4,7 @@
 
 import type { BedHand } from "../../../../packages/shell/src/game.ts";
 import type { DelveSound } from "../../audio/cues.ts";
+import { NEARS } from "../foe-looks.ts";
 
 /** How long (ms) the music takes to go: with the blow, and no click. */
 const GOES = 180;
@@ -14,16 +15,23 @@ export const takeBeds = (given: BedHand): void => void (hand = given);
 export const endMusic = (): void => hand?.end(GOES);
 /** The page after a fight asks for its act's music as the fight did, and what is over stays over while it is asked for: it begins again as that page has come. */
 export const nextMusic = (): void => queueMicrotask(() => hand?.again());
-let hush: ReturnType<typeof setTimeout> | null = null;
-/** The quiet before a boss: whatever plays goes, and his music begins with him (`bossComes`), or by itself where he comes unseen, `ms` from now. */
-export function hushFor(ms: number): void {
-  if (hush !== null) clearTimeout(hush);
+let hush: { readonly act: number; readonly from: number; readonly ends: ReturnType<typeof setTimeout> } | null = null;
+/**
+ * The quiet before the boss of `act` (foe-looks.ts `NEARS`), as the page of his fight comes: whatever plays goes, and his music
+ * begins with him (`bossComes`), or by itself where he comes unseen.
+ */
+export function bossNears(act: number): void {
+  const quiet = NEARS[act - 1];
+  if (quiet === undefined) return;
+  if (hush !== null) clearTimeout(hush.ends);
   hand?.end(GOES);
-  hush = setTimeout(bossComes, ms);
+  hush = { act, from: performance.now(), ends: setTimeout(bossComes, quiet.ms * 1.5) };
 }
+/** The act whose boss is on his way in that quiet, and how long it has been (ms), or null. */
+export const nearing = (): { readonly act: number; readonly gone: number } | null => (hush === null ? null : { act: hush.act, gone: performance.now() - hush.from });
 export function bossComes(): void {
   if (hush === null) return;
-  clearTimeout(hush);
+  clearTimeout(hush.ends);
   hush = null;
   hand?.again();
 }

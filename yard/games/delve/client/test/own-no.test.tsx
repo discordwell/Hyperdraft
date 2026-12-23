@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NEARS } from "../foe-looks.ts";
 import { NO_MS, dearAttrs, noOf, sayNo, saidNow } from "../no.ts";
-import { bossComes, hushFor, takeBeds } from "../skin/quiet.ts";
+import { bossComes, bossNears, nearing, takeBeds } from "../skin/quiet.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -52,13 +52,17 @@ describe("the quiet before a boss", () => {
     const did: string[] = [];
     takeBeds({ sink: () => {}, end: () => void did.push("ends"), again: () => void did.push("again"), play: () => {} });
     bossComes();
-    hushFor(1000);
+    bossNears(1);
+    expect(nearing()).toEqual({ act: 1, gone: 0 });
     bossComes();
     bossComes();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(9000);
     expect(did).toEqual(["ends", "again"]);
-    hushFor(1000);
-    vi.advanceTimersByTime(1000);
+    bossNears(3);
+    vi.advanceTimersByTime(NEARS[2]!.ms);
+    expect(nearing()?.act, "a moment longer than his way to the stage").toBe(3);
+    vi.advanceTimersByTime(NEARS[2]!.ms);
+    expect(nearing()).toBeNull();
     expect(did).toEqual(["ends", "again", "ends", "again"]);
   });
 });

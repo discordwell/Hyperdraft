@@ -373,12 +373,12 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
 /** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
 export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
 /** What runs down before a boss, from `t` on: when each stone strikes, the last alone, and how long all of it is. `falls`: from the roof; else it is shaken up out of the meadow. */
-export type Trickle = Nears & { readonly t: number; readonly falls: boolean };
+export type Trickle = Nears & { readonly t: number; /** How long a ms of it is here (Fast). */ readonly pace: number; readonly falls: boolean };
 /** They are gone so long (ms) after he has set out, and one falls, or hops, so long. */
 export const TRICKLE_GOES = 260;
 const DROPS = 240, HOPS = 170;
 export function trickle(v: View, o: Trickle, x: number, floor: number) {
-  const since = v.t-o.t, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
+  const since = (v.t-o.t)/o.pace, cell = v.k*v.unit, fades = 1-clamp((since-o.ms)/TRICKLE_GOES);
   if (fades <= 0) return;
   for (const [i, lands] of [...o.runs, o.last].entries()) {
     const last = i === o.runs.length, size = last ? 3 : 2, to = x+(chance(i, 11)-.5)*26*cell, way = chance(i, 12) < .5 ? -1 : 1, down = clamp((since-lands+DROPS)/DROPS), hop = clamp((since-lands)/HOPS);

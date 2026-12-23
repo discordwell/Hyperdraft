@@ -166,7 +166,6 @@ export const KING_COMES = "king-comes";
  * grit that trickles, and then even that stops): the act's music goes, water drips, small stones run down where he will stand, the last
  * one alone, and nothing (ms after the fight's page is there). Longer in every act: before the Great Tor, the Mason and the King.
  */
-export const BOSS_NEARS = "boss-nears";
 export type Nears = { readonly drips: readonly number[]; /** Each stone as it strikes; the grit is heard with the first. */ readonly runs: readonly number[]; readonly last: number; readonly ms: number };
 export const NEARS: readonly Nears[] = [
   { drips: [], runs: [120, 210, 300, 440], last: 690, ms: 1100 },
