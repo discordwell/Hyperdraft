@@ -677,8 +677,11 @@ export function bonusTaken(m: Model): BonusTaken | null {
   return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
 }
 
-/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
+/**
+ * The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain
+ * buttons. `behind`: the page still shows the choice before the one that is open now.
+ */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly behind: boolean } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -686,7 +689,11 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const trophies = choice !== null ? relicsOffered(choice).map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
-  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+  const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
+  // While the card he took goes to his deck, the page is still the cards' and what may be done is the next one's.
+  // Regression (2026-12-23, filmed): the lockers' trophies stood under the cards then, as buttons reading TAKERELIC.
+  const behind = m.shown !== null && m.shown !== m.obs && plain.some((l) => l.action.t === "takeCard" || l.action.t === "takeRelic");
+  return { cards, trophies, bonus, plain: behind ? [] : plain, behind };
 }
 
 /** A bonus's tooltip: its name, and what it costs and pays. */
@@ -947,7 +954,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          <Plain legal={parts.plain} offered={parts.trophies.length} />
+          {parts.behind ? <div style={{ flex: "none", height: "var(--tap-min)" }} /> : <Plain legal={parts.plain} offered={parts.trophies.length} />}
         </>
         );
       }}

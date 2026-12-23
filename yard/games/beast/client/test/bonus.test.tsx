@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim, finishEncounter, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -91,6 +91,21 @@ describe("a room's bonus on the fight page", () => {
 
   it("is not drawn in a room that has none", () => {
     expect(turnOf(game, fight("lockers"))!.cage.step).toBeUndefined();
+  });
+});
+
+describe("a reward page behind the choice that is open now", () => {
+  // Regression (2026-12-23, filmed): as the card he took went to his deck, the trophies of the lockers after it stood under
+  // the cards as buttons reading TAKERELIC.
+  it("puts none of the next choice's actions under the cards", () => {
+    const state = wonIn("moths", true);
+    const cards = modelOf(state);
+    const take = cards.legal.find((l) => l.action.t === "takeCard")!;
+    const next = modelOf((step(gameForRun(game, state.run), state, take.action as never) as { state: GameState }).state);
+    expect(next.legal.some((l) => l.action.t === "takeRelic")).toBe(true);
+    expect(rewardParts(cards)).toMatchObject({ behind: false, plain: [{ action: { t: "skipCard" } }] });
+    expect(rewardParts({ ...next, shown: cards.obs })).toMatchObject({ behind: true, plain: [] });
+    expect(rewardParts(next)).toMatchObject({ behind: false, plain: [{ action: { t: "leaveRelic" } }] });
   });
 });
 
