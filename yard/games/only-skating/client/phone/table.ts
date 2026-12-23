@@ -78,6 +78,8 @@ const INTENT_CHIP = { drawn: 21, below: Math.ceil((PHONE.tap - 21) / 2), above: 
 export const INTENT_ROOM = INTENT_CHIP.above;
 /** How far over its figure's head a foe's intent stands on a phone: on it, the room a tap-high row of chips takes being dear. */
 const INTENT_GAP = 0;
+/** What a row joined into one (phone/fight.tsx `JOINED_DROP`) hangs into the head under it: a hat takes it, a pair of horns would lie under it. */
+const HANGS_LOWER = 7;
 /** Where the foes' part of the width starts, as a share of it, and the least that leaves her half of the stone. */
 const FOES_FROM = 0.46;
 const HERS_LEAST = 346;
@@ -327,7 +329,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
   let u = Math.max(1, hero.y - TOP.foot);
-  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
+  for (const f of foes) u = Math.min(u, (contactOf(f.uid) - INTENT_ROOM - (crest.get(f.uid)! > 1 ? HANGS_LOWER : 0) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!));
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));

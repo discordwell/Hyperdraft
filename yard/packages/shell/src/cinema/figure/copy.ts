@@ -10,10 +10,14 @@ import { meshesOf } from "./read.ts";
 /**
  * What is seen faces whoever sees it. Where a file's normals say of such a face that it looks away (the inside of a coat, a
  * fold filled in as the figure was cut out), it is lit as it is seen: else the lamps behind him light it through his body.
+ * One whose own surface lies the other way round than its normal says has that turned about; one that is only a little past
+ * the edge is brought back to it.
  */
 function facesTheEye(shader: { fragmentShader: string }): void {
   shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-	{ vec3 eye = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition); normal = normalize(normal - 2. * min(0., dot(normal, eye)) * eye); }`);
+	{ vec3 eye = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition), face = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+	if (dot(normal, face) < -.2 * length(face)) normal = -normal;
+	normal = normalize(normal - 2. * min(0., dot(normal, eye)) * eye); }`);
 }
 
 /** What of a figure is no cloth of his: skin, and what he carries. */

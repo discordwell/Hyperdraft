@@ -99,8 +99,8 @@ export const BLOWS = {
   },
   /** A pole as long as he is, with a hook to it, from where it lies on his shoulder once over his head and down on her, and hauled in: it is drawn back as he stands, so he only rises under it. */
   crook: {
-    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(2, 0.85) },
-    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-120, 0.7, 0.08) },
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(-38, 0.55) },
+    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-100, 0.5, 0.04) },
     hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
     slides: 0.138,
   },
@@ -133,8 +133,8 @@ export const BLOWS = {
   },
   /** The same with what he carries left lying on his shoulder. */
   hoof: {
-    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-10, 0.6), holds: 156, other: hand(-30, 0.75) },
-    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(18, 0.65), holds: 166, other: hand(-6, 0.85, 0.1) },
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-16, 0.4), holds: 160, other: hand(-60, 0.36) },
+    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(0, 0.46), holds: 168, other: hand(-34, 0.5, 0.04) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
     ends: "foot", frees: true,
   },
