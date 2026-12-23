@@ -38,14 +38,14 @@ const V = (rim) => `uniform vec3 uSun; uniform float uLit; varying vec3 vN, vP, 
     vC *= instanceColor;
   #endif
   vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(p, 1.0); }`
-const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone; uniform vec2 uFrom; ${FLAT}
+const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone; uniform vec2 uFrom; uniform vec3 uBite; ${FLAT}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
-    vec3 c; float broken = 0.0;
+    vec3 c; float broken = 0.0, burnt = 1.0; if(uBite.z > 0.0){ float b = length(vP.xz - uBite.xy) + 0.7*sin(vP.x*2.3 + vP.z*1.7) + 0.4*sin(vP.x*5.1 - vP.z*4.3); if(b < uBite.z) discard; burnt = mix(0.22, 1.0, step(uBite.z + 1.3, b)); } // what a hit tore out of it is gone, and black round the hole
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; broken = step(g - k, 0.12); }
-    ${rim ? 'c = back(uEdge)*(1.0 - 0.7*uDark);' : 'vec3 N = normalize(vN); c = vS > 6.0 ? back(vC) : tone(back(vC), N, uSun, 1.0); c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo)));'}
+    ${rim ? 'c = back(uEdge)*(1.0 - 0.7*uDark);' : 'vec3 N = normalize(vN); c = vS > 6.0 ? back(vC) : tone(back(vC), N, uSun, 1.0); c *= burnt; c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo)));'}
     gl_FragColor = vec4(mix(c, ${vec(INK.fire)}, broken), 1.0); }`
-const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uLit: { value: edge === PAINT.theirs.edge ? 1 : 0 }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
+const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uLit: { value: edge === PAINT.theirs.edge ? 1 : 0 }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uBite: { value: new T.Vector3() } /* over the hull: where, and how far round it */, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
 const edgeOf = (it) => (it.ours ? PAINT.ours : PAINT.theirs).edge
 const geo = (name, thin, his) => shape(`boat ${name}${his ? ' his' : ''}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } (his ? HIS : SHAPES)[name](g) }, 5)
 /** Where she stands before it: its shape in its own light, seen through her. It is drawn only where something at least thirty units nearer hides it, so it never lies over the ship itself. */
@@ -57,17 +57,19 @@ export function body(name, it, through = false) {
   g.dress = dressed(g); return g
 }
 const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
-/** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading] */
+/** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading]; lost: so many of them are gone */
 function flock(name, it) {
   const w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0])
   const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin, it.his), skin(thin, edgeOf(it)), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }) } }
   if (lead) crowd(w.lead, 0, 1); crowd(w.of, lead, n); if (w.load) crowd(w.load, 0, n, true)
-  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1)
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1), none = new T.Vector3()
   g.fly = (t, run = 0, load = 1) => {
     w.at.forEach(([x, z], i) => { const q = g.where[i], a = i * 2.4, s = w.loose * (1 - 0.5 * run); if (w.ring) { const r = Math.hypot(x, z), h = Math.atan2(z, x) + t * w.ring; q[0] = Math.cos(h) * r; q[2] = Math.sin(h) * r; q[3] = h } else { q[0] = x + s * Math.sin(t * 0.9 + a); q[2] = z + s * Math.sin(t * 0.7 + a * 1.7); q[3] = 0.16 * s * Math.cos(t * 0.7 + a * 1.7) } q[1] = w.high + (0.3 + 0.5 * w.loose) * Math.sin(t * 1.1 + a) })
-    for (const { m, from, load: l } of set) { m.visible = !l || load > 0.02; for (let i = 0; i < m.count; i++) { const [x, y, z, h] = g.where[i + from]; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, -h, 0)), one)) } m.instanceMatrix.needsUpdate = true }
+    for (const { m, from, load: l } of set) { m.visible = !l || load > 0.02; for (let i = 0; i < m.count; i++) { const [x, y, z, h] = g.where[i + from]; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, -h, 0)), i + from < (g.lost ?? 0) ? none : one)) } m.instanceMatrix.needsUpdate = true }
   }
   g.fly(0); g.dress = dressed(g); return g
 }
+/** Small bright bars on the hulls, n at most: how many hits each still takes. */
+export function bars(n) { const m = new T.InstancedMesh(shape('boat mark', (g) => hue(g, '#ffffff', 1).box(0, 0, 0, 1, 1, 1, { bev: 0 })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.renderOrder = 1; m.count = 0; return m }
 /** What is left of a ship: plates, n at most. */
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }

@@ -52,7 +52,8 @@ export function worth(M, s, T) {
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * PLATE) * T.care - (h.lights - (h.worn ?? 0) * PLATE) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
-  for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies
+  for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
+  for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
   let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(me, s.mass); you = M.next(you, s.mass) }
@@ -77,8 +78,9 @@ export function quick(M, s, keep = 0) {
   for (const p of M.ships(s, 1)) if (!p.sent && p.bay === null) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
   const h = M.him(s), [, o] = M.rel(M.next(s, s.mass), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
-  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; for (const b of bays) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
-  return s
+  const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
+  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; if (!M.isShip(c.id)) load(); for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
+  load(); return s
 }
 
 // ---------------------------------------------------------------- a turn
@@ -91,7 +93,7 @@ export function odds(A) {
 /** first: the one in the chair orders before the other, who will see all but the swing. Otherwise the other's open orders are in s already, and only that swing is not known. */
 export function* thinking(M, s, T, how = HARD, first = true) {
   const root = M.blind(s), see = look(M, root), stats = thinking.stats; let steps = 0; const beat = () => ++steps % 24 === 0
-  const fire = root.bays.some((c) => c?.what === 'gun') || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
+  const fire = root.bays.some((c) => c?.what === 'gun') || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
   const name = (mid, k) => { const [w, a, b] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${b}` : k }
   const more = (p, keys) => { const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
   const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) - p.keys.length * 0.05; return p }
@@ -106,7 +108,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of M.loads(p.mid)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }
