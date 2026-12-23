@@ -1239,7 +1239,7 @@ describe("the look in the played game (T7 r5)", () => {
   // word or on the bare wall beside the thing.
   it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
     // Their marks lie on steps, spokes, folds and water: each comes off the list as its thing is given a face to chalk on.
-    const later = "a2-first-scouts a2-bigger a2-gap a2-boss a3-rewrite a3-private a3-famous new-boots first-boots first-bell first-shrine pilgrims knees hung rite example curfew shares again marble statue bridge walker orders under-robe under-hush under-last".split(" ").map((x) => (/^a\d-/.test(x) ? x : `a1-${x}`));
+    const later = "new-boots first-boots first-bell first-shrine pilgrims knees hung rite example curfew shares statue bridge walker orders under-robe under-hush under-last".split(" ").map((x) => `a1-${x}`);
     const wrong: string[] = [];
     for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights).filter((f) => !later.includes(f))) {
       for (const [w, h] of PAGES) {

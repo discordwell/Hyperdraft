@@ -45,15 +45,18 @@ const fragmentShader = `
 
 /** Stone laid in a group. `air`: what the far ones fade into. `lay` puts it there once every block is told. */
 export function masonry(p: T.Object3D, air: number) {
+  let near = 1, away = 0;
   const at3: number[] = [], cell: number[] = [], tint: number[] = [], how: number[] = [], idx: number[] = []; let n = 0;
   const face = (o: readonly number[], a: readonly number[], b: readonly number[], w: number, h: number, dye: number, seed: number, worn: number, off: number, upright: number): void => {
     const first = at3.length/3, c = rgb(dye);
     for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-      at3.push(o[0]!+a[0]!*s+b[0]!*t, o[1]!+a[1]!*s+b[1]!*t, o[2]!+a[2]!*s+b[2]!*t); cell.push(w*s, h*t, w, h); tint.push(c.r, c.g, c.b); how.push(seed, worn, off, upright);
+      at3.push((o[0]!+a[0]!*s+b[0]!*t)*near, (o[1]!+a[1]!*s+b[1]!*t)*near, (o[2]!+a[2]!*s+b[2]!*t)*near+away); cell.push(w*s, h*t, w, h); tint.push(c.r, c.g, c.b); how.push(seed, worn, off, upright);
     }
     idx.push(first, first+1, first+2, first, first+2, first+3);
   };
   return {
+    /** The blocks from here on stand in another layer, `size` times as large and `back` from this one: rows of many depths, in one piece. */
+    row(size: number, back: number): void { near = size; away = back; },
     /** One block, its foot's middle at the point; `worn`, how much has gone along its edge, 0 to 1; `off`, how far into the haze. */
     block(x: number, y: number, z: number, w: number, h: number, d: number, t: Tones, worn = 0, off = 0): void {
       const l = x-w/2, f = z+d/2, s = n++*1.37%17;
