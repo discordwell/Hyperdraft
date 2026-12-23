@@ -138,7 +138,7 @@
 .kin-spot:not([data-front]) .kin-paper { animation: none; }
 .kin-paper[data-turned] { scale: -1 1; }
 @keyframes kin-breath { 50% { transform: scale(1.012, .988); } }
-.kin-paper img { display: block; width: 100%; height: 100%; }
+.kin-paper :is(img, canvas) { display: block; width: 100%; height: 100%; }
 .kin-paper i { position: absolute; inset: 0; mix-blend-mode: soft-light; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-being[data-who=foe] .kin-paper:not([data-turned]) i, .kin-being[data-who=you] .kin-paper[data-turned] i { background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to left, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
 .kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); }
@@ -287,7 +287,7 @@
 @keyframes kin-draws { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes kin-pow { 0% { scale: .3; opacity: 0; } 1% { opacity: 1; } 100% { scale: 1.2; opacity: 0; } }
 .kin-burning { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-to-mouth var(--comes) both cubic-bezier(.4, .1, .6, 1); }
-@keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: 1.25; } }
+@keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: var(--k, 1.25); } }
 .kin-burning[data-theirs] { animation-name: kin-from-them; }
 @keyframes kin-from-them { from { translate: var(--dx) var(--dy); scale: .4; rotate: 14deg; } 60% { rotate: -6deg; } }
 .kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; animation: kin-burns var(--burns) var(--comes) both linear; }

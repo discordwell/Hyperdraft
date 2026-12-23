@@ -9,6 +9,7 @@ import { measure, paper, shadow, smoke, turned } from './figures';
 import { COLOURS, StateSign } from './signs';
 import { Crack, Dust, Light, Scraps, Sparks, Throw, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
+import { paintNow } from './warm';
 import { SIDES, type Card, type KinBoard, type Light as Lit } from './types';
 
 interface Item {
@@ -79,8 +80,8 @@ export function Fx() {
     }
   }, [board, el]);
 
-  // What is drawn here is over in a moment: a picture that was decoded after it would never be seen.
-  useLayoutEffect(() => own.current?.querySelectorAll<HTMLImageElement>('img[decoding=async]').forEach((i) => { i.decoding = 'sync'; }), [items]);
+  // What is drawn here is over in a moment: a picture that came after it would never be seen.
+  useLayoutEffect(() => own.current?.querySelectorAll<HTMLImageElement>('img').forEach((i) => { i.decoding = 'sync'; paintNow(i); }), [items]);
   useEffect(() => () => setItems([]), []);
   return <div ref={own} className="kin-fx" aria-hidden>{items.map((i) => <span key={i.key}>{i.draw}</span>)}</div>;
 }
@@ -169,7 +170,6 @@ function Again({ of, at, children, className, style }: { of: HTMLElement; at: Po
   const own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const copy = of.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; });
     own.current?.replaceChildren(copy);
   }, [of]);
   return <span className={className} style={{ left: px(at.x - at.w / 2), top: px(at.y - at.h / 2), width: px(at.w), height: px(at.h), ...style }}><span ref={own} />{children}</span>;
@@ -290,7 +290,7 @@ function show(beat: Beat, s: Stage) {
       const y = to.y - to.h * 0.1;
       const start = s.landed?.id === b.id ? s.landed : mine ? null : s.rect('kin:hand:foe');
       const comes = (mine ? 150 : 260) * quick, burns = 480 * quick;
-      s.add(<span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit), '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
+      s.add(<span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit), '--k': mine && start?.w ? between(0.4, start.w / w, 2.5).toFixed(2) : undefined, '--comes': `${comes}ms`, '--burns': `${burns}ms` } as CSSProperties}>
         <span className="kin-burning-sheet"><Slip id={b.id ?? ''} card={card} size="hand" /></span><i />
       </span>, comes + burns + 60, 'feed');
       const match = mine ? s.seen(s.all('.kin-matches')[0]) : null; // it is lit with one of the matches on the table
