@@ -53,6 +53,16 @@ export function fold(g: CanvasRenderingContext2D, text: string, w: number, px: n
   return lines;
 }
 
+/** The same in as few lines, and those as even as they can be: no word is left alone on the last one. */
+export function even(g: CanvasRenderingContext2D, text: string, w: number, px: number): readonly string[] {
+  const key = `even|${text}|${Math.round(w)}|${Math.round(px * 4)}`, had = folded.get(key);
+  if (had !== undefined) return had;
+  let best = fold(g, text, w, px), low = w / 2, high = w;
+  while (best.length > 1 && high - low > 1) { const mid = (low + high) / 2, it = fold(g, text, mid, px); if (it.length > best.length) low = mid; else { best = it; high = mid; } }
+  folded.set(key, best);
+  return best;
+}
+
 /** A drop of blood with its middle here. */
 export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string = C.hurt): void {
   g.fillStyle = color;

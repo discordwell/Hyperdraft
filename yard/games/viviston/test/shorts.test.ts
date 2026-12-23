@@ -2,7 +2,7 @@
 // passing; then two that broke off in the middle of a rule, beside an equal hand on which they were whole.
 
 import { expect, test } from "vitest";
-import { LEAST, pitch, UNDER, under } from "../client/fight/ink.ts";
+import { even, fold, LEAST, pitch, UNDER, under } from "../client/fight/ink.ts";
 import { PARTS } from "../content/cards.ts";
 import { SHORTS, shortOf } from "../content/shorts.ts";
 import { textOf } from "../fight/words.ts";
@@ -18,8 +18,7 @@ const WIDE: Readonly<Record<string, number>> = {
   " ": 289, ".": 254, ",": 252, ":": 265, "+": 520, "'": 222,
 };
 const wide = (text: string): number => [...text].reduce((n, c) => n + (WIDE[c] ?? Number.NaN), 0) / 1000;
-/** As the board folds a text. */
-const fold = (text: string, most: number): string[] => text.split(/(?<= )/).reduce<string[]>((lines, word) => { const last = lines.at(-1); return last !== undefined && wide((last + word).trimEnd()) <= most ? [...lines.slice(0, -1), last + word] : [...lines, word]; }, []);
+const canvas = { font: "", measureText(this: { readonly font: string }, text: string) { return { width: wide(text) * Number(/([\d.]+)px/.exec(this.font)?.[1]) }; } } as unknown as CanvasRenderingContext2D;
 
 test("every part has a short form in all it can grow into, and one with no rule has none", () => {
   expect(Object.keys(SHORTS).sort()).toEqual(Object.keys(PARTS).sort());
@@ -27,10 +26,17 @@ test("every part has a short form in all it can grow into, and one with no rule 
 });
 
 test.each([[1920, 1080], [1728, 934], [1440, 900], [1280, 720]])("each is whole in two lines with eight hands out, at %i by %i, in letters that can be read", (w, h) => {
-  const z = Math.min(w / 1728, h / 934), px = under(z), room = pitch(w, z, 8, false).words / (px * z);
+  const z = Math.min(w / 1728, h / 934), px = under(z), room = pitch(w, z, 8, false).words;
   expect(px).toBeGreaterThanOrEqual(16);
   expect(px * z).toBeGreaterThanOrEqual(LEAST - 1e-9);
-  for (const { what, short } of every) { expect(wide(short), what).not.toBeNaN(); expect(fold(short, room).length, `${what}: ${short}`).toBeLessThanOrEqual(UNDER); }
+  for (const { what, short } of every) { expect(wide(short), what).not.toBeNaN(); expect(fold(canvas, short, room, px * z).length, `${what}: ${short}`).toBeLessThanOrEqual(UNDER); }
+});
+
+test("the two lines are even: no word stands alone on the second where the place is wide", () => {
+  expect(fold(canvas, "Throws in the turn it grabs", 178, 16)).toEqual(["Throws in the turn it", "grabs"]);
+  expect(even(canvas, "Throws in the turn it grabs", 178, 16)).toEqual(["Throws in the", "turn it grabs"]);
+  expect(even(canvas, "Takes one place after a turn", 1000, 16)).toHaveLength(1);
+  for (const { what, short } of every) { const plain = fold(canvas, short, 178, 16), it = even(canvas, short, 178, 16); expect(it.length, what).toBe(plain.length); expect(it.join(" "), what).toBe(short); }
 });
 
 test("none breaks off, and each number in one is a number of the full rule", () => {
