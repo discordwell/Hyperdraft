@@ -62,11 +62,13 @@ export function usePlateText(): (px: number) => number {
 }
 
 /** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
-export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
+export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number; /** The health's figures all of one width and room kept for as many as the most has: nothing beside them moves as they count. */ readonly still?: boolean }) {
   const fs = usePlateText();
   return (
     <span className="display" style={{ fontSize: fs(22 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
-      <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
+      <span data-value-of={valueField.hp(props.figure)} style={props.still === true ? { display: "inline-block", minWidth: `${String(props.max).length}ch`, textAlign: "right", fontVariantNumeric: "tabular-nums" } : undefined}>
+        {props.hp}
+      </span>
       <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
         /{props.max}
       </span>
@@ -87,6 +89,24 @@ export function HpAfter(props: { readonly figure: FigureId; readonly after: NonN
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
       {glyph !== undefined ? <Glyph name={glyph} size={Math.max(16, 24 * props.u)} /> : <span>{`${mark ?? ""}${hp ?? ""}`}</span>}
+    </span>
+  );
+}
+
+/**
+ * The room at the end of a plate's one row for what the turn leaves (`Plate` `hung`): as wide for any number up to the
+ * figure's most as for its glyph, so the bar beside it keeps its length as the number changes; it opens and closes as the
+ * shield's does, the bar giving way.
+ */
+export function AfterRoom(props: { readonly figure: FigureId; readonly max: number; readonly after: PlateModel["after"]; readonly u: number; readonly gap: number }) {
+  const { motion, speed } = useSnap().shell.settings;
+  const fs = usePlateText();
+  const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
+  const { u, after } = props;
+  const digits = String(props.max).length + (after?.mark === undefined ? 0 : 1);
+  return (
+    <span className="display" style={{ flex: "none", display: "flex", justifyContent: "flex-end", overflow: "hidden", fontSize: fs(20 * u), fontVariantNumeric: "tabular-nums", width: after === undefined ? 0 : `max(${38 * u}px, calc(${12 * u}px + ${digits}ch))`, marginLeft: after === undefined ? -props.gap : 0, ...(ms === 0 ? {} : { transition: `width ${ms}ms ease-out, margin-left ${ms}ms ease-out` }) }}>
+      {after !== undefined && <HpAfter figure={props.figure} after={after} u={u} />}
     </span>
   );
 }

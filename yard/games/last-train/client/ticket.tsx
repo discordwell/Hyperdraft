@@ -44,7 +44,7 @@ export function wordSizes(h: number, phone: boolean): { readonly read: readonly 
 }
 /** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
 const PICTURE = 0.34;
-const pictureLeast = (cut: Cut): number => cut.disc + 9;
+const pictureLeast = (cut: Cut): number => cut.disc + 5;
 /** The room a name `lines` lines high at `px` leaves the words of a ticket `all` high (its foot not counted), its painting over them. */
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
 
@@ -128,10 +128,10 @@ const FITTED = new Map<string, Fit>();
 
 /** A name's line, as a share of its size. */
 const NAME_LINE = 0.95;
-/** A name's sizes in the order tried: one line down to three quarters of the largest, then two lines, set smaller so that they cover less of the painting. */
+/** A name's sizes in the order tried: one line down to seven tenths of the largest, then two lines, set smaller so that they cover less of the painting. */
 export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: number, words: boolean): { readonly name: number; readonly lines: 1 | 2 } {
   const least = 9;
-  for (let px = most; px >= most * (words ? 0.76 : 0.5); px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
+  for (let px = most; px >= most * (words ? 0.7 : 0.5); px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
   if (words) for (let px = most * 0.86; px >= least; px -= 0.5) if (holds(px, 2)) return { name: px, lines: 2 };
   for (let px = most * 0.5; px > least; px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
   return { name: least, lines: 2 };
@@ -218,7 +218,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
           {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
           <span data-shade="" aria-hidden="true" />
           {rarity}
-          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(narrow ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5), gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
+          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(narrow ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
             <span style={{ flex: "none", display: "inline-flex", ...(narrow ? { paddingLeft: 2 } : {}) }}>{cost}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, whiteSpace: now.lines > 1 ? "normal" : "nowrap", ...(narrow ? { alignSelf: "center", textAlign: "center", textWrap: "balance" } : {}) }}>
