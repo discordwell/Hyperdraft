@@ -4,11 +4,14 @@
 // word here.
 
 import type { ActNo, CaseDef, CaseId, Economy, EnemyDef, MapRules, StopKind } from "../../../packages/core/src/index.ts";
+import { caseId } from "../../../packages/core/src/index.ts";
 
 /** Stops before the boss. */
 const ROWS = 14;
 /** The first row a fight of the act's heavier half may stand on: the first three find a deck of ten weak cards. */
 const HEAVY_FROM = 3;
+/** Not before a day, whatever they weigh: what a deck of ten cards has no answer to yet. */
+const LATE: Readonly<Record<CaseId, number>> = { [caseId("a1_antlion")]: 7, [caseId("a1_tempers")]: 6, [caseId("a1_longface")]: 5 };
 
 /** The heavier half of each act's ordinary fights, by the health that waits there. */
 function heavyRows(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Readonly<Record<CaseId, number>> {
@@ -40,7 +43,7 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
     counts: { ...(hard.length === 0 ? {} : { hard: { least: 3, most: 5, ways: 2, acts: hard } }), shop: { least: 3, most: 4 }, chest: { least: 2, most: 2 }, rest: { most: 8 }, event: { least: 6, most: 10 } },
     // A fight is dealt as she comes to it: one this road has not met while there is one, and never two alike in a row.
     apart: true,
-    caseRows: heavyRows(fights, foes),
+    caseRows: { ...heavyRows(fights, foes), ...LATE },
     // The map is shown before every stop, the boss too.
     waits: ["rooms", "last"],
   };
