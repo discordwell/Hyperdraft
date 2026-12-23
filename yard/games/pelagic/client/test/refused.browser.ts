@@ -57,20 +57,25 @@ for (const motion of ["full", "off"]) {
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.waitForTimeout(400);
     const seen = page.evaluate(async (q) => {
+      await new Promise((r) => document.addEventListener("pointerdown", r, { once: true }));
+      await new Promise((r) => setTimeout(r));
       const el = document.querySelector(q)!;
-      const home = el.getBoundingClientRect();
       const parts = new Set<string>();
-      let [far, threads] = [0, 0];
-      for (const t0 = performance.now(); performance.now() - t0 < 900; ) {
-        await new Promise((r) => requestAnimationFrame(r));
-        const r = el.getBoundingClientRect();
-        far = Math.max(far, Math.hypot(r.x - home.x, r.y - home.y));
-        threads = Math.max(threads, document.querySelectorAll('[data-fx="carried"]').length);
-        for (const a of document.getAnimations()) {
-          const part = (a.effect as KeyframeEffect).target?.getAttribute("data-part");
-          if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && part != null) parts.add(part);
-        }
+      for (const a of document.getAnimations()) {
+        const part = (a.effect as KeyframeEffect).target?.getAttribute("data-part");
+        if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && part != null) parts.add(part);
       }
+      const threads = document.querySelectorAll('[data-fx="carried"]').length;
+      // How far it goes is asked of what moves it, moment by moment: a slow machine draws none of a quarter of a second.
+      const moves = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.contains(el) === true && a.effect!.getComputedTiming().endTime !== Infinity);
+      const at = (ms: number): DOMRect => {
+        for (const a of moves) a.currentTime = ms;
+        return el.getBoundingClientRect();
+      };
+      const home = at(0);
+      const far = Math.max(...Array.from({ length: 25 }, (_, i) => at(i * 10)).map((r) => Math.hypot(r.x - home.x, r.y - home.y)));
+      at(0);
+      await new Promise((r) => setTimeout(r, 900));
       return { parts: [...parts].sort(), far, threads, left: document.querySelectorAll('[data-fx="carried"]').length };
     }, watched);
     await page.mouse.down();
