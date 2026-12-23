@@ -171,8 +171,8 @@ function meadow(r: Raster, hour: Hour) {
   const u = 1/(1+1.8*hour.gone), mouth = hour.round==="cave" ? mouthOf(hour.deep) : null;
   if (mouth!==null && mouth.foot*r.h > horizon+8) {
     // Through a chink so high up she sees the headland's top alone, and one star over it.
-    headland(r, r.w*mouth.at, mouth.foot*r.h-14*u+2, u);
-    star(r, Math.round(r.w*(mouth.at+.03)), Math.round(r.h*(mouth.top-.08)), I.moon);
+    headland(r, r.w*mouth.at+9, mouth.foot*r.h-14*u+2, u);
+    star(r, Math.round(r.w*(mouth.at+.07)), Math.round(r.h*(mouth.top-.08)), I.moon);
   }
   else if (!red) headland(r, r.w*(.38+.04*hour.gone), horizon-7+6*hour.gone, u);
   for (const side of [0,1]) {

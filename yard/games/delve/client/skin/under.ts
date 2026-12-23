@@ -129,7 +129,7 @@ function ring(r: Raster) {
 /** Where a cave is open to the night, in shares of the stage: its middle, how wide it is, and how far up its foot and its top are. */
 type Mouth = { readonly at: number; readonly wide: number; readonly foot: number; readonly top: number };
 /** The mouth of the cave at each stop under the first (2026-12-23, as asked): about half the stage, then a smaller one, then a chink high up, and from there on none. */
-const MOUTHS: readonly Mouth[] = [{ at: .33, wide: .5, foot: 0, top: .97 }, { at: .365, wide: .28, foot: .38, top: .92 }, { at: .375, wide: .13, foot: .6, top: .93 }];
+const MOUTHS: readonly Mouth[] = [{ at: .33, wide: .5, foot: 0, top: .97 }, { at: .365, wide: .28, foot: .38, top: .92 }, { at: .335, wide: .13, foot: .6, top: .93 }];
 export const mouthOf = (deep: number): Mouth | null => MOUTHS[deep-1] ?? null;
 /** From where to where it is open at a share of the stage's width; null beside it. */
 function openAt({ at, wide, foot, top }: Mouth, f: number): readonly [number, number] | null {
