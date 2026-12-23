@@ -41,6 +41,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let losses = [] // what each END of this fight took from her: the last page names the worst
   let away = [] // who gets away when the time is up, and how near it was
   function begin(state = null, grid = choice.grid, by = null) {
+    his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     if (road?.begins()) trip = null
     losses = []; away = []
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
@@ -301,7 +302,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
 
   // ------------------------------------------------ the words around it
   const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
-  let his = 0 // what is left of him, while a turn plays
+  let his = null // what is left of him, while a turn plays; null: what the state says
   function gauge() { const o = root.querySelector('.tb-him'); if (o && V.him) { const n = Math.max(0, his ?? V.him.hull); o.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i >= V.him.hullMax - n)); o.querySelector('b').textContent = n } const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i < h)); b.querySelector('b').textContent = h }
   const ORDER = ['A', 'D', 'W', 'S', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }

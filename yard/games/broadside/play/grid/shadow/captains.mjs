@@ -13,7 +13,7 @@ const LAST = like('ram', { care: 10 })
 export const CAPTAINS = [[
   // ------------------------------------------------ act 1: four, and each does one thing
   { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram'), far: 2, at: [22, 8, 2], rubble: [...rock(9, 3), ...rock(15, -2)], // get out of the way late, so that he goes past and shows his back
-    deck: [...n(2, 'grapple', 'tug', 'gun', 'fighters', 'corvette'), ...n(1, 'ahead', 'frigate')] },
+    deck: [...n(2, 'grapple', 'tug', 'gun', 'fighters', 'corvette'), ...n(1, 'ahead', 'decoy')] },
   { id: 'fuse', name: 'Long Fuse', hull: 10, parts: ['magazine'], temper: like('salvo'), far: 2, at: [11, -9, 0], rubble: [...wall(-5, 2, 5), ...wall(-5, 12, 15)], // flights at home for the torpedoes, or be somewhere else when they arrive
     deck: [...n(3, 'slow', 'torpedo'), ...n(1, 'spread', 'guard', 'tug', 'gun'), ...n(2, 'corvette')] },
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['crew'], temper: like('wall'), far: 2, at: [18, 9, 2], rubble: wall(5, 6, 11), // never lie beside three loaded guns: before him, behind him, or while they are empty
@@ -24,7 +24,7 @@ export const CAPTAINS = [[
     deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['crew'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14 }), far: 2, at: [19, 8, 2], rubble: [...bar(8, -5, -3), ...bar(8, 3, 5)], // behind five of armor nothing leaves his bays: save what is strong for the turn after
     deck: [...n(3, 'seal'), ...n(2, 'gun', 'close', 'corvette', 'torpedo'), 'tender'] },
-  { id: 'ambush', name: 'Ambush', hull: 5, parts: ['bowTugs'], temper: { near: 9, pull: 0.3, ships: 1.4, stern: 14, ram: 10 }, far: 2, at: [17, 10, 3], rubble: [...rock(9, 4), ...rock(13, -1), ...rock(16, 5)], // he waits behind rubble with mines before it: go round, or send something in first
+  { id: 'ambush', name: 'Ambush', hull: 5, parts: ['telegraph'], temper: { near: 9, pull: 0.3, ships: 1.4, stern: 14, ram: 10 }, far: 2, at: [13, 11, 0], rubble: [...wall(6, 11, 18), ...rock(8, -4)], // he goes along behind a wall of rubble, with mines and Drones before it: go round, or send something over it first
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'drones', 'grapple'), ...n(1, 'spread', 'layer', 'gun')] },
   { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, -5), ...rock(12, -3)], stays: 1, last: LAST, // she has to get there, through what he sends
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
