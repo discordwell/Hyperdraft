@@ -21,6 +21,8 @@ export function pipOn(page: PageKind, box: DesignBox): Standing {
   }
   if (box.form === "phone") return { id: HERO, faces: "right", feet: { x: PHONE_SIDE / 2, y: phoneFight(box, []).figures[0]!.feet.y }, height: 92 };
   const { feet, height } = layoutOf(box, []).figures[0]!;
+  // The cards to practise take the whole width: Pip is out of their way, not half behind the first of them.
+  if (page === "service") return { id: HERO, faces: "right", feet: { x: -height, y: feet.y }, height };
   return { id: HERO, faces: "right", feet: { x: sideOf(box) / 2, y: feet.y }, height: Math.min(height, sideOf(box) * 0.72) };
 }
 

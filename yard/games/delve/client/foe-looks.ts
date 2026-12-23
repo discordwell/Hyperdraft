@@ -100,6 +100,8 @@ export const GETS_UP = "gets-up";
 export const TAKES_TOLL = "takes-toll";
 /** A blow of hers lands on a foe and takes nothing from it. */
 export const STOPPED = "stopped";
+/** And what flies off it where the blow breaks something all the same, as hard as one of `n`. */
+export const BREAKS_OFF = "breaks-off";
 /** A Fieldstone's own move where something stands on its block: it rolls to that block (the beat's `n`, from 0) and into it, and home again. */
 export const ROLLS_INTO = "rolls-into";
 /** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
@@ -123,6 +125,8 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
+export const FELLED = "felled";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**

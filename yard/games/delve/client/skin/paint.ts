@@ -105,19 +105,13 @@ export function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readon
     if (!target?.box) continue;
     const unit = Math.max(2, Math.round(target.box.h / 30));
     const progress = (now - f.t0)/(f.t1 - f.t0);
-    if (f.kind === "guard" || f.kind === "impact") {
+    // A blow that goes home is chips.ts's to draw.
+    if (f.kind === "guard") {
       const x = Math.round(target.x - f.toward*target.box.w*.31);
       const y = Math.round(target.y - f.high*target.box.h);
-      if (f.kind === "guard") {
-        stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
-        stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
-        stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
-      } else {
-        const reach = Math.round((.15+progress)*f.size);
-        for (const i of [-1,1]) for (const j of [-1,1]) {
-          stamp(solid(j > 0 ? I.amber : I.lamp),x+i*reach,y+j*reach,unit,unit);
-        }
-      }
+      stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
+      stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
+      stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
     } else if (f.kind === "throw") {
       const to = figures.find(p => p.id === f.to);
       if (!to?.box) continue;

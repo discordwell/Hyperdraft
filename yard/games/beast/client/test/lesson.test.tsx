@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { DesignBox, GameShape, LessonStep, TutorialSeen } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, GameShape, CoachedStep, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -16,7 +16,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { art } from "../art.tsx";
 import client from "../index.tsx";
-import { firstTurn, lesson, secondTurn } from "../lesson.ts";
+import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { ART, CONTROL, TAKES_THING } from "../shape.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
@@ -24,16 +24,16 @@ import { tutorial } from "../wiki.tsx";
 
 type Seen = TutorialSeen<Shape>;
 
-/** The lesson at a step, played by his plays, going from step to step as the shell does (packages/shell/src/wiki/Lesson.tsx). */
+/** The lesson at a step, played by his plays, going from step to step as the shell does (packages/shell/src/wiki/Coached.tsx). */
 function lessonAt(id: string, state: BeastState) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
   const obs = (): BeastObs => store.getSnapshot().obs as BeastObs;
-  let at = lesson.steps.findIndex((s) => s.id === id);
+  let at = coached.steps.findIndex((s) => s.id === id);
   let from = obs();
   const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: obs(), page: "fight", step: store.lastStep() as Seen["step"], input, again: false });
-  const step = (): LessonStep<Shape> | undefined => lesson.steps[at];
+  const step = (): CoachedStep<Shape> | undefined => coached.steps[at];
   const goOn = (): void => {
     while (step()?.done(seen(), from) === true) {
       at++;
@@ -112,7 +112,7 @@ describe("the lesson's fight", () => {
     expect(l.missed()).toBe(false);
     l.endTurn();
     expect([l.step(), l.says()]).toEqual(["both", "Shut both in together. It pays double."]);
-    const next = lesson.steps.at(-1)!;
+    const next = coached.steps.at(-1)!;
     expect(next.serves!(l.seen())).toBe(true);
     rings("the shout");
   });
@@ -132,7 +132,7 @@ describe("the lesson's fight", () => {
     expect(won.step()).toBe("end");
     const paid = won.obs().paid!.cells.map((c) => c.pays);
     expect(paid).toEqual([1, 4]);
-    expect(lesson.end!.says).toBe(`Two at once pay ${paid[1]}, not ${2 * paid[0]!}.`);
+    expect(coached.end!.says).toBe(`Two at once pay ${paid[1]}, not ${2 * paid[0]!}.`);
     const greedy = lessonAt("both", secondTurn());
     for (const k of ["surprise", "hello", "put_up_bars", "put_up_bars"] as const) greedy.play(k);
     greedy.endTurn();
@@ -163,8 +163,8 @@ describe("the lesson's fight", () => {
   // The coordinator, 2026-12-23: one sentence of at most eight words.
   it("says each step in at most eight words, by the input in use", () => {
     const l = lessonAt("aim", firstTurn());
-    expect((["touch", "mouse", "keys"] as const).map((i) => lesson.steps[0]!.says(l.seen(i)))).toEqual(["Tap a card.", "Click a card.", "Pick a card."]);
-    const said = new Set<string>([lesson.end!.says]);
+    expect((["touch", "mouse", "keys"] as const).map((i) => coached.steps[0]!.says(l.seen(i)))).toEqual(["Tap a card.", "Click a card.", "Pick a card."]);
+    const said = new Set<string>([coached.end!.says]);
     for (const k of ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"] as const) {
       said.add(l.says());
       l.pick(k);
@@ -179,7 +179,7 @@ describe("the lesson's fight", () => {
   });
 
   it("teaches all the first fight's guide says", () => {
-    expect(new Set(lesson.steps.flatMap((s) => s.teaches ?? []))).toEqual(new Set(tutorial.map((s) => s.id)));
+    expect(new Set(coached.steps.flatMap((s) => s.teaches ?? []))).toEqual(new Set(tutorial.map((s) => s.id)));
   });
 
   it("ends on two in one shut cell and him beside it", () => {

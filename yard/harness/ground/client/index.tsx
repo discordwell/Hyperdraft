@@ -17,6 +17,7 @@ import type { Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { lesson } from "./lesson.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
 import { faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
@@ -60,6 +61,7 @@ export default defineGame<Shape>({
   art,
   stage,
   audio: sharedAudio<Shape>({}),
+  lesson,
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
