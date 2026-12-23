@@ -50,6 +50,7 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
     event: (e: EventOf<G>) => (hers.acted(), heard(cueOf(e as GameEvent))),
     beat: (b) => heard(cueOfBeat(b)),
     touch: hers.touch,
+    blow: { sound: "strike.mid" },
     page: (from, to) => (hers.acted(), turned(from, to)),
     over: overTurned,
     model: (from, to) => hers.changed(held(from), held(to)),
