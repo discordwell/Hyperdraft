@@ -1,40 +1,58 @@
-// Her cargo is moved by her arms, wherever one of her containers goes or comes (asked for so, 2026-12-23). Whoever wants it asks `haul` of her (`client/ship.ts`), says which container, from where and to where, and hides it on her as long as it is on its way.
+// Her cargo is moved by her arms, wherever one of her containers goes or comes (asked for so, 2026-12-23). Whoever wants it asks `haul` of her (`client/ship.ts`), says which container or which part, from where and to where, and hides it on her as long as it is on its way.
 // The way of it is `lift.ts`, its picture `loads.ts`. It is a picture only: nothing waits for it, and `hurry` brings it home at once.
 import type { Haul, Hauling } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Room } from './bays.ts';
-import { type End, HELD, lasts } from './lift.ts';
+import { type End, HELD, lasts, type Way } from './lift.ts';
 import { type Load, loadsOn } from './loads.ts';
+import type { Stowed } from './stow.ts';
 
 /** How fast one goes, and one that is to be out of the way. */
 const PACE = 1, HURRIES = 4;
+/** What goes into her blood, or to wherever it is not seen any more, is so much smaller there, for how high it was. */
+const FADES = 0.42;
+/** How long the foot of a piece takes to sink into her, in seconds. */
+const SINKS = 0.36;
+/** Where something of hers stands, or would. `deep`: so far its foot goes down into her as it is set in. */
+export type Stood = Room & { readonly deck: boolean; readonly deep: number };
 /** What is asked of her, in the window's pixels and as she lies when no blow has moved her: the sheets go with her. */
 type Asks = {
-  /** Where this container stands in her, or would. */ readonly place: (box: string) => (Room & { readonly deck: boolean }) | null;
+  readonly place: (what: string) => Stood | null;
   /** Where that arm grows out of her, and where over her back its hand rests, and half of its palm. */ readonly arm: (arm: Haul['arm']) => { readonly root: Spot; readonly rests: Spot; readonly palm: number } | null;
-  /** Whether she has it in its place in the picture that is seen of her now. */ readonly has: (box: string) => boolean;
-  readonly look: (box: string) => Load['look'] | null; /** a dot of her picture */ readonly dot: () => number;
+  /** Whether she has it in its place in the picture that is seen of her now. */ readonly has: (what: string) => boolean;
+  /** A container by its picture, and a part by its piece. */ readonly look: (what: string) => Pick<Stowed, 'picture' | 'paint'> | { readonly piece: string } | null; /** a dot of her picture */ readonly dot: () => number;
+  /** So far the foot of this piece has sunk in; null: it stands there and nothing more is to be said of it. */ readonly sinks: (what: string, how: number | null) => void;
 };
-export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Hauling | null };
+export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Promise<Hauling | null> };
+
+const come = new Map<string, Promise<HTMLImageElement>>();
+const pictureAt = (src: string): Promise<HTMLImageElement> => { let it = come.get(src); if (it === undefined) { const im = new Image(); im.src = src; come.set(src, (it = im.decode().then(() => im))); } return it; };
 
 export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): Promise<Cargo> {
-  const loads = await loadsOn(host, before), all = new Map<string, { load: Load; readonly stands: () => void; readonly done: () => void }>(); let frame = 0, count = 0;
+  type Going = { load: Load; readonly stands: () => void; readonly done: () => void; readonly sinks: ((how: number | null) => void) | null };
+  const loads = await loadsOn(host, before), all = new Map<string, Going>(); let frame = 0, count = 0;
   const seconds = (): number => performance.now() / 1000;
   const step = (): void => {
-    for (const { id, is } of loads.step(seconds(), [...all.values()].map((q) => q.load))) { const q = all.get(id)!; if (is.stands) q.stands(); if (is.done) { all.delete(id); q.done(); } }
+    for (const { id, is } of loads.step(seconds(), [...all.values()].map((q) => q.load))) { const q = all.get(id)!; if (is.stands) { q.sinks?.(Math.max(0.01, is.sunk)); q.stands(); } if (is.done) { all.delete(id); q.sinks?.(null); q.done(); } }
     if (all.size > 0) frame = requestAnimationFrame(step); else { frame = 0; loads.step(seconds(), []); }
   };
   return {
     sheets: loads.sheets,
-    haul({ box, from, to, arm, rests, palm, held = false }) {
-      const stood = asks.place(box), own = asks.arm(arm), look = asks.look(box), k = asks.dot(); if (stood === null || own === null || look === null) return null;
-      const { wide, high } = stood;
-      const at = (p: Spot): End => ({ x: p.x, y: p.y, out: { x: p.x, y: p.y - 0.5 * high } }), hand = rests ?? own.rests, way = { from: at(from ?? stood), to: at(to ?? stood), high, before: hand, after: hand }, inside = stood.deck ? 0 : 1;
-      const id = `${box} ${++count}`, skips = held ? HELD : 0, now = seconds(); let stands = (): void => undefined, done = (): void => undefined;
-      const load: Load = { id, way, root: own.root, began: now - skips / PACE, born: now, quick: PACE, look, wide, palm: palm ?? own.palm, k, shade: [from === null ? inside : 0, to === null ? inside : 0], hers: () => to === null && asks.has(box) };
-      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }; all.set(id, { load, stands, done }); if (frame === 0) frame = requestAnimationFrame(step);
-      const end = (): void => { all.delete(id); stands(); done(); };
-      return { ...told, end, hurry: () => { const q = all.get(id); if (q === undefined || q.load.quick === HURRIES) return; const t = (seconds() - q.load.began) * q.load.quick; if (t >= lasts(way).all) return end(); q.load = { ...q.load, quick: HURRIES, began: seconds() - t / HURRIES }; } };
+    async haul({ what, from, to, large, small, size, arm, rests, palm, held = false, pace = PACE }) {
+      const got = what === null ? null : asks.look(what), box = got !== null && 'paint' in got ? got : null, [other, piece] = await Promise.all([large?.src ?? null, got !== null && 'piece' in got ? got.piece : small?.src ?? null].map((src) => (src === null ? null : pictureAt(src))));
+      const own = asks.arm(arm), stood = what === null ? null : asks.place(what); if (own === null || (from ?? stood) === null || (to ?? stood) === null) return null;
+      // In her, or where it goes into her, it is as large as `inner`, and away from her as `outer`.
+      const high = stood?.high ?? small?.high ?? FADES * (large?.high ?? 0), inner = { wide: stood?.wide ?? 0, high }, outer = box === null ? { wide: 0, high: large?.high ?? high } : size ?? inner, inside = (is: Spot | null, begins: boolean): boolean => is === null || (what === null && begins === (small?.leaves === true)), ends = [inside(from, true), inside(to, false)] as const;
+      const shown = other ?? piece, its = piece ?? other; if (box === null && (shown == null || its == null)) return null;
+      const look: Load['look'] = box !== null ? { ...box, sizes: [ends[0] ? inner : outer, ends[1] ? inner : outer] } : { ends: [ends[0] ? { picture: its!, high } : { picture: shown!, high: outer.high }, ends[1] ? { picture: its!, high } : { picture: shown!, high: outer.high }], fades: stood === null && small === undefined };
+      // The hand has it by its upper edge: that is where it is to be, however high it is there. A piece is set on her a little over its seat.
+      const deep = to === null ? stood!.deep : 0, at = (p: Spot, tall: number): End => { const y = p.y + (high - tall) / 2; return { x: p.x, y, out: { x: p.x, y: y - 0.5 * high } }; }, hand = rests ?? own.rests;
+      const goes: Way = { from: at(from ?? stood!, ends[0] ? high : outer.high), to: at(to ?? { x: stood!.x, y: stood!.y - deep }, ends[1] ? high : outer.high), high, before: hand, after: hand, ...(deep > 0 ? { sinks: { deep, long: SINKS } } : {}) }, dim = stood === null || stood.deck || box === null ? 0 : 1;
+      const id = `${what} ${++count}`, skips = held ? HELD : 0, now = seconds(); let stands = (): void => undefined, done = (): void => undefined;
+      const load: Load = { id, way: goes, root: own.root, began: now - skips / pace, born: now, quick: pace, look, palm: palm ?? own.palm, k: asks.dot(), shade: [from === null ? dim : 0, to === null ? dim : 0], hers: () => to === null && asks.has(what!) };
+      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }, sinks = deep > 0 ? (how: number | null): void => asks.sinks(what!, how) : null; sinks?.(0); all.set(id, { load, stands, done, sinks }); if (frame === 0) frame = requestAnimationFrame(step);
+      const end = (): void => { if (!all.delete(id)) return; sinks?.(null); stands(); done(); };
+      return { ...told, end, hurry: () => { const q = all.get(id); if (q === undefined || q.load.quick === HURRIES) return; const t = (seconds() - q.load.began) * q.load.quick; if (t >= lasts(goes).all) return end(); q.load = { ...q.load, quick: HURRIES, began: seconds() - t / HURRIES }; } };
     },
   };
 }

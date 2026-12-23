@@ -27,7 +27,7 @@ export function useSetDown(see: Fight | null, containers: number, phone: boolean
       if (gone) return; if (hurried || performance.now() - since > WAITS) return stands();
       const at = placeOf(box), ship = her(), lent = at === null || ship?.haul === undefined ? null : (stageNow()?.lends(at.x) ?? null); if (at === null || ship?.haul === undefined || lent === null) { frame = requestAnimationFrame(begins); return; }
       back = lent.back; const { arm, rests, palm } = lent, root = placeOf(`arm:${arm[0]}/${arm[1]}`) ?? at, over = Math.min(at.y, root.y), side = root.x > at.x ? 1 : -1;
-      void ship.haul({ box, from: { x: at.x - side * FROM.x * palm, y: over - FROM.y * palm }, to: null, arm, rests, palm, held: true }).then((h) => { if (h === null || gone) { h?.end(); home(); return stands(); } hauling = h; if (hurried) h.hurry(); void h.stands.then(stands); void h.done.then(home); }, () => { home(); stands(); });
+      void ship.haul({ what: box, from: { x: at.x - side * FROM.x * palm, y: over - FROM.y * palm }, to: null, arm, rests, palm, held: true }).then((h) => { if (h === null || gone) { h?.end(); home(); return stands(); } hauling = h; if (hurried) h.hurry(); void h.stands.then(stands); void h.done.then(home); }, () => { home(); stands(); });
     };
     begins(); addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true);
     return () => { gone = true; cancelAnimationFrame(frame); removeEventListener('pointerdown', hurry, true); removeEventListener('keydown', hurry, true); home(); hauling?.end(); };

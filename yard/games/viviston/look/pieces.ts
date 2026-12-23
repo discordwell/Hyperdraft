@@ -19,7 +19,7 @@ export function machineOf(parts: readonly string[]): People {
 /** A piece in its seat. `hide`: her strip there; `lit`: how brightly it is lit; `faint`: it is only thought of; `in`: how far it has come to its seat, and `shut`: how far its foot has sunk in and her hide has closed over it, 0 to 1 each. */
 export type Piece = { readonly at: Room; readonly picture: HTMLImageElement; readonly hide: Hide; readonly lit: number; readonly faint: boolean; readonly in: number; readonly shut: number };
 /** The lowest part of a piece is its foot: it goes into her hide. */
-const FOOT = 0.2;
+export const FOOT = 0.2;
 export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut }: Piece): void {
   const open = 1 - shut, foot = y + high / 2, gum = foot - FOOT * high, a = wide * (0.4 + 0.09 * open), b = high * (0.05 + 0.05 * open), s = high / im.naturalHeight, w = im.naturalWidth * s, near = 1 + 0.5 * (1 - set);
   g.save(); if (faint) g.globalAlpha = 0.5;
