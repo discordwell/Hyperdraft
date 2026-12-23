@@ -1,6 +1,7 @@
 import { GROUND, INK as I, RUN } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
 import { gate, groundAt, heights, house, lampPost, land, pillar, room } from "./land.ts";
+import { cart, laid, lampOf, shaded, type CartAt } from "./stall.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // Both halls turn the same way as the court. The copy sits against
@@ -41,34 +42,14 @@ export function entrance(w: number, h: number) {
   return r.contact();
 }
 
-// The yard before the house: turf, darker to its far edge, `depth` rows back.
-export function yard(r: Raster, depth: number) {
+// Turf before the house, darker to its far edge, `depth` rows back; the trodden road across it, its middle on row `road`.
+export function yard(r: Raster, depth: number, road?: number) {
   const n = Math.ceil(r.w/24)+4;
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
-    r.box(i*12,-12,j*12,12,12,12,seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
+    const off = road === undefined ? Infinity : Math.abs(k-road), trod = off < 2 || off === 2 && seed%3 > 0;
+    r.box(i*12,-12,j*12,12,12,12,trod ? I.oak : seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
   }
-}
-
-// The house's front at its door, its corner at (x, z): coursed stone running
-// off to the left, a plank door between granite jambs on a step, a lamp over
-// it, a lit window further left, and the copper eave and roof.
-function houseFront(r: Raster, x: number, z: number, u: number) {
-  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "grain", light = 0) =>
-    r.box(x+a*u,b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(a+b));
-  for (let a=-48;a<0;a+=4) for (let b=0;b<24;b+=4) put(a,b,0,4,4,6,I.stone,"rock",-5-Math.abs(a+b)/4%2);
-  for (const a of [-10,-3]) put(a,0,-1,1,16,1,I.granite,"rock",-2);
-  put(-11,16,-1.5,10,2,1.5,I.granite,"bed",-2);
-  for (let a=-9;a<-3;a+=2) put(a,0,-.5,2,16,.5,I.wine,"grain",-2-Math.abs(a)%2);
-  put(-5,7,-1,1,1,.5,I.brass,"steel");
-  put(-11,0,-4,10,1,4,I.slate,"bed",-3);
-  put(-7,19,-1.5,2,1,1.5,I.iron,"steel");
-  put(-7.5,18,-3,3,1,3,I.brass,"steel");
-  put(-7,19,-2.5,2,3,2,I.lamp,"glass");
-  put(-22,8,-.5,4,6,.5,I.lamp,"glass",-1);
-  put(-20.5,8,-1,1,6,.5,I.oak,"grain",-2);
-  put(-23,7,-1.5,6,1,1.5,I.wood,"grain",-3);
-  for (let j=0;j<5;j++) put(-50,24+2*j,-4+3*j,52,2,10-j,I.copper,"bed",-3+j%2);
 }
 
 // The sky over the house at night: a star in each column that `clear` leaves in
@@ -83,50 +64,22 @@ export function night(r: Raster, clear: (x: number) => boolean, moon: number | n
     if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(moon+j,r.h-14+k,1,1,I.moon);
 }
 
-// ADDENDUM-13 item 3 (2026-12-20): Tansy at the door, at night. The house's
-// door stands in the `side` texels at the left, and so do the stars and the
-// moon there and in those at the right. Between them there is only the sky, the
-// bluffs and the yard. A side too narrow for the door goes without it. Her
-// handcart stood at the right until 2026-12-22: the pack stands over that side,
-// and a player took the wheels under it for somebody's boots.
-export function doorstep(w: number, h: number, side: number) {
-  const r=land(w,h);
-  night(r,x => x < side || x >= w-side,side >= 12 ? Math.round(w-side/2) : null);
-  heights(r,false);
-  const door = side >= 18 ? groundAt(r,side+3,62,1) : null;
-  if (door) r.lamp(door.x-12,40,door.z-4,30);
-  yard(r,10);
-  if (door) houseFront(r,door.x,door.z,2);
-  return r.contact();
-}
-
-// 2026-12-22, the coordinator: "Give her page the place of the act you are in: her lamp and her sheep on the Stair, and in
-// the Old Country." A player met her in Act 2 and stood in Act 1's meadow. She is at the house's door in Act 1 alone. Further
-// down she has set her lamp on the floor of the act's own hall, her sheep by it: in front, under her wares, where the page
-// leaves the floor in sight, and short of the pack.
-export function herPlace(place: Place, w: number, h: number, side: number) {
-  if (place === "fell") return doorstep(w,h,side);
-  const lamp = { u: Math.round(w*.4), v: 9 };
-  const r = room(place,w,h,false,{ burning: 0, none: true, hers: lamp });
-  const post = groundAt(r,lamp.u,lamp.v,1), sheep = groundAt(r,Math.round(w*.31),6,1);
-  r.layer();
-  lampPost(r,post.x,0,post.z);
-  ewe(r,sheep.x,sheep.z);
-  return r.contact();
-}
-
-// A sheep, its feet about (x, z), looking to the right.
-function ewe(r: Raster, x: number, z: number) {
-  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "hide", light = 0) =>
-    r.box(x+a,b,z+c,w,h,d,ink,grain,light,Math.abs(a+b+c));
-  for (const a of [-6,2]) for (const c of [0,5]) put(a,0,c,2,4,2,I.furDeep);
-  put(-8,4,-1,13,7,9,I.beard,"rock");
-  put(-7,11,0,11,2,7,I.beard,"rock",1);
-  put(5,7,0,5,6,6,I.oak,"hide",1);
-  put(4,12,-1,4,3,8,I.beard,"rock",1);
-  for (const c of [-2,6]) put(6,10,c,2,2,2,I.oak);
-  put(7,10,-.5,2,2,.5,I.eye);
-  put(8,10,-1,1,2,.5,I.key);
+// 2026-12-23: the trader's stop is a stall by the road, and nobody stands at it (skin/stall.ts has the cart and the crusher
+// the page stands beside it). By the road over the fell in Act 1; further down, on the floor of the act's own hall
+// (2026-12-22: a player came on it in Act 2 and stood in Act 1's meadow).
+const YARD_DEEP = 10;
+export function roadside(place: Place, w: number, h: number, at: CartAt) {
+  const lamp = lampOf(at), under = groundAt({ w },lamp.x,at.ground,1);
+  const light = [under.x,lamp.y-at.ground,under.z,58] as const;
+  const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: [light] },YARD_DEEP);
+  if (place === "fell") {
+    night(r,() => true,Math.round(w*.965));
+    heights(r,false);
+    r.lamp(...light);
+    yard(r,YARD_DEEP,Math.round(at.ground/6));
+  }
+  shaded(r,at.from-6,at.ground-1,at.to-at.from+16,6);
+  return laid(r.contact(),cart(w,h,at));
 }
 
 // 2026-12-23, the coordinator: the run's first page stands in the garden, "the low stones" its wall, "trodden flat where the

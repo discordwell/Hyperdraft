@@ -20,9 +20,9 @@ import { engine } from "../engine.tsx";
 import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { FRAME, KEY } from "../shape.tsx";
-import { OPEN_REMOVAL, traderLine } from "../stall.tsx";
-import { TAKE_LINE, rewardKind, route, stockLine } from "../views.tsx";
+import { CRUSHER_ART, FRAME, KEY } from "../shape.tsx";
+import { OPEN_REMOVAL } from "../stall.tsx";
+import { TAKE_LINE, goneWords, rewardKind, route, stockLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
@@ -166,9 +166,9 @@ describe("the stops of the map that are no fight", () => {
     for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
   });
 
-  // LN28 (the maintainer): gold had no use; Tansy at the door takes it. 2026-12-22 (BRIEF 5.103): she trades (stall.tsx;
+  // LN28 (the maintainer): gold had no use; the trader's stop takes it. 2026-12-22 (BRIEF 5.103): cards are traded (stall.tsx;
   // trader.test.tsx holds the trade itself).
-  it("draws the trader: what she trades and what she sells, a control for every legal action, and the way out", () => {
+  it("draws the stall: what is traded and what is sold, a control for every legal action, and the way out", () => {
     const s = frame(FRAME.trader);
     const store = storeOf(s);
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
@@ -177,9 +177,9 @@ describe("the stops of the map that are no fight", () => {
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
     for (const k of ["tradeCard", "removeCard", "leaveFence"]) expect(kinds).toContain(k);
-    expect(page).toContain(`>${html(traderLine(true, false, false)!)}<`);
-    expect(page).toContain(`data-host="trader"`);
-    expect(page).toContain(`data-art="bust/trader"`);
+    // 2026-12-23, as asked: nobody stands at it and nothing speaks (trader.test.tsx). Its crusher is drawn.
+    expect(page).not.toContain("data-host=");
+    expect(page).toContain(`data-art="${CRUSHER_ART}"`);
     // Every legal action has its control on the page by its gesture, as the frames runner holds it (gfx/run.ts).
     const drawnHere = (at: string): boolean => {
       // A card of the pack is found by its zone and its uid, two marks.
@@ -195,7 +195,7 @@ describe("the stops of the map that are no fight", () => {
     for (const c of [...fence!.cards, ...fence!.secondShelf!]) expect(page, c.card.name).toContain(html(c.card.name));
     for (const c of fence!.secondShelf!) expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    // Each card she would take out is one to pick once her deck is opened, and no card she would not is.
+    // Each card that may go is one to pick once the deck is opened, and no other is.
     expect(page).not.toContain('data-control="pick-out:');
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
@@ -206,7 +206,7 @@ describe("the stops of the map that are no fight", () => {
   // nothing to pay for (core run/fence.ts `leaveIfOneWay`), and the frame "trader-removed", pressed as it is placed, held
   // too little gold for any card after it, so its page was the next fight's: no page showed the card taken out. The
   // frame is placed here as the graphics loop places it, its press included.
-  it("draws the card just taken out, named, in the take-out tile's place", () => {
+  it("draws the card just taken out, named, going down in the crusher", () => {
     const f = frames.find((x) => x.id === FRAME.traderRemoved);
     const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
     if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
@@ -222,7 +222,7 @@ describe("the stops of the map that are no fight", () => {
     const after = pageOf(store);
     expect(after).not.toContain('data-region="take-out"');
     expect(after).toContain(`data-removed="${uid}"`);
-    expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
+    expect(after).toContain(html(goneWords(name).line));
   });
 
   it("places the frame after a trade on her page, one of hers traded for and marked in the pack", () => {
@@ -238,11 +238,7 @@ describe("the stops of the map that are no fight", () => {
   // Regression (G2 r1 p1, looker-rules 7): after the removal, with too little gold for any card, the line still said
   // "Buy a card with gold." over three prices out of reach.
   it("never tells the player to do what the visit no longer allows", () => {
-    expect(traderLine(true, true, true)).toBe("Drag your card onto hers, or press both.");
-    expect(traderLine(false, true, true)).toBe("Buy a card with gold.");
-    expect(traderLine(false, false, true)).toBe("Buy a keepsake with gold.");
-    expect(traderLine(false, false, false)).toBeNull();
-    // The first pack alone, and no gold to go with it: nothing of hers can be had.
+    // The first pack alone, and no gold to go with it: nothing there can be had.
     const s = frame(FRAME.trader);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).filter(([, c]) => game.content.cards[c.card]!.rarity === "starter"));
     const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10, deck } } } as DelveState;

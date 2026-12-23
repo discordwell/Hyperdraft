@@ -42,7 +42,8 @@ import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, pho
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
@@ -407,16 +408,19 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     }
   });
 
-  it("says the card the trader took out in the take-out tile's place, not a card cut to a strip", () => {
+  it("says which card the crusher took on all of the crusher, a finger's size, the card's picture going down in it", () => {
     for (const s of TWO) {
       const { markup } = onPhone(frame("trader-removed"), s, "mouse", (store) => {
         const k = store.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "removeCard")!.key;
         expect(store.press(k)).toBeNull();
       });
-      const row = tagsWith(markup, { "data-gone-row": null });
-      expect(row.length, at(s)).toBe(1);
-      expect(boxOf(row[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(markup).not.toContain('data-card-zone="removed"');
+      const crusher = tagsWith(markup, { "data-removal": "used" });
+      expect(crusher.length, at(s)).toBe(1);
+      expect(Math.min(boxOf(crusher[0]!).w, boxOf(crusher[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-removed": null }).length, at(s)).toBe(1);
+      const says = /aria-label="([^"]+) is out of your deck"/.exec(markup)?.[1];
+      expect(says, at(s)).toBeDefined();
+      expect(markup, at(s)).toContain(`The crusher took ${says}. It&#x27;s out of your deck for good.`);
     }
   });
 
@@ -752,15 +756,16 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     }
   });
 
-  it("opens the deck only on a press of the tile, and Back, a finger's size, shuts it with nothing taken", () => {
+  it("opens the deck only on a press of the crusher, and Back, a finger's size, shuts it with nothing taken", () => {
     const st = rich(frame(FRAME.trader), 999);
     for (const s of PHONES) {
       const shut = onPhone(st, s).markup;
       const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
       expect(offer.length, at(s)).toBe(1);
-      // The press is the whole of its tile, whose box is a finger's size.
-      expect(offer[0], at(s)).toContain("width:100%;height:100%");
-      expect(boxOf(tagsWith(shut, { "data-removal": "open" })[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      // The press is the whole of its picture, a finger's size.
+      const crusher = boxOf(tagsWith(shut, { "data-removal": "open" })[0]!);
+      expect(offer[0], at(s)).toContain(`width:${crusher.w}px;height:${crusher.h}px`);
+      expect(Math.min(crusher.w, crusher.h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(shut).not.toContain('data-region="take-out"');
       // The harness reaches a card of her deck through the tile, the first control of its gesture (gestures.tsx `via`).
       for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });
@@ -793,7 +798,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
   });
 
   // 2026-12-22: under the pack, a finger on its way to the tile scrolled the pack, and the card was never lifted.
-  it("stands the take-out tile across from the pack, a finger's size, with its price and why no card may go", () => {
+  it("stands the crusher across from the pack, a finger's size, with its price and why no card may go", () => {
     for (const [gold, stock] of [[999, "open"], [40, "short"]] as const)
       for (const s of PHONES) {
         const st = rich(frame(FRAME.trader), gold);
@@ -1097,9 +1102,9 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
 
   // Regression (verify-r1, blocking): her line, drawn in the display face's capitals, was measured in the body face: it
   // took a line more than its room in WebKit.
-  it("gives her line the room it takes in the face it is drawn in, over her cards", () => {
+  it("gives why a card trades for nothing the room it takes in the face it is drawn in, over the cards", () => {
     for (const s of PHONES)
-      for (const line of [traderLine(true, true, true)!, traderLine(false, true, true)!, traderLine(false, false, true)!]) {
+      for (const line of STALL_WHYS) {
         const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line, leftover: 0 });
         const r = l.parts.find((p) => p.name === "line")!.r;
         expect(wrap(line, 12, r.w, "display").lines, `${at(s)} "${line}"`).toBe(1);

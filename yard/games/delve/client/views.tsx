@@ -9,7 +9,7 @@
 // the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
-// rest, Keld's bench and Tansy's trade beside the fights. How these pages look is G2's; they are built from the shell's
+// rest, Keld's bench and the stall's trade beside the fights. How these pages look is G2's; they are built from the shell's
 // parts and say what the engine does.
 //
 // G2 (the pages unit, 2026-12-12; run/results/G2/r1/p0/architect.md): every card a page draws stands in a peek
@@ -1345,34 +1345,6 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 }
 
 /**
- * The people who keep the stops between fights, by the art run's id of their bust (G1: `bust.<id>`), each with their
- * name and what they do there, a tooltip (screens.json: Merchant, "Tansy, at the house's door"; Rest site, "Keld's
- * forge"). Regression (G2 r1 p1, looker-rules 3): the trader and the bench were plain lists with no one at them, and the
- * cast stage's busts of both were drawn on no page.
- */
-export const HOSTS = {
-  // A4 r4 fixer (2026-12-20; L102): her keepsakes are on her counter beside her cards (economy `fence.relics`).
-  trader: { name: "Tansy", line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-} as const;
-export type Host = keyof typeof HOSTS;
-
-/**
- * A host's bust as the first thing of the row they stand by, at that row's height: a picture, never a control.
- * Regression (seen on the pages, 2026-12-22): it hung beside the event's picture, a card's height tall outside the row's
- * box, and covered the first words of the story under them (Keld's Cottage, at 1728 by 934).
- */
-export function HostBust(props: { readonly who: Host; readonly size: number }) {
-  const h = HOSTS[props.who];
-  const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
-  const { size } = props;
-  return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ flex: "none", alignSelf: "flex-start", width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-      <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
-    </span>
-  );
-}
-
-/**
  * A card the trader sells for gold: pressing it buys it, its price under it. What pressing it does is drawn as a claim
  * the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price costs that much gold.
  *
@@ -1420,6 +1392,9 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
  */
 export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", padding: "1px 8px" };
 
+/** A price tag as it hangs on a ware (2026-12-23): paper, cut to a point at its left where its string goes through. */
+export const PRICE_TAG: CSSProperties = { background: "var(--paper)", color: "var(--on-paper)", padding: "1px 8px 1px 14px", clipPath: "polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%)" };
+
 /**
  * A ware's price under it, on its tag: the gold glyph and the price. A ware the gold does not reach says so by its face,
  * dimmed and no control, and its tooltip; its price reads as any other's. A ware bought keeps its price's room, so nothing
@@ -1428,7 +1403,7 @@ export const ON_TAG: CSSProperties = { background: RUN.shut[1], color: "var(--pa
  */
 export function WarePrice(props: { readonly price: number; readonly stock: Stock; readonly claims: Readonly<Record<string, string>> }) {
   return (
-    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...ON_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
+    <span className="display" {...props.claims} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", ...PRICE_TAG, visibility: props.stock === "sold" ? "hidden" : undefined }}>
       <Glyph name="gold" size={18} />
       <span>{props.price}</span>
     </span>
@@ -1482,30 +1457,29 @@ export function SoldMark(props: { readonly glyph: "deck" | "relic" | "out" }) {
 type KeepsakeForSale = FenceView["relics"][number];
 
 /**
- * A keepsake she sells (ADDENDUM-12, 2026-12-19; LN538, LN541): its picture and name, a card's size, the whole of it the
- * button that buys it, its price under it as a card's is, and what it does in its tooltip (as Spire's shop holds its
- * relics). Drawn whether or not the gold reaches it: out of reach, dimmed (its price reads as any other's), and its
- * tooltip says the gold it costs and the gold there is; bought, faded under the keepsake's glyph. Regression: only a
- * keepsake the gold reached was drawn, as a plain button with the engine's name for it.
+ * A keepsake for sale (ADDENDUM-12, 2026-12-19; LN538, LN541): the thing itself standing on the cart's shelf under its
+ * name (2026-12-23: on a paper tile it read as another card), the whole of its place the button that buys it, its price on
+ * the shelf's board as a card's is, and what it does in its tooltip. Drawn whether or not the gold reaches it: out of
+ * reach, its picture dimmed (its price reads as any other's), and its tooltip says the gold it costs and the gold there is;
+ * bought, faded under the keepsake's glyph. Regression: only a keepsake the gold reached was drawn, as a plain button with
+ * the engine's name for it.
  */
 export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: ActionKey | null; readonly gold: number; readonly size: Size }) {
   const r = props.relic;
+  const { w, h } = props.size;
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const pic = Math.round(props.size.w * 0.62);
   const ink = wareInk(stock);
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
-        <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
-            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
-              <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
-            </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
-              {r.name}
-            </span>
+        <span className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+          <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px", ...ink.words }}>
+            {r.name}
+          </span>
+          <span aria-hidden="true" style={{ width: w, height: Math.min(w, h - 64), flex: "none", ...ink.picture }}>
+            <Art artKey={keepsakeArt(r.relic)} w={w} h={Math.min(w, h - 64)} fit="contain" />
           </span>
           {stock === "sold" && <SoldMark glyph="relic" />}
         </span>
@@ -1519,9 +1493,9 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
 const REMOVE_RING: CSSProperties = { outline: "var(--stroke) dashed var(--hot)", outlineOffset: 6, borderRadius: 8 };
 
 /** What the card the trader just took out says. */
-export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
+export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `The crusher took ${name}. It's out of your deck for good.` });
 
-/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the take-out tile's place, or what `says`. */
+/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it, or what it `says`. */
 export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string }; readonly size?: Size }) {
   const c = props.card;
   const size = props.size ?? SMALL;
