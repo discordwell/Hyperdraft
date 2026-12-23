@@ -214,10 +214,14 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
   await waitIdle(page);
   if (action.t === "leaveFence" || action.t === "finishStudy") throw new Error(`the client takes no day off that does nothing there: ${what} then ${then}`);
   await openDayOff(page, what);
-  if (action.t === "removeCard") {
-    await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
-    await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+  if (action.t === "removeCard") await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
+  // A card its list shows by another, equal one.
+  const stacked = action.t === "removeCard" ? `[data-region=remove-dialog] [data-card-uid="${action.card}"]` : action.t === "upgrade" ? `[data-region=dayoff-look] ${pickSel(then)}` : null;
+  if (stacked !== null && !(await visible(page, stacked))) {
+    await actItself(page, `offDuty:${what}`);
+    return actItself(page, then);
   }
+  if (action.t === "removeCard") await page.locator(stacked!).click();
   if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);

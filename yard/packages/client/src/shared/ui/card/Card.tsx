@@ -262,8 +262,9 @@ const PAIRED_TAB = 14;
 const ART_STEPS = [1, 0.75, 0.5, 0.25, 0] as const;
 /** A face drawn narrower than its height was made for (a full hand) gives the room under a short text to its picture: this share of its height. */
 const TALL_ART = 0.32;
-/** The line height of a text that has taken the whole art strip. */
+/** The line height of a text that has taken the whole art strip; over a PAIRED tab closer still. */
 const ART_LAST_LINE = 1.08;
+const PAIRED_LAST_LINE = 1.04;
 
 /** A size the rules are tried at with a height of the picture (an index of the face's art heights). */
 type TextStep = { readonly px: number; readonly art: number };
@@ -375,7 +376,9 @@ export function Card(props: CardProps) {
   const dead = marks !== undefined && marks.dead.length > 0;
   const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
-  const typeWord = props.typeWord !== false;
+  // Its tag hangs on the picture's foot. A picture that gave the words all its height leaves the tag no place but the name's
+  // foot, which it covered (a list of cards, 2026-12-23): the bar's colour says the type there.
+  const typeWord = props.typeWord !== false && !(bar && artH === 0);
   // The change an upgrade makes is a block of colour behind the words, which needs the room at the card's sides that bare
   // words leave by themselves.
   const marked = props.was !== undefined && props.was.text !== f.text;
@@ -498,7 +501,7 @@ export function Card(props: CardProps) {
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
         {!wordless && (
-          <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={textSize} data-fit-art={Math.max(0, art - grown)} style={{ fontSize: textSize, lineHeight: art === arts.length - 1 ? ART_LAST_LINE : art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
+          <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={textSize} data-fit-art={Math.max(0, art - grown)} style={{ fontSize: textSize, lineHeight: art === arts.length - 1 ? (paired ? PAIRED_LAST_LINE : ART_LAST_LINE) : art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
             {marked ? <DiffText was={props.was!.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
           </div>
         )}
