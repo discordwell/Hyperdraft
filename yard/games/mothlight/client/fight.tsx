@@ -290,7 +290,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {choice === null && <LanternStake lantern={o.lantern} wick={wick} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends" style={{ padding: "0 0 12px" }}>
+              <EndBoard lit={null} />
               <b>Done</b>
             </ActionButton>
           ) : choice !== null ? null : <EndTurn says={ending} action={end} dress={dress} />}

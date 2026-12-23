@@ -196,14 +196,18 @@ function Flying({ i, x, y, tall, to, pace, onOver }: Spark & { readonly pace: nu
   return <i ref={el} className="spent-flame" style={{ left: x - tall * 0.3, top: y - tall, width: tall * 0.6, height: tall }}><img src={flameUrl(false)} alt="" draggable={false} /></i>;
 }
 
-/** What the end of the turn stands on: a name board on its posts, and the lamp whose wick the last flame lights. */
-export function EndBoard({ lit }: { readonly lit: boolean }) {
+/** What the end of the turn stands on: a name board on its posts, and the lamp whose wick the last flame lights (null: no lamp). */
+export function EndBoard({ lit }: { readonly lit: boolean | null }) {
   return (
     <span className="end-board" aria-hidden="true">
       <img className="board" src={boardUrl()} alt="" draggable={false} width={BOARD.w} height={BOARD.h} />
-      <i className="lamp-glow" data-on={lit ? "" : undefined} />
-      <img className="lamp" src={lampUrl(false)} alt="" draggable={false} />
-      <img className="lamp" data-lamp-lit="" data-on={lit ? "" : undefined} src={lampUrl(true)} alt="" draggable={false} />
+      {lit !== null && (
+        <>
+          <i className="lamp-glow" data-on={lit ? "" : undefined} />
+          <img className="lamp" src={lampUrl(false)} alt="" draggable={false} />
+          <img className="lamp" data-lamp-lit="" data-on={lit ? "" : undefined} src={lampUrl(true)} alt="" draggable={false} />
+        </>
+      )}
     </span>
   );
 }

@@ -13,7 +13,7 @@ const CARD = `${F} [data-hand-card]`;
 /** A card that goes nowhere now, or, while a card asks for one of the hand, cannot be the one. */
 const DARK = `:is(${F} [data-hand-card][data-cant], ${F}[data-asks] [data-hand-card]:not(:has(> [data-control="answer"])))`;
 /** A card on its way: a copy of the one in the hand, with the dark still on it. */
-const FLOWN = '[data-form="desk"] [data-fx="card"]';
+const FLOWN = 'body[data-page-kind="fight"] [data-form="desk"] :is([data-fx="card"], [data-drag-ghost], [data-drag-back])';
 /** A card that is up out of the water: pointed at, gone to by the keys, picked up. */
 const UP = `:is(${F}:not([data-won]) [data-hand-card]:is(:hover, [data-up], :has(> :focus-visible)))`;
 /** The water stands 8 px over the foot of a card that floats. */
@@ -67,23 +67,27 @@ ${CARD} > :is(button, [role="button"]) { pointer-events: auto; transform-origin:
 /* Up, a card still answers where its foot stood: the pointer that raised it from there would lose it again. */
 ${CARD} > :is(button, [role="button"])::before { content: ""; position: absolute; inset: 0 0 -${SINKS.desk + 20}px; }
 ${SWELL.map(([t, at], i) => `${CARD}:nth-child(${i + 1}) { --swell: ${t}s; --from: -${at}s; }`).join("\n")}
-@keyframes hand-swell { 0%, 100% { transform: translateY(1px) rotate(-0.35deg); } 50% { transform: translateY(-2px) rotate(0.3deg); } }
+/* It rests at the top and in the trough: a driven browser presses only what stands still (Playwright timed out on a card that never did, 2026-12-23). */
+@keyframes hand-swell { 0%, 20%, 100% { transform: translateY(1px) rotate(-0.35deg); } 50%, 70% { transform: translateY(-2px) rotate(0.3deg); } }
 
 /* Up out of the water toward us: dry, straight, still and whole, those beside it making way. */
 ${UP} { --sink: -3px; z-index: 40 !important; transition: --sink 130ms ${RISING}, --aside 130ms ${RISING}, --dark 200ms ease-out; }
-${UP}[data-up] { --sink: 9px; }
+${UP}[data-up] { --sink: 15px; }
 ${UP} > :is(button, [role="button"]) { scale: 1.07; animation: none; -webkit-mask: none; mask: none; }
+/* A narrow one is read in the shell's large one, which stands over it. */
+${UP}:has([data-card-spine]) > :is(button, [role="button"]) { scale: 1; }
 ${CARD}:has(+ [data-hand-card]:hover) { --aside: -8px; }
+${CARD} [data-hand-key] { translate: 0 var(--sink); }
 ${CARD}:hover + [data-hand-card] { --aside: 8px; }
 /* What cannot be paid for gives no more than this: it dips and its light gutters. */
 ${DARK}:active { --sink: 7px; }
 ${DARK}:active > :is(button, [role="button"]) { opacity: 0.8; }
 
 /* Paper in the lantern's light, from the side it stands on; and the same paper with no light on it. */
-:is(${CARD}, ${FLOWN}, .ph-place) { --lit-card: var(--card); --lit-ink: var(--on-card); --lit-frame: var(--card-frame); }
+:is(${CARD}, ${FLOWN}, .ph-slot) { --lit-card: var(--card); --lit-ink: var(--on-card); --lit-frame: var(--card-frame); }
 :is(${CARD}, ${FLOWN}, .ph-slot) :is(.card, .ph-rest) { --card: ${dims("var(--lit-card)", "#172848")}; --on-card: ${dims("var(--lit-ink)", "#d3e4ee")}; --card-frame: ${dims("var(--lit-frame)", "#46658a")}; }
 :is(${DARK}, ${FLOWN}:has(.card-cost[data-playable="false"]), .ph-slot[data-dark]) .card { --kind: #46658a; --rarity-starter: #46658a; --rarity-common: #46658a; --rarity-special: #46658a; --rarity-uncommon: #3f78a8; --rarity-rare: #96783f; }
-${FLOWN}:has(.card-cost[data-playable="false"]) { --dark: 1; }
+:is(${FLOWN}:has(.card-cost[data-playable="false"]), [data-fx="card"] .ph-slot[data-dark]) { --dark: 1; }
 :is(${CARD}, .ph-slot) .card:is(.card, .card)::before, :is(${CARD}, .ph-slot) .card::after { content: ""; position: absolute; inset: 0; border-radius: 9px; pointer-events: none; opacity: calc(1 - var(--dark)); }
 ${CARD} .card::before { z-index: -1; box-shadow: -5px 2px 30px 3px rgba(${LAMP}, 0.42), 0 0 9px rgba(${HEART}, 0.5); }
 ${CARD} .card::after { background: linear-gradient(104deg, rgba(${LAMP}, 0.36), rgba(${LAMP}, 0.1) 34%, rgba(${LAMP}, 0) 58%, rgba(${NIGHT}, 0.1)); }
@@ -91,6 +95,7 @@ ${CARD} .card::after { background: linear-gradient(104deg, rgba(${LAMP}, 0.36), 
 ${DARK} .card-kind { color: #e8f3f9; }
 /* What a card costs is written on a flame of the dish, and on a cold one where the dish has too few. */
 :is(${CARD}, ${FLOWN}) .card-cost.card-cost, .ph-slot .ph-cost.ph-cost { background: ${dims(FLAME, "#0e1b36")}; color: ${dims("#2b1430", "#e8f3f9")}; border: 1.5px solid ${dims("#a8611f", "#7090ae")}; }
+body[data-page-kind="fight"] :is([data-region="fight"], [data-fx="card"], [data-drag-ghost], [data-drag-back]) .card-cost.card-cost[data-playable="true"] { background: ${FLAME}; color: #2b1430; border: 1.5px solid #a8611f; }
 ${UP}${"[data-cant]"} .card-window { opacity: 0.8; }
 
 ${CARD} .card-cost { position: relative; z-index: 1; }
@@ -152,7 +157,7 @@ ${F} [data-control="undo"] { font-size: 16px !important; min-height: 46px; }
 .ph-place:has(> [data-lifted]) { --sink: -${LIFT}px; transition: --sink 120ms ${RISING}, --dark 200ms ease-out; }
 .ph-place > .ph-slot { inset: 0; translate: 0 var(--sink); -webkit-mask: ${PHONE_THROUGH}; mask: ${PHONE_THROUGH}; -webkit-mask-clip: no-clip; mask-clip: no-clip; animation: hand-rides var(--swell, 5s) ease-in-out var(--from, 0s) infinite; }
 ${SWELL.map(([t, at], i) => `.ph-place:nth-child(${i + 1}) { --swell: ${t}s; --from: -${at}s; }`).join("\n")}
-@keyframes hand-rides { 0%, 100% { transform: translateY(0.5px) rotate(-0.3deg); } 50% { transform: translateY(-1.5px) rotate(0.3deg); } }
+@keyframes hand-rides { 0%, 20%, 100% { transform: translateY(0.5px) rotate(-0.3deg); } 50%, 70% { transform: translateY(-1.5px) rotate(0.3deg); } }
 .ph-place > .ph-slot[data-lifted] { animation: none; -webkit-mask: none; mask: none; }
 .ph-slot .ph-rest { padding-bottom: ${WET + 2}px; }
 /* Its words stay where they stood as it sinks behind them. */
@@ -168,6 +173,7 @@ ${SWELL.map(([t, at], i) => `.ph-place:nth-child(${i + 1}) { --swell: ${t}s; --f
 .ph-end .end-board .lamp-glow { left: -44px; top: -28px; width: 120px; height: 120px; }
 
 :is([data-region="fight"][data-still]) :is([data-hand-card], [data-hand-card] > *, .ph-place, .ph-slot, .card, .card *, .card-light, .water-line > i, .water-line path, .wick-reach, .dish *, .end-board *), :is([data-region="fight"][data-still]) .card:is(::before, ::after) { animation: none !important; transition: none !important; }
+:root[data-frozen] :is([data-hand-card] > *, .ph-slot, .dish *) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { [data-hand-card] > *, .ph-slot, .dish *, .dish-halo { animation: none !important; } }
 `;
 
