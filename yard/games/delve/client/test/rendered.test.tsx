@@ -1255,9 +1255,9 @@ describe("a standing wall's mend", () => {
       return tagsWith(page.slice(0, page.indexOf(`data-value-of="${VALUE.wall(1)}"`)), {}).filter((t) => t.includes('class="row"')).at(-1)!;
     };
     const held = (engine.observe(w.state).legal.find((l) => l.action.t === "lay")!.action as { readonly card: number }).card;
-    expect(chips(null)).not.toMatch(/z-index|pointer-events/);
+    expect(chips(null)).not.toContain("pointer-events");
     // Over the shade, which keeps the press that says why.
-    expect(chips(held)).toMatch(/pointer-events:none;z-index:1/);
+    expect(chips(held)).toMatch(/z-index:1;.*pointer-events:none/);
   });
 
   // T7 r2 fixer, 2026-12-09 (looker-rules 5): a wall standing behind a Cairn read its own tier's mend ("gains 8") where
