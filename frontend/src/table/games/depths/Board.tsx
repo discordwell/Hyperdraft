@@ -350,9 +350,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-asks={asksThings ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
-      style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
+      style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px`, '--answer': `${m.answer}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
       <canvas ref={live} className="dp-sea" data-arriving="" data-empty="" aria-hidden />{/* the stage takes that away with its first whole picture */}
@@ -545,7 +545,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, finds, 
         {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} tube={card.loaded === false ? 'spent' : mine && canFire(card) ? 'fires' : card.waits ? 'waits' : undefined}>{may?.back ?? card.power ?? 0}</Plate>}
         {mine && (!lit || seen !== undefined) && <Eye shut={!(seen ?? card.seen)} then={seen !== undefined} />}
         {finds && <Eye then />}
-        {dark && <Look card={card} off={!look} />}
+        {dark && (spot ? <Eye then /> : <Look card={card} off={!look} />)}{/* to be found by what is held, and then it costs nothing */}
       </span>
     </Thing>
   );

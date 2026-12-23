@@ -137,3 +137,20 @@ it('says over the finger what a shot comes to and what it may cost, and leaves t
   expect(target.dataset.told).toBeDefined();
   expect(sent).toEqual([]);
 });
+
+// On 2026-12-23 a Sea Scout let go at the Surface asked for her target without a sign: the shapes still wore the price of a look, which this one costs nobody.
+it('opens an eye on every shape that a launch may find, in place of the price of a look', async () => {
+  const id = dealt.you.hand[0], shape = { name: 'Contact 9', kind: 'dark', depth: 3, seen: false, known: false, contact: 9, look: 3, paid: [1, 0] } as Card;
+  const sea = { ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape, [id]: { ...dealt.cards[id], name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } as Card } };
+  open(sea, [0, 1].map((depth) => ({ ...move('launch', id, 'Launch Sea Scout', `depth_${depth}`), id: `launch:${id}:${depth}`, targets: ['t9'] as never[] })));
+  const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
+  const on = () => document.querySelector('[data-thing=t9]')!;
+  expect(on().querySelector('.dp-look')).not.toBeNull();
+  await act(async () => tap(card, 100, 700));
+  const water = document.querySelector('.dp')!;
+  await act(async () => tap(water, 200, height(0)));
+  expect(on().querySelector('.dp-look')).not.toBeNull(); // it is not in the water yet
+  await act(async () => tap(water, 200, height(0)));
+  expect(on().querySelector('.dp-eye[data-open]')).not.toBeNull();
+  expect(on().querySelector('.dp-look')).toBeNull();
+});
