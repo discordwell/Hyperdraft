@@ -6,7 +6,7 @@
 .rooms i.on::before{background-color:var(--lit)}.rooms i.on::after{background:var(--steel);clip-path:var(--hull);opacity:1}
 .rooms i.dims::before{background-image:linear-gradient(105deg,var(--hole) 50%,transparent 51%)}.rooms i.heals::before{background-color:#8ff0c8}
 .rooms em{position:absolute;top:0;bottom:0;background:var(--edge);pointer-events:none}
-.rooms i.shuts::before{animation:lights .3s ease-out}.rooms i.shuts::after{animation:shuts .3s cubic-bezier(.5,0,.9,.6)}@keyframes lights{0%,60%{background-color:var(--hole)}70%{background-color:#fff}}@keyframes shuts{0%{scale:1 1.9;opacity:0}40%{opacity:1}}/* its plates come from both sides and close over it, and then there is light in it */
+.rooms i.shuts::before{animation:lights .16s ease-out}.rooms i.shuts::after{animation:shuts .16s cubic-bezier(.5,0,.9,.6)}@keyframes lights{0%,40%{background-color:var(--hole)}50%{background-color:#fff}}@keyframes shuts{0%{scale:1 1.9;opacity:0}40%{opacity:1}}/* its plates come from both sides and close over it, and then there is light in it */
 @media(prefers-reduced-motion:reduce){.rooms em{display:none}.rooms i::before,.rooms i::after{animation:none!important}}
 .rooms s{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff}.rooms s.most{background:#ffd27a;width:3px}.tb-him.near .rooms s.half{width:4px;margin-left:-2px;top:-7px;bottom:-7px}
 .tb-top,.tb .rd-top{gap:14px}.tb-top p,.rd-top p{margin:0;white-space:nowrap}.tb-hull,.tb-him,.homes{display:flex;align-items:center;gap:12px}.tb-him{position:relative;margin-left:auto;cursor:pointer}.tb :is(.tb-top,.homes) b{font:700 26px/1 "Barlow Condensed"}.tb :is(.tb-top,.homes) small{font:600 17px/1 "Barlow Condensed";color:#cfe0ff}
