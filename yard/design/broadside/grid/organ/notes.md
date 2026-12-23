@@ -15,6 +15,7 @@
 - Her marks are rings and discs, drawn over everything of hers. Her pipes say the same, so they need not be solid.
 - One sun, low, from behind and to the left of the table. On the open board it turns with the eye, so she is always lit alike.
 - Undo closes the ice of a shot that was taken back.
+- The ice and the lane behind her are `../her/ring.js`, the same for both ships; each only lights it. The ring is a grey blue of the middle (90 to 130 of 255), so that white marks, blue foes and red warnings are read on it and the lane is the one black thing. Tried and worse: dark plates with wide black cracks (dried mud), brown bands (stone).
 - Measured without loudspeakers: under -38 dB in the hush, -27 to -15 dB as five guns climb, peak 0.77, back to -31 dB five seconds in. 170,000 triangles at most, all ships and the ice included.
 - The instrument is tuned a second after the page opens, silent, so that its first note is not late.
 - Heard in both toys, played in real time: a card laid -34 to -41 dB, three guns -24, a hit -20, a volley -19 at its loudest.

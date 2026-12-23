@@ -65,7 +65,7 @@ export const WORDS = {
     shutter: ['Takes two hits.', 'Takes two whole shots.'],
     double: ['with a Held Breath on its side.', 'with a Held Breath on its side, until it fires.'],
     breath: ['Grows by 2 a turn,', 'Grows by 2 a turn, the first too,'],
-    lamp: [' Once a fight.', ''],
+    lamp: [' Once a fight.', ' As often as it is laid.'],
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
     barge: ['That gun cannot fire.', 'That gun fires past it.'],

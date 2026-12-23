@@ -60,9 +60,9 @@ export function pages(rules, words) {
         + `<h3>${esc(words.offer ?? 'One card for your deck, or none')}</h3>${row('card', v.offer.cards, (id) => face(id, n(id)), 'The deck stays as it is.')}`
         + `${deck(then, v)}<div class="row last"><button data-do="took" class="go"${ready ? '' : ' disabled'}>${esc(go)}</button><button data-do="menu">Menu</button></div>`
     },
-    /** why: the line that says what stopped her. */
-    end(v, won, why = '') {
-      return `<h2>${won ? 'The voyage is done' : `She has stopped in fight ${v.leg + 1} of ${all}`}</h2><p>${won ? `Three fights, and ${v.lights} of ${v.of} ${esc(lights)} left.` : `${why ? `${esc(why)} ` : ''}The voyage ends here.`}</p>${deck(v)}<div class="row last"><button data-do="voyage">New voyage</button><button data-do="resail">The same voyage again</button><button data-do="menu">Menu</button></div>`
+    /** why: the line that says what stopped her. late: what is said instead of that when the time was up. */
+    end(v, won, why = '', late = 'She has stopped') {
+      return `<h2>${won ? 'The voyage is done' : `${esc(late)} in fight ${v.leg + 1} of ${all}`}</h2><p>${won ? `Three fights, and ${v.lights} of ${v.of} ${esc(lights)} left.` : `${why ? `${esc(why)} ` : ''}The voyage ends here.`}</p>${deck(v)}<div class="row last"><button data-do="voyage">New voyage</button><button data-do="resail">The same voyage again</button><button data-do="menu">Menu</button></div>`
     },
     line: (v) => `<h3>Voyage</h3><div class="row"><button data-do="voyage" class="go">${v && !v.done ? 'New voyage' : 'Three fights, one deck'}</button></div><p class="about">${v && !v.done ? `You are in fight ${v.leg + 1} of ${all}. Any other fight ends the voyage.` : 'After a fight, one of three cards or none, and once one of three parts or none. Districts carry over.'}</p>`,
   }

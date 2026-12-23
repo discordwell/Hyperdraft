@@ -237,6 +237,21 @@ Lights of 12 that each costs on Hard, with the first deck and two cards of one p
 - PLAIN, who sees only this turn, pays 2 to 9 lights for the same fights and loses a third of them; CARELESS loses most. So each asks something.
 - What makes a fight cost lights is two of them who shoot at both sides in the same turn. One more foe that comes later changes little.
 
+### The hard ones
+
+Four, seen on the chart from the first stop, each with the part that stands on its largest ship's deck. Each is the kind of fight that part is for, so whoever has read it can plan a way there. Districts of 12 it costs on Hard, with the first deck and two of each of two cards of one plan (`MORE=2 node fullside/count/road.mjs 16 road.hard.both`, THREE, 48 fights each, about 0.5 off):
+
+| Fight | What it asks | Costs | Great Side, Boats, Give It Back |
+|---|---|---|---|
+| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | 4.2 | 3.7, 2.3, 6.6 |
+| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn | 4.3 | 3.9, 1.7, 7.1 |
+| The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | 4.2 | 3.4, 2.9, 6.2 |
+| The Relief Shift | somebody new at the end of every turn, and ready to fire | 3.4 | 4.4, 2.1, 3.6 |
+
+- One in sixteen to one in three costs nothing. THREE loses one of eight against the Gate Crew, one of 48 against the Salvage Company, and none of the others.
+- The deck of the Boats pays half of what the others do, in all four: the Boom Barge takes two hits for no order. Give It Back pays most in three of the four; its cards had no drilled form in this count.
+- What makes one of them harder is who comes in the first two turns. Six foes that came one a turn, a Gun Barge among them, cost 6.4; with a Line Boat in the place of one Fire Boat and without the Gun Barge, 3.4.
+
 ## The drilled cards
 
 On the road a card can be drilled, once, at the price of two of the three watches between two stops, which would have mended four districts. It is then a card of its own, `breath*`, and still a Held Breath to whoever asks for one (`base` in `core.mjs`). By the lead's rule what multiplies is another, a count, a reach or a condition gone, never only a number, and its text differs in as few words as it can: `drill` in `words.mjs` takes only what is replaced.

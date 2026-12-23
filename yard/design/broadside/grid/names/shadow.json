@@ -5,7 +5,7 @@
   "offer": "Two of one card, or none. You hold both when the next fight begins.",
   "turn": [
     "She goes two spaces ahead every turn, and her shadow lies there before her.",
-    "You hold four cards and give two orders. An order lays a card on a bay, sends a small ship, puts the wheel over, or tells her to fire. Cards that say so need none.",
+    "You hold four cards and give two orders. An order lays a card on a bay, sends a small ship, puts the wheel over, or tells her to fire. Cards that say so need none. What is still in your hand goes to the spent cards at End turn.",
     "The wheel: she swings a quarter on the spot, at the end of next turn.",
     "End the turn. Your small ships go first, then torpedoes. Then every foe that has aimed at you fires along its red line.",
     "A card takes the whole hit for its bay, and is knocked out. A hit on an open bay, the bow or the stern costs districts.",
@@ -22,6 +22,7 @@
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
     { "was": "new", "name": "wake", "means": "Every space she has left. It stays open water, and so does every space an Icebreaker has left. A foe that fires from there hits past any card. Only a Tug stops it." },
+    { "was": "new", "name": "ridge", "means": "Ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and so does a full side." },
     { "was": "bay", "name": "bay", "means": "Some guns that are loaded together. She has three a side: bow, middle, stern. Each holds one card." },
     { "was": "Honk", "name": "fire", "means": "An order. Each loaded bay goes off when a foe comes past, as she moves." },
     { "was": "a full side", "name": "full side", "means": "A card on all three bays of a side. Each counts double and goes through everything." },
@@ -37,8 +38,11 @@
   ],
   "notes": {
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
+    "thrown": "What you do not play goes there at End turn.",
     "asTug": "For an order it goes out as a Tug: it takes the next hit for its bay.",
     "wake": "It lies in open water. A foe that fires from there hits past any card. Only a Tug beside that bay stops it.",
+    "ridge": "Ridges stand here. No foe crosses one and no shot goes through it. She breaks them, and so does a full side.",
+    "open": "Water lies open here from the start. A foe that fires from there hits past any card. Only a Tug beside that bay stops it.",
     "brink": "Few districts are left. Once a fight she can darken ship: no foe fires, and the wheel answers at once.",
     "dark": "She is dark. No foe fires, none gets further than two spaces, and the wheel answers at once.",
     "leave": "Nobody big is left. After this turn the small ones break off.",
@@ -80,7 +84,7 @@
     "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "who": "Hauls cut ice for the harbor. If she goes, that work goes.", "text": "Throws its ice past every card and Tug, for 4. It is 2 less each time, down to 4. Crushed, it gives three districts back.", "asks": "What is your best side?", "piece": "rammer" },
     "icebreaker": { "was": "new", "name": "Icebreaker", "size": 6, "hits": 4, "who": "Cuts its way through ice, bow first. She would end its work.", "text": "She cannot crush it. It opens the ice where it lies, so it hits past any card, for 4, every other turn.", "asks": "Which side is full when it comes?", "piece": "corvette" },
     "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "falls": "Its chain", "who": "Pulls itself across the ice on a chain. Her lane would cut it.", "text": "Runs along its own line. Hits for 6, or knocks out a side. Lays its chain where she will be in two turns, for 6.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
-    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Sends torpedoes. Throws its ice where she will be in two turns, for 6, and is 2 less each time, down to 4.", "asks": "How do you reach it?", "piece": "carrier" }
+    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
     "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
@@ -88,7 +92,7 @@
   "lineups": [
     { "id": "morning", "name": "One Freighter", "text": "A Line Boat, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
     { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter.", "asks": "A chain comes up across her way, and you see it two turns before. Where will she be by then?" },
-    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser.", "asks": "It throws its ice to where she will be in two turns. Can you keep clear, and still get on top of it?" },
+    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser.", "asks": "It throws its ice to where she will be, three times, and then it leaves. Crushed before that, it gives one back. Can you keep clear, and still get on top of it?" },
     { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, an Icebreaker.", "asks": "For a strong deck. She cannot crush the Icebreaker. When do you fill a side?" },
     { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, an Icebreaker, a Chaser.", "asks": "For a strong deck. She cannot crush the Icebreaker. Which of them first?" }
   ],
