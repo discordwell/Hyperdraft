@@ -54,10 +54,10 @@ const clashes = (): string[] => [...discs.flatMap((d) => written.slice(0, d.afte
 }))];
 let frame: ((t: number) => void) | null = null, Made: typeof Stage, makeArms: typeof import("../client/fight/arms.ts").makeArms;
 beforeAll(async () => {
-  vi.stubGlobal("document", { hidden: false, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
+  vi.stubGlobal("document", { hidden: false, documentElement: { dataset: {} }, head: { append: () => undefined }, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
   vi.stubGlobal("Image", class { complete = false; });
   vi.stubGlobal("devicePixelRatio", 1);
-  vi.stubGlobal("location", { search: "?pace=0" });
+  vi.stubGlobal("location", { search: "?pace=0&her=old" });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => { frame = f; return 1; });
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
