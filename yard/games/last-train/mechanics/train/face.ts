@@ -73,7 +73,7 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
   if (p.alone) return null;
   switch (a.do) {
     case "hit":
-      return a.times === undefined && a.timesPer === undefined && a.doubles === undefined && a.equal === undefined && a.fells === undefined ? { say: p.clause, short: `deal ${a.n + w.cows}`, n: a.n + w.cows } : null;
+      return a.times === undefined && a.timesPer === undefined && a.doubles === undefined && a.equal === undefined && a.fells === undefined ? { say: p.clause, short: `deal ${a.to === "all" ? "them " : ""}${a.n + w.cows}`, n: a.n + w.cows } : null;
     case "block":
       return a.equal !== undefined ? null : { say: p.clause, short: `gain ${a.n + w.cows}`, n: a.n + w.cows };
     case "heat":
@@ -85,7 +85,8 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
 
 /** What an act does without the Heat or the Cinder it asks for: "deal 4" where the first thing said just before is the same with another number, else in full. */
 export function without(then: readonly Act[], other: readonly Act[], w: Saying): string {
-  const same = other.length === 1 && then[0]?.do === other[0]!.do;
+  const at = (a: Act | undefined): unknown => (a !== undefined && "to" in a ? a.to : undefined);
+  const same = other.length === 1 && then[0]?.do === other[0]!.do && at(then[0]) === at(other[0]);
   return (same ? plain(other[0], w)?.short : undefined) ?? inner(other, w);
 }
 

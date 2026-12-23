@@ -24,7 +24,7 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     spark_shower: {
-      says: "Play: Burn every Cinder you hold. Deal # damage to every foe for each; without one, deal #. Couple: Burn a Cinder you hold to deal # damage to every foe.",
+      says: "Play: Burn every Cinder you hold. Deal # damage to every foe for each; without one, deal them #. Couple: Burn a Cinder you hold to deal # damage to every foe.",
       grows: [SCALE_COUNTS.cinders],
     },
     blowdown: {

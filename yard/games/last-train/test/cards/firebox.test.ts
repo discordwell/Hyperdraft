@@ -18,7 +18,7 @@ describe("the Firebox's cards", () => {
       grows: [SCALE_COUNTS.heatAhead, SCALE_COUNTS.heatMade],
     },
     hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
-    scalding_jet: { says: "Play: Spend # Heat to deal # damage to every foe; without it, deal #. Couple: Spend # Heat to deal # damage to every foe." },
+    scalding_jet: { says: "Play: Spend # Heat to deal # damage to every foe; without it, deal them #. Couple: Spend # Heat to deal # damage to every foe." },
     pressure_valve: { says: "Play: Spend # Heat to draw # cards and gain # energy. Couple for #: Spend # Heat to draw a card and gain # energy." },
     well_done: {
       says: "Play: Deal # damage. If the foe falls, gain # energy and draw a card. Couple: If you have # Heat or more, spend it all and deal # damage for each.",
