@@ -85,6 +85,11 @@ const name = (board: Clankers, id: string | undefined): string => {
 };
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
+/** The program a move runs: the one that is played, or an old one that a robot runs once more. */
+export const programOf = (step: Pick<Step, 'kind' | 'source' | 'targets'>, board: Clankers, after: Clankers = board): string | null => {
+  const id = step.kind === 'run' ? step.source : step.kind === 'act' ? step.targets[0] : null;
+  return id && (board.cards[id] ?? after.cards[id])?.kind === 'program' ? id : null;
+};
 export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
@@ -157,7 +162,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!e.robot || !sideOf(board, e.robot)) return null;
       const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
       const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
-      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? (step.source !== e.robot ? step.source : null);
+      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return {
         kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,

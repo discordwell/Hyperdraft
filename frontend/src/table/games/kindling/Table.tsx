@@ -44,7 +44,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [seen, dawns, steps.length]);
   // What they are about to hold up, and what may be read in the hand and on the table, large.
   useEffect(() => {
-    warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
+    warmPhotos(steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(open|play|lay|power)$/.test(s.kind)).map((s) => s.board.cards[s.source!]), 480);
     const later = setTimeout(() => warmPhotos([...(seen.you.hand ?? []), ...SIDES.flatMap((w) => [seen[w].front, ...seen[w].bench])].map((id) => (id ? seen.cards[id] : undefined)), 480), 1500);
     return () => clearTimeout(later);
   }, [steps, seen]);

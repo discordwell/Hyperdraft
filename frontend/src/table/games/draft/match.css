@@ -54,7 +54,7 @@
 .t-table[data-game=draft] .mx-signs i { background: var(--mx-ink); color: #fff5dc; box-shadow: 0 0 0 1.5px rgb(255 248 232 / .75); }
 .t-table[data-game=draft] .mx-counters { background: radial-gradient(circle at 32% 26%, #e8fffb, #37c1c9 40%, #0a6f93 90%); color: #06283c; box-shadow: 0 2px 3px rgb(20 16 50 / .6); }
 .t-table[data-game=draft] .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); filter: saturate(.6) brightness(.78); } .t-table[data-game=draft] .mx-lane .mx-unit[data-tapped] > .mx-unit-in { transform: none; filter: none; }
-.t-table[data-game=draft] .mx-unit[data-doom] > .mx-unit-in > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1); }
+.t-table[data-game=draft] :is(.mx-unit[data-doom] > .mx-unit-in, .mx-unit[data-down] > .mx-half > .mx-unit-in) > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1) !important; }
 .t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
 /* the lanes, woven into the cloth */
@@ -100,3 +100,10 @@
 [data-dress=car] .dc-bay .dr-shutter { animation: dr-snaps .34s .1s cubic-bezier(.5, 0, .9, .6) backwards; }
 @keyframes dr-snaps { 0% { transform: translateY(-101%); } 55% { transform: none; animation-timing-function: ease-out; } 75% { transform: translateY(-14%); animation-timing-function: ease-in; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { [data-dress=car] .dc-bay .dr-shutter { animation: none; } }
+/* What is called out stands on the seam between the two rows, and not on the creatures that are to be looked at. */
+.t-table[data-game=draft] .t-banner { place-items: start center; padding-top: calc(40px + (100vh - 40px) * .357); } .t-table[data-game=draft] .t-banner span { translate: 0 -50%; padding-block: 5px 7px; font-size: 32px; }
+@media (max-width: 699px) { .t-table[data-game=draft] .t-banner { padding-top: calc(44px + (100vh - 44px) * .3075); } .t-table[data-game=draft] .t-banner span { font-size: 24px; } }
+/* What was read and goes back to its place goes as it was read: its painting and its name. */
+.t-table[data-game=draft] .t-goes-on .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px; } .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
+/* The line to what it is aimed at comes out from under the card and does not cross its words. */
+.t-table[data-game=draft]:has(.t-announce-card) .t-line:not([data-quiet]) { z-index: 47; }

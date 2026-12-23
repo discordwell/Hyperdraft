@@ -66,6 +66,9 @@ export function doorway({ hall }: Pick<Site, 'hall'>): Rect {
   return [cx + (x0 - cx) * k, cy + (y0 - cy) * k, cx + (x1 - cx) * k, cy + (y1 - cy) * k];
 }
 
+/** The opening somebody goes in by to a place: its shaft, or on a phone the corridor beside it. */
+export const placeWay = ({ house, phone }: Pick<Site, 'house' | 'phone'>, place: number): Rect => (phone ? house.halls : house.shafts)[place];
+
 export const unit = (n: number): string => `calc(${Math.round(n * 100) / 100} * var(--u))`;
 export const box = ([x0, y0, x1, y1]: Rect, more?: CSSProperties): CSSProperties => ({ position: 'absolute', left: unit(x0), top: unit(y0), width: unit(x1 - x0), height: unit(y1 - y0), ...more });
 export const spot = (x: number, y: number, more?: CSSProperties): CSSProperties => ({ position: 'absolute', left: unit(x), top: unit(y), ...more });

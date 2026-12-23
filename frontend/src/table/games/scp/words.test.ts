@@ -50,5 +50,6 @@ it('is over with a break-in of theirs once the curtain is open, though its step 
   expect(breaksIn({ coming, beats: [], board: out })).toBe('cell/1');
   expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'heat' }], board: inside })).toBe('cell/1');
   expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'heat' }, { kind: 'reveal' }], board: out })).toBeNull();
+  expect(breaksIn({ coming, beats: [{ kind: 'run' }, { kind: 'reveal' }, { kind: 'burn' }], board: inside })).toBeNull(); // The Concrete Saint burns two more cards after it
   expect(breaksIn({ coming: { kind: 'gain', placement: null }, beats: [], board: out })).toBeNull();
 });

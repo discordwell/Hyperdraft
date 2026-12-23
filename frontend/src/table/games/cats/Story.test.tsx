@@ -1,5 +1,8 @@
-import { expect, it } from 'vitest';
-import { turningOf } from './Story';
+import { fireEvent, render } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import type { Step } from '../../types';
+import { Story, turningOf } from './Story';
+import type { CatsBoard } from './types';
 
 /** How far you are ahead after each round, and the round that is named. */
 const named = (...stood: number[]) => turningOf(stood.map((n, i) => ({ round: i + 1, swing: n - (stood[i - 1] ?? 0) })), stood[stood.length - 1], stood.length);
@@ -15,4 +18,25 @@ it('names the round that took the lead away, also when the match stayed open to 
 it('does not name a round the loser made good again', () => {
   expect(named(-8, -6, 1, 3, 0, 2, -4, -6, -7, -9)).toBe(7);
   expect(named(4, 0, 2, 0, 1, 0, 2, 3, 1, 0)).toBeNull();
+});
+
+it('a finger reads the rounds, and goes back to the one it has read', () => {
+  const board = (turn: number, you: number, trick: object | null = null) => ({ turn, rounds: 3, you: { score: you }, foe: { score: 0 }, trick, cards: { a: { key: 'tabitha', name: 'Tabitha' }, b: { key: 'greg', name: 'Greg' } } });
+  const steps = [board(1, 0), ...[2, 3, 9].map((score, i) => board(i + 2, score, { by: 'you' }))].map((b, n) => ({
+    n, undoes: null, board: { ...b, trick: { by: 'you' } }, beats: n ? [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'couch' }] : [],
+  })) as unknown as Step<CatsBoard>[];
+  const back = vi.fn(), { container } = render(<Story steps={steps} onRound={back} />), rounds = [...container.querySelectorAll('.cats-story-rounds button')], line = () => container.querySelector('.cats-story-line')!;
+  const strip = container.querySelector('.cats-story-rounds')!;
+  strip.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+  const touches = (x: number) => {
+    const on = rounds[Math.floor(x / 100)];
+    fireEvent(on, Object.assign(new MouseEvent('pointerdown', { bubbles: true, clientX: x }), { pointerType: 'touch' }));
+    fireEvent.click(on);
+  };
+  const first = line().textContent;
+  touches(first?.startsWith('Round 1') ? 150 : 50);
+  expect(line().textContent).not.toBe(first);
+  expect(back).not.toHaveBeenCalled();
+  fireEvent.click(line());
+  expect(back).toHaveBeenCalledTimes(1);
 });

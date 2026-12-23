@@ -60,7 +60,7 @@ class Main:
         git(self.repo, "remote", "add", "origin", str(self.origin))
         scripts = self.repo / "scripts" / "roguelike"
         scripts.mkdir(parents=True)
-        for f in ("publish.sh", "there.sh", "published.py", "check-art.sh"):
+        for f in ("publish.sh", "there.sh", "published.py", "picture.py", "check-art.sh"):
             shutil.copy(ROOT / "scripts" / "roguelike" / f, scripts / f)
         (scripts / "build-yard.sh").write_text(FAKE_BUILD)
         (scripts / "build-yard.sh").chmod(0o755)
@@ -500,3 +500,78 @@ def test_ready_only_when_the_folder_has_every_game_the_site_shows(shelf, tmp_pat
     assert (r.returncode, r.stdout) == (0, "beast\n") and "the site does not answer now" in r.stderr
     shutil.rmtree(folder(shelf, "beast"))
     assert "holds no page" in steps("ready", shelf, "http://127.0.0.1:9").stderr
+
+
+# The front page's picture of a game (picture.py). The one that takes it is a toy; the real one is scripts/shelf/shoot.mjs.
+SHOOT = """import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+const [, , , build, , out, id] = process.argv;
+appendFileSync(`${out}/../shots`, `${id}\\n`);
+const page = readFileSync(`${build}/index.html`, 'utf8');
+if (page.includes('hangs')) await new Promise((ok) => setTimeout(ok, 60000));
+if (page.includes('breaks')) { console.log(`${id}: Error: no moment called fight any more`); process.exit(1); }
+const webp = (what) => `RIFF1234WEBP${what} of ${page}`;
+writeFileSync(`${out}/shelf.webp`, webp('large'));
+writeFileSync(`${out}/shelf-small.webp`, webp('small'));
+writeFileSync(`${out}/faint.txt`, 'data:image/webp;base64,AAAA');
+"""
+
+
+def _photographer(main: Main) -> Path:
+    shoot = main.repo / "scripts" / "shelf" / "shoot.mjs"
+    shoot.parent.mkdir(parents=True)
+    shoot.write_text(SHOOT)
+    return main.repo.parent / "shots"
+
+
+def _shown(site: Site) -> str:
+    row = json.loads(site.get("games.json")[1])["games"][0]
+    return site.get(f"beast/{row['picture']['src']}")[1] if "picture" in row else ""
+
+
+def test_a_game_brings_a_picture_of_the_build_that_goes_up_and_goes_back_with_it(main, shelf, site):
+    _photographer(main)
+    for page in ("page one", "page two"):
+        main.pin("beast", page)
+        code, out = publish(main, shelf, site, "beast")
+        assert code == 0 and "picture: taken of this build" in out, out
+        assert _shown(site).startswith("RIFF") and _shown(site).endswith(page)
+    code, out = publish(main, shelf, site, "--back", "beast")
+    assert code == 0, out
+    assert _shown(site).endswith("page one")
+
+
+@pytest.mark.parametrize("page, why", [("page two breaks", "no moment called fight any more"), ("page two hangs", "none after 2 s")])
+def test_a_picture_that_cannot_be_taken_holds_no_publish_up(main, shelf, site, page, why):
+    _photographer(main)
+    main.pin("beast", page)
+    code, out = publish(main, shelf, site, "beast", PUBLISH_PICTURE_LIMIT="2")
+    assert code == 0 and why in out, out
+    assert page in site.get("beast/")[1] and _shown(site) == ""
+    main.pin("beast", "page one")
+    assert publish(main, shelf, site, "beast")[0] == 0
+    main.pin("beast", page, note="again")
+    code, out = publish(main, shelf, site, "beast", PUBLISH_PICTURE_LIMIT="2")
+    assert code == 0 and "the version before lends its own" in out, out
+    assert page in site.get("beast/")[1] and _shown(site).endswith("page one")
+
+
+def test_a_build_is_photographed_once_unless_its_picture_was_lent(main, tmp_path):
+    shots = _photographer(main)
+    build = built(tmp_path / "kept", "beast", {"index.html": "a page"})
+    take = lambda: subprocess.run([sys.executable, str(main.repo / "scripts" / "roguelike" / "picture.py"), str(build), "beast", "none"], env={**os.environ, "TMPDIR": str(tmp_path)}, check=True, capture_output=True, text=True).stdout  # noqa: E731
+    assert "taken of this build" in take()
+    assert "the one this build has" in take()
+    assert shots.read_text().splitlines() == ["beast"]
+    said = json.loads((build / "picture.json").read_text())
+    (build / "picture.json").write_text(json.dumps({**said, "lent": True}))
+    assert "taken of this build" in take()
+    assert len(list((build / "assets").glob("shelf-*.webp"))) == 2
+
+
+def test_a_build_without_a_picture_keeps_the_version_name_it_had(tmp_path):
+    build = built(tmp_path / "build", "beast")
+    pin = {"id": "beast", "commit": "aaaaaaaa"}
+    said = published.described(build, pin)
+    assert "picture" not in said["row"]
+    (build / "picture.json").write_text(json.dumps({"src": "assets/../index.html", "small": "index.html", "faint": "data:image/webp;base64,AAAA"}))
+    assert "picture" not in published.described(build, pin)["row"]

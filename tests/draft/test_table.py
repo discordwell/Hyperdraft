@@ -132,6 +132,22 @@ def test_letting_them_through_shows_the_life_before_the_blows():
     assert lives[0] == 20 and lives[-1] == 13 and lives == sorted(lives, reverse=True)
 
 
+def test_who_dies_in_a_fight_falls_with_the_blow_and_does_not_come_home():
+    """The core tells of the blows before it takes the dead away: they stood in their row again, whole, and only then were torn (2026-12-23)."""
+    s = Scene(mine=("Attended Knight", "Vorstclaw"), theirs=("Vorstclaw", "Elephant"), colours="W", life=3)
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    D.apply(s.g, ("attack", (s.id("Vorstclaw#2"), s.id("Elephant"))))
+    t, knight = Table(s), s.id("Attended Knight")
+    t.do(f'guard:{knight}>{s.id("Vorstclaw#2")}')
+    first, last = [h for h in t.do("go:block") if h.kind == "damage"]
+    assert [b["falls"] for b in first.beats] == [[]] and knight in first.board["you"]["creatures"]
+    assert [to for b in last.beats for to in b["falls"]] == [knight]
+    assert t.game.g.over is not None and last.board["you"]["life"] == 0     # in a match that ends with these blows, too
+    assert knight in last.board["you"]["graveyard"] and knight not in last.board["you"]["creatures"]
+
+
 def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
     """A Clue is gone by the time it draws a card: "it's ability happens"."""
     s = Scene(hand=("Thraben Inspector",), colours="W")

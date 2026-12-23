@@ -175,7 +175,7 @@
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
 .mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
-.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) both, mx-mark 500ms var(--late) forwards; }
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) forwards, mx-mark 500ms var(--late) forwards; } .mx-blow[data-spent] svg { animation-duration: var(--flew), 90ms; } /* at a player: it is gone as it lands, and the lamp jumps */
 .mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
 .mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
 .mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
@@ -190,8 +190,8 @@
 @keyframes mx-flash { 0% { opacity: 1; scale: .5; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.2; } }
 /* Torn in two (Blows.tsx): the frame's own grey end stays away. */
 .t-moving > .mx-unit[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
-.t-moving > .mx-unit[data-torn=on] > :not(.mx-half) { visibility: hidden; }
-.mx-half { position: absolute; inset: 0; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
+:is(.t-moving > .mx-unit[data-torn=on], .mx-unit[data-down]) > :not(.mx-half) { visibility: hidden; } .mx-unit[data-down] { pointer-events: none; }
+.mx-half { position: absolute; inset: 0; transform-origin: 50% 92%; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
 /* A light goes by outside as the turn passes over. */
 .mx-passes { top: 0; bottom: 0; left: 0; width: 60%; opacity: 0; pointer-events: none; z-index: 3; background: linear-gradient(100deg, transparent 10%, #fff3d02e 38%, #fff6dc55 50%, #fff3d02e 62%, transparent 90%); }
 
@@ -222,12 +222,13 @@
 .mx-spill::before { content: '↑'; } .mx-spill[data-to=you]::before { content: '↓'; }
 
 .mx-tie { --tie: min(56px, var(--w, 120px) * .26); position: relative; z-index: 3; display: flex; justify-content: space-around; width: 100%; height: 0; }
-.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); transition: opacity .15s; } .mx-tie i[data-off] { opacity: 0; }
 
 /* ---- the stack */
 .mx-stack { right: 26px; top: 40cqh; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; width: 176px; transform: translateY(-50%); }
 .mx-stack[data-left] { right: auto; left: 26px; }
-.mx-hangs .t-announce-face { display: block; } .t-moving .mx-hangs .t-announce-words { display: none; } /* what goes to its pile has been read */
+.mx-hangs .t-announce-face { display: block; } .t-table:has(.mx-hangs) .t-goes-on { display: none; } /* it has not been taken down */
+ .t-moving .mx-hangs .t-announce-words { display: none; } /* what goes to its pile has been read */
 .mx-says { position: absolute; z-index: 13; width: max-content; max-width: min(280px, 72vw); margin: 0; padding: 7px 12px 8px; border-radius: 9px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 16px rgb(20 14 30 / .4); font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance; pointer-events: none; animation: mx-says .2s cubic-bezier(.2,.8,.3,1); }
 @keyframes mx-says { from { opacity: 0; translate: 0 -10px; } }
 .mx-item { width: 176px; filter: drop-shadow(0 8px 14px rgb(20 14 30 / .45)); }

@@ -1,7 +1,7 @@
 /** What flies through the room: what an attack throws, a light on its way to its cup, scraps of paper, sparks, dust. */
 import type { CSSProperties } from 'react';
 import type { Thrown } from './blows';
-import { COLOURS, LightSign } from './signs';
+import { Burst, COLOURS, LightSign } from './signs';
 import { Shape } from './sprites';
 import type { Light as Lit } from './types';
 
@@ -126,6 +126,15 @@ const RAYS = `${Array.from({ length: 18 }, (_, i) => {
   const a = (i / 18) * Math.PI * 2;
   return `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('')}Z`;
+
+/** What a blow took, on the star that was held against it while it was aimed: it stands in the wound, and then it is knocked off and falls on the cloth. */
+export function Wound({ n, x, y, size, d, floor }: { n: number; x: number; y: number; size: number; d: number; floor: number }) {
+  return (
+    <span className="kin-wound" style={{ left: px(x), top: px(y), '--s': px(size), '--x': px(d * size * 0.75), '--down': px(Math.max(size * 0.3, floor - y - size * 0.25)), '--r': `${(d * 24).toFixed(0)}deg` } as CSSProperties}>
+      <Burst /><b>{n}</b>
+    </span>
+  );
+}
 
 const TORN = ['8% 0, 100% 22%, 78% 100%, 0 70%', '0 12%, 62% 0, 100% 64%, 34% 100%', '20% 0, 100% 40%, 60% 100%, 0 84%, 10% 40%'];
 /** Bits of paper torn off, away from the blow, up and down again onto the cloth. */

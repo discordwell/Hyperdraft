@@ -379,11 +379,11 @@ _FAKE_ENGINE_INIT_WITH_LEGACY = textwrap.dedent('''
 ''').lstrip()
 
 
-def test_register_engine_set_does_not_match_prefix_var(tmp_path: Path = None):
+def test_register_engine_set_does_not_match_prefix_var(tmp_path: Path):
     """Bug #4 from code review — a file with both MINECRAFT_CARDS_LEGACY
     and MINECRAFT_CARDS must only have the latter modified when targeting
     MINECRAFT_CARDS."""
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+    tmp = tmp_path
     engine_dir = tmp / "src" / "cards" / "minecraft"
     engine_dir.mkdir(parents=True)
     (engine_dir / "__init__.py").write_text(
@@ -408,8 +408,8 @@ def test_register_engine_set_does_not_match_prefix_var(tmp_path: Path = None):
         wire_set.PROJECT_ROOT = saved_root
 
 
-def test_register_engine_set_merges_aggregate(tmp_path: Path = None):
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+def test_register_engine_set_merges_aggregate(tmp_path: Path):
+    tmp = tmp_path
     engine_dir = tmp / "src" / "cards" / "minecraft"
     engine_dir.mkdir(parents=True)
     (engine_dir / "__init__.py").write_text(_FAKE_ENGINE_INIT, encoding="utf-8")
@@ -440,8 +440,8 @@ def test_register_engine_set_merges_aggregate(tmp_path: Path = None):
         wire_set.PROJECT_ROOT = saved_root
 
 
-def test_scaffold_smoke_test_valid_python(tmp_path: Path = None):
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+def test_scaffold_smoke_test_valid_python(tmp_path: Path):
+    tmp = tmp_path
     out = tmp / "test_myset.py"
     wire_set.scaffold_smoke_test(
         set_label="MYSET",
@@ -459,8 +459,8 @@ def test_scaffold_smoke_test_valid_python(tmp_path: Path = None):
     assert "from src.cards.minecraft.myset import MYSET_CARDS" in text
 
 
-def test_scaffold_smoke_test_no_decks(tmp_path: Path = None):
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+def test_scaffold_smoke_test_no_decks(tmp_path: Path):
+    tmp = tmp_path
     out = tmp / "test_x.py"
     wire_set.scaffold_smoke_test(
         set_label="X", import_path="x.y", registry_var="X_CARDS", decks=[], out_path=out,
@@ -526,8 +526,8 @@ def test_build_prompt_falls_back_to_object_when_category_missing():
     assert "Y" in p
 
 
-def test_load_style_validates_module(tmp_path: Path = None):
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+def test_load_style_validates_module(tmp_path: Path):
+    tmp = tmp_path
     mod = tmp / "fake_style_mod.py"
     mod.write_text(textwrap.dedent('''
         STYLE_HEADLINE = "headline"
@@ -740,8 +740,8 @@ def test_audit_should_continue_loop_continues_when_actionable_and_under_cap():
 # art_harness.py — keep last for clear ordering
 # =============================================================================
 
-def test_load_style_rejects_missing_headline(tmp_path: Path = None):
-    tmp = tmp_path or Path(tempfile.mkdtemp())
+def test_load_style_rejects_missing_headline(tmp_path: Path):
+    tmp = tmp_path
     mod = tmp / "bad_style_mod.py"
     mod.write_text("CATEGORY_FLAVORS = {'object': 'O'}\n")
     sys.path.insert(0, str(tmp))
@@ -770,11 +770,9 @@ def _run_all():
     failed: list[tuple[str, BaseException]] = []
     for name, fn in fns:
         sig = inspect.signature(fn)
-        kwargs = {}
-        if "tmp_path" in sig.parameters:
-            kwargs["tmp_path"] = Path(tempfile.mkdtemp())
         try:
-            fn(**kwargs)
+            with tempfile.TemporaryDirectory() as tmp:
+                fn(**({"tmp_path": Path(tmp)} if "tmp_path" in sig.parameters else {}))
             print(f"  PASS  {name}")
         except BaseException as exc:
             print(f"  FAIL  {name}: {exc}")

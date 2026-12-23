@@ -59,6 +59,9 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return unmarked(copy);
 }
 
+/** How long a thing with `data-leap` is on its way over so many pixels. */
+export const leapMs = (far: number) => Math.min(720, 380 + far * 0.4);
+
 const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
 /** Words that float over the board, moved until they are wholly in the window. */
 export function within(el: HTMLElement | null): void {
@@ -218,7 +221,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     for (const key of play.keys()) if (/^(thing|stat):/.test(key)) stands.set(key, play.el(key)!.getBoundingClientRect());
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
-    const zones = zonesOf(prev.board), falls = new Set([...fates.values()].flatMap((f) => (f.kind === 'dies' && f.from ? [f.from] : [])));
+    const zones = zonesOf(prev.board), falls = new Set([...fates].flatMap(([id, f]) => (f.kind === 'dies' && f.from && stood.get(thing(id))?.gone?.dataset.down === undefined ? [f.from] : []))); // `data-down`: its game has seen it fall already, and nobody waits for it
     const up = this.up;
     let nth = 0, taken = false; // something came out of the card held up
     for (const [key, to] of stands) {
@@ -239,7 +242,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
-          if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+          if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
             [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
             { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
@@ -311,7 +314,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
-      float.style.left = `${beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`;
+      float.style.left = `${el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`; // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
       within(float);
     }
   }
