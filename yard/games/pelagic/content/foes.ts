@@ -216,8 +216,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
     own: { word: "tires", says: "It tires: each turn its strikes are weaker." },
-    turns: [[rest("Circle")], [light(14), light(7)], [light(11), light(6)], [light(9), light(4)], [light(7), light(3)], [light(5), light(2)], [light(3), light(2)], [light(2)], [light(1)]],
-    frenzy: [[light(14), light(7)]] },
+    turns: [[rest("Circle")], [light(13), light(6)], [light(11), light(5)], [light(9), light(4)], [light(7), light(3)], [light(5), light(2)], [light(3), light(2)], [light(2)], [light(1)]],
+    frenzy: [[light(13), light(6)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 75,
     turns: [[grow(1)], [light(5), light(3)], [heavy(11)], [rake(2), light(5), light(2)]],
@@ -236,7 +236,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [swallow, heavy(11), light(4)], [light(7), light(5)], [swallow, heavy(12), light(5)], [light(8), heavy(9)]],
     frenzy: [[swallow, light(8), heavy(10)]] },
   // Guards that live: each that dies comes back on the wrong side.
-  "a2-phronima": { name: "Pram Bug", health: 64,
+  "a2-phronima": { name: "Pram Bug", health: 68,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "What it sinks joins it as a 3/3 Barrel." },
     turns: [[grow(1)], [light(4), light(2)], [heavy(9), light(2)], [light(5), light(2)], [heavy(10), light(2)], [light(5), heavy(7)]],
     frenzy: [[light(5), heavy(9)]] },
@@ -260,22 +260,23 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", health: 88,
     own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
-    turns: [[grow(1)], [light(2), light(2)], [heavy(5), light(2)], [light(3), light(2)], [heavy(7), light(2)]],
-    frenzy: [[light(3), heavy(6), light(2)]], grows: 2 },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(5), light(2)], [light(3), light(2)], [heavy(7), light(2)]],
+    // Two strikes and not three: each food is on every one of them.
+    frenzy: [[light(5), heavy(8)]], grows: 2 },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 60,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
     turns: [[grow(1)], [light(7), light(3)], [heavy(12), light(5)], [light(9), light(6), light(3)], [heavy(13), light(7)]],
     frenzy: [[light(9), light(6), heavy(12)]], grows: 2 },
   // The kin first, and at once, while a wave is all they do.
-  "a3-wavers": { name: "Hairy Crab", health: 82,
-    turns: [[grow(1)], [light(6), light(2)], [heavy(11), light(2)], [light(6), light(3)], [heavy(12), light(3)]],
-    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
+  "a3-wavers": { name: "Hairy Crab", health: 78,
+    turns: [[grow(1)], [light(5)], [heavy(9), light(2)], [light(6)], [heavy(10), light(2)]],
+    frenzy: [[light(5), heavy(8), light(2)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 84,
     own: { word: "told", says: "Its Sponge blocks your biggest striker that cannot sink it." },
-    turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(3)], [heavy(13), light(3)], [light(7), heavy(8), light(2)]],
-    frenzy: [[light(7), heavy(10), light(2)]], grows: 2 },
+    turns: [[grow(1)], [heavy(9), light(2)], [light(6), light(3)], [heavy(12), light(2)], [light(7), heavy(8)]],
+    frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
   // A finish before it has fed.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 114,
     turns: [[grow(1)], [light(7), light(2)], [heavy(14, "gape"), light(2)], [eat(3), light(7), light(2)], [heavy(14, "gape", "through"), light(2)], [light(8), light(3)]],
