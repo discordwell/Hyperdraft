@@ -105,7 +105,7 @@ export const takeThis = part({
   },
   own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it. The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
-    name: "Grafted Wound", text: "But the ship isn't hurt at once: the wound is on it now, and bleeds each turn that no hand is on it.",
+    name: "Grafted Wound", text: "The ship takes the whole wound over: not hurt at once, it loses that much each turn that no hand is on it.",
     on: {
       hurls: (c, a, _n, id, to) => {
         const f = c.foe(to);

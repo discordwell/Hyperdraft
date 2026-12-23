@@ -117,7 +117,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     own: { cast: { f: [40, 2], blow: { by: "f", ns: [6] }, deck: true }, steps: [
       { says: "Hold it two turns", acts: ["grab:me:f", "end", "end"], arrow: null, caught: ["f"] },
       { says: "Let it go", acts: ["drop:me"], caught: ["f"] },
-      { says: "Caught two turns more", acts: ["end", "end"], caught: ["f"], now: { me: "gone" } },
+      { says: "Two turns more", acts: ["end", "end"], caught: ["f"], now: { me: "gone" } },
     ] },
     metal: { cast: { f: [24, 9], blow: { by: "f", ns: [6] } }, steps: [
       { says: "It will strike", acts: [] },
@@ -218,7 +218,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
     own: { cast: { b: "palm", c: "greatArm", f: [40, 9], places: true }, steps: [
       { says: "A chain takes places", acts: ["grab:c:f", "grab:b:c"] },
-      { says: "Held, none takes places", acts: ["grab:me:b"] },
+      { says: "Held, none does", acts: ["grab:me:b"] },
       { says: "And none tires", acts: ["end"] },
     ] },
     metal: { cast: { b: "greatArm", f: [40, 9], places: true }, steps: [
@@ -252,7 +252,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
     own: { cast: { w: 3, deck: true, blood: 40 }, steps: [
       { says: "Grab a wound", acts: ["grab:me:w"], during: true },
-      { says: "It doubles, hands come", acts: [], hands: true },
+      { says: "Doubled, new hands", acts: [], hands: true },
       { says: "Turn ends: it bleeds", acts: ["end"], during: true },
     ] },
     metal: { cast: { b: "palm", f: [24, 3], deck: true }, steps: [
@@ -270,7 +270,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     own: { cast: { b: "palm", g: [24, 9], box: 7, w: 9, blow: { by: "g", ns: [4], at: "box" } }, steps: [
       { says: "Hold a container", acts: ["grab:b:w", "grab:me:box"], arrow: null },
       { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
-      { says: "The wound closes more", acts: [], arrow: ["b", "w"], hits: ["w"], since: "block" },
+      { says: "The wound closes", acts: [], arrow: ["b", "w"], hits: ["w"], since: "block" },
     ] },
     metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 9, blow: { by: "g", ns: [4, 4], at: "box" } }, steps: [
       { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
@@ -353,7 +353,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "It holds the striker", acts: [] },
     ] },
     metal: { cast: { b: "palm", f: [3, 9], g: [24, 9], lies: true, deck: true }, steps: [
-      { says: "Another hand squeezes", acts: ["grab:b:f"] },
+      { says: "Another hand grabs", acts: ["grab:b:f"] },
       { says: "The ship breaks", acts: ["end"], during: true, hits: ["f"], now: { f: "wreck", me: "here" } },
       { says: "This hand comes out", acts: [] },
     ] },
@@ -365,7 +365,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "Then four times", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] },
     ] },
     own: { cast: { f: [16, 20], g: [40, 20] }, steps: [
-      { says: "Squeeze until it breaks", acts: ["grab:me:f", "end", "end"], during: true, arrow: ["me", "f"], hits: ["f"], now: { f: "wreck" } },
+      { says: "Squeeze: it breaks", acts: ["grab:me:f", "end", "end"], during: true, arrow: ["me", "f"], hits: ["f"], now: { f: "wreck" } },
       { says: "Grab the next ship", acts: ["grab:me:g"] },
       { says: "Four times at once", acts: ["end"], during: true, arrow: ["me", "g"], hits: ["g"] },
     ] },

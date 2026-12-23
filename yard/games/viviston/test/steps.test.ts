@@ -7,7 +7,7 @@ import type { Frame } from "../client/steps/play.ts";
 import { steps, stepsNow } from "../client/steps/play.ts";
 import type { Role } from "../client/steps/scenes.ts";
 import { SCENES } from "../client/steps/scenes.ts";
-import { past } from "../client/steps/where.ts";
+import { beside, past } from "../client/steps/where.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
 import { KINDS } from "../content/foes.ts";
@@ -59,6 +59,15 @@ describe("held and caught", () => {
     const tall = { left: 57, top: 288, right: 429, bottom: 616 }, by = past({ ...word, left: 200, right: 240, top: 440, bottom: 460 }, tall, 300, 90, page);
     expect(by.y).toBeGreaterThanOrEqual(460);
     expect(by.y).toBeLessThan(480);
+  });
+  test("on her page the steps of a small card leave the large one beside it to be read", () => {
+    for (const page of [{ w: 1280, h: 720 }, { w: 1728, h: 934 }]) for (let left = 60; left < page.w - 170; left += 35) for (let top = 330; top < page.h - 110; top += 25) {
+      // As her page lays them: at the right of the small one, or at its left where there is no room.
+      const small = { left, top, right: left + 104, bottom: top + 104 }, x = left + 114 + 210 < page.w ? left + 114 : left - 220, y = Math.max(60, Math.min(page.h - 298 - 84, top - 104)), large = { left: x, top: y, right: x + 210, bottom: y + 298 };
+      const at = beside(small, 478, 168, page, large);
+      expect(at.x >= 0 && at.y >= 0 && at.x + 478 <= page.w && at.y + 168 <= page.h).toBe(true);
+      expect(at.x + 478 <= large.left || at.x >= large.right || at.y + 168 <= large.top || at.y >= large.bottom, `${page.w}: ${left} ${top}`).toBe(true);
+    }
   });
 });
 
