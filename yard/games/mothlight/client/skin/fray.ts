@@ -3,7 +3,7 @@
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Blow } from "./blows.ts";
-import { blowOf, foeBlow } from "./blows.ts";
+import { REACHES_MS, blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
@@ -26,6 +26,8 @@ type Act = {
   readonly look: Look;
   readonly blow: Pick<Blow, "power" | "marks" | "plan">;
   readonly at: readonly FigureId[];
+  /** Each of its blows falls on all of them at once. */
+  readonly row?: boolean;
   readonly act: number;
   left: number;
   k: number;
@@ -172,11 +174,11 @@ export function makeFray() {
 
   function played(id: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean) {
     const blow = blowOf(id), own: Own = OWNS[id] ?? {}, look = own.strike ?? strikeOf(blow);
-    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
+    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], row: blow.all, act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
     acts = [a];
-    if (a.left > 0) come(a, t, dur, a.at[0]!, still);
+    if (a.left > 0) for (const to of a.row === true ? a.at : a.at.slice(0, 1)) come(a, t, dur, to, still);
     else if (blow.form === "hex") a.at.forEach((to, i) => {
-      const late = still ? 0 : blow.lead + i * 110;
+      const late = still ? 0 : blow.lead;
       come(a, t, late, to, still);
       show(still, { ...a, k: i }, t + late, look.lasts ?? LAND_MS, to, look.land);
     });
@@ -185,12 +187,12 @@ export function makeFray() {
     if (blow.marks.has("next") && !still && id !== "moth_vigil") add(a, t + blow.lead, 620, HERO, (c, ms) => rise(c, clamp(ms / 620)));
   }
 
-  function again(id: string, hits: number, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
+  function again(id: string, hits: number, all: boolean, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
     const blow = blowOf(id), look = OWNS[id]?.again ?? { land: strikeOf({ plan: blow.plan, form: "flurry" }).land };
-    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, act: 1, left: hits, k: 0, last: null, gave: false };
+    const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: null, gave: false };
     acts.push(a);
-    if (hits > 0) { if (foes[0] !== undefined) come(a, t, dur, foes[0], still); }
-    else if (blow.form === "hex") foes.forEach((to, i) => { come(a, t, 200, to, still); show(still, { ...a, k: i }, t + (still ? 0 : 200), look.lasts ?? LAND_MS, to, look.land); });
+    if (hits > 0) for (const to of all ? foes : foes.slice(0, 1)) come(a, t, dur, to, still);
+    else if (blow.form === "hex") foes.forEach((to, i) => show(still, { ...a, k: i }, t, look.lasts ?? LAND_MS, to, look.land));
     else come(a, t, 620, HERO, still);
   }
 
@@ -199,10 +201,11 @@ export function makeFray() {
     if (b === null) return;
     const look = foeLooks[b.move], a: Act = { who, look, blow: { power: b.power, marks: new Set(), plan: "glow" }, at: [HERO], act: b.act, left: attack?.hits ?? 0, k: 0, last: null, gave: false };
     acts = [a];
-    if (a.left > 0) return come(a, t, dur, HERO, still);
+    // It draws back first, and then sends it.
+    if (a.left > 0) return come(a, t + dur * (1 - b.flies / Math.max(1, b.lead)), dur * (b.flies / Math.max(1, b.lead)), HERO, still);
     // A blow that struck nothing is not seen to land.
     if (b.swing === "blow") return;
-    const late = still || look.come === undefined ? 0 : 260;
+    const late = still || look.come === undefined ? 0 : REACHES_MS;
     come(a, t, late, HERO, still);
     show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
   }
@@ -224,7 +227,10 @@ export function makeFray() {
     a.k++;
     a.left--;
     a.last = b.who;
-    if (a.left > 0) {
+    if (a.left > 0 && a.row === true) {
+      a.last = null;
+      if (a.k % a.at.length === 0) for (const to of a.at) come(a, t, dur, to, still);
+    } else if (a.left > 0) {
       const next = a.at[(a.at.indexOf(b.who) + 1) % a.at.length];
       if (next !== undefined) come(a, t, dur, next, still);
     }
@@ -235,8 +241,8 @@ export function makeFray() {
     cue(beats: readonly Beat[], t: number, dur: number, still: boolean) {
       const attack = beats.find((b) => b.beat === "attack"), pose = beats.find((b) => b.beat === "pose");
       if (pose !== undefined) {
-        const [kind, id, n] = pose.pose.split(":");
-        if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
+        const [kind, id, n, all] = pose.pose.split(":");
+        if (kind === "again") again(id!, Number(n), all !== undefined, t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
         else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: NONE }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);

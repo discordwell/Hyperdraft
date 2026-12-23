@@ -154,7 +154,7 @@ it("names a foe's blow by its move, and a Habit's by its card", () => {
   const moves = next.screen.enc.enemies.map((e) => e.intent?.action);
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
   expect(moves).toHaveLength(2);
-  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2:all");
 });
 
 // Regression (filmed 2026-12-23): a foe with no health left stood for half a second between the blow and its fall.

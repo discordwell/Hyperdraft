@@ -12,6 +12,7 @@ import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
+import { actorOf, rowOf } from "../beats.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { deedOf } from "../road/deed.ts";
 import { HEAVY, holdOf } from "../skin/heft.ts";
@@ -20,8 +21,9 @@ import { HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
 import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
-import { comesIn, risesIn } from "../rises.tsx";
+import { comesIn, helpedIn } from "../rises.tsx";
 import { deedAsks } from "./answers.ts";
+import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
@@ -56,17 +58,20 @@ const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.befor
 const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
 /** How far a card's rise is over the first of the turn, in semitones: on the notes the climb is of (light.ts). The fifth is an octave up. */
 const RISEN = [0, 2, 5, 7] as const;
-/** A tick for each card left in the hand that this play helps, as its light comes in, each higher than the one before. */
+/** The least there is between two ticks, in ms: any nearer they are one. */
+const TICKS_MS = 45;
+/** A tick for each card left in the hand that this play helps, as its light comes in, each higher and louder than the one before. */
 function rises(at: At): Ask[] {
-  const left = new Map((fightOf(at.obs)?.hand ?? []).map((c) => [c.uid, c]));
-  const helped = (fightOf(at.before)?.hand ?? []).filter((was) => {
-    const now = left.get(was.uid);
-    return now !== undefined && ((was.cost !== null && now.cost !== null && now.cost < was.cost) || risesIn(was.text, now.text) !== null);
-  });
-  return helped.slice(0, 6).map((_, i) => {
-    const n = Math.min(2 * RISEN.length - 1, playNumber(at) + i);
-    return { sound: n < RISEN.length ? "card.rise" : "card.rises", after: comesIn(i, helped.length), rate: semitones(RISEN[n % RISEN.length]!), gain: -Math.min(6, 1.5 * i) };
-  });
+  const n = helpedIn(fightOf(at.before)?.hand ?? [], fightOf(at.obs)?.hand ?? []), top = 2 * RISEN.length - 1;
+  const from = Math.min(playNumber(at), Math.max(0, top - n + 1)), to = Math.min(top, from + n - 1);
+  const ticks: Ask[] = [];
+  for (let i = n - 1, next = Infinity; i >= 0; i--) {
+    const after = comesIn(i, n), step = n === 1 ? from : Math.round(from + ((to - from) * i) / (n - 1));
+    if (next - after < TICKS_MS) continue;
+    ticks.unshift({ sound: step < RISEN.length ? "card.rise" : "card.rises", after, rate: semitones(RISEN[step % RISEN.length]!), gain: n === 1 ? 0 : i === n - 1 ? 2 : -5 + (4 * i) / (n - 1) });
+    next = after;
+  }
+  return ticks;
 }
 /** Whether this energy counts as 1. */
 const isOne = (n: number | null, at: At): boolean => {
@@ -95,17 +100,20 @@ function blow(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
   const byCard = play !== null && blockOf(within, "trigger") === null && (answered < 0 || all.indexOf(e) < answered);
   const hits = (play === null || answered < 0 ? all : byCard ? all.slice(0, answered) : all.slice(answered)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e)), felt = FELT.find(([from]) => heft >= from);
+  // One that falls on every foe in the same frame is heard as one.
+  const row = rowOf(e, { t: "event", event: e, within }, at), last = row.includes(hits.at(-1)!);
+  if (row[0] !== e) return [];
   if (!byCard) {
-    const rate = Math.min(1.8, semitones(Math.min(9, 1.2 * k) - Math.log2(Math.max(2, e.amount) / 8)));
-    return [{ sound: e.amount > 0 && e.amount <= e.absorbed ? "blow.held" : "blow.stray", rate, gain: -Math.min(11, 2 * k), ...(k === 0 ? { dip: 3 } : {}) }, ...(k === 0 && felt !== undefined ? [{ sound: felt[1], dip: felt[2] }, ...seaAfter(heft)] : [])];
+    const n = k / row.length, rate = Math.min(1.8, semitones(Math.min(9, 1.2 * n) - Math.log2(Math.max(2, e.amount) / 8)));
+    return [{ sound: e.amount > 0 && e.amount <= e.absorbed ? "blow.held" : "blow.stray", rate, gain: -Math.min(11, 2 * n), ...(k === 0 ? { dip: 3 } : {}) }, ...(k === 0 && felt !== undefined ? [{ sound: felt[1], dip: felt[2] }, ...seaAfter(heft)] : [])];
   }
-  const last = k === hits.length - 1;
   const plan = PLAN.get(play.label) ?? "first";
-  const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, 0.7 * k);
+  const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, (0.7 * k) / row.length);
   const rate = Math.max(0.5, Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8))));
   const through = e.amount - e.absorbed;
   if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
-  const gain = last ? 0 : -Math.min(5, 1.5 + 0.5 * k);
+  // Through a turn each play's blow lands louder than the last one's.
+  const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k));
   const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
   if (felt !== undefined && (k === 0 || last)) out.push({ sound: felt[1], gain, dip: felt[2] });
   if (last) out.push(...seaAfter(heft));
@@ -114,18 +122,27 @@ function blow(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
 
 /** From this share of all your health on a hit on you is a hard one. */
 const HARD = 0.2;
-/** A hit on you: by how much of your health it takes, and the sea goes quiet round a hard one. */
-function hurt(e: Event<"hit">, at: At, heft: number): Ask[] {
-  const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
+/** What a foe strikes with, on the frame it lands: each of its blows a little off the last, and the last the loudest. */
+function bite(e: Event<"hit">, within: Within, at: At): Ask[] {
+  const act = within.at(-1), who = act?.block !== "enemyAct" || !e.attack ? null : actorOf(act, within.slice(0, -1), at);
+  const foe = (fightOf(at.before)?.enemies ?? []).find((x) => enemyId(x.uid) === who), own = foe === undefined ? null : biteOf(foe.enemy, foe.intent?.action ?? null);
+  // The clam's bite is heard in its own voice.
+  if (own === null || foe?.intent?.action === BITE) return [];
+  const hits = flat(act!).filter((x) => x.e === "hit" && x.attack && x.target.unit === "player"), k = hits.indexOf(e), last = k === hits.length - 1;
+  return [{ sound: own.sound, rate: own.rate * semitones(last ? 0 : [0.8, -0.7, 0.3][k % 3]!), gain: last ? 0 : -2 }];
+}
+/** A hit on you: what struck, how much of your health it takes under it, and the sea goes quiet round a hard one. */
+function hurt(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
+  const through = e.amount - (e.taken ?? 0) - e.absorbed, struck = bite(e, within, at);
+  if (through <= 0) return e.amount > 0 ? [...struck.map((a) => ({ ...a, gain: (a.gain ?? 0) - 7 })), { sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
   const felt: Ask = part >= HUSHED ? { sound: "hurt.4", gain: 2, dip: 16 }
     : part >= HARD ? { sound: "hurt.3", gain: 2, dip: 10 }
-    : part >= 0.08 ? { sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }
-    : { sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 };
+    : part >= 0.08 ? { sound: "hurt.2", gain: struck.length > 0 ? -2 : 0, rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }
+    : { sound: "hurt.1", gain: struck.length > 0 ? -5 : 0, rate: semitones(2 - 40 * part), dip: 4 };
   // The silk tears, and then the rest of the blow is felt.
   const falls = seaAfter(heft);
-  return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }, ...falls.map((a) => ({ ...a, after: a.after! + TORN_MS }))] : [felt, ...falls];
+  return e.absorbed > 0 ? [...struck, { sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }, ...falls.map((a) => ({ ...a, after: a.after! + TORN_MS }))] : [...struck, felt, ...falls];
 }
 
 /** Your health going under a third, where Pip's wings begin to give out (hurt.ts), or going down further from there. */
@@ -236,7 +253,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
   switch (e.e) {
     case "hit": {
       const heft = heftIn(seen, struckOf);
-      if (e.target.unit !== "enemy") return hurt(e, at, heft);
+      if (e.target.unit !== "enemy") return hurt(e, within, at, heft);
       const fell = fallBy(e, within);
       return [
         ...(e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED ? blow(e, within, at, heft) : [...blow(e, within, at, heft).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) } as const]),
@@ -344,7 +361,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (foe.intent?.action === BITE && !foe.intent.hesitate) return call(foe.enemy, 0).map((a) => ({ ...a, lands: CLAP }));
   const own = MOVES[foe.intent?.action ?? ""];
   const hush: Ask[] = seen.some((b) => b.beat === "own" && b.move === say.hush) ? [{ sound: "hurt.hush", lands: HUSH_MS, dip: 26 }] : [];
-  return [...hush, ...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
+  return [...hush, ...rush(heftIn(seen, aimsOf)), ...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }
 
 /** Which time this is, for what is not to be heard twice alike (mix.ts): each day, turn and play is another, and each of a turn's hits on you. */

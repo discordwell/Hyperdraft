@@ -68,10 +68,11 @@ export const DASH_MS = 130, HOME_MS = 300;
 
 /**
  * One who strikes, from the moment it begins to draw back: `lands` is when each of its blows falls, `hold` how long the
- * last one holds. `far`: how far it goes for it, in its own heights; one who throws only leans after it.
+ * last one holds. `far`: how far it goes for it, in its own heights; one who throws only leans after it, and what it
+ * throws leaves it `flies` ms before it lands.
  */
-export function strikes(heft: number, lands: readonly number[], hold: number, far: number, over: number): Move {
-  const first = lands[0]!, last = lands.at(-1)!, pull = 0.05 + 0.27 * heft, dash = min(first * 0.45, DASH_MS), leaves = first - dash;
+export function strikes(heft: number, lands: readonly number[], hold: number, far: number, over: number, flies = 0): Move {
+  const first = lands[0]!, last = lands.at(-1)!, pull = 0.15 + 0.2 * heft, dash = min(first * 0.45, DASH_MS), leaves = first - max(dash, min(flies, 0.7 * first)), there = leaves + dash;
   const back = last + hold, home = back + HOME_MS + 60 * heft, crouch = 0.03 + 0.09 * heft;
   return {
     ms: home,
@@ -80,15 +81,15 @@ export function strikes(heft: number, lands: readonly number[], hold: number, fa
         const u = out(part(ms, 0, leaves));
         return { ahead: -pull * u, up: 0, lean: -(0.05 + 0.24 * heft) * u, wide: 1 + crouch * 0.6 * u, tall: 1 - crouch * u, under: 0, blow: -(0.25 + 0.45 * heft) * u };
       }
-      if (ms < first) {
-        const u = into(part(ms, leaves, first));
+      if (ms < there) {
+        const u = into(part(ms, leaves, there));
         return { ahead: mix(-pull, far, u), up: over * sin(PI * u), lean: mix(-(0.05 + 0.24 * heft), 0.1 + 0.16 * heft, u), wide: 1 + 0.12 * u, tall: mix(1 - crouch, 0.95, u), under: 0, blow: mix(-(0.25 + 0.45 * heft), 1, u) };
       }
       if (ms < back) {
         // Between two of its blows it draws back from the one it has struck, and in again.
         const i = max(0, lands.findLastIndex((t) => t <= ms)), next = lands[i + 1], from = lands[i]! + min(40, hold);
         const v = next === undefined ? 0 : sin(PI * part(ms, from, next) ** 1.6);
-        return { ahead: far - (0.12 + 0.1 * min(1, far)) * v, up: 0.04 * v, lean: (0.1 + 0.16 * heft) * (1 - 1.5 * v), wide: 1 - 0.06 * (1 - v), tall: 1 + 0.03 * (1 - v), under: 0, blow: 1 - 0.8 * v };
+        return { ahead: far - (0.16 + 0.2 * min(1, far)) * v, up: 0.05 * v, lean: (0.1 + 0.16 * heft) * (1 - 1.5 * v), wide: 1 - 0.06 * (1 - v), tall: 1 + 0.03 * (1 - v), under: 0, blow: 1 - 0.8 * v };
       }
       const u = soft(part(ms, back, home));
       return { ahead: far * (1 - u), up: over * sin(PI * u), lean: (0.1 + 0.16 * heft) * (1 - u) - 0.12 * min(1, far) * sin(PI * u), wide: 1, tall: 1, under: 0, blow: 1 - u };
