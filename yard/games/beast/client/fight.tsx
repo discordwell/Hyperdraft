@@ -80,7 +80,7 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { DeckItem, deckCount, deckSays } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
-import { Finder } from "./finder.tsx";
+import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, LOOK } from "./look.ts";
 import { HANGS, HUNG_CSS, Peg, Rail, comesForward, hangs, useSwings } from "./rail.tsx";
@@ -2461,7 +2461,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           dress={dress}
           act={chapterAct(m)}
           size={l.size}
-          live
+          live={hp > 0}
           plate={{ ...heroModel, statuses: [] }}
           money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
           deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
@@ -2490,6 +2490,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
+      {LOOK !== null && <Shade ground={floorOf(backdrop).far} w={l.size.w} words={HEAD} />}
       <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => {
         if (freeAim === null || !roomClick(e.target)) return;
         e.preventDefault();

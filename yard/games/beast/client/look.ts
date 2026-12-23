@@ -19,6 +19,12 @@ export const HEAD = 88;
 /** Where a page between fights stands in the picture: as large as it was in the window, under the corners. */
 export const underCorners = (size: Size): Rect => ({ x: 10, y: 66, w: size.w - 20, h: size.h - 76 });
 
+/**
+ * The shade behind the words at the top: how much of the place's dark lies over the picture there (`most`), how far down
+ * it goes, in heights of the words' room (`down`, each with its share of `most`), and how much is left over the middle.
+ */
+export const SHADE = { most: 0.68, melts: 1.9, middle: 0.35, down: [[0, 1], [1, 0.92], [1.25, 0.6], [1.55, 0.22], [1.9, 0]] } as const;
+
 const SIDE = 20;
 /** The battery's body; its nub stands out to its right. */
 const BATTERY = { w: 244, h: 40, nub: 9 } as const;

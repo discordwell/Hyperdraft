@@ -4,14 +4,15 @@
 // and the stack of tapes that is his deck; the way through the act runs along the lower edge.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { DressMark, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -19,8 +20,9 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { gameAt } from "./acts.ts";
 import type { Dress } from "./dress.tsx";
 import { placeOf } from "./dress.tsx";
-import { ANGLE, corners, phoneCorners } from "./look.ts";
-import { lowPlate } from "./low-health.tsx";
+import { Battery } from "./battery.tsx";
+import { useMoves } from "./door.tsx";
+import { ANGLE, SHADE, corners, phoneCorners } from "./look.ts";
 import { ART, CONTROL, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
@@ -28,6 +30,18 @@ import { PALETTE } from "./skin.tsx";
 const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}, 0 1px 5px ${PALETTE.ink}` };
 /** The same round a drawn sign. */
 const OUTLINED = `drop-shadow(0 0 1.5px ${PALETTE.ink}) drop-shadow(0 0 1.5px ${PALETTE.ink})`;
+
+/**
+ * What makes the words at the top read on the brightest stage: the place's own dark (`ground`) over the picture from the
+ * top edge down, whole behind the words and gone softly under them; thinner over the middle, where no word stands. Never
+ * a strip with an edge (asked for so, 2026-12-23: "Every letter and number there needs 4.5 to 1 over the BRIGHTEST stage").
+ */
+export function Shade(props: { readonly ground: string; readonly w: number; readonly words: number }) {
+  const h = props.words * SHADE.melts;
+  const down = SHADE.down.map(([at, share]) => `color-mix(in srgb, ${props.ground} ${(100 * SHADE.most * share).toFixed(1)}%, transparent) ${(100 * at) / SHADE.melts}%`).join(", ");
+  const across = `linear-gradient(90deg, #000 27%, rgb(0 0 0 / ${SHADE.middle}) 42% 58%, #000 73%)`;
+  return <div data-shade="" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h, pointerEvents: "none", background: `linear-gradient(${down})`, maskImage: across, WebkitMaskImage: across }} />;
+}
 
 /** The four bright angles at the picture's corners. */
 export function Angles(props: { readonly w: number; readonly h: number; readonly inset?: number; readonly arm?: number }) {
@@ -44,7 +58,7 @@ export function Angles(props: { readonly w: number; readonly h: number; readonly
   );
 }
 
-/** The red light and its word: on while he fights, an empty ring between fights. */
+/** The red light and its word: on while he fights, an empty ring between fights, and out as he falls. It never blinks. */
 export function Rec(props: { readonly on: boolean; readonly size?: number }) {
   const s = props.size ?? 16;
   return (
@@ -55,42 +69,48 @@ export function Rec(props: { readonly on: boolean; readonly size?: number }) {
   );
 }
 
-/** His health in the shape of the battery: the shell's own plate, so its numbers, its Block and what a blow takes are the same. */
-export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number; readonly emptyRow?: boolean }) {
-  const { rect, plate } = props;
-  const u = props.u ?? 1.12;
-  return (
-    <>
-      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + rect.w - 2, top: rect.y + rect.h / 2 - 10, width: 11, height: 20, borderRadius: "0 5px 5px 0", background: PALETTE.paper, border: `2px solid ${PALETTE.ink}`, borderLeft: "none", boxSizing: "border-box", zIndex: "var(--z-live)" }} />
-      <Plate
-        plate={{ ...plate, part: 10 }}
-        name="You"
-        rect={rect}
-        u={u}
-        emptyRow={props.emptyRow ?? false}
-        style={{ ...lowPlate(plate.hp, plate.maxHp), boxSizing: "border-box", borderRadius: 8, alignItems: "center", padding: `2px 9px 2px ${Math.round(34 * (u / 1.12))}px` }}
-      />
-      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 9, top: rect.y + rect.h / 2 - 11 * (u / 1.12), color: PALETTE.green, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>
-        <Glyph name="health" size={Math.round(22 * (u / 1.12))} />
-      </span>
-    </>
-  );
-}
+/** What the counter said last, so that a page that comes with more on it rolls from there. */
+let counted: number | null = null;
+/** How long the drums roll, in ms at Normal. */
+const ROLLS = 420;
 
-/** His money on the drums of the tape's counter. */
+/** His money on the drums of the tape's counter, which roll as it changes: with the first coin, where coins are on their way to it. */
 export function TapeCounter(props: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean; readonly rect: Rect }) {
   const tip = useTip(props.tip);
-  const digits = String(props.gold);
-  const { rect } = props;
-  const drums = Math.max(3, digits.length);
-  const w = Math.min(24, (rect.w - 44) / drums);
+  const { gold, rect } = props;
+  const waits = props.waits === true;
+  const moves = useMoves();
+  const pace = speedFactor[useSnap().shell.settings.speed];
+  const [shown, show] = useState(counted === null || !moves ? gold : counted);
+  useEffect(() => {
+    if (waits) return;
+    counted = gold;
+    show(gold);
+  }, [gold, waits]);
+  const digits = String(moves || waits ? shown : gold);
+  const drums = Math.max(3, digits.length), w = Math.min(24, (rect.w - 44) / drums), h = rect.h - 12;
+  const px = Math.min(24, w * 1.15), em = Math.min(w, px * 0.64);
   return (
-    <span {...tip} {...(props.waits === true ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${props.gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 5px 0 8px", borderRadius: 8, background: PALETTE.ink, color: PALETTE.lemon, border: `2px solid ${PALETTE.paper}`, zIndex: "var(--z-live)" }}>
+    <span {...tip} {...(waits ? { [ATTR.valueWaits]: "" } : {})} role="img" aria-label={`Prize money ${gold}`} className="display" style={{ ...at(rect), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 5px 0 9px", borderRadius: 8, background: PALETTE.deep, border: `2px solid ${PALETTE.paper}`, color: PALETTE.highlight, zIndex: "var(--z-live)" }}>
       <Glyph name="prize" size={24} />
-      <span style={{ position: "relative", width: drums * w, height: rect.h - 12, borderRadius: 3, background: `linear-gradient(${PALETTE.steel}, ${PALETTE.paper} 28%, ${PALETTE.paper} 72%, ${PALETTE.steel})` }}>
+      <span style={{ position: "relative", width: drums * w, height: h, overflow: "hidden", borderRadius: 3, background: `linear-gradient(${PALETTE.steel}, ${PALETTE.paper} 28%, ${PALETTE.paper} 72%, ${PALETTE.steel})`, color: PALETTE.ink, fontSize: px, lineHeight: `${h}px`, fontWeight: 700, letterSpacing: 0 }}>
         {/* One number, its digits close together: with a line between them "20" was read as a 2 and a 0 (a first look, 2026-12-23). */}
-        <span data-value-of={VALUE.prize} style={{ position: "absolute", inset: 0, textAlign: "center", color: PALETTE.ink, fontSize: Math.min(24, w * 1.15), lineHeight: `${rect.h - 12}px`, fontWeight: 700, letterSpacing: "0.04em" }}>
-          {digits}
+        <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center" }}>
+          {[...digits].map((d, i) => (
+            <span key={digits.length - i} style={{ width: em, height: h, overflow: "hidden", textAlign: "center" }}>
+              <span style={{ display: "block", transform: `translateY(${-h * Number(d)}px)`, transition: moves ? `transform ${ROLLS * pace}ms cubic-bezier(.3,0,.3,1)` : "none" }}>
+                {[..."0123456789"].map((n) => (
+                  <span key={n} style={{ display: "block", height: h }}>
+                    {n}
+                  </span>
+                ))}
+              </span>
+            </span>
+          ))}
+        </span>
+        {/* The number itself, for what reads the page and what flies to it. */}
+        <span data-value-of={VALUE.prize} style={{ position: "absolute", inset: 0, textAlign: "center", color: "transparent" }}>
+          {gold}
         </span>
       </span>
     </span>
@@ -142,6 +162,14 @@ export function RouteLine(props: { readonly word: string; readonly parts: readon
 /** A key of the camera: a square one, as large as a finger. */
 const KEY: CSSProperties = { width: 44, height: 40, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 9, border: `2px solid ${PALETTE.paper}`, fontSize: 22, fontWeight: 700 };
 
+/**
+ * The first lesson's box stands where the shell has a run's bar, and hides the bar. His health stands there too, as it
+ * did at his feet (asked for so, 2026-12-23: "THE LESSON: his health stands there too"), and the box keeps clear of it.
+ */
+const IN_LESSON = `body:has([data-region="lesson"]) [data-battery] { visibility: visible; }
+[data-region="lesson"][data-form="desk"] { max-width: calc(100% - 590px); }
+[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 6px; transform: none; max-width: calc(100% - 206px); }`;
+
 /** The corners of a page of the run, on a desk. */
 export function Finder(props: {
   readonly o: Observation;
@@ -166,6 +194,7 @@ export function Finder(props: {
   const right = props.plate === null ? size.w - 20 : place.battery.x - 10;
   return (
     <div data-region="run-bar" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <style>{IN_LESSON}</style>
       <Angles w={size.w} h={size.h} />
       <div className="display" style={{ position: "absolute", left: 24, top: 18, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-lg)", lineHeight: "30px", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         <Rec on={props.live} />
@@ -180,7 +209,7 @@ export function Finder(props: {
         {(bar?.items ?? []).map((it, i) => (
           <DressMark key={i} item={it} />
         ))}
-        {unsaved && <span className="small">Not saving: this browser blocked storage.</span>}
+        {unsaved && <span style={{ textTransform: "none" }}>Not saving: this browser blocked storage.</span>}
       </div>
       <div style={{ position: "absolute", right: size.w - right, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
         {props.map !== null && <MapKey {...props.map} />}
@@ -193,7 +222,7 @@ export function Finder(props: {
         )}
       </div>
       {props.plate !== null && (
-        <span style={{ pointerEvents: "auto" }}>
+        <span data-battery="" style={{ pointerEvents: "auto" }}>
           <Battery plate={props.plate} rect={place.battery} />
         </span>
       )}
@@ -239,11 +268,13 @@ export function PhoneFinder(props: {
 }) {
   const { size } = props;
   const place = phoneCorners(size, props.deck.count.length);
+  const unsaved = useSnap().shell.saveError !== null;
   const key: CSSProperties = { ...KEY, width: PHONE.tap, height: 38, minHeight: 0, fontSize: 18, flex: "none" };
   return (
     <div data-region="run-bar" className="display" style={{ position: "absolute", inset: 0, pointerEvents: "none", fontSize: 14, zIndex: "var(--z-live)" }}>
      {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
      <span style={{ display: "contents" }}>
+      <style>{IN_LESSON}</style>
       <Angles w={size.w} h={size.h} inset={3} arm={18} />
       <div style={{ position: "absolute", left: place.rec.x, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", ...ON_PICTURE }}>
         <Rec on={props.live} size={12} />
@@ -256,6 +287,7 @@ export function PhoneFinder(props: {
         {props.held}
         {props.channel !== null && <DressMark item={props.channel} />}
         <VariantMark name={props.variant} named={false} />
+        {unsaved && <span style={{ width: 100, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>Not saving: this browser blocked storage.</span>}
       </div>
       <div style={{ position: "absolute", right: props.plate === null ? 12 : size.w - place.battery.x + 6, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: 5, pointerEvents: "auto", color: PALETTE.paper }}>
         {props.more}
@@ -264,7 +296,7 @@ export function PhoneFinder(props: {
         <SettingsButton style={key} />
       </div>
       {props.plate !== null && (
-        <span style={{ pointerEvents: "auto" }}>
+        <span data-battery="" style={{ pointerEvents: "auto" }}>
           <Battery plate={props.plate} rect={place.battery} u={PHONE.u} />
         </span>
       )}
