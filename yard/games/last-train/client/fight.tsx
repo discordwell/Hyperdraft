@@ -84,7 +84,7 @@ import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_RE
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
-import { aimsOf, badgeOf, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
+import { aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, waysOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -580,6 +580,27 @@ function FallsMark(props: { readonly uid: number; readonly rect: Rect }) {
 }
 
 /**
+ * Under the mark of a foe that falls and becomes another: the carriage that one climbs aboard, and its health. Regression
+ * (a look at the Devil, 2026-12-23): felled with one carriage coupled he came to stand on that one, and nothing had said so.
+ */
+function Becomes(props: { readonly comes: TurnAhead["arrives"][number]; readonly rect: Rect }) {
+  const { comes, rect } = props;
+  const says = `${comes.on === null ? "It climbs aboard your train" : `It climbs aboard carriage ${comes.on}, which then sits out`}, with ${comes.came} health. It makes its first move at the end of your next turn.`;
+  const tip = useTip({ title: String((game.content.enemies[comes.key as never] as { readonly name: string } | undefined)?.name ?? comes.key), line: says }, { focusable: false });
+  return (
+    <span {...tip} data-becomes={comes.on ?? 0} role="img" aria-label={says} style={{ position: "absolute", left: rect.x + rect.w / 2, top: rect.y + rect.h * 0.4 + Math.min(FALLS_MARK, rect.h * 0.5) / 2 + 4, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, lineHeight: "22px", padding: "0 8px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", zIndex: "var(--z-live)" }}>
+      then
+      {[...(comes.on === null ? [] : [["board", comes.on] as const]), ["health", comes.came] as const].map(([glyph, n]) => (
+        <span key={glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <Glyph name={glyph} size={15} />
+          {n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
  * The Drag's words: what it does and what clears it, as the train's own step keeps it (run.ts, foes.ts): it counts the
  * cars coupled now, from the back. Regression (T7 r1 p1, first-timer 7): it said "your rearmost cars", and with one card
  * on flatcar 1 Drag 2 stopped that car, behind the tender, which read as a fault.
@@ -930,6 +951,7 @@ export function Fight(props: Props) {
         const again = turn?.acts.filter((a) => a.foe === f.uid)[1]?.move ?? null;
         const then = again ?? fight?.after?.[String(f.uid)] ?? null;
         const falls = turn?.foes[String(f.uid)]?.falls != null;
+        const comes = becomes(turn, f.uid, String(e.enemy));
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
@@ -942,6 +964,7 @@ export function Fight(props: Props) {
             {/* What it takes and gains is shown on its body, where the blow lands: over its plate it hid the health it is about. */}
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {falls && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
+            {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} rect={f.box} />}
             {/* A foe that falls before it can act: what it meant to do is struck out. */}
             <span data-never-acts={never ? f.uid : undefined} style={{ opacity: never ? 0.4 : 1 }}>
               {!beaten && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} now={again !== null} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h)} />}

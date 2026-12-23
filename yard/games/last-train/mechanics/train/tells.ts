@@ -34,7 +34,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
- *   `freeze`: one stopped for the next pass.
+ *   `worn`: one that stands where it would be (`n` the damage it took). `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
@@ -97,6 +97,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   tip: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   cut: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
   kick: (ev, _w, card) => `${cardOn(ev, card)} is destroyed.`,
+  worn: (ev, _w, card) => `${cardOn(ev, card)} ${ev.n > 0 ? `takes ${ev.n} damage and stands` : "can't be destroyed now"}.`,
   freeze: (ev, _w, card) => `${cardOn(ev, card)} sits out the next pass.`,
   saved: (ev, _w, card) => `${cardOn(ev, card)} takes the whole hit and is destroyed.`,
   halve: (ev) => `Half your boiler is let out: ${ev.n} Heat gone.`,
