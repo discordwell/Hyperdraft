@@ -103,9 +103,10 @@ ${CARD} { --card: var(--game-tape); --on-card: var(--game-tape-ink); --card-fram
 ${CARD}[data-rarity="uncommon"] { --edge: var(--rarity-uncommon); }
 ${CARD}[data-rarity="rare"] { --edge: var(--rarity-rare); }
 ${CARD}[data-selected="true"] { outline: none; --edge: var(--focus); }
-${CARD}[data-selected="true"]:not([data-upgraded]) > div:has(> .card-bar) { inset: 3.4cqw !important; }
 /* The edge is the cut in its ink, and the face the same cut a little smaller on it. A shadow lies under its square part. */
 ${CARD}::before { content: ""; position: absolute; inset: 0; background: var(--edge); clip-path: var(--cut); }
+/* Held, its edge is wider outwards: the face keeps its size, and the words that were fitted to it. */
+${CARD}[data-selected="true"]:not([data-upgraded])::before { inset: -1.4cqw; }
 ${CARD} > svg:first-child { inset: 24cqw auto auto 1cqw !important; width: 98cqw !important; height: calc(100% - 24cqw) !important; border-radius: 6cqw; box-shadow: 0 2cqw 4cqw var(--shadow); z-index: -1; }
 ${CARD} > svg:first-child > path, ${CARD} > [data-rarity-mark] { display: none; }
 ${FACE} { inset: 2cqw !important; gap: 0 !important; background: var(--card); clip-path: var(--cut); }
