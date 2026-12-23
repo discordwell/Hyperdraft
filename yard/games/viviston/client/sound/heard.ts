@@ -2,13 +2,19 @@
 // so that they come with the numbers they belong to and a skip stops them. The fight says its own (client/fight/voice.ts).
 
 import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
+import type { People } from "../peoples.ts";
+import { peopleOf } from "../peoples.ts";
 import type { Sound } from "./index.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
 /** Between two lights that go out together, and how many are heard one by one. */
 const LIGHT = 450, MOST = 6;
+
+/** Who one meets in a group: whose the first of them is. */
+export const met = (group: string): People => peopleOf(GROUPS[group]?.foes[0] ?? "") ?? "melk";
 
 function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
@@ -17,16 +23,19 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
     case "days": return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     // What it costs her is told by the days or the choice it was paid for.
     case "blood": return e.n <= 0 ? [] : at === "wrecks" ? [{ sound: "eat", dip: 4 }] : [{ sound: "seal", dip: 3 }];
-    case "containers": return e.why === "fight" ? [] : e.n < 0 ? [{ sound: "leaves", gain: -2 }] : [{ sound: "leaves", gain: -5 }];
+    case "containers": return e.why === "fight" ? [] : [{ sound: e.n < 0 ? "leaves" : "rack", gain: -2 }];
     case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: 180 }];
     case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
     case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
-    // One who has a name is announced, as at a door; the last of them by its one note as well.
-    case "fightBegun": return e.rank !== "boss" ? [{ sound: "bell" }] : before?.act === 3 ? [{ sound: "chord", dip: 3 }, { sound: "dreadnought", dip: 5, after: 1700 }] : [{ sound: "chord", dip: 3 }];
-    case "act": return [{ sound: "groan", dip: 3 }];
+    // A signal is somebody on the radio.
+    case "stop": return e.kind === "signal" ? [{ sound: "radio", after: 300 }] : [];
+    // They come alongside, and one hears who it is; the last ship is met by its one tone.
+    case "fightBegun": return e.rank === "boss" && before?.act === 3 ? [{ sound: "absolute", dip: 5 }] : [{ sound: `comes.${met(e.group)}`, dip: 3 }];
+    // Between two acts Mrs. Adeyemi is on the radio.
+    case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];
   }
 }
 export const heard = (e: PageEvent, before: Observation | null): readonly Beat[] => asks(e, before).map((a): Beat => ({ beat: "sound", ...a }));
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "eat", "seal", "leaves", "home", "grow", "aboard", "groan", "dreadnought", "bell", "chord"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "day", "eat", "seal", "leaves", "rack", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court", "absolute"] as const satisfies readonly Sound[];

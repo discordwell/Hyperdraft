@@ -2,53 +2,73 @@
 
 Hear it all: open `bench.html` (`node bench/build.mjs` makes it again). See it all, as pictures and numbers: `node bench/ears.mjs <dir> <what>` (its head says what).
 
+## The one law
+
+There is nothing out there to carry a sound. So everything one hears came one of three ways, and a new sound has to choose:
+
+- **Through her body**: her heart, her hands, a hit in the bone, whatever a hand of hers is laid on. `body()` in kit.ts is the door, and `index.ts` puts every sound through it: the middle is carried, the top is lost, and bone answers at once.
+- **Over the radio**: Viviston, Mrs. Adeyemi, a light that goes out. `radio()` in kit.ts, a narrow door inside the other; `Band.radio()` for a bed.
+- **Hummed**, by the four hundred people she is.
+
+No sea, no ship's bell, no organ, no explosion with air in it, no roar.
+
 ## For whoever builds a page
 
-`audio: SOUND` (`sound/index.ts`) in `client/index.tsx`, and the beds follow the pages by themselves: title, the chart of each act, its fights, a hard one, its boss, quiet water, a port, the end won and lost.
+`audio: SOUND` (`sound/index.ts`) in `client/index.tsx`, and the beds follow the pages by themselves: title, the chart of each act, its fights, a hard one, its boss, the drift (`quiet`), a dock (`port`), the end won and lost.
 
 Three places ask for the rest, and a page seldom has to:
 
-- **What a step of the run did** (`heard.ts`): `...heard(cue.event, at.before ?? null)` among the beats of the client's cue table. Days, eating, healing, containers, parts, people, arms, a fight begun, an act.
+- **What a step of the run did** (`heard.ts`): `...heard(cue.event, at.before ?? null)` among the beats of the client's cue table. Days, eating, healing, containers, parts, people, arms, a signal, a fight begun, an act.
 - **A press on an act's button, and UNDO** (`mouth.ts`): heard from the click itself.
-- **The fight** (`client/fight/voice.ts`): a sound for each thing the board plays.
+- **The fight** (`client/fight/voice.ts`): a sound for each thing the board plays. It learns whose every ship is.
 
 Anything else a page says at its moment: `import { sound } from "./sound/mouth.ts"`
 
 | Call | When |
 |---|---|
 | `sound.blood(share)` | A fight's page, each time her blood changes: 0 to 1. Her heart beats by it. `sound.blood(null)` as the page goes |
+| `sound.open(n)` | What her wounds take each turn, without those a hand is on: a rush in her ears with every beat, until it is told 0 |
 | `sound.grown(share)` | Only to overrule: the beds read how grown she is from her racks and arms. `null`: read it again |
 | `sound.breath()`, `sound.groan()` | Now and then where she is seen close; a groan too as an act begins, or something heavy joins |
-| `sound.arm()`, `sound.grip()`, `sound.squeeze(harm)`, `sound.letGo()` | An arm goes out; it closes on something; it presses; it opens |
+| `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
+| `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
-| `sound.leaves()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; in the air; on its mark |
+| `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
-| `sound.bell()`, `sound.clicks()`, `sound.chord()` | The Orders: before they fire; they do something exact to her; one of them comes in, or one with a name is met |
-| `sound.gun(harm)`, `sound.dent(harm)`, `sound.caught()`, `sound.hull()` | They fire; something lands on them and they hold; a ship is held fast; it breaks |
-| `sound.dreadnought()` | The last of them is met |
+| `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |
+| `sound.brace()` | She holds her breath: somebody is about to fire |
+| `sound.comes({ whose })`, `sound.shot(harm, { whose })`, `sound.holds({ whose })` | One of them comes alongside; strikes her; does something to her that is no blow |
+| `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something lands on one and it holds; it is held fast; it breaks |
+| `sound.absolute()` | The last of them is met |
+| `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city fires |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.hush()` | The act was skipped |
 
-Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed.
+Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group. `bell`, `clicks`, `chord`, `gun` and `dreadnought` are old names of `brace`, `holds`, `comes`, `shot` and `absolute`.
+
+## Who it is, by ear
+
+- **The Melk**: iron under load, engines that knock and overrun, chain, a ram that grinds. Never a roar: it comes through her flank. Held fast, the engine runs away with itself, chokes, and stops.
+- **The Bitaxi**: hollow bone, stretched skin, a spar that sings, many small quick touches. When one breaks there are leaves for a moment, and water that drips.
+- **The Lishanist Court**: one low tone, the A under the bass stave (55 Hz), the same in every sound and every bed. Shutters, one dry tick. Then nothing. Its sounds are never varied; those of the other two are, by 4 % in speed, each time.
+- **A shield** is two low notes that nearly agree. How fast they beat against each other is how much it is made to hold: a slow hand slows it to nothing, a grip that catches drives it until it goes.
 
 ## Decided
 
-- There is one song. Her half is six notes, A D E A G E, and stops on the wrong one. The city has the other half, A B A F# E D: the Roads are where it is first heard whole, and the end, won, opens on its last notes.
-- The tune has no third in it, so it is the same tune over the bright chords of the Lanes and the dark ones of the Ring.
-- `day` plays the city's half a note at a time, each stopped before it has finished: whoever loses six lights has heard it go out.
-- She keeps the time of breath and the Orders keep time. In a fight she pulls in threes and they click in fours.
-- The prisoner in a hard ship hums her tune through a bulkhead, a note further each time.
-- Somebody whistles it, once in the Lanes, once in a port, and the whole of it at the end, won.
-- A port plays the whole tune on a squeeze-box and has three endings for it, none of them the city's.
+- There is one song. Her half is six notes, A D E A G E, and stops on the wrong one. The city has the other half, A B A F# E D, and is heard over the radio: the Shadow is where it is first heard whole, and the end, won, opens on its last notes. Nobody plays it: it is hummed. It has no beat of its own but the breath of whoever hums it.
+- The tune has no third in it, so it is the same tune over the bright chords of the Approach and the dark ones of the Cordon.
+- `day` is a voice on the radio with a note of the city's half, cut off: whoever loses six lights has heard it go out.
+- The Approach is lines that sink slowly onto their note, far engines under them. The Cordon is one thing held too long, and hollow spars; twice a garden goes by. The Shadow is one warm voice of hers, the Court's tone every 48 seconds, and more and more of the city answering.
+- In a fight she pulls, at the pace of a long haul. The Melk knock across it, the Bitaxi touch between, the Court keeps its clock and does not mind her.
+- The prisoner in a hard ship hums her tune through the hull, a note further each time.
+- The Harrow says back what she hums two bars later, through tar. The Winter Garden is the one lovely place among them. In Absolute the tone goes from shutter to shutter past ninety empty places.
+- The drift is her heart, half as fast, and everything else off. A dock is many people talking, near, with no word to be made out.
 - How grown she is makes each bed again in four steps of the same length, so the shell goes from one to the next in step: more voices, lower, a fourth under, rougher.
 - Everybody who can be told from the rest is a throat and a mouth of their own (`person`, choir.ts): the mouth's rings stay where they are while the note moves, open after it has begun and shut before it ends. They breathe in each for themselves, drift, and come in late; three or four of a dozen are flat, sharp, late or lost. The first of them is always right. `hum` is some of them on a line; `mass` is eight on a held note, each stopping for breath in their own time, before a crowd made of noise as wide as it is out of tune. A line held past four seconds goes flat if they are tired.
-- Whatever is low has its octave, and the fifth over that, drawn with it (`thud`, the stomp, the heart, the guns, the steady note), so that it is still there on a laptop. `ears.mjs` says what is lost with nothing under 150 Hz (`laptop`, in LU).
-- The first boss's march is never played twice alike: a bar left out, then two, an answer on the organ, begun again higher, a bar played twice; and more goes politely wrong with it each time, except while she sings.
-- The dreadnought's note does not change and neither does its clock. What stands over it does: a second voice of hers, a third, a heart. In a port there are fewer people on the quay the more there is of her, and she hums along instead.
+- Whatever is low has its octave, and the fifth over that, drawn with it, so that it is still there on a laptop. `ears.mjs` says what is lost with nothing under 150 Hz (`laptop`, in LU).
 - A bed is a score of records made in a worker (`press.ts`, `worker.ts`) and drawn at 24 kHz. Where there is no worker they are made on the page, one at a time.
-- Beds are 184 to 203 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
-- Every sound passes a shelf that takes 6 dB off its bottom before it is levelled: otherwise a gun was all sub and a laptop played nothing.
-- In a fight: a grip creaks as it presses, and a ship that is caught locks, strains its engine and is told to stop. A container bursts when it is no more (`gone`), whatever ended it; the hull it struck has a dent of its own. The bell is said as a turn ends in which somebody will fire, and not otherwise.
+- Beds are 184 to 196 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
+- What is drawn at the first press is under 200 seconds of sound in all (`ears.mjs <dir> total`).
 - `Bench.gain` has no default target. It had one, and everything that only moves a number was heard as well: under each groan lay a bare reed.

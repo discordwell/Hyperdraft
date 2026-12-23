@@ -1,5 +1,5 @@
-// What every sound here is made with: seeded chance, lines for a parameter to follow, noise, struck metal, and the
-// rooms a sound goes off in. All of it draws into whatever context the shell hands over, and the same seed draws the
+// What every sound here is made with: seeded chance, lines for a parameter to follow, noise, struck metal, the way in
+// through her body, and the rooms a sound goes off in. All of it draws into whatever context the shell hands over, and the same seed draws the
 // same sound.
 
 import type { Ask } from "./records.ts";
@@ -191,6 +191,23 @@ export class Bench {
   }
 }
 
+/**
+ * The one way in. There is nothing outside to carry a sound, so whatever is heard was felt first, and comes to the ear
+ * through her: bone carries the middle, loses the top, and answers at once and briefly. Then it is black again.
+ */
+export function body(b: Bench, to: AudioNode): AudioNode {
+  // Nothing here weighs less than a street: without the shelf the levelling would hear only the bottom of it, which a
+  // laptop cannot play.
+  const out = b.filter("highpass", 34, 0.7, b.filter("lowshelf", 105, 0.7, b.filter("peaking", 230, 0.8, b.filter("lowpass", 4200, 0.6, to), 2.5), -6));
+  const at = b.gain(1, out);
+  at.connect(b.room("bone", 0.25, out));
+  return at;
+}
+/** And the radio, which is a part of her as well: a narrow band, a little overdriven. */
+export function radio(b: Bench, to: AudioNode): AudioNode {
+  return b.strain(1.6, b.filter("highpass", 430, 0.8, b.filter("highpass", 430, 0.6, b.filter("lowpass", 2500, 0.7, b.filter("lowpass", 2700, 0.6, to)))));
+}
+
 type Room = {
   readonly secs: number;
   /** How long its low and its high notes take to die, in seconds to a thousandth. */
@@ -203,14 +220,14 @@ type Room = {
 };
 
 export const ROOMS = {
-  /** Inside her: ribs and wet walls the length of a harbour. Long, dark, no edge to it. */
+  /** Inside her: ribs and wet walls, a long way apart. Long, dark, no edge to it. */
   ribs: { secs: 5.5, low: 6, high: 1.1, walls: [], air: 1 },
-  /** Open water at night, a long way to the nearest hull: a little air, and two late answers. */
-  water: { secs: 4, low: 3.2, high: 0.8, walls: [[0.62, 0.35], [1.35, 0.2]], air: 0.4 },
-  /** A black steel room where everything is in its place: short, hard and exact. */
-  office: { secs: 1.1, low: 0.9, high: 0.6, walls: [[0.019, 0.7], [0.031, 0.6], [0.052, 0.4]], air: 0.5 },
-  /** A quay under a tin roof. */
-  quay: { secs: 1.8, low: 1.6, high: 0.7, walls: [[0.07, 0.5], [0.16, 0.35]], air: 0.7 },
+  /** Bone, from where she was touched to where it is heard: it answers at once, and is done. */
+  bone: { secs: 0.7, low: 0.8, high: 0.18, walls: [[0.004, 0.5], [0.009, 0.35], [0.017, 0.25]], air: 0.6 },
+  /** The last ship: ninety shutters in a rank, each as far from the next, and nobody behind them. */
+  ranks: { secs: 5.5, low: 5, high: 1.4, walls: [[0.21, 0.5], [0.42, 0.42], [0.63, 0.35], [0.84, 0.28], [1.05, 0.22], [1.26, 0.17], [1.47, 0.13]], air: 0.7 },
+  /** A warm low room in a dock with a great many people in it, who take the top off everything. */
+  dock: { secs: 1.6, low: 1.3, high: 0.6, walls: [[0.013, 0.4], [0.029, 0.3], [0.047, 0.2]], air: 0.8 },
 } as const satisfies Record<string, Room>;
 
 const rooms = new Map<string, AudioBuffer>();

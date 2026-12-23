@@ -1,0 +1,100 @@
+// The pages: her fingertips, a day, the radio.
+
+import type { Drawn } from "./flesh.ts";
+import { gust, some, thud } from "./flesh.ts";
+import type { Bench } from "./kit.ts";
+import { fall, hz, line, radio } from "./kit.ts";
+
+/** What is on the radio between two knocks: `from` it opens, `until` it shuts. */
+function open(b: Bench, from: number, until: number, loud: number, to: AudioNode): void {
+  gust(b, [[from, 0], [from + 0.004, loud], [until, loud], [until + 0.006, 0]], "bandpass", 1300, 0.7, to);
+  for (const at of [from, until]) gust(b, [[at, 0], [at + 0.001, loud * 9], [at + 0.012, 0]], "bandpass", 1500, 0.8, to);
+}
+
+/** The city's half of the song, a note to a day: whoever wastes six of them has heard it go out. */
+const OTHER = [69, 71, 69, 66, 64, 62] as const;
+
+export const PAGE = {
+  /** Something taken up: skin on skin. */
+  take: {
+    bus: "ui", takes: 3, ms: 220, level: -2,
+    draw: (b, take, out) => {
+      gust(b, [[0, 0], [0.02, 0.5], [0.09, 0]], "bandpass", [[0, 700 + take * 60], [0.09, 1500]], 1.2, out);
+      const g = b.gain(0, out);
+      line(g.gain, [[0.01, 0], [0.018, 0.34], [0.07, 0]]);
+      fall(b.osc("sine", 250, 0.01, 0.08, g).frequency, 0.01, 250 + take * 18, 420, 0.03);
+    },
+  },
+  /** And laid down, or pressed. */
+  lay: {
+    bus: "ui", takes: 3, ms: 300, level: 0,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 190 - take * 10, 88, 0.12, 0.9, out);
+      gust(b, [[0, 0], [0.006, 0.6], [0.07, 0]], "bandpass", [[0, 1100], [0.07, 380]], 1, out);
+    },
+  },
+  /** As if it had not been. */
+  undo: {
+    bus: "ui", takes: 1, ms: 420, level: -5,
+    draw: (b, _take, out) => {
+      gust(b, [[0, 0], [0.2, 0.4], [0.225, 0]], "bandpass", [[0, 380], [0.22, 1150]], 1.1, out);
+      thud(b, 0.225, 150, 105, 0.09, 0.6, out);
+    },
+  },
+  /** A day has passed and a quarter of the city is dark: some of them were on the radio with a note of the tune, and are cut off. */
+  day: {
+    bus: "effects", takes: 6, ms: 2000, level: -10,
+    draw: (b, take, out) => {
+      const on = radio(b, out);
+      open(b, 0.02, 1.22, 0.05, on);
+      const voices = b.gain(1, on);
+      line(voices.gain, [[0, 1], [1.2, 1], [1.215, 0]]);
+      some(b, 0.14, [[0, OTHER[take % 6]!, 3]], 0.9, { unit: 1, vowel: "oo", singers: 3, loose: 0.04, low: 0, breath: 0.5, wide: 0.1 }, voices);
+      const f = hz(OTHER[take % 6]!);
+      const under = b.gain(0, voices);
+      line(under.gain, [[0.1, 0], [0.4, 0.05], [1.2, 0.05]]);
+      b.osc("sine", f * 2, 0.1, 1.21, under);
+      // What is left is she, who heard it.
+      thud(b, 1.42, 92, 50, 0.26, 0.32, out);
+    },
+  },
+  /** The radio: it opens, somebody says something, and it shuts. */
+  radio: {
+    bus: "effects", takes: 2, ms: 3000, level: -11,
+    draw: (b, take, out) => {
+      const on = radio(b, out);
+      open(b, 0.02, 2.8, 0.06, on);
+      b.later({ of: "talk", how: { note: take === 0 ? 57 : 50, size: take === 0 ? 0.94 : 1.06, quick: 1.04, lively: 0.6, much: 1 }, secs: 2.9, take }, ([one]) => {
+        const g = b.gain(0, on);
+        line(g.gain, [[0.04, 0], [0.06, 1.1], [2.7, 1.1], [2.79, 0]]);
+        b.play(one!, 0.05, g);
+      });
+    },
+  },
+  /** One of the city's quarters says that it is about to: the radio, one word. */
+  word: {
+    bus: "effects", takes: 2, ms: 700, level: -11,
+    draw: (b, take, out) => {
+      const on = radio(b, out);
+      open(b, 0.02, 0.5, 0.06, on);
+      const g = b.gain(1, on);
+      line(g.gain, [[0, 1], [0.44, 1], [0.49, 0]]);
+      some(b, 0.1, [[0, 57 + take * 4, 0.3]], 1, { unit: 1, vowel: "ah", singers: 1, loose: 0, low: 0, breath: 0.5, wide: 0 }, g);
+    },
+  },
+  /** A choice made: some of them say so. */
+  choice: {
+    bus: "ui", takes: 2, ms: 1100, level: -2,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 150, 80, 0.14, 0.7, out);
+      some(b, 0.1, [[0, 57, 0.6], [0.6, take === 0 ? 62 : 64, 1.7]], 0.5, { unit: 0.3, singers: 5, loose: 0.02, low: 0.3, breath: 0.3, vowel: "mm" }, out);
+    },
+  },
+  /** It can't be done, and nobody is cross. */
+  no: {
+    bus: "ui", takes: 1, ms: 300, level: -4,
+    draw: (b, _take, out) => {
+      for (const at of [0, 0.1]) thud(b, at + 0.004, 128, 84, 0.09, 0.8, out);
+    },
+  },
+} as const satisfies Record<string, Drawn>;

@@ -1,6 +1,6 @@
 // node ears.mjs <out dir> <what>...: hears beds and sounds in headless Chrome, two cores at the most, and writes down what
 // is there. `bed:<id>[@from]` a bed whole, with its seam and a close look; `all[:id,id]` every bed's numbers;
-// `sheet:<id,id#take>[/cols[/secs]]` sounds side by side; `wav:<id>` a wav; `levels:<id>`; `mix:<bed>/<from>/<secs>/<ms sound,...>`.
+// `sheet:<id,id#take>[/cols[/secs]]` sounds side by side; `wav:<id>[#take]` a wav; `levels:<id>`; `total` seconds of sound drawn at the first press; `mix:<bed>/<from>/<secs>/<ms sound,...>`.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
@@ -25,13 +25,14 @@ for (const ask of asks) {
     const [id, from = "20"] = rest.split("@");
     console.log(id, JSON.stringify(await page.evaluate(([i, f]) => window.hear(i, f), [id, Number(from)])));
     await shot(`bed.${id}`);
-  } else if (what === "all") for (const [id, n] of Object.entries(await page.evaluate((ids) => window.all(ids), rest === "" ? undefined : rest.split(",")))) console.log(id, JSON.stringify(n));
+  } else if (what === "all") for (const id of rest === "" ? await page.evaluate(() => window.beds()) : rest.split(",")) console.log(id, JSON.stringify((await page.evaluate((i) => window.all([i]), id))[id]));
   else if (what === "sheet") {
     const [ids, cols = "4", secs = "0"] = rest.split("/");
     const list = ids === "" ? (await page.evaluate(() => window.ids())).map((s) => s.split(" ")[0]) : ids.split(",");
     for (const [id, n] of Object.entries(await page.evaluate(([a, c, s]) => window.sheet(a, c, s), [list, Number(cols), Number(secs)]))) console.log(id, JSON.stringify(n));
     await shot(`sheet.${list[0]}`);
-  } else if (what === "wav") writeFileSync(join(dir, `${rest}.wav`), Buffer.from(await page.evaluate((i) => window.wav(i), rest), "base64"));
+  } else if (what === "total") console.log("total", (await page.evaluate(() => window.secs())).toFixed(1), "s", (await page.evaluate(() => window.ids())).length, "sounds");
+  else if (what === "wav") writeFileSync(join(dir, `${rest}.wav`), Buffer.from(await page.evaluate(([i, v]) => window.wav(i, Number(v ?? 0)), rest.split("#")), "base64"));
   else if (what === "levels") console.log(rest, JSON.stringify(await page.evaluate((i) => window.levels(i), rest)));
   else if (what === "mix") {
     const [id, from, secs, turn] = rest.split("/");

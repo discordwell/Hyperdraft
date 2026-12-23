@@ -139,7 +139,7 @@ async function all(ids: readonly string[] = Object.keys(SOUND.beds)): Promise<un
   const out: Record<string, unknown> = {}; for (const id of ids) { const { b, ms } = await bed(id); const l = b.getChannelData(0), r = b.getChannelData(1), x = new Float32Array(l.length); for (let i = 0; i < x.length; i++) x[i] = (l[i]! + r[i]!) / 2; const n = numbers(x), s = same(x); out[id] = { secs: Math.round(b.duration), loud: integrated(l, r), peak: n.peak, laptop: laptop(x), sub: n.sub, low: n.low, centre: n.centre, side: width(l, r), inKey: key(x), again: s.best, click: n.click, ms }; }
   return out;
 }
-Object.assign(window, { all });
+Object.assign(window, { all, beds: () => Object.keys(SOUND.beds) });
 /** A whole turn over a bed, as the shell mixes it, without its limiter: where it would have to work, and what hides what. */
 async function mixdown(id: string, from: number, secs: number, turn: readonly (readonly [number, string])[]): Promise<unknown> {
   const { b } = await bed(id), n = secs * RATE, x = new Float32Array(n), only = new Float32Array(n), l = b.getChannelData(0), r = b.getChannelData(1), db = (d: number) => 10 ** (d / 20);

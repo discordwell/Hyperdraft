@@ -443,6 +443,53 @@ export function hum(seed: number, line: Sung, how: Hum): readonly [Float32Array,
   return [left, right];
 }
 
+// ---------------------------------------------------------------------------
+// Somebody talking.
+
+export type Talk = {
+  /** Where their voice lies, how big they are, how fast they go on (1: as most people do), how much it goes up and down (0 to 1), and the share of the time they say anything. */
+  readonly note: number;
+  readonly size: number;
+  readonly quick: number;
+  readonly lively: number;
+  readonly much: number;
+};
+/** One person saying things nobody can make out: a mouth that opens and shuts some five times a second, a voice that comes down with each thing said, and waits. */
+export function talk(seed: number, secs: number, how: Talk): Float32Array {
+  const rng = dice(seed);
+  const steps = Math.floor((secs * RATE) / STEP);
+  const l = life(steps);
+  const who = someone(rng, how.size);
+  l.note.fill(how.note);
+  l.open.fill(0.3);
+  const span = (from: number, long: number, does: (i: number, x: number) => void): void => {
+    const a = Math.round((from * RATE) / STEP), n = Math.max(1, Math.round((long * RATE) / STEP));
+    for (let i = 0; i < n && a + i < steps - 40; i++) does(a + i, i / n);
+  };
+  let t = 0.1 + rng() * 0.8;
+  while (t < secs - 1) {
+    const many = 4 + Math.floor(rng() * 10), asks = rng() < 0.2, top = how.note + 2 + how.lively * rng() * 3;
+    for (let w = 0; w < many && t < secs - 0.5; w++) {
+      const x = w / many, last = w === many - 1;
+      const shut = (rng() < 0.55 ? 0.035 + 0.05 * rng() : 0.014) / how.quick, long = (0.09 + 0.1 * rng() + (last ? 0.13 : 0)) / how.quick;
+      const stress = rng() < 0.35 ? 1 : 0;
+      const from = top - 4.5 * x + stress * (1 + how.lively * rng() * 2) + (asks && x > 0.7 ? 4.5 : 0), falls = 0.6 + rng() * 1.2;
+      const mouth = 0.6 + 3.1 * rng(), hiss = rng() < 0.3 ? 0.5 + 0.5 * rng() : 0.1, loud = (0.6 + 0.4 * stress) * (1 - 0.35 * x);
+      span(t, shut, (i, y) => { l.note[i] = from; l.loud[i] = 0.05; l.air[i] = hiss * Math.sin(y * Math.PI); l.open[i] = 0.4 + 0.5 * mouth * y; });
+      span(t + shut, long, (i, y) => { l.note[i] = from - falls * y; l.loud[i] = loud * smooth(y / 0.25) * (1 - 0.92 * smooth((y - 0.6) / 0.4)); l.air[i] = 0.05 * loud; l.open[i] = mouth * (0.5 + 0.5 * Math.sin(Math.min(1, y * 1.2) * Math.PI)); });
+      t += shut + long;
+    }
+    t += 0.3 + rng() * rng() * mix(5, 0.8, how.much);
+  }
+  const d = new Float32Array(steps * STEP);
+  person(rng, who, l, 1, 0, d, new Float32Array(d.length), false);
+  let all = 0, said = 0;
+  for (let i = 0; i < steps; i++) if (l.loud[i]! > 0.1) { said++; for (let k = 0; k < STEP; k++) all += d[i * STEP + k]! ** 2; }
+  const g = 0.13 / Math.sqrt(all / Math.max(1, said * STEP));
+  for (let i = 0; i < d.length; i++) d[i]! *= g;
+  return d;
+}
+
 /** What `grown` does to her voice, 0 to 1: how many near by, how many low, how big, how rough. */
 export const voiceOf = (grown: number) => ({
   singers: Math.round(mix(10, 27, grown)),
