@@ -23,7 +23,11 @@ describe("effects", () => {
   // A take of each; `pnpm client:audio-report` measures them all.
   it("every sound draws inside the loudness rules", { timeout: 120_000 }, async () => {
     const problems: string[] = [];
-    for (const [id, p] of HEARD) problems.push(...sfxProblems(p.level, measure(await take(id, 0))).map((pr) => `${id}: ${pr}`));
+    for (const [id, p] of HEARD) {
+      const m = measure(await take(id, 0));
+      problems.push(...sfxProblems(p.level, m).map((pr) => `${id}: ${pr}`));
+      if (/^(?:blow|guard|sym|fall\.(?:wood|stone))\.|^card\.(?:lift|clip|play|over)|^case\.(?:stamp|closed)|^ui\.press/.test(id) && m.leadMs > 5) problems.push(`${id}: struck, and starts ${m.leadMs.toFixed(1)} ms late`);
+    }
     expect(problems).toEqual([]);
   });
 

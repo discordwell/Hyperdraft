@@ -58,10 +58,10 @@ describe("a fall", () => {
     expect(s[1]!.delay).toBe(FALL_LANDS_MS);
   });
 
-  it("of the last of them is not like another's, and the tune gives way to it", () => {
+  it("of the last of them is not like another's, and the tune is gone with the blow", () => {
     const s = down({ standing: 0 });
     expect(ids(s)).toEqual(["fall.go", "fall.last"]);
-    expect(s[1]!.duck!.db).toBeLessThan(-6);
+    expect(s[0]!.duck!.db).toBeLessThan(-30);
   });
 
   it("of a boss is his own", () => {
