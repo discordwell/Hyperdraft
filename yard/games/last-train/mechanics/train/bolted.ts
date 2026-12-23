@@ -9,12 +9,11 @@ import { TRAIN } from "../types.ts";
 import { stacked } from "./holds.ts";
 import { holdRow } from "./table.ts";
 
-/** What a fitting's relic carries as its `mech`: its rules, a sentence of its own where theirs do not read well (own.ts), and what a card of the deck must do before a run is offered it (offers.ts). */
-export type FittingData = { readonly rules: readonly Rule[]; readonly says?: string; readonly needs?: "boiler" | "spend" };
+/** What a fitting's relic carries as its `mech`: its rules, and a sentence of its own where theirs do not read well (own.ts). */
+export type FittingData = { readonly rules: readonly Rule[]; readonly says?: string };
 
 /** A fitting's rules; none for one that has none (a Berth). */
 export const relicRules = (relic: RelicDef): readonly Rule[] => (relic.mech as FittingData | undefined)?.rules ?? [];
-export const relicNeeds = (relic: RelicDef): FittingData["needs"] => (relic.mech as FittingData | undefined)?.needs;
 export const relicSays = (relic: RelicDef): string | undefined => (relic.mech as FittingData | undefined)?.says;
 
 /** Whether what is owed holds now: `tier`, the fight's, or null between fights, where what is owed to a fight does not. */

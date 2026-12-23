@@ -531,7 +531,7 @@ describe("the fittings' words (8.3)", () => {
 
   it("every fitting has its words in whole sentences, with its rules' numbers", () => {
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
-    expect(says("bigger_whistle")).toBe("A Highball costs 0 energy.");
+    expect(says("bigger_whistle")).toBe("A Highball costs no energy. The second pass each turn Rattles every foe for 1 turn.");
     expect(fittingWords([{ do: "while", what: "fewerCinders", n: 3 }])).toBe("A Highball throws 3 fewer Cinders.");
     expect(says("brass_bell")).toBe("Your front carriage activates twice each pass.");
     expect(says("first_class_berth")).toBe("Choose a card and one of your first three carriages. It starts every fight coupled there.");
@@ -539,9 +539,9 @@ describe("the fittings' words (8.3)", () => {
   });
 
   it("the fittings the cold read failed say what they do in words read cold (asks T7-cold-words, T7-siding-cap)", () => {
-    expect(says("pressure_gauge")).toBe("Each turn, gain 1 energy if your carriages show three or more colours.");
+    expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for each colour your carriages show, and 1 energy if they show three or more.");
     expect(fittingWords([{ do: "while", what: "noSmoke" }])).toBe("You still see what a foe hidden in smoke will do.");
-    expect(says("asbestos_gloves")).toBe("A Cinder you hold at the end of your turn burns you for 1, not 2.");
+    expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage, and burns you for 1 if you hold it.");
     expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Two more carriages for your train. Draw 1 fewer card each turn.");
     expect(says("old_flatcar")).toBe("Your train has one more carriage.");
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.not.stringMatching(/\bcap\b|\bpaints?\b|in the smoke/)]);

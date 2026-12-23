@@ -14,11 +14,8 @@ import { TRAIN, flatActs, heldBy } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BOXCAR, CARDS, CARD_KEYS, CINDER, card } from "../../content/keys.ts";
 
-/**
- * A card as the content writes it: its name and rarity, its cost at each tier, and its train data (types.ts `CardData`) but
- * for its key, which is the row's. `from`: the act a run is first offered it in, wherever cards are offered (content/lean.ts).
- */
-export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare"; readonly cost: ByTier<number>; readonly from?: 2 | 3 };
+/** A card as the content writes it: its name and rarity, its cost at each tier, and its train data (types.ts `CardData`) but for its key, which is the row's. */
+export type CardRow = Omit<CardData, "key"> & { readonly name: string; readonly rarity: "starter" | "common" | "uncommon" | "rare"; readonly cost: ByTier<number> };
 export type CardRows = Readonly<Record<string, CardRow>>;
 
 /** A kind: its row, whether it is an attack (its Play side hits), and whether its Play side is aimed at a foe at each tier. */
@@ -95,7 +92,7 @@ function heatOf(k: Kind): Pick<ActionCardDef, "onlyMakes" | "spends"> {
 
 /** The card definition a row makes: both chassis faces, and its train data. */
 export function cardOf(key: string, row: CardRow): ActionCardDef {
-  const { name, rarity, cost: _cost, from: _from, ...data } = row;
+  const { name, rarity, cost: _cost, ...data } = row;
   const k = kindOf(row);
   return {
     id: card(key as CardKey),

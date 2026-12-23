@@ -1,7 +1,6 @@
-// Which cards a run is offered. The lean of the offers: from her third card on, a card of either of the two builds she
-// holds most of comes up 1.6 times as often as another card of its rarity, after a fight and at a Find. The shop's shelf
-// does not lean. What the rarities come at is the economy's `offerOdds`. A card whose row names an act (`from`) is offered
-// nowhere before it.
+// The lean of the offers: from her third card on, a card of either of the two builds she holds most of comes up 1.6 times
+// as often as another card of its rarity, after a fight and at a Find. The shop's shelf does not lean. What the rarities
+// come at is the economy's `offerOdds`.
 
 import type { Mechanic, RunState } from "../../../packages/core/src/index.ts";
 import { deckCards } from "../../../packages/core/src/index.ts";
@@ -25,6 +24,3 @@ export function leansTo(run: RunState): readonly Build[] {
 
 /** A card's weight among those of its rarity (core `Mechanic.offerWeight`). */
 export const offerWeight: NonNullable<Mechanic["offerWeight"]> = (_game, run, card) => (leansTo(run).includes(buildOf(card as string as CardKey)) ? LEAN.weight : LEAN.other);
-
-/** Whether a run may be offered a card in the act it is in, after a fight, in a shop or at a stop (core `Mechanic.offersCard`). */
-export const offersCard: NonNullable<Mechanic["offersCard"]> = (_game, run, card) => run.act >= (CARDS[card as string as CardKey]?.from ?? 1);

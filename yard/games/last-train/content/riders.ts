@@ -23,8 +23,8 @@ const ALL_RIDERS = {
   // Aboard as the Devil rides: his first pull takes nothing (mechanics/train/foe-words/first.ts `pull`).
   mabel: {
     name: "Mabel", worth: 2, act: 1, scene: "a1-next", hail: 1,
-    rules: [{ do: "on", hears: "lost", first: 1, inFight: true, then: [{ do: "return", who: "heard", to: "hand" }] }],
-    says: "The first carriage destroyed each fight comes back to your hand.",
+    rules: [{ do: "on", hears: "lost", first: 1, inFight: true, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 1 }] }],
+    says: "Start each fight with a cow in the cab. The first carriage destroyed each fight comes back to your hand.",
   },
   // Left behind, they are at the Milk Bar, and nothing there costs you.
   old_milkers: { name: "The Old Milkers", worth: 3, act: 1, scene: "a1-pair", hail: 1, rules: [{ do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }], says: "Heal {heal} more after every fight." },
@@ -38,8 +38,8 @@ const ALL_RIDERS = {
   lookout: { name: "The Lookout", worth: 1, act: 3, scene: "a3-rock", hail: 1, rules: [{ do: "while", what: "seeTwo" }], says: "You see each foe's next two moves, not one." },
   lamplighter: {
     name: "The Lamplighter", worth: 2.5, act: 3, scene: "a3-lamp", hail: 1,
-    rules: [{ do: "while", what: "highballCost", n: 0, first: 1, inFight: true }, { do: "while", what: "noSmoke" }],
-    says: "The first Highball of each fight costs no energy, and no smoke hides a foe.",
+    rules: [{ do: "while", what: "highballCost", n: 0, first: 1, inFight: true }, { do: "while", what: "noSmoke" }, { do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }],
+    says: "Gain {next} more energy on your first turn. The first Highball of each fight costs no energy, and no smoke hides a foe.",
   },
   top_pen: { name: "The top pen", worth: 3, act: 3, scene: "a3-pen", hail: 2, health: 10, rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 4 }] }], says: "Start every fight with {cows} cows in the cab." },
 } as const satisfies Readonly<Record<string, Rider>>;

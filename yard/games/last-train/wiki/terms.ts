@@ -708,7 +708,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["colours?"],
       short: "A card's colour says what it is for. Yellow makes Heat, blue hits, green brings cards and energy, cream guards you or works the train, and lilac deals in Cinders and fire.",
-      page: [`${fit("pressure_gauge")} counts the colours riding on your train, a carriage that sits out included. It pays once a turn.`, "A dead carriage has no colour."],
+      page: [`${fit("pressure_gauge")} counts the colours riding on your train, a carriage that sits out included. It gives its Block and its energy once a turn.`, "A dead carriage has no colour."],
       rules: [],
     }),
     // ---- the run -----------------------------------------------------------------------------------------------------

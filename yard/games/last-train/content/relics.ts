@@ -9,8 +9,8 @@ import type { FittingKey } from "./keys.ts";
 import { FITTING_KEYS, fitting } from "./keys.ts";
 
 /** The relic a row makes, its key's id. */
-export function relicFrom(key: string, { name, rarity, rules, says, needs, from }: FittingRow): RelicDef {
-  const mech: FittingData = { rules, ...(says === undefined ? {} : { says }), ...(needs === undefined ? {} : { needs }) };
+export function relicFrom(key: string, { name, rarity, rules, says, from }: FittingRow): RelicDef {
+  const mech: FittingData = { rules, ...(says === undefined ? {} : { says }) };
   return { id: fitting(key as FittingKey), name, rarity, ...(from === undefined ? {} : { acts: ([1, 2, 3] as const).filter((act) => act >= from) }), passives: { triggers: [], statics: [] }, mech: mech as unknown as Json };
 }
 
