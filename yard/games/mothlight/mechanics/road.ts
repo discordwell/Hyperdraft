@@ -4,8 +4,8 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
-  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
 import { brineCards } from "../content/cards/brine.ts";
@@ -17,6 +17,7 @@ import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Room } from "./foes.ts";
+import { firstBlows } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -224,7 +225,7 @@ function barred(game: Game, run: RunState, r: Json | null, stop: MapStop, change
       if (change.n !== "all" && change.n < 0) return run.hp <= -change.n ? { why: "You would not live through it" } : null;
       return run.hp >= run.maxHp ? { why: "You are not hurt", idle: true } : null;
     case "mostHealth": return run.maxHp + change.n < 20 ? { why: "There is too little of you left" } : null;
-    case "lanternOut": return lit === 0 ? { why: "Your lantern is already out" } : lit < (change.least ?? 1) ? { why: `Yours has ${lights(lit)}` } : null;
+    case "lanternOut": return lit === 0 ? { why: "Your lantern is already out" } : lit < (change.least ?? 1) ? { why: (heldRule(game, run, "star") ?? Infinity) < change.least! ? "The North Star keeps yours at one light" : `Yours has ${lights(lit)}` } : null;
     case "relic": return relicGiven(game, run, stop, change) === null ? { why: "Nothing is left to find", idle: true } : null;
     case "burn": return burnable(game, run, change.good === true).length === 0 ? { why: "You have no card for it" } : null;
     case "better":
@@ -265,9 +266,38 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
   if (id === null) return null;
-  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes.map((foe) => enemyDef(game.content, foe).name))]);
+  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
+    const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
+    return n === 1 ? name : `${n} ${name}s`;
+  }));
   const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
-  return [list(foesOf(game, id)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
+  return [named(caseDef(game.content, id).enemies.map((slot) => slot.enemy)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
+}
+
+/**
+ * The Flame an ambush gives its foes, on top of what an answer left waiting for them: the greater of the two, not both.
+ * Four from Slack Water and four from an ambush struck for 65 on turn 1, against 70 most health (a guest, 2026-12-22).
+ */
+const ambushFlame = (act: ActNo, waiting: readonly Waiting[]): number => Math.max(0, AMBUSH_FLAME[act] - waiting.reduce((n, omen) => n + (omen.foes?.flame ?? 0), 0));
+/** An answer's Flame waits for the next fights, so only a stop you can go to now is sure to meet it. */
+function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
+  const n = ambushFlame(run.act, nextTo(run, stop) ? roadIn(r).omens.filter((omen) => omen.fights !== "beacon") : []);
+  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with ${n} more Flame`;
+}
+
+/** Whether the run could go there now. */
+const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to ?? rowOf(run.map!, 0).map((s) => s.id)).includes(stop.id);
+/**
+ * What the fight at a stop strikes with on its first turn, read from the fight itself, begun on a copy of the run: a guest
+ * at 6 health chose a window that opens with 26, and could not have known (2026-12-22).
+ */
+function opensWith(game: Game, run: RunState, stop: MapStop): string {
+  const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
+  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
+  const at = { game, state, log: createLog(false) };
+  startEncounter(at, { caseId: id, soured: false, street: null });
+  const { least, most } = firstBlows(encSim(at));
+  return most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`;
 }
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
@@ -275,7 +305,8 @@ export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, st
   const choice = choiceAt(run, stop);
   if (choice === null) {
     const foes = waitingAt(game, run, r, stop);
-    return foes === null && stop.kind !== "ambush" ? null : { ...(foes === null ? {} : { name: foes }), says: stop.kind === "ambush" ? `each foe starts with ${AMBUSH_FLAME[run.act]} more Flame` : "" };
+    if (foes === null && stop.kind !== "ambush") return null;
+    return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || !nextTo(run, stop) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
   }
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
   return { name: choice.name, says };
@@ -441,7 +472,8 @@ export const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc
 export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
   const { map, act } = es.run;
   const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
-  return map === undefined || stopAt(map)?.kind !== "ambush" ? left : [...left, { fights: 1, foes: { flame: AMBUSH_FLAME[act] }, from: "Ambush", act }];
+  const flame = map === undefined || stopAt(map)?.kind !== "ambush" ? 0 : ambushFlame(act, left);
+  return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: "Ambush", act }];
 }
 
 /** Turn 1, before the draw: what was left waiting lands on each foe, and on Pip. */

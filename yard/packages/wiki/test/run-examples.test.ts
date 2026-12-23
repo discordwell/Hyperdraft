@@ -52,7 +52,7 @@ describe("run examples", () => {
 
   it("pass through the shop and report a wrong check with what was found", () => {
     expect(runRunExample(noir, fence).ok).toBe(true);
-    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 3, removal: 75 }, { check: "day", is: 9 }] }] };
+    const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 4, removal: 75 }, { check: "day", is: 9 }] }] };
     expect(runRunExample(noir, wrong).failures.map((f) => f.actual)).toEqual(["Fence: 6 cards, removal 100", "day 6"]);
   });
 

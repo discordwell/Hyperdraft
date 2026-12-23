@@ -3,8 +3,8 @@
 // acts are counted from runs played by core's own functions, the same ones at every build: what is on the board each day,
 // and what a run that takes any of it as likely has passed. core-deal.ts deals along a way with `followAny`.
 
-import type { Action, ActNo, CaseId, CaseTier, DayOff, Game, GameState, RunState, Sim, StopKindDef } from "@yard/core";
-import { MIDPOINT_DAY, SCHEMA, actDef, boardAction, boardActions, capitalize, createLog, eliteDays, encSim, fenceAction, finishEncounter, initialRun, lastFreeDay, leadLifespan, openFirstChoice, orList, rewardAction, seed, startDay, studyAction, wordsOf } from "@yard/core";
+import type { Action, ActNo, CallerDef, CallerWay, CaseId, CaseTier, DayOff, Game, GameState, RunState, Sim, StopKindDef } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, actDef, boardAction, boardActions, callerAct, callerNow, capitalize, createLog, eliteDays, encSim, fenceAction, finishEncounter, initialRun, lastFreeDay, leadLifespan, openFirstChoice, orList, rewardAction, seed, startDay, studyAction, wordsOf } from "@yard/core";
 import type { Laid } from "./core-acts.ts";
 import type { Tally } from "./core-acts.ts";
 import { countedAct, hardShares, tally } from "./core-acts.ts";
@@ -81,11 +81,27 @@ export function followAny(sim: Sim, stop: StopId, pick: (below: number) => numbe
   boardAction(sim, { t: "follow", lead: go.lead, route: go.route });
 }
 
-/** Whoever calls of a morning (core run/callers.ts) stands before the board until he has an answer: one of those that can be given. False where nobody stands there. */
+/** Whether an answer costs a day, or begins a fight that takes none. */
+const movesDays = (w: CallerWay): boolean => [...(w.pays ?? []), ...w.gets].some((x) => "days" in x || "tonight" in x);
+/** Whether an answer moves only his health and his money, and nobody comes back for it: what he holds and what he meets stay as they were. */
+const movesNothing = (game: Game, c: CallerDef, w: CallerWay): boolean =>
+  [...(w.pays ?? []), ...w.gets].every((x) => "gold" in x || "hp" in x || "maxHp" in x || "heal" in x) &&
+  !game.content.callers!.list.some((o) => o.on?.answered?.caller === c.id && o.on.answered.way === w.id);
+
+/**
+ * Whoever calls of a morning (core run/callers.ts) stands before the board until he has an answer. The plan counts nothing
+ * of callers, so he is given one that moves nothing it counts, where there is one, and else one that leaves the day alone.
+ * False where nobody stands there. Regression (2026-12-22): any answer was as likely, and one that costs a day or begins a
+ * fight put every later day of the act one off.
+ */
 export function answerCaller(sim: Sim, pick: (below: number) => number): boolean {
-  const may = boardActions(sim.game, sim.state);
+  const { game, state } = sim;
+  const may = boardActions(game, state);
   if (may.length === 0 || !may.every((a) => a.t === "mech")) return false;
-  boardAction(sim, may[pick(may.length)]!);
+  const c = callerNow(game, state.run);
+  const which = (fits: (w: CallerWay) => boolean): Action[] => may.filter((a) => c !== null && a.t === "mech" && c.ways.some((w) => callerAct(c, w) === a.payload && fits(w)));
+  const from = [which((w) => movesNothing(game, c!, w)), which((w) => !movesDays(w)), may].find((all) => all.length > 0)!;
+  boardAction(sim, from[pick(from.length)]!);
   return true;
 }
 
@@ -112,12 +128,12 @@ function played(game: Game, n: number, choose: Choose): ReadonlyMap<ActNo, Playe
       case "encounter": {
         const es = encSim(sim);
         const kase = es.enc.caseId;
-        // A fight the calendar brings itself: the act's first, its late one, the boss.
-        if (days.length < run.day) {
+        // One a caller's answer began takes no day; one the calendar brings itself, the act's first, its late one, the boss, does.
+        if (es.enc.tonight !== true && days.length < run.day) {
           const stop = stopOfCase(game, kase);
           days.push({ on: [stop], took: stop, kase });
           came.set(`day ${run.day}`, stop);
-        } else days.at(-1)!.kase = kase;
+        } else if (es.enc.tonight !== true) days.at(-1)!.kase = kase;
         es.enc.outcome = "victory";
         finishEncounter(es);
         break;

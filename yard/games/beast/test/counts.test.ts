@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, GameState, Json, StatusStacks } from "../../../packages/core/src/index.ts";
 import { COUNT_GATES, COUNT_MOVES, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { CountRef } from "../../../packages/sim/src/index.ts";
-import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
+import { countRefs, makeBot, movesOf, newStats, playMeasuredRun, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
 import { answersTo } from "../content/statuses.ts";
@@ -335,9 +335,26 @@ describe("the cage's counts: one for each count a fight shows", () => {
 // raised it in 10 fights, and its sentence does not say so").
 describe("the counts reading reads a choice a card's play pauses for as that card's", () => {
   it("Give It Away's pick raises Used up as a card, never as the turn", () => {
-    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds: [1, 2], difficulty: "hard", steps: 40, fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] });
+    const seeds = [1, 2], runs = { difficulty: "hard", fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] } as const;
+    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds, steps: 40, ...runs });
     const used = r.counts.find((c) => c.key === "cage.used")!;
-    expect(used.raised.turn).toBe(0);
-    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
+    // A thing may take a card as the turn ends (a Clerk, SCP-914's Rough): the turn raised it in those fights alone.
+    const taken = new Set<number>();
+    let fight = 0;
+    const said = countRefs(pack).find((c) => c.key === "cage.used")!;
+    const pile = (s: GameState): number => (s.screen.screen === "encounter" ? total(readCount(pack, s, said)) : 0);
+    for (const seed of seeds) {
+      playMeasuredRun(pack, seed, makeBot(pack, { bot: "greedy" }), newStats(), {
+        cap: 20_000,
+        tier0: "off",
+        ...runs,
+        onStep: ({ before, action, after }) => {
+          if (before.screen.screen !== "encounter") fight++;
+          else if (action.t === "endTurn" && pile(after) > pile(before)) taken.add(fight);
+        },
+      });
+    }
+    expect(used.raised.turn).toBe(taken.size);
+    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(taken.size);
   }, 180_000);
 });

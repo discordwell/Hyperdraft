@@ -383,9 +383,11 @@ export const PROOFS: Proofs = {
         const only = edit(game, x, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid === debtIn(game, x).standing[0]!.uid)));
         return hp(only) - hp(rides(only)) - viewOf(only).closing.next;
       };
-      const next = rides(s);
-      expect(his(s)).toBeGreaterThan(0);
-      expect(his(next)).toBe(2 * his(s));
+      // He takes aim on the fight's first turn, and swings from the second.
+      const first = rides(s);
+      expect(his(s)).toBe(0);
+      expect(his(first)).toBeGreaterThan(0);
+      expect(his(rides(first))).toBe(2 * his(first));
     },
   },
   "hand-a-blessing-back": {

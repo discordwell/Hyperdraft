@@ -107,9 +107,6 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   return foe === undefined ? null : [foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 
-/** Whether a thing's hits break his bars before they reach him (`Foe.breaks`). */
-export const foeBreaks = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.breaks === true;
-
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
 
