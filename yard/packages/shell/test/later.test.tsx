@@ -158,6 +158,10 @@ describe("a fight he comes to before its stage", () => {
     };
     expect(built(() => {})).toBe(0);
     expect(built((store) => store.closeIntro())).toBe(1);
+    // Nor on a page he only goes through, to the run he asked for before the script stood; and there once he stays.
+    const passing = (store: Store<GameShape>) => (store.closeIntro(), (store.passing = true));
+    expect(built(passing)).toBe(0);
+    expect(built((store) => (passing(store), store.stay()))).toBe(1);
   });
 
   // Regression (a first visit at 75 KB a second, 2026-12-23): the page under a story the game draws over all of it asked
