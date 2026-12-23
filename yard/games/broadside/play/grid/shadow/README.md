@@ -24,7 +24,9 @@
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
 `legal(state)` gives `{ key, kind, text, to, undo }`. `kind`: `end`, `helm`, `fire`, `card` (with `card: <uid>`), `send` (with `ship: <id>`). `to` says where the finger presses: `{ own: [cells of her deck], beside: [cells] }` for a bay, `{ id }` for a foe or a torpedo, `{ cell }` for a place, `{ wheel }`. A place that lies beside a foe has `with: <foe id>` as well: a ship there works on that foe.
-`refuses(state, uid or ship id)` gives `[{ to, why }]`: where it cannot go, and why, in a few words.
+`refuses(state, uid or ship id)` gives `[{ to, why }]`: where it cannot go, and why, in a few words. `see(state).me.silent`: why Fire cannot be ordered, or `null`.
+
+`WORDS.cards[id]` and `WORDS.parts[id]`: `brief` is one sentence of at most 60 letters, true by itself, for the face of the card. `text` is the whole rule, `short` the name on a chip.
 
 ### What `see(state)` gives
 
@@ -138,7 +140,7 @@ The same as before. **Whatever he or a ship of his does carries `his: 1`, and he
 | `ram { by, to, side, dmg, cost, swings }` | `swings`: which way the bow that rams was coming round, 0 for straight on, first the one that rams (for `both`: hers, his). `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
 | `gone { why: 'crushed' }` | a small ship lay in the way of the other great ship |
 | `gone { id: 'him', why: 'destroyed' }`, `away` | the end of a match |
-| `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`), and what lay in it goes into the hand of whoever boarded |
+| `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`) with what lay in it. `bay: null`: it was one of his ships |
 
 ### End turn in a match
 

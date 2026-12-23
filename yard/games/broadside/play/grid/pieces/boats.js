@@ -4,12 +4,10 @@
 import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
-import { Plumes } from './plume.js'
-import { BOATS, boatOf, body, CELL, chips, clamp, ice, lerp, rnd, SIZE, smooth, sunAt } from './hulls.js'
+import { BOATS, boatOf, body, CELL, chips, clamp, lerp, rnd, SIZE, smooth, sunAt } from './hulls.js'
 import { there } from '../her/ship.js'
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
-import * as boom from './boom.js'
 import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
 import { hullOf, NAMES } from './models.js'
@@ -22,10 +20,10 @@ export const has = (kind) => !!hullOf(kind)
 export const FLY = 0.55, NEXT = 0.34
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
-const all = new Set(); let light, flat, bits, plumes, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
+const all = new Set(); let light, bits, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); flat = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(flat, bits, light, plumes); blows.begin(space, { phone, calm }); boom.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(400); space.scene.add(bits, light); blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
@@ -121,13 +119,13 @@ function roll(e) {
 
 // ---------------------------------------------------------------- one picture
 const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
+const SUNNY = V()
 export function frame(camera, seconds) {
-  greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); flat.k = plumes.k = 0; bits.count = 0
+  greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = 0
   for (const p of all) { step(p); if (p.parent) lie(p, dt) }
-  shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked); const flank = (u) => (she ? wide(she, u) : -1)
-  blows.frame(seconds, { light, mark, plumes, flank, she }); boom.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, mark, she }); light.end(seconds); flat.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
+  blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
-const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) flat.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })
 /** one flame out of a bell: at rest it only glimmers */
