@@ -4,6 +4,7 @@
 // would make is drawn fainter, with his dashed chalk round it. The words stay in the hovers.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -14,7 +15,7 @@ import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
-import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
+import { ZONE, dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -579,6 +580,48 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
         <Tag faint={false} u={u}>{MADE[made.kind].tag}</Tag>
       </span>
     </span>
+  );
+}
+
+/** From the slam, when the cards come out, how long each is on its way, and how much later than the one before, in ms at Normal. */
+export const COMES_BACK = { at: 170, ms: 1050, next: 30 } as const;
+const COMES_BACK_CSS = `@keyframes beast-comes-back { 0% { transform: scale(.2); opacity: 0; } 8% { opacity: 1; } 42%, 52% { transform: translate(var(--out-x), var(--out-y)) rotate(var(--turn)) scale(1.1); opacity: 1; } 94% { opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(.34); opacity: 0; } }
+@keyframes beast-pile-takes { 0% { transform: scale(1); opacity: 0; } 30% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }`;
+/**
+ * All that SCP-3125's field took from his hand comes back out of it at once as the door shuts on it (as asked, 2026-12-23):
+ * thrown out in a ring round it, then home to the discard pile, where the cards lie, which is seen to take them. `rate`:
+ * how much of its length each takes at the replay's speed. Nothing with motion off.
+ */
+export function ComesBack(props: { readonly cards: readonly number[]; readonly from: Point; readonly pile: Rect; readonly small: SignsProps["small"]; readonly stage: Rect; readonly rate: number; readonly u?: number }) {
+  const { from, stage, rate, u = 1 } = props;
+  const n = props.cards.length;
+  // The pile is read where the page has drawn it: a phone's stands in its bar, of no place in the layout.
+  const here = useRef<HTMLSpanElement>(null);
+  const [pile, setPile] = useState(props.pile);
+  useLayoutEffect(() => {
+    const own = here.current?.getBoundingClientRect(), to = document.querySelector(`[data-zone="${ZONE.discard}"]`)?.getBoundingClientRect();
+    if (own === undefined || to === undefined || own.width === 0) return;
+    const k = 100 / own.width;
+    setPile({ x: (to.x - own.x) * k, y: (to.y - own.y) * k, w: to.width * k, h: to.height * k });
+  }, [n === 0]);
+  if (n === 0 || rate === 0) return null;
+  const drawn = props.cards.flatMap((uid) => { const card = props.small(uid); return card === null ? [] : [{ uid, card }]; });
+  const time = (ms: number): string => `${Math.round(ms * rate)}ms`;
+  return (
+    <div data-comes-back={String(n)} aria-hidden="true">
+      <style>{COMES_BACK_CSS}</style>
+      <span ref={here} style={place({ x: 0, y: 0, w: 100, h: 1 }, { visibility: "hidden", pointerEvents: "none" })} />
+      {drawn.map(({ uid, card }, i) => {
+        // Over the floor and never off the stage: a wide half ring, the first of them on its left.
+        const turn = n === 1 ? 0 : i / (n - 1) - 0.5, a = turn * Math.PI * 1.15;
+        const x = Math.sin(a) * 250 * u, y = Math.max(stage.y + card.h / 2 + 8 - from.y, -Math.cos(a) * 170 * u);
+        const vars = { "--out-x": `${x}px`, "--out-y": `${y}px`, "--turn": `${turn * 50}deg`, "--to-x": `${pile.x + pile.w / 2 - from.x}px`, "--to-y": `${pile.y + pile.h / 2 - from.y}px` } as CSSProperties;
+        return (
+          <span key={uid} style={place({ x: from.x - card.w / 2, y: from.y - card.h / 2, w: card.w, h: card.h }, { ...vars, zIndex: "var(--z-live)", pointerEvents: "none", animation: `beast-comes-back ${time(COMES_BACK.ms)} cubic-bezier(.3,.1,.3,1) ${time(COMES_BACK.at + i * COMES_BACK.next)} both` })}>{card.drawn}</span>
+        );
+      })}
+      <span style={place(pile, { zIndex: "var(--z-live)", pointerEvents: "none", boxSizing: "border-box", border: "3px solid var(--on-plate)", borderRadius: 10, animation: `beast-pile-takes ${time(420)} ease-out ${time(COMES_BACK.at + COMES_BACK.ms - 60)} both` })} />
+    </div>
   );
 }
 

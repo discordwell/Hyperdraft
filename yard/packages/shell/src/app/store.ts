@@ -199,6 +199,7 @@ export class Store<G extends GameShape> {
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
   private present: ReadonlySet<FigureId> | null = null;
+  private along: ReadonlySet<FigureId> = new Set();
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
   /**
@@ -262,12 +263,13 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    const { handMoves } = this.game;
+    const { handMoves, numbers } = this.game;
     this.fx = new Effects(this.replayer, deps.clock, {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
       ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+      ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
     });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
@@ -346,6 +348,17 @@ export class Store<G extends GameShape> {
   givesUp(): GivenUp | null {
     const run = this.leaving();
     return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
+  }
+
+  /** Where the run CONTINUE goes back to stands, in the game's words (game.ts `goesOn`); null for a game that says nothing, or with no such run. */
+  goesOnAt(): string | null {
+    const env = this.slot.env;
+    if (env === null || this.game.goesOn === undefined) return null;
+    try {
+      return this.game.goesOn(this.game.engine.observe(env.state));
+    } catch {
+      return null;
+    }
   }
 
   /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
@@ -852,6 +865,18 @@ export class Store<G extends GameShape> {
     for (const id of [...this.stoodAt.keys()]) if (next?.has(id) !== true) this.stoodAt.delete(id);
     for (const id of next ?? []) if (!this.stoodAt.has(id)) this.stoodAt.set(id, now);
     this.emit();
+  }
+
+  /** The stage's word on who is on their way from one place in the fight to another. */
+  setAlong(ids: ReadonlySet<FigureId>): void {
+    if (ids.size === this.along.size && [...ids].every((x) => this.along.has(x))) return;
+    this.along = ids;
+    this.emit();
+  }
+
+  /** Who the stage says is on their way there (ui/presence.ts `AlongContext`). */
+  stageAlong(): ReadonlySet<FigureId> {
+    return this.along;
   }
 
   /** Who the stage says stands in their place, or null with no stage drawing. */

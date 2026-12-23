@@ -96,16 +96,21 @@ describe("a room's bonus on the fight page", () => {
 
 describe("a reward page behind the choice that is open now", () => {
   // Regression (2026-12-23, filmed): as the card he took went to his deck, the trophies of the lockers after it stood under
-  // the cards as buttons reading TAKERELIC.
-  it("puts none of the next choice's actions under the cards", () => {
+  // the cards as buttons reading TAKERELIC, and as the trophy went, the route's rooms under the lockers as TRAVEL.
+  it("puts none of the next page's actions under the cards or the lockers", () => {
     const state = wonIn("moths", true);
     const cards = modelOf(state);
     const take = cards.legal.find((l) => l.action.t === "takeCard")!;
-    const next = modelOf((step(gameForRun(game, state.run), state, take.action as never) as { state: GameState }).state);
+    const after = (s: GameState, l: (typeof cards.legal)[number]) => (step(gameForRun(game, s.run), s, l.action as never) as { state: GameState }).state;
+    const taken = after(state, take);
+    const next = modelOf(taken);
     expect(next.legal.some((l) => l.action.t === "takeRelic")).toBe(true);
     expect(rewardParts(cards)).toMatchObject({ behind: false, plain: [{ action: { t: "skipCard" } }] });
     expect(rewardParts({ ...next, shown: cards.obs })).toMatchObject({ behind: true, plain: [] });
     expect(rewardParts(next)).toMatchObject({ behind: false, plain: [{ action: { t: "leaveRelic" } }] });
+    const route = modelOf(after(taken, next.legal.find((l) => l.action.t === "takeRelic")!));
+    expect(route.legal.some((l) => l.action.t === "travel")).toBe(true);
+    expect(rewardParts({ ...route, shown: next.obs })).toMatchObject({ behind: true, plain: [] });
   });
 });
 

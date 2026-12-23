@@ -167,6 +167,13 @@ export function forge(scale = 1) {
   return m.project(false,scale);
 }
 
+/** The forge's hammer by itself, its head up (raise.tsx). */
+export function hammer() {
+  const m = new Model();
+  m.joint(0,0,0, () => tool(m,"hammer"));
+  return m.project(false,1);
+}
+
 /** What an event is about, `scale` times as large as in its picture: one thing, or two side by side. */
 export function eventThings(id: string, scale: number): readonly Raster[] {
   const [place, name, metal = I.iron, second] = EVENT_ITEMS[id] ?? ["fell","arrow"];

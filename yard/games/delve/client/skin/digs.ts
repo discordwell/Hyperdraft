@@ -5,14 +5,16 @@
 // and goes on ahead. All of it is drawn in the room's own cells, `ROWS` of them down the page.
 
 import { INK as I, tone } from "../skin.tsx";
-import { Actor, type Ground } from "./actor.ts";
+import { Actor, reachOf, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { tallOf } from "./cast.ts";
+import { moveOf } from "./acts.ts";
+import { MOTIONS, poseAt } from "./motions.ts";
 import { drawFigure, solid, surface } from "./paint.ts";
 import { COURSE_UP, chance, chip, drawPieces, openFace, put, type View } from "./pieces.ts";
 import { standWren } from "./stage.ts";
 import { Raster, cached } from "./voxels.ts";
-import { REST } from "./wren.ts";
+import { REST, headOf } from "./wren.ts";
 
 /** How many cells high the page's scenes are painted (theatre.tsx). */
 export const ROWS = 168;
@@ -56,6 +58,16 @@ const hole = cached(2, () => {
   return surface(r);
 });
 
+/** Her blow at the forge there: with her hammer, on what lies on the stone before her. */
+const STRIKES = "delve_hammer";
+/** Where the hammer's head comes down, in the room's cells. */
+export function struckAt(room: DigRoom): { readonly x: number; readonly y: number } {
+  const move = moveOf(STRIKES), lands = headOf(poseAt(MOTIONS[move.motion], .5), move.length);
+  return { x: room.home+reachOf(move), y: room.floor-lands.y };
+}
+/** How long its sparks fly, ms. */
+const SPARKS = 480;
+
 const clamp = (u: number) => Math.min(1, Math.max(0, u));
 const both = (u: number) => u*u*(3-2*u);
 
@@ -68,6 +80,7 @@ export class DigScene {
   private readonly actor: Actor;
   private woken: Woken | null = null;
   private digs = 0;
+  private strikes = { from: -Infinity, blow: -Infinity };
   readonly room: DigRoom;
   constructor(room: DigRoom) {
     this.room = room;
@@ -86,7 +99,14 @@ export class DigScene {
     this.woken = { t0: t, slow, made, seed: ++this.digs };
   }
 
-  moving(t: number): boolean { return this.actor.moving(t) || (this.woken !== null && t < this.woken.t0+DIG.gone*this.woken.slow); }
+  /** She strikes what lies on the stone, the blow `lead` ms after `t`. */
+  strike(t: number, lead: number) {
+    this.actor.begin(STRIKES, { spot: null, lead, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, t, null);
+    this.strikes = { from: t, blow: t+lead };
+    this.digs++;
+  }
+
+  moving(t: number): boolean { return this.actor.moving(t) || t < this.strikes.blow+SPARKS || (this.woken !== null && t < this.woken.t0+DIG.gone*this.woken.slow); }
 
   /** Everything at `t`; `still` with nobody about anything. `who`: the art of what her noise wakes. */
   draw(stamp: Stamp, turned: Turned, t: number, see: { readonly made: number; readonly of: number; readonly ink: string; readonly who: string }, still: boolean) {
@@ -101,15 +121,28 @@ export class DigScene {
     const p = acting ? actor.body(t) : { ...REST, lean: sway, s1: REST.s1+sway*5, s2: REST.s2-sway*9 };
     // Her blow goes to the course she is at: the top one is over her shoulder, the last at her feet.
     const at = actor.act(t)?.at ?? 1, course = run === null ? 0 : (see.of-run.made+.5)*COURSE_UP-16;
-    const w = !acting || run === null ? 0 : at < .5 ? both(clamp((at-.2)/.3)) : 1-both(clamp((at-.62)/.3)), d = course*w;
+    const forges = run === null || this.strikes.from > run.t0, w = !acting || forges ? 0 : at < .5 ? both(clamp((at-.2)/.3)) : 1-both(clamp((at-.62)/.3)), d = course*w;
     standWren(stamp, { ...p, hy: p.hy+d*.7, gy: p.gy+d*.7, lean: p.lean-d*.9, y: p.y+Math.min(0, d)*.35 }, actor.hands(t), acting ? actor.x(t) : room.home, floor, v);
+    if (!still) this.sparks(v, t-this.strikes.blow);
     if (still || run === null) return;
-    drawPieces(v, actor, "front");
-    drawPieces(v, actor, "over");
+    if (!forges) {
+      drawPieces(v, actor, "front");
+      drawPieces(v, actor, "over");
+    }
     const chips = (since-DIG.blow)*run.slow;
     if (chips >= 0 && chips < 520) for (let i = 0; i < 12; i++) {
       const a = chance(run.seed, i), b = chance(run.seed, i+30), s = chips/1000;
       chip(v, i%3 === 0 ? see.ink : i%2 ? I.slate : I.slateLight, [room.face-(12+a*40)*s, floor-(see.of-run.made+.5)*COURSE_UP-(34+b*40)*s+190*s*s], i%3 === 0 ? 3 : 2, 1-(chips/520)**3);
+    }
+  }
+
+  /** What flies off the stone `s` ms after her hammer's blow. */
+  private sparks(v: View, s: number) {
+    if (s < 0 || s >= SPARKS) return;
+    const { x, y } = struckAt(this.room), u = s/1000;
+    for (let i = 0; i < 22; i++) {
+      const a = (chance(this.digs, i)-.6)*150, b = 45+chance(this.digs+7, i)*85;
+      chip(v, [I.flame, I.amber, I.lamp][i%3]!, [x+a*u, y-1-b*u+190*u*u], i%4 === 0 ? 2 : 1, 1-(s/SPARKS)**3);
     }
   }
 

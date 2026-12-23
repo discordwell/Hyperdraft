@@ -1,8 +1,9 @@
 // The low-security lockers and SCP-261 (low-security.tsx, machine.tsx): what a page puts into them has its room, at every size they are drawn at.
 
 import { describe, expect, it } from "vitest";
-import { lockersInside, SHUTTER_MS } from "../low-security.tsx";
+import { lockersInside } from "../low-security.tsx";
 import { machineInside } from "../machine.tsx";
+import { STOPS } from "../stops.ts";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const DESK = [[1500, 800], [1280, 700], [1100, 600], [900, 480]] as const;
@@ -25,7 +26,7 @@ describe("the lockers", () => {
     for (const r of lockersInside(540, 260, 3)) expect([r.w >= 160, r.h >= 190]).toEqual([true, true]);
   });
 
-  it("are shut before he has waited", () => expect(SHUTTER_MS).toBeLessThanOrEqual(450));
+  it("are shut before he has waited", () => expect(STOPS.chooses.shuts).toBeLessThanOrEqual(450));
 });
 
 describe("the machine", () => {

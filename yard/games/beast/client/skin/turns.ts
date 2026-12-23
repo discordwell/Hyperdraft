@@ -47,6 +47,12 @@ const MOVES: Readonly<Record<Move, { readonly ease: string; readonly old: string
     old: "0% { clip-path: circle(76% at 50% 46%); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 58%, 100% { clip-path: circle(0% at 50% 46%); }",
     new: "0%, 58% { opacity: 0; } 100% { opacity: 1; }",
   },
+  // From its foot up. The two sheets are of two heights: faded one into the other, every word on them stood there twice.
+  leaf: {
+    ease: "cubic-bezier(.3, 0, .3, 1)",
+    old: "from { clip-path: inset(0 0 4% 0); } to { clip-path: inset(0 0 100% 0); }",
+    new: "from { translate: none; } to { translate: none; }",
+  },
 };
 
 /** The turns as the page's style: each two ends with a move of their own, by that move. */

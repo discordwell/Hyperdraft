@@ -38,7 +38,8 @@ import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
-import { GOES, Morning, NightPasses, mended, raisedIn, rises, useNight } from "./nightfall.tsx";
+import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
+import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
@@ -162,7 +163,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
   const full = useRef<HTMLSpanElement>(null);
   const max = Math.max(1, props.max);
   const share = (n: number): string => `${(100 * n) / max}%`;
-  useNight(
+  useReplayed(
     runs
       ? (t) => {
           const n = hp + heals * mended(t);

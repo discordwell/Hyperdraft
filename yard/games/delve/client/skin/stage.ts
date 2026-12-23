@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter } from "../foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowOf, runOf, spotsOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
@@ -94,10 +94,10 @@ const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
 
 /**
  * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
- * (`from`, `went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
+ * (`went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
  * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
  */
-export type Carried = { readonly x: number; readonly went: number; readonly from: number; readonly struck: boolean; readonly up: number; readonly under: number };
+export type Carried = { readonly x: number; readonly went: number; readonly struck: boolean; readonly up: number; readonly under: number };
 
 export class FightStage {
   readonly driver: StageDriver;
@@ -130,6 +130,8 @@ export class FightStage {
   private cold: Cold[] = [];
   /** The Cracks of fallen foes, on their way to the next. */
   private running: RunsOn[] = [];
+  /** A boss whose cue brings him in by a way of his own, till the page has him and he sets out (boss.ts `comesIn`). */
+  private entrance: { readonly who: string; readonly t: number; readonly ms: number } | null = null;
   /** Those whose Cracks open: from when, when they gape, till when they do, how much they take of it, whether it has reeled from that, and when it falls to them. */
   private readonly opens = new Map<string, { readonly t0: number; readonly gapes: number; readonly over: number; readonly n: number; reeled: boolean; readonly fells?: number }>();
   /** The stones out of her walls, on their way to the foes they hit. */
@@ -251,6 +253,7 @@ export class FightStage {
     this.cold = [];
     this.running = [];
     this.opens.clear();
+    this.entrance = null;
     this.flung = [];
     this.reaches = [];
     this.thuds = [];
@@ -297,6 +300,7 @@ export class FightStage {
       if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined, ontoOf(b));
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene), n: b.n });
+      if (b.beat === "own" && b.move === KING_COMES) this.entrance = { who: b.who, t, ms: dur };
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) {
         this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
         bossIsDown();
@@ -407,15 +411,15 @@ export class FightStage {
     const now = this.driver.time.now(), out = new Map<string, Carried>();
     for (const [who, { from, back }] of [...this.ring]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
-    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, from: 0, struck: false, up: 0, under: 0 });
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, struck: false, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
       const over = this.boss.over(rig.height, now), x = this.boss.off(now);
-      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, from: 0, struck: false, up: over, under: 0 });
+      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, struck: false, up: over, under: 0 });
     }
     return out;
   }
@@ -460,7 +464,7 @@ export class FightStage {
     const now = this.driver.time.now(), { w } = this.scene.rect;
     return new Map([...this.driver.director.rigs.values()].flatMap((r) => {
       const home = r.slot.final(), off = r.slot.at(now)-home;
-      return r.kind !== "fighter" || r.leaveAt !== null || r.slot.still(now) || (!this.stood.has(r.who) && off > (w-home)/2) || this.comesUp(r.who) ? [] : [[r.who, off] as const];
+      return r.kind !== "fighter" || r.leaveAt !== null || r.slot.still(now) || (!this.stood.has(r.who) && off > (w-home)/2) || this.comesUp(r.who) || this.entrance?.who === r.who || this.boss.isComing(r.who, now) ? [] : [[r.who, off] as const];
     }));
   }
   /** Who the noise woke and the page has standing by now climbs out of its hollow and runs in to its place (heard.ts `WAKE`); its beat may come before the page has it, or after. */
@@ -554,7 +558,7 @@ export class FightStage {
       return null;
     }
     const shut = Math.max(0, (now-o.over)/CLOSES);
-    return { run: Math.min(1, (now-o.t0)/(o.gapes-o.t0))*(1-Math.max(0, shut*2-1)), gape: now < o.gapes ? 0 : (Math.min(1, (now-o.gapes)/50)+(o.fells === undefined ? 0 : Math.min(1, Math.max(0, now-o.fells)/300)))*Math.max(0, 1-shut*2) };
+    return { run: Math.min(1, (now-o.t0)/(o.gapes-o.t0))*(1-Math.max(0, shut*2-1)), gape: now < o.gapes ? 0 : (Math.min(1, (now-o.gapes)/50)*(o.fells === undefined ? hardOf(o.n) : 1)+(o.fells === undefined ? 0 : Math.min(1, Math.max(0, now-o.fells)/300)))*Math.max(0, 1-shut*2) };
   }
   /** One whose Cracks gape reels from it, and stone flies out of it both ways. */
   private reels(now: number) {
@@ -632,6 +636,10 @@ export class FightStage {
     if (den !== null) {
       stamp(surface(hole({ place, ...this.behindHer(reduced)! })), den.x, den.y, den.w, den.h);
     }
+    if (this.entrance !== null && this.boss.is(this.entrance.who as FigureId)) {
+      if (!reduced) this.boss.comesIn(this.entrance.t, this.entrance.ms);
+      this.entrance = null;
+    }
     const hall: Hall | null = this.boss.here ? { ...view, her: { x: hero?.slot.final() ?? 0, y: hero?.feetY ?? h } } : null;
     if (hall !== null) {
       this.boss.light(hall, rw, rh);
@@ -654,7 +662,7 @@ export class FightStage {
       const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
       const down = reduced ? null : this.climbing(rig, now), high = up+(down?.up ?? 0);
       const there = way === null ? { x: (ring?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: s.y+off.y-high, ground: s.ground+off.y-high, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: down?.body ?? null, size: reduced ? 1 : this.sizeOf(rig, now) }
-        : { x: way.x, y: way.y, ground: way.y, alpha: 1, behind: way.far, far: way.far, legs: way.body, size: way.size ?? 1 };
+        : { x: way.x, y: way.y, ground: way.y, alpha: way.alpha ?? 1, behind: way.far, far: way.far, legs: way.body, size: way.size ?? 1 };
       // The Great Blow goes under everybody on its way.
       const tossed = reduced || this.boss.is(rig.who) ? 0 : this.boss.tossed(there.x, rig.height, now);
       return [rig, { ...s, ...there, y: there.y-tossed }] as const;
@@ -687,8 +695,8 @@ export class FightStage {
       const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
       if (this.boss.is(rig.who)) {
-        const { height, down, under = 0 } = this.boss.stands(rig.height, x-rig.slot.at(now)-this.boss.off(now), unit, now);
-        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open);
+        const { height, down, under = 0 } = this.boss.stands(rig.height*(s.far > 0 ? s.size : 1), x-rig.slot.at(now)-this.boss.off(now), unit, now);
+        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow ?? s.legs, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open);
         if (!reduced) this.boss.beside(view, bossAt, rig.feetY, rig.height);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }

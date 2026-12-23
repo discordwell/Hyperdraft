@@ -116,6 +116,7 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
+      told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
@@ -148,7 +149,7 @@ export function makeStage(style:Cinema) {
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now()) || (nearing() && !latest.current.frozen);
+      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
       const {quiet} = latest.current.scene;
       const lives = quiet === undefined || quiet.alive.length > 0;
       if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
@@ -165,6 +166,7 @@ export function makeStage(style:Cinema) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
+      told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
     };

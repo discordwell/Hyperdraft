@@ -28,17 +28,17 @@ function owed(): { readonly promise: Promise<void>; readonly keep: () => void; r
 function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean } = {}) {
   const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game } });
   store.setSettings({ motion: "full" });
-  const begun: { change: () => void; changed: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
+  const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
   const dressed: (string | null)[] = [];
   const late: (() => void)[] = [];
   const held = new Set<object>();
   const clock = { get stands() { return held.size; }, frozen: () => opts.frozen === true, stand: () => ((by) => (held.add(by), () => void held.delete(by)))({}) };
   const world: TurnWorld = {
     begin: (change) => {
-      const [changed, gone] = [owed(), owed()];
-      const t = { change, changed: changed.keep, gone: (failed = false) => (failed ? gone.fail() : gone.keep()), ended: false };
+      const [changed, drawn, gone] = [owed(), owed(), owed()];
+      const t = { change, changed: changed.keep, drawn: drawn.keep, gone: (failed = false) => (failed ? gone.fail() : gone.keep()), ended: false };
       begun.push(t);
-      return { changed: changed.promise, gone: gone.promise, end: () => void (t.ended = true) };
+      return { changed: changed.promise, drawn: drawn.promise, gone: gone.promise, end: () => void (t.ended = true) };
     },
     hidden: () => opts.hidden === true,
     draw: (change) => change(),
@@ -56,7 +56,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, clock, begun, dressed, late, drawn, on, picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
@@ -83,6 +83,27 @@ describe("a turn of the page", () => {
     expect([t.drawn.length, t.begun.length]).toEqual([2, 1]);
     await t.gone();
     expect([t.store.turning, t.dressed]).toEqual([null, [`title > newRun ${TURN_MS.page}`, null]]);
+  });
+
+  // Regression (the end of a fight in one game, filmed 2026-12-23): its sound came 0.2 s before the page that comes was on
+  // the glass, whose first frame was slow, and its replay and stage had begun meanwhile.
+  it("is heard, and the page that comes begins, once that page is on the glass, whatever changes on it before", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    await t.change();
+    t.store.setSettings({ labels: true });
+    expect([t.drawn, t.store.turning, t.clock.stands, heard]).toEqual([["newRun", "newRun"], "comes", 1, []]);
+    await t.seen();
+    expect([t.clock.stands, heard]).toEqual([0, ["title newRun"]]);
+    await t.gone();
+    // A picture the browser gave up leaves nothing standing.
+    t.store.toTitle();
+    await t.change();
+    await t.gone(true);
+    expect([t.clock.stands, t.store.turning, heard]).toEqual([0, null, ["title newRun", "newRun title"]]);
   });
 
   // Regression (the lead of Delve!, 2026-12-23): the turn was heard at the press, before the page that comes was drawn.

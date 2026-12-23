@@ -105,6 +105,7 @@ const SHORT = `
 [data-short] [data-price] { color: color-mix(in srgb, var(--game-hurt), white 34%); }
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] button { background: transparent; }
+[data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
 `;
 const SHAKE = { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)", "translateX(-4px)", "translateX(2px)", "translateX(0)"] };
 
@@ -115,10 +116,48 @@ function useShort(still: boolean): void {
       const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
-      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 420, easing: "ease-out" });
+      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
     };
     window.addEventListener("pointerdown", press, { capture: true, passive: true });
     return () => window.removeEventListener("pointerdown", press, { capture: true });
+  }, [still]);
+}
+
+/** Where the great fish's eye goes while nobody points, in turn, and for how long: ahead, to who is at its teeth, to her. In px of its picture, inward from the middle of the eye. */
+const LOOKS = [[12, 14, 2900], [-2, 20, 1700], [20, 26, 2300]] as const;
+/** The pointer has been still this long: its eye goes about its own business again. */
+const LEFT_ALONE = 4500;
+
+/** The great fish's eyes follow the pointer. Its picture has them only alive (skin/stops/shop.ts). */
+function useEyes(still: boolean): void {
+  useEffect(() => {
+    if (still) return undefined;
+    let timer = 0;
+    const eyes = (): readonly HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-part="eye"]')];
+    /** The first is its left one as drawn, and `inward` of it is to the right. The iris is drawn at the first of `LOOKS`. */
+    const turn = (eye: HTMLElement, i: number, inward: number, y: number): void => void (eye.style.transform = `translate(${(i === 0 ? 1 : -1) * (inward - LOOKS[0][0])}px, ${y - LOOKS[0][1]}px)`);
+    const idles = (n: number): void => {
+      const [inward, y, ms] = LOOKS[n % LOOKS.length]!;
+      eyes().forEach((eye, i) => turn(eye, i, inward, y));
+      timer = window.setTimeout(() => idles(n + 1), ms);
+    };
+    const looks = (e: PointerEvent): void => {
+      eyes().forEach((eye, i) => {
+        const r = eye.previousElementSibling!.getBoundingClientRect();
+        const [x, y] = [e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2];
+        // As far round as its white goes once the pointer is two of its eyes away; its lid hides what is above.
+        const far = Math.max(Math.hypot(x, y), 2 * r.width);
+        turn(eye, i, (i === 0 ? 1 : -1) * 27 * (x / far), 8 + 21 * (y / far));
+      });
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => idles(0), LEFT_ALONE);
+    };
+    idles(0);
+    for (const on of ["pointermove", "pointerdown"] as const) window.addEventListener(on, looks, { capture: true, passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const on of ["pointermove", "pointerdown"] as const) window.removeEventListener(on, looks, { capture: true });
+    };
   }, [still]);
 }
 
@@ -127,7 +166,9 @@ function Stock(props: Page) {
   const m = props.model;
   const o = pageObs(m)!;
   const f = props.f;
-  useShort(levelOf(m.shell.settings.motion) === "off");
+  const still = levelOf(m.shell.settings.motion) === "off";
+  useShort(still);
+  useEyes(still);
   const buys = f.cards.map((c) => (c.sold ? null : keyWhere(m.legal, (a) => a.t === "buyCard" && a.card === c.card.card)));
   const keeps = f.relics.map((r) => (r.sold ? null : keyWhere(m.legal, (a) => a.t === "buyRelic" && a.relic === r.relic)));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");

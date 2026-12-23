@@ -43,6 +43,8 @@ export type StageDeps = {
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /** Told how far each fighter on its way to a new place is from it (StageProps.onAway). */
+  readonly onAway?: StageProps["onAway"];
   /** Told once, when this stage can draw no more (its renderer threw, or the browser took the graphics and kept them): the page draws the scene without it. */
   readonly onFail: () => void;
 };
@@ -254,7 +256,13 @@ export class StageApp {
     this.invalidate();
     // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
     // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
-    this.told.tell(this.present(this.driver.time.now()));
+    this.tellPage(this.driver.time.now());
+  }
+
+  /** Tells the page who stands in their place at `t`, and how far those are from it who go to a new one. */
+  private tellPage(t: number): void {
+    this.told.carry(this.driver.director.away(t), this.deps.onAway);
+    this.told.tell(this.present(t));
   }
 
   /** The scene, handed to the game's own drawing. */
@@ -544,7 +552,7 @@ export class StageApp {
       this.dip.setSize(at.w, scene.rect.h);
     }
     this.fx.draw(t, d.fx, spots, { width: scene.rect.w }, level === "off");
-    this.told.tell(this.present(t));
+    this.tellPage(t);
     return idleKey;
   }
 
@@ -603,6 +611,7 @@ export class StageApp {
 
   destroy(): void {
     this.destroyed = true;
+    this.told.carry(new Map(), this.deps.onAway);
     if (this.redraw !== null) clearTimeout(this.redraw);
     this.askNoMore();
     for (const v of this.views.values()) v.leave();

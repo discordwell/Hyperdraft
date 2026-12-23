@@ -6,15 +6,29 @@
 import type { FoeAct } from "./foe-acts.ts";
 import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
 
-const { sin, max } = Math;
+const { sin, max, min } = Math;
 
 /** When the crack has run down the wall and is torn open, in ms at Normal: the sound's own rip is there too (audio/patches.ts "star.tears"). */
 const RIPS = 460;
 /** When a spider is through, lets go of the star's edge and jumps, and when it lands ("spider.comes"). */
 const JUMPS = 360;
-const LANDS = 780;
+export const LANDS = 780;
+
+/** Ruth runs in with the laptop: when she is at her stool and hops on, sits, has put it down, and has the lid open ("ruth.runs"). */
+export const RUTH = { step: 118, there: 620, sits: 800, put: 900, opens: 960, open: 1260 } as const;
+/**
+ * Ruth that long on her way in, or null at her desk: how far from her stool (1 out of the room), how upright, how far into
+ * her steps, how high in her hop, how far the laptop is still in her arms and how far its lid is open.
+ */
+export function ruthAt(t: number | null) {
+  if (t === null) return { far: 0, up: 0, stride: 0, hop: 0, holds: 0, open: 1 };
+  const sits = ease(t, RUTH.there, RUTH.sits);
+  return { far: 0.9 * (1 - min(1, max(0, t / RUTH.there))) + 0.1 * (1 - sits), up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
+}
 
 export const ROOM_ACTS = {
+  // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
+  runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // A crack runs down the wall from the top, shivers, and is torn wide.
   tearsOpen: {
     ms: 1100, aim: "none",
@@ -52,6 +66,8 @@ export const ROOM_ACTS = {
       };
     },
   },
+  // On the script's last turn it loses its outline and falls apart where it hangs: its legs let go, its head and its body drift off, and nothing lands.
+  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ flees: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
 } as const satisfies Readonly<Record<string, FoeAct>>;
 export type RoomAct = keyof typeof ROOM_ACTS;
 /** The beat's word for one of them, aimed `at` another figure, the replay going on after `waits` of it. */
