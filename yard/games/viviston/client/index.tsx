@@ -33,6 +33,7 @@ import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
 import { DriftPage } from "../look/drift.tsx";
 import { GrowPage } from "../look/grow.tsx";
+import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { FOUND_CSS } from "./found-css.ts";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
@@ -164,7 +165,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled(AboardPage), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,

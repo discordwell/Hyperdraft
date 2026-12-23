@@ -13,7 +13,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   greenThumb: 'arm-growth-gland', nip: 'arm-bleeding-bud', takeThis: 'arm-wound-lifter', secondBreakfast: 'arm-feeding-palm', giveAHand: 'arm-shed-limb', idleHands: 'arm-storing-tendon',
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
-  growingPains: 'arm-mimic-bud',
+  growingPains: 'arm-mimic-bud', seam: 'arm-suture', sling: 'arm-sling', greatArm: 'arm-great-arm',
 };
 /** Those that are painted, in dots of the picture. `wrist`: where its forearm goes over into the arm, and `half` as wide as it is there; `pinch`: the middle of the thing. */
 const PAINTED: Readonly<Record<string, Painted>> = {

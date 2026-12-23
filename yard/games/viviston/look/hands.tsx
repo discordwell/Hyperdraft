@@ -39,6 +39,8 @@ export type InHand = {
   readonly becomes?: number;
   /** It lies in a hand along her back. */
   readonly waits?: boolean;
+  /** It stands in a row behind the others. */
+  readonly far?: boolean;
 };
 /** How much larger the one is that is pointed at, and how much quieter the others are: 1 is as quiet as while one is pulled. */
 const NEAR = 1.06, QUIET = 0.5;
@@ -187,7 +189,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
   return hosts.map((host, i) => createPortal(holds.filter((x) => isNear(x) === (i === 1)).map(({ arm, has }) => {
     const { whole } = has[0], lit = has.some((t) => t.id === lifted), quiet = lifted === null && near !== null && !has.some((t) => t.id === near);
     return (
-      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})}>
+      <span key={has[0].id} data-hand={arm} className="hf-hold-hand" {...(whole === null ? {} : { "data-whole": "" })} {...(has[0].far === true ? { "data-far": "" } : {})} {...(lit ? { "data-lit": "" } : lifted !== null ? { "data-off": "" } : quiet ? { "data-quiet": "" } : {})}>
         {arm >= 0 && whole !== null && has[0].becomes !== undefined && <img data-ghost="" src={whole.src} alt="" decoding="sync" />}
         {arm >= 0 && <img src={whole?.src ?? handPicture(false)} alt="" decoding="sync" />}
         {has.map((t) => <span key={t.id} data-find={t.id} className="hf-hold-seen" {...(lifted === t.id ? { "data-lit": "" } : {})} style={{ width: t.thing.w * box.scale, height: t.thing.h * box.scale, "--more": t.more ?? 1 } as CSSProperties}>{whole === null && t.looks}</span>)}

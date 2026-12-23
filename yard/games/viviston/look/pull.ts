@@ -13,7 +13,7 @@ import { clamp } from './art.ts';
 /** `far`: how far it is on its way, 0 to 1. */
 export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done' };
 /** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
-export type Pulled = { readonly open: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
+export type Pulled = { readonly open: boolean; /** Nothing is paid by it and it can be taken back: one click does it. */ readonly free?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
 
 /** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and it stays as it became if the page does. */
 const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
@@ -38,19 +38,20 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
     const t = setTimeout(goes, ms); addEventListener('pointerdown', goes, true); addEventListener('keydown', goes, true);
     later.current.push(t, setTimeout(() => hold((was) => (was?.is === 'done' ? null : was)), calm() ? 0 : ms + STAYS));
   };
-  const lifts = (id: string): void => { if (held?.is === 'done') return; if (held?.is === 'lifted' && held.id === id) return does(id); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
+  const lifts = (id: string): void => { if (held?.is === 'done') return; if (all[id]?.free === true || (held?.is === 'lifted' && held.id === id)) return does(id); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
   return {
     held, near, far,
-    /** For the element of one: it is pulled from there. */
-    grips: (id: string) => (e: Pointed<HTMLElement>): void => {
-      const one = all[id]; if (e.button !== 0 || model.shell.busy || held?.is === 'done' || one?.open !== true) return;
-      const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }, begins = far(id), { x, y } = one.way(); let up = false, share = begins;
+    /** For the element of one: it is pulled from there. Where one hand can go two ways it is the one it is pulled to. */
+    grips: (...ids: readonly string[]) => (e: Pointed<HTMLElement>): void => {
+      const ways = ids.flatMap((id) => { const one = all[id]; return one?.open === true ? [{ id, begins: far(id), ...one.way() }] : []; }); if (e.button !== 0 || model.shell.busy || held?.is === 'done' || ways[0] === undefined) return;
+      const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }; let up = false, share = 0, id = ways[0].id;
       const move = (m: PointerEvent): void => {
         const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
         if (!up) { up = true; el.setPointerCapture(finger); }
+        const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
-        if (point.get().el === null) tells(id);
-        share = clamp(begins + (by.x * x + by.y * y) / (x * x + y * y)); hold({ id, far: Math.round(share * 60) / 60, is: 'pulled' });
+        if (was !== id || point.get().el === null) tells(id);
+        hold({ id, far: Math.round(share * 60) / 60, is: 'pulled' });
       };
       const end = (m: PointerEvent): void => {
         if (m.pointerId !== finger) return; for (const [name, f] of ENDS) removeEventListener(name, f); if (!up) return;
