@@ -41,6 +41,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   short: (a) => R.CARDS[a.card]!.text,
   bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,
   fresh: (a) => R.CARDS[a.card]!.grip,
+  places: () => 1,
   paid: (f) => toy.ends(f).state,
   tell(f: Fight, id: string) {
     const a = f.arms.find((x) => x.id === id), x = f.foes.find((q) => q.id === id), t = f.things.find((q) => q.id === id);
