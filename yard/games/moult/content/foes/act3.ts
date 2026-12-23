@@ -188,7 +188,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("ladle", "Ladle", "club", strikes(14, 4)), move("rakes", "Rakes the fire", "bite", aside(9, PAST), does("rakes", 2)), move("cleaver", "Cleaver", "hatchet", strikes(24, 3))],
     put: [move("eats", "Sits down to eat", "hook", past(63))],
     lunge: move("lunge", "Prods you", "hook", strikes(10, 5)),
-    rules: [{ is: "wears" }, { is: "cooks", at: 8, per: 10, eats: 50 }, { is: "strikesFirst" }], grows: { ladle: 3, cleaver: 3 },
+    rules: [{ is: "wears" }, { is: "cooks", at: 8, per: 10, eats: 63 }, { is: "strikesFirst" }], grows: { ladle: 3, cleaver: 3 },
   }),
   beast("loy_stag", "Loy in the Stag", {
     acts, hp: 225, role: "boss",
