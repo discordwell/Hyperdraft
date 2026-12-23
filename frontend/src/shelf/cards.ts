@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'You walk through each door to what lies behind', at: '2026-12-23T13:40:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'The machine you point at stands up on a pallet', at: '2026-12-23T14:39:00Z' } },
+    news: { said: 'Their sign says in large letters what they build', at: '2026-12-23T14:47:02Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Their Trader lands and fills, and only then acts', at: '2026-12-23T13:36:00Z' } },
 ];
