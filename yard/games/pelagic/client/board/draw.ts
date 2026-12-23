@@ -164,11 +164,13 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   const attackers = b.fish.filter((f) => f.order.kind === "s").length;
   const feeds = b.fish.filter((f) => f.order.kind === "e").length;
   if (b.hunter !== null) threads(g, m.zone, struckAt(b, m, 190), clock, zone?.lit ?? 0);
+  // Once she falls no place is left to send anyone to.
+  const shows = 1 - darkOf(s.actor(FIG.hero)?.end ?? null, clock);
   for (const p of s.places.values()) {
-    if (p.order === "g") continue;
-    pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
+    if (p.order === "g" || shows < 0.02) continue;
+    pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5 * shows);
   }
-  const show = b.planning ? 1 : 0.4 * (1 - darkOf(s.actor(FIG.hero)?.end ?? null, clock));
+  const show = b.planning ? 1 : 0.4 * shows;
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
