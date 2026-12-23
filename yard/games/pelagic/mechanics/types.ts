@@ -113,7 +113,7 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
-  | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
+  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
   | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**
@@ -131,7 +131,7 @@ export type TurnCount =
   | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks"
   /** Health lost: Maren's to the hunt's strikes, and the hunter's to anything. */
   | "bled" | "hunterbled";
-export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "fries" | "sourcessunk";
+export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "joins" | "sourcessunk";
 export type Ledger = {
   turn: Record<TurnCount, number>;
   last: Record<TurnCount, number>;
@@ -556,11 +556,11 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `past`, of a `strike`: it is what a blow on the kin that blocks it carried past (Through), and no strike of its own. So each `blow`, and each `strike` without it, is where one strike of hers lands. */
 export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
 /**
- * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise. She: a source more to lay,
+ * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise, toughness this turn. She: a source more to lay,
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
  * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils" | "toughness";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 

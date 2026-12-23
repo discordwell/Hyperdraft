@@ -7,7 +7,7 @@ const noTurn = (): Record<TurnCount, number> => ({
 });
 
 export function newLedger(): Ledger {
-  return { turn: noTurn(), last: noTurn(), fight: { inks: 0, inkcards: 0, mysunk: 0, allsunk: 0, fries: 0, sourcessunk: 0 }, timesjoined: {}, used: {}, spent: [] };
+  return { turn: noTurn(), last: noTurn(), fight: { inks: 0, inkcards: 0, mysunk: 0, allsunk: 0, joins: 0, sourcessunk: 0 }, timesjoined: {}, used: {}, spent: [] };
 }
 
 /** The mark of a line that did something as its follower joined, for "do again what they did last turn". */

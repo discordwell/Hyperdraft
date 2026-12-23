@@ -15,7 +15,7 @@ import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
 import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
@@ -312,6 +312,8 @@ const LIFTED = "turn.lifted";
 export function guardsSet(es: EncSim, s: FallState): void {
   const guards = allGuards(s);
   const all = floorStatic(es, s, "guard_all") > 0;
+  const rope = keepsakeStatic(es, s, "guard_tough");
+  if (rope > 0) for (const f of guards) pump(es, s, f, 0, rope, { by: "keepsake", key: keepsakeOf(es, s, "guard_tough")!.key });
   for (const f of guards) if (all || staticOf(es, s, f, "guard_each") > 0) pump(es, s, f, guards.length - 1, guards.length - 1, causeOf(f));
   s.flags[GUARDS] = guards.length;
   s.flags[LIFTED] = s.ledger.turn.lifted;
