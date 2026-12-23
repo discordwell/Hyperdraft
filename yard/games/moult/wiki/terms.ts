@@ -32,8 +32,8 @@ const WORDS: readonly GameTerm[] = [
   word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With the Bill of Fare that is every card."]),
 ];
 
-/** The stops of the map. */
-const stop = (id: string, name: string, short: string, page: readonly string[] = []): GameTerm => word(id, name, short, page, { kind: "term" });
+/** The stops of the map. Their names are plain words, so a page marks "A fight" and not "Fight the man at her door". */
+const stop = (id: string, name: string, short: string, page: readonly string[] = []): GameTerm => word(id, name, short, page, { kind: "term", forms: [`${/^[AEIOU]/.test(name) ? "An" : "A"} ${name.toLowerCase()}`] });
 const STOPS: readonly GameTerm[] = [
   stop("stop-fight", "Fight", "Pays gold and a card.", [`${gold(eco.gold.normal)} gold, and one card of ${eco.offerSize}, or none.`]),
   stop("stop-hard", "Hard fight", "A harder fight. Pays more gold, a better card and a relic.", [`${gold(eco.gold.elite)} gold, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),

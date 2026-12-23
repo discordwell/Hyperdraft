@@ -9,7 +9,7 @@ import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
-import { CAST, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
@@ -93,6 +93,7 @@ const end = (): OwnPart => ({
   title: "The last fight, which tells the end", act: 3,
   lines: [
     "At the end of the third act stands Perkin Loy, in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.",
+    ...LEAVES[MAN]!,
     ...shell(game, SHELLS.king),
     "**Then the boss of your second act:** one of the next three.", ...SHELLS.second.flatMap((id) => shell(game, `loy_${id}`)),
     "**Then the boss of your first act:** one of the next three.", ...SHELLS.first.flatMap((id) => shell(game, `loy_${id}`)),
