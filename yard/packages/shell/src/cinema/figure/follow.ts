@@ -3,12 +3,14 @@
 // joints are: the trunk and the head turn as they turn, a hand goes where the hand is, a sole where the sole is, and the
 // elbow and the knee bend towards the point the pose names, over limbs that keep the file's own lengths.
 //
-// The names: `body`, `crown`, and on each side (`1` and `-1`) `sleeve`, `fore`, `fist`, `leg`, `shin`, `shoe`. A file stands
-// with its front to +Z, its soles on the floor, a bone's Y along its limb. A bone a file has not stays as it is.
+// The names: `hips` where the file has them apart from the trunk, `body`, `crown`, and on each side (`1` and `-1`) `sleeve`,
+// `fore`, `fist`, `leg`, `shin`, `shoe`. A file stands with its front to +Z, its soles on the floor, a bone's Y along its
+// limb. A bone a file has not stays as it is; what hangs on it swings after (hangs.ts).
 
 import * as THREE from "three";
 import type { Cast } from "../scene.tsx";
 import { copyOf } from "./copy.ts";
+import { hanging } from "./hangs.ts";
 import type { Stands } from "./limbs.ts";
 import { REACH, bends, limbOf, put, standsOf } from "./limbs.ts";
 import type { Figure } from "./read.ts";
@@ -44,9 +46,9 @@ export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
   const mine = (name: string): THREE.Object3D | null => model.getObjectByName(name) ?? null;
   // The game's trunk is what its head is on.
   const trunk = theirs("body") ?? theirs("crown")?.parent ?? null;
-  const turned = [["body", trunk], ["crown", theirs("crown")]].flatMap(([name, by]) => {
-    const bone = mine(name as string);
-    return bone === null || by === null ? [] : [{ bone, by: by as THREE.Object3D, rest: standsOf(bone, root).turn }];
+  const turned = ([["hips", trunk], ["body", trunk], ["crown", theirs("crown")]] as const).flatMap(([name, by]) => {
+    const bone = mine(name);
+    return bone === null || by === null ? [] : [{ bone, by, bends: name === "body", rest: standsOf(bone, root).turn }];
   });
   // Which of the two sides a name means is where its arm hangs, for a file may call the other hand `1` than the game does.
   const aside = (joint: THREE.Object3D | null, inside: THREE.Object3D | null): number => (joint === null || inside === null ? 0 : Math.sign(standsOf(joint, inside).at.x));
@@ -81,12 +83,12 @@ export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
 
   function pose(): void {
     settle(root);
-    for (const { bone, by, rest } of turned) {
+    for (const [i, { bone, by, bends, rest }] of turned.entries()) {
       const { at, turn } = standsOf(by, root);
-      // The trunk hangs in the pose by its hips.
-      if (by === trunk) bone.position.copy(bone.parent!.worldToLocal(root.localToWorld(at)));
+      // The trunk hangs in the pose by its hips: a file's own, with the legs on them, or where its trunk begins.
+      if (i === 0 && by === trunk) bone.position.copy(bone.parent!.worldToLocal(root.localToWorld(at)));
       put(bone, turn.multiply(rest), root);
-      if (by === trunk) lean(bone);
+      if (bends) lean(bone);
     }
     for (const limb of limbs) {
       const their = goal(limb), bent = bends(limb, their.at, standsOf(limb.by[1], root).at, root);
@@ -94,6 +96,7 @@ export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
     }
     for (const mesh of unseen) mesh.visible = false;
   }
+  const hangs = hanging(model, model, figure.hangs), under = new THREE.Vector3();
   driver.animate(0, 0, 0, null, null);
   pose();
   const { muzzle: _, footing: __, gait: ___, falls: ____, ...rest } = driver;
@@ -103,6 +106,7 @@ export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
     animate(...told) {
       const went = driver.animate(...told);
       pose();
+      hangs?.(told[0], root.localToWorld(under.set(0, as.ground, 0)).y);
       return went;
     },
   };
