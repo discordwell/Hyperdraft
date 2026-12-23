@@ -4,7 +4,7 @@
 // sounds over no bed), and the rules of cues.ts and chain.ts that choose among them.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioMix, AudioSound, EventOf, GameAudio, GameShape, ModelOf } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioMix, AudioSound, Beat, BedHand, EventOf, GameAudio, GameShape, ModelOf } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { conductor } from "./chain.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
@@ -35,6 +35,9 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Record
 /** A sound is heard for about this much of its take; the rest is its tail. */
 const HEARD = 0.6;
 
+/** A hunt's music ends with the blow that ends the hunt: under the hunter's fall and a little past it, so the calm water comes up as the last of it goes; and at once as Maren falls. In parts of the fall. */
+const MUSIC_ENDS: Readonly<Record<string, number>> = { fell: 1.8, lost: 0.1 };
+
 /** What the client reads for the table: where the run stands (`bedAt`), and what a page holds beside its kind (`heldOf`). */
 export type Read<G extends GameShape> = { readonly at: NonNullable<GameAudio<G>["at"]>; readonly held: (m: ModelOf<G>) => Held };
 
@@ -43,12 +46,22 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
   const conduct = conductor(now, (id) => PATCHES[id].ms * HEARD);
   const heard = (c: Cue | null): PelagicSound | null => (c === null ? null : conduct(c));
   const hers = hand(now);
+  let music: BedHand | null = null;
+  const told = (c: Cue | null): PelagicSound | null => {
+    // One more turn: it was not the end (the first lesson has her try again in the same water).
+    if (c === "turn.start") music?.again();
+    return heard(c);
+  };
+  const ends = (b: Beat): void => {
+    if (b.beat === "own" && Object.hasOwn(MUSIC_ENDS, b.move)) music?.end(b.ms * MUSIC_ENDS[b.move]!);
+  };
   return {
     sounds: SOUND_TABLE,
     beds,
     mix: MIX,
-    event: (e: EventOf<G>) => (hers.acted(), heard(cueOf(e as GameEvent))),
-    beat: (b) => heard(cueOfBeat(b)),
+    event: (e: EventOf<G>) => (hers.acted(), told(cueOf(e as GameEvent))),
+    beat: (b) => (ends(b), heard(cueOfBeat(b))),
+    bedHand: (h) => void (music = h),
     touch: hers.touch,
     page: (from, to) => (hers.acted(), turned(from, to)),
     over: overTurned,
