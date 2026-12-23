@@ -203,7 +203,7 @@ export const PLATES: Readonly<Record<string, string>> = {
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bed", "relic/belt", "relic/blanket", "relic/bolt", "relic/broom", "relic/bud", "relic/contract", "relic/cord", "relic/couple", "relic/cover", "relic/creel", "relic/cuirass", "relic/fare", "relic/funnel", "relic/gaff", "relic/gauge", "relic/grease", "relic/grindstone", "relic/hinge", "relic/hook", "relic/horn", "relic/irons", "relic/jack", "relic/jaws", "relic/kettle", "relic/key", "relic/lodger", "relic/moss", "relic/nippers", "relic/oil", "relic/pauldron", "relic/peg", "relic/rasp", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/sinkers", "relic/sledge", "relic/splint", "relic/steel", "relic/stone", "relic/thumb", "relic/ticket", "relic/token", "relic/trap", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/chalk", "jar/clove", "jar/glue", "jar/guts", "jar/honey", "jar/lime", "jar/meat", "jar/pepper", "jar/slime", "jar/spirit", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/acres", "scene/door", "scene/gone-off", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/minds-alone", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "scene/sold-hornet", "scene/sold-stag", "scene/sold-wallfish", "event/crown", "event/foot", "event/heap", "event/lick", "event/stones", "event/weight"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/isthat", "card/joint", "card/left", "card/letthem", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pay", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/room", "card/same", "card/scab", "card/shoulder", "card/show", "card/sit", "card/slip", "card/split", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/aniseed", "relic/apron", "relic/bed", "relic/belt", "relic/blanket", "relic/bolt", "relic/broom", "relic/bud", "relic/contract", "relic/cord", "relic/couple", "relic/cover", "relic/creel", "relic/cuirass", "relic/fare", "relic/funnel", "relic/gaff", "relic/gauge", "relic/grease", "relic/grindstone", "relic/hinge", "relic/hook", "relic/horn", "relic/irons", "relic/jack", "relic/jaws", "relic/kettle", "relic/key", "relic/lodger", "relic/moss", "relic/nippers", "relic/oil", "relic/pauldron", "relic/peg", "relic/rasp", "relic/shirt", "relic/shoehorn", "relic/silk", "relic/sinkers", "relic/sledge", "relic/splint", "relic/steel", "relic/stone", "relic/thumb", "relic/ticket", "relic/token", "relic/trap", "relic/wedge", "jar/ammonia", "jar/blister", "jar/broth", "jar/chalk", "jar/clove", "jar/glue", "jar/guts", "jar/honey", "jar/lime", "jar/meat", "jar/pepper", "jar/slime", "jar/spirit", "jar/vinegar", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/acres", "scene/door", "scene/gone-off", "scene/hasp", "scene/king-out", "scene/loy-hornet", "scene/loy-nine", "scene/loy-robber", "scene/loy-stag", "scene/loy-victualler", "scene/loy-wallfish", "scene/minds-alone", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4", "scene/sold-hornet", "scene/sold-stag", "scene/sold-wallfish", "event/crown", "event/foot", "event/heap", "event/lick", "event/stones", "event/weight"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -249,11 +249,11 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "card/holding": 1.475,
   "card/holdit": 1.475,
   "card/inside": 1.475,
-  "card/isthat": 1.475,
+  "card/isthat": 1.500,
   "card/joint": 1.500,
   "card/left": 1.500,
   "card/legs": 1.475,
-  "card/letthem": 1.475,
+  "card/letthem": 1.500,
   "card/lot": 1.475,
   "card/makedo": 1.475,
   "card/mend": 1.475,
@@ -266,17 +266,17 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "card/over": 1.475,
   "card/pad": 1.500,
   "card/paper": 1.475,
-  "card/pay": 1.475,
+  "card/pay": 1.500,
   "card/pick": 1.500,
   "card/pickin": 1.500,
   "card/plate": 1.500,
   "card/rap": 1.500,
   "card/rivet": 1.475,
   "card/rivets": 1.500,
-  "card/room": 1.475,
+  "card/room": 1.500,
   "card/rope": 1.475,
   "card/same": 1.500,
-  "card/scab": 1.475,
+  "card/scab": 1.500,
   "card/set": 1.475,
   "card/shoulder": 1.500,
   "card/show": 1.500,
@@ -287,7 +287,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "card/slab": 1.475,
   "card/slip": 1.500,
   "card/spall": 1.475,
-  "card/split": 1.475,
+  "card/split": 1.500,
   "card/stand": 1.475,
   "card/stick": 1.500,
   "card/stool": 1.500,
