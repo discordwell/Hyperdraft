@@ -325,9 +325,9 @@ export function withBeasts(moult: Mechanic): Mechanic {
         if (was.was.hp > 0) delete s.beasts.foes[uid];
       },
       reach: (es, s, uid) => { const e = foeAt(es, uid); return (m.foes?.reach?.(es, s, uid) ?? true) && !barred(es, s, uid) && (e === null || dataOf(es, e.enemy).rules.every((r) => answers(r).open?.(seen(es, s, e), r) ?? true)); },
-      takes: (es, s, uid, amount) => {
+      takes: (es, s, uid, amount, source) => {
         const e = foeAt(es, uid);
-        let n = m.foes?.takes?.(es, s, uid, amount) ?? amount;
+        let n = m.foes?.takes?.(es, s, uid, amount, source) ?? amount;
         if (e !== null) { const a = seen(es, s, e); ask(a, (rule, r) => void (n = rule.takes?.(a, r, n) ?? n)); }
         return n;
       },
