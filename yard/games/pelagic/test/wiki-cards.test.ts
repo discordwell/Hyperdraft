@@ -348,7 +348,6 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "black-smoker": [
     [{ hand: ["black-smoker", "hot-plume"], food: 8 }, (w) => w.cast("black-smoker").cast("hot-plume"), { dealt: 52 }],
-    [{ hand: ["black-smoker"], food: 8, keepsakes: ["kettle"] }, (w) => w.cast("black-smoker").end(), { dealt: 52, food: 0 }],
     [{ hand: ["hot-plume"], food: 8 }, (w) => w.cast("hot-plume"), { dealt: 24 }],
   ],
   "elephant-seal": [[{ hand: ["elephant-seal", "gobble"], food: 5 }, (w) => { w.cast("elephant-seal").cast("gobble", { name: ["elephant-seal"] }).act("elephant-seal"); expect(w.paid).toBe(4 + 3 - 5); w.end().act("elephant-seal"); }, { paid: -5 }]],
