@@ -67,7 +67,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{/\bterrato\b/i.test(h) ? <Say text={h} /> : h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
