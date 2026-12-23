@@ -91,11 +91,12 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number })
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
 const DESK = { from: 0.405, wide: 640, text: 20, line: 24 } as const;
-const TOUCH = { from: 0.457, wide: 182, text: 13, line: 16 } as const;
+/** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
+const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
 
 /** Where the board hangs: over the middle of the stage, in the same place in every fight. */
-export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => ({ x: Math.round(w * (phone ? TOUCH : DESK).from), w: phone ? TOUCH.wide : Math.min(DESK.wide, Math.round(w * 0.38)) });
+export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.38)) });
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
@@ -195,14 +196,17 @@ function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly 
 export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
-  const { at: p, own } = thingAt(props.l, trick.key);
+  const { at: to, own } = thingAt(props.l, trick.key);
+  const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
   return own ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
 }
 
 const THING = { w: 156, h: 54 } as const;
-const THING_TOUCH = { w: 96, h: 44 } as const;
+const THING_TOUCH = { w: 104, h: 44 } as const;
+/** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
+const UNDER_THE_LINE = 136;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
 function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean }) {
