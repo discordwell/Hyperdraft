@@ -24,7 +24,7 @@ export const CARDS = {
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 3 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
-  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded. (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
+  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded; and whoever strikes within its spaces is hit first (core.mjs, parry). (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
   // orders
   grapple: { cost: 1, order: 'foe', within: 4, turns: 2 }, // great: from hull to hull, on the other great ship. There it hangs at its side as a thing of its own (claw), and lets go when that is broken
   scramble: { cost: 0, order: 'me', flights: 2 },

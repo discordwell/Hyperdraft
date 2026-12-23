@@ -31,12 +31,15 @@ export function reach(t) {
     const q = t.ship(id); return q ? up(point([sc.px(sc.flat(q.cell))], (x, y) => t.takes(x, y) === id && !(t.held && t.under(x, y)?.key))) ?? (t.held ? press(empty()) : null) : null
   }
   /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. */
-  const page = (key) => { const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`; return press(button(at(key), at(/^(next|after)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:'))) }
+  async function page(key) {
+    const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`; for (let i = 0; i < 40 && root.querySelector(at(key)) && !button(at(key)); i++) await wait(50) // it is still coming up
+    return press(button(at(key), at(/^(next|after)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+  }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run
     if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))
     if (t.road?.on && t.road.state.place !== 'fight') return page(key)
+    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run; the table is guided until the next fight begins on it
     return key === 'his' ? press(empty()) /* he gives them himself */ : board(key)
   }
 }

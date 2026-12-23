@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
 const has = (s, part) => s.parts.includes(part)
 
@@ -63,7 +63,7 @@ function shoot(s, f) {
     return
   }
   const fires = (line, n = K.hits) => { if (!line || friend(line.v) || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
-  const near = all.find((l) => l.v === 1 && (K.flight || l.far <= 1)); if (near) { const c = parry(s, bayHit(s, near.x, near.y, K.flight ? sideways(s, near.x, near.y) : f.face)); if (c >= 0) { parries(s, c, midOf(f)); reach(s, f, count(s, c), 'gun'); return } } // under Hold Fire
+  const near = watches(s) && all.find((l) => l.v === 1); if (near) { const c = parry(s, bayHit(s, near.x, near.y, K.flight ? sideways(s, near.x, near.y) : f.face), cellsOf(f), !K.flight && near.far > 1); if (c >= 0) { const { card } = s.bays[c]; parries(s, c, midOf(f)); if (CARDS[card].hold) f.held = Math.max(f.held, 1); reach(s, f, count(s, c), card); return } } // under Hold Fire, or a Close Gun
   if (K.twice && all.length > 1) { fires(all[0]); fires(lineOf(f, grid(s), s)[1]) } // the second meets what the first has left
   else if (K.twice) fires(all[0], K.hits * 2) // a Decoy or an upgraded Corvette takes both
   else fires(all.filter((l) => !friend(l.v)).sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
