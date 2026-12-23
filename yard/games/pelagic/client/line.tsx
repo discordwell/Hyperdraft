@@ -8,7 +8,7 @@
 // inside its place, by the compositor alone, and never the place: it is pressed where it stands.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -65,7 +65,7 @@ const CSS = `
 [data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
 [data-line] [data-tied]:is(:hover, :focus-within) { z-index: 3; }
 [data-line] button:active [data-hangs] { scale: .94; transition-duration: 60ms; }
-[data-line="alive"] [data-sways] { animation: line-sways 3900ms var(--from, 0ms) ease-in-out infinite alternate; transform-origin: 50% 0; }
+[data-line="alive"] [data-sways] { animation: line-sways 3900ms calc(var(--from, 0ms) - var(--since, 0ms)) ease-in-out infinite alternate; transform-origin: 50% 0; }
 [data-line="alive"] [data-spent] [data-sways] { animation: none; }
 @keyframes line-sways { from { transform: rotate(calc(-1 * var(--far, 4deg))); } to { transform: rotate(var(--far, 4deg)); } }
 [data-net] { transform-origin: 50% 0; }
@@ -151,7 +151,10 @@ function useLetDown(lead: number, share: number, still: boolean) {
     hangs = { share, lead };
     // A run that begins again, or a step taken back, has it there at once.
     if (still || was === null || was.lead === lead || share < was.share) return;
-    const timing: KeyframeAnimationOptions = { duration: 900, easing: "cubic-bezier(.3,.1,.2,1)" };
+    // While the page turns it is seen where it was (turns.ts), and goes from there.
+    const root = document.documentElement;
+    const turns = root.dataset["turnFrom"] === undefined ? 0 : Number.parseFloat(root.style.getPropertyValue("--turn-ms")) || 0;
+    const timing: KeyframeAnimationOptions = { delay: turns, duration: 900, easing: "cubic-bezier(.3,.1,.2,1)", fill: "backwards" };
     const by = (px: number): Keyframe[] => [{ transform: `translateY(${px}px)` }, { transform: "none" }];
     const all = [end.current?.animate?.(by(was.lead - lead), timing), line.current?.animate?.(by(was.lead - lead), timing), line.current?.firstElementChild?.animate?.(by(lead - was.lead), timing)];
     return () => all.forEach((a) => a?.cancel());
@@ -180,6 +183,8 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   // Her cards stand under the lead at its deepest.
   const at = hung(relics.length + things.length, props.foot ?? box.size.h - 86, share, deeds.length > 0);
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
+  // Each page has a line of its own, and it sways on from where the last one was.
+  const [since] = useState(() => (typeof performance === "undefined" ? 0 : Math.round(performance.now()) % 7800));
   /** The `i`th on the line: beside each other, one to each side, where they hang close. */
   const aside = (i: number): number => (at.every < 42 ? 9 : 2) * (i % 2 ? 1 : -1);
   const tied = (i: number): CSSProperties => ({ position: "absolute", left: LINE_W / 2 + aside(i) - AT.picture / 2, top: at.first + i * at.every, width: AT.picture, pointerEvents: "auto" });
@@ -187,7 +192,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const name = depthName(o.run.act);
   const lead = <Sways html={leadArt} i={0} far={2} style={{ width: 34, marginInline: "auto" }} />;
   return (
-    <div data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
+    <div data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)", ["--since" as string]: `${since}ms` }}>
       <style>{CSS}</style>
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
