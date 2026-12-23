@@ -192,6 +192,7 @@ describe("the stage", () => {
     for (const c of Object.keys(game.content.cases)) {
       const act = (game.content.cases as Readonly<Record<string, { readonly act: number }>>)[c]!.act;
       expect(look.backdrop(c, act), c).toBe(ART.plate(act, c));
+      expect(art.picture(ART.plate(act, c)), `${c}, on a page with no 3D`).not.toBeNull();
     }
   });
 });

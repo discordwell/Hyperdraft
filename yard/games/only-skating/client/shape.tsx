@@ -45,7 +45,7 @@ import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 import type { Country, SpotId } from "./spots.ts";
-import { SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
+import { LEVELS, SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
 export { KINDS };
@@ -368,14 +368,7 @@ export type Share = { readonly x: number; readonly y: number };
  */
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
 
-export const SET: Readonly<Record<FightPlace, SetLevels>> = {
-  ...SPOTS,
-  "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
-  "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
-  "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
-  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
-  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
-};
+export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 
 /**
  * From a contact to `StageFigure.feet` (packet section 4): the shell centres a figure over the point it is given, so the

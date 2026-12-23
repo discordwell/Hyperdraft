@@ -72,7 +72,7 @@ const Coming = laterTheatre(NEVER, (m) => m.Theatre);
 
 function Standing(props: StageProps) {
   const spot = spotOfPlate(props.scene.backdrop);
-  const set = spot === null ? null : setOf(spot);
+  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : setOf(spot);
   useLater(set ?? NEVER);
   // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).
   useLayoutEffect(() => standIn(set), [set]);

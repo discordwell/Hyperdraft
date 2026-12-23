@@ -8,9 +8,13 @@ import type { SpotSet } from './spot.ts';
 const FILES = import.meta.glob<{ readonly default: SpotSet }>('./spots/*.ts');
 const here = new Map<SpotId, SpotSet>();
 
+const fileOf = (id: SpotId) => FILES[`./spots/${spotOf(id).set ?? id}.ts`];
+/** Whether a spot's set is drawn at all: a fight in one that is not waits for nothing. */
+export const drawn = (id: SpotId): boolean => fileOf(id) !== undefined;
+
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
 export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | null }> {
-  const file = FILES[`./spots/${spotOf(id).set ?? id}.ts`];
+  const file = fileOf(id);
   if (file !== undefined && !here.has(id)) here.set(id, (await file()).default);
   return { set: here.get(id) ?? null };
 }

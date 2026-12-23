@@ -51,7 +51,8 @@ function phoneBox(w: number, h: number): DesignBox {
 
 /** The phone grid's sizes, and the phone box's narrowest and widest. */
 const SIZES: readonly (readonly [number, number])[] = [...PHONE_GRID, [FORMS.phone.narrow.w, FORMS.phone.narrow.h], [FORMS.phone.wide.w, FORMS.phone.wide.h]];
-const PLACES_FOUGHT = Object.keys(SET) as FightPlace[];
+/** One place of each set of levels: places that share theirs lay out alike. */
+const PLACES_FOUGHT = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
 
 /** Foes of the pack by what they are, read from its own keys, so a tuned pool keeps the tests. */
 const foesOf = (kind: string, party?: string): string[] =>
