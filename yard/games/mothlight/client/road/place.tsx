@@ -115,9 +115,9 @@ export function useLightOut(choice: string, act: number): void {
   }, [choice, act]);
 }
 
-/** `goes`: the place itself stands behind it now. It thins away, and says when it has. */
-export function Painted({ of, goes }: { readonly of: Picture; readonly goes?: (() => void) | null }) {
-  const ref = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
+/** `over`: what moves in it. `goes`: the place itself stands behind it now. It thins away with that, and says when it has. */
+export function Painted({ of, goes, over }: { readonly of: Picture; readonly goes?: (() => void) | null | undefined; readonly over?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), all = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
   useLayoutEffect(() => {
     let gone = false;
     const asked = performance.now();
@@ -136,12 +136,12 @@ export function Painted({ of, goes }: { readonly of: Picture; readonly goes?: ((
   useEffect(() => {
     // A page that is left while it does goes on with it.
     if (goes == null) { thins.current?.cancel(); return; }
-    const el = ref.current;
+    const el = all.current;
     if (still || el === null || typeof el.animate !== "function") { goes(); return; }
     thins.current = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
     void thins.current.finished.then(goes, () => {});
   }, [goes != null]);
-  return <div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />;
+  return <div ref={all} style={{ position: "absolute", inset: 0 }}><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</div>;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
@@ -152,8 +152,7 @@ export function Place(props: { readonly open?: boolean; readonly box: DesignBox;
   const page = useTurning(props.open === true ? "open" : "covered", paceOf(useStore().getSnapshot()));
   return (
     <div ref={page} data-region={props.region} data-over-sea={props.open === true ? "" : undefined} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: props.open === true ? "none" : "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
-      {props.picture !== undefined && <Painted of={props.picture} goes={props.goes ?? null} />}
-      {props.over}
+      {props.picture !== undefined && <Painted of={props.picture} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>

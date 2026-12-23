@@ -20,7 +20,7 @@ import type { Tell, Tells } from "./foes/kit.ts";
 import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
-import { drewPlaces, drewSea, placeDrawn } from "../drawn.ts";
+import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
@@ -74,6 +74,10 @@ const COASTS_MS = 3200;
 const HERO = "hero";
 /** How long a sign is seen before it is a mark on the plate, in ms. */
 const SIGN_MS = 300;
+/** The last page of a run won: when all of it has come in at the plain speed (scenes/end.ts), and how long a press leaves it for that. */
+const HOME_MS = 9500, HURRIES_MS = 700;
+/** How much of the picture that page leaves free, from its top. */
+const FREE = { desk: 0.5, phone: 0.39 } as const;
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
 /** Over a place of the page's own it goes on longer: he sleeps there, or sews, before the next page has come over him. */
@@ -249,6 +253,9 @@ function makeHome() {
   };
 }
 
+/** What Pip does in his place, as he does it on the way to another. The stage has a figure of another height grow to it (`grows`); here his height goes with him, so that is taken out of it. */
+export const onHisWay = <P extends { readonly x: number; readonly y: number; readonly sx: number; readonly sy: number }>(said: P, at: { readonly x: number; readonly feet: number }, grows: number): P => ({ ...said, x: at.x, y: at.feet, sx: said.sx / grows, sy: said.sy / grows });
+
 /** Where the fight goes on, and the way there when that changes in the middle of it. */
 export function makePassage() {
   let place: Place | null = null, from: Place | null = null, since = NEVER;
@@ -297,8 +304,14 @@ export function Crossing(props: StageProps) {
       const { [AT]: at, [DOES]: does, [WARMED]: warmed, [PACE]: pace } = latest.current.scene.scenery ?? {};
       return at === undefined || (!here.includes(at as Place) && latest.current.frozen !== true) ? null : { place: at as Place, does: does as Does, warmed: warmed === 1, pace: Number(pace) };
     };
-    // With its place there, a page has no picture over it.
-    const moodNow = (): Mood => { const said = saidNow(), mood = { ...PLAIN, ...latest.current.scene.mood }; return said?.does === "sits" ? { ...mood, page: PAGE.open } : mood; };
+    let homely = () => false;
+    const moodNow = (): Mood => {
+      const said = saidNow(), mood: Mood = { ...PLAIN, ...latest.current.scene.mood };
+      // With its place there, a page has no picture over it.
+      if (said?.does === "sits") return { ...mood, page: PAGE.open };
+      // The last page of a run won stands on its painting until the scene of it is made ready under that.
+      return mood.home === undefined || latest.current.frozen === true || homely() ? mood : { ...mood, page: PAGE.covered };
+    };
     const castOff = (flies: boolean) => makeCast({
       clock, replay, table, plays: (who, name) => show.plays(who, name),
       drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
@@ -316,12 +329,13 @@ export function Crossing(props: StageProps) {
     /** What blows have set going, all of it at once. */
     const stills = () => { quake.still(); shake?.cancel(); sway.still(); numbers.clear(); signs.clear(); };
     let show: ReturnType<typeof makeShow>;
-    const gaveUp = () => { fail(true); stageGaveUp(); };
+    const gaveUp = () => { fail(true); stageGaveUp(); standsHome(false); };
     /** The night it was made for. */
     let night = { act: moodNow().act, beacons: moodNow().beacons }, page: number = moodNow().page, fought = latest.current.scene.backdrop;
     // Until its first picture is compiled the page has its own in its place; a fight has none, and a still page is drawn once.
     try { show = makeShow(surface, night.act, night.beacons, page !== PAGE.fight && latest.current.frozen !== true); }
     catch (error) { console.warn("Using illustrated stage", error); gaveUp(); return; }
+    homely = () => show.there("home");
     const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
@@ -338,19 +352,38 @@ export function Crossing(props: StageProps) {
       if (act === night.act && beacons === night.beacons) return;
       night = { act, beacons };
       show.sail(act, beacons);
+      standsHome(false);
     }
     /** One step toward having them ready, while nobody waits. */
     function meet(now: number) {
       if (met || latest.current.frozen || replay.progress() !== null || now - stepped < 80) return;
-      met = !show.prepare(coming, places);
+      const { act, tier, home: ends } = moodNow(), was = homely();
+      met = !show.prepare(coming, places, ends !== undefined || (act === 3 && tier === 2) ? "home" : null);
       stepped = clock.now();
       tells();
+      if (was || !homely()) return;
+      // A last page that was open already goes from its painting to the sea.
+      if (ends !== undefined) update.current();
+      standsHome(true);
     }
     /** Has this page's own place take its picture's place once it is there, and says which places are. The one this page has is said to be when it has been drawn: till then its picture stands. */
     function tells() {
       here = show.places();
       if (moodNow().page !== page || (page !== PAGE.covered && saidNow()?.place !== stay.at(driver.time.now())?.place)) update.current();
       if (page === PAGE.covered || saidNow() === null) drewPlaces(here);
+    }
+
+    /** When the last page of a run won came, and when it was pressed: null on every other. */
+    let came: { readonly at: number; readonly pace: number; pressed: number | null } | null = null;
+    const hurry = () => { if (came !== null) came.pressed ??= driver.time.now(); };
+    /** It comes in with its page's own clock (road/arrive.ts), and at a press all of it is soon there. */
+    function homeMs(t: number): number | null {
+      if (came === null) return null;
+      const { at, pace: share, pressed } = came, ms = (now: number) => (now - at) / share;
+      if (share === 0) return Infinity;
+      if (pressed === null || ms(pressed) >= HOME_MS) return ms(t);
+      const u = Math.min(1, Math.max(0, (t - pressed) / HURRIES_MS));
+      return ms(pressed) + (HOME_MS - ms(pressed)) * u * u * (3 - 2 * u) + (t - pressed) / share;
     }
     /** Under a page that covers it, once that page is all there. */
     const rests = () => page === PAGE.covered && clock.now() - coveredAt > (stay.at(driver.time.now()) === null ? COVERS_MS : STAYS_MS);
@@ -391,8 +424,7 @@ export function Crossing(props: StageProps) {
         const own = rig.who === HERO, tall = own ? at.height : rig.height;
         feet = own ? at.feet : rig.feetY;
         const said = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
-        // What Pip does in its place it does on the way to another.
-        const pose = own && (page !== PAGE.fight || home.moving(stamp)) ? { ...said, x: at.x, y: at.feet, ...(page === PAGE.covered && givenOver() ? { alpha: 0 } : {}) } : said;
+        const pose = own && (page !== PAGE.fight || home.moving(stamp)) ? { ...onHisWay(said, at, rig.grow.at(stamp)), ...(page === PAGE.covered && givenOver() ? { alpha: 0 } : {}) } : said;
         const rise = (pose.body?.rise ?? 0) * tall;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
@@ -414,8 +446,8 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
-      const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp);
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
+      const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp), ends = homeMs(stamp);
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"] }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
@@ -427,7 +459,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: slept || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: slept || (ends ?? HOME_MS) < HOME_MS || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
       if (real && there !== null && !placeDrawn(there.place)) requestAnimationFrame(() => requestAnimationFrame(() => { if (active) drewPlaces(here); }));
       if (slept && real) {
         slept = false;
@@ -448,6 +480,10 @@ export function Crossing(props: StageProps) {
       const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
       if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
       page = mood.page;
+      const ends = page === PAGE.open ? mood.home : undefined;
+      // One that stood on its painting till now is all there.
+      if (ends === undefined) came = null;
+      else came ??= { at: driver.time.now(), pace: still || held || before === PAGE.covered ? 0 : ends, pressed: null };
       if (page === PAGE.fight && (before !== PAGE.fight || fought !== now.scene.backdrop)) {
         const was = driver.time.now();
         driver = castOff(flies !== null);
@@ -493,6 +529,7 @@ export function Crossing(props: StageProps) {
       if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
       else draw();
+      if (came !== null) standsHome(true);
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
     const drawn = () => {
@@ -595,6 +632,7 @@ export function Crossing(props: StageProps) {
       driver.onCue(cue);
       end.ask();
     });
+    addEventListener("pointerdown", hurry, { capture: true });
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
@@ -613,7 +651,7 @@ export function Crossing(props: StageProps) {
         if (now - coveredAt > COVERS_MS + 400) { stay.leave(driver.time.now(), 0); dress(moodNow()); meet(now); }
         return active;
       }
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || (homeMs(stamp) ?? HOME_MS) < HOME_MS || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();
@@ -626,6 +664,8 @@ export function Crossing(props: StageProps) {
     });
     return () => {
       active = false;
+      removeEventListener("pointerdown", hurry, { capture: true });
+      standsHome(false);
       seaSays(null);
       graphics.stop();
       stills();

@@ -14,7 +14,6 @@ import { AHEAD, AT, DOES, PACE, PLACES, WARMED, moodBehind, moodOf } from "./ski
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { covesAhead, foesAhead } from "./ahead.ts";
-import { paceOf } from "./pace.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
 import { SettingsPage } from "./lamp-room.tsx";
@@ -23,6 +22,7 @@ import { DRESS } from "./dress.tsx";
 import { Boat } from "./boat.tsx";
 import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
+import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
@@ -33,7 +33,7 @@ import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
-import { lostFigures, lostStood, pipOn } from "./water.ts";
+import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
@@ -152,14 +152,29 @@ function lostSea(m: Model, box: DesignBox): StageScene | null {
   };
 }
 
+/** The last page of a run that was won stands on the sea too, once that has the scene for it (skin/scenes/end.ts). */
+function wonSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m);
+  if (o?.screen.view !== "over" || o.screen.result !== "won") return null;
+  const sea = windowIn(box), pip = pipHome(box);
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, true), flame: 5, alive: 1, lit: 0, near: 1, home: paceOf(m) },
+    backdrop: BETWEEN,
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
 /**
  * The sea behind a page between fights, with Pip on it: the fight's own stage, which so lasts from the title to the end of
  * a run, and no page before a fight or after it is a cut to another picture. Null where it can't be drawn.
  */
 export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
   if (unavailable()) return null;
-  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), lost = page === "ending" ? lostSea(m, box) : null;
-  if (lost !== null) return lost;
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), ended = page === "ending" ? lostSea(m, box) ?? wonSea(m, box) : null;
+  if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study";

@@ -33,7 +33,7 @@ import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
-import { useSea } from "../sea.tsx";
+import { useHome, useSea } from "../sea.tsx";
 import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
@@ -81,12 +81,11 @@ export function PhoneChartOver(props: Props) {
   return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly goes?: (() => void) | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
+function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonly goes?: (() => void) | null | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
-      <Painted of={props.of} goes={props.goes ?? null} />
-      {props.over}
+      {props.of !== undefined && <Painted of={props.of} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
     </div>
@@ -288,10 +287,11 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival(), drawn = useSea();
+  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome();
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
-  const stood = lostStood(props.model), sea = drawn && stood !== null, stands = sea || standsOver(foe), at = sea ? lostBy(box, stood, foe) : null;
+  const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
+  const shade = `linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`;
   // The name stands in the sky left of whoever bears it, or, on the sea itself, where its plate stood in the fight.
   const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
@@ -301,7 +301,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       region="ending"
       wide
       open={sea}
-      ground={sea ? undefined : <Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={sea && !won ? undefined : <Ground box={box} {...(home && !late ? {} : { of: pictureOf(won ? "won" : lostTo(foe), run.act), over: won && <FerryIn wide={w} high={h} /> })} goes={late ? gone : null} shade={shade} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>

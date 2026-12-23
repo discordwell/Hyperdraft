@@ -42,6 +42,8 @@ export type Mood = {
   readonly waiting: number;
   /** How near the act's own beacon is: 0 at the first stop of its coast, 1 at its foot. */
   readonly near: number;
+  /** The last page of a run won, and the share of its plain time it comes in (pace.ts): 0 has all of it there at once. */
+  readonly home?: number;
 };
 
 /** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */

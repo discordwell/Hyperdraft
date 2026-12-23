@@ -29,3 +29,17 @@ export function onPlacesDrawn(tell: () => void): () => void {
   asks.add(tell);
   return () => asks.delete(tell);
 }
+
+/** Whether the sea has what a run won ends on made ready (skin/scenes/end.ts): the last page stands on it then, and else on its painting. */
+let homely = false;
+const homes = new Set<() => void>();
+export const homeStands = (): boolean => homely;
+export function standsHome(now: boolean): void {
+  if (now === homely) return;
+  homely = now;
+  for (const tell of homes) tell();
+}
+export function onHome(tell: () => void): () => void {
+  homes.add(tell);
+  return () => homes.delete(tell);
+}
