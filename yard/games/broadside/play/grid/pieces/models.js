@@ -3,6 +3,21 @@
 import * as T from 'three'
 import { shape, many, HULL, HOLLOW, LAMP, ENGINE, BAND, CELL, METRE, clamp, lerp } from './shape.js'
 const PI = Math.PI, H = PI / 2
+/** THE NAMES. Whoever places a piece on the board says `kind` and `side` and nothing else; the names are those of cards.md and foes.md. The same name on the other side is another ship ('minelayer', 'torpedo', 'mine').
+ *  hull: its shape in fleet.js. cells: how many of the board it fills, along and across. moods: what can be told to it besides its place, `scene.mood(id, { ... })`; what is left out stays as it is. */
+export const NAMES = {
+  you: {
+    fighters: { hull: 'fighters' }, bombers: { hull: 'bombers', moods: ['load'] /* 0: it has dropped them */ }, drones: { hull: 'drones' }, leadFlight: { hull: 'leadFlight' }, guardFlight: { hull: 'guardFlight' },
+    corvette: { hull: 'corvette' }, tug: { hull: 'tug' }, boardingBoat: { hull: 'boardingBoat' }, frigate: { hull: 'frigate' }, tender: { hull: 'tender' }, decoy: { hull: 'decoy' }, destroyer: { hull: 'destroyer' }, minelayer: { hull: 'minelayerOurs' },
+    torpedo: { hull: 'torpedoOurs' }, slowTorpedo: { hull: 'slowTorpedo' }, smallTorpedo: { hull: 'smallTorpedo' } /* of a Spread */, mine: { hull: 'mineOurs' },
+  },
+  them: {
+    flight: { hull: 'flight' }, torpedoBoat: { hull: 'torpedoBoat' }, gunboat: { hull: 'gunboat' }, chaser: { hull: 'chaser' }, monitor: { hull: 'monitor' }, minelayer: { hull: 'minelayer' }, boarder: { hull: 'boarder' }, breaker: { hull: 'breaker' }, carrier: { hull: 'carrier' }, screen: { hull: 'screen' },
+    torpedo: { hull: 'theirTorpedo' }, mine: { hull: 'theirMine' }, fort: { hull: 'fort', cells: [3, 3] }, otherOne: { hull: 'otherOne', cells: [7, 3] },
+  },
+}
+/** the hull of a piece by its name; a name nobody knows is null */
+export const hullOf = (kind, side = 'them') => (NAMES[side]?.[kind] ?? NAMES.you[kind] ?? NAMES.them[kind])?.hull ?? null
 /** true lengths and widths in metres. Rules, tables and sounds read them here */
 export const METRES = {
   fighters: { long: 24, wide: 18, what: 'nine fly as one; each is as long as a railway carriage' }, torpedo: { long: 160, wide: 44, what: 'longer than a tower of thirty floors is high' }, tug: { long: 60, wide: 48 }, tugs: { long: 60, wide: 500, what: 'six, that push as one' },

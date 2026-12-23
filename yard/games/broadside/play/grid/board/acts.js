@@ -11,7 +11,7 @@ export function acts(events, bodies) {
     const e = events[i], next = events[i + 1]
     if (e.t === 'go') {
       if (now?.do !== 'move' || now.id !== e.id) now = push({ do: 'move', id: e.id, from: at.get(e.id), n: 0 })
-      now.to = e.at; now.n++; at.set(e.id, e.at)
+      const was = at.get(e.id); now.to = e.at; now.n += Math.max(1, was ? Math.abs(e.at[0] - was[0]) + Math.abs(e.at[1] - was[1]) : 1); at.set(e.id, e.at)
     } else if (e.t === 'turn') { if (now?.do === 'turn' && now.id === e.id) { now.by += e.by; now.face = e.face } else now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
     else if (e.t === 'shove' || e.t === 'crash') {
       if (!['move', 'turn', 'push'].includes(now?.do)) now = push({ do: 'push' })

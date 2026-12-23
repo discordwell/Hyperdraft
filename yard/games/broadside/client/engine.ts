@@ -62,9 +62,15 @@ export const engine: Engine<Shape> = {
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
-    const does = run.legal(s).find((k) => k.key === key);
-    if (does === undefined) return { ok: false, reason: `cannot ${key}` };
-    const { state, events } = run.step(s, key);
+    // The rules say what can be done, by refusing: the page makes some keys of what it sees (a ship sent to a place).
+    let done: ReturnType<typeof run.step>;
+    try {
+      done = run.step(s, key);
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("cannot ")) return { ok: false, reason: e.message };
+      throw e;
+    }
+    const { state, events } = done;
     const log: Said[] = [];
     if (state.log.length > s.log.length && s.fight !== null) {
       const { id, left } = state.log.at(-1)!;
@@ -73,8 +79,8 @@ export const engine: Engine<Shape> = {
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });
     // The page's own rule for Undo (table.js `press`): an order can be taken back until the turn ends or a card is drawn.
-    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && does.kind !== "end" && !events.some((e) => e.t === "draw") });
-    return { ok: true, state, action: { key, kind: does.kind }, log };
+    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && key !== "end" && !events.some((e) => e.t === "draw") });
+    return { ok: true, state, action: { key, kind: key.split(":")[0]! }, log };
   },
   present: () => null,
   fold: () => null,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A hand on a page that stays open between commands. Each session is one headless browser with one page.
-//   node _bench/hand.mjs open <session> <toy or path or url> [desk|phone] [smooth]
+//   node _bench/hand.mjs open <session> <toy or path or url>[#hash] [desk|phone] [smooth]
 //   node _bench/hand.mjs shot <session> <file.png> [x y w h]
 //   node _bench/hand.mjs click|hover|down|up|right <session> x y        (phone: click is a tap)
 //   node _bench/hand.mjs drag <session> x1 y1 x2 y2 [hold]              (hold: stay pressed at the end, to see the preview; then: up)
@@ -33,7 +33,8 @@ if (cmd === 'serve') {
   writeFileSync(pidFile, String(process.pid))
   const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
   const [what, size = 'desk'] = rest
-  const url = /^https?:/.test(what) ? what : pathToFileURL(existsSync(join(here, '..', what, 'index.html')) ? join(here, '..', what, 'index.html') : resolve(what)).href
+  const [file, hash = ''] = what.split('#')
+  const url = /^https?:/.test(what) ? what : pathToFileURL(existsSync(join(here, '..', file, 'index.html')) ? join(here, '..', file, 'index.html') : resolve(file)).href + (hash && `#${hash}`)
   const phone = size === 'phone'
   const browser = await chromium.launch({ executablePath: browserPath(), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] })
   const ctx = await browser.newContext(phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1728, height: 934 } })

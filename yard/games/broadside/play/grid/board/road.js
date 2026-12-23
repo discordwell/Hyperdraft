@@ -262,7 +262,8 @@ export function makeRoad(table, toy, words) {
     /** The table begins a fight: true if it is the road's. Any other one leaves the road as it stands. */
     begins: () => { const mine = begins; begins = false; if (!mine) { hide(); if (on) { on = false; keep() } } return mine },
     /** After every order. */
-    plays: (key) => { if (host && on && s.place === 'fight') host.step(key) },
+    /** One order of a fight for who holds the run: false where it was refused, and then it is not played here either. */
+    plays: (key) => !host || !on || s.place !== 'fight' || !!host.step(key),
     /** Whether an order may be taken back: who holds the run takes it back first. */
     undoes: () => !host || !on || s.place !== 'fight' || host.undo(),
     /** The run as its holder has it now: another one was begun, or the lesson is over. */
