@@ -60,7 +60,7 @@ const OUT = "The middle of a moult, two figures touching: the old shell, ultrama
 const frame = (k) => ({
   figure: `${CUT} ${LIMB}${pen(k)}`,
   thing: `${CUT} It is drawn to be seen as small as a thumbnail: few lines, a strong plain shape.`,
-  card: "A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, seen close, large in the frame, few lines, one or two strong plain shapes and nothing else. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow.",
+  card: "A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, seen close, large in the frame, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow.",
   scene: "",
 })[kindOf(k)];
 const ground = (k) => (/^ground\//.test(k) ? ` ${M.ground}` : /^(page|scene|event)\//.test(k) ? ` ${M.field}` : "");
