@@ -102,8 +102,10 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
   function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); stand(eye); aim(); stale = true }
   const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || from), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
+  const rests = () => !stale && !moves()
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]])[0] - px([z[0] - x, z[1]])[0] }, get gone() { return gone }, get still() { return !stale && !moves() },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z]) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]])[0] - px([z[0] - x, z[1]])[0] }, get gone() { return gone }, get still() { return rests() && !play },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */
@@ -121,10 +123,13 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     sails(from, to, seconds) { goes = { f: course(from, to), seconds, t0: null, end: to }; grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
     /** The eye stands close to her first and draws back to the whole chart. */
     draws() { if (!calm) from = { x: her.at0.x + 60, z: her.at0.z - 40, far: 1150 } },
+    /** each is told the seconds that have gone by, picture for picture; after so many of them, end. One at a time. */
+    plays(seconds, each, end) { play = { seconds, each, end, t0: null } }, stops() { play = null },
     /** Whatever goes on is over. */
     now() { from = null; t0 = null; if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } stand(eye); aim(); stale = true },
     frame(dt, time) {
-      if (self.still) return; stale = moves()
+      if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
+      if (rests()) return; stale = moves()
       clock = time; if (from) { t0 ??= clock; const q = (clock - t0) / NEARS, k = slowly(q); stand({ x: lerp(from.x, eye.x, k), z: lerp(from.z, eye.z, k), far: from.far * (eye.far / from.far) ** k }); if (q >= 1) { from = null; t0 = null; stand(eye) } aim() }
       if (goes) { goes.t0 ??= clock; const q = clamp((clock - goes.t0) / goes.seconds), k = slowly(q) * 0.55 + smooth(0, 1, q) * 0.45, [x, z] = goes.f(k); put(x, z, wayOf(goes.f, k)); grows.u.uRun.value = k; if (q >= 1) goes = null }
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
