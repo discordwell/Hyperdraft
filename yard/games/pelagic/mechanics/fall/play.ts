@@ -163,6 +163,8 @@ function sets(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, least:
 }
 /** How much she would miss a card of her hand: a source she cannot lay soon least, then what she cannot pay for, then by cost. */
 function missed(es: EncSim, s: FallState, uid: number): number {
+  // Nothing plays a Silt, so nothing is lost with it.
+  if (kindOf(es, uid) === null) return -1;
   if (kindOf(es, uid) === "source") {
     const others = es.enc.piles.hand.filter((h) => h.uid !== uid && kindOf(es, h.uid) === "source").length;
     return sourcesOf(s) >= 5 || others > 1 ? 0 : sourcesOf(s) >= 3 || others === 1 ? 1.5 : 4;
@@ -203,6 +205,10 @@ function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face:
 const WHOLE: Way = { way: "whole" };
 const YOUNG: Way = { way: "young" };
 
+/** Whether young is a way of its own now: not where the whole one can be paid for and costs no more, for who would. A play that says young is taken all the same. */
+export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard, face: Face): boolean =>
+  youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
+
 /** Why this card cannot be played now in any way, or null. */
 export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardFace): string | null {
   if (waits(s)) return WAITS;
@@ -230,7 +236,7 @@ export const fallPlays: Plays<FallState> = {
       if (hasWord(face, "guest")) for (const f of bySize(es, s)) if (hosts(es, s).includes(f)) ways.push({ way: "guest", host: f.id });
       ways.push(WHOLE);
     }
-    if (youngOf(face) > 0 && wayProblem(es, s, uid, card.data, face, YOUNG) === null) ways.push(YOUNG);
+    if (youngAsked(es, s, uid, card.data, face) && wayProblem(es, s, uid, card.data, face, YOUNG) === null) ways.push(YOUNG);
     return ways.flatMap((way) => picks(es, s, askIn(face, way), { uid }, card.data.kind !== "follower").map((p): PlayWay => ({ target: p.target as EnemyUid | null, how: howText({ way, things: p.things }) })));
   },
   problem: (es, s, uid, { target, how }) => {

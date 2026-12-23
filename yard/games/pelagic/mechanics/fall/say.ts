@@ -405,7 +405,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
     case FALL_EV.bitten:
-      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${who}: ${n} toughness gone for the fight`;
+      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${who}: ${n} power and ${n} toughness gone for the fight`;
     case FALL_EV.missed:
       return `${who}'s strike misses`;
     case FALL_EV.reaches:
@@ -414,6 +414,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} rises to your hand, and costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case FALL_EV.huntEats:
       return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
+    case FALL_EV.noEats:
+      return `${foeOfTold(es, t, who)} eats nothing this turn`;
     case FALL_EV.huntGrows:
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:

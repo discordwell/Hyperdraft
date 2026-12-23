@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { CARDS } from "../../content/cards.ts";
 import { tongue } from "../../content/game.ts";
 import { K } from "../../fight/index.ts";
-import type { Use } from "../../rules/types.ts";
+import type { Use } from "../../../../packages/run/src/types.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { type FaceProps, Fit, linesOf } from "../card.tsx";
 import { cardName } from "../engine.ts";

@@ -127,6 +127,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   reaches: (e) => wounded(e.n),
   rise: "rise",
   "hunt-eats": "hunt.eats",
+  // It does nothing, and that is what is heard.
+  "no-eats": "silent",
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
@@ -231,6 +233,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",

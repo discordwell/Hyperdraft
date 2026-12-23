@@ -112,6 +112,9 @@ export class Synth {
   osc(type: OscillatorType, freq: number, at: number, dur: number, to?: number): OscillatorNode {
     const o = this.ctx.createOscillator();
     o.type = type;
+    // Its own pitch from the first: Chrome plays an oscillator's first moment at the pitch it held before `at` (440 Hz by
+    // default), then jumps, a click at the front of anything not struck at 0.
+    o.frequency.value = freq;
     o.frequency.setValueAtTime(freq, at);
     if (to !== undefined) o.frequency.exponentialRampToValueAtTime(to, at + dur);
     o.start(at);

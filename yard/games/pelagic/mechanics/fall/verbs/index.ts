@@ -23,7 +23,7 @@ import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { gain, lay, unlay } from "./ground.ts";
+import { SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -82,6 +82,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
+  lastbled: now((c) => c.s.ledger.last.bled),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
   // As the line starts.
   sources: count((c) => sourcesOf(c.s)),
@@ -247,7 +248,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     given(c, "saves", 1);
   }),
   freejoin: v("most", 1, (c, most) => {
-    const uid = dearest(c.es, handOf(c.es), "follower", Number(most));
+    const uid = dearest(c.es, handOf(c.es).filter((x) => wholeCost(costNow(c.es, c.s, x)) <= Number(most)), "follower");
     if (uid !== null) raise(c, uid, false);
   }),
   amber: v("", 0, (c) => {
@@ -605,7 +606,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   stone: v("n", 1, (c, n) => {
     c.s.flags[MORE_MANA] = (c.s.flags[MORE_MANA] ?? 0) + whole(n);
-    gain(c.es, c.s, whole(n), c.cause);
+    // While the pool is shut, what fills it next has this in it.
+    if (c.s.flags[SHUT] === 1) tell(c.es, c.s, FALL_EV.mana, whole(n), { cause: c.cause });
+    else gain(c.es, c.s, whole(n), c.cause);
   }),
   // ---- the run and Maren
   heal: v("n most", 2, (c, n, most) => {

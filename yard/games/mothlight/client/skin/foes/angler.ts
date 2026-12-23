@@ -1,5 +1,5 @@
-// Angler: mostly jaw. It hangs still behind its lure and waits for what you do not spend: the lure burns up and the mouth
-// comes open by the light you hold.
+// Angler: mostly jaw. It hangs still behind its lure and waits for you to follow: the lure burns up and the mouth comes
+// open with each Firefly you spend on it.
 
 import type { Build, Finish, Part } from "./kit.ts";
 import { TAU, amber, clamp, dice, fade, fire, gold, ink, max, mix, moon, sides, silver, times } from "./kit.ts";
@@ -11,7 +11,7 @@ export const angler: Build = (kit) => {
   const { body, joint } = kit;
   kit.wide = 1.42;
   kit.float = 0.04;
-  kit.rest = { health: 1, next0: 1, light: 1 };
+  kit.rest = { health: 1, next0: 1, flame: 3 };
   const hide = fade(["#150e2c", 0.3, 0.34, 0.03], ["#6d3fb4", 0.3, 0.26, 0.1], 0, 1), web = fade(["#2a1650", 0.2, 0.4, 0.05], ["#a565e6", 0.2, 0.3, 0.16], 0, 1);
   const gum: Finish = ["#7e2f8e", 0.1, 0.3, 0.1], gullet = fade(["#170a24", 0.05, 0.6, 0.03], ["#c2436f", 0.05, 0.4, 2, THROAT], 0, 1), spot: Finish = ["#ff8fd0", 0.1, 0.2, 1.1, SPOTS];
   const roll = dice(23);
@@ -74,7 +74,7 @@ export const angler: Build = (kit) => {
   lamp.oval(gold, 0, -19.4, 0, 4.6, 1.6, 4.6);
   lamp.plume(fire, 1, [0, -20, 0, 1.4], [0, -25, 0, 0]);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
-    const held = clamp(tell("light") / 4, 0, 1.3), fallen = tell("fallen"), flicker = 1 + 0.08 * sin(time * 7) + 0.05 * sin(time * 17), beckon = move === 0 ? wind + 0.6 * strike : 0, bite = move === 0 ? 0 : strike;
+    const held = clamp(tell("flame") / 12, 0, 1.3), fallen = tell("fallen"), flicker = 1 + 0.08 * sin(time * 7) + 0.05 * sin(time * 17), beckon = move === 0 ? wind + 0.6 * strike : 0, bite = move === 0 ? 0 : strike;
     kit.lamps[LURE] = (0.34 + 0.75 * held + 0.7 * beckon + 0.3 * wind) * flicker * (1 - fallen);
     kit.lamps[THROAT] = (0.05 + 0.24 * held + 0.3 * wind) * (1 - fallen);
     kit.lamps[SPOTS] = (0.55 + 0.4 * sin(time * 1.6)) * (1 - fallen);

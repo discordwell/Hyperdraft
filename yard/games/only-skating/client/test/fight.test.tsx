@@ -20,6 +20,8 @@ import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { yoursFigures } from "../yours.tsx";
+import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
@@ -37,7 +39,7 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
@@ -117,6 +119,23 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 
 // ---- the tests ------------------------------------------------------------------------------------------------------------
 
+describe("a page of her deck", () => {
+  // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
+  it("holds a deck of up to 48 between what it asks and its button, on the owner's desk", () => {
+    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const edge = 16;
+    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - BAR_H - 2 * edge };
+    const [asked, under, gap] = [52, 80, 12];
+    for (let n = 1; n <= 48; n++) {
+      const { size, width } = fixCards(n, room, true);
+      const rows = Math.ceil(n / Math.floor(width / (size.w + gap)));
+      expect(width - gap, `${n} cards across`).toBeLessThanOrEqual(room.w);
+      expect(asked + rows * (size.h + gap) - gap + under, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
+    }
+  });
+});
+
 describe("the fight's layout", () => {
   const three = [1, 2, 3].map((uid) => ({ uid, enemy: "trooper" }));
 
@@ -137,6 +156,14 @@ describe("the fight's layout", () => {
       for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
     }
   });
+  // Regression (2026-12-23, a run with five debts paid, at 1728 by 934): the fifth Bailiff on her side stood off the screen.
+  it("stands every Bailiff on her side on the stage whole, however many she has: eight gifts are the most", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, god: "flip" as const }));
+    for (const { name, box } of boxes)
+      for (let n = 1; n <= eight.length; n++)
+        for (const f of yoursFigures(eight.slice(0, n), layoutOf(box, three), (id) => id)) expect(f.feet.x - 0.3 * f.height, `${f.id} of ${n} at ${name}`).toBeGreaterThanOrEqual(0);
+  });
+
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;
@@ -205,7 +232,8 @@ describe("the fight's layout", () => {
 // T7 r5 (shape.tsx `SET`, packet-vigil.md section 4): a fight is staged on levels, at the shares the Theatre builds its set
 // at, so every figure stands on something; the plates stay on one row under the stage.
 describe("the fight's set", () => {
-  const PLACES = Object.keys(SET) as FightPlace[];
+  /** One place of each set of levels: places that share theirs lay out alike. */
+  const PLACES = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
   /** Where a figure's wheels or soles touch the set: its feet passed less `FEET_DROP` of its drawn height. */
   const contact = (f: { readonly feet: { readonly y: number }; readonly height: number }): number => f.feet.y - FEET_DROP * f.height * DRAWN_SHARE;
   const fights: readonly (readonly string[])[] = [["trooper", "trooper", "trooper"], ["trooper", "trooper", "sergeant", "trooper"], ["pay_wagon", String(foe("bailiff_spin"))], ["knight"], ["brute", String(foe("bailiff_spin"))], ["lord"], ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))], ["receiver"], ["swarm_mother", "crawler", "crawler", "crawler"]];
@@ -319,7 +347,7 @@ describe("the fight's set", () => {
     for (const [key, act, place] of acts) {
       const s = engine.observe(fightOf(game, fight(key), STARTER, { act })).screen;
       if (s.view !== "encounter") throw new Error("not a fight");
-      expect(placeIn(s), key).toBe(place);
+      expect(countryOf(placeIn(s)), key).toBe(place);
     }
   });
 

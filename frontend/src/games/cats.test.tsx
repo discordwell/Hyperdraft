@@ -1,7 +1,7 @@
 /**
  * The Cats board on hand-built payloads: the banner, the held trick's words, the claim's piles, the
  * faces (the Value whole and readable, the forced-Snack preview), the refusal, the inspector, the
- * end screen. `src/test/corpus/cats.test.tsx` renders the real walks' states.
+ * end screen.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -15,7 +15,7 @@ import type {
   CatsSeatState,
   CatsState,
   CatsView,
-} from '../hooks/useCatsGame';
+} from './catsView';
 import { checkAtRest } from '../test/wordsAtRest';
 
 // ---------------------------------------------------------------------------

@@ -38,7 +38,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { lowKin } from "./board/stand.ts";
+import { homes, kinSize, lowKin } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
@@ -49,6 +49,7 @@ import { Ink, inkPainter } from "./ink.tsx";
 import { StoneToken, StonesChoice } from "./stones.tsx";
 import { armSlot } from "./board/ink/painter.ts";
 import { GANG_DRAWER } from "./gang.tsx";
+import type { Clear } from "./spent.tsx";
 import { SpentRow } from "./spent.tsx";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -361,10 +362,12 @@ const OVER_ONE = { desk: { w: 84, h: 112, above: 34 }, phone: { w: 60, h: 78, ab
 /** The two bubbles a card may come in by: the card stands over the bubble's cost too. */
 const DROP_WAYS: readonly string[] = [DROP.way("whole"), DROP.way("young")];
 
-/** Where Maren's life ends, with all it may say. */
-function lifeEnds(stage: Rect, u: Measure): number {
+/** The water between Maren's life, with all it may say, the first of the kin and the food. */
+function clearWater(stage: Rect, b: Board | null, u: Measure): Clear {
   const box = lifeBox(u, { moves: true, doubt: true, marks: 1 });
-  return stage.x + lifeLeft(u, u.marenBar.x, box, true) + box.w + 24;
+  const at = b === null ? null : homes(b, u);
+  const first = Math.min(u.W, ...(b?.kin ?? []).map((x) => at!.get(x.uid)!.x - kinSize(x).w / 2));
+  return { from: stage.x + lifeLeft(u, u.marenBar.x, box, true) + box.w + 24, to: stage.x + first * u.k - 18, foot: stage.y + (u.food.y - 30) * u.k };
 }
 
 /** A card that cannot be played now, under a shade: seen before it is tried. */
@@ -824,7 +827,7 @@ export function Fight(props: Props) {
         {!phone && floorMarks(cornerSize, corner)}
       </div>
       {goes !== null && ways.length > 0 && <Ways ways={ways} card={cardOfHand(aiming!.uid)!.card} view={goes.view} stage={l.stage} phone={phone} over={aiming!.over} onPick={aiming!.dragged ? null : (w) => press(DROP.way(w))} />}
-      {spentCards.length > 0 && <SpentRow cards={spentCards} hand={l.hand} bandTop={l.bandTop} from={lifeEnds(l.stage, u)} card={phone ? { w: 78, h: 110 } : z.card} over={aiming!.over} onPick={aiming!.dragged ? null : (uid) => press(DROP.card(uid))} />}
+      {spentCards.length > 0 && <SpentRow cards={spentCards} hand={l.hand} clear={clearWater(l.stage, board, u)} card={phone ? { w: 78, h: 110 } : z.card} over={aiming!.over} onPick={aiming!.dragged ? null : (uid) => press(DROP.card(uid))} />}
       {l.math !== null && <MathToggle rect={l.math} />}
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "6px 12px", fontSize: "var(--fs-lg)" }}>

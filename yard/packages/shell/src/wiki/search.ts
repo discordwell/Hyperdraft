@@ -214,6 +214,17 @@ function beside(question: string, p: AskPage, pages: readonly AskPage[], terms: 
   const q = withoutWorks(question, namedSpans(question, pages, terms));
   return [p.kind === "term" ? whole(p.title) : titleSaid(p), ...(p.kind === "term" ? termFinders(p, terms) : []), ...(p.asks ?? []).map(whole)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
 }
+/** The words for winning against a foe. */
+const BEATING = /\b(?:beat|beating|kill|killing|defeat|defeating|fight|fighting)\b/giu;
+/**
+ * Whether a question says little beside a page's name. Of a foe, how it is beaten is what its page says, its health and its
+ * moves. Regression (2026-12-22, one game's ask box): "How do I beat the hangman?" was answered with whether the
+ * hook beside it must be beaten too, and "how do I beat the yard bull" with when Drag goes away.
+ */
+const littleBeside = (question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): boolean => {
+  const rest = beside(question, p, pages, terms);
+  return saysLittle(p.kind === "foe" ? rest.replace(BEATING, " ") : rest);
+};
 /** Whether a question says a page's name and else only the words that ask what a thing is or does. */
 const asksOnly = (question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): boolean =>
   (beside(question, p, pages, terms).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).every((w) => MEANING_WORDS.has(w));
@@ -534,7 +545,7 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   const best = near[0];
   const page = figure ?? (best !== undefined && best.s >= WORTH.asked ? best.p : null);
   // One of the game's own questions, where this asks more than what a page is and of no one the file holds back.
-  const fits = figure !== null || waits !== undefined || (page !== null && asksOnly(q, page, pages, terms)) ? [] : questionsFitting(q, given, terms, page === null ? "nothing" : phrased(q, page) || saysLittle(beside(q, page, pages, terms)) ? "pageAlone" : "page");
+  const fits = figure !== null || waits !== undefined || (page !== null && asksOnly(q, page, pages, terms)) ? [] : questionsFitting(q, given, terms, page === null ? "nothing" : phrased(q, page) || littleBeside(q, page, pages, terms) ? "pageAlone" : "page");
   if (fits.length > 0) return { answer: fits[0]!.question.a, pages: [...new Set(fits.map((x) => x.page))], fits, ...(page === null ? {} : { named: true }) };
   if (page !== null && page !== waits) {
     const said = answerOf(q, page, pages, terms);
