@@ -126,9 +126,10 @@ export const priceIn = (label: string): number | null => {
   return at ? Number(at[1]) : null;
 };
 
-/** The break-in the other side is about to make, or in: once it is over the rest of its step is told without it. */
+/** The break-in the other side is about to make, or in: once the curtain is open, or they have turned back, the rest of its step is told without it. */
 export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
-  return coming?.kind === 'run' && (board.run !== null || !beats.some((b) => ['run', 'open', 'back', 'reveal'].includes(b.kind))) ? coming.placement : null;
+  const told = (...kinds: string[]) => beats.some((b) => kinds.includes(b.kind));
+  return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
 }
 
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */

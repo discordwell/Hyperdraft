@@ -36,6 +36,7 @@ it('says from whom what is hurt without a blow gets it', () => {
   expect(sent({ kind: 'attack', id: 'a1', on: 'b1', n: 0 }, hurt('b1', 'a1'), hurt('b2', 'a1'), hurt('a1', 'b1')), 'over to the next, and back').toEqual([undefined, { from: 'b1', to: 'b2' }, { from: 'b1', to: 'a1' }, undefined]);
   expect(sent(fall, hurt('a1', 'b2'))).toEqual([{ from: 'b2', to: 'a1' }, undefined]);
   expect(sent(fall, { kind: 'candles', who: 'foe', n: 1, left: 2 }, { kind: 'draw', who: 'you', id: 'x' }, hurt('a1', 'b2')), 'however much comes between').toEqual([undefined, undefined, { from: 'b2', to: 'a1' }, undefined]);
+  expect(sent({ kind: 'gone', id: 'g1' }, { kind: 'relight', who: 'foe', n: 1, left: 4 })[0], 'a ghost becomes the flame').toEqual({ from: 'g1', to: 'kin:candle:foe:3' });
   expect(sent({ kind: 'charm', who: 'you', id: 'x' }, hurt('b1')), 'a charm is on its way by itself').toEqual([undefined, undefined]);
 });
 

@@ -287,7 +287,7 @@ def test_whose_doing_it_is_when_something_is_hurt_is_told_and_a_charm_is_nobodys
 
 def test_after_the_last_candle_nobody_draws():
     for candles, draws in ((2, True), (1, False)):
-        st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["windup"])
+        st = scene("sizzle", "bookdrop", hand=["firecracker"], bench=["carrion"], foe_bench=["windup"])  # who draws at any fall, too
         st.sides[1].front.hurt, st.sides[1].candles = 2, candles
         kinds = [e["kind"] for e in told(st, C.Move("play", "h0", ("x1",)))]
         assert ("draw" in kinds[kinds.index("candles"):]) is draws and (st.winner is None) is draws

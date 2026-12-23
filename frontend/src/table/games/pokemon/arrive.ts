@@ -1,6 +1,6 @@
 /** What has come to the court from one board to the next, and when it is set down there: `Lands.tsx` draws it and `sound.ts` lets it be heard. */
 import type { Step } from '../../types';
-import type { PkBeat, PokemonBoard, Type } from './types';
+import type { Card, PkBeat, PokemonBoard, Type } from './types';
 
 export const BEAD_MS = 270;
 /** One that slides there by itself; what is played from a hand says when it is down (`t-lands`, always sooner). */
@@ -37,6 +37,34 @@ export function energyCame(was: PokemonBoard, now: PokemonBoard): Came[] {
 export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
   const had = new Set(standing(was));
   return standing(now).filter((id) => !had.has(id));
+}
+
+const STAGES = ['Basic', 'Stage 1', 'Stage 2'];
+const stage = (c: Card | undefined) => STAGES.indexOf(c?.stage ?? 'Basic');
+/** Pokémon that have become another. */
+export const evolved = (was: PokemonBoard, now: PokemonBoard): string[] =>
+  standing(now).filter((id) => was.cards[id]?.place && was.cards[id].name !== now.cards[id].name && stage(now.cards[id]) > stage(was.cards[id]));
+
+/**
+ * How a Pokémon evolves (`Evolve.tsx`), in ms at the common pace: its card comes and is taken in, both are light, the new one stands there
+ * large, and goes home. Its Hit Points climb when it is back. What a deck is built for has more of it.
+ */
+export interface Growth { comes: number; glows: number; stands: number; home: number }
+const GROWS: Growth = { comes: 230, glows: 370, stands: 310, home: 230 }, GROWS_LAST: Growth = { comes: 230, glows: 640, stands: 500, home: 260 };
+export const COMMON_MS = 1300;
+export const growthOf = (card: Card | undefined): Growth => (stage(card) === 2 ? GROWS_LAST : GROWS);
+/** Two that evolve at once: one after the other. */
+export const GROWS_APART = 190;
+/** Its Ability is used as it comes (Infernal Reign): seen at the one that has it, once it is back in its place. */
+export const usedAsItCame = (step: Pick<Step, 'kind' | 'beats'>): PkBeat | null =>
+  (step.kind === 'evolve' ? (step.beats as unknown as PkBeat[]).find((b) => b.kind === 'strike') ?? null : null);
+const USED_FOR = 330; // what it brings comes out of it while it still burns
+/** So long nothing else begins: the new one has been seen, and is on its way home. */
+export function growsFor(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'kind' | 'beats'>): number {
+  return Math.max(0, ...evolved(was, now).map((id, i) => {
+    const { comes, glows, stands, home } = growthOf(now.cards[id]);
+    return i * GROWS_APART + comes + glows + stands + (usedAsItCame(step) ? home + USED_FOR : 0);
+  }));
 }
 
 /** What comes down on the court: Pokémon that are new there, and one that steps up from the Bench. */
