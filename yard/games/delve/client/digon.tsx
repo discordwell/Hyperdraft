@@ -156,11 +156,11 @@ export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readon
  */
 function Fed(props: { readonly who: ArrivalView; readonly own: number; readonly form: "desk" | "phone"; readonly shade: boolean; readonly was: number | null }) {
   const { who, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), { px } = TALL[form];
-  const art = look.figureArt(who.kind);
+  const art = look.figureArt(who.kind), w = Math.round(h * figureAspect(art));
   return (
     <span data-fed={who.hp} data-fed-teeth={teeth} data-fed-shade={shade ? "" : undefined} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", transformOrigin: "50% 80%", ...(was === null ? {} : { "--was": fedOn(was, own, form).h / h, animation: "delve-dig-grows calc(var(--t-slow) * 1.4) ease-out" }) } as CSSProperties}>
-      <span style={{ display: "block", ...(shade ? { filter: "brightness(0) drop-shadow(0 0 1px var(--paper))", opacity: 0.75 } : {}) }}>
-        <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={Math.round(h * figureAspect(art))} h={h} fit="contain" />
+      <span style={{ display: "block", width: w, height: h, ...(shade ? { filter: "brightness(0) drop-shadow(0 0 1px var(--paper))", opacity: 0.75 } : {}) }}>
+        <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", background: "var(--plate)", color: "var(--paper)", borderRadius: 4, fontSize: px, lineHeight: 1 }}>
         <Glyph name="foe-health" size={px - 2} />
