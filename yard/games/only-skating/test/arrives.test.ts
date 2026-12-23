@@ -1,12 +1,12 @@
 // What whoever steps into a cleared room of Act 3 does as he comes (mechanics/line/arrives.ts): the sign of who is next in and
 // the landing's words say it before, and her next turn has it, whatever Block she landed with.
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalActions } from "../../../packages/core/src/index.ts";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { caseId, createLog, legalActions, startEncounter } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { STARTER, fight } from "../content/keys.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
+import { edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
@@ -131,4 +131,15 @@ it("The Bailiffs: one who has had his trick lands his hook though the landing fe
   const lost = (s: GameState): number => s.run.hp - endTurn(game, s, `land:${grind}`).state.run.hp;
   expect([lost(S), lost(given), lost(withBlock(given, 50))]).toEqual([0, 10, 0]);
   expect(wordsOf(given, grind)).toContain("the hook lands all the same, for 10.");
+});
+
+// Regression (2026-12-23, a fresh player): the spoken line said a Bailiff came with 20 health, and he had 160.
+it("whoever stands in a room as its fight opens is told with the health he has", () => {
+  for (const key of FIGHT_KEYS) {
+    const state = structuredClone(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60 }));
+    const log = createLog(true);
+    startEncounter({ game, state, log }, { caseId: caseId(fight(key)), soured: false, street: null });
+    const told = flat(log.take() as unknown as LogEntry[]).flatMap((e) => (e.e === "arrived" ? [[e.enemy as number, e.hp]] : []));
+    expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]));
+  }
 });
