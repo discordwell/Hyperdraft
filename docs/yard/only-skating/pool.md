@@ -229,7 +229,7 @@ The last three tables went in as one landing.
 
 A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
 
-A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
+A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, one card taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
 Every part is good by itself in most decks, and far better in one. The owner, 2026-12-23: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies". So a part has a use of its own, said in the same breath as what it does for the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, falling, debt, coin. The use of its own is the same idea, smaller: the Slate Tape gives any deck 2 Grip, and a deck of hands more. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
 
