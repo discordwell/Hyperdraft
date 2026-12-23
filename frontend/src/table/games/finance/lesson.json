@@ -4,7 +4,7 @@
   "later": "What comes next has to wait for your next turn.",
   "steps": [
     { "say": "Hire a Trader, because you can borrow on each one.", "do": { "kind": "play", "card": ["Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }] },
-    { "say": "Borrow on it at the pump: 1 Cash now, 1 more Attack.", "do": { "kind": "borrow" } },
+    { "say": "Borrow on it at the pump, for 1 Cash and 1 Attack.", "do": { "kind": "borrow" } },
     { "say": "Hire another with the Cash you borrowed.", "do": { "kind": "play", "card": ["Day Trader", "Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }],
       "else": [{ "say": "Spend the Cash you borrowed on another card.", "do": { "kind": "play" } }] },
     { "say": "End your turn, and each Debt costs you the day’s Rate.", "do": { "kind": "end" } },

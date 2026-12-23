@@ -80,6 +80,8 @@ function paintedBox(w: number, h: number): Box {
 
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
+/** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
+export const isSmall = () => isPhone(window.innerWidth) || window.innerHeight <= 500;
 
 export function placesOf(w: number, h: number): Places {
   const phone = isPhone(w);

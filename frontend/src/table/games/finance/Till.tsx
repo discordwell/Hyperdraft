@@ -12,7 +12,7 @@ import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
 
 /** One that hardly moves for so long, or turns there, has been laid on; any other is carried past. */
-const LAID_MS = 70;
+const LAID_MS = 110;
 /** One who rests there and has never pulled is told how; this browser remembers that they have. */
 const ASKS_MS = 550, PULLED = 'hyperdraft:finance:pulled';
 const KINDS = { pump: 'borrow', cash: 'repay' } as const;
