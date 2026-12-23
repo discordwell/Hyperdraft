@@ -9,7 +9,7 @@ import { FIG } from "../shape.tsx";
 import type { Works } from "../works.ts";
 import { COMES, GATHERS, readDoing } from "../works.ts";
 import type { Strikes } from "./blows.ts";
-import { lands } from "./blows.ts";
+import { bodyOf, holdOf, lands } from "./blows.ts";
 import type { Pt } from "./measure.ts";
 import { clamp } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -30,6 +30,7 @@ export type Work = {
   /** What it takes, once that is told. */
   n: number | null;
   /** Where it goes in, which moves with whoever it is for until it has landed. */
+  readonly on: () => Pt;
   into: Into;
   /** When it landed, and how long the water stood still for it. */
   landed: number | null;
@@ -51,22 +52,32 @@ export const siphon = (M: Actor): Pt => ({ x: M.x + M.w * 0.22, y: M.y + M.h * 0
 /** Where a small thing that comes out of a card let go right over whoever it is for starts its run: back toward Maren, and lower. */
 const RUN = { x: 300, y: 130 } as const;
 
-/** Where it goes in: at the front of whoever it is for, or from under. */
-function into(s: Scene, a: Actor, how: Works, from: Pt): Into {
-  if (how === "boils" || how === "quake") return { x: a.x - a.w * 0.06, y: a.y + a.h * 0.26, dx: 0.12, dy: -0.99 };
-  const nose = s.fore(a.art).at;
-  const off = how === "bites" ? { x: -a.f * nose.x * a.h * 0.7, y: (nose.y + 0.05) * a.h } : { x: -a.w * 0.24, y: a.h * 0.04 };
-  const p = { x: a.x + off.x * Math.cos(a.rot) - off.y * Math.sin(a.rot), y: a.y + off.x * Math.sin(a.rot) + off.y * Math.cos(a.rot) };
-  const at = how === "bites" ? run(p, from) : from;
-  const d = Math.hypot(p.x - at.x, p.y - at.y) || 1;
-  return { ...p, dx: (p.x - at.x) / d, dy: (p.y - at.y) / d };
+/** How far behind the front of a body each goes in. */
+const DEEP: Readonly<Record<Works, number>> = { bites: 0.15, arm: 0.26, jet: 0.26, boils: 0.44, quake: 0.44, ink: 0.26 };
+/** Whether whoever is there lies so low that nothing comes at it from under. */
+export const low = (s: Scene, p: Pt): boolean => p.y + RUN.y > s.m.H - 30;
+
+const UNDER: readonly Works[] = ["boils", "quake"];
+
+/** The place on a body where it will go in, which moves with that. */
+function placeOf(s: Scene, a: Actor, how: Works): () => Pt {
+  const p = bodyOf(s, a, DEEP[how]);
+  return UNDER.includes(how) ? holdOf(s, a, { x: p.x, y: p.foot }, { dx: 0, dy: -1 }) : holdOf(s, a, p, { dx: -a.f, dy: 0 });
+}
+
+/** Which way it goes in there. */
+function into(s: Scene, { x, y }: Pt, how: Works, from: Pt): Into {
+  if (UNDER.includes(how)) return { x, y, dx: 0.12, dy: -0.99 };
+  const at = how === "bites" ? run(s, { x, y }, from) : from;
+  const d = Math.hypot(x - at.x, y - at.y) || 1;
+  return { x, y, dx: (x - at.x) / d, dy: (y - at.y) / d };
 }
 
 /** Where something small sets out from for `p`: a little back from the card it comes out of, or, let go too near, from where it has a run at it. */
-export function run(p: Pt, from: Pt): Pt {
+export function run(s: Scene, p: Pt, from: Pt): Pt {
   const [dx, dy] = [p.x - from.x, p.y - from.y];
   const d = Math.hypot(dx, dy) || 1;
-  return dx > RUN.x * 0.8 ? { x: from.x - (dx / d) * 50, y: from.y - (dy / d) * 50 } : { x: p.x - RUN.x, y: p.y + RUN.y };
+  return dx > RUN.x * 0.8 ? { x: from.x - (dx / d) * 50, y: from.y - (dy / d) * 50 } : { x: p.x - RUN.x, y: p.y + (low(s, p) ? -RUN.y : RUN.y) };
 }
 
 function begins(s: Scene, to: string | undefined): void {
@@ -79,7 +90,8 @@ function begins(s: Scene, to: string | undefined): void {
     const a = s.actor(id);
     if (a === undefined) continue;
     const from = how === "bites" ? (s.enterFrom ?? { x: M.x + M.w * 0.3, y: M.y - M.h * 0.2 }) : how === "arm" ? armRoot(M) : siphon(M);
-    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, into: into(s, a, how, from), landed: null, hold: 0 });
+    const on = placeOf(s, a, how);
+    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), how, from), landed: null, hold: 0 });
   }
   // She gathers herself, and lets it go.
   M.play = { coil: 1, strike: 0 };
@@ -105,7 +117,7 @@ function gets(s: Scene, w: Work, n: number, secs: number): void {
   w.hold = (secs * holdMs(n)) / feltMs(n);
   if (a === undefined) return;
   lands(s, a, undefined, w.into, n, secs, undefined, LEAVES[w.how]);
-  if (w.how === "boils" || w.how === "jet") s.glows.push({ who: a.id, kind: "scald", at: s.clock });
+  if (w.how === "boils" || w.how === "jet") s.scalds(a);
 }
 
 /** The beats of it: `works`, as it sets out, and `meets`, as it takes what it takes. */
@@ -120,7 +132,7 @@ export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs
   const w = s.works.all.find((x) => x.to === b.who && x.how === how && x.n === null);
   if (w === undefined) {
     // Nothing of it was seen to come.
-    return lands(s, a, undefined, into(s, a, how, s.m.food), n, felt, undefined, LEAVES[how]);
+    return lands(s, a, undefined, into(s, placeOf(s, a, how)(), how, s.m.food), n, felt, undefined, LEAVES[how]);
   }
   // The telling was hurried past it: it takes what it takes when it gets there.
   if (s.clock < w.at + w.comes - 0.05 && secs <= 0) w.n = n;
@@ -132,7 +144,7 @@ export function stepWorks(s: Scene): void {
   if (now.all.length === 0) return;
   for (const w of now.all) if (w.landed === null || w.how === "bites") {
     const a = s.actor(w.to);
-    if (a !== undefined && !a.gone) w.into = into(s, a, w.how, w.from);
+    if (a !== undefined && !a.gone) w.into = into(s, w.on(), w.how, w.from);
     if (w.landed === null && w.n !== null && s.clock >= w.at + w.comes) gets(s, w, w.n, feltMs(w.n) / 1000);
   }
   // One that is never told has gone by.
