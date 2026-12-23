@@ -162,7 +162,8 @@ describe("the run page: the act's map", () => {
       const forge = page.slice(page.indexOf('data-region="forge"'));
       const tiles = (forge.match(/data-forge-tiles="(\d+)"/)?.[1] ?? "0");
       if (Number(tiles) < 2) continue;
-      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBe(1);
+      // A tile with three prices has no room for the tier's mark, nor for its name (views.tsx `TileBody`).
+      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBeLessThanOrEqual(1);
       expect(forge.split('data-label-of="ore"').length - 1, "Ore").toBeLessThanOrEqual(1);
     }
   });

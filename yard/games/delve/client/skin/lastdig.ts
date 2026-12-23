@@ -1,5 +1,5 @@
-// The last page's picture (the coordinator, 2026-12-23): the hill cut open like a cake, and in it the dig of this run. Her
-// house stands on the grass; the way goes down from it through the three acts' grounds, a gallery to each, and every stop
+// The last page's picture (the coordinator, 2026-12-23): the hill cut open like a cake, and in it the dig of this run. What
+// is left of her house lies on the grass; the way goes down from it through the three acts' grounds, a gallery to each, and every stop
 // she made is hollowed out on it in its order, with whom she felled there, what she did there and what she took from it. The
 // line under the way is her health, as thick as it was. Where nothing was dug the rock is closed, and a little of what
 // waits there shows through it, dark on dark.
@@ -10,10 +10,10 @@ import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, RUN } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
-import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
+import { B, DEEP, PLACE, bedsOf, cellsOf, foes, footprint, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { implement } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
-import { fir, house, lampPost } from "./land.ts";
+import { fir, flattened } from "./land.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export type { Seat, Stop } from "./cut.ts";
@@ -145,7 +145,7 @@ function grassAt(f: Frame, x: number): number {
 export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   const { w, h } = f, r = new Raster(w, h), top = grassAt(f, 0), final = dug.hollows.length - 1;
   const seats = dug.hollows.map((o) => seatOf(f, o.act, o.row)), closed = dug.shut.map((o) => seatOf(f, o.act, o.row));
-  // The sky: morning over a house that stands, night over one the miners got past.
+  // The sky: morning over a run won, night over one the miners got past.
   r.fill(0, 0, w, h, dug.won ? RUN.sky : GROUND.fell.sky);
   if (!dug.won) for (let i = 0; i < w / 9; i++) r.fill(noise(i, 5) % w, top + 14 + (noise(i) % Math.max(1, f.sky - 14)), 1, 1, i % 5 ? I.mist : I.moon);
   for (let x = -12; x < w; x += 10) r.box(x, grassAt(f, x) - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, f.sky / 80)), 8, dug.won ? I.hill : GROUND.fell.far, "bed", -3, x);
@@ -197,9 +197,9 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   }
   const u = Math.max(1, Math.round(f.sky / 48)), home = grid(w * 0.04) + 2 * B;
   if (mouth !== undefined) for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);
-  house(r, home + 10 * u, top + 2, 6, u);
+  footprint(r, home + 28 * u, top + 2, 4, u);
+  flattened(r, home + 10 * u, top + 2, 6, u);
   yield;
-  lampPost(r, home + 46 * u, top + 2, 6, u);
   for (const [i, a] of [0.93, 0.965, 0.99].entries()) fir(r, Math.round(w * a), grassAt(f, w * a) + 1, 10, u + (i % 2), i, dug.won ? 0 : -2);
   yield;
   // Each hollow's floor and what is in it.

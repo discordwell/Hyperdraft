@@ -141,3 +141,11 @@ export function thinRock(r: Raster, s: Seat, bed: string, dim: Raster | null = n
   // One dark ink in three steps: enough for horns or a tail, too little for a name.
   if (dim !== null) stamp(r, dim, s.x, s.y, (ink, x, y) => (thin(x, y) ? tone(bed, -5 + Math.min(2, Math.floor(lightOf(ink) * 3.4))) : null));
 }
+
+/** The Great Tor's foot as rounds, each its middle and half its size: the heel, the ball and three toes to the right. */
+const SOLE = [[8, 10, 8, 7], [17, 11, 8, 6], [25, 10, 6, 10], [36, 2, 4, 3], [38, 10, 4, 3], [36, 18, 4, 3]] as const;
+/** Its print in the grass where it came down on her house, `u` cells to its unit, from `x` on. 2026-12-23, the coordinator: after the run's first page the house stands on no page. */
+export function footprint(r: Raster, x: number, y: number, z: number, u: number) {
+  for (let a = 0; a < 44; a += 2) for (let c = 0; c < 22; c += 2)
+    if (SOLE.some(([i, j, w, d]) => ((a + 1 - i) / w) ** 2 + ((c + 1 - j) / d) ** 2 < 1)) r.box(x + a * u, y, z + c * u, 2 * u, 0.5, 2 * u, I.peat, "bed", -3, noise(a, c));
+}
