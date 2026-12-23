@@ -244,9 +244,11 @@ describe("a move that grows", () => {
       ["P 10 (3 more each time it comes, up to 16)", "P 17 (4 more each time it comes, up to 25)"],
       ["C 1", null],
     ]);
-    // After an opening of its own, and one that comes twice in a round (Only Skating's Pay Wagon).
+    // After an opening of its own, and one that comes twice in a round.
     expect(said("S6 O3 G5 O4 G5", "O5 G5")).toBe("Always opens with S 6, then alternates O 3 (1 more each time it comes, up to 5) and G 5.");
     expect(said("A4 K10 B5 K12 A4 K14 B5 K16", "A4 K18 B5 K20")).toBe("Repeats in order: A 4, then K 10 (2 more each time it comes, up to 20), then B 5, then K again.");
+    // One that comes twice in a round at one size (Only Skating's Pay Wagon).
+    expect(said("A4 K10 B5 K10 A4 K12 B5 K12", "A4 K14 B5 K14")).toBe("Repeats in order: A 4, then K 10 (2 more each round, up to 14), then B 5, then K again.");
   });
 
   it("is held to the fights from its first size on, any of them where the order has the move", () => {
