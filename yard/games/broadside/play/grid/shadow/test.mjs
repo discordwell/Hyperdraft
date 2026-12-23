@@ -309,6 +309,14 @@ test('her bow has a tube and his has one: one torpedo a turn and nothing else, s
   const s = at(2, false); them(s, () => shipIn(s, 'boat', cell(s.him, 5, 1))); s.him.ships[0].on = 'him'; s.him.ships[0].keep = [3, 2]; assert.equal(press(s, 'his:', 'card:torpedo:bow', 'end').tube, null, 'a Pod held the tube')
 })
 
+test('with a Gun Deck every loaded gun goes off by itself within three spaces and stays loaded; told to fire it goes off further out and is empty; his does the same', () => { // the lead, 2026-12-23: what works every turn without an order decides a match
+  for (const his of [false, true]) for (const [gap, fire, parts, hull, loaded] of [[5, 0, ['gundeck'], 3, true], [5, 1, ['gundeck'], 3, true], [6, 0, ['gundeck'], 0, true], [6, 1, ['gundeck'], 3, false], [5, 0, [], 0, true], [5, 1, [], 3, false]]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts: his ? [] : parts })), of = (q) => (his ? q.him : q), to = (q) => (his ? q : q.him); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1, still: 1 }); [s.him.x, s.him.y] = cell(s, 0, gap); Object.assign(s.him, { face: s.face, ships: [], hand: [], still: 1, parts: his ? parts : [] })
+    of(s).bays[his ? 1 : 4] = { card: 'gun', what: 'gun', hull: 1 }; const order = fire ? ['fire'] : [], ready = his ? press(s, `his:${order}`) : press(s, 'his:', ...order), told = rules.see(ready)[his ? 'me' : 'him'].armor[his ? 'starboard' : 'port'], next = press(ready, 'end')
+    assert.deepEqual([told.reached, !!of(next).bays[his ? 1 : 4]], [hull, loaded], `${gap - 2} spaces, ${fire ? 'told' : 'not told'} to fire, ${parts}`); assert.equal(to(s).lights - to(next).lights, Math.max(0, hull - 2))
+  }
+})
+
 test('drilled Bombers are loaded and fueled again one space beside her, without a bay or an order, and nobody else is', () => { // the lead, 2026-12-23: two loads were taken 53 of 54 times
   for (const his of [false, true]) for (const [card, o, load, fuel] of [['bombers2', 2, 1, 4], ['bombers2', 3, 0, 2], ['bombers', 2, 0, 2]]) {
     const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], parts: [] })
@@ -379,7 +387,7 @@ test('a flight whose way home closes is told while it can still come home, and t
 })
 test('what a part has ready when a fight begins is there, for him as for her, and is no card of the deck', () => {
   const has = (parts, lineup = rules.LINEUPS[0].id) => rules.start(3, lineup, 'hard', { deck: rules.DECKS.first, parts }), all = (s) => [...s.hand.map((c) => c.id), ...s.deck, ...s.pile].sort(), bare = has([])
-  for (const [part, bays] of [['gundeck', [1, 4]], ['magazine', [0, 3]]]) { const s = has([part]); assert.deepEqual(s.bays.flatMap((c, b) => (c ? [b] : [])), bays); assert.deepEqual(all(s), all(bare)); const t = press(s, ...(part === 'gundeck' ? ['fire'] : []), 'end'); assert.ok(all(t).length <= all(s).length, `${part}: a card too many`); if (part === 'gundeck') assert.deepEqual([t.bays[1]?.card, t.bays[4]?.card], ['gun', 'gun'], 'both lie loaded again after they have fired') }
+  for (const [part, bays] of [['magazine', [0, 3]]]) { const s = has([part]); assert.deepEqual(s.bays.flatMap((c, b) => (c ? [b] : [])), bays); assert.deepEqual(all(s), all(bare)); const t = press(s, 'end'); assert.ok(all(t).length <= all(s).length, `${part}: a card too many`) }
   const p = has(['patrol']), c = has(['escort']); assert.deepEqual(p.ships.map((q) => [q.kind, q.fuel]), [['fighters', CARDS.fighters.fuel + 1]]); assert.deepEqual(c.ships.map((q) => q.kind), ['corvette']); assert.deepEqual(all(p), all(bare))
   const his = Object.keys(rules.CAPTAIN_OF).find((id) => rules.CAPTAIN_OF[id].parts.includes('patrol')); assert.deepEqual(has([], his).him.ships.map((q) => q.kind), ['fighters'])
 })

@@ -125,7 +125,6 @@ export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.pus
 /** What her parts have ready when a fight begins: a torpedo or a gun in a bay, which goes to no pile, for it is no card of the deck, or a ship that is out. */
 export function ready(s) {
   if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
-  reloads(s)
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, PARTS[part].bay))
 }
 
@@ -281,7 +280,7 @@ export function end(s, weigh = false) {
   breakOff(s)
   if (!s.foes.length && !s.late.length) s.over = 'won'
   s.aimed = s.aim; s.aim = 0; s.seal = 0; s.took = {}; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.turn++
-  s.shut = s.shuts; s.shuts = Array(6).fill(null); reloads(s) // shut: why a bay does not open this turn. shuts: why not next turn
+  s.shut = s.shuts; s.shuts = Array(6).fill(null) // shut: why a bay does not open this turn. shuts: why not next turn
   if (s.over || weigh) return s
   if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn // the first turn on which somebody stands there whole again: it is said once
   theyAim(s)
@@ -332,14 +331,19 @@ export function parry(s, b) {
 export function parries(s, c, at) {
   const o = c < 3 ? -1 : 1; say({ t: 'gun', id: 'me', side: c < 3 ? 'port' : 'starboard', bay: c, from: cell(s, ROWS[c % 3][1] ?? ROWS[c % 3][0], o), face: (s.face + (c < 3 ? 3 : 1)) % 4, cells: [at], shot: 1, full: false, card: s.bays[c]?.card ?? 'gun' })
 }
-/** Told to fire, or a gun that needs no telling: under Hold Fire that one waits as well. */
-const goesOff = (s, b) => !!s.fire || (!!gunOn(s, b).itself && !s.aim)
+/** So far out from her middle line the gun on bay b goes off by itself: a Close Gun, and with a Gun Deck every gun. 0: it waits for Fire, as all of them do under Hold Fire. */
+const own = (s, b) => { const K = gunOn(s, b); return s.aim ? 0 : K.itself ? farOf(s, K) : has(s, 'gundeck') ? 1 + PARTS.gundeck.reach : 0 }
+/** What the gun on bay b does where she lies now, or null: by itself at whoever is near, and then it stays loaded; told to fire, at whoever is further off. */
+function shotOf(s, b, n, full) {
+  const near = own(s, b), far = s.fire ? farOf(s, gunOn(s, b)) : 0
+  return (near && look(s, b, n, full, near, true)) || (far > near && look(s, b, n, full, far, s.aimed === 2)) || null
+}
 /** Every gun that goes off where she lies now, bow bay first: what each does, to be done one after the other. */
-export const shoots = (s, { brings, full }) => [0, 3, 1, 4, 2, 5].filter((b) => brings[b] && gunOn(s, b) && goesOff(s, b)).map((b) => { const shot = look(s, b, brings[b], full[b < 3 ? 0 : 1]); if (shot) brings[b] = 0; return shot }).filter(Boolean)
+export const shoots = (s, { brings, full }) => [0, 3, 1, 4, 2, 5].filter((b) => brings[b] && gunOn(s, b)).map((b) => { const shot = shotOf(s, b, brings[b], full[b < 3 ? 0 : 1]); if (shot) brings[b] = 0; return shot }).filter(Boolean)
 /** She goes ahead or swings. Told to fire, every loaded gun goes off at the first thing that comes past, bow bay first. */
 function sail(s) {
   const guns = gunsOf(s), p = her(s), by = s.helm && s.helm.in === 0 ? s.helm.by : 0, dark = course(s, by).swept
-  const fires = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (guns.brings[b] && gunOn(s, b) && goesOff(s, b)) { const shot = look(s, b, guns.brings[b], guns.full[b < 3 ? 0 : 1]); if (shot) { shot(); guns.brings[b] = 0 } } }
+  const fires = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (guns.brings[b] && gunOn(s, b)) { const shot = shotOf(s, b, guns.brings[b], guns.full[b < 3 ? 0 : 1]); if (shot) { shot(); guns.brings[b] = 0 } } }
   fires()
   const [swings, far] = barred(s.mass, s, by, by ? 0 : pace(s)); if (by ? !swings : far < pace(s)) say({ t: 'held', id: 'me', by: 'mass' })
   if (by && !swings) s.helm = null
@@ -374,9 +378,9 @@ export function under(s, nums, dark, ahead = false) {
 }
 /** How far from her middle line this gun comes: her side is one space from it. */
 export const farOf = (s, K) => 1 + (s.aimed ? CARDS.hold.reach : K.reach ?? RULES.reach)
-/** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. */
-function look(s, b, n, full) {
-  const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = farOf(s, K); let met = null; const more = []
+/** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. far1: so far. stays: it is loaded still after it. */
+function look(s, b, n, full, far1, stays) {
+  const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card]; let met = null; const more = []
   for (let far = 2; far <= far1; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
     const v = inRubble(s, x, y) ? 2 : g[y * W + x]; if (!v) continue; if (v === 5) { ends.set(t, far); continue } if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v === 4) return null; if (v >= 40 && v < 70) { if (CARDS[(v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]).card].fly) continue; if (v < 55) return null } // a ship of hers is in the way: the bay waits. Flights keep clear of guns
@@ -389,7 +393,7 @@ function look(s, b, n, full) {
   if (s.him) { const p = them(s, () => bait(s, way, met.q ? [[met.q.x, met.q.y]] : met.him ? B.cells(her(s)) : [])); if (p) { met = { q: p }; more.length = 0 } }
   return () => {
     const cells1 = (t) => { const cells = []; for (let far = 2; far <= (ends.get(t) ?? far1); far++) { const c = cell(s, t, o * far); if (IN(...c)) cells.push(c) } return cells }
-    if (s.bays[b]?.card === card && !K.itself && s.aimed !== 2) { if (!s.bays[b].part) s.guns[b] = card; s.bays[b] = null } // a Close Gun stays loaded, and every gun in the turn after an upgraded Hold Fire. Shot out of its bay in the same moment, it lies among the spent already
+    if (s.bays[b]?.card === card && !stays) { if (!s.bays[b].part) s.guns[b] = card; s.bays[b] = null } // what goes off by itself stays loaded, and every gun in the turn after an upgraded Hold Fire. Shot out of its bay in the same moment, it lies among the spent already
     // only the bay that fired: with all six shut, a turn with five cards and three orders had nothing to do in it (23 December)
     if (broken.length) breaks(s, (n) => broken.includes(n))
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
@@ -403,8 +407,6 @@ function look(s, b, n, full) {
     }
   }
 }
-/** The Gun Deck puts a gun into its two bays for the next turn, unless one was hit. Nothing else ever finds them empty. */
-export function reloads(s) { if (has(s, 'gundeck')) for (const b of PARTS.gundeck.bays) if (!s.bays[b] && !s.shut[b]) s.bays[b] = { card: 'gun', what: 'gun', hull: 1, part: 1 } }
 /** The ground at the end of a turn, when everybody has gone and before the bays open. */
 export function moved(s) { drifts(s); bends(s) }
 /** A torpedo of either side that lies within three spaces of the mass turns a quarter to the side where it lies, once. */
