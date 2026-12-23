@@ -61,6 +61,13 @@ test("every card has a key of its own, his low and hers high, sour until it is t
   expect([noteOf("heave", 0).sound, noteOf("heave", 1).sound, noteOf("stuck", 0).sound]).toEqual(["note.0.sour", "note.0", "stuck"]);
 });
 
+test("a key that has them do something sounds its own note, and not the pedal of a turn's end", () => {
+  const { cues } = seen(0, (f) => { Object.assign(f, { cards: [{ uid: "c1", id: "geton", level: 0 }], hand: ["c1"] }); add(f, "aunt", 1); }, "play:c1");
+  const heard = cues[0]!.heard.map((s) => s.sound);
+  expect(heard).toContain(noteOf("geton", 0).sound);
+  expect(heard).not.toContain("pedal");
+});
+
 // Sending the last one home in a step ended its fight, the page went on to the reward, and the lesson waited for ever (12-23).
 test("every step of the lesson goes on once it is played, its fight won or lost or neither", () => {
   const right = ["lift:1=2", "lift:1=3", "lift:0=6", "play:c1", "end", "end"];

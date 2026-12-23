@@ -222,3 +222,12 @@ test("a key that comes back in the turn it was played in costs 1 more each time"
   expect(whyNot(f, "c1")).toContain("played this turn already");
   expect(costNow(act(f, "end"), "c1")).toEqual([1, 0]);
 });
+
+// To and Fro draws Let It Drop back each time the end falls, and what it gives pays for lifting the end again.
+test("the turn that could go round for ever ends after three rounds", () => {
+  let f = act(landing([8, 4], [["keeper", -1]], ["rock", "drop"]), "play:c1");
+  f = { ...f, arms: [5, 4], shut: [true, true], lean: -1 };
+  let rounds = 0;
+  for (; door.read(f, "play:c2") !== null && rounds < 20; rounds++) f = act(act(f, "play:c2"), "lift:0=8");
+  expect([rounds, f.hand]).toEqual([3, ["c2"]]);
+});
