@@ -3,13 +3,13 @@
 // where the desk's window, band and lines leave the stage 36 px tall at 844 by 390 (the kit's map, "beast").
 //
 // Top to bottom (the reasons are in the notes' "fight"):
-//   the run bar, 48 tall, with the piles and UNDO in it (bar.tsx);
+//   the corners of his camera along the top, 48 tall, with UNDO in them (bar.tsx);
 //   the caption band under it, the whole width: the lines said over the stage, two lines at 13 px (down to 11 for the
 //     longest beat), a height that never changes, so the figures never move when a line is said;
 //   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the big noise, the chalk,
 //     the powers) in a row over his head; the open cage beside him; every thing's home across the rest, each with its
 //     intent over its head; in the right corner, over the ends, his dares and notes;
-//   the plates under the feet, one row a tap tall: his (health, Block, statuses), the cage's (bars, push, short), and a
+//   the plates under the feet, one row a tap tall: his two piles (his health is the battery above), the cage's (bars, push, short), and a
 //     line for each thing at its home (its Fright against its nerve, its class, its push; the rest one tap away);
 //   the hand at the foot, a row of tabs, each card's name whole, and in the right corner, the right thumb's, the ends of
 //     the turn: END TURN on the play disc, HOLD DOOR stacked over it while the pack offers it.
@@ -124,9 +124,8 @@ export type PhoneFightParts = {
 };
 
 /**
- * The desk's shape with the phone's parts. Its `piles.draw` and `.discard` are the bar's items; `.played` and
- * `exhausted` the discard pile's item too (the cards out and used up stand in the bar where its row has room for them,
- * bar.tsx, else in the discard pile's drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
+ * The desk's shape with the phone's parts. Its `piles.draw` and `.discard` stand under him; `.played` and
+ * `exhausted` the discard pile's item too (the cards out and used up stand in its drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
  * captions' room and `done` the ends' column while a choice is pending; `dares` and `notes` the right corner's room over the ends; `counts`
  * the row over his head.
  */
@@ -406,6 +405,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     choice: caption,
     done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: discard,
+    battery: rightCorner(W).health,
     piles: { draw, discard, played: discard },
     camera,
     slots: (count) => equalTabs(count, hand),

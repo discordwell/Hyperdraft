@@ -13,6 +13,7 @@ import { GLYPH_WINDOW, windowWhole } from "../../../../packages/shell/src/ui/car
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { corners } from "../corners.ts";
 import { bareMarks, packMarks } from "../fight.tsx";
 import { READ, readsAt } from "../skin.tsx";
 import { DECK_LEAST, deckFit } from "../views.tsx";
@@ -25,10 +26,10 @@ const boxAt = (w: number, h: number): DesignBox => {
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 };
-/** The fight's page under the game's own bar and its window's frame, three things in the room. */
+/** The fight's page in his camera's picture, which fills the window, three things in the room. */
 const fightAt = (box: DesignBox): FightLayout => {
   const { w, h } = box.size;
-  return layoutFrom({ box, framed: { bar: 56, window: { x: 10, y: 66, w: w - 20, h: h - 76 } }, roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+  return layoutFrom({ box, framed: { bar: 0, window: { x: 0, y: 0, w, h } }, roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
 };
 
 describe("the hand in a wide window", () => {
@@ -49,10 +50,10 @@ describe("the hand in a wide window", () => {
     }
   });
 
-  it("stands under the lines and inside the window's frame, the buttons beside it", () => {
+  it("stands under the lines and over the tape's running line, the buttons beside it", () => {
     const line = Math.max(...[...l.lines.values()].map((r) => r.y + r.h));
     expect(l.hand.y).toBeGreaterThanOrEqual(line);
-    expect(l.hand.y + l.hand.h).toBeLessThanOrEqual(box.size.h - 10);
+    expect(l.hand.y + slotOf(box.size).h).toBeLessThan(corners(box.size).route.y);
     expect(l.hand.x + l.hand.w).toBeLessThanOrEqual(l.ends.x);
     expect(l.ends.x + l.ends.w).toBeLessThanOrEqual(box.size.w - 10);
   });

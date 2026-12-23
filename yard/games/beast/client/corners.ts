@@ -43,7 +43,7 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
  * What the hand's band gives the corner at its left, and takes back at its right, so that a hand of eleven hangs as wide
  * as it did; and the gap between many.
  */
-export const HAND = { left: SIDE + TAPE.w + 6, right: 8, tight: 2, many: 8 } as const;
+export const HAND = { left: SIDE + TAPE.w + 6, right: 8, tight: 2, many: 7 } as const;
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 

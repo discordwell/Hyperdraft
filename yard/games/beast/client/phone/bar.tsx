@@ -31,7 +31,7 @@ export const BAR_ITEM = {
   owed: 56,
   ahead: 56,
   watching: 62,
-  variant: 34,
+  variant: TAP,
   unsaved: 104,
   undo: 56,
   cells: 56,

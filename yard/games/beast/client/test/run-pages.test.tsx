@@ -229,18 +229,17 @@ const BLOCK: readonly BlockCell[] = [
   { heads: 3, kinds: ["beast_rats", "beast_rats", "beast_moth"], classes: ["euclid", "euclid", "safe"], days: 0, hundred: false },
 ];
 
-describe("the prize money in the bar", () => {
+describe("the prize money on the tape's counter", () => {
   // Regression (the G2 verifier, 2026-12-17; LN294): the run bar drew the money on its right, and the deck drawer, which
-  // opens on the page's right (the shell's Drawer), covered it at every size (deck-run, deck-raised). The fight bar drew
-  // it on its left, so fight-deck showed it.
-  it("stands among the bar's left items on every page between fights, where a drawer opened on the right never covers it", () => {
+  // opens on the page's right (the shell's Drawer), covered it at every size (deck-run, deck-raised).
+  it("stands at the picture's left on every page between fights, where a drawer opened on the right never covers it", () => {
     for (const p of ["board", "card", "fence", "study"] as const) {
       const html = renderPage(bare(PAGES.get(p)!));
       const bar = html.slice(html.indexOf('data-region="run-bar"'));
-      const gold = bar.indexOf(`data-value-of="${VALUE.prize}"`);
+      const gold = bar.indexOf(`data-value-of="${VALUE.prize}"`), counter = bar.slice(0, gold).lastIndexOf('aria-label="Prize money');
       expect(gold, p).toBeGreaterThan(0);
-      // The bar's left items stand before its first spacer (the shell's RunBar), its right items after it.
-      expect(gold, p).toBeLessThan(bar.indexOf('style="flex:1"'));
+      const { left, width } = /left:(?<left>\d+)px;[^"]*width:(?<width>\d+)px/.exec(bar.slice(counter))!.groups!;
+      expect(Number(left) + Number(width), p).toBeLessThan(200);
     }
   });
 });

@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DressItem, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
