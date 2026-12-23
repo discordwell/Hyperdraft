@@ -188,7 +188,12 @@ export function DoorPicture({ you, foe }: { you: string; foe: string }) {
       live = false;
     };
   }, [you, foe]);
-  return <div className="cats-door"><Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} /></div>;
+  return (
+    <div className="cats-door">
+      <Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} />
+      {!at.phone && <Painted rank={FIRST} job={{ what: 'lap', at, px: dense() }} className="cats-door-lap" style={{ aspectRatio: `${at.W} / ${at.H - at.lap.y + 60}` }} />}
+    </div>
+  );
 }
 
 /** The head of the deck's house beside what it is fond of. */
@@ -197,9 +202,11 @@ const FOND: Record<string, [sign: Sign, x: number, y: number, u: number] | undef
 };
 
 export function DeckFace({ deck }: { deck: Deck }) {
-  const head = deck.art?.split(':')[1] ?? 'karen', fond = FOND[head], behind = head === 'karen' || head === 'reginald';
-  const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3]} style={{ left: fond[1], top: fond[2] }} />;
-  return <Scene w={150} h={150} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={1.02} first style={{ left: 72, top: 134 }} />{!behind && thing}</Scene>;
+  const box = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false); // the one that is chosen has a picture higher than it is wide: a larger cat
+  useLayoutEffect(() => setTall(!!box.current && box.current.clientHeight > box.current.clientWidth * 1.2), []);
+  const head = deck.art?.split(':')[1] ?? 'karen', fond = FOND[head], behind = head === 'karen' || head === 'reginald', z = tall ? 1.34 : 1, high = tall ? 210 : 150, floor = high - (tall ? 24 : 16);
+  const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3] * z} style={{ left: 75 + (fond[1] - 75) * (tall ? 1.14 : 1), top: floor + (fond[2] - 134) * z }} />;
+  return <div ref={box} className="cats-portrait"><Scene w={150} h={high} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={1.02 * z} first style={{ left: 72, top: floor }} />{!behind && thing}</Scene></div>;
 }
 
 /** A cat's picture in the wiki, painted once it comes into sight. Where there is little room, only the face. */

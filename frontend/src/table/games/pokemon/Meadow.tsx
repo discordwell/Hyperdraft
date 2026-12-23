@@ -88,9 +88,9 @@ export const Land = ({ court }: { court: ReactNode }) => (
 const Late = () => (
   <svg className="pk-m-late" viewBox="0 100 1728 794" preserveAspectRatio="none" aria-hidden>
     <defs>
-      <linearGradient id="pk-l-late" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="100" y2="894"><stop offset="0" stopColor="#ff9f7e" stopOpacity="0" /><stop offset=".19" stopColor="#ff9a5c" stopOpacity=".3" /><stop offset=".3" stopColor="#ffb04e" stopOpacity=".46" /><stop offset=".5" stopColor="#f0a043" stopOpacity=".3" /><stop offset=".76" stopColor="#5b6a4c" stopOpacity=".3" /><stop offset="1" stopColor="#1f3f4c" stopOpacity=".52" /></linearGradient>
+      <linearGradient id="pk-l-late" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="100" y2="894"><stop offset="0" stopColor="#ff9f7e" stopOpacity="0" /><stop offset=".19" stopColor="#ff9a5c" stopOpacity=".3" /><stop offset=".3" stopColor="#ffb04e" stopOpacity=".46" /><stop offset=".5" stopColor="#f0a043" stopOpacity=".3" /><stop offset=".74" stopColor="#8f8f42" stopOpacity=".2" /><stop offset="1" stopColor="#1f3f4c" stopOpacity=".5" /></linearGradient>
       <radialGradient id="pk-l-low" gradientUnits="userSpaceOnUse" cx="864" cy="300" r="620" gradientTransform="matrix(1 0 0 .42 0 174)"><stop offset="0" stopColor="#ffe9a4" stopOpacity=".55" /><stop offset=".4" stopColor="#ffd07a" stopOpacity=".28" /><stop offset="1" stopColor="#ffd487" stopOpacity="0" /></radialGradient>
-      <linearGradient id="pk-l-long" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="330" y2="560"><stop offset="0" stopColor="#33465a" stopOpacity=".5" /><stop offset="1" stopColor="#3c4a5e" stopOpacity="0" /></linearGradient>
+      <linearGradient id="pk-l-long" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="330" y2="560"><stop offset="0" stopColor="#3c4f52" stopOpacity=".36" /><stop offset="1" stopColor="#3c4a5e" stopOpacity="0" /></linearGradient>
     </defs>
     <rect y="100" width="1728" height="794" fill="url(#pk-l-late)" /><rect y="100" width="1728" height="794" fill="url(#pk-l-low)" />
     <path d={WOOD.map(({ x, y, s }) => { const go = (x - 864) * 0.42 * (0.4 + s * 0.5), long = 60 + 150 * s; return `M${r(x - 9 * s)} ${y}L${r(x + go - 40 * s)} ${r(y + long)}h${r(80 * s)}L${r(x + 9 * s)} ${y}Z`; }).join('')} fill="url(#pk-l-long)" />
@@ -145,7 +145,7 @@ export const MeadowStill = ({ court }: { court: ReactNode }) => (
     <rect width="1728" height="340" fill="url(#pk-m-sky)" /><Land court={court} />
     <g transform="translate(0 694)">
       {ROWS[0].map((_, n) => <g key={n} transform={`translate(${n * WIDE} 0)`}><Blades row={0} n={n} /></g>)}
-      <g transform="translate(1250 40)"><Ear n={0} /><Ear n={1} /><HareBody /></g>
+      <g transform="translate(690 78) scale(.8)"><Ear n={0} /><Ear n={1} /><HareBody /></g>
       {ROWS[1].map((_, n) => <g key={n} transform={`translate(${n * WIDE} 0)`}><Blades row={1} n={n} /></g>)}
     </g>
   </>

@@ -1,9 +1,10 @@
 /** A card where it is not a thing on the board: in the hand, in a pile, held up to be read. */
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
 import { useMaybePlay } from '../../here';
 import { Painting } from '../../kit';
 import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
+import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
 import { Effects, Mark } from './signs';
@@ -68,12 +69,27 @@ export const UP: Record<'pane' | 'round' | 'plate', [number, number]> = { pane: 
 const upOf = (card: Card) => shapeOf(card) as keyof typeof UP;
 export const upJob = (card: Card) => jobOf(card.art, upOf(card), 'cool', SCREEN, UP[upOf(card)]);
 
+/** In and out, s. */
+const BREATH = 2.6;
+
 /** It is held against the light of their window. What burns has the fire at its foot, and says only what that fire does. */
 function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number }) {
-  const shape = upOf(card), words = burns ? card.ember : wordsOf(card);
+  const shape = upOf(card), words = burns ? card.ember : wordsOf(card), glass = useRef<HTMLSpanElement>(null), since = useRef<number | null>(null), last = useRef(0);
+  // It breathes and sways in step with the fire: the board is drawn no more often while it is read than when nothing happens.
+  useFlicker((s) => {
+    const breath = 0.87 + 0.13 * Math.cos(((s - (since.current ??= last.current = s)) / BREATH) * 2 * Math.PI), gone = (s - last.current) * 1000;
+    last.current = s;
+    for (const e of glass.current?.querySelectorAll<HTMLElement>('.hs-up-glow, .hs-glass > .hs-on') ?? []) e.style.opacity = breath.toFixed(3);
+    for (const sway of glass.current?.closest('.t-announce-face')?.getAnimations?.() ?? []) { // the frame's (`comesUp`), which has no end
+      if (sway.effect?.getTiming().iterations !== Infinity) continue;
+      if (sway.playState === 'running') sway.pause();
+      sway.currentTime = Number(sway.currentTime) + gone;
+    }
+  });
   return (
     <span className="hs-up" data-kind={card.kind} data-lit="">
-      <span className="hs-up-glass" style={{ '--stands': `${Math.round(ms)}ms` } as CSSProperties}>
+      <span ref={glass} className="hs-up-glass" style={{ '--stands': `${Math.round(ms)}ms` } as CSSProperties}>
+        <i className="hs-up-glow" aria-hidden />
         <Pane art={card.art} shape={shape} edge="cool" size={UP[shape]} />
         <i className="hs-up-light" data-shape={shape} aria-hidden />
         {burns && <span className="hs-up-fire"><Fire cool /></span>}
