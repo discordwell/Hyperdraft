@@ -116,7 +116,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. A part goes to her ribs. A wreck goes to her mouth for blood, or to her racks for a container.</p>}
+        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. {phone ? /* she has the body there that she had */ "A part goes to her ribs. A wreck goes to her mouth for blood, or to her racks for a container." : /* asked for in these words, 2026-12-23 */ "A part goes into a bay. A wreck goes in by the hatch for blood, or to her racks for a container."}</p>}
       </div>
     </Page>
   );
