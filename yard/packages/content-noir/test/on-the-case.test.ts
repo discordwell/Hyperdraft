@@ -170,18 +170,18 @@ it("Benny's sign says what taking it costs while he holds it out, and is struck 
 
 // He was easily let be on most boards, and on five of twelve there was no answering him at all (2026-12-23): now there is, two turns of three.
 describe("the Other Mr. Sloane's sign", () => {
-  for (const [move, step] of [["signs_your_name", "which_of_us_signed_it"], ["shuts_the_drawer", "the_open_drawer"], ["sits_back_down", "defeat_the_other"]] as const) it(`${move}: let, three of your cards hit you and the step is bare; stopped, it costs a card and one of the turn's pitches, and neither happens`, () => {
+  for (const [move, step] of [["signs_your_name", "which_of_us_signed_it"], ["shuts_the_drawer", "the_open_drawer"], ["sits_back_down", "defeat_the_other"]] as const) it(`${move}: let, two of your cards hit you and the step is bare; stopped, it costs a card and one of the turn's pitches, and neither happens`, () => {
     const { s, who } = about({ case: "the_other_mr_sloane", who: "", move, answer: "boot", step, last: true });
     const told = act(game, s, { t: "answer", enemy: him(s, who).uid, card: enc(s).piles.hand[0]!.uid }).state;
     const coming = board(s).incoming.total;
     const [let_, stopped] = [end(game, s), end(game, told)];
-    expect(coming).toBe(3 * 8);
+    expect(coming).toBe(2 * 8);
     expect([s.run.hp - let_.run.hp, stepOf(let_, step).placed]).toEqual([coming, 0]);
     expect([s.run.hp - stopped.run.hp, stepOf(stopped, step).placed]).toEqual([0, 3]);
     expect([enc(told).piles.hand.length - enc(s).piles.hand.length, board(told).spendLimit - board(s).spendLimit]).toEqual([-1, -1]);
   });
 
-  it("is there two turns running, and the turn after he only plays your cards", () => {
+  it("is there two turns running, and the turn after he only plays your cards, all three", () => {
     let s = start(game, { case: "the_other_mr_sloane", deck: Array<string>(60).fill("one_lens"), hp: 500 });
     const order: string[] = [];
     for (let i = 0; i < 6; i++) { order.push(him(s, "the_other_sloane").intent!.action); s = end(game, s); }

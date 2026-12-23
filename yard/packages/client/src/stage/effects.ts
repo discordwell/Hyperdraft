@@ -337,7 +337,8 @@ export class FxLayer {
         case "answer": {
           // Short strokes off it, as off a door that is knocked on: from under his hand, or from where it lies.
           if (reduced) break;
-          const at = (f.hand ? sp?.tip : null) ?? f.at;
+          const at = this.struck.get(f) ?? (f.hand ? sp.tip : null) ?? f.at;
+          this.struck.set(f, at);
           const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
           const r0 = (16 + 30 * f.size * ease.out(u)) * k;
           const len = 20 * f.size * k * (1 - u);
