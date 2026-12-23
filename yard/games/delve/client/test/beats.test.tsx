@@ -17,7 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { FELLED, ROLLS_INTO, WREN_FALLS } from "../foe-looks.ts";
+import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
@@ -378,6 +378,34 @@ describe("delve's cue table", () => {
     expect(beatsAt(alone, fell, view, null)).toEqual([falls, down]);
     expect(sounds(fell, alone)).toBe(1);
     expect(beatsAt([endTurn(mech("fired"), hit)], hit, view, null)).not.toContainEqual(down);
+  });
+
+  // 2026-12-23, found in The King's fight: his Cracks took 748 of him at once, and then the last of him, and nothing was seen or heard of either.
+  it("opens a foe's Cracks as its turn starts: one number for all they take, heard, then its health, then its blow or its fall", () => {
+    const foes = [{ uid: 1, hp: 30, block: 5, statuses: {} }], view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: foes } }, row: [], fired: 0 } as unknown as DelveView, who = foeFigure(1);
+    const took = (delta: number): DelveEvent => ({ e: "hp", unit: { unit: "enemy", uid: 1 as never }, delta, after: 30 + delta, cause: "bleeding" });
+    const guard: DelveEvent = { e: "block", unit: { unit: "enemy", uid: 1 as never }, delta: -5, after: 0 }, first = took(-9), second = took(-6);
+    const strikes: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 7, attack: true, absorbed: 0 }, fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
+    const act = (...children: DelveEvent[]): Log<DelveEvent> => [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "", children }] }];
+    const cuesIn = (log: Log<DelveEvent>, level: MotionLevel) => {
+      const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level, reach: () => 0 } }, "normal").cues;
+      return { at: (e: DelveEvent) => laid.find((c) => eventOf(c) === e)!, opens: laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct")! };
+    };
+    const alive = cuesIn(act(guard, first, second, strikes), "light"), gapes = gapesAfter(15);
+    expect(seen(alive.opens.beats)).toEqual([{ beat: "turn", who }, expect.objectContaining({ beat: "own", move: CRACKS_OPEN, who, n: 15 }), { beat: "hit", who, amount: 15, blocked: false, by: null, after: gapes }]);
+    expect(alive.opens.beats).toContainEqual(expect.objectContaining({ beat: "sound", sound: "course.broke", after: gapes }));
+    // Its health falls once the number is out, and it winds up only then.
+    expect(alive.at(first).at).toBeGreaterThan(alive.opens.at + gapes);
+    expect(beatsOf(alive.at(first), "attack")).toEqual([expect.objectContaining({ who, at: [HERO], hits: 1 })]);
+    expect(seen(alive.at(second).beats)).toEqual([]);
+    expect(alive.at(strikes).at).toBeGreaterThan(alive.at(first).at);
+    // One that falls to them goes down with the last of its health, and strikes nobody.
+    const dead = cuesIn(act(first, fell), "light");
+    expect(dead.at(first).beats).toContainEqual({ beat: "own", move: FELLED, who, ms: 0 });
+    expect([...dead.opens.beats, ...dead.at(first).beats].some((b) => b.beat === "attack")).toBe(false);
+    expect(seen(dead.at(fell).beats)).toEqual([{ beat: "defeat", who, how: "fall", weight: "medium" }]);
+    // With motion off the number stands to be read, and nothing runs.
+    expect(seen(cuesIn(act(first, strikes), "off").opens.beats)).toEqual([{ beat: "turn", who }, { beat: "hit", who, amount: 9, blocked: false, by: null }]);
   });
 
   // 2026-12-22: a Watch throws his spear as he falls, and that act has begun under the blow that felled him.

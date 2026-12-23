@@ -31,7 +31,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, HEAVES_UP, TOR_RISES } from "./foe-looks.ts";
+import { BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -102,6 +102,8 @@ const HOLD = {
   spills: 480,
   /** The Cracks of one that fell have run on to another, whose count then goes up (2026-12-22). */
   cracksOn: 420,
+  /** A foe's Cracks gape, and their number is out, so long before its health falls and it winds up (2026-12-23). */
+  gape: 170,
   /** A foe's last act, from its fall to its blow (2026-12-22): a Crawler up its thread and down on Wren, a Watch's spear, and a Lake Eel into the water and to her, with so much for each block it runs over. It has begun under the blow that felled it. */
   letsGo: 270,
   hurls: 270,
@@ -370,8 +372,39 @@ function goesOn(cue: EventCue, at: At): readonly Beat[] {
 function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
   if (uid === null) return [];
-  const first = goesFirst(act, at);
-  return [{ beat: "turn", who: foeFigure(uid) }, ...(first ?? strikesIn(act, uid, at))];
+  const turn: Beat = { beat: "turn", who: foeFigure(uid) }, bite = biteIn(act);
+  return bite.size === 0 ? [turn, ...startsAct(act, uid, at)] : [turn, ...cracksOpen(act, bite, at)];
+}
+/** What a foe sets out with in its act. */
+const startsAct = (act: Block<DelveEvent>, uid: number, at: At): readonly Beat[] => goesFirst(act, at) ?? strikesIn(act, uid, at);
+
+/** What Cracks take of a foe as its turn starts, before it moves. */
+const isBite = (x: DelveEvent | Block<DelveEvent>): x is Of<"hp"> & { readonly unit: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && x.e === "hp" && x.cause === "bleeding" && x.delta < 0 && x.unit.unit === "enemy";
+/** The bite an act starts with, by the foe it is taken of: one for each, however many things of hers made the Cracks. */
+function biteIn(act: Block<DelveEvent>): ReadonlyMap<number, number> {
+  const took = new Map<number, number>();
+  for (const x of act.children) if (isBite(x)) took.set(x.unit.uid as unknown as number, (took.get(x.unit.uid as unknown as number) ?? 0) - x.delta);
+  return took;
+}
+const fallsIn = (act: Block<DelveEvent>, foe: number): boolean => act.children.some((x) => !isBlock(x) && x.e === "defeated" && x.how !== "fled" && (x.enemy as unknown as number) === foe);
+/**
+ * Cracks open (2026-12-23, found in The King's fight, where 748 of his health went at once and he fell to the last of it, and
+ * nothing was seen or heard of either but a shorter bar): they run on over the body and gape, the number comes out of them,
+ * and with the event itself, which is the next cue, the health falls. The blow that ends a boss shakes the whole stage.
+ */
+function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, at: At): readonly Beat[] {
+  const off = "level" in at && at.level === "off";
+  return [...bite].flatMap(([foe, n]): Beat[] => {
+    const hit = { ...lands(foeFigure(foe), n, n), ...(bossOf(foe, at) && fallsIn(act, foe) ? { force: 1 } : {}) };
+    return off ? [hit] : [{ beat: "own", move: CRACKS_OPEN, who: foeFigure(foe), n, ms: gapesAfter(n) + HOLD.gape }, { ...hit, after: gapesAfter(n) }];
+  });
+}
+/** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. */
+function bitten(cue: EventCue, at: At): readonly Beat[] {
+  const act = cue.within.at(-1);
+  if (act?.block !== "enemyAct" || !isBite(cue.event) || act.children.find(isBite) !== cue.event) return [];
+  const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
+  return [now, ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
 }
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
@@ -638,7 +671,7 @@ function goesDown(cue: EventCue, foe: number, at: At): readonly Beat[] {
 const fall = (foe: number, at: At): Beat => ({ beat: "own", move: bossOf(foe, at) ? BOSS_FALLS : FELLED, who: foeFigure(foe), ms: 0 });
 /** Whether the fall a cue tells began under the blow that felled it (`goesDown`). */
 function wentDown(cue: EventCue, foe: number): boolean {
-  const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => !isBlock(x) && isFoeHit(x) && x.amount > 0 && (x.target.uid as unknown as number) === foe);
+  const { list, i } = placeOf(cue), by = list.slice(0, i).findLastIndex((x) => (!isBlock(x) && isFoeHit(x) && x.amount > 0 && (x.target.uid as unknown as number) === foe) || (isBite(x) && (x.unit.uid as unknown as number) === foe));
   return by >= 0 && felledBy(list, by, foe) !== null;
 }
 /** Whether a foe of the fight is one of the bosses, who goes down in his own way. */
@@ -817,7 +850,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : wrenFalls(cue, at);
+      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : wrenFalls(cue, at);
     case "triggered":
       return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
     case "arrived":
@@ -894,6 +927,7 @@ function soundsOf(beats: readonly Beat[], cue: Cue<DelveEvent>, at: At): readonl
     lands: hits && cue.t === "event" ? landsAt(cue, at) : "edge",
     after: cue.t === "event" && beats.length === 0 ? workBefore(cue, at) : 0,
     walled: last?.e === "hit",
+    cracks: cue.t === "block",
     off: "level" in at && at.level === "off",
   });
 }
