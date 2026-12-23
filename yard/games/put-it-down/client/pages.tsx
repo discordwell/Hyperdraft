@@ -261,7 +261,7 @@ export function EndPage(props: Props) {
   const floor = floorNow(obs);
   return (
     <Page
-      {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} title={page.won ? ENDINGS.won : ENDINGS.lost}
+      {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
       says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 12px", fontSize: 28 }}>{onFloor(floor)}{store.ended()?.by != null && <span aria-hidden="true">·</span>}<BeatBy size={32} style={{ fontFamily: "inherit", fontSize: 28, letterSpacing: "normal", textTransform: "none" }} /><EndLine style={{ flexBasis: "100%", fontSize: 20 }} /></span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },

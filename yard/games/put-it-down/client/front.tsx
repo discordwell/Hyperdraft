@@ -59,13 +59,13 @@ button.pid-stands:not(:disabled):is(:active, [data-down]) { transform: translate
 button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 `;
 
-/** How deep the keys are, in shares of the page: as they lie on the first page, with trades on them, with cards among them. */
-const DEEP = { plain: 0.27, trades: 0.38, cards: 0.43 } as const;
+/** How deep the keys are, in shares of the page: as they lie on the first page, at the end of a run (its picture is seen as it was painted, three times as wide as high), with trades on them, with cards among them. */
+const DEEP = { plain: 0.27, end: 0.23, trades: 0.38, cards: 0.43 } as const;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : keys === "end" ? 0.17 : 0.19)) });
 
 export function Front(props: {
   readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
