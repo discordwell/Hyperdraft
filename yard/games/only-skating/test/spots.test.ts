@@ -213,6 +213,8 @@ describe("The Crater", () => {
       for (let i = 0; i < rides; i++) s = ride(s);
       s = lineFor(s, 20);
       expect(viewOf(s).lands[0]!.landing.trick !== undefined, `${rides}`).toBe(pays !== undefined);
+      expect(viewOf(s).ride.trick?.step, "a ride says what it brings on, up to the top").toBe(rides < 3 ? true : undefined);
+      expect(viewOf(s).spot.trick!.note).toBe([null, "one up", "two up", "three up"][rides]);
       const after = endTurn(game, s, `land:${first(s)}`).state;
       expect(trickNow(after)!.state).toBe(pays === undefined ? "gone" : "done");
       expect(grants(after).map((g) => g.grant)).toEqual(pays ?? []);

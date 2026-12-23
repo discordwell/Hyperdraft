@@ -104,7 +104,7 @@ export const boardAt = (w: number, phone: boolean): { readonly x: number; readon
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
 
 /**
- * The board: the place's name, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
+ * The board: the place's name with how far its thing is, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
  * any more; taken up as it is done. `top`: what it hangs from.
  */
 export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
@@ -118,6 +118,13 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
   const r = boardAt(props.wide, p);
   const gone = trick.state === "gone";
+  /** How far the thing is, for a trick that takes more than one: "two left". */
+  const stands =
+    trick.note === null ? null : (
+      <span data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap" }}>
+        {trick.note}
+      </span>
+    );
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
     <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
@@ -127,8 +134,11 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
         <span style={{ display: "block", minWidth: 0 }}>
           {!p && (
             <span className="display" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", columnGap: 28, fontSize: "var(--fs-sm)", lineHeight: "18px" }}>
-              <span data-words="line" style={{ opacity: 0.75 }}>
-                {props.place}
+              <span style={{ display: "inline-flex", gap: 14 }}>
+                <span data-words="line" style={{ opacity: 0.75 }}>
+                  {props.place}
+                </span>
+                {stands}
               </span>
               <span style={{ display: "inline-flex", gap: 16 }}>
                 {pays.map((x, i) => (
@@ -147,6 +157,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
           </span>
           {p && (
             <span aria-hidden="true" className="display" style={{ display: "inline-flex", gap: 6, marginLeft: 6, fontSize: 13, verticalAlign: "bottom" }}>
+              {stands}
               {pays.map((x, i) => (
                 <PayMark key={i} pay={x} size={13} />
               ))}
