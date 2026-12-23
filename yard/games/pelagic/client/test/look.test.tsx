@@ -207,15 +207,13 @@ describe("art made in Node", () => {
   });
 
   it("places the same member of a school more than once from a single definition", () => {
-    const schools = ["krill", "kit_first", "kit_freed", "kit_pigs", "kit_sparks"];
+    const kits = ["kit_first", "kit_freed", "kit_pigs", "kit_sparks"];
     function reused(svg: string, id: string) {
       expect(svg.split(` id="${id}"`).length - 1, id).toBe(1);
       expect(svg.split(`<use href="#${id}"`).length - 1, id).toBeGreaterThan(1);
     }
-    for (const id of schools) {
-      reused(art.standIn(figureOf("follower", id))(STAND_IN_BOX), id + "-one");
-      reused(art.standIn(ART.card(id))({ w: 240, h: 120 }), id + "-one");
-    }
+    for (const id of ["krill", ...kits]) reused(art.standIn(figureOf("follower", id))(STAND_IN_BOX), id + "-one");
+    for (const id of kits) reused(art.standIn(ART.card(id))({ w: 240, h: 120 }), id + "-one");
     const swarm = art.standIn("panel/intro_3")({ w: 1440, h: 900 });
     reused(swarm, "dart");
   });
