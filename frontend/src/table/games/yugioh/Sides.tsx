@@ -5,6 +5,7 @@ import { Face } from './Face';
 import { useFight } from './Field';
 import { useLoss } from './Fight';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
+import { artWidth } from './paintings';
 import { fallen } from './Ruin';
 import { MOMENTS, Sign, Spiral, inOrder } from './signs';
 import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
@@ -106,7 +107,7 @@ function Lying({ side, of, at, label }: { side: Side; of: 'grave' | 'banished' |
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
-        <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={s.size[0]} /> : <Sign name={of === 'grave' ? 'broken' : of === 'extra' ? 'deck' : 'no'} />}</span>
+        <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={artWidth(court.phone)} /> : <Sign name={of === 'grave' ? 'broken' : of === 'extra' ? 'deck' : 'no'} />}</span>
       </Pile>
       {rises.map((id, i) => <Thing key={id} id={id} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
     </div>

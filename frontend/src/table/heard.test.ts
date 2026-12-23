@@ -18,11 +18,9 @@ it('a move begins with the sound of what it is', () => {
   expect(begins(step('play', { source: 'theirs', by: 'foe' }))).toEqual(['play']);
   expect(begins(step('lay', { by: 'foe', board: board({}, { hand_size: 2 }) }))).toEqual(['play']);
   expect(begins(step('attack', { source: 'imp' }))).toEqual([]);
-  expect(begins(step('end_turn'))).toEqual(['end', 'theirs']);
-  expect(begins(step('end_turn', { by: 'foe' }))).toEqual(['end']);
-  expect(begins(step('end_step', { board: { ...board(), active: 'you' } }))).toEqual(['end']);
+  expect(begins(step('end_turn'))).toEqual(['end']);
   expect(begins(step('pass'))).toEqual([]);
-  expect(begins(step('pass', { board: { ...board(), turn: 2 } }))).toEqual(['end', 'theirs']);
+  expect(begins(step('pass', { board: { ...board(), turn: 2 } }))).toEqual(['end']);
   expect(begins(step('block', { source: 'imp' }))).toEqual(['block']);
 });
 
@@ -45,6 +43,16 @@ it('a blow is as heavy as what it takes of a whole life, and one on the person i
   expect(heard(board(), board({ life: 14 }))).toEqual(['hurt']);
   const late = heardIn(board({}, { life: 4 }), board({}, { life: 3 }), step('play'), null, false, undefined, board());
   expect(late.map((h) => h.voice)).toEqual(['graze']); // against the life they began with
+});
+
+it('a small thing\'s life is weighed against things, not against three candles', () => {
+  const lit = (candles: number, health: number) => board({ life: 0 }, { life: 0, candles }, { health });
+  expect(heard(lit(3, 9), lit(3, 7))).toEqual(['hit']);
+  expect(heard(lit(3, 9), lit(2, 9))).toEqual(['slam']);
+});
+
+it('their turn is heard to begin, whatever ended yours', () => {
+  expect(heard({ ...board(), active: 'you' }, { ...board({}, { life: 17 }), active: 'foe' }, 'attack')).toEqual(['hit', 'theirs']);
 });
 
 it('one blow is one hit, though a beat for the clash and one for the hurt both show it', () => {
