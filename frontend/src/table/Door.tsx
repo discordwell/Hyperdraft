@@ -4,6 +4,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { late } from '../anew';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
+import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { dealLesson } from './lesson';
@@ -19,10 +20,10 @@ const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 export default function DoorPage() {
   const { game: id = '' } = useParams();
   const loaded = useGameModule(id);
-  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(null);
+  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(gamesHere);
   useEffect(() => {
     let live = true;
-    server.games().then((all) => live && setGames(all), () => live && setGames('failed'));
+    server.games().then((all) => live && setGames(all), () => live && setGames((had) => had ?? 'failed'));
     return () => {
       live = false;
     };
