@@ -2,7 +2,7 @@
 //   const R = road(toy); let s = R.start(seed, 'hard'); while (!R.over(s)) s = R.step(s, one of R.legal(s).key).state
 // At a stop he points at what he wants, and that costs nothing: `want` holds it, `then` is what she would be with it, and only `sail` does it. So a stop's choice can be taken back until she sails, and nothing is spent by a click.
 // Two kinds of fight: a short one against small foes, and a match against a captain (../../duel.md), who is known by name, ship and deck before he is chosen. While she fights, the keys are the toy's own. Every number stands in table.mjs.
-import { chart as deal, on, ways } from './chart.mjs'
+import { apart, chart as deal, on, ways } from './chart.mjs'
 import { dice } from './dice.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, KINDS, LUCK, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
@@ -50,14 +50,16 @@ export function road(toy) {
     return [...all.filter((id) => !ahead.includes(id)), ...all.filter((id) => ahead.includes(id))]
   }
 
-  /** The chart of an act with this toy's fights and captains on it. It is dealt once, when she comes to it. */
+  /** The chart of an act with this toy's fights and captains on it. It is dealt once, when she comes to it. Nobody waits twice on one way or abreast: where the captains of the act are too few for that, those come too whom she has not met in the act before. */
   function charted(s) {
-    const c = deal(s.seed, s.act), F = act(s.act), die = dice(s.seed, 'toy', s.act), bags = {}, opens = T.opens ?? {}, rows = []
+    const met = s.log.map((q) => q.id), F = act(s.act), mine = F.captains.filter((id) => !met.includes(id)), late = Array.from({ length: s.act }, (_, i) => act(s.act - 1 - i).captains).flat().filter((id) => !met.includes(id) && !mine.includes(id))
+    let captains = null; const lots = dice(s.seed, 'captains', s.act), c = deal(s.seed, s.act, (c) => { for (let n = 0; n <= late.length && !captains; n++) captains = apart(c, 'captain', [...mine, ...late.slice(0, n)], lots); return !!captains })
+    const die = dice(s.seed, 'toy', s.act), bags = {}, opens = T.opens ?? {}, rows = []
     /** One after another in an order by lot; when all have been, again. */
     const next = (name, list, ok) => { if (!bags[name]?.length) bags[name] = die.shuffle(list); const i = bags[name].findLastIndex(ok); return i >= 0 ? bags[name].splice(i, 1)[0] : list.find(ok) ?? bags[name].pop() }
     // What a fight begins with, where the toy says it (`opens`): never the same at two stops running, as long as there is another. (The lead, 2026-12-23: "no two stops running with the same first blow".)
     const unlike = (r, l) => { const near = [...(rows[r - 1] ?? []).filter((_, k) => on(c, r - 1, k).includes(l)).map((q) => q.id), ...(r === c.rows.length - 1 ? F.end : [])].map((id) => opens[id]).filter(Boolean); return (id) => !near.includes(opens[id]) }
-    const signals = spread(c, die, 'signal', Object.keys(SIGNALS).filter((k) => SIGNALS[k].acts.includes(s.act))), met = s.log.map((q) => q.id), fresh = F.captains.filter((id) => !met.includes(id)), captains = spread(c, die, 'captain', fresh.length > 1 ? fresh : F.captains); let n = 0, m = 0
+    const signals = spread(c, die, 'signal', Object.keys(SIGNALS).filter((k) => SIGNALS[k].acts.includes(s.act))); captains ??= spread(c, die, 'captain', F.captains); let n = 0, m = 0
     for (const [r, row] of c.rows.entries()) rows.push(row.map(({ kind, trade }, l) => {
       if (kind === 'fight') return { kind, trade, id: r === 0 && s.act === 0 && F.first?.length ? F.first[trade] ?? F.first[0] : next(trade, F.kinds[trade], unlike(r, l)) }
       if (kind === 'captain') return { kind, id: captains[m++] }
@@ -65,7 +67,7 @@ export function road(toy) {
     }))
     return { cross: c.cross, rows, end: die.of(F.end) }
   }
-  /** Which signal, or which captain, stands where. There are fewer of them than marks, so the same one stands twice, but as seldom as can be on one way or abreast. */
+  /** Which signal stands where. There are fewer of them than marks, so the same one stands twice, but as seldom as can be on one way or abreast. */
   function spread(c, die, kind, who) {
     const at = c.rows.flatMap((row, r) => row.map((q, l) => (q.kind === kind ? `${r}.${l}` : null)).filter(Boolean)), abreast = c.rows.map((_, r) => at.map((k, i) => (k.startsWith(`${r}.`) ? i : -1)).filter((i) => i >= 0)), together = new Map() // those that lie on one way or abreast, and how often: many ways pass the same ones
     for (const q of [...ways(c)].map((way) => way.map((l, r) => at.indexOf(`${r}.${l}`)).filter((i) => i >= 0)).concat(...Array(9).fill(abreast))) if (q.length > 1) { const k = q.join(); together.set(k, { q, n: (together.get(k)?.n ?? 0) + 1 }) }
