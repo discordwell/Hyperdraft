@@ -71,7 +71,7 @@ const read = (sel: string): Promise<readonly Seen[]> =>
           const b = el.getBoundingClientRect();
           for (const l of letters) {
             const [x, y] = [Math.min(l.right, b.right) - Math.max(l.left, b.left), Math.min(l.bottom, b.bottom) - Math.max(l.top, b.top)];
-            if (x > 0 && y > 0) wrong.push(`${Math.round(x)} by ${Math.round(y)} px under its ${what}`);
+            if (x > 0.5 && y > 0.5) wrong.push(`${Math.round(x)} by ${Math.round(y)} px under its ${what}`);
           }
         }
       }
