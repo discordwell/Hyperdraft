@@ -832,7 +832,7 @@ export function Fight(props: Props) {
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at({ ...styles, w: Math.min(styles.w, until - styles.x) })} />}
-      <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.17} />
+      <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...saidThen(m.said, "desk"), ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />
