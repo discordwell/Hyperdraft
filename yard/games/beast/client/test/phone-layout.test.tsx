@@ -26,7 +26,7 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, MARK_W, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -253,6 +253,23 @@ describe("the fight on a phone", () => {
           // The fallen lie on the stage.
           for (const f of l.fallen) expect(holds(f.box, l.stage, 2), `${where}: ${f.figure} on the stage`).toBe(true);
         }
+  });
+
+  // Regression (2026-12-23): four in the cage each had a quarter of its width for the sign of their next move, so the signs lay
+  // over each other: a hit of 10 read as 1, and an 8 was not seen at all.
+  it("gives every caged thing's sign its whole width, over the cage or over its own line, and lays none over another", () => {
+    for (const s of SIZES)
+      for (let n = 1; n <= MOST_THINGS; n++) {
+        const l = fightAt(s, n, { name: "all caged", stand: () => "cage" });
+        if (l.phone.crowded) continue;
+        const where = `${at(s)}, ${n} in the cage`;
+        const signs = [...l.phone.intents];
+        for (const [k, [uid, r]] of signs.entries()) {
+          expect(r.w, `${where}: ${uid}'s sign`).toBeGreaterThanOrEqual(Math.min(MARK_W - 2, l.lines.get(uid)!.w));
+          for (const [other, q] of signs.slice(k + 1)) expect(meets(r, q), `${where}: ${uid}'s sign over ${other}'s`).toBe(false);
+        }
+        for (const need of NEEDS) keep(phoneFightPage(l, need), where);
+      }
   });
 
   it("keeps him at least the figure gate's least, and the stage at least the figure band's share, at every size", () => {
