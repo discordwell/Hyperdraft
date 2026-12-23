@@ -24,13 +24,14 @@ afterEach(() => {
 });
 
 /** A finger held on a card, at its middle, that then goes through `way`. */
-function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12) {
+function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12, atOnce = false) {
   const from = 50 + 100 * CARDS.indexOf(uid);
   const said: { read: (number | null)[]; lifted: number | null } = { read: [], lifted: null };
   const at = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "touch", button: 0, clientX: x, clientY: y }) as unknown as PointerEvent;
   readByFinger({
     event: { pointerId: 1, clientX: from, clientY: 330, timeStamp: performance.now() } as PointerEvent,
     uid,
+    atOnce,
     under: (x) => CARDS[Math.max(0, Math.min(3, Math.floor(x / 100)))]!,
     row: () => ({ top: 300, bottom: 350 }),
     read: (uid) => said.read.push(uid),
@@ -67,6 +68,15 @@ describe("a finger held on a card of the hand", () => {
     const said = held([[250, 326], [280, 250]]);
     expect(said.read).toEqual([12, 13, null]);
     expect(said.lifted).toBe(13);
+  });
+
+  // Regression (looked at by finger, 2026-12-23): in a game that reads its cards in a low sheet of its own, a finger that
+  // stood still opened an explanation as high as the page over them all.
+  it("reads the card as it stands there, where the game has a look of its own, and from there as any", () => {
+    expect(held([]).read).toEqual([]);
+    expect(held([], 12, true).read).toEqual([12]);
+    expect(held([[350, 322]], 12, true).read).toEqual([12, 13, 14]);
+    expect(held([[150, 200]], 12, true).lifted).toBe(12);
   });
 
   it("goes on reading after it went up a little within the row", () => {

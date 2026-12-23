@@ -187,6 +187,7 @@ export class DragStore {
   private back: DragBack | null = null;
   private backs = 0;
   private laid: DragState | null = null;
+  private stands: Rect | null = null;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -198,8 +199,14 @@ export class DragStore {
 
   getBack = (): DragBack | null => this.back;
 
-  /** Where the pointer let this card go, in the drop that is being answered; null for any other card and at any other time. */
-  letGo = (uid: number): Rect | null => (this.laid?.uid === uid ? { x: this.laid.x - this.laid.grab.x, y: this.laid.y - this.laid.grab.y, w: this.laid.w, h: this.laid.h } : null);
+  /** Where the held card is drawn while a place of its own keeps it (DragLayer.tsx `at`), and it is let go from; null while it goes with the pointer. */
+  standsAt = (at: Rect | null): void => void (this.stands = at);
+
+  /** Where a held card is seen. */
+  private seen = (s: DragState): Rect => this.stands ?? { x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h };
+
+  /** Where this card was let go, in the drop that is being answered; null for any other card and at any other time. */
+  letGo = (uid: number): Rect | null => (this.laid?.uid === uid ? this.seen(this.laid) : null);
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
   drop(held: DragState, ask: () => DropResult): DropResult {
@@ -212,13 +219,14 @@ export class DragStore {
   }
 
   set(s: DragState | null): void {
+    if (this.state === null) this.stands = null;
     this.state = s;
     for (const fn of [...this.listeners]) fn();
   }
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState, refused = false): void {
-    this.fly({ uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
+    this.fly({ uid: s.uid, from: s.from, ...this.seen(s), refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
   }
 
   /** A card that lay at `lay` and is in the hand now goes home from there, as large as it lay. False where the hand has it not. */
@@ -272,12 +280,15 @@ export type Row = Pick<HTMLElement, "scrollLeft" | "scrollWidth" | "clientWidth"
 /**
  * The hand's row a finger's press may slide: the nearest box round the pressed card, inside the hand's zone, that scrolls
  * along and holds more than it shows. Null for a hand that fits, and for a press that is no card of the hand's.
+ *
+ * Regression (a hand of ten on a phone, 2026-12-23): a finger's press lands on whatever a card is drawn with, an SVG as
+ * often as not, and that is no `HTMLElement`: the row was not found, and could not be slid at all.
  */
 export function handRow(target: EventTarget | null): HTMLElement | null {
-  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return null;
+  if (typeof Element === "undefined" || !(target instanceof Element)) return null;
   const zone = target.closest<HTMLElement>('[data-zone="hand"]');
-  for (let el: HTMLElement | null = target; zone !== null && el !== null && zone.contains(el); el = el.parentElement)
-    if (el.scrollWidth - el.clientWidth > 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el;
+  for (let el: Element | null = target; zone !== null && el !== null && zone.contains(el); el = el.parentElement)
+    if (el.scrollWidth - el.clientWidth > 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el as HTMLElement;
   return null;
 }
 
