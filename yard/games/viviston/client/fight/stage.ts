@@ -71,7 +71,7 @@ const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns}
 
 /** What the board needs of her: what her body answers and is told (`../ship.ts`), her arms, and what is on her back. */
 export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "shard"> & {
-  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang">): void;
+  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "lights">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
   /** These of them are not on her back any more. */
@@ -1533,6 +1533,7 @@ export class Stage {
     this.gap(t, v);
     if (!busy) this.wayOut(t);
     this.teach(t, v);
+    this.shines();
     this.plates([...this.signs.keys()].filter((k) => k.endsWith(" next") && this.rest !== null && !rules.next(v)?.free.has(k.slice(0, -5))).length);
     this.word(t, v);
     this.effects(t, this.fx.filter((e) => e.k !== "dust"));
@@ -1915,6 +1916,10 @@ export class Stage {
     if (says !== null) { const px = this.phone ? 11 : SMALL * z; this.changed(0, 1, () => plated(t, says, at.x, y + 30 * z, px, WARN, "center", "sans"), () => write(t, says, at.x, y + 30 * z, px, "#ffb3a5", "center", "sans")); }
     t.restore();
   }
+  /** What of her is lit in this picture: for a body that rests its hands the rib and the container themselves say that they are meant, and nothing is drawn over them (asked for so, 2026-12-23). */
+  private kindled = new Map<string, number>(); private shone = "";
+  private kindles(id: string | undefined, how: number): void { if (id !== undefined && how > 0) this.kindled.set(id, Math.max(this.kindled.get(id) ?? 0, Math.round(how * 20) / 20)); }
+  private shines(): void { if (this.o.her.rests !== true) return; const all = [...this.kindled].map((q) => q.join(" ")).sort().join(); if (all !== this.shone) { this.shone = all; this.o.her.tell({ lights: Object.fromEntries(this.kindled) }); } this.kindled = new Map(); }
   /** From the place before a rib down to that rib, as a path. */
   private belongs(t: CanvasRenderingContext2D, rib: number, s: Spot): void { const z = this.z, p = this.rib(rib); t.moveTo(s.x, s.y + 40 * z); t.lineTo(p.x, p.y - 36 * z); t.moveTo(p.x + 58 * z, p.y); t.ellipse(p.x, p.y, 58 * z, 36 * z, 0, 0, 7); }
   /** Where what is held may go, or, quieter, what is pointed at. */
@@ -1942,7 +1947,8 @@ export class Stage {
       t.save(); t.globalAlpha = (hot ? 1 : 0.62) * dim; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
       if (!hot) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();
-      if (/^r\d$/.test(to)) {
+      if (/^r\d$/.test(to) && this.o.her.rests === true) this.kindles(`rib:${to.slice(1)}`, hot ? 1 : this.grab === null ? 0.2 : 0.4);
+      else if (/^r\d$/.test(to)) {
         // A rib that a hand takes hold of itself is marked on her belly too, where its wound would be: that and the place above it are one goal (2026-12-22).
         const rib = Number(to.slice(1)), up = this.frontOf(rib), itself = verb !== "put";
         t.roundRect(up.x - 58 * z, up.y - 40 * z, 116 * z, 80 * z, 12 * z);
@@ -1951,6 +1957,7 @@ export class Stage {
         if (this.grab !== null) { t.globalAlpha = 1; t.fillStyle = hot ? "rgba(255,210,122,.34)" : "rgba(9,16,18,.38)"; t.fill(); t.strokeStyle = hot ? C.lamp : C.bone; t.lineWidth = (hot ? 5 : 3) * z; }
         if (hot && !itself) this.belongs(t, rib, up);
       }
+      else if (this.o.her.rests === true && this.berths.has(to) && thingOf(this.view as Fight, to)?.home != null) this.kindles(this.berths.get(to), hot ? 1 : this.grab === null ? 0.2 : 0.35);
       else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
       else t.arc(s.x, s.y, isWound(to) ? 58 * z : s.r - 5 * z, 0, 7);
       // Dark under light, so that it stands out from skin and from the sky; never filled, as a number may stand in it.
@@ -1958,7 +1965,8 @@ export class Stage {
       t.stroke(); t.setLineDash([]);
       // A container taken from her back stands before the rib it lay at: which one that is shows before it is let go of (asked for so by the lead, 2026-12-22).
       const stands = hot && this.grab !== null && thingOf(this.view as Fight, to)?.home != null ? thingOf(this.outlook?.then ?? (this.view as Fight), to)?.rib : null;
-      if (stands != null) { const at = this.frontOf(stands); t.strokeStyle = C.lamp; t.fillStyle = "rgba(255,210,122,.34)"; t.beginPath(); t.roundRect(at.x - 58 * z, at.y - 40 * z, 116 * z, 80 * z, 12 * z); t.fill(); this.belongs(t, stands, at); t.stroke(); this.comes(t, to, at); }
+      if (stands != null && this.o.her.rests === true) { this.kindles(`rib:${stands}`, 1); this.comes(t, to, this.frontOf(stands)); }
+      else if (stands != null) { const at = this.frontOf(stands); t.strokeStyle = C.lamp; t.fillStyle = "rgba(255,210,122,.34)"; t.beginPath(); t.roundRect(at.x - 58 * z, at.y - 40 * z, 116 * z, 80 * z, 12 * z); t.fill(); this.belongs(t, stands, at); t.stroke(); this.comes(t, to, at); }
       // Two things to do at one place: each has its name, over it or under it. Of a hand they are named when it is the one that is meant: there are many hands.
       const call = this.calls.get(m.key);
       if (names && call !== undefined) {
@@ -2201,6 +2209,8 @@ export class Stage {
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { if (!leads()) learnt("move"); this.lesson = null; return; }
     const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
+    // The container that is taken lights up as it is reached, and the rib it will stand before.
+    const crate = thingOf(v, move.to), rib = /^r\d$/.test(move.to ?? "") ? move.to!.slice(1) : (crate?.home ?? null), near = ease(2 * at - 1) * Math.max(0, fade); if (rib !== null) this.kindles(`rib:${rib}`, near); if (crate !== undefined) this.kindles(this.berths.get(crate.id), near);
     t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
     t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.

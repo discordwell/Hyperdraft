@@ -57,7 +57,7 @@ export function lead<S extends Turns>(table: Table<S>, steps: readonly Step<S>[]
     const l = steps[at] as Step<S>, mine = ++run, last = at + 1 >= steps.length, next = { word: last ? "Done" : "Next", go: last ? out("done") : () => ask(at + 1) };
     const box = (now: S): void => {
       const it = told(l, now), good = it.good;
-      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), { word: "Skip", is: "skip", go: out("skipped") }] });
+      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), /* beside Done there is nothing left to skip (asked for so, 2026-12-23) */ ...(last && good !== null ? [] : [{ word: "Skip", is: "skip" as const, go: out("skipped") }])] });
     };
     let newest = l.state;
     table.begin(l.state, (now, key) => opens(l, now, key), (now, shown) => {

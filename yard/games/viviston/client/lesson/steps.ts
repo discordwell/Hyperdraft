@@ -39,40 +39,41 @@ const gripOn = (s: State, id: string): number => door.ask(s).gripOn(id);
 const box = (s: State): State["things"][number] | undefined => s.things.find((x) => x.id === hand(s, "a0")?.on);
 const PALM = book.cards["palm"]?.grip ?? 0;
 
-/** Laid when the lesson begins, and not before. */
+/** Laid when the lesson begins, and not before. Its ships are of the first act, as they are met right after it: both strike every turn and do nothing else here. */
 export const steps = (): readonly Step<State>[] => [
   {
-    over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "porter" }] }), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
+    over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13 }] }), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
     asks: "Drag the hand onto the ship.",
-    then: ["It stays there by itself. End the turn.", (s, was) => `It took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off the hull, and is 1 weaker now. End the turn again.`],
+    // "7 to catch" stands at the ship from the first moment on (asked for so, 2026-12-23).
+    then: [(s) => `The hand stays there. Its grip is ${gripOn(s, "f1")}, and it takes ${ship(s, "f1")?.pull} to catch the ship. End the turn.`, (s, was) => `It took ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)} off the hull, and is 1 weaker now. End the turn again.`],
     good: (s) => hand(s, "a0")?.on === "f1", answer: "A hand stays where you put it. It squeezes as each turn ends, and gets 1 weaker each time.",
   },
   {
     // "The container took the blow": the lead's words, 2026-12-23.
-    over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "porter", strikes: 4 }] }), moves: /^grab:a0:c/, also: /^put:c/, given: (s) => box(s) !== undefined,
+    over: "Cover", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 4 }] }), moves: /^grab:a0:c/, also: /^put:c/, given: (s) => box(s) !== undefined,
     asks: (s) => `The ship will strike for ${ship(s, "f1")?.acts[0]?.n}. Drag the hand onto a container.`,
     then: [(s) => (box(s)?.rib === ship(s, "f1")?.acts[0]?.rib ? "The container stands in front of the rib. End the turn." : "The blow comes to another rib. Drag the container there.")],
     good: (s) => wounded(s) === 0, answer: (s) => `The container took the blow, and has ${box(s)?.n} left.`, wrong: "The container stood in front of another rib, and the blow opened a wound.",
   },
   {
-    over: "Catch", state: position({ hands: ["palm", "palm"], ships: [{ kind: "porter", strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
-    asks: (s) => (gripOn(s, "f1") === 0 ? `It takes a grip of ${ship(s, "f1")?.pull} to catch it. Drag both hands onto it.` : `That is ${gripOn(s, "f1")} of ${ship(s, "f1")?.pull}. Drag the other hand onto it too.`),
+    over: "Catch", state: position({ hands: ["palm", "palm", "palm"], ships: [{ kind: "wrecker", hull: 13, strikes: 1 }] }), moves: /^grab:a\d:f1$/, given: (s) => door.ask(s).caught("f1"),
+    asks: (s) => (gripOn(s, "f1") === 0 ? `It takes a grip of ${ship(s, "f1")?.pull} to catch it. Drag all three hands onto it.` : `That is ${gripOn(s, "f1")} of ${ship(s, "f1")?.pull}. Drag the next hand onto it too.`),
     then: ["Caught. It can't strike now. End the turn."],
     good: (s) => wounded(s) === 0, answer: (s, was) => `It did not strike, and lost ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)}.`,
   },
   {
-    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "porter", hull: 6, tame: true }, { kind: "pigeon", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
-    asks: "It was caught last turn too, so it can be thrown. Drag it onto the other ship.", then: [],
+    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "clerk", hull: 6, tame: true }, { kind: "wrecker", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
+    asks: "The ship in the hand was caught last turn too, so it can be thrown. Drag that ship onto the other one.", then: [],
     good: (s) => ship(s, "f2") === undefined, answer: (_, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`; },
   },
   {
-    over: "Wound", state: position({ hands: ["palm"], ships: [{ kind: "porter" }], wounds: { 2: 5 } }), moves: /^grab:a0:w2$/, given: (s) => hand(s, "a0")?.on === "w2",
+    over: "Wound", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13 }], wounds: { 2: 5 } }), moves: /^grab:a0:w2$/, given: (s) => hand(s, "a0")?.on === "w2",
     asks: (s) => `This wound bleeds ${wounded(s)} every turn. Drag the hand onto it.`,
     then: ["The hand closes some of it before it bleeds. End the turn.", (s, was) => `Only ${was.blood - s.blood} bled. End the turn again.`],
     good: (s) => wounded(s) === 0, answer: "It is closed, and bleeds no more.",
   },
   {
-    over: "Let go", state: position({ hands: ["palm"], ships: [{ kind: "porter" }], on: { a0: ["f1", 1] } }), moves: /^drop:a0$/, given: (s) => hand(s, "a0")?.on === null,
+    over: "Let go", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13 }], on: { a0: ["f1", 1] } }), moves: /^drop:a0$/, given: (s) => hand(s, "a0")?.on === null,
     asks: (s) => `This hand is tired, with ${hand(s, "a0")?.grip} left of ${PALM}. Drag it back down, and it lets go.`, then: ["It does nothing more this turn. End the turn."],
     good: (s) => hand(s, "a0")?.grip === PALM, answer: `It is back with all ${PALM}. A hand that lets go comes back fresh.`,
   },
