@@ -220,13 +220,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
     guide?.changed?.(); const q = p.ship && ship(p.ship); if (q) fly(q.cell, 'taken back', 'held')
   }
+  /** The blow that ends a match: there is no next turn, and what speaks of one goes out, his and hers. (The lead, 2026-12-23: "so that nothing but things is in the picture".) */
+  const fell = () => !guide && !!rules.over(S) && (hull <= 0 || V.him && his <= 0), falls = () => { if (fell() && !root.matches('.fell')) draw() }
   function land(what, d) {
-    if (what === 'hit' && d.to === 'him' || what === 'ram') { for (const [who, n] of what === 'hit' ? [['him', d.dmg]] : d.by === 'both' ? [['me', d.dmg], ['him', d.cost]] : [[d.to, d.dmg], [d.by, d.cost]]) if (who === 'him') his -= n; else hull -= n; gauge() }
+    if (what === 'hit' && d.to === 'him' || what === 'ram') { for (const [who, n] of what === 'hit' ? [['him', d.dmg]] : d.by === 'both' ? [['me', d.dmg], ['him', d.cost]] : [[d.to, d.dmg], [d.by, d.cost]]) if (who === 'him') his -= n; else hull -= n; gauge(); falls() }
     if (what === 'act' && d.do === 'move' && d.id === 'me') frame(V, F, 3, true)
     if (what === 'act' && d.do === 'dies') frame(V, null, 0.9, true) // nobody goes on from here: the panes go with the ship
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (what === 'gone' && d.lights) { hull += d.lights; gauge(); sc.voice.mends(d.lights) } // what comes back with it
-    if (what === 'hit' && d.to === 'me') { hull -= d.dmg || 0; gauge() } // her bar loses it in the moment of the blow, whatever the page says about it
+    if (what === 'hit' && d.to === 'me') { hull -= d.dmg || 0; gauge(); falls() } // her bar loses it in the moment of the blow, whatever the page says about it
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
@@ -310,7 +312,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
+    root.classList.toggle('fell', fell()); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted)); root.classList.toggle('sending', !!ship(drag?.uid ?? lifted))
     if (!drag && !lifted) sc.lift(null)
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else { drawSix(); apart() } low.done(); high.done(); return }
@@ -766,7 +768,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
     tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or no button was: that makes no sound of its own, but from now on she may be heard. */ wakes, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
-  const api = { esc, balks: hit.balks, get review() { return match() ? review : null }, felled: killed, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, get begins() { return giving() }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
+  const api = { esc, balks: hit.balks, get review() { return match() ? review : null }, felled: killed, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, get begins() { return giving() }, costs: cost, get busy() { return busy }, get fell() { return fell() }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {

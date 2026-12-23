@@ -7,8 +7,8 @@ import { bake, hue } from './build.js'
 import { clamp, ownU, smooth } from './look.js'
 import { steel } from './steel.js'
 
-/** Seconds: from one bay to the next, until it breaks, and until whoever waits for it may go on. LONG: what broke longer ago than this lies still */
-export const RUNS = 0.10, BREAKS = 1.35, DIES = 3.3, LONG = 60
+/** Seconds: from one bay to the next, until it breaks, and until whoever waits for it may go on. LONG: what broke longer ago than this lies still. EMBER: so much of the heat stays along the break; a wreck is dark on black, and one sees it by that (the lead, 2026-12-23) */
+export const RUNS = 0.10, BREAKS = 1.35, DIES = 3.3, LONG = 60, EMBER = 0.4
 const WALLS = [35, -63], MIDDLE = -14, REACH = 26, WIDE = 9, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const breaks = (x) => (Math.abs(x - MIDDLE) < 44 ? WALLS : [WALLS.slice().sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0]])
 /** Where the skin ends at a break: a zigzag across the hull, another one at every height, and what lies higher is torn away farther. at: which of its corners, WIDE apart. s: 1 on the bow's side of it, -1 on the stern's */
@@ -31,7 +31,7 @@ function between(geo, lo, hi, from, to) {
 }
 /** what one sees through a break: the inside of the hull, its ribs, and next to the break the fire that soon has nothing left to burn */
 const inside = (own, side) => new T.ShaderMaterial({ toneMapped: false, side: T.BackSide, uniforms: { ...own, uFire: { value: new T.Vector3(...rgb(side === 'you' ? INK.hersShot : INK.foeShot)) }, uWall: { value: new T.Vector3(...rgb(side === 'you' ? INK.herSide : INK.himToo)) } }, vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
-  fragmentShader: `varying vec3 vL; uniform vec3 uFire, uWall, uBreak; void main(){ float d = min(abs(vL.x - uBreak.x), abs(vL.x - uBreak.y)); vec3 c = mix(${vec(INK.space)}, uWall, step(0.70, fract(vL.x/8.0)) > 0.5 || fract(vL.y/9.0) > 0.8 ? 0.62 : 0.24); gl_FragColor = vec4(d < 15.0*uBreak.z ? ${vec(INK.fire)} : d < 40.0*uBreak.z ? uFire : c, 1.0); }` })
+  fragmentShader: `varying vec3 vL; uniform vec3 uFire, uWall, uBreak; void main(){ float d = min(abs(vL.x - uBreak.x), abs(vL.x - uBreak.y)); vec3 c = mix(${vec(INK.space)}, uWall, step(0.70, fract(vL.x/8.0)) > 0.5 || fract(vL.y/9.0) > 0.8 ? 0.62 : 0.24); gl_FragColor = vec4(d < 15.0*uBreak.z ? ${vec(INK.fire)} : d < (12.0 + 30.0*fract(sin(floor(vL.y/6.0)*12.9 + floor(vL.z/11.0)*78.2)*43758.5))*uBreak.z ? uFire : c, 1.0); }` })
 const none = new T.BufferGeometry(); none.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3))
 /** a shape nobody sees, so that the machine knows how to paint an inside before it is wanted */
 export const ready = () => { const m = new T.Mesh(none, inside({ uBreak: { value: V(1e5, 1e5, 0) } }, 'you')); m.frustumCulled = false; return m }
@@ -81,7 +81,7 @@ function first(p, e, t, light, eye) {
 /** How it lies t seconds after the blow, and what of it changes the shadows. eye: where it is looked at from */
 export function lies(p, clock, light, still, eye) {
   const e = p.end, t = clock - e.t0, u = t - e.breaks, open = u >= 0, own = e.own.breaks ? Math.min(t, 20) * 90 : 0; p.uni.uEnd.value.y = e.own.breaks ? (open ? 400 : t / e.breaks * 200) /* the last bay goes out when he breaks */ : clamp(t / BREAKS) * 400; e.all.visible = open; whole(p, !open); if (own) first(p, e, t, light, eye); if (!open) return own
-  const goes = (u) => (u <= 0 ? 0 : 0.30 * (1 - Math.exp(-u / 0.30)) + 0.70 * (1 - Math.exp(-u / 4))), parts = (u) => { const k = goes(u); return e.near ? k + (0.4 - k) * e.near : k } /* near: its parts lie nearer to each other, and still, where it is looked at as one ship (../board/after.js) */, cut = (j) => u - Math.min(e.lets(j), e.lets(j + 1)), far = parts(u); e.fire.z = Math.max(0, 1 - u / 1.9)
+  const goes = (u) => (u <= 0 ? 0 : 0.30 * (1 - Math.exp(-u / 0.30)) + 0.70 * (1 - Math.exp(-u / 4))), parts = (u) => { const k = goes(u); return e.near ? k + (0.4 - k) * e.near : k } /* near: its parts lie nearer to each other, and still, where it is looked at as one ship (../board/after.js) */, cut = (j) => u - Math.min(e.lets(j), e.lets(j + 1)), far = parts(u); e.fire.z = Math.max(EMBER * (1 - (e.near ?? 0)), 1 - u / 1.9)
   for (const [i, g] of e.pieces.entries()) { const far = parts(u - e.lets(i)); g.position.copy(g.pivot).addScaledVector(g.to, far); g.rotation.set(...g.turns.map((a) => a * far)); for (const q of g.parts) { for (let i = 0; i < 6; i++) { if (g.has(i)) q.from.getMatrixAt(i, M); q.setMatrixAt(i, g.has(i) ? M : NIL) } q.instanceMatrix.needsUpdate = true } }
   // small pieces of plate about each break: they go farther and turn for as long as one looks
   for (let i = 0; i < e.bits.count; i++) { const j = Math.floor(i / CHIPS), c = e.list[j], far = parts(cut(j)), r = (n) => rnd(i, 11 + n), a = r(0) * Math.PI * 2, d = far * (18 + 62 * r(1) ** 1.5), v = (n) => (r(n) - 0.5) * (still ? 0 : 0.34) * t; O.position.set(c + (r(2) - 0.5) * 22 + Math.cos(a) * d * 0.6 + e.way[0] * far, 6 + r(3) * 26 + (r(4) - 0.4) * d * 0.7, (r(5) - 0.5) * 84 + Math.sin(a) * d - e.s * 12 * far + e.way[1] * far); O.rotation.set(r(6) * 6 + v(7), r(8) * 6 + v(9), r(9) * 6 + v(6)); O.scale.setScalar(far ? 0.5 + 1.1 * r(10) ** 2 : 0); O.updateMatrix(); e.bits.setMatrixAt(i, O.matrix) } e.bits.instanceMatrix.needsUpdate = true
