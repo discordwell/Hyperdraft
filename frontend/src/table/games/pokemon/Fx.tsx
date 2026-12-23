@@ -134,9 +134,9 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     if (!by || !at.length || !c || still() || typeof by.animate !== 'function') return;
     const spots = [by, ...at].map((e): Spot => { const r = e.getBoundingClientRect(); return { ...mid(r), w: r.width, h: r.height }; });
     const [a, ...all] = spots;
-    const under = by.style.zIndex;
-    by.style.zIndex = '30'; // not one of the animated things: that would paint the card anew for every picture
-    const over = () => { by.style.zIndex = under; };
+    const stand = by.closest<HTMLElement>('.pk-front, .pk-spot') ?? by;
+    stand.style.setProperty('z-index', '43', 'important'); // over the one it strikes; not one of the animated things: that would paint the card anew for every picture
+    const over = () => { stand.style.removeProperty('z-index'); };
     const acts = by.animate(acted(strike.body, a, all[0]), { duration: ms * END });
     acts.finished.then(over, over);
     const hold = strike === HAUNT ? 0 : holds(beat.n ?? 0);
@@ -156,8 +156,8 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     after.width = Math.ceil(c.canvas.width / 4);
     after.height = Math.ceil(c.canvas.height / 4);
     const court = colour ? c.canvas.closest<HTMLElement>('.pk') : null;
-    if (court) court.dataset.struck = '';
-    const lights = setTimeout(() => { delete court?.dataset.struck; }, ms * 1.25 + hold);
+    if (court) court.dataset.struck = 'dark';
+    const lights = [setTimeout(() => { if (court) court.dataset.struck = 'light'; }, ms * 1.25 + hold), setTimeout(() => { delete court?.dataset.struck; }, ms * 1.25 + hold + 300)];
     let frame = 0, seen = performance.now();
     const began = seen;
     const next = (now: number) => {
@@ -186,7 +186,7 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
     return () => {
       cancelAnimationFrame(frame);
       stop.forEach(clearTimeout);
-      clearTimeout(lights);
+      lights.forEach(clearTimeout);
       delete court?.dataset.struck;
       over();
     };
