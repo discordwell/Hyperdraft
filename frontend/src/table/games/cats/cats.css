@@ -61,17 +61,30 @@
 .cats-more { position: absolute; left: calc(var(--h) * -.98); top: calc(var(--h) * .16); display: flex; align-items: center; gap: calc(var(--h) * .05); height: calc(var(--h) * .4); padding: 0 calc(var(--h) * .11); border-radius: calc(var(--h) * .1); color: #fff; background: #2f58b8; box-shadow: inset 0 0 0 calc(var(--h) * .03) #f6f5ee, calc(var(--h) * .02) calc(var(--h) * .04) calc(var(--h) * .06) rgb(25 15 50 / .45); pointer-events: auto; }
 .cats-more > svg:first-child { height: calc(var(--h) * .22); }
 .cats-more[data-none] { visibility: hidden; }
-.cats-ticket { position: relative; z-index: 3; display: grid; place-items: center; font-size: calc(var(--h) * .56); padding: .24em .34em; border-radius: .22em; color: #fff; background: #6d6285; rotate: 4deg; box-shadow: inset 0 0 0 .07em rgb(255 255 255 / .7), 1px 3px 5px rgb(25 15 50 / .45); animation: t-pop .14s; }
+.cats-ticket { position: relative; z-index: 3; display: grid; place-items: center; font-size: calc(var(--h) * .56); padding: .24em .34em; --c: .22em; border-radius: var(--c); color: #fff; background: #6d6285; rotate: 4deg; box-shadow: inset 0 0 0 .07em rgb(255 255 255 / .7), 1px 3px 5px rgb(25 15 50 / .45); animation: t-pop .14s; }
 .cats-ticket[data-way=good] { background: var(--t-good); }
 .cats-ticket[data-way=bad] { background: var(--t-bad); rotate: -4deg; }
-.cats-ticket[data-kind=better] { border-radius: 99px; }
-.cats-ticket small { font: 700 max(12.5px, .32em)/1 var(--t-font); margin-top: .3em; white-space: nowrap; }
+.cats-ticket[data-kind=better] { --c: 99px; }
+.cats-ticket b { display: flex; align-items: center; gap: .16em; }
+.cats-ticket small { font: 700 max(12.5px, .32em)/1 var(--t-font); white-space: nowrap; }
+.cats-ticket > small { margin-bottom: .3em; }
+/* two ends of one trick: two halves of a ticket, torn along the dots */
+.cats-torn { position: relative; z-index: 3; display: flex; }
+.cats-torn > .cats-ticket:not(:only-child) { rotate: none; }
+.cats-torn > .cats-ticket[data-kind=better]:has(> small) { padding-inline: .62em; --c: .8em; }
+.cats-torn > .cats-ticket:not(:last-child) { border-radius: var(--c) 0 0 var(--c); }
+.cats-torn > .cats-ticket + .cats-ticket { border-radius: 0 var(--c) var(--c) 0; margin-left: -.07em; }
+.cats-torn > .cats-ticket + .cats-ticket::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; border-left: .1em dotted #fff; }
 .cats-tickets { position: absolute; left: calc(var(--h) * .72); top: calc(var(--h) * -.92); display: flex; gap: calc(var(--h) * .12); }
 .cats-sign[data-dim] .cats-tickets { opacity: .4; }
-.cats-score .cats-ticket { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .34); font-size: calc(var(--h) * .44); }
-.cats[data-phone] .cats-score .cats-ticket small { font-size: 11px; margin-top: 2px; }
-.cats[data-phone] .cats-score[data-who=foe] .cats-ticket { bottom: auto; right: auto; left: calc(var(--h) * -.62); top: calc(var(--h) * .56); }
-.cats[data-phone] .cats-score[data-who=you] .cats-ticket { right: auto; left: calc(var(--h) * .52); bottom: calc(var(--h) * -.36); }
+.cats-score .cats-ticket { font-size: calc(var(--h) * .44); }
+.cats-score > :is(.cats-ticket, .cats-torn) { position: absolute; right: calc(var(--h) * -1.36); bottom: calc(var(--h) * .44); }
+.cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: calc(var(--h) * .38); }
+.cats[data-phone] .cats-ticket small { font-size: 11px; }
+.cats[data-phone] .cats-ticket > small { margin-bottom: 2px; }
+.cats[data-phone] .cats-torn > .cats-ticket[data-kind=better]:has(> small) { padding-inline: .4em; }
+.cats[data-phone] .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: auto; right: auto; left: calc(var(--h) * -.62); top: calc(var(--h) * .56); }
+.cats[data-phone] .cats-score[data-who=you] > :is(.cats-ticket, .cats-torn) { right: auto; left: calc(var(--h) * .52); bottom: calc(var(--h) * -.36); }
 .cats-mouths { position: absolute; top: calc(var(--h) * .62); display: flex; gap: calc(var(--h) * .09); padding: calc(var(--h) * .09) calc(var(--h) * .14); border-radius: 99px; background: rgb(28 18 52 / .72); }
 .cats-mouths i { width: calc(var(--h) * .25); height: calc(var(--h) * .25); border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--h) * .035) #dcd3e4; }
 .cats-mouths i[data-on] { background: #ffd978; box-shadow: none; }
@@ -172,6 +185,9 @@
 .cats[data-phone] .cats-tools .t-controls { gap: 8px; }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
+/* what is picked says itself on the button: the longest takes four lines, and grows upwards */
+.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-controls { grid: 100% / 92px minmax(0, 1fr); align-items: end; }
+.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-end { height: auto; min-height: 100%; font-size: 14.5px; line-height: 1.04; text-wrap: balance; }
 .cats-ribbon { position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
 .cats-ribbon b { margin-right: .3em; font: italic 700 15.5px/1.1 var(--t-display); }
 .cats-ribbon i { opacity: .74; }

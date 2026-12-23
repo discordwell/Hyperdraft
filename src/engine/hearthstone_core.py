@@ -928,15 +928,25 @@ class Game:
                 return [Move("play", card.id, t) for t in found] + ([Move("play", card.id)] if d.may else [])
         return [Move("play", card.id)]
 
-    def burns_left(self, seat: int) -> int:
-        """How many cards ``seat`` may still burn from its hand this turn."""
+    def _extra_left(self, seat: int) -> int:
+        """How many cards ``seat`` may still burn on top of the turn's one card, in or out."""
         s = self.sides[seat]
         extra = -s.extra_burns
         for m in s.board:
             on = CARDS[m.key].on
             if on and "burns" in on:
                 extra += on["burns"]
-        return (not s.tended) + max(0, extra)
+        return max(0, extra)
+
+    def burns_left(self, seat: int) -> int:
+        """How many cards ``seat`` may still burn from its hand this turn."""
+        return (not self.sides[seat].tended) + self._extra_left(seat)
+
+    def may_take(self, seat: int) -> bool:
+        """Whether the turn's one card may still come out of the hearth. While an extra burn is left, a burn already made was that
+        one: burning first and taking back second comes to the same as the other way round."""
+        s = self.sides[seat]
+        return not s.tended or s.tended == "burn" and self._extra_left(seat) > 0
 
     def burn_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
@@ -960,7 +970,7 @@ class Game:
 
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
-        if s.tended:
+        if not self.may_take(seat):
             return self._had(s)
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
@@ -1221,7 +1231,8 @@ class Game:
             raise Illegal("That is not a target")
         if s.tended:
             s.extra_burns += 1
-        s.tended = "burn"
+        else:
+            s.tended = "burn"
         s.hand.remove(card)
         self.burn(seat, card, move.target, down=CARDS[card.key].is_trap)
 
@@ -1231,7 +1242,10 @@ class Game:
             raise Illegal("It is not in your hearth")
         if (why := self.take_refusal(seat)) is not None:
             raise Illegal(why)
-        self.sides[seat].tended = "take"
+        s = self.sides[seat]
+        if s.tended:
+            s.extra_burns += 1
+        s.tended = "take"
         self.take_back(seat, move.src)
 
     def _power(self, move: Move) -> None:
