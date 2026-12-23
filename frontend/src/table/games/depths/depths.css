@@ -143,11 +143,13 @@
 @keyframes dp-read { from { opacity: 0; } }
 @keyframes dp-wakes { from { transform: scaleY(.24); } }
 @keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
-.dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
+.dp-foe { --s: 32px; position: absolute; z-index: 13; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; pointer-events: none; } /* over a boat at the Surface, as it is drawn */
+.dp:not([data-lost]) > .dp-foe > * { pointer-events: auto; }
 .dp-foe > span { display: inline-flex; align-items: center; }
 .dp-chart { height: calc(var(--s) * 1.12); width: auto; display: block; }
 .dp-count .dp-chart + .dp-chart { margin-left: calc(var(--s) * -.62); }
 .dp-count .t-stat { margin-left: 7px; font: 400 27px/1 var(--dp-face); color: var(--dp-salt); text-shadow: 0 1px 4px #0a1a20; }
+.dp-lost { position: absolute; z-index: 2; inset: 0 -9px -8px 0; } /* its number too */
 .dp .t-pile-count { background: none; padding: 0; right: -9px; bottom: -8px; min-width: 0; color: var(--dp-salt); font: 400 20px/1 var(--dp-face); text-shadow: 0 1px 3px #06181f, 0 0 4px #06181f, 0 0 2px #06181f; }
 .dp-purse { position: absolute; z-index: 9; left: 24px; bottom: 18px; display: flex; align-items: center; gap: 20px; }
 .dp-dial, .dp-rack { all: unset; position: relative; cursor: help; }
@@ -351,6 +353,11 @@
   .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
   .dp-step { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
   .dp-step svg { width: 28px; } .dp-step .dp-again { width: 56px; height: 56px; }
+}
+@media (max-width: 379px) { /* the numbers of your deck and wrecks end before the button beside them */
+  .dp-purse { left: 8px; gap: 8px; }
+  .dp-controls.t-controls { gap: 6px; }
+  .dp-controls .t-undo { width: 48px; height: 48px; }
 }
 /* A phone on its side: the hand has all the width between the purse and the buttons. */
 @media (min-width: 700px) and (max-height: 479px) {

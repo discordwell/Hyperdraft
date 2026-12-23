@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
 import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
@@ -69,7 +70,7 @@ export default defineGame<DepthsBoard>({
   about: (card, id, board) => {
     if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: 'Nobody on your side has found it.', glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
-    return { text: [card.text, counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: card.text || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
+    return { text: [toReader(card), counts(card), stands(card, id, board)].filter(Boolean).join('\n') || undefined, announced: toReader(card) || null, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),

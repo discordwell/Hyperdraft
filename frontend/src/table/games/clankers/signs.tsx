@@ -195,6 +195,33 @@ export function Sign({ kind, n, next, gone = false, went = false, off, turns, si
   );
 }
 
+/** Turns until overtime, and then what one takes: an alarm clock. The same dial without its bells is compute. */
+export const Hours = ({ n }: { n: Number_ }) => (
+  <span className="clk-hours">
+    <svg viewBox="-1.5 -1.6 3 3" aria-hidden>
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`scale(${side} 1)`} stroke="#3e2a0a" strokeWidth=".09" strokeLinejoin="round">
+          <path d="M.5 .8 1 1.28" strokeWidth=".3" /><path d="M.34-1.22A.62 .62 0 0 1 1.3-.52Z" fill="#c64a22" />
+        </g>
+      ))}
+    </svg>
+    <Sign kind="dial" n={n} />
+  </span>
+);
+
+/** It stays exhausted next turn too, or a part of theirs holds it. */
+export const Lock = (): ReactNode => (
+  <svg className="clk-lock" viewBox="-10 -14 20 24" aria-hidden>
+    <path d="M-5-3V-7A5 5 0 0 1 5-7V-3" fill="none" stroke="#1c1a22" strokeWidth="5" /><path d="M-5-3V-7A5 5 0 0 1 5-7V-3" fill="none" stroke="#fffaf0" strokeWidth="2.4" />
+    <rect x="-8" y="-4" width="16" height="13" rx="2" fill="#fffaf0" stroke="#1c1a22" strokeWidth="1.6" /><path d="M0 0V5" stroke="#1c1a22" strokeWidth="2.6" />
+  </svg>
+);
+
+/** So many cards in a hand, and in a deck. */
+export const Papers = ({ n }: { n: number }) => <b className="clk-papers"><i /><i /><Count n={n} ink="#20292c" /></b>;
+export const Crate = ({ n }: { n: number }) => <b className="clk-crate"><Count n={n} ink="#fff3d8" /></b>;
+const Count = ({ n, ink }: { n: number; ink: string }) => <svg viewBox="-1 -1 2 2"><Digits n={n} high={String(n).length > 1 ? 1 : 1.15} ink={ink} /></svg>;
+
 /** A number that goes back to what it was by itself (`fades`) is seen to run down, one after another. Null: it does not. */
 function useRunsDown(n: unknown, fades: boolean): number | null {
   const was = useRef(n), [at, setAt] = useState<number | null>(null), left = at !== null && typeof n === 'number' ? at - n : 0;

@@ -13,6 +13,7 @@ from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.sides import across
 from src.table.telling import value
 
 
@@ -26,12 +27,12 @@ def drawing(card: Card) -> str:
 
 def _printed(card: Card, mine: bool = True) -> dict[str, Any]:
     """The card as it is printed. One of the other side's (not ``mine``) brings ``across`` as well: its words with "you" for
-    whoever reads them (``kit/sides.ts``)."""
+    whoever reads them (``src/table/sides.py``)."""
     face = {"name": card.name, "kind": card.kind, "house": card.house or None, "cost": card.cost, "text": card.text,
             "keywords": sorted(w for w in card.keywords if w in C.KEYWORDS), "draw": drawing(card), "art": None}
     if card.kind in (C.TRADER, C.GEAR):
         face |= {"attack": card.attack, "health": card.health, "credit": card.credit}
-    return face if mine or not card.across else face | {"across": card.across}
+    return face if mine or not (turned := card.across or across(card.text)) else face | {"across": turned}
 
 
 def _parts(takes: dict[str, int]) -> list[dict[str, Any]]:

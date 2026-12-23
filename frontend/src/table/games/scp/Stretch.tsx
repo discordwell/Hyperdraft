@@ -117,10 +117,11 @@ interface Now {
 export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: number; s: Site; hall: Glow | null; now?: Now; children?: ReactNode }) {
   const { board } = usePlay<Scp>(), id = now ? run.door : run.path[at] ?? null, door = id ? board.cards[id] : undefined, last = id === null, heat = heatOf(board, run);
   const open = now?.open ?? !door?.shut, been = useRef(false), guards = sideOf(board, 'guards');
+  const there = id ?? (run.office ? undefined : board.cells[placeNumber(run.place) - 1]?.card ?? undefined);
   if (open) been.current = true; // a door that is closed again still shows it until its halves meet
   return (
     <>
-      <div className="scp-doorway" style={box(doorway(s))} data-now={now ? '' : undefined} data-look={id && known(door) ? id : undefined}>
+      <div className="scp-doorway" style={box(doorway(s))} data-now={now ? '' : undefined} data-look={there} data-small={there && known(board.cards[there]) ? undefined : 'no'}>
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
           : run.office ? <OfficeTable cards={guards === 'you' ? board.you.hand : []} count={board[guards].hand_size} take={now?.take} />
           : <Cloth power={POWER[Math.min(5, heat)] + 0.15} folds={11} seed={placeNumber(run.place) + 1} />}
