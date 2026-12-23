@@ -347,14 +347,20 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
 
   const live = useRef(stood.current); // as it was when the first crack came
   const shown = useRef(false); // once it lies broken, a window measured anew does not fall again
+  // When the blow that breaks it is there: as it was said first. The end of the match is told right after the blow, and its own step has none.
+  const lands = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    lands.current = broken ? lands.current ?? performance.now() + late : null;
+  }, [broken, late]);
   useLayoutEffect(() => {
     const sheet = over.current;
     if (!broken || !sheet || !room) return;
     const lights = (...on: (HTMLCanvasElement | null)[]) => on.forEach((c) => c && (c.dataset.on = ''));
     const rests = () => [dusk.current, beam.current].forEach((c) => c && (c.dataset.rests = ''));
     const pan = cool ? 0.45 : -0.45, falls = live.current && !shown.current;
-    if (falls) say('cracks', { after: late / 1000, pan });
-    if (falls) say('bursts', { after: still() ? 0 : (late + BREAKS) / 1000, pan });
+    const from = run.current, t0 = lands.current ?? performance.now(), waits = Math.max(0, t0 - performance.now());
+    if (falls) say('cracks', { after: waits / 1000, pan });
+    if (falls) say('bursts', { after: still() ? 0 : (waits + BREAKS) / 1000, pan });
     if (still() || !falls) {
       shown.current = true;
       made.open(sheet);
@@ -362,7 +368,7 @@ export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
       rests();
       return;
     }
-    const from = run.current, t0 = performance.now() + late, corner = room.getBoundingClientRect();
+    const corner = room.getBoundingClientRect();
     let frame = 0;
     const draw = (now: number) => {
       const t = now - t0;
