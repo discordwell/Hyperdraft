@@ -507,8 +507,8 @@ export const ART = {
   intro: (n: number) => `panel/intro_${n}`,
   /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
-  /** The picture a run ends on: `panel/won`, `panel/lost`. */
-  ending: (result: "won" | "lost") => `panel/${result}`,
+  /** The picture a won run ends on. */
+  won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
   /** The place a stop is, by its name in the skin (skin/stops/index.ts): `stop/rest-1`. */
