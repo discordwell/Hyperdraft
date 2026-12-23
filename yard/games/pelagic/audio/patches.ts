@@ -649,7 +649,7 @@ const HAND: { readonly [K in Hand]: Patch } = {
   // The smallest bubble there is, under a pointer passing: over the music's own notes, which would hide it lower down.
   "ui.over": fx(46, -12.5, (s) => { s.drop(0, s.vary(1330, 0.08), 0.034, 1, s.between(1.12, 1.32)); s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2300, q: 1.1, attack: 0.004, peak: 0.22 }); }, 3, 0),
   // One sucker on a shell.
-  "ui.press": fx(150, -5, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
+  "ui.press": fx(150, -1.5, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
   // The same with an arm behind it: it goes on from here.
   "ui.go": fx(280, -5, (s) => { s.drop(0, s.vary(440, 0.04), 0.09, 0.9, 1.3); s.boom(0, 142, 0.1, 0.5, 0.35); s.rush(0.01, 0.16, 560, 1350, 0.42, 0.4); }, 3, 0.4, 0.18),
   // A card comes up out of the row, and the water after it: a sucker lets go. Put back, the same the other way.
