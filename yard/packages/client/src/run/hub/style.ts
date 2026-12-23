@@ -288,7 +288,8 @@ export const HUB_CSS = `
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
 .pic-room > * { grid-area: 1 / 1; position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
-.go-on { position: absolute; right: 18px; bottom: 18px; width: 44px; height: 44px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
+/* Halfway up the right edge: in the corner below, the pages that follow have END TURN, and whatever leaves them. */
+.go-on { position: absolute; right: 18px; top: calc(50% - 22px); width: 44px; height: 44px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
 @keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
