@@ -14,7 +14,7 @@ import { useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
-import { arrivedStyle, useArrived } from "../presence.ts";
+import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
@@ -34,6 +34,8 @@ export function Plate(props: {
   readonly u?: number | undefined;
   /** The key a press on it sends (a target), or null. */
   readonly actionKey?: string | null | undefined;
+  /** A press on it does nothing and opens no page, for one who presses among others whose press acts (ui/Tip.tsx `TipOpts.acts`). */
+  readonly acts?: true | undefined;
   /** Every tooltip stands clear of it (`data-tip-clear`, ui/Tip.tsx `placeTip`): its numbers are what the player weighs. */
   readonly clear?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
@@ -41,11 +43,11 @@ export function Plate(props: {
   const p = props.plate;
   const u = props.u ?? 1;
   // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
-  const arrived = useArrived(p.figure);
+  const arrived = useAlong(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }) });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }), ...(props.acts === undefined ? {} : { acts: true }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const hpRow = (

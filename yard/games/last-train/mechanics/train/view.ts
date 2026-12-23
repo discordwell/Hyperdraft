@@ -5,6 +5,7 @@ import type { Paint, TrainCtx, TrainState } from "../types.ts";
 import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
+import { holderOf } from "./foes.ts";
 import { holding, holdsNow } from "./holds.ts";
 import type { Place } from "./rows.ts";
 import { times } from "./say.ts";
@@ -38,7 +39,7 @@ export type FlatcarView = {
 
 /**
  * The observation's `mech.train`: every count the train declares (counts.ts) is here. `hook`: the names of the cards
- * the Hangman's hook holds. `repeats`: this turn's, which the cards count. `drawnPast`: cards drawn past the hand this turn.
+ * a hook holds, `holders` the foe whose own hook holds each of them, null for the Hangman's. `repeats`: this turn's, which the cards count. `drawnPast`: cards drawn past the hand this turn.
  */
 export type TrainView = {
   readonly heat: number;
@@ -46,6 +47,7 @@ export type TrainView = {
   readonly free: number;
   readonly flatcars: readonly FlatcarView[];
   readonly hook: readonly string[];
+  readonly holders: readonly (number | null)[];
   readonly built: number;
   readonly repeats: number;
   readonly drawnPast: number;
@@ -136,6 +138,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     free: flatcars.filter((x) => x.card === null && x.laid === null).length,
     flatcars,
     hook: s.hook.map((uid) => cards[String(uid)]?.name ?? "a card"),
+    holders: s.hook.map((uid) => holderOf({ s }, uid)),
     built: s.built,
     repeats: countOf(s.turn, "repeat"),
     drawnPast: countOf(s.turn, "drawnPast"),

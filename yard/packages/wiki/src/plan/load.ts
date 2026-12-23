@@ -2,11 +2,12 @@
 // `plan` there, whole. A game on core exports `own`: what its pack leaves out (core.ts `OwnPlan`; `{}` where that is
 // nothing), and the rest is read from the pack. And the page of it, written beside a build.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "@yard/core";
 import type { WikiGame } from "../build.ts";
+import { finalsIn } from "../pictures.ts";
 import type { OwnPlan } from "./core.ts";
 import type { PlanLook, SkinOf } from "./look.ts";
 import { lookOf } from "./look.ts";
@@ -49,6 +50,23 @@ export async function loadPlan(m: Manifest, wiki?: WikiGame): Promise<GamePlan |
 const besideWiki = (t: Thing): string => (t.picture === undefined ? "" : `<img src="wiki/${esc(t.picture)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`);
 
 /**
+ * Copies the art run's pictures a plan names to where the page beside the game looks for them, `<dist>/wiki/`. Regression
+ * (a player's run, 2026-12-23): only a build for the site has the wiki's pages beside it, and in any other the plan drew
+ * every card and fitting as an empty square.
+ */
+function layPictures(m: Manifest, plan: RunPlan, dist: string): void {
+  if (m.art === undefined) return;
+  const files = new Map([...finalsIn(join(m.root, m.art.run, "final", m.art.style)).values()].map((f) => [basename(f), f]));
+  for (const { picture } of plan.things) {
+    const from = picture === undefined ? undefined : files.get(basename(picture));
+    if (from === undefined) continue;
+    const to = join(dist, "wiki", picture!);
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(from, to);
+  }
+}
+
+/**
  * The faces the game's own page brings with it (packages/shell/node/early.ts `faceCss`), as that page names them: the plan
  * stands beside it, so their files are found from there too. Regression (2026-12-22): opened inside a game with letters
  * of its own, the plan was written in the browser's plain ones.
@@ -60,8 +78,8 @@ export const facesBeside = (dist: string): string => {
 
 /**
  * Writes `<dist>/plan.html` for a game that has a plan, in the colours of its skin and the letters of its page. What is
- * wrong with a plan is said, a line each, and stops no build: a page that cannot be drawn is left out. The page's path,
- * or null.
+ * wrong with a plan is said, a line each, and stops no build: a page that cannot be drawn is left out. The pictures it
+ * shows are laid beside it. The page's path, or null.
  */
 export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | null, say: (line: string) => void = console.error): Promise<string | null> {
   try {
@@ -70,6 +88,7 @@ export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | nu
     for (const f of planFaults(got.plan)) say(`${m.id}'s plan: ${f}`);
     const file = join(dist, PLAN_PATH);
     writeFileSync(file, planPage(got.plan, { look: { ...(skin === null ? {} : lookOf(skin)), ...got.look }, css: `${facesBeside(dist)}\n${got.css ?? ""}`, art: besideWiki, back: { href: "index.html", name: m.title } }));
+    layPictures(m, got.plan, dist);
     return file;
   } catch (e) {
     say(`${m.id}'s plan has no page: ${e instanceof Error ? e.message : String(e)}`);

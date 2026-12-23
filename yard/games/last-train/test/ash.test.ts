@@ -394,8 +394,8 @@ describe("the ash's words", () => {
   const view = (v: Partial<AshView>): Json => ({ owed: 0, burn: T.burn, cinders: 0, burns: true, ...v }) as unknown as Json;
 
   it("what it owes, between the whistle and the next start", () => {
-    expect(ashNarrate(view({ owed: 2 }))).toEqual(["2 Cinders on your next draw."]);
-    expect(ashNarrate(view({ owed: 1 }))).toEqual(["1 Cinder on your next draw."]);
+    expect(ashNarrate(view({ owed: 2 }))).toEqual(["2 Cinders thrown into your next hand."]);
+    expect(ashNarrate(view({ owed: 1 }))).toEqual(["1 Cinder thrown into your next hand."]);
   });
 
   it("in the turn, the count and what holding one costs; under fork F2's stay, the count alone; with none, nothing", () => {
@@ -414,15 +414,15 @@ describe("the ash's words", () => {
   it("its lines for its events, told in the log", () => {
     const tell = (ev: string, n: number) => ashTell({ by: ASH, ev, n });
     expect([tell("thrown", 3), tell("landed", 1), tell("landed", 3), tell("burned", 1), tell("burned", 2)]).toEqual([
-      "3 Cinders will land on your next draw.",
+      "3 Cinders will land in your next hand.",
       "1 Cinder lands on top of your draw pile.",
       "3 Cinders land on top of your draw pile.",
-      "The Cinder you held burns you.",
-      "The 2 Cinders you held burn you.",
+      "The Cinder still in your hand burns you.",
+      "The 2 Cinders still in your hand burn you.",
     ]);
     expect(ashTell({ by: TRAIN, ev: "thrown", n: 3 })).toBeNull();
     const told = flat(whistle(whistle(fight(), "hb:1").state, "").events).flatMap((e) => (e.e === "mech" && e.by === ASH ? [e.told] : []));
-    expect(told).toEqual(["The Cinder you held burns you."]);
+    expect(told).toEqual(["The Cinder still in your hand burns you."]);
   });
 
   it("its rules, at its numbers", () => {

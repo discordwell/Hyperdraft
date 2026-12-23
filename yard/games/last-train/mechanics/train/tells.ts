@@ -53,17 +53,20 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   gather: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
-  // Ask T7-early-highball-words: a highball played before any carriage coupled said "the whole train again, 0 carriages".
-  highball: (ev) => `Highball: ${ev.n === 0 ? "no carriage is coupled to make the pass" : `one more pass, ${carriages(ev.n)}`}, and the Drag is gone.`,
+  // It is told of every pass past the turn's own, Wide open's too, and with no Drag to clear. Regressions: a highball played
+  // before any carriage coupled said "the whole train again, 0 carriages" (ask T7-early-highball-words); a Wide open read
+  // "Highball: one more pass, 3 carriages, and the Drag is gone" (a player's run on Hard, 2026-12-23).
+  highball: (ev) => (ev.n === 0 ? "No carriage is coupled to make another pass." : `Another pass: ${carriages(ev.n)}.`),
   wide: (ev) => (ev.n === 0 ? "Wide open." : `Wide open: the whole train is set alight, ${carriages(ev.n)}.`),
   light: (ev, _w, card) => `${cardOn(ev, card)} is set alight.`,
   burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,
   cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
   cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
-  throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
+  throw: (ev) => `${cinders(ev.n)} thrown into your next hand.`,
   burned: () => "A Cinder burns.",
   // What they cost is the ash's to say, next.
-  held: (ev) => `You still held ${cinders(ev.n)} as your turn ended.`,
+  // The ash says what they do (ash/index.ts `burned`). Told here too, it read "You still held 1 Cinder as your turn ended. The Cinder you held burns you."
+  held: () => "",
   later: (ev) => `You draw ${ev.n === 1 ? "1 more card" : `${ev.n} more cards`} next turn.`,
   laterEnergy: (ev) => `You have ${ev.n} more energy next turn.`,
   // The health it takes is the chassis's next line (whistle.ts): this says only why.

@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isAgain, isGuarding, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
+import { closes, isAgain, isGuarding, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -73,6 +73,18 @@ describe("the second of two quick presses, once the first put another page under
     swallowAgain(FIRST, on);
     expect(clickAt(on, 604, 297, 5_180), "the second tap").toBe(true);
     expect(clickAt(on, 604, 297, 5_300), "only that one").toBe(false);
+  });
+
+  // Regression (a player's run, 2026-12-23): the rules closed by their mark, the settings stood open: the mark lies over the menu's button.
+  it("presses nothing of the page a close mark uncovers, by the mark's own handler, and a key's press guards nothing", () => {
+    const on = new EventTarget();
+    let closed = 0;
+    const press = closes(() => void closed++, on);
+    press({ detail: 1, clientX: 1698, clientY: 28, timeStamp: 5_000 });
+    expect(closed).toBe(1);
+    expect(clickAt(on, 1698, 28, 5_200), "the second press").toBe(true);
+    press({ detail: 0, clientX: 0, clientY: 0, timeStamp: 9_000 });
+    expect([closed, clickAt(on, 0, 0, 9_100)]).toEqual([2, false]);
   });
 
   // Regression (the bunk's deck in WebKit at an iPhone's size, 2026-12-22): the deck stood 360 ms after the tap that opened

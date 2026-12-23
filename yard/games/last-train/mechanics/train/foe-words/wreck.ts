@@ -78,7 +78,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   kick: {
     does: kick,
     hit: (ctx, { n, by }) => ({ n, now: by !== null && throwsTheBrake(ctx, foesCar(ctx, "mine", by)) }),
-    says: (n, _car, lands = n) => `destroys the carriage it stands on and climbs aboard the one ahead; from your front carriage it hits you for ${lands} instead, and from none it climbs aboard your back carriage`,
+    says: (n, _car, lands = n) => `destroys the carriage it stands on and climbs aboard the one ahead; on your front carriage it hits you for ${lands} instead; on none, it climbs aboard your back carriage`,
     // The one it kicks off, or climbs onto; the front one is not kicked off.
     names: (ctx, { by }) => {
       const on = foesCar(ctx, "mine", by);

@@ -142,9 +142,9 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
 
 /**
  * How far each copy of a card in a pile stands right of the one under it: its cost and its glyph in sight (the shell's
- * spine), and room for a pointer.
+ * spine) with the numbers under them (44 px or more on a face drawn wide), and room for a pointer.
  */
-export const PILE_STEP = 40;
+export const PILE_STEP = 44;
 
 /** A pile's width at a face `w` wide is `a * w + b`. */
 export type Span = { readonly a: number; readonly b: number };
@@ -155,18 +155,18 @@ export type Laid = { readonly face: { readonly w: number; readonly h: number }; 
 /**
  * Piles laid in rows by their count alone, at most `most` a row and shared evenly between the rows, so a window dragged
  * wider never sends a pile to another row (screen.resize-sweep: rows of as many as fit sent a card of the Cash Cow's
- * 575 px up a row in one frame of a drag); each face as wide as the widest row lets it in `width`, the hand's at most and
- * `FACE_LEAST` at least, so it moves with the window a pixel at a time and its words stand whole. A page whose room is
+ * 575 px up a row in one frame of a drag); each face as wide as the widest row lets it in `width`, `largest` at most (the hand's
+ * unless a page says) and `FACE_LEAST` at least, so it moves with the window a pixel at a time and its words stand whole. A page whose room is
  * narrower or shorter than the rows scrolls them.
  */
-export function layRows(spans: readonly Span[], width: number, most: number, gap: number, rowGap: number): Laid {
+export function layRows(spans: readonly Span[], width: number, most: number, gap: number, rowGap: number, largest: number = SLOT.w): Laid {
   const n = spans.length;
   const count = Math.max(1, Math.ceil(n / most));
   const per = Math.max(1, Math.ceil(n / count));
   const rows = Array.from({ length: count }, (_, r) => Array.from({ length: Math.max(0, Math.min(per, n - r * per)) }, (_, i) => r * per + i)).filter((r) => r.length > 0);
   const sum = (row: readonly number[], f: (s: Span) => number): number => row.reduce((t, i) => t + f(spans[i]!), 0);
   const byW = Math.min(Number.POSITIVE_INFINITY, ...rows.map((row) => (width - sum(row, (s) => s.b) - (row.length - 1) * gap) / sum(row, (s) => s.a)));
-  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(SLOT.w, byW)));
+  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(largest, byW)));
   const rowW = (row: readonly number[]): number => sum(row, (s) => s.a * w + s.b) + (row.length - 1) * gap;
   return { face: { w, h: Math.round(w * FACE_RATIO) }, rows, width: Math.max(0, ...rows.map(rowW)), height: rows.length === 0 ? 0 : rows.length * Math.round(w * FACE_RATIO) + (rows.length - 1) * rowGap };
 }
@@ -234,7 +234,7 @@ function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly 
 }
 
 /** A copy of a card in a pile: the card, the action that takes it, and what its tooltip says. */
-export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true };
+export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true; /** The card it is made of: its face marks what is new (the shell's `CardFace.was`). */ readonly was?: CardFaceView | undefined };
 
 /**
  * Copies of one card as a pile: each a whole face laid over the one before, `PILE_STEP` to its right, so each copy
@@ -261,7 +261,8 @@ function PileCopy(props: { readonly copy: Copy; readonly zone: string; readonly 
   const tip = useTip(c.tip);
   const why = useTip(c.why);
   const spine = props.inSight < props.w;
-  const card = <Card face={faceOf(c.face, c.uid)} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
+  const face = { ...faceOf(c.face, c.uid), ...(c.was === undefined ? {} : { was: { text: c.was.text, cost: c.was.cost } }) };
+  const card = <Card face={face} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
   const at: CSSProperties = { position: "absolute", left: props.left, top: 0, width: props.inSight, height: props.h, overflow: "visible" };
   if (c.still === true) return <span style={{ ...at, display: "block" }}>{card}</span>;
   if (c.actionKey === null)
@@ -727,7 +728,7 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
         />
       )}
       {sells.length > 0 && (
-        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
+        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "", under: SELL_UNDER }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
       )}
     </>
   );
@@ -798,6 +799,8 @@ export function sellsOf(m: Model): readonly Given[] {
 }
 /** Said on the control that opens the deck to sell from, not again on each card. */
 const SELL_LINE = SHE_BUYS;
+/** Said over the cards to sell. Regression (a player's run, 2026-12-23): two of fifteen stood there, and no word of the rest. */
+const SELL_UNDER = "She buys none you started with.";
 /** Whether the deck holds a card she would buy: with none on offer then, she has bought one here. */
 const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => deck.some((c) => c.rarity !== "starter" && c.rarity !== "special");
 
@@ -878,14 +881,24 @@ const SHED_PAIRS = 3;
 const SHED_GAP = 24;
 const SHED_ROW_GAP = 16;
 
-/** The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. */
+/** What the shed's page holds under the bar beside its cards: the heading, the way out, and the room round them. */
+const SHED_REST = 240;
+
+/**
+ * The shed's cards laid in the page's width: each card as it is, the arrow, and a pile of `copies` copies worked on. They are
+ * read word by word, so where few rows leave the page room they stand as large as a card a fight pays. Regression (a player's
+ * three runs, 2026-12-23): two rows of them were drawn at the hand's size, their words 11 px, with half the page empty.
+ */
 export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
+  const rows = Math.max(1, Math.ceil(copies.length / SHED_PAIRS));
+  const tall = (box.size.h - BAR_H - SHED_REST - (rows - 1) * SHED_ROW_GAP) / rows;
   return layRows(
     copies.map((k) => ({ a: 2, b: SHED_ARROW + (k - 1) * PILE_STEP })),
     box.size.w - 32 - 2 * GUTTER,
     SHED_PAIRS,
     SHED_GAP,
     SHED_ROW_GAP,
+    Math.max(SLOT.w, Math.min(CARD.w, Math.floor(tall / FACE_RATIO))),
   );
 }
 
@@ -893,7 +906,8 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
  * One of the deck's cards in the shed, on the desk and on a phone: every copy of it as it is, fanned, then the one card
  * the work makes of one of them. That card is the control for the copy on top; each copy under it is its own.
  * Regression (a player's run, 2026-12-22): one Brace stood before a fan of five with Brace+ on top, which read as five
- * Braces made better. He chose it for that, and one was.
+ * Braces made better. He chose it for that, and one was. The card made has its new words marked: he compared two cards
+ * word by word each time (a player's three runs, 2026-12-23).
  */
 export function ShedPair(props: { readonly copies: readonly { readonly up: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null }[]; readonly now: (uid: number) => CardFaceView | undefined; readonly berth: number | undefined; readonly face: { readonly w: number; readonly h: number }; readonly arrow: number; readonly step?: number }) {
   const { copies, face } = props;
@@ -908,7 +922,7 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
       <span aria-hidden="true" className="display" style={{ width: props.arrow, textAlign: "center", fontSize: "var(--fs-xl)" }}>
         ›
       </span>
-      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
+      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, was: props.now(c.uid), uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
     </div>
   );
 }
@@ -1100,7 +1114,7 @@ export function Ending(props: Props) {
       <Lines lines={lines} />
       <BeatBy />
       <EndLine style={{ fontSize: "var(--fs-lg)" }} />
-      <LastRuns />
+      <LastRuns named />
       {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
       <div className="row" style={{ gap: 10 }}>
         <ChooseButton send={props.send} />

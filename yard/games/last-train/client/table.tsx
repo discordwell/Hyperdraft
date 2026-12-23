@@ -30,7 +30,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -319,6 +319,14 @@ export function holdsFor(kind: string): Holds | null {
 }
 export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage it takes, until ${h.by} falls`;
 
+/**
+ * The cards this foe's own hook holds, by name. Regression (a player's run on Hard, 2026-12-23): the Widow has two hooks,
+ * and both wore the Brace that one of them had taken.
+ */
+export function hookedBy(train: { readonly hook: readonly string[]; readonly holders: readonly (number | null)[] }, uid: number, kind: string): readonly string[] {
+  return train.hook.filter((_, i) => (train.holders[i] ?? null) === (foeRole(kind) === "hook" ? null : uid));
+}
+
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
   return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
@@ -352,7 +360,7 @@ const DRAG_RULE = "That many of your back carriages sit out every pass until you
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS, beaten = ""): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -383,7 +391,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, holds)) };
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, p.n, p.text, holds))}${isTakes(p.ev) ? beaten : ""}` };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
@@ -402,6 +410,17 @@ export function townWork(turn: TurnAhead | null, uid: number): { readonly builds
 }
 
 /**
+ * What a foe that takes a carriage is told of a turn in which another has taken it first: it takes none. Regression (a
+ * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went.
+ */
+function beatenLine(turn: TurnAhead | null, uid: number): string {
+  const i = turn?.acts.findIndex((a) => a.foe === uid) ?? -1;
+  if (i < 0 || turn!.acts[i]!.takes !== null) return "";
+  const first = turn!.acts.slice(0, i).find((a) => a.takes !== null);
+  return first === undefined ? "" : ` Another foe takes carriage ${first.takes} first, so it takes none.`;
+}
+
+/**
  * The Town's word as its chips: the crane with the health its model costs it, or the two shells as the hits they are.
  * Regression (played, 2026-12-22): the crane showed the shells' 8 on the turns it built and hit nobody.
  */
@@ -416,10 +435,10 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: 
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null, beaten = ""): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds)]));
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds, beaten)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -461,20 +480,22 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
   const def = game.content.enemies[e.enemy]!;
-  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid));
+  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), beatenLine(turn, uid));
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
   return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /**
- * A foe's plate while a decoy is on the train: every carriage its words name is the decoy, but the one it stands on.
- * Regression (found as the page was joined, 2026-12-22): a foe said "to your back carriage" while the bracket stood on
- * the decoy two carriages ahead, which is the one it hit.
+ * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
+ * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
+ * 2026-12-22): a foe said "to your back carriage" while the bracket stood on the decoy two carriages ahead, which is the
+ * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
+ * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
  */
-export function onDecoy(p: PlateModel, decoy: number | undefined): PlateModel {
-  if (decoy === undefined || p.tip === undefined) return p;
+export function carsNumbered(p: PlateModel, { decoy, third }: { readonly decoy?: number | undefined; readonly third?: number | undefined }): PlateModel {
+  if ((decoy === undefined && third === undefined) || p.tip === undefined) return p;
   const names = Object.entries(FOE_CAR).flatMap(([car, said]) => (car === "mine" ? [] : [said])).sort((a, b) => b.length - a.length);
-  const said = (t: string): string => names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
+  const said = (t: string): string => (decoy === undefined ? t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`) : names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t));
   return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: said(c.tip) })) } };
 }
 
