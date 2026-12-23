@@ -13,7 +13,7 @@ const far = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.Shader
       float a = uEye.z, c = cos(a), n = sin(a); vec2 w = vec2(s.x*c - s.y*n, s.x*n + s.y*c) + uEye.xy*0.00006; vec3 col = ${vec(INK.space)}; // w: the same, as it lies in the world
       vec2 q = w*9.0, i = floor(q); float h = hash(i), r = (h > 0.93 ? 1.5 : 0.95)*max(px*450.0, 1.0)/450.0*9.0; vec2 o = fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5); col = mix(col, ${vec(INK.star)}, step(0.62, h)*(h > 0.93 ? 1.0 : 0.5)*smoothstep(r + px*5.0, r - px*5.0, length(o)));
       float t = ${PLANET} - a, R = 1.05; vec2 d = vec2(cos(t), sin(t)); float rim = min(wide/max(abs(d.x), 1e-3), 1.0/max(abs(d.y), 1e-3)); // the corner it lies in, whichever way she lies
-      vec2 b = s - d*(rim + 0.32); float ball = length(b) - R, day = length(b - vec2(0.080, 0.052)) - R, lat = dot(b, vec2(0.34, 0.94)) + 0.10*b.x*b.x; // the sun stands behind the left shoulder
+      vec2 b = s - d*(rim*0.66 + R); float ball = length(b) - R, day = length(b - vec2(0.080, 0.052)) - R, lat = dot(b, vec2(0.34, 0.94)) + 0.10*b.x*b.x; // the sun stands behind the left shoulder
       vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, max(step(abs(lat + 0.30), 0.13), max(step(abs(lat - 0.16), 0.045), step(abs(lat - 0.42), 0.09)))); land = mix(${vec(INK.day)}, land, smoothstep(px, -px, day)); col = mix(col, land, smoothstep(px, -px, ball));
       gl_FragColor = vec4(col, 1.0); }` })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
