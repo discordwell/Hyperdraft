@@ -78,7 +78,7 @@ describe("the Lancetfish", () => {
     w.end([["grouper", "g>h"]]);
     // Whoever is inside has left no food and lies in no pile.
     expect([inside(w).length, w.food, w.spent]).toEqual([2, 0, []]);
-    expect(own(w)).toMatchObject({ count: { n: 0, of: 6, what: "damage" }, inside: 2, now: "The biggest comes out first." });
+    expect(own(w)).toMatchObject({ count: { n: 0, of: 6, what: "damage" }, inside: ["krill", "grouper"], now: "The biggest comes out first." });
     expect(endAhead(w.es, `${w.follower("sperm-whale").id}:s`)).toMatchObject({ frees: [big, small], swallows: [] });
     w.end([["sperm-whale", "s"]]);
     expect([inside(w), own(w).count, w.floor.slice(1, 3).map((f) => f.split(" ")[0])]).toEqual([[], null, ["grouper", "krill"]]);
@@ -92,6 +92,20 @@ describe("the Lancetfish", () => {
     expect([inside(w), own(w).count, w.floor]).toEqual([[], null, ["krill 1/1"]]);
     w.end([["krill", "g>h"]]);
     expect([inside(w).length, own(w).count!.n]).toEqual([1, 0]);
+  });
+
+  it("lets nobody out onto a full floor: that one waits inside for a place, and sinks none of hers", () => {
+    // Regression (2026-12-23): the freed Rockfish sank a Wreckfish that had been told to strike, and the forecast said only that it joined again.
+    const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["grouper", "krill", "krill", "krill", "krill", "sperm-whale^12"], hand: ["krill"] }).end();
+    w.end([["grouper", "g>h"]]);
+    w.cast("krill");
+    const floor = w.floor.length;
+    expect(endAhead(w.es, `${w.follower("sperm-whale").id}:s`)?.frees).toEqual([]);
+    const after = saidAs(w, () => w.end([["sperm-whale", "s"]])).filter((x) => /makes room|lets/.test(x));
+    expect([floor, w.floor.length, after]).toEqual([6, 6, []]);
+    expect([inside(w).length, own(w).count!.n, own(w).now]).toEqual([1, 6, "The next one comes out when your floor has room."]);
+    w.end([["krill", "g>h"]]);
+    expect(w.floor.map((f) => f.split(" ")[0])).toContain("grouper");
   });
 
   it("has room for three: what it sinks past them sinks as ever, so that a deck is never in there whole", () => {
@@ -160,7 +174,7 @@ describe("the Swallower", () => {
     expect([end.swallows, end.own!.count]).toEqual([[big], { n: 4, of: 15, what: "toughness" }]);
     const food = w.food;
     const heard = saidAs(w, () => w.end([["rockfish", "g>h"]]));
-    expect([heard.filter((x) => x.includes("swallows")).length, w.floor.map((f) => f.split(" ")[0]), w.food, w.spent, own(w).inside]).toEqual([1, ["grouper", "krill"], food, [], 1]);
+    expect([heard.filter((x) => x.includes("swallows")).length, w.floor.map((f) => f.split(" ")[0]), w.food, w.spent, own(w).inside]).toEqual([1, ["grouper", "krill"], food, [], ["rockfish"]]);
   });
 
   it("floats away once it holds enough, and that is a hunt won", () => {

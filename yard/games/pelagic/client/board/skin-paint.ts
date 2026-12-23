@@ -53,6 +53,12 @@ export const WATER = {
   /** The flat drawings' own: one dying, one in shadow. */
   pale: "#e2e8d0",
   shaded: "#1b4135",
+  /** Clear skin with the water in it, the dark inside one that somebody lives in, and that one's eyes. */
+  clear: "#a8e6da",
+  gloom: "#241d3a",
+  redEye: "#f0213f",
+  /** The light of a small shark's belly, far off. */
+  far: "#a9ffc4",
 } as const;
 
 /** The numbers' plates: a strike's, a life's bar with the piece that goes, the ring round what a card may be aimed at, the ink's button while it is on. */
@@ -394,6 +400,24 @@ const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string
   hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
 };
 export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
+
+/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
+export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {
+  g.save();
+  g.lineCap = "round";
+  g.setLineDash([2, 13]);
+  g.lineDashOffset = -clock * 16;
+  g.globalAlpha = alpha;
+  for (const [w, col] of [[9, C.ink], [5, ink]] as const) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(from.x, from.y);
+    g.quadraticCurveTo((from.x + to.x) / 2, Math.min(from.y, to.y) - lift, to.x, to.y);
+    g.stroke();
+  }
+  g.restore();
+}
 
 /** The points of a line from `A` to `B`: `sag` lets it hang, `wave` runs along it; `bend` lifts it over, or dips it under, whoever is in its way at `at`. */
 export function strand(A: Pt, B: Pt, o: { readonly sag?: number; readonly wave?: number; readonly phase?: number; readonly loops?: number; readonly bend?: number; readonly at?: number } = {}, n = 40): Pt[] {
