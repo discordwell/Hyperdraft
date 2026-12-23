@@ -28,7 +28,7 @@
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
-import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
+import type { ArtTable, Drawn, Rect, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
@@ -40,7 +40,7 @@ import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, s
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
 import { lockedIn } from "./skin/locked_in.ts";
@@ -53,6 +53,7 @@ import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } f
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
+import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -285,7 +286,7 @@ function stream(seed: string): () => number {
 
 // ---- figures with no final: organic silhouettes in the packet's inks (packet sections 5, 7 and 9) ------------------------
 
-type Family = "beast" | "doorman" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal";
+type Family = "beast" | "doorman" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal" | "doorway";
 type Drawing = { readonly box: string; readonly body: string };
 type FigureLook = { readonly family: Family; readonly scale: number; readonly main: string; readonly second: string; readonly accent: string };
 
@@ -465,6 +466,14 @@ function terminal(l: FigureLook): Drawing {
   return { box: "0 0 198 158", body: desk + screen + book + seat + legs + coat + badge + arm + face + hair + eye };
 }
 
+/** The side door (side-door.ts), its floor line at the box's foot: a frame with a half door in it, or swung back against the wall. */
+function doorway(l: FigureLook, open: boolean): Drawing {
+  const frame = inked("M2 0H98V120H89V10H11V120H2Z", l.main) + flat(ellipse(50, 5, 7, 2.6), l.accent);
+  const [x, w] = open ? [90, 22] : [12, 76];
+  const leaf = inked(box(x, 68, w, 50), l.second) + inked(box(x, 64, w, 6), PALETTE.steel, 2) + (open ? "" : flat(box(19, 88, 5, 13), l.main));
+  return { box: "-14 0 128 120", body: frame + leaf };
+}
+
 /** A heap in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
 function hopped(d: Drawing): Drawing {
   const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
@@ -562,6 +571,8 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
   [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.4, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
+  // The side door on Hard, as tall as side-door.ts stands it over whoever waits there.
+  [SIDE_DOOR.slice("enemy/".length)]: { family: "doorway", scale: 1.2, main: PALETTE.steelDark, second: PALETTE.door, accent: PALETTE.pool },
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
@@ -649,6 +660,7 @@ function drawingOf(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
   if (l.family === "terminal") return terminal(l);
+  if (l.family === "doorway") return doorway(l, key !== SIDE_DOOR);
   if (l.family === "doorman") return DOORMAN_DRAWN;
   return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0 ? hopped(heap(l)) : heap(l);
 }
@@ -1052,6 +1064,7 @@ const STAGED: Readonly<Record<string, Staging>> = {
 function panel(key: string): Drawn {
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
+  if (key === ART.together) return together;
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
   if (redrawn !== undefined && painting !== undefined) {
@@ -1185,6 +1198,25 @@ const endCard: Drawn = (size) => {
   const him = painted(HERO_ART, "idle", w * 0.52, h * 0.92, storyScale(h, 0.56));
   out += `<g data-who="player">${him ?? ""}</g>`;
   return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
+};
+
+/** Where the shut cell of the lesson's last picture stands in it, its feet with his. */
+export const togetherCell = ({ w, h }: Size): Rect => {
+  const ch = h * 0.56, cw = Math.min(ch * 1.3, w * 0.42);
+  return { x: w * 0.71 - cw / 2, y: h * NEAR_FOOT - ch, w: cw, h: ch };
+};
+
+/** The lesson's end (`ART.together`): the hall, two Little Bears in one shut cell, and him with his camera on himself and his thumb up. */
+const together: Drawn = (size) => {
+  const { w, h } = size;
+  const place = "panel-together", foot = h * NEAR_FOOT, s = storyScale(h, 0.74);
+  const at = togetherCell(size);
+  const bear = `enemy/${actOneThingId("bear")}`;
+  const bears = [0.35, 0.66].map((x) => drawnFigure(bear, at.x + at.w * x, foot - at.h * 0.05, at.h * 0.72, true)).join("");
+  const fx = whole(HERO_ART, "host", w * 0.28, w, s, false);
+  const him = painted(HERO_ART, "host", fx, foot, s) ?? drawnFigure("hero", fx, foot, h * 0.74, false);
+  const out = drawSet("hall", place, size) + shadowUnder(place, at.x + at.w / 2, foot, at.w * 0.5) + bears + `<g data-lock="" transform="translate(${n(at.x)} ${n(at.y)})">${inner(cell({ w: at.w, h: at.h }))}</g>` + shadowUnder(place, fx, foot, h * 0.3) + `<g data-who="player">${him}</g>` + edgesOver(place, size);
+  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**

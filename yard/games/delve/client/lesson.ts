@@ -1,7 +1,7 @@
 // The lesson's steps on the page (as asked, 2026-12-23): for each board of content/lesson.ts its one sentence, what is
-// ringed, and what the player's Work came to. The shell draws them and opens the boards (packages/shell/src/app/Lesson.tsx).
+// ringed, and what the player's Work came to. The shell draws them and opens the boards (packages/shell/src/app/Boards.tsx).
 
-import type { Committed, LessonSeen, LessonStep as Step } from "../../../packages/shell/src/game.ts";
+import type { Committed, BoardSeen, LessonBoard } from "../../../packages/shell/src/game.ts";
 import type { LessonStep } from "../content/lesson.ts";
 import { LESSON_ROWS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -40,7 +40,7 @@ function nextOf(row: readonly (readonly [card: string, at: number])[], o: DelveO
 
 const rowOf = (step: LessonStep): readonly (readonly [card: string, at: number])[] => LESSON_ROWS[step].map(([card, at]) => [kindId(card), at]);
 
-function ringed(step: LessonStep, { obs, shown }: LessonSeen<Shape>): readonly string[] {
+function ringed(step: LessonStep, { obs, shown }: BoardSeen<Shape>): readonly string[] {
   if (obs === null || obs.turn === null) return [];
   if (shown) return nextOf(rowOf(step), obs);
   if (step === "lay") return obs.row.length === 0 ? nextOf(rowOf(step), obs).slice(0, 1) : [WORK];
@@ -49,7 +49,7 @@ function ringed(step: LessonStep, { obs, shown }: LessonSeen<Shape>): readonly s
   return [];
 }
 
-export const lesson: readonly Step<Shape>[] = LESSON_STEPS.map((step) => ({
+export const boards: readonly LessonBoard<Shape>[] = LESSON_STEPS.map((step) => ({
   start: lessonStart(step),
   says: (input) => (input === "touch" ? (STEPS[step].tap ?? STEPS[step].says) : STEPS[step].says),
   at: (seen) => ringed(step, seen),

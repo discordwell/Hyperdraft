@@ -605,6 +605,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
     /**
+     * Once every foe and the Scene have had their turn, where the fight goes on: before a wave comes in and before any of
+     * them shows what it does next, so what this does is in END TURN's forecast as their own moves are (Pelagic's Pram Bug
+     * takes whoever lived through its turn). Defining then risk.
+     */
+    readonly foesDone?: (es: EncSim, s: S) => void;
+    /**
      * After a card's operation of the defining module, or an end of its own that left the turn going on
      * (`EndTurnPayloads.goesOn`), what that module said in public while it ran, where it said
      * anything: the risk module's hook, as `turnEnd`'s `heard` is for a turn's end (only-skating: a card that lands the
@@ -1307,6 +1313,15 @@ export function runTurnBegun(es: EncSim): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.turnBegun;
     if (hook !== undefined) guarded(es, m, "turnBegun", () => hook(es, mechState(es, m)));
+  }
+}
+
+/** Once every foe has had its turn (`hooks.foesDone`): each module's, defining then risk. */
+export function runFoesDone(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.foesDone;
+    if (hook !== undefined) guarded(es, m, "foesDone", () => hook(es, mechState(es, m)));
   }
 }
 

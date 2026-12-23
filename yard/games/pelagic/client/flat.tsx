@@ -4,7 +4,8 @@ import { subjectOf } from "../skin/cast.ts";
 import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
-import { coast, floor, sea, slope, svg } from "../skin/sea.ts";
+import { coast, floor, sea, svg } from "../skin/sea.ts";
+import { HIGH, slope, wideFor } from "../skin/slope.ts";
 import { frame as scene } from "../skin/story/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
 import { storyArt } from "../skin/story/index.ts";
@@ -38,7 +39,10 @@ export function drawing(key: string): Drawn {
   const map = /^map\/act([123])(?:_(.+))?$/.exec(key);
   if (map) {
     const n = Number(map[1]);
-    return size => svg(size, 1024, 1400, slope(n, DEPTH_OF_ACT[n]!, map[2]));
+    return size => {
+      const wide = wideFor(size.w, size.h);
+      return svg(size, wide, HIGH, slope(n, DEPTH_OF_ACT[n]!, map[2], wide));
+    };
   }
   // A foe by its id, for who knows no figure's name (the wiki's pages).
   const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.includes("/") ? null : subjectOf(key);

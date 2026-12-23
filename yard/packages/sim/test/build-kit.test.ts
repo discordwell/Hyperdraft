@@ -5,8 +5,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
-import { addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, Observation, RunState, Sim } from "@yard/core";
+import { actionKey, addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
@@ -16,7 +16,7 @@ import { playerOf } from "../src/kit-play.ts";
 import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
-import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys } from "../src/kit-mend.ts";
+import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withWonWorth } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -77,9 +77,11 @@ describe("the kit's files", () => {
 
 describe("the mend of a build's search", () => {
   const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8"), search: readFileSync(join(SRC, "turn-search.ts"), "utf8") };
-  // This tree's eval.ts and turn-search.ts as they stood before a long fight paid for its time.
+  // This tree's eval.ts as it stood while an open fight was held under a win with the open fight's own worth.
+  const openWorth = now.eval.replace("import { lastingValue, wonWorth }", "import { lastingValue }").replace("mechValue, missPaidExtra", "mechValue, mechWonValue, missPaidExtra").replace("+ wonWorth(es) +", "+ (mechWonValue(es) ?? mechValue(es)) +");
+  // And that and turn-search.ts before a long fight paid for its time.
   const untimed = {
-    eval: now.eval
+    eval: openWorth
       .replace(/^import .*"\.\/clock\.ts";\n/gm, "")
       .replace("; readonly clock?: Clock };", " };")
       .replace(" - timeCost(ctx.clock, es);", ";")
@@ -124,13 +126,13 @@ describe("the mend of a build's search", () => {
     const made = text(withLasting(unpriced.eval));
     expect(code(made)).toEqual(code(untimed.eval));
     expect(withLasting(made)).toEqual({ text: made });
-    expect(withLasting(now.eval)).toEqual({ text: now.eval });
+    expect(withLasting(openWorth)).toEqual({ text: openWorth });
     expect(withLasting(unpriced.eval.replace("export function evaluate(", "export function worth("))).toEqual({ why: "its evaluate is not written as the mend expects" });
   });
 
   it("has a long fight pay for its time, from its search's root to every leaf, once, and refuses a leaf or a root it does not know", () => {
     expect([...code(untimed.eval), ...code(untimed.search)].join("\n")).not.toMatch(/\bclock|Clock\b|timeCost|cameAnyway|dogged/);
-    for (const [mend, old, is] of [[withClock, untimed.eval, now.eval], [withClockAtRoot, untimed.search, now.search]] as const) {
+    for (const [mend, old, is] of [[withClock, untimed.eval, openWorth], [withClockAtRoot, untimed.search, now.search]] as const) {
       const made = text(mend(old));
       expect(code(made)).toEqual(code(is));
       expect(mend(made)).toEqual({ text: made });
@@ -142,6 +144,12 @@ describe("the mend of a build's search", () => {
     for (const was of ["readonly dues: ", "v + lastingValue(es)", "  return underTheWin(v, "]) expect(withClock(untimed.eval.replace(was, "x"))).toEqual({ why: "its leaf is not written as the mend expects" });
     expect(withClockAtRoot(untimed.search.replace("ctx ?? rootContext(", "ctx ?? known("))).toEqual({ why: "its searchTurn is not written as the mend expects" });
     expect(withClockAtRoot(untimed.search.replaceAll("payloadsOf", "spendOf"))).toEqual({ why: "its engine ends a turn another way" });
+  });
+
+  it("holds an open fight under what a win would hold, once, and leaves a leaf from before that as it is", () => {
+    expect(openWorth).not.toContain("wonWorth(es)");
+    expect(code(withWonWorth(openWorth))).toEqual(code(now.eval));
+    for (const same of [now.eval, "another build's\n"]) expect(withWonWorth(same)).toBe(same);
   });
 
   it("brings files that import only what comes with them or what every build has", () => {
@@ -170,7 +178,7 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "turn-search.ts"), other);
     expect(mendBuild(yard)).toEqual({ clock: false });
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toBe(other);
-    expect(readFileSync(join(src, "eval.ts"), "utf8")).toBe(text(withLasting(unpriced.eval)));
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toBe(withWonWorth(text(withLasting(unpriced.eval))));
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
     writeFileSync(join(src, "turn-search.ts"), untimed.search);
     expect(mendBuild(yard)).toEqual({ clock: true });
@@ -180,6 +188,7 @@ describe("the mend of a build's search", () => {
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
     expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("+ wonWorth(es) +");
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toContain("clocked(");
   });
 });
@@ -353,6 +362,25 @@ describe("a run read into a row", () => {
     return { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
   };
   const PURSE = { payload: "purse", name: "A Purse", price: "1 health" };
+
+  it("says of each visit to a shop which relics it had, which could be paid, and which were bought", () => {
+    const start = newRun(stubMap, { seed: seed(3), difficulty: "regular" });
+    const rec = new RunRecord(stubMap, start);
+    const buy = (relic: string): Action => ({ t: "buyRelic", relic }) as Action;
+    const leave = { t: "leaveFence" } as Action;
+    const at = (sold: readonly string[], can: readonly string[]): Observation => {
+      const relics = ["bell", "coin", "crown"].map((relic) => ({ relic, name: relic, text: "", price: 150, sold: sold.includes(relic) }));
+      return { ...observe(stubMap, start), screen: { view: "fence", cards: [], relics }, legal: [...can.map(buy), leave].map((action) => ({ key: actionKey(action), action })) } as unknown as Observation;
+    };
+    rec.step(start, at([], ["bell", "coin"]), buy("coin"), start, []);
+    rec.step(start, at(["coin"], ["bell"]), leave, start, []);
+    rec.step(start, observe(stubMap, start), leave, start, []);
+    rec.step(start, at(["coin"], []), leave, start, []);
+    expect(rec.finish(start).shelf).toEqual([
+      { act: 1, offered: ["bell", "coin", "crown"], could: ["bell", "coin"], took: ["coin"] },
+      { act: 1, offered: ["bell", "crown"], could: [], took: [] },
+    ]);
+  });
 
   it("says a gift once with what was taken of it, though it stands on two screens running", () => {
     const game = giving([PURSE]);

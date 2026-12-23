@@ -157,7 +157,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const after = does.slice(last+1), fell = after.findIndex((e) => e.e === "defeated"), sent = fell < 0 ? null : lastActOf(after.slice(fell+1), (after[fell] as Extract<DelveEvent, { readonly e: "defeated" }>).enemy as unknown as number);
   const answered = last >= 0 && (sent === null || sent.kind === "drops") && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
-    spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood,
+    spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null },
