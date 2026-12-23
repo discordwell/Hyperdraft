@@ -1052,12 +1052,12 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     latch(s, 0.092, 1);
     s.burst({ at: 0.1, dur: 0.045, type: "bandpass", freq: s.vary(1900, 0.05), q: 1.1, attack: 0.0006, peak: 0.7 });
   }, 2),
-  // The room's strip lights: the switch, a stutter, and the hum as they stay on.
+  // The room's strip lights: the switch as they go down, the next room's as they come up, and the hum as they stay on.
   "turn.lights": fx(420, -7, (s) => {
     latch(s, 0, 0.8);
-    buzz(s, 0.06, 0.05, 0.9);
-    buzz(s, 0.14, 0.22, 0.6);
-    bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
+    latch(s, 0.104, 0.6);
+    buzz(s, 0.11, 0.25, 0.7);
+    bell(s, 0.11, s.vary(2960, 0.02), 0.16, 0.25);
   }, 2),
   // The quiet before a boss (client/quiet.ts): the tape's hiss and the camera's little motor, till it is stopped dead.
   "tape.long": camTape(1.5),
