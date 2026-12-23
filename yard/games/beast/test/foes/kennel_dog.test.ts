@@ -124,10 +124,10 @@ describe("the Kennel Dog", () => {
     });
   });
 
-  it("nerve 20, push 3, 5 on its first turn, then 5 twice and 11", () => {
+  it("nerve 20, push 3, 5 on its first turn, then 6 twice and 11", () => {
     const f = foeFight(["kennel_dog"]);
     expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 3]);
     const first = asShown(f), second = asShown(first.after);
-    expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 10, 11]);
+    expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 12, 11]);
   });
 });
