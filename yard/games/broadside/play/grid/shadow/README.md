@@ -87,7 +87,7 @@ Blocks of ice and rock on some cells, for a fight (`rubble: [[ahead of her, to h
 
 - `turned(state)`: the same state from his chair. He is `me` in it, she is `him`, his ships are `ships` with `mine: true`. Turned twice it is the same state again. `legal`, `step`, `see`, `worth`, `losses`, `over` work in it as they do for her.
 - `veiled(state)`: what the one in the chair may know, for whoever looks ahead: the hand of the other is empty (`him.cards` still says how many), their draw pile holds hand and pile together in an order that says nothing, and a sealed swing is gone. `captain` gets `veiled(turned(state))`. A player in her chair gets `veiled(state)`.
-- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn, or the two are more than 26 spaces apart: nothing lost, nothing to take. A captain who `stays` does not get away: more than 28 spaces off he is drawn along with her. Both gone in the same turn is `'lost'`.
+- `over(state)`: `null`, `'won'`, `'lost'`, and new: **`'away'`**, he has got away after his twelfth turn with more than half his hull, or the two are more than 26 spaces apart: nothing lost, nothing to take. A captain who `stays` does not get away: more than 28 spaces off he is drawn along with her. Both gone in the same turn is `'lost'`.
 
 ### Whose turn it is to say something
 
@@ -114,11 +114,11 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 ### What `see(state)` gives in a match
 
 - `him`: the shape of `me`: `at`, `face`, `facing`, `cells`, `hull`, `hullMax`, `parts`, `speed`, `orders` (in words; a sealed one is not among them), `fires`, `full`, `ready`, `bays` (each with `cells`, `at`, `holds`, `id`, `n`, `hull`, `shut`, `next`, `run`), `shadow` (his way: certain for this turn), and
-  - `cone: [{ by: -1 | 0 | 1, cells }]`: where he can lie after the turn after this one. Only what is possible: with all three orders spent in the open there is one outline.
+  - `cone: [{ by: -1 | 0 | 1, cells, sweeps }]`, for `me` as well: where he can lie after the turn after this one; `sweeps`: every space he passes over on that way. Only what is possible: with all three orders spent in the open there is one outline.
   - `also: [{ by, go, needs, cells }]`: where else he can lie then if he gives an order for it next turn, in the open, before she orders: with his Bow Thrusters, his Throttle, a Full Burn or a hard swing. `needs`: the ids of the parts and cards it takes, out of what everybody can see he has. For whoever asks (pointing at him), fainter than the cone. In `cone` or in `also` he always is, if no bow stops him and he has room to swing.
   - `then: { at, face, cells }`, for `me` as well: exactly where the ship lies after End turn, a ram and a shove counted in. `shadow` is what it covers on the way if nobody stops it.
   - `sealed`: `true` when more than one is possible. The sealed way itself is nowhere in `see`.
-  - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `gone`, `out`.
+  - `name`, `temper`, `cards` (how many he holds), `deck` (his whole list as a match begins), `piles`, `spent` (orders he has spent in the open), `crew` (how many he has a turn), `gone`, `out`.
 - `me.armor` and `him.armor`: `{ port, starboard, bow, stern }`, each `{ armor, reached, by: [{ id, n }], through }`: what stands there, what reaches it this turn as things stand, from whom, and what comes past it. `null` in a fight without a captain.
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
 - `small`: torpedoes and mines of both, `mine` as before.
@@ -135,7 +135,7 @@ The same as before. **Whatever he or a ship of his does carries `his: 1`, and he
 | Event | When |
 |---|---|
 | `hit { ..., side, armor }` | on a great ship: which side, and how much of `n` its armor has taken. `dmg` is what the hull lost |
-| `ram { by, to, side, dmg, cost }` | `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
+| `ram { by, to, side, dmg, cost, swings }` | `swings`: which way the bow that rams was coming round, 0 for straight on, first the one that rams (for `both`: hers, his). `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
 | `gone { why: 'crushed' }` | a small ship lay in the way of the other great ship |
 | `gone { id: 'him', why: 'destroyed' }`, `away` | the end of a match |
 | `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`), and what lay in it goes into the hand of whoever boarded |
@@ -153,10 +153,10 @@ Each step runs for both sides from the same board, and only then is counted what
 
 **Armor.** 2 on each long side, 4 on the bow, 0 behind, for both. What reaches a side in a turn is added up in the order above and the first of it does nothing. The rest hits what lies in the bay it meets, or the hull. A bay is shut next turn only if something came past the armor.
 
-**The ram.** A bow into a side or into the back: 6 off that hull past any armor, 1 off the one that rams. Bow against bow: 3 each. The one that rams stands, the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
+**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow: 3 each. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn goes all the same, a swing too), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
 
 **In the way.** A small ship that lies where the other great ship comes is crushed. Flights get out of the way, and so does whoever stays with that great ship.
 
 ### A match in `road.mjs`
 
-`{ id, name, about, captain: { name, hull, deck: [card ids], parts: [ids], temper, at: [ahead, to starboard, face against hers], stays }, foes: [small foes, as in any fight] }`. `stays: 1`: the captain at the end of an act.
+`{ id, name, about, captain: { name, hull, deck: [card ids], parts: [ids], temper, at: [ahead, to starboard, face against hers], stays, orders }, foes: [small foes, as in any fight] }`. `stays: 1`: the captain at the end of an act. `orders`: how many he gives a turn, 3 if nothing stands there; `see().him.crew` says it. With `rubble: [[ahead, to starboard], …]` beside `captain`, ground.

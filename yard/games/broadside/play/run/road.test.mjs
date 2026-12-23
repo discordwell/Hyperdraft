@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on } from './chart.mjs'
 import { fresh, road } from './road.mjs'
+import { dull } from '../grid/shadow/captain.mjs'
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
 const TOYS = ['shadow'], RUNS = 100, MOST = 9000
@@ -50,19 +51,22 @@ for (const { id, rules, words } of toys) {
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
   })
   test(`${id}: ${RUNS} runs by random keys: no dead end, and every one can be left and opened again`, () => {
-    const R = road(standIn(rules)), seen = new Set(), out = { won: 0, lost: 0 }
+    const R = road(standIn(rules)), seen = new Set(), out = { won: 0, lost: 0 }, thinks = rules.minds.captain
     for (let seed = 1; seed <= RUNS; seed++) {
+      rules.minds.captain = seed % 10 ? dull : thinks // the one who thinks takes a tenth of a second a turn: he sits in every tenth run (on 23 December he found a crash here)
       const die = dice(seed, 'hand'); let s = R.start(seed, seed % 2 ? 'hard' : 'regular'), n = 0
       while (!R.over(s)) {
         assert.ok(n++ < MOST, `${seed}: it never comes to an end`); seen.add(`${s.act} ${R.see(s).stop.kind}`)
         if (s.place === 'fight' && die() < 0.3) { const ship = s.deck[Math.floor(die() * s.deck.length)]; const left = die() < 0.01 ? 0 : 1 + Math.floor(die() * s.hull); s = ends(R, s, left, die() < 0.1 ? [ship] : [], left > 0 && die() < 0.1 && s.at <= R.see(s).rows); continue }
         const keys = R.legal(s); assert.ok(keys.length, `${seed}: nothing can be done at stop ${s.at}, ${s.place}, ${R.see(s).stop.kind}, asked for ${R.see(s).asks}`)
-        const go = keys.find((k) => k.kind === 'go'), was = s; s = R.step(s, go && die() < 0.3 ? go.key : die.of(keys).key).state
+        if (s.fight?.captain) s.fight.captain.far = 1 // this asks for dead ends and not for good play: he looks one turn ahead, and at two turns of three he gives no orders at all
+        const go = keys.find((k) => k.kind === 'go'), was = s; const { key } = go && die() < 0.3 ? go : die.of(keys); s = R.step(s, key === 'his' && n % 3 ? 'his:' : key).state
         if (n % 40 === 0) { const back = JSON.parse(JSON.stringify(s)); assert.equal(R.migrate(back), back); assert.deepEqual(R.legal(back), R.legal(s)) }
         if (was.place === 'stop') { assert.ok(s.hull > 0 || s.end, 'a stop never ends her'); assert.ok(s.steel >= 0) }
       }
       out[s.end]++
     }
+    rules.minds.captain = thinks
     for (const act of ACTS.keys()) for (const kind of [act ? 'gap' : 'start', 'fight', 'captain', 'signal', 'wreck', 'quiet', 'yard', 'end']) assert.ok(seen.has(`${act} ${kind}`), `nobody came to ${kind} in act ${act + 1}`)
     assert.ok(out.won > RUNS / 4, `all three acts were won ${out.won} times`)
   })
