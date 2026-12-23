@@ -215,8 +215,8 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
 };
 
-/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act: its ore's metal. */
-const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
+/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, and the deck: with no card in it, a card an event's keeper picks out is said by his rule. */
+const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */

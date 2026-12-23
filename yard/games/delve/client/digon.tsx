@@ -1,8 +1,7 @@
 // Dig on, on the page after a fight won (2026-12-22; mechanics/course/digon.ts): one control that shows all of its price
-// before the press. At its left the face as blocks, those she has dug on here gone, and over each that stands the health he
-// who waits would have once it is dug; then the ore it gives; then how loud it
-// was here, with this dig; then the boss's own head and who waits with him, who hears it: the health that one has by now,
-// and what this dig adds to it. Its words are a tooltip.
+// before the press. At its left the face as blocks, those she has dug on here gone; then the ore it gives; then how loud
+// this fight was, with this dig; then the boss's own head and who waits with him, who hears it, and on his own plate the
+// health he has by now and what each press to come makes of it. Its words are a tooltip.
 // A press is seen: on a desk Wren digs a course out of the face in the room behind the page (skin/digs.ts), on a page with
 // no room for her the pick comes down on the control's own block (`Swing`). Either way its ore flies up to the pack, and
 // what the noise wakes hears it, and only then does the control say who waits now.
@@ -176,12 +175,15 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
   return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
 }
 
-/** The chip his health stands on: the sign of one about to come is gold, and is lost on the control's own yellow. */
-const HIS_CHIP: CSSProperties = { display: "flex", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 };
+/** The plate his health stands on: dark, as a foe's own is in a fight. */
+const HIS_PLATE: CSSProperties = { display: "flex", background: "var(--plate)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 };
+
+/** Words by the noise: which it is. */
+const LOUD_WORDS = "this fight";
 
 /**
  * The control, `h` tall: `k` its key while it is open. `tight`, on a phone's column (150 px): smaller words,
- * and the health on a chip at the heads' feet. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
+ * and the health on its plate at the heads' feet. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
  */
 export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly h: number; readonly tight?: boolean; readonly room?: boolean; readonly style?: CSSProperties }) {
   const { face: f, h } = props;
@@ -191,20 +193,21 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const tip = useTip({ title: "Dig on", line: words });
   const ink = metalInk(f.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
-  const pip = Math.round(h * (tight ? 0.2 : 0.24));
+  const pip = tight ? 8 : Math.round(h * 0.24);
   // On a phone they stand between the line of the ore and the noise and his health, whatever height the column had left.
-  const headH = Math.round(tight ? Math.min(h * 0.42, h - 34) : h * 0.8);
+  const headH = Math.round(tight ? Math.min(h * 0.42, h - 31) : h * 0.8);
   const waitH = Math.round(headH * (tight ? 0.95 : 0.9));
   const { n: swing, before } = useDug(f, (room ? BEATS.room : BEATS.control).heard);
   const { more, left } = before ?? f;
   // Who waits, as he did until he has heard this one; and before any, as he takes in the one the fight's last Work sent him.
   const grows = useGrowing(f.grew, f.more.was ?? f.more.who);
   const who = more.who, was = f.grew === undefined ? more.was : grows.who;
-  // 2026-12-22, asked for: the boss's own small head with what he has gained so far, and what this dig adds, a sign and a number.
-  // The health stands on his side of the button: beside the ore it read as hers. And it wears the sign of one about to come
-  // in, as he does in the fight (fight.tsx `Told`), never the heart: with the heart a fresh player read it as health for
-  // Wren there too (2026-12-22).
+  // 2026-12-22, asked for: the boss's own small head with what he has gained so far, and what this dig adds.
+  // 2026-12-23, asked for: the face says without a hover that the numbers are his health, and what each press to come makes
+  // of it (over the blocks "16 28 42" read as nothing). So a heart, on his own plate and in the foes' ink: with Wren's own
+  // heart a fresh player had read it as health for her (2026-12-22).
   const adds = who.hp - (more.was?.hp ?? 0);
+  const steps = (before ?? f).steps;
   const px = tight ? 15 : Math.round(h * 0.4);
   const ore = (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: px, lineHeight: 1 }}>
@@ -212,11 +215,14 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       {`+${f.ore}`}
     </span>
   );
-  // 2026-12-23, asked for: the sound that makes the price, in signs, between the ore and him who hears it.
+  // 2026-12-23, asked for: the sound that makes the price, between the ore and him who hears it, and that it is this fight's.
   const loud = f.left > 0 && (
-    <span aria-hidden="true" data-dig-loud={(before ?? f).loud} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
-      <Glyph name="noise" size={tight ? 12 : px} />
-      {(before ?? f).loud}
+    <span aria-hidden="true" data-dig-loud={(before ?? f).loud} style={{ display: "inline-flex", flexDirection: tight ? "row" : "column", alignItems: "center", gap: tight ? 3 : 2, lineHeight: 1 }}>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: tight ? 12.5 : px }}>
+        <Glyph name="noise" size={tight ? 12 : px} />
+        {(before ?? f).loud}
+      </span>
+      <span data-dig-loud-of="" style={{ fontFamily: "var(--font-body)", fontSize: tight ? 11 : 12, letterSpacing: "normal", textTransform: "none", whiteSpace: "nowrap" }}>{LOUD_WORDS}</span>
     </span>
   );
   const heads = (
@@ -229,12 +235,34 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       </span>
     </span>
   );
+  const step = (n: number, i: number) => (
+    <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(i === 0 ? { color: INK.rose } : { fontSize: tight ? 11 : Math.round(px * 0.68), opacity: 0.85 }) }}>
+      {(was !== null || i > 0) && <span style={{ fontFamily: "var(--font-body)", fontSize: tight ? 10 : 12 }}>→</span>}
+      <span data-dig-step={n}>{n}</span>
+    </span>
+  );
   const tally = (
-    <span aria-hidden="true" data-wait-gained={was?.hp ?? 0} data-dig-adds={left > 0 ? adds : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: tight ? 2 : 3, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
-      <Glyph name="arrive" size={tight ? 12 : px} />
-      {was !== null && <span>{was.hp}</span>}
-      {left > 0 && <span style={{ color: INK.hot }}>{more.was === null ? adds : `+${adds}`}</span>}
-      {was !== null && was.rise > 0 && <Rise n={was.rise} size={tight ? 12 : px} />}
+    <span aria-hidden="true" data-wait-gained={was?.hp ?? 0} data-dig-adds={left > 0 ? adds : undefined} className="display" style={{ display: "inline-flex", flexDirection: tight ? "column" : "row", alignItems: tight ? "flex-end" : "center", gap: tight ? 1 : 4, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: tight ? 2 : 4 }}>
+        <Glyph name="foe-health" size={tight ? 11 : px - 2} />
+        {was !== null && <span>{was.hp}</span>}
+        {steps.slice(0, 1).map(step)}
+      </span>
+      {steps.length > 1 && <span style={{ display: "inline-flex", alignItems: "center", gap: tight ? 2 : 4 }}>{steps.slice(1).map((n, i) => step(n, i + 1))}</span>}
+      {!tight && was !== null && was.rise > 0 && <Rise n={was.rise} size={px} />}
+    </span>
+  );
+  // The face, a block a press: gone as she digs it.
+  const blocks = (
+    <span aria-hidden="true" style={{ display: "inline-flex", gap: tight ? 2 : 3 }}>
+      {Array.from({ length: f.made + f.left }, (_, i) => (
+        <span key={i} data-face-block={i < f.made ? "dug" : "stands"} style={{ width: pip, height: pip, boxSizing: "border-box", border: "1px solid var(--ink)", background: i < f.made ? "transparent" : (ink ?? "var(--paper)") }} />
+      ))}
+    </span>
+  );
+  const name = (
+    <span className="display" style={{ fontSize: tight ? 13 : Math.round(h * 0.32), lineHeight: 1 }}>
+      Dig on
     </span>
   );
   return (
@@ -246,38 +274,35 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         attrs={{ "data-dig-on": String(f.left), "data-dig-ore": String(f.ore) }}
         style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : {}), ...fill }}
       >
-        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: Math.round(h * 0.07) }}>
-          <span className="display" style={{ fontSize: tight ? 13 : Math.round(h * 0.32), lineHeight: 1 }}>
-            Dig on
-          </span>
-          <span aria-hidden="true" style={{ display: "inline-flex", gap: 3 }}>
-            {/* 2026-12-23, asked for: what each press to come makes of him, small, over its block, before the first. */}
-            {Array.from({ length: f.made + f.left }, (_, i) => (
-              <span key={i} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", minWidth: pip }}>
-                <span className="display" data-dig-step={f.steps[i - f.made]} style={{ height: tight ? 11 : 12, fontSize: tight ? 11 : 12, lineHeight: 1 }}>
-                  {f.steps[i - f.made]}
-                </span>
-                <span data-face-block={i < f.made ? "dug" : "stands"} style={{ width: pip, height: pip, boxSizing: "border-box", border: "1px solid var(--ink)", background: i < f.made ? "transparent" : (ink ?? "var(--paper)") }} />
-              </span>
-            ))}
-          </span>
-        </span>
         {tight ? (
-          <span style={{ position: "relative", flex: "1 1 auto", height: h - 8 }}>
-            <span style={{ position: "absolute", left: 0, right: 0, top: 0, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              {f.left > 0 && ore}
+          <>
+            <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "space-evenly", height: h - 6 }}>
+              {name}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {f.left > 0 && ore}
+                {blocks}
+              </span>
               {loud}
             </span>
-            <span style={{ position: "absolute", right: 0, bottom: 12, display: "flex" }}>{heads}</span>
-            <span style={{ ...HIS_CHIP, position: "absolute", right: -3, bottom: -1, padding: "1px 4px" }}>{tally}</span>
-          </span>
+            <span style={{ position: "relative", flex: "1 1 auto", height: h - 6 }}>
+              <span style={{ position: "absolute", right: 0, top: 0, display: "flex", alignItems: "flex-start" }}>
+                {was !== null && was.rise > 0 && <span className="display" style={{ fontSize: 11, lineHeight: 1 }}><Rise n={was.rise} size={10} /></span>}
+                {heads}
+              </span>
+              <span style={{ ...HIS_PLATE, position: "absolute", right: -4, bottom: -1, padding: "2px 4px" }}>{tally}</span>
+            </span>
+          </>
         ) : (
           <>
+            <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: Math.round(h * 0.12) }}>
+              {name}
+              {blocks}
+            </span>
             {f.left > 0 && ore}
             {loud}
             <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(h * 0.1) }}>
               {heads}
-              <span style={{ ...HIS_CHIP, padding: "3px 7px" }}>{tally}</span>
+              <span style={{ ...HIS_PLATE, padding: "4px 8px" }}>{tally}</span>
             </span>
           </>
         )}
