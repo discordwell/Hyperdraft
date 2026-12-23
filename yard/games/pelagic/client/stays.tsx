@@ -106,7 +106,7 @@ function One(props: { readonly kind: Kind; readonly i: number; readonly lay: Lay
             </span>
           </span>
         </span>
-        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: Math.min(lay.name, every / 7), marginTop: phone ? 2 : 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
+        <span className="stays-word" style={{ display: "block", textAlign: "center", whiteSpace: "nowrap", fontSize: Math.min(lay.name, every / 8.2), marginTop: phone ? 2 : 4 }}>{DECK_WORDS.kind(card.name, n)}</span>
       </ActionButton>
     </span>
   );
