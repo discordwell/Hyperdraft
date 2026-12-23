@@ -125,6 +125,8 @@ type Ahead = {
   readonly draws: number;
   /** What a keepsake adds to her first striker in each of the turns to come, which nothing then blocks. */
   readonly leads: readonly number[];
+  /** What a keepsake Dazzles as each turn of hers starts: so many kin, the biggest first; the hunter where there is none, or in every empty place; and what it takes off each kin. */
+  readonly dazzles: { readonly kin: number; readonly fills: boolean; readonly hits: number };
 };
 
 function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
@@ -251,6 +253,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
     food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
     leads: leadsOf(es, s),
+    dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
   };
 }
 
@@ -382,6 +385,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     return v;
   };
 
+  /** The kin that do nothing this round. */
+  const dark = new Set<Kin>();
   for (let k = 1; k <= TURNS; k++) {
     const turn = a.turn + k;
     // Her turn starts.
@@ -405,6 +410,20 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "sleeps" && (k > holds || turn >= own.until)) woke ??= turn;
     const sleeps = own?.word === "sleeps" && woke === null;
     if (turned !== null) comes = {};
+    dark.clear();
+    let dimmed = 0;
+    for (let i = 0; i < a.dazzles.kin; i++) {
+      let most: Kin | null = null;
+      for (const x of kin) if (!dark.has(x) && (most === null || (Number(most.tapped) - Number(x.tapped) || x.power - most.power) > 0)) most = x;
+      if (most === null) {
+        if (i === 0 || a.dazzles.fills) dimmed += 1;
+        break;
+      }
+      dark.add(most);
+      if (a.dazzles.hits < most.health + most.shell || a.dazzles.hits <= 0) continue;
+      kin.splice(kin.indexOf(most), 1);
+      food += 2;
+    }
     if (turned !== null && turn >= turned && !a.hunter.rages ? turn > turned : turn > Math.min(a.hunter.frenzies, (a.hunter.rages ? turned : null) ?? Infinity)) growth += a.hunter.grow;
     for (const b of [...mine]) {
       b.fresh = false;
@@ -494,9 +513,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     const meal = meals.reduce((sum, x) => sum + x.power, 0);
     const strikes: { n: number; through: boolean; sword: boolean; bites: Kin | null }[] = made.map((x) => ({ n: x.n + growth + meal + (smells ? Math.max(0, food) : 0), through: x.through, sword: x.sword, bites: null }));
+    for (let i = 0; i < Math.min(dimmed, strikes.length); i++) strikes[i]!.n = Math.floor(strikes[i]!.n / 2);
     // Kin that race her for the food have eaten before any of hers does, and those that found none strike.
     if (own?.word === "races")
       for (const x of kin) {
+        if (dark.has(x)) continue;
         if (food < 1 && actAt(x.pattern, x.taken).eats > 0) x.taken += 1;
         const n = Math.min(actAt(x.pattern, x.taken).eats, Math.floor(food));
         food -= n;
@@ -504,6 +525,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         x.health += n;
       }
     for (const x of kin) {
+      if (dark.has(x)) continue;
       const does = actAt(x.pattern, x.taken);
       for (let i = 0; i < does.strikes.length; i++) strikes.push({ n: x.power, through: false, sword: false, bites: own?.word === "bites" ? x : null });
     }
@@ -599,7 +621,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const lead = a.leads[k - 1] ?? 0;
     const first = lead > 0 ? out.shift() : undefined;
     for (const x of kin) {
-      if (x.tapped || out.length === 0) continue;
+      if (x.tapped || dark.has(x) || out.length === 0) continue;
       let at = out.findIndex((b) => b.power - x.shell < x.health && b.toughness <= x.power);
       if (at < 0) at = out.findIndex((b) => b.power - x.shell < x.health);
       if (at < 0) at = out.findIndex((b) => b.toughness <= x.power);
@@ -690,6 +712,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "leaves" && eaten >= own.at) return { health: a.health - lost, turns };
     if (own?.word === "breath" && turn >= own.at) return { health: a.health - lost, turns };
     for (const x of kin) {
+      if (dark.has(x)) {
+        x.tapped = false;
+        continue;
+      }
       const does = actAt(x.pattern, x.taken);
       x.taken += 1;
       x.tapped = does.strikes.length > 0 || does.eats > 0;
