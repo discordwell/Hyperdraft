@@ -1149,6 +1149,29 @@ test("whatever number of the end of the turn stands there once an act is done st
   expect([all > 40, plates > 20]).toEqual([true, true]);
 });
 
+test("a pointer that goes from one place straight to the next shows what the act there does in the very next frame, on a phone too", async () => {
+  let all = 0;
+  const s = board({ hand: ["palm:6", "greatArm", "sling", "seam"], foes: ["picket", "lighter"], crates: 6, wounds: { 1: 4 }, on: { a1: "f2" }, turn: 2 });
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const a of s.arms) {
+    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[]; spot(q: Move): Spot | null; outlook: { readonly key: string | null } | null };
+    await lies(stage, s);
+    stage.down({ ...seen.p(a.id) }); if (!stage.holding) { stage.dispose(); continue; }
+    stage.move({ x: w * 0.5, y: 0.2 * h }); frame?.(100);
+    let t = 100, last: string | null = null;
+    for (const m of seen.legalFor(a.id)) {
+      const to = seen.spot(m); if (to === null) continue;
+      stage.move({ ...to }); frame?.(t += 16);
+      const key = seen.outlook?.key ?? null, at = written.map((q) => q.s).sort().join("|");
+      if (key === null || key === last) continue;
+      all++; last = key;
+      for (let i = 0; i < 40; i++) frame?.(t += 16);
+      expect([key, at]).toEqual([seen.outlook?.key, written.map((q) => q.s).sort().join("|")]);
+    }
+    stage.dispose();
+  }
+  expect(all).toBeGreaterThan(20);
+});
+
 test("what is brought back to where it was taken up is put down again, whatever lies there", async () => {
   // Player two (2026-12-22) only looked at what a throw would do, brought the hand back, and his containers went to the hand beside it.
   let near = 0, all = 0;

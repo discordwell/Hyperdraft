@@ -1461,7 +1461,7 @@ export class Stage {
     const names = this.titles((this.view as Fight).foes), y = at.y + ([0, 12, 24, -12, -24, 36, 48].find((dy) => names.every((q) => Math.abs(q.y - at.y - dy * z) > 25 * z || Math.abs(q.x - at.x) > 76 * z)) ?? 0) * z;
     t.save(); t.setLineDash([]); t.globalAlpha = 1; write(t, n, at.x - (left === n ? 0 : 16 * z), y, 34 * z); if (left !== n) plated(t, left > 0 ? `→${left}` : "✕", at.x + 6 * z, y, 26 * z, left > n ? C.good : WARN, "left", left > 0 ? "serif" : "sans");
     const says = this.unpaid.has(id) ? "not paid" : left === n && this.leaves.has(id) ? "comes loose this turn" : null;
-    if (says !== null) write(t, says, at.x, y + 28 * z, this.phone ? 11 : 15 * z, "#ffb3a5", "center", "sans");
+    if (says !== null) plated(t, says, at.x, y + 30 * z, this.phone ? 11 : 15 * z, WARN, "center", "sans");
     t.restore();
   }
   /** From the place before a rib down to that rib, as a path. */
