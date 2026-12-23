@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, busy, carried, clear, dodge, fits, hurt, inTube, left, load, lose, rails, rel, restand, rounds, run, settled, shipIn, trail, work } from './ships.mjs'
+import { aboard, along, bait, bays, busy, carried, clear, dodge, fits, heading, hurt, inTube, left, load, lose, rails, rel, restand, rounds, run, settled, shipIn, trail, work } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 
@@ -299,7 +299,7 @@ export function drawn(s) {
   }
 }
 export function torpedoes(s) {
-  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && level(s, p))) run(s, p)
+  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && level(s, p))) { const face = p.mine || !s.him ? heading(s, p) : them(s, () => heading(s, p)); if (face !== p.face) { p.face = face; p.sought = 1; say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face }) } run(s, p) }
 }
 /** One that can turn, with nobody straight ahead, turns once to the nearest foe that lies level with it and has nothing before it. That takes the rest of its turn: whoever lies there sees it come. */
 function level(s, p) {

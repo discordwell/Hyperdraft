@@ -42,6 +42,8 @@ function meets(s, [x, y], face, far) {
   }
   return false
 }
+/** The way a torpedo flies on: one that seeks turns a quarter, once, when the other great ship would be met there within two runs and not straight on. RULES.seeks: every torpedo. PARTS.magazine.seeks: with a Magazine. Neither is on: counted for the torpedo plan. */
+export const heading = (s, p) => (p.sought || !s.him || !(RULES.seeks || (PARTS.magazine.seeks && has(s, 'magazine'))) || meets(s, [p.x, p.y], p.face, p.run) ? p.face : [1, 3].map((by) => (p.face + by) % 4).find((f) => meets(s, [p.x, p.y], f, p.run)) ?? p.face)
 /** Something else can be laid over a torpedo that has waited a turn: that one goes among the spent. */
 const over = (s, b) => !!s.bays[b]?.kept && !shutBy(s, b)
 /** Can this card go on bay b? Orders are not asked. */
