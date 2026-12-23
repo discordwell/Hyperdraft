@@ -58,13 +58,16 @@ function shatters(events: readonly Ev[]): ReadonlyMap<Ev, { readonly with: reado
   }));
 }
 
+/** Whoever goes off is gone in the same moment, and there is its wound: with the three one after the other it stood whole in its old place again before it went (2026-12-23). */
+const goesOff = (events: readonly Ev[]): ReadonlySet<Ev> => new Set(events.flatMap((e, i) => { const to = e.t !== "blast" ? -1 : events.findIndex((q, k) => k > i && HITS.has(q.t)); return to < 0 ? [] : events.slice(i, to).filter((q) => q === e || (q.t === "leave" && q.id === e.id)); }));
+
 /** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
 type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; /** What was struck did not hold. */ readonly shatters?: true; readonly last?: Leaves };
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(events: readonly Ev[], leaves: Leaves | null = null): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
-  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
-  const takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
+  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
+  const takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || (dies && e.t === "bleed" && e.rib != null);
@@ -91,7 +94,7 @@ export function beats(events: readonly Ev[], leaves: Leaves | null = null): { re
   for (const [i, b] of list.entries()) { const by = within.get(b.e), of = by === undefined ? undefined : list.find((q) => q.e === by); if (of !== undefined) list[i] = { ...b, at: of.at }; }
   // Whoever strikes next waits until she lies level: a heavy blow has its time (asked for so, 2026-12-23).
   let late = 0, level = 0;
-  const told = [...list, ...more], moved = new Map(told.toSorted((a, b) => a.at - b.at).map((b) => { if (HITS.has(b.e.t)) late = Math.max(late, level - b.at); if (b.e.t === "wound") level = b.at + late + 1000 * weighs(b.e.n ?? 0).level * k * brisk; return [b, b.at + late] as const; }));
+  const told = [...list, ...more], moved = new Map(told.toSorted((a, b) => a.at - b.at).map((b) => { if (HITS.has(b.e.t) || b.e.t === "blast") late = Math.max(late, level - b.at); if (b.e.t === "wound") level = b.at + late + 1000 * weighs(b.e.n ?? 0).level * k * brisk; return [b, b.at + late] as const; }));
   return { list: told.map((b) => ({ ...b, at: moved.get(b) as number })), ms: Math.round(at - (last === undefined ? 0 : still) + late + TAIL) };
 }
 export const lasts = (events: readonly Ev[]): number => beats(events).ms;
