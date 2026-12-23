@@ -18,7 +18,7 @@ import type { TrainSound } from "../audio/patches.ts";
 import { kindOf } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
-import { hand } from "./touch.ts";
+import { hand, hearsThePage } from "./touch.ts";
 
 /** Every sound the game has. */
 export type Sound = TrainSound | HandSound | SharedSound;
@@ -73,9 +73,15 @@ const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** The hand's sounds come first, so that they are the first drawn, and before the first press of all: that one is answered too. */
-const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...PATCHES }) };
+/**
+ * In the order they are drawn, one by one: before the first press of all where the browser finds the time, else from that
+ * press on. So what the title is left by comes first, NEW RUN's and CONTINUE's and START's, then the rest of the hand.
+ */
+const FIRST: readonly HandSound[] = ["hand.latch", "hand.start"];
+const ofHand = soundsFrom<string>(HAND);
+const SOUNDS = { ...Object.fromEntries([...FIRST, ...Object.keys(HAND)].map((id) => [id, { ...ofHand[id]!, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...PATCHES }) };
 const hers = hand(() => performance.now());
+hearsThePage();
 
 export const audio: GameAudio<Shape> = {
   ...shared,
@@ -84,7 +90,7 @@ export const audio: GameAudio<Shape> = {
   event: eventSound,
   beat: beatSound,
   touch: hers.touch,
-  page: (from, to) => (hers.page(), pageSound(from, to)),
+  page: (from, to, _obs, model) => [hers.page(model) ?? [], pageSound(from, to) ?? []].flat(),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };
