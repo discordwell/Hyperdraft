@@ -936,5 +936,5 @@ describe("whole runs of act three", () => {
           const r = playRun(joined, n, difficulty, rand(n), { cap: 60_000, deep: false, policy });
           expect([n, r.result]).not.toEqual([n, "capped"]);
         }
-      }, 300_000);
+      });
 });

@@ -272,5 +272,5 @@ describe("the first turn of a fight on Hard", () => {
     const len = courseTuning(game).lengths[placeIndex((c.mech![COURSE] as unknown as CourseCaseData).place)]!;
     const at = [1, 2].map((on) => worst(opened(c, on), len, dice(on))).sort((a, b) => b.lost - a.lost)[0]!;
     expect(at.lost, at.row.map((i) => (i === null ? "nothing" : `${CARDS[i]!.kind} at ${CARDS[i]!.tier}`)).join(", ")).toBeLessThan(FULL);
-  }, 120_000);
+  });
 });

@@ -16,7 +16,8 @@ import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
 import { Falls } from "./Falls.tsx";
-import { GROUNDS } from "./pictures.ts";
+import { Painting } from "./Painting.tsx";
+import { GROUNDS, ON_FOOT } from "./pictures.ts";
 import { Behind } from "./places.tsx";
 import { BORDER } from "./sheet.ts";
 import { Wear, sparedBy } from "./Wear.tsx";
@@ -49,7 +50,7 @@ export function Miniature(props: { readonly ground: string | null; readonly fiel
     <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${inside(props.k).toFixed(1)}px` } as CSSProperties) }}>
       <Field of={props.field} />
       {props.children}
-      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <img className="b-ground" src={url} alt="" draggable={false} />}
+      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <Painting className="b-ground" url={url} lies={ON_FOOT} />}
       {props.free !== undefined && props.ground !== null && <Falls ground={props.ground} free={props.free} />}
       <Border k={props.k ?? 1} of={props.field} />
     </div>
