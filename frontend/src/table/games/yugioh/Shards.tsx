@@ -94,7 +94,7 @@ export function fall(copy: HTMLElement) {
     body.append(bit);
     const far = 0.55 + Math.random() * 0.95, spin = (Math.random() - 0.5) * 260, own = ` ${lay} translate(${left.toFixed(1)}px, ${up.toFixed(1)}px)`, lift = 16 + Math.random() * 34;
     bit.animate([
-      { transform: `translate(0px, 0px)${own}`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
+      { transform: `translate(${(x * 0.09).toFixed(1)}px, ${(y * 0.07).toFixed(1)}px)${own} rotate(${(spin * 0.02).toFixed(1)}deg)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.5,1)' },
       { transform: `translate(${x * 0.95 * far}px, ${y * 0.6 * far + away * 40 * far - lift}px)${own} rotate(${spin * 0.3}deg)`, opacity: 1, offset: 0.26, easing: 'cubic-bezier(.5,0,.8,.5)' },
       { transform: `translate(${x * 1.75 * far}px, ${y * 1.05 * far + away * 66 * far + (58 + Math.random() * 34) * down}px)${own} rotate(${spin}deg)`, opacity: 1, offset: 0.68, easing: 'ease-out' },
       { transform: `translate(${x * 1.85 * far}px, ${y * 1.1 * far + away * 68 * far + (60 + Math.random() * 34) * down}px)${own} rotate(${spin * 1.04}deg)`, opacity: 0 },

@@ -23,7 +23,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'A card you point at comes up whole', at: '2026-12-23T14:08:00Z' } },
+    news: { said: 'The Moon Queen falls and burns into her hearth', at: '2026-12-23T14:39:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Spells fly at their victims, and fire is woven', at: '2026-12-23T13:25:00Z' } },
@@ -31,7 +31,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The table teaches you, cards grow where they lie', at: '2026-12-23T14:22:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Point at a card: the stone tells its words', at: '2026-12-23T14:24:00Z' } },
+    news: { said: 'A direct blow says its number once', at: '2026-12-23T14:39:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'A blow says what it took, where it hit', at: '2026-12-23T13:16:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
