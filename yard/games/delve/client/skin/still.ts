@@ -19,7 +19,8 @@ import { land } from "./land.ts";
 import type { MotionName } from "./motions.ts";
 import { solid, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
-import { TAKES, type Take } from "./takes.ts";
+import { STEP } from "./still-key.ts";
+import { TAKES, framed, type Take } from "./takes.ts";
 import { Model, Raster, noise } from "./voxels.ts";
 import { REST, headOf, wren, type Body } from "./wren.ts";
 
@@ -239,8 +240,11 @@ export function* still(ctx: Paper, card: string): Generator<void, void> {
 }
 
 /** A picture with an eye of its own (takes.ts), on the ground of what the card is for. */
-function* taken({ eye, light, bare = false, scene }: Take, job: Job, w: number, h: number, back: number): Generator<void, Raster> {
-  const s = new Scene(), [, , far, floor] = BEHIND[job], { tall, up } = setIn(w, h);
+function* taken(take: Take, job: Job, w: number, h: number, back: number): Generator<void, Raster> {
+  const { eye, light, bare = false, scene } = framed(take, w, h);
+  const s = new Scene(), [, , far, floor] = BEHIND[job];
+  // A low window's shot is set for the lowest that cuts it: a full hand's took the top off what the picture is about.
+  const cut = Math.min(STEP-1, h>>1), { tall, up } = h < SET*w ? { tall: h-cut, up: Math.round(cut*UNDER) } : setIn(w, h);
   scene(s);
   if (!bare) s.level(floor).ridge(far);
   yield;
