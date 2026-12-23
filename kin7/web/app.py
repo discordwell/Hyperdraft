@@ -6,7 +6,7 @@ from src.ai.kindling import registry
 from src.ai.kindling.port import KindlingGame
 own = registry.build_match
 from src.engine import kindling_core as C
-FIRST = {920064: ("temper", "mending"), 920066: ("bellows",), 920068: ("bellows",)}  # what they play before anything else
+FIRST = {920064: ("temper", "mending"), 920066: ("bellows",), 920068: ("bellows",), 920072: ("dew",), 920082: ("harvest",), 920074: ("dew",)}  # what they play before anything else
 def first(bot, want):
     move = bot.move
     def go(st):

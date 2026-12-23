@@ -102,6 +102,18 @@ SCENES = {
     # They play Temper; they play Bellows.
     920064: lambda: scene(("musketeer", (S,), 0), ("skyfork", (E, E), 0), bench=["downy"], foe_bench=["bookdrop"], hand=["mending", "downy"], foe_hand=["temper"], decks=("dawn", "storm")),
     920066: lambda: scene(("musketeer", (S,), 0), ("skyfork", (E, E), 0), bench=["downy"], foe_bench=["bookdrop", "sizzle"], hand=["mending", "downy"], foe_hand=["bellows", "sizzle", "deepbreath", "bookdrop"], decks=("dawn", "storm")),
+    # kindling-7: nobody in front on either side.
+    920070: lambda: scene(None, None, bench=[], foe_bench=[], hand=["temper", "sizzle", "deepbreath", "bookdrop"], foe_hand=["temper"], decks=("storm", "fen"), candles=(5, 4), pile=["sizzle"], ghosts=["sizzle"], foe_ghosts=["munch"]),
+    920071: lambda: scene(("stormchaser", (E, R, R), 0), None, bench=["bookdrop"], foe_bench=[], hand=["temper", "sizzle", "deepbreath"], decks=("storm", "fen"), candles=(6, 4)),
+    # Their Morning Dew (a leaf for each unlit one on their bench), their Harvest (each on the bench gives the front a light), one unlit only.
+    920072: lambda: scene(("musketeer", (S,), 0), ("fenwarden", (L, M), 0), bench=["downy"], foe_bench=["mossling", "munch", "eightlet"], hand=["mending", "downy"], foe_hand=["dew"], decks=("dawn", "fen")),
+    920073: lambda: scene(("musketeer", (S,), 0), ("fenwarden", (L, M), 0), bench=["downy"], foe_bench=[("mossling", (L,), 0), ("munch", (M,), 0), "eightlet"], hand=["mending", "downy"], foe_hand=["harvest"], decks=("dawn", "fen")),
+    920074: lambda: scene(("musketeer", (S,), 0), ("fenwarden", (L, M), 0), bench=["downy"], foe_bench=[("mossling", (L,), 0), "munch"], hand=["mending", "downy"], foe_hand=["dew"], decks=("dawn", "fen")),
+    920078: lambda: scene(("monsoon", (E, E, R, R), 0), ("fenwarden", (L, M), 0), bench=[("sizzle", (E,), 0, {"burn": 2, "asleep": True}), ("skyfork", (E, E), 0, {"guard": 5})], foe_bench=[("mossling", (), 0, {"burn": 3}), "munch", ("clockwright", (R, S, E, R), 0)], hand=["temper"], decks=("storm", "fen")),
+    920080: lambda: scene(("stormchaser", (E, R, R), 0), None, bench=["bookdrop"], foe_bench=[], hand=["temper", "sizzle", "deepbreath"], decks=("storm", "fen"), candles=(6, 4)),
+    920082: lambda: scene(("musketeer", (S,), 0), ("fenwarden", (L, M), 0), bench=["downy"], foe_bench=[("mossling", (L,), 0), ("munch", (M,), 0), "eightlet"], hand=["mending", "downy"], foe_hand=["harvest"], decks=("dawn", "fen")),
+    # Full benches, large numbers, marks and haunts on them.
+    920076: lambda: scene(("gatepaw", (L, L, S, S), 0), ("stormchaser", (E, R), 0), bench=[("twinblade", (E, E, S, S), 2), ("monsoon", (E, E, R, R), 1), ("clockwright", (R, S, E, R, S, R), 3), ("fenking", (L, M, M, L), 0)], foe_bench=[("monsoon", (E, E, R, R), 0), ("grandroot", (L, L, L, L), 0), ("sizzle", (E,), 1), ("clockwright", (R, S, E, R), 0)], hand=["mending", "temper", "blossomstone", "dew"], ghosts=["quillkit"], foe_ghosts=["munch"], decks=("orchard", "storm")),
     920036: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["relight"], foe_ghosts=["munch"], candles=(5, 3), decks=("dawn", "storm")), "relight"),
 }
 

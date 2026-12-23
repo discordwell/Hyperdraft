@@ -1,10 +1,12 @@
 // node act.mjs <desk|phone> <seed> <name> act...   acts on a scene (or a seeded match) with a real pointer
-import { open } from '~/tools/browse.mjs'
+import { open, SIZES } from '~/tools/browse.mjs'
+if (process.env.PHONE) { const [width, height] = process.env.PHONE.split('x').map(Number); SIZES.phone = { width, height } }
 const [, , size, seed, name, ...acts] = process.argv
 const DECKS = { 920050: ["dawn", "storm"], 920051: ["dawn", "storm"], 920052: ["dawn", "storm"], 920053: ["storm", "dawn"], 920020: ["dawn", "storm"], 920018: ['storm', 'fen'], 920002: ['dawn', 'thieves'], 920004: ['dawn', 'storm'], 920006: ['storm', 'fen'], 920008: ['orchard', 'storm'], 920010: ['storm', 'fen'], 920012: ['storm', 'fen'], 920014: ['dawn', 'storm'], 920016: ['dawn', 'storm'] }[seed] ?? (process.env.DECKS?.split(',') ?? ['storm', 'fen'])
 const base = `http://127.0.0.1:${process.env.PORT ?? 8291}`, touch = size === 'phone'
 const { page, shot, problems, close } = await open({ size, delay: 60 }), wait = (ms) => new Promise((r) => setTimeout(r, ms))
 page.setDefaultTimeout(60000)
+if (process.env.DSF) await (await page.context().newCDPSession(page)).send('Emulation.setDeviceMetricsOverride', { ...SIZES[size], deviceScaleFactor: Number(process.env.DSF), mobile: size === 'phone' })
 await page.addInitScript(() => { const RN = performance.now.bind(performance), DN = Date.now, ST = window.setTimeout.bind(window), raf = window.requestAnimationFrame.bind(window); let k = 1, base = RN(), at = base; const d0 = DN() - base, v = () => at + (RN() - base) / k
   performance.now = v; Date.now = () => Math.round(d0 + v()); window.__slow = (f) => { at = v(); base = RN(); k = f }; window.setTimeout = (f, ms, ...a) => ST(f, (ms || 0) * k, ...a); window.requestAnimationFrame = (cb) => raf(() => cb(v())) })
 await page.addInitScript(() => { window.__heard = []; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__heard.push(`${Math.round(performance.now())} ${this.buffer?.__name ?? this.buffer?.duration.toFixed(2)}`); return st.apply(this, a) } })

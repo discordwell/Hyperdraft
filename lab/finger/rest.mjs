@@ -42,6 +42,7 @@ for (const game of list) {
     // one of each kind on each side is enough; what lies in a thing is that thing's, its marks are told of with it
     const kinds = new Map(), todo = []
     for (const k of marks) { const key = k.isThing ? `thing ${k.sig} ${k.where} ${k.who} ${k.r[1] > H / 2}` : k.thing !== null ? `in ${k.sig} ${k.where}` : `${k.sig} < ${k.up} ${k.who}`, n = kinds.get(key) ?? 0; kinds.set(key, n + 1); if (n < (k.isThing ? 2 : k.thing !== null ? 0 : 2)) todo.push({ ...k, key }) }
+    if (process.env.JUST) todo.splice(0, todo.length, ...todo.filter((k) => new RegExp(process.env.JUST).test(k.sig + ' ' + k.card + ' ' + k.where)))
     const inside = new Map(); for (const k of marks) if (k.thing !== null && !k.isThing && (k.title || k.label)) inside.set(k.thing, [...(inside.get(k.thing) ?? []), k.title || k.label])
     const read = () => page.evaluate(() => { const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height].map(Math.round), text: e.innerText.replace(/\s+/g, ' ').trim(), cut: [...e.querySelectorAll('.t-read-words')].some((w) => w.scrollHeight > w.clientHeight + 2), side: e.dataset.side, terms: e.querySelectorAll('button.t-term').length } }; return { read: box(document.querySelector('.t-read')), note: box(document.querySelector('.t-note')) } })
     const done = new Set()

@@ -2,3 +2,10 @@ build 42 = 5d7bfe88acb5165d0ded03c9ca1cafa94e1a2a02
 changed on the server: 
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 matches: hearthstone desk pokemon phone yugioh desk depths phone scp desk clankers phone finance desk minecraft phone kindling desk draft phone cats desk mtg phone
+type check: exit 0
+      Tests  1477 passed (1477)
+3143 tests dealt:
+3142 passed, 1 skipped in 119.45s (0:01:59)
+894 passed, 9 skipped in 55.57s
+matches: 12 of 12, threw: 0, broke: 0
+21:21

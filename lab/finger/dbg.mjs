@@ -1,0 +1,13 @@
+import { chromium } from 'playwright'; import { ahead } from './ahead.mjs'
+const [, , game, size = 'phone', seed = '7', turns = '4', n = '0'] = process.argv, BASE = process.env.BASE ?? 'http://127.0.0.1:9772', API = process.env.API ?? 'http://127.0.0.1:9770'
+const [W, H] = { phone: [390, 844], small: [360, 640], side: [844, 390] }[size], wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const browser = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] }), context = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }), page = await context.newPage(), cdp = await context.newCDPSession(page)
+page.on('console', (m) => /DBG/.test(m.text()) && console.log(m.text()))
+const T = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], radiusX: 11, radiusY: 11 }] : [] })
+const m = await ahead(API, game, { seed: +seed, turns: +turns })
+await page.goto(`${BASE}/draft/${game}`); await page.evaluate((g) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])); localStorage.setItem('hyperdraft:table:lesson', JSON.stringify({ [g]: null })); localStorage.setItem('hyperdraft:table:pace', '"fast"') }, game)
+await page.goto(`${BASE}/play/${m.id}`); await page.waitForSelector('.t-play', { timeout: 40000 }); await wait(6000)
+const at = await page.evaluate((n) => { const e = document.querySelectorAll('.t-hand-card')[n], r = e.getBoundingClientRect(); return [r.left + r.width * .2, r.top + r.height * .5] }, +n)
+await T('touchStart', at); for (let i = 0; i < 6; i++) { await wait(70); console.log(await page.evaluate((n) => { const e = document.querySelectorAll('.t-hand-card')[n], r = e.getBoundingClientRect(); return [e.dataset.raised, e.style.transform, getComputedStyle(e).transform, [r.left, r.top, r.width].map(Math.round).join(), e.getAnimations().map((a) => a.constructor.name + (a.transitionProperty ?? a.animationName) + a.currentTime).join()].join(' | ') }, +n)) }
+console.log(await page.evaluate(() => { const b = document.querySelector('.t-board'); return [...new Set([...b.querySelectorAll('[data-can=spot], .t-controls > *, .t-stat'), ...[...b.querySelectorAll('[data-say], [title]')].filter((e) => !e.closest('[data-thing], [data-place]') && e.offsetWidth * e.offsetHeight < 6000)])].filter((e) => !e.closest('[data-hand]')).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join() + ' ' + e.className + ' ' + (e.title || e.dataset.say || '') }).filter((l) => +l.split(',')[1] > 600).join('\n') }))
+await browser.close()

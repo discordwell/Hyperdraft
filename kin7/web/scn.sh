@@ -50,6 +50,17 @@ for s in "$@"; do case $s in
  ptemps) DECKS=dawn,storm $A phone 920064 $T slow=$K go=ptemps,6000 tap=.t-end cut=1; $S shots/$T-ptemps 130 --from 500 --cols 10 --w 170;;
  bell) DECKS=dawn,storm $A desk 920066 $T slow=$K go=bell,10000 tap=.t-end cut=1 log=9; $S shots/$T-bell 180 --from 500 --cols 8 --w 300;;
  pbell) DECKS=dawn,storm $A phone 920066 $T slow=$K go=pbell,10000 tap=.t-end cut=1; $S shots/$T-pbell 230 --from 500 --cols 10 --w 170;;
+ kb1) DSF=2 $A phone 920070 $T shot=kbare; DSF=2 $A phone 920076 $T shot=kbench; PHONE=360x640 DSF=2 $A phone 920070 $T shot=kbare360; PHONE=360x640 DSF=2 $A phone 920076 $T shot=kbench360; PHONE=844x390 DSF=2 $A phone 920076 $T shot=kbenchside; PHONE=844x390 DSF=2 $A phone 920070 $T shot=kbareside; $A desk 920070 $T shot=kbare1; $A desk 920076 $T shot=kbench1;;
+ kb2) DSF=2 $A phone 920078 $T shot=kmarks drag="Monsoon Wyrm>Fenwarden" shot=ksplash up=0; DSF=2 $A phone 920076 $T down=".kin-form[data-who=you]@.5,.35" wait=900 shot=kheld up=1;
+   DSF=2 $A phone 920070 $T down=".kin-bare@.5,.5" wait=900 shot=kheldbare up=1 tap=Sizzle shot=ktap1 tap=place:front wait=900 shot=ktap2 board=1; DSF=2 $A phone 920071 $T drag="Stormchaser>place:front_foe" shot=kdrag up=1 wait=1500 board=1; $A desk 920071 $T hover=".kin-bare" eval="document.elementFromPoint(1106,640)?.closest('[title]')?.title" tap=Stormchaser tap=place:front_foe shot=kdesk1 wait=400 tap=place:front_foe wait=1500 board=1;;
+ kb3) $A phone 920078 $T shot=kmarks drag="Monsoon Wyrm>Fenwarden" shot=ksplash up=0; PHONE=360x640 $A phone 920078 $T drag="Monsoon Wyrm>Fenwarden" shot=ksplash360 up=0; PHONE=360x640 $A phone 920070 $T shot=kbare360;
+   $A phone 920080 $T tap=Stormchaser shot=ktapA tap=place:front_foe shot=ktapB tap=place:front_foe wait=2500 board=1; $A desk 920080 $T hover=".kin-bare" shot=kdesk0 eval="document.elementFromPoint(1106,650)?.closest('[title]')?.title ?? document.elementFromPoint(1106,650)?.className" drag="Stormchaser>place:front_foe" shot=kdesk1 up=1 wait=2500 board=1; PHONE=844x390 $A phone 7 $T wait=1500 shot=kopenside; DECKS=dawn,storm $A phone 7 $T wait=500 eval="document.querySelector('.kin-rings').title" shot=kopenphone;;
+ kopen) DECKS=storm,fen DSF=2 $A phone 7 $T wait=1500 shot=kopen; DECKS=storm,fen $A desk 7 $T wait=1500 shot=kopen1;;
+ dew) $A desk 920072 $T slow=$K go=dew,6000 tap=.t-end cut=1 log=6; $S shots/$T-dew 90 --from 1200 --cols 8 --w 300;;
+ pdew) $A phone 920072 $T slow=$K go=pdew,6000 tap=.t-end cut=1; $S shots/$T-pdew 90 --from 1200 --cols 10 --w 190;;
+ harvest) $A desk 920082 $T slow=$K go=harvest,6000 tap=.t-end cut=1 log=6; $S shots/$T-harvest 90 --from 1200 --cols 8 --w 300;;
+ pharvest) $A phone 920082 $T slow=$K go=pharvest,6000 tap=.t-end cut=1; $S shots/$T-pharvest 90 --from 1200 --cols 10 --w 190;;
+ dew1) $A desk 920074 $T slow=$K go=dew1,6000 tap=.t-end cut=1 log=6; $S shots/$T-dew1 90 --from 1200 --cols 8 --w 300;;
  long) node /tmp/kin7/web/start.mjs desk $T 9000; $S shots/$T-start 250 --cols 6 --w 330;;
  hang) $A desk 920032 $T slow=$K drag="The Red Tent>place:place" go=hang,1500 up=0 cut=1; $S shots/$T-hang 50 --cols 6 --w 330;;
  phang) $A phone 920032 $T slow=$K drag="The Red Tent>place:place" go=phang,1500 up=0 cut=1; $S shots/$T-phang 70 --cols 8 --w 200;;
