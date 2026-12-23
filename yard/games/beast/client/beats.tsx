@@ -772,7 +772,7 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
 /** Cardboard Box's cards lie in the chassis's exhausted zone (cage/box.ts): one put there with the box's word after it flies to the box, and only the box gives one back. */
-function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string | undefined; readonly to: string | undefined } {
+function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: string | undefined; readonly to: string | undefined } {
   const { list, i } = placeOf(cue);
   // One a thing takes or gives back is on that thing's line, whose number changes: it flies to no pile (2026-12-22).
   const beside = (step: 1 | -1): FoeSign | null => {
@@ -783,19 +783,23 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string |
   // What a machine worked on comes out of its booth (signs.tsx `ComesOut`), wherever it goes.
   const by = beside(1);
   if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
-  if ((e.to === "exhausted" && by?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
+  // SCP-106's sinks into the hole in his chest, and comes out of it again (behind.tsx `Sunk`; 2026-12-23).
+  if (e.to === "exhausted" && by?.kind === "sinks") return { from: ZONE_OF[e.from], to: ZONE.wall };
+  const back = e.from === "exhausted" ? beside(-1) : null;
+  if (back?.kind === "givesBack" && at.before?.turn?.cage.things.find((x) => x.uid === back.foe)?.foe?.ask === "scp_106") return { from: ZONE.wall, to: ZONE_OF[e.to] };
+  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
 
-function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
+function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   // A card leaves the hand as he sets out (`playBeats`).
   if (e.from === "hand" && e.to === "resolving") return [];
   // A card played stays out face up until the turn ends (2.2; core `playedStaysOut`): its move on into the discard pile
   // is the turn's end's (`turnEndBeats`). One used up flies on from `played` to `exhausted` now.
   if (e.from === "resolving" && e.to === "discard") return [];
-  const { from, to } = boxFlight(e, cue);
+  const { from, to } = boxFlight(e, cue, at);
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
@@ -892,7 +896,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
-      return cardBeats(e, cue);
+      return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":

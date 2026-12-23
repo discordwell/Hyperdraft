@@ -63,7 +63,7 @@ import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { holdPress } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
 import { sayFor, useSaid } from "./words.tsx";
-import { Fingers, Rot, behindAt } from "../behind.tsx";
+import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
 import { AtTheDoor, Due, Machine, Misses, NewBars, clerksIn, cutOf, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
@@ -320,6 +320,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
             {x !== null && t.stand === "loose" && ir !== undefined && <Due x={x} after={b.aimedAt(uid)} at={{ x: ir.x + ir.w / 2 - 70, y: ir.y - 26, w: 140, h: 26 }} u={0.8} />}
             {x !== null && <PhoneLine thing={thingNow(x, shown)} onBody={wornBy(x, { in3D: b.theatre, phone: true })} turn={m.view?.encounter?.turn ?? b.enc.turn} held={b.heldPlays.length > 0} page={foePage(e.enemy as string)} box={rect} preview={b.aimedAt(uid)} gives={b.doors?.on === uid ? b.doors.gives : 0} chips={chipsFor(b, uid, blockWords)} />}
             {x?.foe?.slip !== undefined && stood !== undefined && <PhoneSlip who={x.name} uid={uid} slip={x.foe.slip} figure={figureBox(stood, e.enemy as string, b.played)} does={b.preview?.does ?? sureOf(b.heldPlays)} />}
+            {x?.foe?.ask === "scp_106" && stood !== undefined && <Sunk who={x.name} uid={uid} holds={x.foe.holds ?? []} told={m.told ?? null} small={b.small} figure={figureBox(stood, e.enemy as string, b.played)} u={0.62} />}
             {b.doors?.on === uid && stood !== undefined && <OwnDoor doors={b.doors} faint={b.doors.faint} him={figureBox(stood, e.enemy as string, b.played)} u={0.6} tips={false} />}
             {t.stand === "loose" && b.goesTo.includes(uid) && ring !== null && <AimRing figure={t.figure} box={ring} over={b.overThing === uid} />}
           </div>
@@ -1024,6 +1025,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room:
   const under = !tall && face.glyph === null;
   const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - (under ? 20 : 12));
   const marks = o.payload === "enter" ? null : <EndMarks o={o} />;
+  const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} narrow={!tall} />;
   const named = (
     <>
       {face.glyph === null ? <DiscFace size={disc} mark="next" /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
@@ -1033,6 +1035,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room:
           {face.word}
         </span>
         {!under && marks}
+        {!under && sinks}
         {tall && <Leaving room={props.room} inControl />}
       </span>
     </>
@@ -1040,7 +1043,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room:
   return (
     <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
       {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
-      {under && marks}
+      {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
     </ActionButton>
   );
 }

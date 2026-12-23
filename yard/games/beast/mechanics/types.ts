@@ -853,6 +853,8 @@ export type CagePort = {
   readonly cardName: (card: number) => string;
   /** The cards of his hand, in its order. */
   readonly hand: () => readonly CardInfo[];
+  /** Every card of his that this fight can still bring him: his hand, his draw pile and his discard pile. */
+  readonly deck: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
   readonly take: (card: number) => void;
   /**
@@ -1001,6 +1003,7 @@ export const ACT_KINDS = [
   "overflows",
   "comesUp",
   "caught",
+  "sinks",
   "ticks",
   "blots",
   "fills",

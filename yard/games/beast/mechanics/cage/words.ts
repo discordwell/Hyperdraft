@@ -1183,7 +1183,7 @@ export const doorsMark = (waiting: readonly string[], walked: number): ThingMark
 });
 
 /** The cards of his a thing holds (cage/foes `holds`), by name. */
-const netMark = (cards: readonly string[]): ThingMark => ({ id: "net", name: "In the net", tip: `It holds ${nameList(cards)}.`, n: cards.length });
+const netMark = (cards: readonly string[], ask: string): ThingMark => ({ id: "net", ...(ask === "scp_106" ? { name: "Gone with him", tip: `He has ${nameList(cards)} with him.` } : { name: "In the net", tip: `It holds ${nameList(cards)}.` }), n: cards.length });
 
 /** What waiting did to a thing the run walked past (types.ts `CaseData.waited`; the front gate's is three quarters). */
 export const WORN = "mostly frightened already";
@@ -1420,8 +1420,8 @@ export function cageView(
     const forgot = forgets.get(th.uid) ?? 0;
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
-    const held = s.foes?.[key(th.uid)]?.holds ?? [];
-    if (held.length > 0) marks.push(netMark(held.map(port.cardName)));
+    const asks = s.foes?.[key(th.uid)];
+    if (asks?.holds !== undefined && asks.holds.length > 0) marks.push(netMark(asks.holds.map(port.cardName), asks.ask));
     if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
     const ring = th.uid === doorman ? s.gate?.ring : undefined;
     if (ring !== undefined && ring.turned < ring.hung) marks.push(keysMark(keyStep, ring, s.gate?.stage === "two"));

@@ -121,23 +121,22 @@ function placeOf(p: (typeof PIECES)[number]): { readonly act: number; readonly s
 /** The Thing from the Bottom (story 5.5), the story's `runner`: the style's figure, and Act 3's thing of the road. */
 const RUNNER_FIGURE: FigureData = {
   name: "The Thing from the Bottom",
-  kind: "the Thing from the Bottom, the biggest and oldest thing in the site, a heap of hide and eyes",
+  kind: "the Thing from the Bottom, the biggest and oldest thing in the site, a high bent back with hide hung over it",
   noun: "thing",
-  look: "A huge, low, wide heap of thick loose hide, much wider than it is tall, like an enormous sack that has been dropped, with no head, no neck, no jaws, no teeth, no scales, no claws and no tail. Far too many big round eyes, more than a dozen, of different sizes, are open all over the front of the heap. Two short, thick, trunk-like folds of hide reach out from its sides like stubby arms. It moves by squeezing along on its flat underside. It is read by its silhouette: a low wide heap, many eyes, two stubby arms",
+  // The coordinator, 2026-12-23: a high bent back, a big dark gap under it, and three or four uneven eyes in that dark.
+  // It was a low heap with more than a dozen eyes, which the Thousand Eyes owns.
+  look: "Something very big and very old, bent double: a high arched back with the bumps of a backbone showing through, and thick loose pale grey-green hide hung over it in long heavy folds that reach the floor on both sides, like a tarpaulin over a hoop. Between the folds the front is open, a tall arched gap, and under the back it is dark; in that dark there are four dull eyes of different sizes, none level with another, with heavy lids. No head, no neck, no jaws, no teeth, no claws and no tail. It is read by its silhouette: a high bent back, hide to the floor on both sides, a big gap under the middle",
   from: "idle",
   wide: true,
   act: 2,
-  height: 0.62,
+  height: 0.74,
   poses: {
-    idle: "cringing away toward screen-right, the whole heap squeezed back and up into itself, both stubby arms held up in front of it to fend something off, every one of its many eyes wide open and staring toward screen-left in terror, its pupils shrunk small; facing screen-left",
-    // LN28 (the maintainer, 2026-12-10): its attack is its worst, and dreadful; its idle and hit stay afraid of him.
-    // The first repaint's round open eyes read as startled: the glare is said as lids pulled down over them.
-    attack: "at its very worst: reared up high off the floor into a great wave of hide leaning far over toward screen-left as if about to fall on whoever is there, both stubby arms raised high and curled forward over its victim. Every one of its many eyes is open and glaring: each heavy lid is pulled down hard over the top of its eye in an angry frown, so every eye is a narrow, hard glare, all of them fixed on one spot toward screen-left. Cold and dreadful, with no fear and no surprise anywhere in it; facing screen-left",
-    hit: "squashed back flat toward screen-right as if struck, its hide rippling, its stubby arms flung up, its many eyes rolled and dizzy; still facing screen-left",
-    defeat: CAGED("its hide bulging out between the thick bars on every side, its many eyes wide open between the bars and all turned one way", "squeezed into a square cage far too small for it"),
+    idle: "standing quite still, its hide hanging straight, the gap turned to screen-left and all four eyes in it fixed on whoever is there; facing screen-left",
+    attack: "one whole side of its hide lifted off the floor and high over whoever is there, about to come down like a wall, the dark under it wide open and its eyes wide in it; leaning far over toward screen-left",
+    hit: "sunk down toward screen-right as if struck, its back sagging in the middle, the folds crumpled on the floor, its eyes squeezed shut; still facing screen-left",
+    defeat: CAGED("its hide hanging out between the bars to the floor on every side, its eyes open in the dark under its back and all turned one way", "bent lower than ever in a square cage far too small for it"),
   },
 };
-
 const KENNEL_DOG: FigureData = {
   name: "Kennel Dog",
   kind: "a kennel dog of the site, a tracking dog that stands like a man",
@@ -211,9 +210,10 @@ const TALL_CAGE = "inside a tall square cage that fits closely round it";
 const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // Act 1 (story 7.1).
   beast_third_chair: actThing({
-    name: "The Third Chair", act: 1, height: 0.62, noun: "chair",
-    kind: "an office swivel chair of the site that has come alive, the biggest of three",
-    look: "An office swivel chair, alive and bigger than the others: a tall padded back, a padded seat, a short gas-lift column and five spoked legs on small round castors. It has no face; its padded back leans forward and its two armrests are held out stiff. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
+    name: "The Third Chair", act: 1, height: 0.7, noun: "chair",
+    kind: "an office swivel chair of the site that has come alive, the biggest of three, its padding set in the shape of somebody who sat in it",
+    // The coordinator, 2026-12-23: the Office Chair's own foot, and somebody's shape left in the padding, with nobody there.
+    look: "An office swivel chair on the same foot as the others, five spoked legs on small round castors and one gas-lift column, but its green padded leather has set in the shape of somebody sitting in it: a head over the back, shoulders, forearms along the two rests, two knees over the edge of the seat. There is nobody there; it is all one upholstery, with pale piped seams, two rows of buttons down the front, and where a face would be one button drawn in deep with creases running to it. It is read by its silhouette: a seated person with no feet, on a star of five castored legs",
     caged: "standing quite still on its castors close behind the bars, square to whoever looks",
   }),
   beast_shoes: actThing({
@@ -331,10 +331,11 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "standing quite still close behind the bars, its seam shut and turned to whoever looks",
   }),
   beast_a2_masked: actThing({
-    name: "Masked Man", act: 2, height: 0.74, noun: "man",
-    kind: "a man of the site's burn team in a heavy fire suit and a gas mask",
-    look: "A broad man in a heavy, baggy fire suit buttoned to the chin, thick gloves and boots, his whole face hidden by a gas mask with two round glass eyepieces and a round filter at the mouth. He holds a gas torch with a short nozzle, a little blue flame at its tip. It is read by its silhouette: a baggy suit, a gas mask, a torch",
-    caged: "sitting on the cage's floor in his baggy fire suit, the torch out and laid across his knees, his masked face turned to the bars, sulking",
+    name: "Masked Man", act: 2, height: 0.82, noun: "man",
+    // The coordinator, 2026-12-23: tall and narrow; he was a squat man in a baggy suit, on the guards' outline.
+    kind: "a man of the site's burn team in a long fire coat and a gas mask",
+    look: "A tall, narrow man in a long soot-grey fire coat buttoned to the chin that hangs to the floor, black rubber gloves and the toes of his boots under its hem. His whole head is inside a smooth pale rubber mask with two round dark glasses, nothing to be seen in them, and a ribbed hose runs from its mouth down to a green can at his belt. A steel gas bottle on his back stands higher than his head. He holds a cutting lance as long as he is tall straight down at his side, a little blue flame at its tip, and a crowbar in his other hand. It is read by its silhouette: a narrow coat to the floor, a bottle over a smooth head, a hose, a lance",
+    caged: "standing straight behind the bars in his long coat, the lance out and held upright, his masked face turned to whoever looks",
   }),
   beast_a2_head: actThing({
     name: "Head of the Table", act: 2, height: 0.8, noun: "thing",
