@@ -48,6 +48,7 @@ import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { noOf, sayNo } from "./no.ts";
 import { useMoves } from "./refused.tsx";
+import { OverPage } from "./frame/over.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
@@ -327,7 +328,9 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
     mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
-        <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} onBack={() => set(null)} />
+        <OverPage>
+          <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} onBack={() => set(null)} />
+        </OverPage>
       ),
   };
 }

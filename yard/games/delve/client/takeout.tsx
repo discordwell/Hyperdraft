@@ -12,6 +12,7 @@ import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/Tak
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
+import { OverPage } from "./frame/over.tsx";
 import { ALIKE_H } from "./phone/pages.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs } from "./shape.tsx";
@@ -66,16 +67,18 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
     <div style={ON_DECK}>
-      <TakeOut
-        cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-        words={props.words}
-        price={props.price}
-        zone={props.zone}
-        top={0}
-        first={props.first ?? null}
-        onBack={props.onBack}
-        draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
-      />
+      <OverPage>
+        <TakeOut
+          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+          words={props.words}
+          price={props.price}
+          zone={props.zone}
+          top={0}
+          first={props.first ?? null}
+          onBack={props.onBack}
+          draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+        />
+      </OverPage>
     </div>
   );
 }

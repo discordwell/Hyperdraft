@@ -316,7 +316,7 @@ describe("the pages on a phone", () => {
 
   it("keeps the rest's page whole", () => {
     for (const s of SIZES) for (const leftover of [0, 1]) keep(phoneRestLayout(past(s), { choosing: true, ways: 0, tiles: 8, leftover }), `rest ${s.w}x${s.h} choosing left ${leftover}`);
-    for (const s of SIZES) for (const cards of [1, 5, 24]) for (const picked of [false, true]) keep(phoneNightLayout(phoneRoom(s), { cards, ...(picked ? { picked: { pad: 8, label: 30 } } : {}) }), `night list ${s.w}x${s.h} cards ${cards}${picked ? ", one picked" : ""}`);
+    for (const s of SIZES) for (const cards of [1, 5, 24]) for (const picked of [false, true]) keep(phoneNightLayout(past(s), { cards, ...(picked ? { picked: { pad: 8, label: 30 } } : {}) }), `night list ${s.w}x${s.h} cards ${cards}${picked ? ", one picked" : ""}`);
     for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) for (const spent of [false, true]) keep(phoneRestLayout(past(s), { ways, spent, tiles: 8, leftover }), `the rest, ${ways} ways${spent ? ", a card's night spent" : ""}`);
   });
 

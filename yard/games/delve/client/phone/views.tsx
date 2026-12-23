@@ -66,7 +66,7 @@ import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
 import { NARROW, PAST, overBelt, phoneRoom } from "../frame/room.ts";
-import { Frame, InFrame } from "../frame/frame.tsx";
+import { Frame } from "../frame/frame.tsx";
 import { Herself, besideHer, hersIn, narrowIn, onMap } from "../frame/herself.tsx";
 import { SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
@@ -94,7 +94,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
   return (
     <>
       <div data-region={props.region} {...stoneOn(model)} data-form-page="phone" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: overBelt(size, "phone").h }}>
-        <InFrame box={props.box}>{props.children}</InFrame>
+        {props.children}
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
       <Frame model={model} send={props.send} size={size} />
@@ -206,7 +206,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
+    <div data-region="night-list" style={{ ...at({ ...list, x: list.x + PAST }), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
       <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
         {held === null ? LIST_LINE : pickWords(held).title}
       </h2>
@@ -271,7 +271,7 @@ export function PhoneRest(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
-  const size = phoneRoom(props.box.size), narrow = phoneRoom(props.box.size, PAST);
+  const narrow = phoneRoom(props.box.size, PAST);
   const spent = spentCard(m, o);
   const l = movedBy(phoneRestLayout(narrow, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length }), PAST);
   const under = overBelt(props.box.size, "phone"), rooms = phoneNightRooms(narrow), first = { ...rooms, x: rooms.x + PAST };
@@ -312,7 +312,7 @@ export function PhoneRest(props: Props) {
           </h2>
           {beside}
         </div>
-        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={narrow} send={props.send} />}
         {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} send={props.send} />}
       </PhonePage>
     );

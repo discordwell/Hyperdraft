@@ -55,7 +55,7 @@ import { look } from "./art.tsx";
 import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { OreCount, kitDoes, metalInk, metalName } from "./bar.tsx";
-import { Frame, InFrame } from "./frame/frame.tsx";
+import { Frame } from "./frame/frame.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
@@ -841,7 +841,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
   return (
     <>
       <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: BELT[form], alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, paddingRight: PAD + WALL[form], boxSizing: "border-box", ...props.body }}>
-        <InFrame box={box}>{props.children}</InFrame>
+        {props.children}
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
