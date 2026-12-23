@@ -60,6 +60,8 @@ export type Options = {
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
 const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1];
+/** what hangs under her from the start: it folds away with her own arms, and is seen while it is pointed at */
+const REACH: ReadonlySet<string> = new Set(['greatArm', 'palm']);
 /** the kinds that hang and have hands: they fold away with her own arms */
 const armed = (p: Part) => p.id.startsWith('arm:') || ((p.kind === 'arm' || p.kind === 'tendril') && p.what === undefined);
 
@@ -211,7 +213,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
-      const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : p.part.what === 'greatArm' ? 1 - folded * (1 - Math.min(1, l?.litNow ?? 0)) : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : REACH.has(p.part.what ?? '') ? 1 - folded * (1 - Math.min(1, l?.litNow ?? 0)) : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
       { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, p.long], o + MOST * 4); d.set([s.age, s.fly, l?.flies ? 1 : 0, 0], o + MOST * 20); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x + l.hold.x, l.push.y + l.hold.y, l.push.z + l.hold.z, l.whole] : [0, 0, 0, 0], o + MOST * 8); d.set([...p.tip, l && !still ? l.shut : 0], o + MOST * 16);
     }
