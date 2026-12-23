@@ -474,7 +474,8 @@ def _soul_come(w: World, m: Piece) -> None:
 
 
 # Opens a lane they keep lit, guard or no guard.
-_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out the torch in its lane as it comes.", come=_soul_come)
+_add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out the torch in its lane as it comes. When it is destroyed, you draw a card.",
+     come=_soul_come, gone=lambda w, m: C.draw(w, m.owner))
 
 
 def _wraith(w: World, m: Piece, n: int) -> None:
