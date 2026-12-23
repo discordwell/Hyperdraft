@@ -48,7 +48,7 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   const art = manifest.art;
   if (art === undefined) return wiki;
   const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
-  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir) };
+  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
 }
 
 /** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */

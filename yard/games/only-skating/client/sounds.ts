@@ -1,4 +1,4 @@
-// The golden hand's own two sounds and the Last Park's crowd, drawn in the page by its synth (packages/shell/src/game.ts `AudioSound`): what audio.ts
+// The golden hand's own two sounds, the Last Park's crowd and the Bailiffs' two, drawn in the page by its synth (packages/shell/src/game.ts `AudioSound`): what audio.ts
 // lays over the shell's nine.
 
 import type { AudioSound, EventOf } from "../../../packages/shell/src/game.ts";
@@ -6,7 +6,7 @@ import { game } from "../content/index.ts";
 import type { Greeting } from "../mechanics/line/hand.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { LINE, LINE_EV } from "../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { trickFor } from "./skin/plays.ts";
 import { FIVE_PARTS } from "./skin/tricks.ts";
@@ -208,4 +208,57 @@ export function crowdSound(e: EventOf<Shape>): string | null {
   if (e.e !== "mech" || e.by !== LINE) return null;
   const at = (n: number): number => Math.min(LOUDEST, Math.max(1, n));
   return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
+}
+
+/** A Bailiff at the door for what she owes: three knocks, each heavier than the one before, on something hollow. */
+const KNOCKS: AudioSound = {
+  bus: "effects",
+  variants: 1,
+  ms: 900,
+  level: 4,
+  draw(ctx) {
+    const out = ctx.destination, end = 0.9;
+    [0, 0.21, 0.42].forEach((at, i) => {
+      const o = ctx.createOscillator(), hit = noise(ctx, 0.1);
+      o.frequency.setValueAtTime(128 - i * 8, at);
+      o.frequency.exponentialRampToValueAtTime(62, at + 0.16);
+      o.connect(shaped(ctx, out, [[0, 0], [at, 0], [at + 0.004, 0.62 + 0.16 * i], [at + 0.22, 0], [end, 0]]));
+      o.start(at);
+      o.stop(at + 0.24);
+      hit.connect(filter(ctx, shaped(ctx, out, [[0, 0], [at, 0], [at + 0.002, 0.42], [at + 0.05, 0], [end, 0]]), "bandpass", 620, 1.2));
+      hit.start(at);
+    });
+  },
+};
+
+/** He changes sides: his chain runs out on the stones, and the gods' voices open from under it, a fifth and then the third over it. */
+const TURNED: AudioSound = {
+  bus: "effects",
+  variants: 1,
+  ms: 2100,
+  level: 0,
+  draw(ctx) {
+    const out = ctx.destination, end = 2.1, down = 0.62;
+    // Links, falling faster and faster, and the last of it in a heap.
+    for (let i = 0; i < 15; i++) bell(ctx, out, down * (1 - (1 - i / 15) ** 1.7), 950 + 520 * Math.abs(Math.sin(i * 2.7)), 0.2 + 0.008 * i, 0.14);
+    const heap = noise(ctx, 0.4);
+    heap.connect(filter(ctx, shaped(ctx, out, [[0, 0], [down, 0], [down + 0.004, 0.9], [down + 0.09, 0.2], [down + 0.34, 0], [end, 0]]), "bandpass", 1500, 0.7));
+    heap.start(down);
+    const drop = ctx.createOscillator();
+    drop.frequency.setValueAtTime(92, down);
+    drop.frequency.exponentialRampToValueAtTime(41, down + 0.3);
+    drop.connect(shaped(ctx, out, [[0, 0], [down, 0], [down + 0.005, 0.95], [down + 0.4, 0], [end, 0]]));
+    drop.start(down);
+    drop.stop(down + 0.42);
+    choir(ctx, shaped(ctx, out, [[0, 0], [0.3, 0.05], [down, 0.12], [down + 0.12, 0.4], [end - 0.5, 0.22], [end - 0.02, 0], [end, 0]]), [73.4, 110, 146.8], 0, end);
+    choir(ctx, shaped(ctx, out, [[0, 0], [down, 0], [down + 0.35, 0.2], [end - 0.4, 0.1], [end - 0.02, 0], [end, 0]]), [293.7, 370], down, end);
+  },
+};
+
+export const DEBT_SOUNDS: Readonly<Record<string, AudioSound>> = { "bailiff.knocks": KNOCKS, "bailiff.turned": TURNED };
+
+/** The sound of a Bailiff come for her, and of one gone over to her; null for any other event. */
+export function debtSound(e: EventOf<Shape>): string | null {
+  if (e.e !== "mech" || e.by !== DEBT) return null;
+  return e.ev === DEBT_EV.bailiff ? "bailiff.knocks" : e.ev === DEBT_EV.turned ? "bailiff.turned" : null;
 }

@@ -148,6 +148,7 @@ const UNDER = {
   "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
   "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
   "a-cell-for-two": ["surprise", "put_up_bars", "duck", "hello"],
+  "shush-storage": ["surprise", "put_up_bars", "peer_pressure", "hello"],
 } as const satisfies Readonly<Record<string, readonly KindKey[]>>;
 
 describe("a turn under a deal (2026-12-22)", () => {
@@ -230,7 +231,7 @@ function holdEnds(s: BeastState, name: string): { readonly held: number; readonl
     if (!r.ok) throw new Error(`${name}: ${e.key} was refused`);
     expect([name, e.key, r.state.screen.screen !== "encounter"], `${name}: ${e.key} clears the room`).toEqual([name, e.key, e.clears || e.endsRun]);
     if (r.state.screen.screen === "encounter") {
-      if (!e.hits.unknown) expect([name, e.key, s.run.hp - r.state.run.hp], `${name}: ${e.key} takes`).toEqual([name, e.key, e.takes + e.hits.afterBlock]);
+      if (!e.hits.unknown) expect([name, e.key, s.run.hp - r.state.run.hp], `${name}: ${e.key} takes`).toEqual([name, e.key, e.costs]);
       const inCage = (r.state.screen.enc.mech![CAGE] as unknown as CageState).inCage;
       if (e.does === "shut") expect(e.caught.filter((uid) => inCage.includes(uid)), `${name}: ${e.key} shuts in`).toEqual([]);
       held++;

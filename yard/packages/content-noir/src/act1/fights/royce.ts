@@ -15,10 +15,10 @@ const SIGN_IT = cardId("sign_it");
 const STATEMENT = cardId("signed_statement");
 const CASE = caseId("captain_royce");
 
-const BLEED = 24;
+const BLEED = 20;
 const TESTIMONY = 3;
 
-const blackjack = [attack(13)] as const;
+const blackjack = [attack(8)] as const;
 const bleed = [attack(BLEED)] as const;
 /** From turn 6 he has stopped asking nicely: 2 Grit with every swing. */
 const angrier = apply("grit", 2, self);
@@ -30,8 +30,8 @@ const signed: Effect = [{ op: "changeIntent", target: { sel: "named", enemy: ROY
 export const royce: BossFight = {
   enemies: [
     {
-      // 209 on Hard.
-      id: ROYCE, name: "Captain Royce", acts: [1], role: "boss", hp: 190, triggers: [],
+      // 187 on Hard.
+      id: ROYCE, name: "Captain Royce", acts: [1], role: "boss", hp: 170, triggers: [],
       deals: { card: SIGN_IT, beside: signs.map((a) => a.id) },
       traits: [{ id: "hands_you_cards", name: "A Good Pen", says: `He puts Sign It in your hand on the turns he shows ${BLEED}.` }],
       pattern: cycle(

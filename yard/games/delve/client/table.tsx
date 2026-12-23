@@ -30,8 +30,9 @@ import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { DEN, denW } from "./skin/den.ts";
@@ -41,7 +42,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
-import { REACH, THEN } from "./ops/line.tsx";
+import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
@@ -178,6 +179,12 @@ const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
 const FOE_PLATE_W = 214;
+/**
+ * The widest plate of a hard fight's foe or a boss, whose line holds what no other's does at once: his Rise, his Cracks,
+ * a sign with a number and what the row as laid leaves of him. Regression (a fresh player, 2026-12-22): on the common plate
+ * the Mason's line, at 1728 by 934, was drawn at half the size of the others' and could not be read.
+ */
+const HEAVY_PLATE_W = 300;
 const FOE_GAP = 12;
 /** The widest place a foe stands in, and how much wider than its place a foe's figure may stand. */
 const FOE_SLOT_MAX = 400;
@@ -353,7 +360,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const captionEnd = heroX + heroH * figureAspect("hero") / 2 + 216;
   const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
-  const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
+  const plateW = (i: number): number => Math.min(shapes.heavy?.[i] === true ? HEAVY_PLATE_W : FOE_PLATE_W, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
   const foeH = Math.min(280, room * 0.68);
   const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
@@ -367,7 +374,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     return t === undefined ? foeH : Math.min(tallest, heroH * t);
   };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
-  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
+  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW(i)))];
   // Each arrival told stands inside the rim, wholly in the window: the first at the window's edge, each later one a step
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
@@ -521,7 +528,8 @@ function sameFight(a: Observation, b: Observation): boolean {
 
 /**
  * The fight's foes a page lays out: the presented page's, and while a step plays, each foe the newest page of the same
- * fight holds that the presented one does not (an arrival the noise told, a wave), in the order they came. So a foe
+ * fight holds that the presented one does not (an arrival the noise told, a wave), in the order they came, any that hang
+ * over the course last (`lineFirst`). So a foe
  * that comes in during a Work has its place and its figure while the Work plays, and walks in on its `arrive` beat
  * (T7 r3 fixer, 2026-12-09, looker-screen 1: laid out from the page the Work started on, an arrival was no foe of the
  * page until the replay was over, then stood there at once, and the foes standing jumped to make room for it).
@@ -531,9 +539,19 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const newest = m.shown === null || m.obs === null || !sameFight(o.inner, m.obs.inner) ? null : encounterOf(m.obs.inner);
-  if (newest === null) return enc.enemies;
   const here = new Set(enc.enemies.map((e) => e.uid));
-  return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid)).sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number))];
+  return lineFirst(m, [...enc.enemies, ...(newest?.enemies ?? []).filter((e) => !here.has(e.uid)).sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number))]);
+}
+
+/**
+ * Foes with those that stand in the line before those that hang over the course and stand in none, so that who stands in
+ * front on the page is who her blows strike first (mechanics/course/data.ts `frontOf`). Regression (2026-12-22, a player
+ * of 1fd26270f): the Crawler the noise woke stood in front of the Foreman, and his were the flag and every hit.
+ */
+function lineFirst<T extends { readonly uid: unknown }>(m: Pick<Model, "obs" | "shown">, foes: readonly T[]): readonly T[] {
+  const hung = new Set([pageObs(m), m.obs].flatMap((o) => (courseOf(o)?.foes ?? []).filter((f) => f.hangs === true).map((f) => f.uid)));
+  const hangs = (f: T): boolean => hung.has(f.uid as number);
+  return [...foes.filter((f) => !hangs(f)), ...foes.filter(hangs)];
 }
 
 /** A kind of foe's name by its key in the pack, or null for one it lacks. */
@@ -584,7 +602,7 @@ export function lying(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[
 }
 
 /**
- * The foes a page lays out, from the front back: the page's own, each that came in during the step in the place the fight
+ * The foes a page lays out, from the front back, any that hang over the course last (`lineFirst`): the page's own, each that came in during the step in the place the fight
  * gives it once it is in and last until then, and one that lies fallen in the place it had: before the first that came
  * in after it. Regression (2026-12-22, seen in the Horn-blower's film): the King's Miner he calls stood behind him while
  * the Work played, though he stands in front and takes her blows, and the two changed places at each press of Work.
@@ -608,7 +626,7 @@ function placedFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] 
     const at = line.findIndex((e) => e.uid > f.uid);
     line.splice(at === -1 ? line.length : at, 0, f);
   }
-  return line;
+  return lineFirst(m, line);
 }
 
 /** A figure waiting past the light: a foe of a wave the fight's tell says comes in, or an arrival the noise has told. */
@@ -763,7 +781,7 @@ function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<num
   const uids = (e: EncounterView | null): readonly number[] => (e?.enemies ?? []).map((x) => x.uid as unknown as number);
   const held = new Set(uids(encounterOf(pageObs(m)?.inner ?? null)));
   const inView = new Set((m.view?.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
-  const line = rosterOf(m).length === held.size ? [] : uids(encounterOf(m.obs?.inner ?? null));
+  const line = rosterOf(m).length === held.size ? [] : lineFirst(m, encounterOf(m.obs?.inner ?? null)?.enemies ?? []).map((x) => x.uid as unknown as number);
   return new Set(line.filter((uid, i) => !held.has(uid) && !inView.has(uid) && line.slice(i + 1).some((x) => held.has(x))));
 }
 
@@ -823,7 +841,7 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 
 /**
  * What the stage stands now (Views.stage): Wren, each foe the replay has brought in (dark while it stands unlit on the
- * Fell, until a light the Work fires reaches it), and each arrival the noise has told, waiting dark past the light. Null
+ * Fell, until a light the Work fires reaches it, or while the Work as laid would leave it in the dark), and each arrival the noise has told, waiting dark past the light. Null
  * off a fight.
  */
 export function sceneOf(m: Model, box: DesignBox): StageScene | null {
@@ -836,7 +854,8 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
   const lamp = lightFired(m);
-  const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
+  // And who stands in Wren's lamplight now and won't, with who this Work wakes in front of him (`dims`).
+  const unlitOnFell = (uid: number) => place === "fell" && !lamp && (course?.foes.find((f) => f.uid === uid)?.lit === false || o.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
   const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
@@ -950,6 +969,7 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     case "mech":
+      if (p.ev === "mends") return p.n <= 0 ? [] : [{ glyph: "health", n: p.n, times: 1, line: `It mends ${p.n}.` }];
       return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
     default:
       return null;
@@ -1445,7 +1465,6 @@ export function tierMaterial(tier: number): Material {
 }
 
 const g = (name: GlyphName): string => `{glyph:${name}}`;
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 
 /** A course with `k` things of `kind` standing on its blocks, for the module's counts (standing.ts) to read. */
 function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; readonly data: (card: string) => CourseCardData } {
@@ -1714,6 +1733,23 @@ const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withR
 /** Wren's Rise in the fight on the page; 0 outside one. */
 const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
 
+/**
+ * An op's line where the card finds nobody of the kind it names (types.ts `FoeKind`): its marks up to the first number,
+ * a 0 for the number, and the kind ("{hit}0 {arrive}"). The number on a face is what the card would do now. Regression (a fresh player,
+ * 2026-12-22): Ambush in the hand said its 15 with two foes there that had stood there from the start, and hit nobody.
+ */
+function onNobody(line: string, kind: FoeKind): string {
+  const marks = /^.*?\{glyph:[^}]+\}(?=\d)/.exec(line)?.[0] ?? line;
+  return `${marks}0${marks.includes(WHO[kind]) ? "" : WHO[kind]}`;
+}
+
+/** That none of the kind a card names is there: what its words say, and what the mark on its block says of it laid (course.tsx `idleWords`). */
+export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly idle: string }>> = {
+  lit: { words: "No foe is lit now.", idle: "No foe is lit when it fires, so it does nothing." },
+  night: { words: "No night thing is here now.", idle: "No night thing is here when it fires, so it does nothing." },
+  arrived: { words: "Every foe here now was here from the start.", idle: "Every foe here when it fires was here from the start, so it does nothing." },
+};
+
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
 const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand", "edgesFromHand"]);
 
@@ -1751,7 +1787,9 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
-    if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
+    const kind = kindNamed(op);
+    if (kind !== null && counted?.[kind] === 0) parts.push(onNobody(line, kind));
+    else if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
       if (!lifted.has(op.at)) parts.push(`${g("tier")}+${lifts(op.at).reduce((a, b) => a + b, 0)} ${REACH[op.at]}`);
       lifted.add(op.at);
     } else if (guard !== null && GIVES_GUARD.has(op.op) && !(guard === "" && read === 0)) {
@@ -1925,6 +1963,12 @@ function lostSoFar(o: Observation, data: CourseCardData | null): string {
   return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
+/** For a card that names a kind of foe with none there, in the hand or laid: that there is none. */
+function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): string {
+  const none = data?.ops.map(kindNamed).find((k) => k !== null && counted?.[k] === 0) ?? null;
+  return none === null ? "" : ` ${NOBODY[none].words}`;
+}
+
 /** A card the page draws: its face and the sentence its tooltip says. */
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
@@ -2004,7 +2048,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${guardSaid(data)}${peek}` },
   };
 }
 
@@ -2437,11 +2481,13 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
   return { ...woke, ahead: after!.won ? n.ahead : null, held: !after!.won && n.owed !== null };
 }
 
-/** What the Work as laid wakes, in words, over who is waking. */
-export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">): { readonly title: string; readonly line: string } => ({
+const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
+/** What the Work as laid wakes, in words, over who is waking. `waves`: those it fills, and `more`: the health they give him past the one that wakes him. */
+export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
   title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
-  line: `${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
+  // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
+  line: `${more > 0 ? `${COUNTS[waves] ?? waves} waves at once: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */

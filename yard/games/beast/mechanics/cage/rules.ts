@@ -28,8 +28,9 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
-import { CAGE_POOL, burstFright } from "./tuning.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { CAGE_POOL, STORAGE, burstFright } from "./tuning.ts";
+import { asleepIn } from "./deals.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -145,16 +146,19 @@ export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return caged(s, port).reduce((n, th) => n + headsOf(s, th, ctx), 0);
 }
 
+/** The heads a card finds in the cage: those asleep in it too (deals.ts, Shush Storage). A door, a dare and a cell count only what is shut in (`headsIn`). */
+const headsThere = (s: CageState, port: CagePort, ctx: RuleCtx): number => headsIn(s, port, ctx) + asleepIn(s);
+
 /** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Clicker). */
 const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
-  const n = headsIn(s, port, ctx);
+  const n = headsThere(s, port, ctx);
   return acts("headsRead") ? at.headsRead({ s, ctx }, n) : n;
 };
 
 /** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Clicker adds is named. */
 export function countHeads(s: CageState, port: CagePort, ctx: RuleCtx): number {
   const n = headsRead(s, port, ctx);
-  const more = n - headsIn(s, port, ctx);
+  const more = n - headsThere(s, port, ctx);
   if (n === 0) idle(port, "emptyCage");
   if (more > 0) port.emit("trophies:clicker", more);
   return n;
@@ -165,11 +169,11 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The push of everything in the cage, and of what leans on it from outside (cage/foes `outside`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
+/** The push of everything in the cage, of what leans on it from outside (cage/foes `outside`) and of those woken in it (`CageState.stored`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
   const pushing = s.foes === undefined ? caged(s, port) : [...caged(s, port), ...foesOutside(s, loose(s, port))];
-  return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), 0);
+  return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), s.stored?.awake === true ? asleepIn(s) * STORAGE.push : 0);
 }
 
 /** The bars that count at a door now: all that are up, or fewer where a thing in the cage says so (cage/foes `counts`). */
@@ -703,16 +707,13 @@ function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. So does every hit of a thing whose rule says it
- * (cage/foes `breaks`), told as that rule's sign. Any other hit passes whole.
+ * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  const out = (s.breaking ?? []).includes(by);
-  if ((!out && !foeBreaks(s, by)) || amount <= 0 || s.bars <= 0) return amount;
+  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
-  if (out) port.emit("breaks", broke, by);
-  else port.sign({ foe: by, kind: "cutsBars", on: { bars: broke }, n: broke });
+  port.emit("breaks", broke, by);
   return amount - broke;
 }
 
@@ -989,6 +990,10 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         frightenLoose(s, port, ctx, chalk, true);
       }
       const landed = noise(s, port, own, ctx);
+      if (s.stored?.awake === false && landed >= STORAGE.loud) {
+        s.stored.awake = true;
+        port.emit("woken", asleepIn(s));
+      }
       // As printed, so an Encore never reads what another Encore read.
       if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
       runIn(s, port, ctx);
@@ -1235,6 +1240,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.drawn = 0;
   s.bigPlayed = 0;
   s.popperCount = 0;
+  if (s.stored !== undefined) s.stored.awake = false;
   delete s.loudest;
   delete s.sound;
   delete s.last;

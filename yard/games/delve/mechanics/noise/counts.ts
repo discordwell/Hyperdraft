@@ -27,7 +27,7 @@ export function noiseCounts(): readonly CountDef[] {
         const mark = t.mark * t.unit;
         st.heard = Math.floor(st.heard / mark) * mark + Math.max(0, Math.min(mark - 1, Math.round(n * t.unit)));
       },
-      says: "Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and wakes what sleeps in the rock beside the seam.",
+      says: "Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and what sleeps in the rock beside the seam stirs, or wakes.",
       // Raised by the Work's digs and rings; it falls back as it passes a mark. Taken away, the mark it would have passed
       // is not passed, and who it would have woken sleeps on: he comes in as that Work ends and moves in the next turn's foes'
       // turn. The reading follows a count's work `lands` turns past the next turn's start (ask A3-counts-later, answered;

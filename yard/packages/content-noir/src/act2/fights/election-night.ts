@@ -73,5 +73,5 @@ export const electionNight: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "crown_hill", spot: [0.86, 0.17] },
-  story: { speaker: "augie", knows: [], cracked: [], hands: {} },
+  story: { speaker: "bust/ninth_ward_voters", knows: [], cracked: ["I voted for him four times, and he still lost."], hands: {} },
 };

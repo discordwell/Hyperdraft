@@ -55,8 +55,8 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
   ],
   lightroom: [
-    { card: "glowworm", says: "With the jar lit too, every card you lay after them gains." },
-    { card: "ineyes", says: "Every light you lay makes both of these stronger." },
+    { card: "glowworm", says: "With the jar and your Lampstone lit, every card gains." },
+    { card: "ineyes", says: "The Room is a light, and this hits harder for each one lit." },
     { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
   ],
   burst: [

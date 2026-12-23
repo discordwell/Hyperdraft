@@ -21,6 +21,7 @@ import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { harmsNone } from "../mechanics/course/deals.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { kindNamed } from "../mechanics/course/who.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -193,6 +194,11 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
   // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
   const ran = fledIn(f);
+  // Whom who the Work wakes takes the lamplight from: he steps in front, and no light stands (2026-12-22, a first player:
+  // it was understood only afterwards).
+  const seen0 = before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined, seen1 = enc?.mech?.[COURSE] as CourseView | undefined;
+  const woke = seen0?.place === "fell" && seen1?.lit === false && (enc?.mech?.[NOISE] as NoiseView | undefined)?.woke != null && !(after.screen.screen === "encounter" && after.screen.enc.outcome !== null);
+  const dims = new Set(woke ? seen0!.foes.filter((x) => x.lit).map((x) => x.uid) : []);
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -202,7 +208,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -305,14 +311,17 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
 }
 
 /**
- * Whether all a card does is by counts, and every one read 0: a wall's whole health may be by a count (Tailings Heap), and
+ * Whether all a card does is by counts, and every one read 0, or to a kind of foe it found none of: a wall's whole health may be by a count (Tailings Heap), and
  * Clear the Rubble's junk is among the hand it counts.
  */
 function countsNothing(data: CourseCardData, counted: Counted | undefined): boolean {
   if (counted === undefined) return false;
   const wall = data.wall;
   if (wall !== undefined && (wall.healthPer === undefined || counted[wall.healthPer.count] !== 0 || wall.health.m + wall.health.plus > 0)) return false;
-  return data.ops.every((op) => op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0));
+  return data.ops.every((op) => {
+    const kind = kindNamed(op);
+    return op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0) || (kind !== null && counted[kind] === 0);
+  });
 }
 
 /**
@@ -333,6 +342,25 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
     const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
     const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
+  }
+  return out;
+}
+
+/**
+ * How many foes each card left in the hand would find of the kind it names (types.ts `FoeKind`), by its uid: laid now, on
+ * the last block the row leaves it, so past the lights laid before it, or alone where the row leaves it none. A card is
+ * absent that names no kind, and one the fight would be over before.
+ */
+function wouldFind(game: Game, inner: GameState, row: readonly Laid[], hand: readonly number[], len: number): Record<number, Counted> {
+  const out: Record<number, Counted> = {};
+  for (const uid of hand) {
+    const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+    const kinds = (id === undefined ? null : cardData(game, id))?.ops.flatMap((op) => kindNamed(op) ?? []) ?? [];
+    if (kinds.length === 0) continue;
+    const blocks = Array.from({ length: len }, (_, k) => len - 1 - k);
+    const laid = [row, []].flatMap((r) => blocks.map((at) => withCard(r, { uid, at }))).find((r) => takes(game, inner, r));
+    const read = laid === undefined ? undefined : preview(game, inner, payloadOf(laid))?.counts[uid];
+    if (read !== undefined) out[uid] = Object.fromEntries(kinds.flatMap((k) => (read[k] === undefined ? [] : [[k, read[k]]])));
   }
   return out;
 }
@@ -549,7 +577,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     widths,
     fires,
     idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
-    counted: said?.counts ?? {},
+    counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     guards: guardsOf(said),
     dug: dugOf(said),

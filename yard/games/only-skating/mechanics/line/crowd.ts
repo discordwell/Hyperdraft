@@ -39,6 +39,9 @@ export function crowdPart(t: LineTuning, s: LineState, cards: readonly LineCard[
   return n === 0 ? [] : [{ what: "crowd", n, adds: crowdAdds(t, n) }];
 }
 
+/** What the crowd counts, said: cards, and never the symbols they put on the bar, which are more. */
+export const crowdCards = (n: number): string => `${n} ${n === 1 ? "card" : "cards"}`;
+
 /** How many cards of her deck are tricks of each kind. */
 export function deckTricks(es: EncSim): Bar {
   const out = emptyBar();

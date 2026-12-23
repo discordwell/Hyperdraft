@@ -35,7 +35,7 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
-import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, stopsHim, trousersDraw } from "./deals.ts";
+import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
@@ -375,7 +375,7 @@ export const cage: Mechanic = {
     const kept = keptOf(es);
     openingBlock(es, t.firstHandBlock && !holdsOne(es.game));
     const waiting = queueAt(es);
-    const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
+    const s: CageState = { ...emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0), ...sleepersOf(es, kept) };
     openOneHand(es, s);
     if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
@@ -430,6 +430,7 @@ export const cage: Mechanic = {
         ...(extra.length === 0 ? {} : { extra }),
         ...(won ? { mixed } : {}),
         ...playedStill(es),
+        ...shutInLast(es, cells),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
     },

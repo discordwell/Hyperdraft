@@ -31,7 +31,8 @@ import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { whyNot } from "./wiki.tsx";
-import { Loss, outcomeOf } from "./outcome.tsx";
+import type { Outcome } from "./outcome.tsx";
+import { Loss, outcomeOf, wonBy } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -168,6 +169,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // to each foe it can be played at.
   const ways = shown === null || dragged ? [] : waysOf(m.legal, shown);
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
+  const onFoe = (uid: number): Outcome | null => tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(uid))?.key ?? null) : null);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -209,7 +211,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
-        const would = tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(e.uid))?.key ?? null) : null);
+        const would = onFoe(e.uid);
         const taken = would?.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
@@ -245,7 +247,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} />}
+            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>

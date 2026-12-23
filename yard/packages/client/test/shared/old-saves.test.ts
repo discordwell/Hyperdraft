@@ -199,7 +199,7 @@ describe("a save of the build hosted before the doubled pool", () => {
     expect(end.run.act > 2 || end.run.day > day0 || end.screen.screen === "over").toBe(true);
     expect([...offered.cards].filter((id) => added.cards.has(id)).length).toBeGreaterThan(0);
     expect(readSave(storage, noir).kind === "ok" || end.screen.screen === "over").toBe(true);
-  }, 120_000);
+  });
 
   // The save's replay record was made on the hosted content and does not replay here: it is left behind.
   it("with its run's record loads with the record left behind", () => {

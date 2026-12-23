@@ -1,14 +1,14 @@
 // People who get up again (docs/yard/four-dollars/fights.md, rules 5 and 6; EnemyDef.getsUp). Beaten, one leaves the row
 // and lies where he fell (`enc.down`): nothing aims at him, he shows no intent and counts as nobody in the room. His turn
 // come, he stands with part of his health, his statuses gone, at his old place in the row, and swings at the end of the
-// turn after. Two things keep a man down for good: the fight has no more use for him (`staysDown`), or he has fallen
-// FALLS_MOST times, so a fight on fists alone still ends.
+// turn after. Three things keep a man down for good: the fight has no more use for him (`staysDown`), his fall is what
+// ends the case and he has got up from one, or he has fallen FALLS_MOST times, so a fight on fists alone still ends.
 
 import type { EnemyId, EnemyUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { DownState, EnemyState } from "../state.ts";
 import { mulBps } from "../math.ts";
-import { progressSteps } from "../query.ts";
+import { endsWith, openBeatIndex, progressSteps } from "../query.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { enemyDef } from "./lookup.ts";
 import { runPushed } from "./interpreter.ts";
@@ -27,14 +27,24 @@ export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp"
 
 /**
  * Whether a person beaten now is beaten for good. One a Defeat step names is what the case asked for: in an ordinary case
- * his fall fills it; an elite or a boss is down for good only once nothing but beating people is left to do.
+ * his fall fills it; an elite or a boss is down for good only once nothing but beating people is left to do, or the
+ * second time where his fall ends the case.
  */
 export function staysDown(es: EncSim, e: Pick<EnemyState, "enemy" | "cast" | "falls">): boolean {
   if (!mayGetUp(es, e.enemy) || (e.falls ?? 0) >= FALLS_MOST) return true;
   const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
   const named = open.some((s) => s.def.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === e.cast : g.enemy === e.enemy)));
   if (!named) return false;
-  return es.enc.tier === "normal" || open.every((s) => s.def.goals.some((g) => g.goal === "defeat"));
+  if (es.enc.tier === "normal" || open.every((s) => s.def.goals.some((g) => g.goal === "defeat"))) return true;
+  return (e.falls ?? 0) >= 1 && fallEnds(es, e.enemy);
+}
+
+/** Whether this one's fall is what ends the case, as it stands now (query.ts `endsWith`). */
+export function fallEnds(es: EncSim, enemy: EnemyId): boolean {
+  const { beats } = es.enc.progress;
+  const key = endsWith(es.game.content, es.enc.caseId, beats, openBeatIndex(beats));
+  const goal = beats[beats.length - 1]?.steps.find((s) => s.key === key)?.def.goals[0];
+  return goal?.goal === "defeat" && goal.enemy === enemy;
 }
 
 /** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */

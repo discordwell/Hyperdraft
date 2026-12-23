@@ -7,8 +7,9 @@
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
 import { orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
+import { pageRules } from "../content/act3/things.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
+import { asksNothingIn, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
@@ -37,7 +38,7 @@ function roomOf(game: Game, c: CaseDef): string[] {
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
 function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
-  if (pays === "tip") return "a tip: the map names the Fight nearest ahead, or one more card to pick where no Fight is left ahead";
+  if (pays === "tip") return "a tip: the map names the Fight nearest ahead, or a second card from the same choice where no Fight is left ahead";
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
@@ -81,10 +82,12 @@ function firstHit(game: Game, id: string): number {
 }
 
 /** A room one hand long: who is in the cage already, who wakes, and who hits him and for how much (mechanics/cage/one-hand.ts). What it pays is `oneHandPays`. */
-function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, rungs }: OneHand): OwnPart {
+function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, rungs }: OneHand, plain: readonly string[]): OwnPart {
   const byPush = rungs.some((r) => typeof r.at === "object");
   const names = c.enemies.map((s) => thingSaid(game, s.enemy));
   const outside = c.enemies.slice(inside);
+  // Whose own question is not asked in here, though it is wherever else he meets them (foes/words.ts `PLAIN`, its line in the room).
+  const still = [...new Set(c.enemies.map((s) => s.enemy as string))].filter((id) => asksNothingIn(id, { plain }));
   return {
     title: "One hand",
     lines: [
@@ -92,6 +95,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
         ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
         : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
       ...(dreams === 0 ? [] : [`${cap(names[inside]!)} is having a bad dream, with ${dreams} Fright on it already.`]),
+      ...(still.length === 0 ? [] : [`${cap(and(still.map((id) => thingSaid(game, id))))}: in here only ${still.length === 1 ? "its nerve and its push" : "their nerve and their push"} count, and nothing else ${still.length === 1 ? "its own page says" : "their own pages say"}.`]),
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
       `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
       ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
@@ -126,7 +130,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     out.push({ title: "Bonus", lines: [`${step.name}: ${step.does}`, how] });
   }
   const data = caseDataOf(game, caseId);
-  if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand));
+  if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand, data.plain ?? []));
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
   }
@@ -156,7 +160,7 @@ function hidesIn(game: Game, id: string): string[] {
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  const lines = [...ruleOf(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
