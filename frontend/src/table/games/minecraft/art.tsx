@@ -81,6 +81,12 @@ const SIGNS: Record<string, string[]> = {
 SIGNS.Oil = SIGNS.drop;
 SIGNS.grave = ['..#####..', '.#######.', '.###.###.', '.##...##.', '.###.###.', '.###.###.', '.#######.', '.#######.', '#########'];
 
+/** A crack through the heart: its two halves stand apart. On a grid twice as fine as the heart's, two cells to a row. `next`: what is in the hand would bring it. */
+const CRACK = [8, 8, 7, 6, 6, 7, 9, 10, 10, 9, 8, 7, 7, 8, 9, 9, 8, 8].map((x, y) => `M${x} ${y}h2v1h-2z`).join('') + 'M3 5h3v1h-3zM2 4h2v1h-2zM12 8h3v1h-3zM14 9h2v1h-2z';
+export const Crack = ({ next }: { next?: boolean }) => (
+  <svg viewBox="0 0 18 18" className="mc-crack" data-next={next ? '' : undefined} aria-hidden shapeRendering="crispEdges"><path d={CRACK} fill="currentColor" /></svg>
+);
+
 export function Sign({ of, className = '', title }: { of: string; className?: string; title?: string }) {
   const rows = SIGNS[of];
   if (!rows) return null;

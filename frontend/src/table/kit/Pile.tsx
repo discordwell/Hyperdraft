@@ -1,5 +1,5 @@
 /** A pile of cards: how many, the top one to be read by pointing at it, and all of them when it is opened. */
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../here';
 import { UNSEEN, valueAt } from './compare';
 import { CardBack } from './face';
@@ -16,6 +16,8 @@ export interface PileProps {
 
 const DECK = /(library|deck)/i;
 const LOW = 5; // cards left, from where on a deck says so
+/** How crooked each card of an open pile lies, for a game whose cards are laid down by hand (`--lean`). */
+const LEANS = [-0.7, 0.9, -0.2, 0.5, -1, 0.3, 0.8, -0.5, 0.1];
 
 export function Pile({ of, label, className = '', children }: PileProps) {
   const play = usePlay();
@@ -33,17 +35,17 @@ export function Pile({ of, label, className = '', children }: PileProps) {
     <>
       <button
         type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`}
-        data-look={top?.id} data-empty={count === 0 ? '' : undefined} data-low={low ? (game.calmDeck ? 'calm' : 'warn') : undefined} aria-disabled={!cards.length || undefined}
+        data-look={top?.id} data-empty={count === 0 ? '' : undefined} data-open={open ? '' : undefined} data-low={low ? (game.calmDeck ? 'calm' : 'warn') : undefined} aria-disabled={!cards.length || undefined}
         onClick={() => (top ? setOpen(true) : tell())} onPointerEnter={(e) => e.pointerType === 'mouse' && tell()} onPointerLeave={(e) => e.pointerType === 'mouse' && !top && note(null)}
       >
         {children ?? (top ? <Face id={top.id} card={board.cards[top.id]} size="tiny" /> : <CardBack />)}
         <span className="t-pile-count" data-change={change ? 'unsure' : undefined}>{!low ? count : count === 0 ? 'Empty' : `${count} left`}</span>
       </button>
       {open && (
-        <Sheet title={label} count={count} onClose={() => setOpen(false)}>
+        <Sheet title={label} count={count} onClose={() => setOpen(false)} from={`zone:${of}`} lies={cards.length}>
           <div className="t-sheet-cards">
-            {[...cards].reverse().map((c) => (
-              <button key={c.id} type="button" className="t-sheet-card" data-look={c.id} onClick={(e) => look(c.id, true, e.currentTarget)}>
+            {[...cards].reverse().map((c, i) => (
+              <button key={c.id} type="button" className="t-sheet-card" data-look={c.id} style={{ '--nth': Math.min(i, 12), '--lean': LEANS[i % LEANS.length] } as CSSProperties} onClick={(e) => look(c.id, true, e.currentTarget)}>
                 <Face id={c.id} card={board.cards[c.id]} size="hand" />
               </button>
             ))}

@@ -11,11 +11,11 @@
 .mc-end-torch::before { content: ''; position: absolute; left: 50%; top: 6px; width: 300px; height: 300px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 196 92 / .5), rgb(255 170 60 / .16) 45%, transparent); pointer-events: none; }
 .mc-end[data-time=day] .mc-end-torch::before { opacity: .45; }
 
-.mc-end-foot { bottom: calc(var(--h) * 3); display: flex; align-items: flex-end; gap: 26px; }
+.mc-end-foot { bottom: calc(var(--h) * 3); display: flex; align-items: flex-end; gap: 48px; }
 /* Here comes to stand who has won: the world's own figure (`Stage.front`). They come from their own side. */
-.mc-end-spot { flex: none; width: 250px; height: calc(var(--h) * 34); margin-left: -224px; }
+.mc-end-spot { flex: none; width: 250px; height: calc(var(--h) * 34); margin: 0 0 calc(var(--h) * 2) -246px; }
 .mc-end[data-mood=lost] .mc-end-foot { flex-direction: row-reverse; }
-.mc-end[data-mood=lost] .mc-end-spot { margin: 0 -224px 0 0; }
+.mc-end[data-mood=lost] .mc-end-spot { margin: 0 -246px calc(var(--h) * 2) 0; }
 .mc-end-sign { position: relative; display: grid; justify-items: center; gap: 9px; width: 580px; padding-bottom: 8px; }
 /* Two posts, and every line has a board of its own: no seam runs through writing. */
 .mc-end-sign::before { content: ''; position: absolute; inset: -14px 96px calc(var(--h) * -4); border: solid #7a5330; border-width: 0 20px; box-shadow: 0 0 0 3px #231a33, inset 0 0 0 0 #231a33; border-image: linear-gradient(90deg, #96683e 0 5px, #7a5330 5px 15px, #5c3d22 15px 20px, transparent 20px calc(100% - 20px), #96683e calc(100% - 20px) calc(100% - 15px), #7a5330 calc(100% - 15px) calc(100% - 5px), #5c3d22 calc(100% - 5px)) 0 20; box-shadow: none; filter: drop-shadow(3px 0 0 #231a33) drop-shadow(-3px 0 0 #231a33); }
@@ -43,8 +43,9 @@
 .mc-end[data-phone] .mc-end-words { font-size: 48px; }
 .mc-end[data-phone] .mc-end-torch { width: 7px; height: 18px; }
 .mc-end[data-phone] .mc-end-foot { left: 0; right: 0; translate: none; bottom: 14px; justify-content: center; }
-.mc-end[data-phone] .mc-end-spot { position: absolute; left: 6px; bottom: calc(100% + 26px); width: 160px; height: 150px; margin: 0; }
-.mc-end[data-phone][data-mood=lost] .mc-end-spot { left: auto; right: 6px; }
+.mc-end[data-phone]::before { content: ''; position: absolute; inset: auto 0 0; height: 17%; background: linear-gradient(transparent, #000 48%); } /* where the hand lay there is no land */
+.mc-end[data-phone] .mc-end-spot { position: absolute; left: 26px; bottom: calc(100% + 26px); width: 160px; height: 150px; margin: 0; }
+.mc-end[data-phone][data-mood=lost] .mc-end-spot { left: auto; right: 26px; margin: 0; }
 .mc-end[data-phone] .mc-end-sign { width: calc(100% - 34px); max-width: 356px; gap: 8px; }
 .mc-end[data-phone] .mc-end-sign::before { inset: -12px 34px -30px; }
 .mc-end[data-phone] .mc-end-board { min-width: 0; width: 100%; padding: 6px 8px 9px; }

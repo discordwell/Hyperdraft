@@ -6,11 +6,12 @@
 import type { Fig } from './folk.js';
 import { lightsOf, poseOf } from './folk.js';
 import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
-import { COMING_MS } from '../board';
+import type { Who } from '../../../types';
+import { BED_MS, COMING_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
 import { extentOf, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
-import { still } from './things.js';
+import { still, thing } from './things.js';
 import { cubeOf, type Actor, type Blow, type View } from './view';
 import { FIRE, GLOW, METAL, U, Vox, hash, lin, mat } from './vox.js';
 
@@ -65,12 +66,14 @@ interface Live {
   cheers?: number;
   /** The match is over and it is who won it: since when it goes to the front of the land, and how it stands there. */
   front?: { at: P3; size: number; yaw: number; t: number };
+  /** Something has happened over there that concerns everybody: since when it turns to look. */
+  looks?: { at: P3; t: number };
   /** It is drawn elsewhere than where it stands (`onAway`). */
   away?: boolean;
   /** One of the largest, on its way: for so long, ms, and in which lane. */
   comes?: { ms: number; lane: number; col: number[] };
 }
-interface Act { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; from?: { at: P3; size: number }; blow?: Blow | 'answer'; hits: number; /** Where it goes up when the board has it gone. */ boom?: P3 }
+interface Act { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; from?: { at: P3; size: number }; blow?: Blow | 'answer'; hits: number; /** So long the two stay as they met, if not `HOLD`. */ stands?: number; /** Where it goes up when the board has it gone. */ boom?: P3 }
 
 /** A blow draws back, goes, and meets the other just as the board says what it did: the beat it has decides when. */
 const WIND = 0.42; // so much of the way there is drawing back, and no more than:
@@ -91,6 +94,10 @@ const LANDS = 0.5; // so much of its coming is the fall; the rest is what the gr
 const COMES = 420;
 /** Who has won goes to the front of the land in so long, ms, and so many leaps, once so much of the last page has come. */
 export const FRONT = { after: 180, ms: 900, leaps: 4 };
+/** While the world stands still it goes on by so much of itself: what hangs in the air is seen to hang. */
+const CREEPS = 0.05;
+/** All look to where a Bed has broken: they turn, look, and turn back, ms. */
+const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
 const DUG = { out: 130, apart: 45, up: 230, home: 270 };
 export const inPurse = (nth: number) => DUG.out + nth * DUG.apart + DUG.up + DUG.home;
@@ -102,7 +109,6 @@ interface Flash { at: P3; born: number; lasts: number; r: number; col: number[];
 interface Bit { at: P3; v: P3; born: number; lasts: number; size: number; fig: Fig; spin: number; falls: number; /** Once it is up it goes there, and in. */ to?: P3 }
 
 const RIM = 1.7; // so many pixels of a figure's edge the moon lights, on the side it comes from
-const now = () => performance.now();
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const near = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
@@ -128,6 +134,9 @@ function coloursOf(f: Fig, n: number): number[] {
   }
   return out.length ? out : [0x8d8aa0];
 }
+
+/** What a Bed of this side flies into: its own cloth and wood, the other's never. */
+export const bedPieces = (who: Who, n: number) => coloursOf(thing('Bed', who === 'foe' ? 1 : 0), n);
 
 const shot = (() => {
   const made = new Map<string, Fig>();
@@ -197,6 +206,9 @@ export class Stage {
   private wayOf: [number, number] = [1, 0]; // of the last blow: what it goes on to gives way the same way
   /** The pace of the match, ms. */
   pace = 1300;
+  /** The world stands still from then on, for so long, by the page's clock; and so long it has stood still before. */
+  private hush: { from: number; ms: number } | null = null;
+  private stood = 0;
   private busy = 0; // draw every frame until then
   private frame = 0;
   private last = 0;
@@ -212,6 +224,10 @@ export class Stage {
   onReady: (() => void) | null = null;
   /** One of the largest comes and is seen close, here on the page, for so long, ms. */
   onClose: ((x: number, y: number, ms: number, yours: boolean) => void) | null = null;
+  /** The world goes up close to a point of the page within so many ms, and stays there. */
+  onNear: ((x: number, y: number, ms: number) => void) | null = null;
+  /** And goes back, after so long. */
+  onFar: ((after: number) => void) | null = null;
   /** A figure is not where it stands but so many pixels off it: carried, or gone out to strike. What hangs over it goes with it. */
   onAway: ((id: string, x: number, y: number) => void) | null = null;
 
@@ -221,6 +237,21 @@ export class Stage {
   }
 
   get works() { return !!this.painter; }
+
+  /** The world's own clock: it all but stands still while a Bed breaks. */
+  private now(): number {
+    const real = performance.now(), { hush } = this;
+    if (!hush) return real - this.stood;
+    const lost = Math.max(0, Math.min(hush.ms, real - hush.from)) * (1 - CREEPS);
+    if (real >= hush.from + hush.ms) { this.stood += lost; this.hush = null; return real - this.stood; }
+    return real - this.stood - lost;
+  }
+
+  /** Time goes on, whatever stood still. */
+  goesOn() {
+    const { hush } = this;
+    if (hush) this.hush = { ...hush, ms: Math.max(0, Math.min(hush.ms, performance.now() - hush.from)) };
+  }
 
   size(places: Places) {
     const turned = this.places?.phone !== places.phone;
@@ -259,7 +290,7 @@ export class Stage {
 
   private light({ light, view }: NonNullable<Stage['next']>) {
     this.painter!.setLight(light);
-    this.litAt = this.litAt ? now() : 1;
+    this.litAt = this.litAt ? this.now() : 1;
     this.lit = view;
     this.whole = false;
     this.next = null;
@@ -282,7 +313,7 @@ export class Stage {
   show(view: View, out: { id: string; x: number; y: number } | null = null, ms?: number): Map<string, Goes> {
     const goes = new Map<string, Goes>();
     const before = this.view;
-    const t = now();
+    const t = this.now();
     this.view = view;
     const want = SKY[view.hour];
     if (!before) this.skies = [want, want, 0];
@@ -349,7 +380,7 @@ export class Stage {
     ids.forEach((id, i) => {
       const l = this.live.get(id);
       if (!l) return;
-      l.born = covered ? Infinity : now() + 40 + i * 190;
+      l.born = covered ? Infinity : this.now() + 40 + i * 190;
       if (!covered) this.lands(l.a, l.born + COMES * LANDS);
     });
     this.wake(1400);
@@ -367,7 +398,7 @@ export class Stage {
     this.wish = { dx, dy };
     if (id !== this.held?.id) {
       this.letGo();
-      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0, since: now() } : null;
+      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0, since: this.now() } : null;
     }
     this.pointer = pointer;
     if (this.held) this.held.stays = false;
@@ -382,7 +413,7 @@ export class Stage {
   private letGo() {
     const { held } = this;
     const l = held && this.live.get(held.id);
-    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: now(), ms: DROPS };
+    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: this.now(), ms: DROPS };
     this.held = null;
   }
 
@@ -421,14 +452,14 @@ export class Stage {
   }
 
   /** One strikes another in its own way; without a target it swings where it stands. `ms`: until the board says what came of it. `back`: what it is struck back with. `spot`: where the blow falls, if not on who is hurt by it. */
-  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, spot?: P3) {
+  strike(id: string, targets: string[], n = 1, blow: Blow = 'slash', ms = 380, back = 0, spot?: P3, stands?: number) {
     if (this.held?.id === id) this.letGo();
     const by = this.live.get(id);
     const met = targets.map((k) => this.live.get(k)).find((l) => l && l !== by);
     const hits = Math.max(MEETS[0], Math.min(MEETS[1], ms));
-    const t = now() + Math.max(0, ms - hits); // a slow pace waits before the blow, and not in it
+    const t = this.now() + Math.max(0, ms - hits); // a slow pace waits before the blow, and not in it
     if (by) {
-      by.act = { how: 'strike', at: t, lasts: hits + HOLD + BACK, to: spot ?? met?.a.at, from: by.let && { at: by.let.at, size: by.let.size }, blow, hits };
+      by.act = { how: 'strike', at: t, lasts: hits + (stands ?? HOLD) + BACK, stands, to: spot ?? met?.a.at, from: by.let && { at: by.let.at, size: by.let.size }, blow, hits };
       by.let = undefined;
     }
     if (by && met) {
@@ -450,22 +481,22 @@ export class Stage {
         this.sparks(to, t + hits, force);
       }
       if (blow === 'slam' || spot) this.dust(at, t + hits, spot ? 0.4 + force * 0.6 : 0.8);
-      for (const k of targets) if (this.live.has(k)) this.hurt(k, n, t + hits - now());
+      for (const k of targets) if (this.live.has(k)) this.hurt(k, n, t + hits - this.now());
       if (back) { // the two meet
         met.act = { how: 'strike', at: t + hits - ANSWERS, lasts: ANSWERS + HOLD + BACK, to: by.a.at, blow: 'answer', hits: ANSWERS };
-        this.hurt(id, back, t + hits - now(), true);
+        this.hurt(id, back, t + hits - this.now(), true);
         this.flashes.push({ at: mix(from, to, 0.55), born: t + hits, lasts: HOLD + 90, r: 0.3 + forceOf(back) * 0.6, col: [1, 0.8, 0.62], a: 0.4 + forceOf(back) * 0.4 });
       }
     }
     if (by && !met && blow === 'blast') by.act!.boom = [by.a.at[0], by.a.at[1] + 0.5, by.a.at[2] + 0.1];
-    this.wake(t - now() + hits + HOLD + BACK + (blow === 'blast' ? FUSE : 700));
+    this.wake(t - this.now() + hits + HOLD + BACK + (blow === 'blast' ? FUSE : 700));
   }
 
   /** The board says what a blow did. Where it is still on its way it is there now; where it has been seen it is not seen twice. */
   took(id: string, n: number) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now();
+    const t = this.now();
     if (l.hurt > t - 260 && l.hurt < t + MEETS[1]) {
       const early = l.hurt - t;
       if (early > 0) {
@@ -482,7 +513,7 @@ export class Stage {
   blast(id: string) {
     const l = this.live.get(id);
     if (!l) return;
-    this.boom([l.a.at[0], l.a.at[1] + 0.4, l.a.at[2] + 0.1], now());
+    this.boom([l.a.at[0], l.a.at[1] + 0.4, l.a.at[2] + 0.1], this.now());
     this.wake(1300);
   }
 
@@ -491,9 +522,9 @@ export class Stage {
     const l = this.live.get(id);
     if (!l || l.a.as === 'thing') return;
     const [x, y, z] = l.a.at;
-    this.jolts.push({ t: now(), by: 0.8 });
-    this.flashes.push({ at: [x, y + 0.5, z + 0.1], born: now(), lasts: 340, r: 2.4, col: [0.45, 0.9, 1], a: 0.8 });
-    this.dust(l.a.at, now(), 2.2);
+    this.jolts.push({ t: this.now(), by: 0.8 });
+    this.flashes.push({ at: [x, y + 0.5, z + 0.1], born: this.now(), lasts: 340, r: 2.4, col: [0.45, 0.9, 1], a: 0.8 });
+    this.dust(l.a.at, this.now(), 2.2);
     this.wake(900);
   }
 
@@ -539,7 +570,7 @@ export class Stage {
   hurt(id: string, n = 1, after = 0, back = false) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now() + after;
+    const t = this.now() + after;
     l.hurt = t;
     l.force = forceOf(n);
     l.dir = back ? [-this.wayOf[0], -this.wayOf[1]] : this.wayOf;
@@ -553,7 +584,7 @@ export class Stage {
   fell(id: string, its: string[], others: string[]) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now();
+    const t = this.now();
     l.down = t + LAST_HOLD;
     l.dir = this.wayOf;
     const from = ([x, , z]: P3) => Math.hypot(x - l.a.at[0], z - l.a.at[2]);
@@ -570,7 +601,7 @@ export class Stage {
   drop(id: string) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now();
+    const t = this.now();
     l.down = t + HOLD;
     l.dir = this.wayOf;
     this.jolts.push({ t, by: 1 });
@@ -582,21 +613,39 @@ export class Stage {
   wakes(id: string, bed?: P3) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now();
+    const t = this.now();
     l.down = undefined;
     if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + 160, SLIDE, GOES];
     this.flashes.push({ at: [...(bed ?? l.a.at)].map((v, i) => v + (i === 1 ? 0.4 : 0)) as P3, born: t, lasts: 520, r: 1.7, col: [1, 0.86, 0.6], a: 0.9 });
     this.rise(id, [0xff8a90, 0xffd45a, 0xffffff]);
   }
 
-  /** A Bed breaks: nobody wakes in it any more. More of it flies than of a wall, and the ground feels it. */
-  breaks(at: P3) {
-    const t = now();
-    this.jolts.push({ t, by: 0.9 });
-    this.flashes.push({ at: [at[0], at[1] + 0.3, at[2]], born: t, lasts: 300, r: 1.5, col: [1, 0.8, 0.7], a: 0.8 });
-    this.burst(at, Array.from({ length: 30 }, (_, i) => [0xe23245, 0xfffaf0, 0xb01f34, 0x9a6a42][i & 3]), 1.35);
-    this.dust(at, t, 1);
-    this.wake(1200);
+  /** Something is about to happen there that everybody should see: the world goes up close to it. */
+  near(at: P3, ms: number) {
+    if (this.places && !calm()) this.onNear?.(...this.places.cam.project([at[0], at[1] + 0.3, at[2]]), ms);
+  }
+
+  /** A Bed breaks, and nobody wakes in it any more: its pieces fly, the whole world stands still with them in the air, and as it goes
+   * on all who stand on the land turn to look. `ms`: how long the board waits for it. */
+  breaks(at: P3, who: Who, ms: number) {
+    const t = this.now(), flies = (ms * BED_MS.flies) / (BED_MS.flies + BED_MS.still);
+    for (const [id, l] of this.live) if (l.a.as === 'thing' && l.gone && near(l.a.at, at)) this.live.delete(id);
+    this.jolts.push({ t, by: 1.1 });
+    this.flashes.push({ at: [at[0], at[1] + 0.3, at[2]], born: t, lasts: flies * 1.4, r: 1.5, col: [1, 0.9, 0.8], a: 0.9 });
+    if (!calm()) {
+      bedPieces(who, 44).forEach((hex, i) => {
+        const a = hash(i, 71) * 6.28, out = 0.25 + hash(i, 72) * 0.75, r = 1.2 + out * 3.4, large = i % 4 === 0;
+        this.bits.push({
+          at: [at[0] + Math.cos(a) * 0.45 * out, at[1] + 0.12 + hash(i, 73) * 0.4, at[2] + Math.sin(a) * 0.36 * out], v: [Math.cos(a) * r, 1.6 + hash(i, 74) * 4.2, Math.sin(a) * r * 0.7],
+          born: t, lasts: 640 + hash(i, 75) * 320, size: (large ? 2.2 : 0.9) + hash(i, 76) * (large ? 1.3 : 0.9), fig: chip(hex), spin: 420 * (hash(i, 77) - 0.3), falls: 13,
+        });
+      });
+      this.dust(at, t, 1.2);
+      this.hush = { from: performance.now() + flies, ms: ms - flies };
+      for (const l of this.live.values()) if (l.a.as !== 'thing' && l.a.fade !== 0.55 && !l.down) l.looks = { at, t: t + flies + 20 + hash(l.a.at[0], l.a.at[2], 7) * 130 };
+      this.onFar?.(ms);
+    }
+    this.wake(1900);
   }
 
   /** Tells how far a figure is drawn from where it stands, and once that it is home again. */
@@ -620,7 +669,7 @@ export class Stage {
       const d = (Math.hypot(...eye.map((v, i) => v - cam.target[i])) * (this.places.phone ? 0.7 : 0.6)) / Math.hypot(...ray); // nearer than any of the land
       const at: P3 = [eye[0] + ray[0] * d, eye[1] + ray[1] * d, eye[2] + ray[2] * d];
       const large = Math.max(0.84, Math.min(1.24, (tall * a.size) / 1.6)); // the largest stand over a player still, and the smallest are seen
-      l.front = { at, size: (who.high * large) / (tall * cam.scaleAt(at)), yaw: this.places.yaw('foe') * (this.places.phone ? 1 : 0) + (who.x < this.places.w / 2 ? 24 : -24), t: l.front?.t ?? (who.there || calm() ? -1e6 : now() + FRONT.after) };
+      l.front = { at, size: (who.high * large) / (tall * cam.scaleAt(at)), yaw: this.places.yaw('foe') * (this.places.phone ? 1 : 0) + (who.x < this.places.w / 2 ? 24 : -24), t: l.front?.t ?? (who.there || calm() ? -1e6 : this.now() + FRONT.after) };
     }
     this.wake(1600);
   }
@@ -634,7 +683,7 @@ export class Stage {
   /** Somebody digs: the pile jumps, and what it gives flies out of it and to where it is kept, a point of the page. */
   dig(id: string, at: P3, gives: string[], keeps: (stuff: string) => [number, number] | null) {
     const l = this.live.get(id);
-    const t = now();
+    const t = this.now();
     if (l) l.act = { how: 'work', at: t, lasts: 460, hits: 160 };
     if (calm() || !this.places) return;
     const { cam } = this.places;
@@ -656,7 +705,7 @@ export class Stage {
   rise(id: string, colours: number[]) {
     const l = this.live.get(id);
     if (!l) return;
-    const t = now();
+    const t = this.now();
     if (!calm()) for (let i = 0; i < 12; i++) this.bits.push({ at: [l.a.at[0] + (hash(i, 1) - 0.5) * 0.7, l.a.at[1] + 0.1 + hash(i, 2) * 0.7, l.a.at[2] + 0.2], v: [0, 0.9 + hash(i, 3), 0], born: t + i * 28, lasts: 620, size: 0.9, fig: chip(colours[i % colours.length], true), spin: 90, falls: 0 });
     this.wake(1200);
   }
@@ -669,7 +718,7 @@ export class Stage {
 
   private burst(at: P3, colours: number[], force: number, after = 0) {
     if (calm()) return;
-    const t = now() + after;
+    const t = this.now() + after;
     colours.forEach((hex, i) => {
       const a = hash(i, 11, colours.length) * 6.28;
       const r = 0.7 + hash(i, 12) * 1.5;
@@ -687,7 +736,7 @@ export class Stage {
   // ── every frame ──
 
   private wake(ms = 0) {
-    this.busy = Math.max(ms >= 1e9 ? 0 : this.busy, now() + ms);
+    this.busy = Math.max(ms >= 1e9 ? 0 : this.busy, this.now() + ms);
     if (!this.frame && this.painter) this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -695,7 +744,7 @@ export class Stage {
     this.frame = 0;
     const { painter } = this;
     if (!painter || !this.places) return;
-    const t = now();
+    const t = this.now();
     const resting = t > this.busy && !this.held;
     if (!resting || painter.soft || t - this.last > 48) {
       const took = this.draw(t);
@@ -800,14 +849,15 @@ export class Stage {
       if (l.act) {
         const { act } = l;
         const gone = Math.max(0, t - act.at);
-        const over = act.how === 'work' ? act.lasts : act.hits + HOLD + (act.boom ? FUSE : BACK);
+        const stands = act.stands ?? HOLD;
+        const over = act.how === 'work' ? act.lasts : act.hits + stands + (act.boom ? FUSE : BACK);
         if (gone >= over) l.act = undefined;
         else {
           how = act.how;
           const wind = Math.min(WIND_MS, act.hits * WIND);
           const w = Math.min(1, gone / wind); // drawing back
           const g = Math.max(0, Math.min(1, (gone - wind) / Math.max(1, act.hits - wind))); // going there
-          const back = ease(Math.max(0, Math.min(1, (gone - act.hits - HOLD) / BACK)));
+          const back = ease(Math.max(0, Math.min(1, (gone - act.hits - stands) / BACK)));
           const met = gone >= act.hits;
           if (act.to && !stays) {
             const { to, blow, from } = act;
@@ -850,6 +900,14 @@ export class Stage {
           } else if (act.blow === 'blast') { // it stands where it is, and swells
             for (const i of [0, 1, 2]) squash[i] *= 1 + g * 0.34;
           } else up += Math.abs(Math.sin((gone / over) * Math.PI * 2)) * 0.1;
+        }
+      }
+      if (l.looks) {
+        const k = t - l.looks.t, { turns, looks, back } = LOOKS_AT;
+        if (k > turns + looks + back || l.act) l.looks = undefined;
+        else if (k > 0) {
+          const faces = (Math.atan2(l.looks.at[0] - at[0], l.looks.at[2] - at[2]) * 180) / Math.PI;
+          yaw += (faces - yaw) * 0.88 * ease(Math.min(1, k / turns)) * (1 - ease(Math.max(0, (k - turns - looks) / back)));
         }
       }
       const since = t - l.hurt;
@@ -908,7 +966,7 @@ export class Stage {
         yaw *= 1.05;
       }
       this.tellAway(id, l, at, up, size, !!hand || !!l.let || !!l.act?.to);
-      const goes = moving || !!l.comes || age < COMES || !!l.gone || !!l.act || !!l.let || (l.down !== undefined && t - l.down < 700) || (joy < 4 && l.cheers !== undefined) || (!!l.front && t - l.front.t < FRONT.ms + 300) || (since >= 0 && since < HOLD + GIVES) || !!hand;
+      const goes = moving || !!l.comes || age < COMES || !!l.gone || !!l.act || !!l.looks || !!l.let || (l.down !== undefined && t - l.down < 700) || (joy < 4 && l.cheers !== undefined) || (!!l.front && t - l.front.t < FRONT.ms + 300) || (since >= 0 && since < HOLD + GIVES) || !!hand;
       const { items, blobs } = goes || a.fade === 0.55 ? stirs : still;
       if (goes) stirred = true;
       else if (items === stirs.items) ghosts += [id, at].join() + '|';

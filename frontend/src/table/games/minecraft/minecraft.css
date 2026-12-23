@@ -20,9 +20,7 @@
 /* and on the last page all of the land is seen again, as far down as the words need */
 .mc[data-over] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: translateY(var(--down)); transition: transform .9s cubic-bezier(.3, 0, .2, 1); }
 .mc[data-over] .mc-sky { transform: none; }
-/* under the land of a phone there is nothing: the hand lay there */
-.mc[data-phone][data-over] .mc-world { box-shadow: 0 60px #000; }
-.mc-body[data-out] .mc-plate { visibility: hidden; }
+:is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
 .mc[data-standing] .mc-over-world { opacity: 1; }
@@ -99,6 +97,9 @@
 .mc-heart { position: relative; display: block; width: 92px; height: 92px; color: #5b1a30; filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)); }
 .mc-heart > .mc-sign, .mc-heart > i .mc-sign { position: absolute; left: 0; bottom: 0; width: 92px; height: 92px; }
 .mc-heart > i { position: absolute; inset: auto 0 0; height: var(--full); overflow: hidden; color: var(--heart); transition: height .4s; }
+.mc-crack { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); }
+.mc-crack[data-next] { animation: mc-crack-next .7s steps(2) infinite; }
+@keyframes mc-crack-next { 50% { opacity: .25; } }
 .mc-heart[data-low] > i { animation: mc-throb .9s steps(2) infinite; }
 @keyframes mc-throb { 50% { color: #ff7a80; } }
 .mc .mc-life-n { position: absolute; color: var(--bone); text-shadow: 3px 3px 0 #7a1024; inset: 14px 0 auto; justify-content: center; font-size: 44px; line-height: 1; }
@@ -133,6 +134,8 @@
 .mc-rock { position: absolute; inset: auto 0 0; height: var(--foot); opacity: 0; pointer-events: none; background: #56526e; box-shadow: 0 -4px 0 #7b7893, 0 -7px 0 #35304f; }
 .mc[data-time=night] .mc-rock { background: #1c2246; box-shadow: 0 -4px 0 #343c6b, 0 -7px 0 #11142e; }
 .mc[data-phone] .mc-rock { display: none; }
+/* a Bed breaks: all but it goes dark, and the hearts */
+.mc-hush { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), transparent 11vmax, rgb(16 9 34 / .72) 34vmax); }
 .mc-niche { position: relative; background: var(--hole); box-shadow: inset 0 5px 0 #15112a, 0 0 0 4px var(--stone), 0 4px 0 4px var(--stone-lo), 0 -4px 0 4px var(--stone-hi); border-radius: 0 !important; }
 .mc-foot .mc-purse { display: grid; grid-template-columns: repeat(5, calc(var(--foot) * .235)); gap: 11px; }
 .mc-foot .mc-stuff { position: relative; display: block; width: 100%; height: calc(var(--foot) * .215); padding: 5px 0 0 1px; font-size: calc(var(--foot) * .125); line-height: 1; }

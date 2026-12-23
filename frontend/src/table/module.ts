@@ -136,7 +136,7 @@ export interface GameModule<B extends Board = Board> {
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
-   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text, or nothing. */
+   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text. Default: nothing, all of it is told. */
   says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
@@ -172,8 +172,10 @@ export interface GameModule<B extends Board = Board> {
    * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
   reads?: (step: Step<B>) => boolean | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
-   * told as one movement, with nothing waited for between them. Default: what is picked or chosen (`ANSWERS` in pace.ts). */
-  goesOn?: (step: Step<B>, last: Step<B>) => boolean;
+   * told as one movement, with nothing waited for between them. True: whomever it falls on (their spell was read, and now it happens), and
+   * also where `last` was your own (you fire, and this is their answer), or this is yours to theirs (they attack, and you have said who blocks).
+   * Default, and for undefined: what is picked or chosen (`ANSWERS` in pace.ts), which still has its time when it falls on you. */
+  goesOn?: (step: Step<B>, last: Step<B>) => boolean | undefined;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */
   leaves?: (step: Step<B>, before: B, next?: Step<B>) => number;
@@ -216,8 +218,8 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
-  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
-  asking?: (board: B) => string | null;
+  /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
+  asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
@@ -237,6 +239,7 @@ export interface GameModule<B extends Board = Board> {
 }
 
 /** What is told of a card beside its face: by the game, or the text it was sent with. */
+export const saysOf = (game: Pick<GameModule, 'says'>, card: Board['cards'][string], where: Way): readonly string[] => game.says?.(card, where) ?? [];
 export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
   game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
 

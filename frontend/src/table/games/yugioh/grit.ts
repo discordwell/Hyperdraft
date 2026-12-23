@@ -1,6 +1,6 @@
 /** What stone gives off when it is moved, struck and broken: dust along the floor, chips through the air, a jolt of the whole court. Drawn
  *  over the court for a moment and gone; nothing of it is part of the board. */
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 
 export type Way = readonly [x: number, y: number];
 
@@ -21,7 +21,7 @@ function put(into: HTMLElement, className: string, x: number, y: number, size: n
   return bit;
 }
 function run(bit: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
-  const goes = bit.animate(frames, { fill: 'both', ...options });
+  const goes = fromNow(bit.animate(frames, { fill: 'both', ...options }));
   goes.onfinish = goes.oncancel = () => bit.remove();
 }
 
@@ -130,5 +130,5 @@ export function jolt([dx, dy]: Way, px: number, delay = 0) {
   const at = still() ? null : court();
   if (!at || px < 1 || typeof at.animate !== 'function') return;
   const to = (k: number) => ({ translate: `${(dx * px * k).toFixed(1)}px ${(dy * px * k).toFixed(1)}px` });
-  at.animate([to(0), { ...to(1), offset: 0.16 }, { ...to(-0.55), offset: 0.42 }, { ...to(0.25), offset: 0.68 }, to(0)], { duration: 170 + px * 13, delay, easing: 'ease-out' });
+  fromNow(at.animate([to(0), { ...to(1), offset: 0.16 }, { ...to(-0.55), offset: 0.42 }, { ...to(0.25), offset: 0.68 }, to(0)], { duration: 170 + px * 13, delay, easing: 'ease-out' }));
 }

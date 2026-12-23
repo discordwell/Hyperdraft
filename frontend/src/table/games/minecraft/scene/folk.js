@@ -154,7 +154,7 @@ export function poseOf(f, how, t = 0) {
     else if (how === 'walk') Object.assign(P, { legL: { r: [28 * Math.sin(t * 9), 0, 0] }, legR: { r: [-28 * Math.sin(t * 9), 0, 0] }, armL: { r: [-24 * Math.sin(t * 9), 0, 0] }, armR: { r: [-30, 0, 0] }, right: { r: [30, 0, 0] } });
     else if (how === 'work') Object.assign(P, { legL: { r: [10, 0, 0] }, legR: { r: [-16, 0, 0] }, body: { r: [16, 0, 0] }, armL: { r: [-64, 0, 0] }, armR: { r: [-112, 0, 0] }, right: { r: [44, 0, 0] } });
     else if (how === 'roar') Object.assign(P, { legL: { r: [12, 0, -10] }, legR: { r: [-12, 0, 10] }, body: { r: [-12, 0, 0] }, armL: { r: [-34, 0, -74] }, armR: { r: [-34, 0, 74] }, right: { r: [40, 0, 0] }, head: { r: [-22, 0, 0] } });
-    else if (how === 'cheer') Object.assign(P, { legL: { r: [6, 0, -9] }, legR: { r: [-6, 0, 9] }, body: { r: [-5, 0, 0] }, armL: { r: [-22 + b, 0, -38] }, armR: { r: [-158 - b * 3, 0, 26] }, right: { r: [148, 0, 0] }, head: { r: [-9, 0, 0] } }); // what it has in its hand points at the sky
+    else if (how === 'cheer') Object.assign(P, { legL: { r: [6, 0, -9] }, legR: { r: [-6, 0, 9] }, body: { r: [-5, 0, 0] }, armL: { r: [-22 + b, 0, -38] }, armR: { r: [-172 - b * 3, 0, -26] }, right: { r: [160, 0, 0] }, head: { r: [-9, 0, 0] } }); // what it has in its hand points at the sky
     else Object.assign(P, { armL: { r: [4, 0, -4] }, armR: { r: [-24, 0, 4] }, right: { r: [44, 0, 0] }, head: { r: [b, 0, 0] } });
     if (f.name.startsWith('Zombie') && !rests) { P.armL = { r: [-84, 0, 0] }; P.armR = { r: [-78, 0, 0] }; }
     if (f.name === 'Skeleton Archer' && how !== 'sit') { P.armL = { r: [-88, 0, 0] }; P.left = { r: [88, 0, 0] }; P.armR = { r: [-80, -34, 0] }; }
