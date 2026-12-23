@@ -8,7 +8,7 @@ import { counted, shareForEach, shareSaid, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
 import { sideOf } from "../side.ts";
-import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach } from "../say.ts";
+import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach, times } from "../say.ts";
 import { foesOf, targetOf } from "../strike.ts";
 import { tallyRow } from "../table.ts";
 import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH } from "../worth.ts";
@@ -128,8 +128,8 @@ export const GUARD: Family<
     },
     blockCars: {
       reads: (ctx) => Object.values(ctx.s.run.blockBy).filter((n) => n > 0).length,
-      each: { played: "carriage that gained you Block last pass", coupled: "carriage that gained you Block this pass" },
-      asks: (least, face) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} ${face === "played" ? "gained you Block last pass" : `${least === 1 ? "has" : "have"} gained you Block this pass`}`,
+      each: { played: "carriage that gained you Block in the last pass", coupled: "carriage that gained you Block this pass" },
+      asks: (least, face) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} ${face === "played" ? "gained you Block in the last pass" : `${least === 1 ? "has" : "have"} gained you Block this pass`}`,
       mean: 1.5,
       grows: SCALE_COUNTS.walls,
     },
@@ -182,7 +182,7 @@ export const GUARD: Family<
     saves: {
       stack: "any",
       says: (a) => {
-        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : `${numberWord(a.first)} times`} a ${a.inFight === true ? "fight" : "turn"}, `;
+        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `;
         return alone(`${often}a hit that gets past your Block destroys this carriage ${a.rest === true ? "instead, and hits deal nothing until your next turn" : "and does nothing else"}`);
       },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,

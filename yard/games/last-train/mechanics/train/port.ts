@@ -250,6 +250,7 @@ export function portOf(es: EncSim): TrainPort {
     cost: (uid) => faceOf(es.game, es.run, uid as CardUid)?.cost ?? 0,
     topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
     discarded: () => es.enc.piles.discard,
+    inDrawPile: (uid) => es.enc.piles.window.includes(uid as CardUid) || es.enc.piles.unseen.includes(uid as CardUid),
     bolted,
     uses: (word) => {
       // A new card can bring a word nothing said before; one that is gone leaves its words, which costs only a look.

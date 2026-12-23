@@ -51,7 +51,7 @@ export const WORKS_CARDS = {
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }] }],
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }, { do: "draw", n: 1 }] }],
     ],
-    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and {draw|cards}."] },
+    own: { coupled: ["The first repeat each turn gives you {energy} energy.", "The first repeat each turn gives you {energy} energy and draws you {draw|cards}."] },
   },
   overtime: {
     name: "Overtime", rarity: "uncommon", cost: [1, 1], paint: "bone",

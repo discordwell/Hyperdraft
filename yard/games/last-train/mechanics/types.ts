@@ -670,6 +670,8 @@ export type TrainPort = {
   /** The card on top of the draw pile, which nobody has seen, and the cards of the discard pile, the newest last. */
   readonly topCard: () => number | null;
   readonly discarded: () => readonly number[];
+  /** Whether this card is in the draw pile. Where in it, nobody knows. */
+  readonly inDrawPile: (uid: number) => boolean;
   /** What is bolted on or rides along, in the order got: the fittings, then the riders, then what the run owes. */
   readonly bolted: () => readonly Bolted[];
   /**

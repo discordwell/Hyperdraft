@@ -53,7 +53,7 @@ describe("the Herd's cards", () => {
       grows: COWS,
     },
     mad_cow: {
-      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard.",
+      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, this carriage deals # back and gains a cow.",
       grows: [SCALE_COUNTS.cows, SCALE_COUNTS.hurt],
     },
   });

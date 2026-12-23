@@ -41,7 +41,7 @@ describe("the Bull Bar's cards", () => {
     },
     holy_cow: {
       says: "Play: Until your next turn, foes' hits deal nothing. Couple: Once a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
-      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Once a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
+      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Twice a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
     },
     cowlossus: { says: "Play: Deal # damage for every # health you have. Couple: A foe that goes for a carriage goes for this one. It isn't destroyed until it has taken # damage.", grows: [SCALE_COUNTS.health] },
   });
@@ -172,12 +172,15 @@ describe("Bull Bar, played and coupled", () => {
   });
 
   // Regression: an upgraded Holy Cow with a Spare Parts behind it, and nothing played, let nothing through for twelve turns in eight of the twelve hard fights.
-  it("Holy Cow: whatever couples it again, it saves her once a fight", () => {
-    for (const k of ["holy_cow", "holy_cow+"] as const) {
-      const once = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] }).end();
-      expect([once.health, once.train]).toEqual([80, [k, "spare_parts+"]]);
-      const twice = once.end();
-      expect([twice.health < 80, twice.train]).toEqual([true, [k, "spare_parts+"]]);
+  it("Holy Cow: whatever couples it again, it saves her once a fight, twice upgraded", () => {
+    for (const [k, times] of [["holy_cow", 1], ["holy_cow+", 2]] as const) {
+      let now = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] });
+      for (let i = 0; i < times; i++) {
+        now = now.end();
+        expect([now.health, now.train]).toEqual([80, [k, "spare_parts+"]]);
+      }
+      now = now.end();
+      expect([now.health < 80, now.train]).toEqual([true, [k, "spare_parts+"]]);
     }
   });
 

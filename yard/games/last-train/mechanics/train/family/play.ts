@@ -54,11 +54,12 @@ export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null
 export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);
 
 /** The cards a rule with a limit is about ("the next two cards you lay this turn", "the first card you play each turn"), and whether that is one; null for a rule with none. */
-function whichCards(a: Hold, verb: "play" | "lay"): { readonly said: string; readonly one: boolean } | null {
+function whichCards(a: Hold, verb: "play" | "lay"): { readonly cards: string; readonly when: string; readonly said: string; readonly one: boolean } | null {
   const [n, which] = a.uses !== undefined ? [a.uses, "next"] : [a.first, "first"];
   if (n === undefined) return null;
   const when = a.uses !== undefined ? "this turn" : a.inFight === true ? "each fight" : "each turn";
-  return { said: `the ${which} ${n === 1 ? "card" : `${numberWord(n)} cards`} you ${verb} ${when}`, one: n === 1 };
+  const cards = `the ${which} ${n === 1 ? "card" : `${numberWord(n)} cards`} you ${verb}`;
+  return { cards, when, said: `${cards} ${when}`, one: n === 1 };
 }
 
 /** How many cards of a turn a rule is worth: those of its limit, or `most`. */
@@ -117,9 +118,9 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       stack: "add",
       says: (a) => {
         const which = whichCards(a, "play");
-        const less = a.n === 0 ? "" : `, ${a.n} cheaper`;
-        if (which === null) return alone(`cards you play that cost energy come back to your hand${less}`);
-        return alone(`${which.said} that ${which.one ? "costs energy comes" : "cost energy come"} back to your hand${less}`);
+        const back = a.n === 0 ? "back to your hand" : `back ${a.n} cheaper to play`;
+        if (which === null) return alone(`cards you play that cost energy come ${back}${a.n === 0 ? "" : " this turn"}`);
+        return alone(`${which.when}, ${which.cards} that ${which.one ? "costs energy comes" : "cost energy come"} ${back}`);
       },
       worth: (a) => (PRICE.draw + a.n * PRICE.energy) * uses(a, 2),
     },

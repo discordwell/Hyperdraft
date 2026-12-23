@@ -22,12 +22,12 @@ describe("the Works' cards", () => {
       says: "Play: Swap your front and back carriages and activate both. Couple: Swap two carriages. Activate both.",
       plus: "Play: Swap your front and back carriages and activate both, then the front one again. Couple: Swap two carriages. Activate both, then the one ahead again.",
     },
-    flywheel: { says: "Play: Deal # damage, plus # for each repeat this turn. Couple: Deal # damage for each repeat this turn since it last activated.", grows: [SCALE_COUNTS.repeats] },
+    flywheel: { says: "Play: Deal # damage, plus # for each repeat this turn. Couple: Deal # damage for each new repeat this turn.", grows: [SCALE_COUNTS.repeats] },
     ratchet: { says: "Play: Deal # damage. Your front carriage activates. Couple: Whenever a carriage repeats, deal # damage." },
     switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, plus # for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     governor: {
       says: "Play: Draw # cards, plus # for each repeat this turn. Couple: The first repeat each turn gives you # energy.",
-      plus: "Play: Draw # cards, plus # for each repeat this turn. Couple: The first repeat each turn gives you # energy and a card.",
+      plus: "Play: Draw # cards, plus # for each repeat this turn. Couple: The first repeat each turn gives you # energy and draws you a card.",
       grows: [SCALE_COUNTS.repeats],
     },
     overtime: {

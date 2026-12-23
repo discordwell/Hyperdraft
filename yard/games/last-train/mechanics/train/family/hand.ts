@@ -114,6 +114,9 @@ function topCard(ctx: TrainCtx, chain: Chain): number | null {
   return ctx.port.over() ? null : ctx.port.topCard();
 }
 
+/** Whether a card is in the discard pile or the draw pile: not in the hand, on the train, on the Hangman's hook or burned. */
+export const inPile = (ctx: TrainCtx, card: number): boolean => ctx.port.discarded().includes(card) || ctx.port.inDrawPile(card);
+
 /** Cards couple on the empty carriages from the front, free. Which carriages were empty was read, so the cards laid this turn stay laid. */
 function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   const { s, port, t } = ctx;
@@ -137,9 +140,9 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
     return;
   }
   const inHand = (): readonly number[] => port.hand().map((c) => c.uid);
-  const there = a.from === "hand" ? inHand : port.discarded;
-  const all = a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter((card) => port.discarded().includes(card));
-  for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there().includes(card) && !one(card)) return;
+  const there = (card: number): boolean => (a.from === "hand" ? inHand().includes(card) : a.from === "discard" ? port.discarded().includes(card) : inHand().includes(card) || inPile(ctx, card));
+  const all = a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there);
+  for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there(card) && !one(card)) return;
 }
 
 /** This card, or the one heard, comes back from the discard pile: to the hand, or to its place on the train as the next turn starts. One the Hangman's hook holds stays there. */
@@ -360,7 +363,7 @@ export const HAND: Family<
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",
-      says: (a) => alone(`as your turn starts, get back the last ${a.n === 1 ? "card" : `${a.n} cards`} you played`),
+      says: (a) => alone(`each turn, get back the last ${a.n === 1 ? "card" : `${a.n} cards`} you played the turn before`),
       worth: (a) => a.n * PRICE.draw,
     },
     moreEnergy: {

@@ -160,6 +160,7 @@ export function fakePort(f: FakeFight): TrainPort {
     },
     topCard: () => f.draws[0] ?? null,
     discarded: () => f.discard,
+    inDrawPile: (uid) => f.draws.includes(uid),
     bolted: () => [...bolted(...f.fittings), ...f.bolted],
     uses: () => true,
     over: () => f.hp <= 0 || f.foes.every((x) => x.hp <= 0),

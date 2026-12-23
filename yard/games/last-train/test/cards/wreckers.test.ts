@@ -29,8 +29,8 @@ describe("the Wreckers' cards", () => {
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
     insurance_job: {
-      says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and a card next turn.",
-      plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and # cards next turn.",
+      says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw a card next turn.",
+      plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw # cards next turn.",
       grows: [SCALE_COUNTS.lost],
     },
     scrap_heap: { says: "Play: Deal # damage, plus # for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
@@ -163,6 +163,17 @@ describe("Wreckers, played and coupled", () => {
         expect([ghost.train, ghost.foes], `${tier}, gone ${died} times`).toEqual([[null, "wrecking_crane"], [hp]]);
       }
     });
+  });
+
+  // Regression (a cold reader, 2026-12-23): only what still lay in the discard pile came back. Shuffled into the draw pile in
+  // between, or drawn since, the card stayed there, and Ghost Car was played for nothing.
+  it("Ghost Car: your last wrecks couple again wherever their cards are now", () => {
+    for (const k of ["ghost_car", "ghost_car+"] as const) {
+      const wrecked = scene({ hand: ["udder_destruction", "round_trip", k], cars: ["coal_shovel", "headbutt"] }).play("udder_destruction");
+      const shuffled = wrecked.play("round_trip");
+      expect([wrecked.discard, shuffled.discard]).toEqual([expect.arrayContaining(["coal_shovel", "headbutt"]), ["round_trip"]]);
+      expect([...shuffled.play(k).train].sort()).toEqual(["coal_shovel", "headbutt"]);
+    }
   });
 
   it("Rolling Blaze: the whole train alight and run; coupled, what is alight goes three times", () => {

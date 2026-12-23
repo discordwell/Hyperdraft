@@ -52,8 +52,12 @@ export const isCarName = (who: unknown): who is CarName => typeof who === "strin
 /** The carriage a name reaches from a place, or null. */
 export const reach = (name: CarName, p: Place): number | null => carNamed(p.coupled, name, p.flatcar);
 
-/** 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": Heat is generated, by a card played as by a carriage, and by no other word. */
-export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train generated this pass" : "your train generated last pass");
+/**
+ * 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": Heat is generated, by a card played as by a carriage, and
+ * by no other word. "In the last pass", never bare "last pass", here and in every tally: the latest pass is as a rule this
+ * same turn's, and bare it read as last turn's.
+ */
+export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train generated this pass" : "your train generated in the last pass");
 export const asMuch = (k: number): string => (k === 1 ? "as much" : `${times(k)} as much`);
 
 /** The carriage a thing heard is about, as a listener names it: "a carriage", "another carriage". */
@@ -103,7 +107,6 @@ export function carriagesOf(who: Who, w: Saying): string {
     case "allAhead":
       return "every carriage ahead";
     case "heaters":
-      // "in the last pass", not "last pass" as a tally says it: a verb follows here, and "last pass activates" reads as the pass doing it.
       return w.face === "coupled" ? "every carriage that generated Heat this pass" : "every carriage that generated Heat in the last pass";
     case "cowed":
       return "every carriage with a cow aboard";

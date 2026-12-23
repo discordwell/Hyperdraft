@@ -36,7 +36,7 @@ import { trainNarrate, trainObserve } from "../mechanics/train/view.ts";
 import { freshTrain } from "../mechanics/train/turn.ts";
 import { cardWords, carWords, cinderWords, dataWords, fittingWords, hardJunkWords, relicWords } from "../mechanics/train/words.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
-import { FIRST_EVENTS, GROWN_EVENTS, ROAD_EVENTS, TRAIN } from "../mechanics/types.ts";
+import { FIRST_EVENTS, GROWN_EVENTS, ROAD_EVENTS, TRAIN, flatActs } from "../mechanics/types.ts";
 import { EAR_TAG, words as PACK_WORDS } from "../content/words.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { endTurn, fightOf, fixture, read, trainIn } from "./helpers/train-fixture.ts";
@@ -534,6 +534,10 @@ describe("the fittings' words (8.3)", () => {
     expect(says("bigger_whistle")).toBe("A Highball costs no energy. The second pass each turn Rattles every foe for 1 turn.");
     expect(fittingWords([{ do: "while", what: "fewerCinders", n: 3 }])).toBe("A Highball throws 3 fewer Cinders.");
     expect(says("brass_bell")).toBe("Your front carriage activates twice each pass.");
+    // Regression (a cold reader, 2026-12-23): "damage you take for your Heat" read as if Heat held hurt her. One card makes it hurt, and the fitting names it.
+    const burners = Object.values(KINDS).filter((k) => flatActs([...k.played, ...k.coupled].flat()).some((a) => a.do === "boiler")).map((k) => k.name);
+    expect(burners).toHaveLength(1);
+    expect(says("brass_boiler")).toContain(`${burners[0]} burns you 1 for every 10 Heat, not every 5.`);
     expect(says("first_class_berth")).toBe("Choose a card and one of your first three carriages. It starts every fight coupled there.");
     expect(relicWords(pack, { ...relicOf("cab_lantern"), mech: undefined } as unknown as RelicDef), "a relic that is no fitting of the train's").toBeNull();
   });

@@ -288,8 +288,9 @@ export const PASS: Family<
     },
     repeatsSince: {
       reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.turn.since[String(d.at.card)]?.n ?? 0)),
-      each: "repeat this turn since it last activated",
-      many: "repeats this turn since it last activated",
+      // Those since it last activated: "this turn since it last activated" was two limits in a row, and read twice.
+      each: "new repeat this turn",
+      many: "new repeats this turn",
       asks: (least) => (least === 1 ? "if a carriage has repeated since it last activated this turn" : `if carriages have repeated ${numberWord(least)} times since it last activated this turn`),
       mean: 1,
       found: 0.5,

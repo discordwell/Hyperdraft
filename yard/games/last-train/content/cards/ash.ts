@@ -126,6 +126,6 @@ export const ASH_CARDS = {
       [{ do: "while", what: "morePasses", n: 1 }],
       [{ do: "while", what: "morePasses", n: 2 }],
     ],
-    own: { played: "Spend all your energy. Highball now, and once more for each." },
+    own: { played: "Spend all your energy. Highball once, plus once for each energy spent." },
   },
 } satisfies CardRows;

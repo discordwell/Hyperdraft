@@ -51,7 +51,7 @@ export const WRECKERS_CARDS = {
     ],
     own: {
       played: "Destroy your back carriage to gain {energy} energy and draw {draw|cards}.",
-      coupled: "Whenever another carriage is destroyed, gain {next} energy and {next#2|cards} next turn.",
+      coupled: "When another carriage is destroyed, gain {next} energy and draw {next#2|cards} next turn.",
     },
   },
   scrap_heap: {

@@ -170,6 +170,16 @@ describe("the hand kept, and cards handed back", () => {
     expect([handOf(game, state).includes(hand[1]!), handOf(game, state).includes(hand[0]!), handOf(game, state).length]).toEqual([true, false, HAND + 1]);
     expect(handOf(game, endsAsSaid(game, s).state)).toHaveLength(HAND);
   });
+
+  // Regression (found beside Ghost Car's, 2026-12-23): a card played and then shuffled in with the discard pile stayed in the draw pile.
+  it("Return Ticket coupled: a card you played comes back though the discard pile has been shuffled in since", () => {
+    const game = gameWith({ salvage_crew: { coupled: [{ do: "while", what: "handBack", n: 2 }] }, mail_car: { cost: 0, played: [{ do: "block", n: 1 }] }, coal_shovel: { cost: 0, played: [{ do: "shuffle" }] } });
+    const { s, hand } = fightWith(game, { hand: ["mail_car", "coal_shovel"], cars: ["salvage_crew"] });
+    const shuffled = play(play(s, hand[0]!, null, game).state, hand[1]!, null, game).state;
+    expect(discarded(game, shuffled)).not.toContain(hand[0]);
+    const next = handOf(game, endsAsSaid(game, shuffled).state);
+    expect([next.includes(hand[0]!), next.includes(hand[1]!), next.length]).toEqual([true, true, HAND + 2]);
+  });
 });
 
 // ---- what comes next turn ---------------------------------------------------------------------------------------------
@@ -456,12 +466,15 @@ describe("cards that come back", () => {
     expect(flat(endTurn(both.s, "", game).events).filter((e) => e.e === "mech" && e.ev === "couple")).toHaveLength(1);
   });
 
-  it("Ghost Car played: the last 2 cards destroyed this fight couple again, and only those still in the discard pile", () => {
-    const { s, hand } = fightWith(game, { foes: "second", hand: ["coal_shovel", "headbutt", "headbutt", "headbutt"] });
-    const lost = edit(inDiscard(game, s, hand.slice(1, 3)), (_es, t) => void (t.fight.gone = [hand[1]!, hand[2]!, hand[3]!]), game);
+  it("Ghost Car played: the last 2 cards destroyed this fight couple again, out of the hand and the draw pile too; one back on the train is not destroyed", () => {
+    const { s, hand, cars } = fightWith(game, { foes: "second", hand: ["coal_shovel", "headbutt", "headbutt", "headbutt"], cars: ["headbutt"] });
+    const lost = edit(inDiscard(game, s, hand.slice(1, 3)), (es, t) => {
+      t.fight.gone = [hand[1]!, hand[2]!, hand[3]!, cars[0]!];
+      es.enc.piles.discard = es.enc.piles.discard.filter((c) => c !== hand[2]);
+      es.enc.piles.unseen.push(hand[2] as never);
+    }, game);
     const after = playsAsSaid(game, lost, `play:${hand[0]}`);
-    // The last one destroyed is back in the hand already.
-    expect([train(game, after), handOf(game, after)]).toEqual([[hand[2], hand[1]], [hand[3]]]);
+    expect([train(game, after), handOf(game, after)]).toEqual([[cars[0], hand[3], hand[2]], []]);
   });
 
   it("Salvage Hook: the first carriage destroyed in a turn is in the next hand, past the cards it draws; one lost in your turn is in this one", () => {

@@ -200,6 +200,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     cost: real.cost,
     topCard: () => null,
     discarded: () => at.discard,
+    inDrawPile: () => false,
     bolted: real.bolted,
     uses: real.uses,
     over: () => views().length === 0,

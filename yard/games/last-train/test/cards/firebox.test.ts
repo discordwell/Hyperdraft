@@ -13,8 +13,8 @@ describe("the Firebox's cards", () => {
     coal_shovel: { says: "Play: Generate # Heat. Couple: Generate # Heat." },
     steam_hammer: { says: "Play: Spend your Heat, up to #. Deal # damage, plus # for each. Couple: Spend # Heat to deal # damage.", grows: [SCALE_COUNTS.heat] },
     bellows: {
-      says: "Play: Generate # Heat, plus as much as your train generated last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
-      plus: "Play: Generate # Heat, plus twice as much as your train generated last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
+      says: "Play: Generate # Heat, plus what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
+      plus: "Play: Generate # Heat, plus twice what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
       grows: [SCALE_COUNTS.heatAhead, SCALE_COUNTS.heatMade],
     },
     hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
