@@ -41,8 +41,10 @@ export function freeAt(size: { readonly w: number; readonly h: number }, at: { r
   const put = (dx: number, dy: number): Rect => ({ x: Math.max(room.x, Math.min(room.x + room.w - size.w, at.x - size.w / 2 + dx)), y: Math.max(room.y, Math.min(room.y + room.h - size.h, at.y - size.h / 2 + dy)), ...size });
   const reach = Math.max(120, 1.6 * size.w);
   let best: Rect | null = null, least = Infinity;
-  for (let dy = -2 * reach; dy <= reach / 2; dy += STEP)
-    for (let dx = -reach; dx <= reach; dx += STEP) {
+  const out = Math.ceil(reach / STEP);
+  for (let j = -2 * out; j <= out / 2; j++)
+    for (let i = -out; i <= out; i++) {
+      const [dx, dy] = [i * STEP, j * STEP];
       const far = Math.hypot(1.3 * dx, dy > 0 ? 2 * dy : dy);
       if (far >= least) continue;
       const r = put(dx, dy);
