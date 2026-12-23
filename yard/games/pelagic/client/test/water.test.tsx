@@ -36,6 +36,7 @@ import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
+import { inkKey } from "../play.ts";
 import { isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
@@ -672,6 +673,38 @@ describe("where everyone stands", () => {
     expect(both.tag).toBe(`${f!.blows[0]} first + ${f!.blows[1]}`);
     const even = said([]);
     expect(even.tag).toBe(`${even.b.fish[0]!.blows[0]} ×2`);
+  });
+
+  it("sends a guard home awake whose strike the light takes, while the light is held and once it is given, and keeps one whose strike still comes", () => {
+    // Regression (a stranger's play, 2026-12-23): the light took the strike Bosun stood against, he hung on before nothing and her number stayed what it was: "I thought it was broken".
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper^2", "wreckfish"], hand: ["source-glow", "krill"], kin: ["kin-squid-1"] });
+    const [bosun, wreckfish] = [w.follower("grouper").id, w.follower("wreckfish").id];
+    const strikes = boardOf(modelOf({ inner: w.state, draft: { orders: [], spend: [] }, spending: false }))!.lanes;
+    const orders = [{ follower: bosun, kind: "g" as const, guards: strikes.find((l) => typeof l.ref === "number")!.ref }, { follower: wreckfish, kind: "g" as const, guards: "h" as const }];
+    const s: PgState = { inner: w.state, draft: { orders, spend: [] }, spending: false };
+    const card = mechOf(engine.observe(s))!.fall.hand.find((h) => h.name === "Glow Source")!.card;
+    const key = inkKey([{ card }]);
+    const { b, u } = at(modelOf(s));
+    const scene = new Scene(b, u, new Map());
+    scene.settle();
+    const [him, other] = [scene.actor(b.fish.find((f) => f.id === bosun)!.fig)!, scene.actor(b.fish.find((f) => f.id === wreckfish)!.fig)!];
+    const [post, stays] = [{ x: him.x, y: him.y }, { x: other.x, y: other.y }];
+    const home = (where: string): void => {
+      for (let i = 0; i < 60 * 4; i++) scene.step(1 / 60);
+      expect(him.x, `${where}: he is home`).toBeLessThan(u.maren.x - 60);
+      expect(him.goal.doze, `${where}: he is awake`).toBe(0);
+      expect(Math.hypot(other.x - stays.x, other.y - stays.y), `${where}: the other stands where he stood`).toBeLessThan(30);
+    };
+    scene.set(boardOf(modelOf(s), { t: "key", key })!);
+    home("while it is held");
+    scene.set(b);
+    for (let i = 0; i < 60 * 4; i++) scene.step(1 / 60);
+    expect(Math.hypot(him.x - post.x, him.y - post.y), "taken back, he is at his post again").toBeLessThan(30);
+    const r = engine.step(s, key);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.draft!.orders.map((o) => o.follower), "and no order is kept on a strike that is gone").toEqual([wreckfish]);
+    scene.set(boardOf(modelOf(r.state))!);
+    home("once it is given");
   });
 
   it("counts the turns under the hunter's life: a bead for each up to its frenzy, and from there what it has grown", () => {

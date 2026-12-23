@@ -43,6 +43,8 @@ export type Fish = {
   readonly art: string;
   readonly view: FollowerView;
   readonly order: OrderChoice;
+  /** The strike it stood against goes out with the key in the hand: it is on its way home, awake, with nothing told to it. */
+  readonly freed: boolean;
   /** Its place in the plan: of the guards on one strike, the first of them meets it first. */
   readonly nth: number;
   /** What its plate says: its numbers now. */
@@ -245,6 +247,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // Nobody changes place for a card in the hand: the numbers say what it would do, and her fish wait where she sent them till it is let go.
   // Regression (2026-12-22): a fish out to strike swam home as the Argonaut was lifted, and the card let go on it fell on open water.
   const draft = (held?.t === "key" ? o.plan : plan)?.draft ?? null;
+  // One whose strike the key in the hand takes away does go, for it is what the key wins her: the light put out the strike Bosun stood against, the number
+  // stayed what it was, and it was thought broken (a stranger's play, 2026-12-23). Where the card is held over one of hers, all stay where they are.
+  const next = held?.t === "key" && lifted !== null && lifted.outcome !== null && !/=f\d/.test(held.key) ? lifted.draft : null;
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
@@ -300,6 +305,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     };
     const mine = key?.hers[f.id];
     const body = bodyIn(out);
+    const planned: OrderChoice = draft === null ? { kind: "w" } : orderOf(draft, f.id);
+    const left = next === null || planned.guards === undefined || (mine !== undefined && mine.fate !== "stays") ? planned : orderOf(next, f.id);
+    const order = left.guards === undefined ? left : planned;
     // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
     const comes = begun || (mine !== undefined && mine.fate !== "stays") ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
     return {
@@ -308,7 +316,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       name: f.name,
       art: figureOf("follower", f.kind),
       view: f,
-      order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
+      order,
+      freed: planned.kind === "g" && order.kind === "w" && key?.fall.followers.find((x) => x.id === f.id)?.tapped !== true,
       nth: draft?.orders.findIndex((x) => x.follower === f.id) ?? -1,
       plate: f.plate,
       then: other(comes, f.plate),

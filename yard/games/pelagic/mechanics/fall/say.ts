@@ -344,7 +344,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.hurt:
       return `${who} takes ${n}`;
     case FALL_EV.stuns:
-      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tapped next turn`;
+      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tired next turn`;
     case FALL_EV.sting:
       return `${who} is Stung ${n}`;
     case FALL_EV.stung:

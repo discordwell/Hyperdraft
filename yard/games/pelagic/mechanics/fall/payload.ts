@@ -49,14 +49,14 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   }
   if (o.kind === "g") {
     if (o.guards === undefined) return shown.every((x) => x.flags.includes("squeeze")) ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.filter((x) => !x.flags.includes("squeeze")).map((x) => strikeName(x.ref, es)).join(", or ")}.`;
-    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
+    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tired this round.`;
     return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
   if (o.guards !== undefined && lastTurn(es, s, f)) return `${who} leaves as this turn ends, before the hunt strikes.`;
   if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
   if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
-  return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
+  return f.tapped ? `${who} is tired this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
 
 /**
