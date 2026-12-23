@@ -99,7 +99,7 @@ export const CAPTAINS = [[
     does: 'He begins behind you, where you have no armor, and wants to stay there.',
     asks: 'He begins behind you, where you have no armor, and wants to stay there. Swing at once, or lay mines for him.',
     deck: [...n(3, 'gun2', 'bombers2'), ...n(2, 'corvette2', 'torpedo2', 'frigate2'), ...n(1, 'over', 'ahead2', 'tug2', 'mine2')] },
-  { id: 'onepass', name: 'Second Pass' /* he comes round since 23 December; before, he went by once: One Pass */, hull: 9, parts: ['telegraph', 'magazine', 'rail', 'deck2'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18, wish: { fast: 8, gone: 30 } }), far: 3, at: [22, 9, 2], mass: [9, -5],
+  { id: 'onepass', name: 'Second Pass' /* he comes round since 23 December; before, he went by once: One Pass */, hull: 9, parts: ['telegraph', 'magazine', 'rail', 'deck2'], temper: like('wall', { near: 4, pull: 2, guns: 5, ram: 8, bow: 2, stern: 18, wish: { fast: 8, gone: 30 } }) /* he goes by close (23 December): six spaces off he cost 2.8 of 12 where he costs 3.3 now, and no other deck did it */, far: 3, at: [22, 9, 2], mass: [9, -5],
     ...comes(5, like('wall', { near: 5, pull: 3, care: 9, guns: 4, bow: 0, stern: 14, ram: 20, wish: { along: 18, fast: 6 } })),
     does: 'He goes past you fast, with all he has, and then he comes round.',
     asks: 'He goes past you fast with all he has, and from turn five on he comes round. Hit him as he goes by, and have something left for when he is back.',
