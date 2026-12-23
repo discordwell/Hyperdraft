@@ -100,12 +100,7 @@ export const first = (kind: Body): Build => (kit) => {
     gaze(bell, -1, 34, 10, 6);
     if (act === 1) {
       for (const side of sides) bell.oval(light, side * 10, 39, 0, 3, 5, 3, -side * .5);
-    } else if (act === 2) bell.ring(gold, 0, 42, 0, 7, 2.4);
-    else {
-      bell.oval(fire, 0, 44, 0, 13, 13, 3);
-      bell.oval(dark, 5, 47, 3, 11, 11, 3);
-      bell.star(5, 48, 7, 5, light);
-    }
+    } else bell.ring(gold, 0, 42, 0, 7, 2.4);
     for (let index = -3; index <= 3; index++) {
       const strand = joint(body, index * 8, -3, 10 * cos(index * 3));
       const end = -52 + Math.abs(index) * 6;

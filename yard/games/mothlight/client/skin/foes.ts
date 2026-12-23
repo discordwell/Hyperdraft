@@ -28,6 +28,7 @@ import { port, starboard } from "./foes/lamps.ts";
 import { lamprey } from "./foes/lamprey.ts";
 import { leech } from "./foes/leech.ts";
 import { master } from "./foes/master.ts";
+import { moonDrop } from "./foes/moondrop.ts";
 import { mourner } from "./foes/mourner.ts";
 import { nautilus } from "./foes/nautilus.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
@@ -48,6 +49,8 @@ import type { Place } from "./places.ts";
 type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly inside?: boolean; readonly place?: Place };
 
 const BODIES: Readonly<Record<string, Made>> = {
+  // A few of the first five names stand another way in a later act.
+  "3_jelly": moonDrop,
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
   wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },
@@ -65,7 +68,7 @@ const BODIES: Readonly<Record<string, Made>> = {
 
 export function makeFoe(key: string): Model {
   const [, act, name = ""] = /moth_([123])_(\w+)$/.exec(key) ?? [];
-  const made = BODIES[name] ?? first(bodyOf(key)?.body ?? "crab");
+  const made = BODIES[`${act}_${name}`] ?? BODIES[name] ?? first(bodyOf(key)?.body ?? "crab");
   return typeof made === "function" ? assemble(key, Number(act ?? 1), made) : assemble(key, Number(act ?? 1), made.build, made);
 }
 

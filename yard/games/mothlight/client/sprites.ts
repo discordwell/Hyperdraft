@@ -56,7 +56,7 @@ function jelly(act: number, strike: boolean, hurt: boolean) {
     line(`M70 133C${17 + curve} 174 ${112 + curve} 183 ${53 + curve} ${210 + index * 9}`, ink, 10)
     + line(`M70 133C${17 + curve} 174 ${112 + curve} 183 ${53 + curve} ${210 + index * 9}`, shell, 6)
     + oval(53 + curve, 210 + index * 9, 5, lamp, 8, 2))))
-    + (act === 2 ? oval(128, 46, 16, brass, 20, 4) + oval(128, 45, 8, ink) : act === 3 ? oval(128, 49, 37, lamp, 37, 3) + oval(141, 40, 31, deep) : "")
+    + (act === 2 ? oval(128, 46, 16, brass, 20, 4) + oval(128, 45, 8, ink) : "")
     + path("M31 139Q38 117 45 89C60 14 196 14 211 89Q218 117 225 139Q204 160 184 142Q159 163 128 146Q97 163 72 142Q52 160 31 139", shell, 4)
     + pair(line("M54 123Q71 52 117 49Q82 65 81 117", ivory, 2) + oval(65, 102, 5, ivory) + oval(71, 87, 3, ivory))
     + path("M39 136Q128 84 217 136Q162 161 128 145Q94 161 39 136", deep) + eyes(hurt, strike)
@@ -134,7 +134,7 @@ export function sheet(key: string, pose?: string) {
     const foe = key.startsWith("enemy/") ? bodyOf(key) : null;
     if (foe === null && key !== "hero") return null;
     const act = foe?.act ?? 0;
-    const own = drawings[key.split("_").at(-1)!], draw = foe && (own ? (_: number, strike: boolean, hurt: boolean) => own(strike, hurt) : cast[foe.body]);
+    const name = key.split("_").at(-1)!, own = drawings[`${act}_${name}`] ?? drawings[name], draw = foe && (own ? (_: number, strike: boolean, hurt: boolean) => own(strike, hurt) : cast[foe.body]);
     body = paints(act) + columns.map((name, position) => {
       const strike = name === "attack", hurt = name === "hit";
       const tilt = (strike ? -9 : hurt ? 13 : 0) * (draw ? 1 : -1);
