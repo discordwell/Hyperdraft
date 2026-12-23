@@ -22,10 +22,11 @@ import { carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
-import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
+import { ACT_LEAD, CHASE, DOOR, FALLS, FALLS_MS, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
+import { LANDS } from "../skin/motions.ts";
 import { ROOM_ACTS } from "../skin/room-acts.ts";
 
 const STATUSES = statusTableOf(game);
@@ -300,6 +301,27 @@ describe("beast's cue table on the cage", () => {
     const cell = all(laid, "defeat");
     expect(cell.map((x) => x.b.who)).toEqual([thingFigure(thing)]);
     expect(cell[0]!.c.at).toBeGreaterThan(held.at);
+  });
+
+  // Regression (seen on film, 2026-12-23): he stood grinning at 0 health for a second, and then the page of the lost run came.
+  it("lays him out for the blow that ends the run, after it is seen and a breath before the page, and for no other", () => {
+    const lost = (level: MotionLevel): Played => {
+      const p = new Fight(foeFight(["bear"], [], { hp: 1 }).s).act("press", null, level);
+      expect(p.after.screen.view).toBe("over");
+      return p;
+    };
+    const { laid } = lost("lively");
+    const fall = all(laid, "pose").filter(({ b }) => b.pose === FALLS), blow = all(laid, "hit").filter(({ b }) => b.who === HERO).at(-1)!, cut = all(laid, "cut")[0]!;
+    expect(fall.length).toBe(1);
+    expect(fall[0]!.c.at).toBeGreaterThan(blow.c.at);
+    const down = fall[0]!.c.at + LANDS * FALLS_MS;
+    expect(cut.c.at - down).toBeGreaterThan(400);
+    // He is still down as the page turns.
+    expect(cut.c.at + cut.c.dur).toBeLessThan(fall[0]!.c.at + FALLS_MS);
+    expect(all(lost("off").laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
+    const hurt = new Fight(foeFight(["bear"], [], { hp: 60 }).s).act("press", null, "lively");
+    expect(all(hurt.laid, "hit").some(({ b }) => b.who === HERO)).toBe(true);
+    expect(all(hurt.laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
   });
 
   it("lets a burst cage's things out each in its own body's way, with their Cornered stamp and their nerve back (a real press)", () => {

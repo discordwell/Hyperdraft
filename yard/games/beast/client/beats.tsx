@@ -48,7 +48,8 @@ import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, FALLS, FALLS_MS, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { LANDS } from "./skin/motions.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -82,6 +83,8 @@ const HOLD = {
    * the press, before the shut was seen. The things behind it jump, go down and are seen down in this (2026-12-22).
    */
   lastCell: 900,
+  /** The run's last blow: his fall, and a breath with him on the floor, before the page turns (`fallsBeats`). */
+  falls: 1000,
 } as const;
 
 /** A hold of the game's own: `ms` at light and lively; at off as long as its number takes to read, and none for a moment with no number. */
@@ -929,6 +932,10 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
+/** The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the page". He stood grinning at 0 health. */
+const fallsBeats = (at: At): readonly Beat[] =>
+  at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: LANDS * FALLS_MS, dip: 8 }, hold(HOLD.falls, at)];
+
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
@@ -947,6 +954,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "status":
       return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
+      if (e.unit.unit === "player" && e.after <= 0) return fallsBeats(at);
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
       // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.
       if (isFright(e)) return frightBeats(cue, at);
