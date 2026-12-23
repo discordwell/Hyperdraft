@@ -644,7 +644,9 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. If it isn't, the turn
   is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
   the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
-  owes nothing he leaves 40 coin.
+  owes nothing he leaves 40 coin. The one who comes last goes down to his own trick alone: a line that ends on another
+  doesn't reach him, he has the rope's sign beside his own, and the board says "Only a landing that ends on his trick
+  reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
 - **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in.
@@ -659,6 +661,8 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   under 5, 5 to 14, 15 to 35, over 35, dead): 45, 10, 10, 3, 0, 1 before; 33, 15, 16, 4, 0, 1 with the blow of the one who
   steps in; 5, 14, 9, 5, 0, 1 with a turn that is his. 8.0 health on average, 4 in the middle, 2.9 turns. The dead one is
   the same in all three, and owed the gods.
+- **The last one's own trick** (40 boards, 2026-12-23): careful 11.5 health for 11.5, bold 8.9 for 8.6, habits 6.0 for
+  5.5, blind 4.9 for 7.4, in as many turns. A strong deck had ended it on any one card; now it is his.
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
