@@ -120,9 +120,9 @@ describe("level and full", () => {
     expect(wants(act(act(f, "lift:0=4"), "end"))).toEqual({ sitter: 30, aunt: 30 });
   });
   test("Play Something counts the rungs above it, broken ones too, and only level", () => {
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 9 });
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30]], ["play"], [5, 8]), "play:c1"))).toEqual({ sitter: 12 });
     // Whoever stands beside it hears it as well.
-    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 9, aunt: 9 });
+    expect(wants(act(landing([5, 5], [["sitter", 4, 30], ["aunt", -1, 30]], ["play"]), "play:c1"))).toEqual({ sitter: 12, aunt: 12 });
     expect(whyNot(landing([5, 4], [["sitter", 4, 30]], ["play"]), "c1")).toBe("It is not level.");
   });
   test("Quiet Now: nobody does anything if it ends level", () => {
@@ -137,7 +137,7 @@ describe("level and full", () => {
   });
   test("Near Enough: a slope of 3 or less counts as level, and they slide all the same", () => {
     const f = act(landing([5, 3], [["sitter", 4, 40]], ["near", "play"]), "play:c1");
-    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 19 });
+    expect(wants(act(f, "play:c2"))).toEqual({ sitter: 22 });
     expect(whyNot(act(f, "lift:1=1"), "c2")).toBe("It is not level.");
     expect(wants(act({ ...f, h: [5, 4] }, "lift:1=3"))).toEqual({ sitter: 30 });
   });
