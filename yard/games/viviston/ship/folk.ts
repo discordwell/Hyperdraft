@@ -4,7 +4,7 @@
 import { LAYER } from './field.ts';
 import { FORE, PITCH, WOUNDS } from './body.ts';
 import type { V3 } from './sculpt.ts';
-import { add, cross, len, lerp, mul, sub, unit } from './sculpt.ts';
+import { add, cross, len, mul, sub, unit } from './sculpt.ts';
 import type { Thing } from './things.ts';
 import type { Tools } from './tools.ts';
 import { BRASS, MOSS, STEEL } from './tools.ts';

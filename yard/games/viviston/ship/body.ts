@@ -3,7 +3,7 @@
 import { LAYER } from './field.ts';
 import type { V3 } from './sculpt.ts';
 import { limb } from './kinds.ts';
-import { Sculpt, add, clamp, cross, dot, inFrame, lerp, mix, mul, rng, smooth, unit } from './sculpt.ts';
+import { Sculpt, add, cross, dot, inFrame, lerp, mix, mul, rng, smooth, unit } from './sculpt.ts';
 import type { Frame } from './sculpt.ts';
 
 export type Crate = { readonly c: V3; readonly x: V3; readonly y: V3; readonly a: number; readonly b: number; readonly d: number; readonly paint: number; readonly seed: number; readonly part: number };

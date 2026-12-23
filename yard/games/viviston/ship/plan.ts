@@ -5,6 +5,7 @@ import type { Crate, Rack, Taken } from './body.ts';
 import { ARMS, BAYS, Body, FORE, PITCH, alongX, bayOf, growBody } from './body.ts';
 import { FOLK } from './folk.ts';
 import { MODELS, mound, roots } from './kinds.ts';
+import { heavier } from './pieces.ts';
 import { THINGS, further } from './things.ts';
 import type { Look, Thing } from './things.ts';
 import { tools } from './tools.ts';
@@ -169,9 +170,9 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
     } else {
       const T = tools(G);
-      if (own) { own.draw?.(T, G); if (own.metal && bay !== null) T.grip(); } else m.grow(G);
+      if (own) own.draw?.(T, G); else m.grow(G);
       const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
-      if (way) further(T, G, way, part.level ?? 1, !(own?.metal ?? m.origin === 'taken'));
+      if (way && own?.metal && bay !== null) heavier(T, G, way, own.up === true); else if (way) further(T, G, way, part.level ?? 1, !(own?.metal ?? m.origin === 'taken'));
     }
     const end = S.forms.length; S.seat = null;
     if (bay !== null) organ(S, body, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);

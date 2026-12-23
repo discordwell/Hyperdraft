@@ -243,6 +243,28 @@ export class Sculpt {
     }
     this.hard(pos, nor, q, idx, o);
   }
+  /** A thick plate cut to a line that goes round it once, [along x, along x × y]; y is the way its face looks. `h` is half its thickness, and its
+   *  edges are ground off by `off`: `edge` is what shows there. */
+  cut(c: V3, x: V3, y: V3, round: readonly (readonly [number, number])[], h: number, off: number, o: Opt = {}, edge: Opt = o): void {
+    const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), n = round.length, area = round.reduce((a, p, i) => a + p[0] * round[(i + 1) % n]![1] - p[1] * round[(i + 1) % n]![0], 0);
+    const line = area > 0 ? round : [...round].reverse(), out = line.map((p, i): readonly [number, number] => { const q = line[(i + 1) % n]!, l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; });
+    const inner = line.map((p, i): readonly [number, number] => { const a = out[(i + n - 1) % n]!, b = out[i]!, k = off / Math.max(0.35, 1 + a[0] * b[0] + a[1] * b[1]); return [p[0] - (a[0] + b[0]) * k, p[1] - (a[1] + b[1]) * k]; });
+    const at = (p: readonly [number, number], d: number): V3 => add(c, add(mul(X, p[0]), add(mul(Y, d), mul(Z, p[1])))), local = (p: readonly [number, number], d: number): V3 => [p[0], d, p[1]], way = (v: readonly [number, number], up: number): V3 => unit(add(add(mul(X, v[0]), mul(Z, v[1])), mul(Y, up)));
+    // its faces, an ear at a time
+    const ears: number[] = [], left = line.map((_, i) => i), turn = (a: number, b: number, d: number) => (line[b]![0] - line[a]![0]) * (line[d]![1] - line[a]![1]) - (line[b]![1] - line[a]![1]) * (line[d]![0] - line[a]![0]);
+    for (let tries = 0, i = 0; left.length > 2 && tries <= left.length; i++) {
+      const m = left.length, a = left[(i + m - 1) % m]!, b = left[i % m]!, d = left[(i + 1) % m]!;
+      if (turn(a, b, d) > 1e-9 && !left.some((k) => k !== a && k !== b && k !== d && turn(a, b, k) > 1e-9 && turn(b, d, k) > 1e-9 && turn(d, a, k) > 1e-9)) { ears.push(a, b, d); left.splice(i % m, 1); tries = 0; } else tries++;
+    }
+    const back = ears.flatMap((_, i) => (i % 3 === 0 ? [ears[i]! + n, ears[i + 1]! + n, ears[i + 2]! + n] : [])), face = ears.flatMap((_, i) => (i % 3 === 0 ? [ears[i]!, ears[i + 2]!, ears[i + 1]!] : []));
+    this.hard([...inner.map((p) => at(p, h)), ...line.map((p) => at(p, -h))], [...line.map(() => Y), ...line.map(() => mul(Y, -1))], [...inner.map((p) => local(p, h)), ...line.map((p) => local(p, -h))], [...face, ...back], o);
+    const strip = (lo: readonly (readonly [number, number])[], d0: number, hi: readonly (readonly [number, number])[], d1: number, up: number, s: Opt) => {
+      const pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, v = way(out[i]!, up), b = pos.length; for (const [l, d] of [[lo, d0], [hi, d1]] as const) for (const k of [i, j]) { pos.push(at(l[k]!, d)); nor.push(v); q.push(local(l[k]!, d)); } idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+      this.hard(pos, nor, q, idx, s);
+    };
+    strip(line, -h, line, h - off, 0, o); strip(line, h - off, inner, h, 1, edge);
+  }
   /** A ring bent of round bar. */
   loop(c: V3, x: V3, y: V3, R: number, r: number, squash = 1, o: Opt = {}, n = 30, k = 9): void {
     const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
