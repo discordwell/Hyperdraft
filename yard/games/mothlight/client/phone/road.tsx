@@ -107,8 +107,9 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const { legal } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
-  const [selling, setSelling] = useState(false);
-  const light = lightSale(legal, props.lights);
+  // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
+  const [asked, setAsked] = useState(0);
+  const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
   const shelves = useBelow(40);
   const ground = <Ground box={box} of={pictureOf("shop", props.act)}><i className="road-flare" style={fireOn(box)} /></Ground>;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
@@ -139,10 +140,10 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => { setSelling(false); setBurning(!burning); }}>Remove a card</button>
+            <button type="button" className="quiet" data-control="burn" onClick={() => { setAsked(0); setBurning(!burning); }}>Remove a card</button>
           )}
-          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setSelling(true); }}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{SELL.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setAsked(light.lights); }}>{SELL.name}</button>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
           {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
@@ -156,7 +157,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setSelling(false); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
+            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
           ))}
         </div>
       </div>
