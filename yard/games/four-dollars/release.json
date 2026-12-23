@@ -1,14 +1,14 @@
 {
- "commit": "5a4de56212162aea9b93de644af9f139464c2dbf",
+ "commit": "71dd313492f21ca0f02ec7d6bf1c4ccf8d8eaf31",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T20:40:40Z",
+ "moved": "2026-12-23T20:58:24Z",
  "news": {
-  "said": "No turn goes on for ever now",
-  "at": "2026-12-23T20:40:40Z"
+  "said": "The Undertaker boxes your card",
+  "at": "2026-12-23T20:58:24Z"
  }
 }
