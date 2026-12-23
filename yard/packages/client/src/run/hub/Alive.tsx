@@ -7,6 +7,7 @@ import { noirCity } from "@yard/content-noir";
 import { usePace } from "../../shared/app/pace.ts";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
+import { RAIN, SMOKE } from "../../shared/theme/weather.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 
 const pct = (v: number) => `${v * 100}%`;
@@ -18,7 +19,7 @@ type Chimney = { readonly at: readonly [x: number, y: number]; readonly rise: nu
  * What moves in each view from the window, in shares of its painting: the smoke painted on it already, which flows where it
  * stands; the chimneys that smoke besides; and whether it rains.
  */
-const VIEWS: Readonly<Record<string, { readonly flows: readonly ShareBox[]; readonly chimneys: readonly Chimney[]; readonly smoke: string; readonly rain?: true }>> = {
+const VIEWS: Readonly<Record<string, { readonly flows: readonly ShareBox[]; readonly chimneys: readonly Chimney[]; readonly rain?: true }>> = {
   "office/window.1": {
     flows: [
       [0.15, 0, 0.2, 0.143],
@@ -28,11 +29,10 @@ const VIEWS: Readonly<Record<string, { readonly flows: readonly ShareBox[]; read
       { at: [0.2, 0.135], rise: 0.2, wind: 0.16, s: 9.4 },
       { at: [0.67, 0.262], rise: 0.27, wind: 0.13, s: 12.1 },
     ],
-    smoke: "rgb(52 98 90)",
   },
-  "office/window.2": { flows: [], chimneys: [{ at: [0.35, 0.095], rise: 0.12, wind: 0.2, s: 8.3 }, { at: [0.58, 0.02], rise: 0.1, wind: 0.2, s: 11.6 }], smoke: "rgb(120 140 160)", rain: true },
-  "office/window.3": { flows: [], chimneys: [{ at: [0.165, 0.065], rise: 0.12, wind: 0.13, s: 10.2 }, { at: [0.92, 0.245], rise: 0.24, wind: -0.1, s: 12.7 }], smoke: "rgb(176 120 160)" },
-  "office/window.3.lamps": { flows: [], chimneys: [{ at: [0.4, 0.345], rise: 0.26, wind: 0.08, s: 9.7 }, { at: [0.54, 0.26], rise: 0.22, wind: 0.1, s: 12.9 }], smoke: "rgb(150 108 140)" },
+  "office/window.2": { flows: [], chimneys: [{ at: [0.35, 0.095], rise: 0.12, wind: 0.2, s: 8.3 }, { at: [0.58, 0.02], rise: 0.1, wind: 0.2, s: 11.6 }], rain: true },
+  "office/window.3": { flows: [], chimneys: [{ at: [0.165, 0.065], rise: 0.12, wind: 0.13, s: 10.2 }, { at: [0.92, 0.245], rise: 0.24, wind: -0.1, s: 12.7 }] },
+  "office/window.3.lamps": { flows: [], chimneys: [{ at: [0.4, 0.345], rise: 0.26, wind: 0.08, s: 9.7 }, { at: [0.54, 0.26], rise: 0.22, wind: 0.1, s: 12.9 }] },
 };
 /** The views' width over their height, as painted. */
 const VIEW_ASPECT = 550 / 834;
@@ -59,7 +59,7 @@ const DROPS = Array.from({ length: 34 }, (_, i) => ({ x: (i * 61.8) % 100, y: (i
 
 function Rain() {
   return (
-    <span className="alive-rain">
+    <span className="alive-rain" style={{ stroke: RAIN }}>
       {[0, 1].map((i) => (
         <svg key={i} viewBox="0 0 100 200" preserveAspectRatio="none" style={{ ["--nth" as string]: i }}>
           <path d={DROPS.filter((_, k) => k % 2 === i).flatMap((d) => [d.y, d.y + 100].map((y) => `M${d.x.toFixed(1)} ${y.toFixed(1)} v${d.long}`)).join(" ")} />
@@ -74,6 +74,7 @@ export function WindowView(props: { readonly view: string; readonly act: number;
   const { view, act, rect } = props;
   const pace = usePace();
   const alive = pace === 0 ? undefined : VIEWS[view];
+  const smoke = SMOKE[view] ?? "transparent";
   const h = rect.w / VIEW_ASPECT;
   return (
     <span className="hub-pic" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }} data-window={act} data-window-view={view}>
@@ -94,7 +95,7 @@ export function WindowView(props: { readonly view: string; readonly act: number;
                   top: pct(c.at[1]),
                   // A puff's size, and no two alike.
                   width: rect.w * (0.13 + ((i * 3 + k) % 4) * 0.02),
-                  background: `radial-gradient(closest-side, ${alive.smoke} 0%, color-mix(in srgb, ${alive.smoke} 55%, transparent) 45%, transparent 100%)`,
+                  background: `radial-gradient(closest-side, ${smoke} 0%, color-mix(in srgb, ${smoke} 55%, transparent) 45%, transparent 100%)`,
                   ["--x" as string]: `${rect.w * (c.wind + ((i * 2 + k) % 3) * 0.02)}px`,
                   ["--y" as string]: `${-h * c.rise}px`,
                   animationDuration: `${c.s}s`,
