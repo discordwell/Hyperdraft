@@ -22,7 +22,6 @@ import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
-import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -42,6 +41,7 @@ import { useMeanings } from "./pages/meaning.tsx";
 import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { useStanding } from "./stand.ts";
+import { Tags } from "./tags.tsx";
 import { useStill } from "./pages/page.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
@@ -116,14 +116,11 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
 
 /** Where what stays in play begins, in the corner of the leaf: clear of its painted border (book/Border.tsx) and of the leaf in the corner. On the desk it goes down from there, behind her; a row would cross her head. */
 const INSIDE = { x: 58, y: 40 };
-/** On a phone the tags of three and more have no room for their names: each is its sign, painted. */
-const FEW = '[data-region="in-play"]:has(> :nth-child(4))';
-const TAGS_CSS = `[data-region="in-play"] { translate: 3px 6px; } ${FEW} .display > span:first-of-type, ${FEW} svg[data-glyph] [data-sign="ink"] { display: none; } ${FEW} svg[data-glyph] [data-sign="paint"] { display: inline; } ${FEW} svg { width: 20px; height: 20px; }`;
 /** What is said, done or ordered on the leaf stands on vellum of its own: the ground under it may be the King's black. */
 const VELLUM: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
 /** What somebody in the fight says: beside his head, in the type of an event's words. */
-function Says(props: { readonly words: string; readonly f: Placed; readonly clear: Layout["window"] }) {
-  const { f } = props, w = 380;
+function Says(props: { readonly words: string; readonly f: Placed; readonly clear: Layout["window"]; readonly phone: boolean }) {
+  const { f } = props, w = props.phone ? 230 : 380;
   const x = Math.max(props.clear.x + 12, f.feet.x - f.before * 0.5 - w - 24), y = Math.max(props.clear.y + 18, f.feet.y - f.height * 0.98);
   return <p data-region="says" role="status" style={{ ...VELLUM, position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
 }
@@ -147,7 +144,7 @@ function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly 
     </div>
   );
 }
-/** The man himself, sitting on the floor: nothing is over him or under him. */
+/** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
 
 /** The word under a blow that will find nobody, in place of its number. */
@@ -208,7 +205,7 @@ const TWO_ROWS = 112;
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
 /** A blow that comes a turn later says so in words on its own chip, over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
-const SAYS: Readonly<Record<string, string>> = { winds: "next turn", lies: "on its back", busy: "eating", still: "no move" };
+const SAYS: Readonly<Record<string, string>> = { winds: "next turn", lies: "on its back", busy: "eating", still: "no move", goes: "leaves" };
 const chipSays = (then: string): string => `:is(${Object.keys(SAYS).map((g) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display`).join(", ")})${then}`;
 /** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
 const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
@@ -404,7 +401,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} data-closes={closes && !still ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${phone ? TAGS_CSS : ""} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-closes] [data-hand-card] { transition: left .16s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-closes] [data-hand-card] { transition: left .16s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
@@ -422,13 +419,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y, ...(phone ? {} : { flexDirection: "column", alignItems: "flex-start", maxHeight: l.stage.h * 0.62 }) }} />
+      <Tags faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        if ((e.enemy as string) === MAN) return o === m.obs ? <Says key={e.uid} words={LOY.floor} f={f} clear={l.window} /> : null;
+        if ((e.enemy as string) === MAN) {
+          const leaves = e.intent?.action === ("goes" as string) ? enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc) : null;
+          return o !== m.obs ? null : (
+            <div key={e.uid}>
+              <Says words={LOY.floor} f={f} clear={l.window} phone={phone} />
+              {leaves !== null && <div data-tip-clear="" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}><IntentRow figure={leaves.figure} intent={leaves.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
+            </div>
+          );
+        }
         const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
         const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
         // A foe with two blows shows both: the one that comes as things stand, and small beside it the other. They change places as she does.
@@ -463,7 +468,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
-      {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} />}
+      {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} phone={phone} />}
       {beasts?.eats === true && choice === null && (
         <span data-region="eats" role="status" className="display" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y + l.hand.h * 0.36, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", pointerEvents: "none" }}>
           <span style={{ padding: "4px 18px 6px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-lg)" }}>The next card you play does nothing</span>
