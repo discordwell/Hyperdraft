@@ -17,7 +17,7 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 
 const DOES: Readonly<Record<Way, string>> = {
   settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Stays on the floor and puts a crate on, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
-  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Stays on the floor and pulls at whichever end is lower. While it is level he only stands there.",
+  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Stays on the floor, goes to the end that hung lower when the turn began, and pulls at it. When nobody else is left he gets on himself.",
   lift: "Its floor comes up under her end, and it lets people out. What falls off her end falls into it, and its floor goes down by the weight.", none: "Wants nothing.",
 };
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost} strength, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);

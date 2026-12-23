@@ -34,7 +34,7 @@ export const book: Book<Mine> = {
   numbers: {
     acts: 1, health: 16,
     // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
-    rules: { offer: 3, cards: 5, his: 4, hers: 3, far: 0, straps: 0, lidHis: 0, lidHers: 0 },
+    rules: { offer: 3, cards: 5, his: 5, hers: 4, far: 0, straps: 0, lidHis: 0, lidHers: 0 },
     foeHits: { regular: 0.75, hard: 1 },
   },
   gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },

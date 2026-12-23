@@ -1,12 +1,14 @@
 // A card is a key of the piano: ivory, its picture at the back between the black keys, its words at the front where a finger lies. The
-// black keys on it are what it costs. One that can't be paid for lies pressed down; one that is up can be played.
+// black keys on it are what it costs, his at its left side and hers at its right, each in its own colour. One that can't be paid for lies
+// pressed down; one that is up can be played.
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { INK } from "./skin.tsx";
+import { CARDS } from "../fight/cards.ts";
+import { HUE, INK } from "./skin.tsx";
 
 /** The words of a key step down through these until they stand whole. */
 const WORDS = [18, 17, 16, 15, 14, 13, 12] as const;
@@ -48,13 +50,19 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, ${INK.bone} 0, ${INK.ivory} 5%, ${INK.ivory} 94%, ${INK.bone} 100%)` }} />
       <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={Math.max(w, Math.round(back * 1.5))} h={back} />}</div>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: back, height: 3, background: RARE[face.rarity] ?? INK.bone }} />
-      {face.cost !== null && (
-        <span data-key-cost="" role="img" data-playable={playable ? "true" : "false"} aria-label={`costs ${face.cost}`} style={{ position: "absolute", left: 10, top: 0, display: "flex", gap: 7 }}>
-          {Array.from({ length: face.cost }, (_, i) => (
-            <span key={i} className="display" style={{ width: black.w, height: black.h, borderRadius: "0 0 5px 5px", background: `linear-gradient(180deg, ${INK.lacquer} 0 78%, #3b3942 82%, ${INK.lacquer} 100%)`, boxShadow: `2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852`, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: Math.round(black.h * 0.24), color: INK.ivory, fontSize: Math.round(black.w * 0.72), lineHeight: 1 }}>{i === face.cost! - 1 ? face.cost : ""}</span>
-          ))}
-        </span>
-      )}
+      {face.cost !== null && ([0, 1] as const).map((e) => {
+        const by = CARDS[face.id ?? ""]?.by ?? "his";
+        const n = by === "both" ? face.cost! / 2 : (by === "his") === (e === 0) ? face.cost! : 0;
+        // Free: one flat key without a number says whose it is.
+        const flat = face.cost === 0 && (by === "both" || (by === "his") === (e === 0));
+        return n === 0 && !flat ? null : (
+          <span key={e} data-key-cost="" role="img" data-playable={playable ? "true" : "false"} aria-label={`costs ${e === 0 ? "him" : "her"} ${n}`} style={{ position: "absolute", [e === 0 ? "left" : "right"]: 9, top: 0, display: "flex", gap: 6 }}>
+            {Array.from({ length: Math.max(1, n) }, (_, i) => (
+              <span key={i} className="display" style={{ width: black.w, height: flat ? Math.round(black.h * 0.5) : black.h, boxSizing: "border-box", borderRadius: "0 0 5px 5px", background: INK.lacquer, borderBottom: `${Math.round(black.h * 0.3)}px solid ${HUE[e]}`, boxShadow: "2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 3, color: INK.ivory, fontSize: Math.round(black.w * 0.8), lineHeight: 1 }}>{flat ? 0 : i === n - 1 ? n : ""}</span>
+            ))}
+          </span>
+        );
+      })}
       <div style={{ position: "absolute", left: 10, right: 10, top: back + 9, bottom: lip + 6, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span className="display" data-card-name="true" style={{ fontSize: name, lineHeight: 1.05, flex: "none" }}>
           {face.title.replace(/\++$/, "")}

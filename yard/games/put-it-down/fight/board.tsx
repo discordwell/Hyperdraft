@@ -10,11 +10,10 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { INK } from "../client/skin.tsx";
+import { HUE, INK } from "../client/skin.tsx";
 import { type Body, ENDS, type End, type Ev, type Fight, PLACES, type Shown, TOP, isThing, kindOf, turnOver } from "./beam.ts";
 import { door, readKey } from "./door.ts";
 
-export const HUE: readonly [string, string] = [INK.rust, INK.tile];
 const THICK = 46;
 const BODY = 118;
 const FOOT = 74;
@@ -178,7 +177,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
 
 const WILL: Readonly<Record<string, string>> = {
   on: "Gets on.", hang: "It slopes too steeply to get on: hangs from it instead.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
-  settle: "Settles down: 1 heavier.", jump: "Jumps: 2 more weight this turn.", tug: "Pulls at the lower end. While it is level, at neither.", rise: "Its floor comes up 1 under her end.", open: "Lets somebody out.",
+  settle: "Settles down: 1 heavier.", jump: "Jumps: 2 more weight this turn.", tug: "Goes to the end that hung lower when the turn began, and pulls at it.", rise: "Its floor comes up 1 under her end.", open: "Lets somebody out.",
 };
 
 export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void }) {
@@ -218,6 +217,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} />)}
       {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={now === f ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={w.want - (then?.lost[w.uid] ?? 0)} lost={lost[w.uid] ?? 0} will={w.plan === null ? "" : (WILL[w.plan.do] ?? "")} glide={glide} />)}
+      {then !== null && (now === f ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ((s) => <div key={x.uid} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: `translate(${s.x - BODY / 2}px, ${s.y - BODY + 2}px) rotate(${s.turn}deg)`, opacity: 0.32, pointerEvents: "none", zIndex: 2 }}><Art artKey={`foe/${x.id}`} w={BODY} h={BODY} fit="contain" /></div>)(spotOf(l, now === f ? end : now, x)))}
       {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] - 30, y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}
     </div>
   );

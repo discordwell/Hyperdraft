@@ -12,6 +12,9 @@ export const INK = {
   lamp: "#eab04a", red: "#b8402f", moss: "#6f9a5b", slate: "#6c8794", plum: "#8a6a93", brass: "#c9972f", hole: "#100e0c",
 } as const;
 
+/** His colour and hers, wherever something is one's: the overalls, the strength, the black keys. */
+export const HUE: readonly [string, string] = [INK.rust, INK.tile];
+
 const BODY = 'Georgia, "Times New Roman", serif';
 
 const morning: Skin = {

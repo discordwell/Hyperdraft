@@ -5,7 +5,8 @@ import type { Group } from "../../../packages/run/src/index.ts";
 /**
  * What one does at the end of a turn. `settle`: gets on, sits, and is heavier each turn. `put`: stays on the floor, puts a crate on at one
  * end, then at the other. `climb`: gets on and goes to the higher end. `jump`: runs to the other end, jumps there. `tug`: stays on the
- * floor and pulls at the lower end. `lift`: its floor comes up under her end, and it lets somebody out.
+ * floor, goes to the end that hung lower when the turn began, and pulls at it; left alone,
+ * he gets on. `lift`: its floor comes up under her end, and it lets somebody out.
  */
 export type Way = "settle" | "put" | "climb" | "jump" | "tug" | "lift" | "none";
 export type Kind = {
@@ -21,12 +22,12 @@ export type Kind = {
 };
 
 export const KINDS: Readonly<Record<string, Kind>> = {
-  sitter: { name: "The man with his lunch", want: 28, weight: 2, grip: 2, way: "settle" },
-  aunt: { name: "The aunt with the crates", want: 22, weight: 2, grip: 2, way: "put" },
-  boy: { name: "The boy", want: 16, weight: 1, grip: 1, way: "jump" },
-  widow: { name: "The widow who played", want: 26, weight: 2, grip: 3, way: "climb" },
-  keeper: { name: "The caretaker", want: 20, weight: 1, grip: 9, way: "tug" },
-  lift: { name: "The lift", want: 45, weight: 0, grip: 9, way: "lift", chief: true },
+  sitter: { name: "The man with his lunch", want: 34, weight: 2, grip: 2, way: "settle" },
+  aunt: { name: "The aunt with the crates", want: 28, weight: 2, grip: 2, way: "put" },
+  boy: { name: "The boy", want: 20, weight: 1, grip: 1, way: "jump" },
+  widow: { name: "The widow who played", want: 34, weight: 2, grip: 3, way: "climb" },
+  keeper: { name: "The caretaker", want: 26, weight: 1, grip: 3, way: "tug" },
+  lift: { name: "The lift", want: 46, weight: 0, grip: 9, way: "lift", chief: true },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 

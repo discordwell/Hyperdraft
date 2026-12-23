@@ -169,7 +169,9 @@ export const door: FightDoor<Fight> = {
     const lies = (g: Fight): number => Math.min(g.h[0] - g.floor[0], g.h[1] - g.floor[1]);
     let v = 5 * health(f) + 1.6 * lies(f) + 0.8 * (f.h[0] + f.h[1]) + (later.down !== null ? -14 : 3 * lies(later) + 2 * health(later));
     v -= 2.5 * Math.abs(slope(f)) + 5 * (f.floor[0] + f.floor[1]);
-    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.7;
+    // Whoever hangs from the low end or stands under it is out of reach: nothing slides him anywhere.
+    const low = slope(f) > 0 ? 0 : 1;
+    for (const w of f.who) v -= isThing(w) ? 0.4 : 4 + w.want * 0.7 + (w.place < 0 && w.side === low && Math.abs(slope(f)) >= KINDS[w.id]!.grip ? 5 : 0);
     return v + 6 * (f.stay.far / 2 + f.stay.rock + f.stay.straps + f.stay.round + f.stay.tune / 2);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),

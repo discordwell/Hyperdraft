@@ -18,10 +18,10 @@ export const START = 5;
 export const OWN = 2;
 export const TIRE = 4;
 
-/** What somebody means to do when the turn ends. `on`: gets on at that end. `hang`: it slopes too steeply, and he hangs from it instead. `tug`: at whichever end is the lower one then. */
+/** What somebody means to do when the turn ends. `on`: gets on at that end. `hang`: it slopes too steeply, and he hangs from it instead. `tug`: goes to that end, stays on the floor and pulls. */
 export type Plan =
-  | { readonly do: "on" | "hang" | "put" | "walk" | "run"; readonly end: End }
-  | { readonly do: "settle" | "jump" | "tug" | "rise" }
+  | { readonly do: "on" | "hang" | "put" | "walk" | "run" | "tug"; readonly end: End }
+  | { readonly do: "settle" | "jump" | "rise" }
   | { readonly do: "open"; readonly who: string };
 export type Body = {
   readonly uid: string;
@@ -218,11 +218,11 @@ export function plan(f: Fight): void {
     if (isThing(w)) continue;
     w.n++;
     if (way === "put") w.plan = { do: "put", end: w.side };
-    else if (way === "tug") w.plan = { do: "tug" };
+    else if (way === "tug" && w.place < 0 && people(f).length > 1) w.plan = { do: "tug", end: low ?? w.side };
     else if (way === "lift") w.plan = w.n % 3 === 1 ? { do: "rise" } : w.n % 3 === 2 ? { do: "open", who: w.n % 6 === 2 ? "boy" : "sitter" } : null;
     else if (w.place < 0) w.plan = Math.abs(k) >= grip && low === w.side ? { do: "hang", end: w.side } : { do: "on", end: w.side };
     else if (way === "settle") w.plan = { do: "settle" };
-    else if (way === "climb") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
+    else if (way === "climb" || way === "tug") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
     else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run", end: w.place > MID ? 0 : 1 };
   }
 }
@@ -238,13 +238,10 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
     case "hang":
       load[p.end] += w.weight;
       break;
-    case "tug": {
-      const k = slope(f);
-      if (k === 0) return;
-      w.side = k > 0 ? 0 : 1;
-      load[w.side] += w.weight;
+    case "tug":
+      w.side = p.end;
+      load[p.end] += w.weight;
       break;
-    }
     case "put":
       put(f, p.end, null);
       w.side = other(p.end);
