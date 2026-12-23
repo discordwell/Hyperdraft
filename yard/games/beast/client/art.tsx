@@ -1710,8 +1710,8 @@ export const stage: StageTable = {
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
-  // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
-  pages: ["fight", "reward", "service"],
+  // The fight's picture stays standing under what a won fight pays (room-behind.tsx), and as a lost run ends (rewind.tsx).
+  pages: ["fight", "reward", "service", "ending"],
 };
 
 /**
@@ -1787,6 +1787,7 @@ export const look: Look = {
   gate: steel.gate,
   star,
   cell: steel.cell,
+  bareCell: steel.bareCell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,
