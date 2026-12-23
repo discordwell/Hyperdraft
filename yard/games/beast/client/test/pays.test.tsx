@@ -106,7 +106,7 @@ describe("what the cage pays", () => {
   // play, so Knitted for You, whose Special Guest counts for two, promised 1 and paid 4.
   it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
     let guests = 0;
-    for (const s of played(start("lockers", 3, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))) {
+    for (const s of [3, 5, 7].flatMap((seed) => [...played(start("lockers", seed, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))])) {
       if (s.screen.screen !== "encounter") continue;
       const o = seen(s);
       const now = pays(o);

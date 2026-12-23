@@ -51,9 +51,9 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
   p.unseen = unseen;
   // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
   if (key === "room_173") encOf(s).enemies.splice(3);
-  // The two chairs' room is their plain END TURN over a full cage. Its Night Guard shuts the door himself at once
-  // (2026-12-23), so Grabby Hands stand in his place.
-  if (key === "chairs") Object.assign(encOf(s).enemies.find((e) => e.enemy === thingId("guard"))!, { enemy: thingId("hands") });
+  // The two chairs' room is their plain END TURN over a full cage. Its Night Guard would shut the door himself at once
+  // (2026-12-23), so he asks nothing here.
+  if (key === "chairs") for (const [uid, foe] of Object.entries(cageOf(s).foes ?? {})) if (foe.ask === "guard") delete (cageOf(s).foes as Record<string, unknown>)[uid];
   return s;
 }
 
@@ -169,7 +169,7 @@ describe("the ends of the turn", () => {
 // ---- each end's offer is what its press does -------------------------------------------------------------------------------
 
 describe("each end's offer is what its press does", () => {
-  it("on a shut: the door shuts on both chairs, and the third thing is left", () => {
+  it("on a shut: the door shuts on both chairs, and the guard is left", () => {
     const s = twoChairs();
     const chairs = [thing(s, "chair", 0), thing(s, "chair", 1)];
     const [press] = expectEndsKept(s);
