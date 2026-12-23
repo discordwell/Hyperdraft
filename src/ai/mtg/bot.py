@@ -12,7 +12,12 @@ resolves, nobody answers, and it stops where it has a choice. Every position is 
   then followed for as long as the game goes as it foresaw (``_shape``), and thought through again when it does not. What
   a line draws counts as an unseen card and is not played on; a line with a draw in it draws first, and thinks again.
 - **Attacks and blocks**: ``combat.plan_attack`` and ``plan_blocks``, with the other's next attack in the balance.
-- **On the other's turn, and in fights** (``_answer``): letting it happen against each answer, both played out and judged.
+- **What comes of it** (Hard; ``_foresee``, ``ahead``): its best few lines, and doing nothing more, are each played on
+  through the whole of the other side's next turn, in a few deals of what it cannot see, by two light copies of this bot.
+  Added to the search's own judgment, that chooses: so mana kept up, a land drawn in time or a life total in reach of
+  their burn count for what comes of them.
+- **On the other's turn, and in fights** (``_answer``): letting it happen against each answer, both played out and judged,
+  and on Hard played on to its own next turn in the same way.
   A counterspell waits for their spell, a draw for their end step (or their attack, when it also strikes or blocks), a
   pump for the blocks.
 - **Choices** (``_choose``): each selection played out and judged; a look at the top of the library by what the card is.
@@ -36,6 +41,7 @@ from src.ai.mtg import worth as W
 from src.engine.mana import ManaCost
 from src.engine.planeswalker import get_loyalty
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType, ZoneType
 
@@ -54,7 +60,6 @@ class Tier:
     wins: tuple         # (positions, actions) its search for a win this turn looks at, and as long as its lines may be
     worlds: int = 0     # the deals in which its best lines are played on through the other side's next turn (``ahead``)
     rivals: int = 4     # and how many lines that are, with doing nothing more
-    answers: bool = False
 
 
 TIERS = {
@@ -248,22 +253,26 @@ class Bot:
                 break
             nodes.setdefault(node.done, node)
         nodes.setdefault((), looked[0])
-        ways = [(node.value, {"line": node.line, "draws": bool(node.drew)}) for node in nodes.values()]
-        return list(nodes.values())[self._played_on(game, ways)]
+        if len(nodes) == 1:
+            return best
+        way = self._played_on(game, [(node.value, {"line": node.line, "draws": bool(node.drew)}) for node in nodes.values()])
+        return best if way is None else list(nodes.values())[way]
 
-    def _played_on(self, game: Any, ways: list[tuple[float, dict[str, Any]]]) -> int:
-        """Which of these ways (what the seat is worth after it at once, how ``ahead`` is told of it) leaves the best chance."""
-        total = [ahead.chance(value) for value, _ in ways]
-        for _ in range(self.tier.worlds if len(ways) > 1 else 0):
+    def _played_on(self, game: Any, ways: list[tuple[float, dict[str, Any]]]) -> Optional[int]:
+        """Which of these ways (what the seat is worth after it at once, how ``ahead`` is told of it) leaves the best chance;
+        None when there was no time to play them on."""
+        total, played = [ahead.chance(value) for value, _ in ways], 0
+        while played < self.tier.worlds and not self._late():
             mold = Mold(fork_for_seat(game, self.seat, P.PORT, random.Random(self.rng.getrandbits(64))))
             seed, here = self.rng.getrandbits(64), []
             for _, way in ways:
                 players = {pid: _Light(pid, random.Random(seed), self._late) for pid in game.state.players}
                 here.append(ahead.chance_after(mold.cast(), players, self.seat, self._late, **way))
-                if self._late():        # a deal counts only when every way has been played in it
-                    return max(range(len(ways)), key=total.__getitem__)
-            total = [a + b for a, b in zip(total, here)]
-        return max(range(len(ways)), key=total.__getitem__)
+                if self._late():
+                    break
+            else:       # a deal counts only when every way has been played in it
+                total, played = [a + b for a, b in zip(total, here)], played + 1
+        return max(range(len(ways)), key=total.__getitem__) if played else None
 
     def _search(self, world: Any, eye: W.Eye, looked: Optional[list[_Node]] = None) -> _Node:
         """The best line from here. ``looked`` is filled with doing nothing more and then every line it looks at."""
@@ -275,7 +284,9 @@ class Bot:
         for _ in range(self.tier.depth):
             grown = []
             for node in front:
-                moves = self._moves(node.world, node.eye)
+                with steady(node.world.state):      # the engine's list is the same in every copy, and dear
+                    listed = node.world.priority_system.get_legal_actions(self.seat)
+                    moves = self._moves(node.world, node.eye, listed)
                 if not moves:
                     continue
                 mold, shape = self._mold(node.world), _shape(node.world, self.seat)
@@ -286,7 +297,7 @@ class Bot:
                     seen.add(done)
                     child = mold.cast()
                     held = _hand(child, self.seat)
-                    if not P.PORT.apply(child, action).ok:
+                    if not P.PORT.apply(child, action, listed).ok:
                         continue
                     at, picks = (len(node.line),), [action]
                     child, eye_now = self._settle(child, node.eye, picks)
@@ -352,15 +363,16 @@ class Bot:
 
     # -- what is worth trying ------------------------------------------------
 
-    def _moves(self, world: Any, eye: W.Eye) -> list[tuple[Action, Any]]:
-        """(action, what it amounts to) for each thing worth trying in the seat's own main phase, likeliest first."""
+    def _moves(self, world: Any, eye: W.Eye, listed: list) -> list[tuple[Action, Any]]:
+        """(action, what it amounts to) for each thing worth trying in the seat's own main phase, likeliest first.
+        ``listed``: all the engine lets it do."""
         d = P.PORT.decision(world)
         if d is None or d.seat != self.seat or d.kind != "main" or not world.stack.is_empty():
             return []
         state, seat = world.state, self.seat
         lands: dict[str, Action] = {}
         groups: dict[Any, list[Action]] = {}
-        for a in P.priority_actions(world, seat):
+        for a in P.priority_actions(world, seat, listed):
             obj = state.objects.get(a.source or "")
             if a.id == "pass" or a.disabled_reason or obj is None or (a.source not in eye.known and obj.zone != ZoneType.BATTLEFIELD):
                 continue
@@ -496,7 +508,7 @@ class Bot:
         if not groups:
             return passing
         world, eye = self._world(game), W.Eye.of(game, self.seat)
-        mold, tried = self._mold(world), []
+        mold, tried, listed = self._mold(world), [], world.priority_system.get_legal_actions(self.seat)
         for group in groups.values():
             top = max((a.x or 0) for a in group)
             source = group[0].source
@@ -510,7 +522,7 @@ class Bot:
             if self._late():
                 break
             child = mold.cast()
-            if not P.PORT.apply(child, a).ok:
+            if not P.PORT.apply(child, a, listed).ok:
                 continue
             child, seen = self._settle(child, eye)
             value = self._value(child, seen)
@@ -519,18 +531,15 @@ class Bot:
             weighed.append((value, a))
             if value > base + margin:
                 base, best, margin = value, a, 1e-6
-        if self.tier.answers and len(weighed) > 1:
-            best = self._play_on_answers(game, best, weighed)
-        return best
+        return self._foresee_answers(game, best, weighed) if self.tier.worlds else best
 
-    def _play_on_answers(self, game: Any, best: Action, weighed: list[tuple[float, Action]]) -> Action:
-        """The best of letting it happen and of the likeliest answers, once the turn is played on."""
+    def _foresee_answers(self, game: Any, best: Action, weighed: list[tuple[float, Action]]) -> Action:
+        """The best of letting it happen (the first) and of the likeliest answers, once the turn is played on."""
         top = max(value for value, _ in weighed)
         rivals = sorted(weighed[1:], key=lambda w: -w[0])[:self.tier.rivals - 1]
         ways = [weighed[0], *(w for w in rivals if w[0] >= top - CLOSE)]
-        if len(ways) == 1:
-            return best
-        return ways[self._played_on(game, [(value, {"answer": a}) for value, a in ways])][1]
+        way = self._played_on(game, [(value, {"answer": a}) for value, a in ways]) if len(ways) > 1 else None
+        return best if way is None else ways[way][1]
 
     def _moment(self, game: Any) -> Optional[str]:
         """What kind of moment this is: ``theirs`` (their spell or ability is next), ``attacked``, ``blocked``, ``end``
@@ -691,7 +700,7 @@ class _Light(Bot):
             shape, step = self.plan.pop(0)
             if shape in (None, _shape(game, self.seat)):
                 return step
-            self.plan = []
+            self.plan, self.over = [], 0
         if self.over == turn or win.short(game, self.seat)[0] <= 0:     # the attack wins as things lie
             return _PASS
         best = self._search(game, W.Eye.of(game, self.seat))

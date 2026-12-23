@@ -80,6 +80,7 @@ from src.engine.stack import StackItemType
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_card, spree_mode_targets
 from src.engine.spree import total_with_modes
+from src.engine.steady import steady
 from src.engine.targeting import Target, TargetingSystem, TargetRequirement
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -928,10 +929,15 @@ def _spree_variants(game: Any, seat: str, card: Any) -> list[tuple[tuple[int, ..
 def priority_actions(game: Any, seat: str, legal: Optional[list] = None) -> list[Action]:
     """A priority decision's actions: Pass, then each action the engine offers ``seat`` (``legal``, when the caller
     holds the list) but the mana abilities auto-pay taps, a cast once per legal choice of targets, X and Spree modes."""
-    ps, state = game.priority_system, game.state
+    with steady(game.state):
+        return _priority_actions(game, seat, game.priority_system.get_legal_actions(seat) if legal is None else legal)
+
+
+def _priority_actions(game: Any, seat: str, legal: list) -> list[Action]:
+    state = game.state
     forced = _forced_pass_key(game)
     out = [Action("pass", "Pass", "pass", chance=_pass_is_chance(game, seat))]
-    for la in ps.get_legal_actions(seat) if legal is None else legal:
+    for la in legal:
         if not _offerable(game, la):
             continue
         probe = PlayerAction(type=la.type, player_id=seat, card_id=la.card_id, source_id=la.source_id,

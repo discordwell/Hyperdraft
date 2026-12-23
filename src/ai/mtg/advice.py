@@ -20,7 +20,7 @@ from src.ai.mtg.bot import TIERS, Bot
 Way = list[tuple[str, Action]]      # (the kind of decision, the bots' move), one after the other
 
 HARD = TIERS["hard"]
-LIGHT = replace(HARD, nodes=12, width=1, depth=3, picks=4, attack=800, wins=(12, 2))   # carries on what another way began
+LIGHT = replace(HARD, nodes=12, width=1, depth=3, picks=4, attack=800, wins=(12, 2), worlds=0)   # carries on what another way began
 OTHERS = 3          # sets of things to do beside Hard's own
 CLOSE = 6.0         # what our search thinks a way may be worth less than the best and still be weighed
 OWN_SHARE = 0.4     # of the time, what goes to the search for Hard's own turn
@@ -44,7 +44,7 @@ def ways(game: Any, seat: str, deck: Optional[str], seconds: float, seed: int, m
     tried, bot.tried = bot.tried, None
     if d.kind == "main":
         idle = bot._value(world, W.Eye.of(world, seat))
-        bot.tier = replace(HARD, seconds=A_STEP)
+        bot.tier = replace(HARD, seconds=A_STEP, worlds=0)
         own = _carried_on(world, seat, bot, [], [first])
         fights, held = _other_fights(game, seat, bot, own, until), _held_back(game, seat, bot, until)
         return _apart([own, *fights, *_other_turns(tried, idle, seat, deck, seed, until), held])[:most]
