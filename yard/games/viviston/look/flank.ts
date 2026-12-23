@@ -1,8 +1,7 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
-import { BODY as FRAME } from './body/frame.ts';
-import { BODY as SPERM } from './body/sperm.ts';
+import { BODY } from './body/sperm.ts';
 import type { Tones } from './hide.ts';
 
 export type Flank = {
@@ -34,9 +33,8 @@ const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body
   skin: [0.32, 0.21, 0.36],
   tones: body.tones,
 }; };
-export const OPEN = opened(FRAME);
 /** The outline of a sperm whale without fins: a broad level strip from tail to head, five ribs that stand on it, an arm on top of each, open above, and her wounds at the feet of her ribs. This painting stands in for the one that is being made (asked for so, 2026-12-23). */
-export const WHALE = opened(SPERM);
+export const WHALE = opened(BODY);
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */

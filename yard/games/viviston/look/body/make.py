@@ -4,7 +4,7 @@
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
-#   wounds  five rectangles, one to a column: where a blow opens her
+#   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
 #   hatch   a rectangle
 #   eyes    { side, watch, arm }: the outlines of her panes, [[x, y], ...] each: the great one, the small ones that keep watch, and those at the roots of arms (`bench/trace.py` finds them).
 #           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
