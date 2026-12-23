@@ -49,7 +49,7 @@ export function ledger(B, s0, where = {}) {
   return {
     things, rows, dead,
     /** The turn begins. s: before anybody has ordered. */
-    begins(s) { turn = { n: s.turn, out: [s, s.him].map((o) => (o?.ships ?? []).filter((p) => p.bay == null && !p.held).map((p) => `s${p.id}`)), of: [fresh(0, s), s.him ? fresh(1, s.him) : fresh(1, { orders: 0, ships: [] })] }; aimed = laidBy.map((q) => q.hold ?? null); laidBy = [{}, {}] },
+    begins(s) { turn = { n: s.turn, out: [s, s.him].map((o) => (o?.ships ?? []).filter((p) => p.bay == null && !p.held).map((p) => `s${p.id}`)), of: [fresh(0, s), s.him ? fresh(1, s.him) : fresh(1, { orders: 0, ships: [] })] }; aimed = laidBy.map((q) => (q.hold && (CARDS[q.hold].stays || !CARDS.hold.reach) ? q.hold : null)) /* since ec440835d only the better one keeps them loaded */; laidBy = [{}, {}] },
     /** What could be done at the start of it: the keys the rules allow, for whoever asks what is always right. */
     could(c, keys) { turn.of[c].open = keys },
     /** One key of chair c. a, b: the state before and after, from this chair. */
@@ -77,7 +77,7 @@ export function ledger(B, s0, where = {}) {
     },
     /** End turn. a: the state before it, b: after, events: what the rules told. open: orders she could still have spent, by chair. */
     end(a, b, events, open = [0, 0]) {
-      const [h, m] = turn.of, t = (c) => turn.of[c], hits = new Map(), works = new Map(), steps = new Map(), guns = [new Set(), new Set()], stirred = new Set(), shot = new Set(), after = new Map([[0, b], [1, b.him]]), lefts = [a, a.him].map((o) => (o?.ships ?? []).filter((p) => p.left).map((p) => ({ p, at: p.left })))
+      const [h, m] = turn.of, t = (c) => turn.of[c], hits = new Map(), works = new Map(), steps = new Map(), guns = [new Set(), new Set()], stirred = new Set(), shot = new Set(), parried = new Set(), after = new Map([[0, b], [1, b.him]]), lefts = [a, a.him].map((o) => (o?.ships ?? []).filter((p) => p.left).map((p) => ({ p, at: p.left })))
       for (const f of a.foes) if (!foes.has(`f${f.id}`)) foes.set(`f${f.id}`, { id: `f${f.id}`, kind: f.kind, since: turn.n })
       const by = (e, c) => { const id = e.by; if (reg.has(id)) return reg.get(id).by; if (id === 'torpedo') return lastTorp?.by ?? 'torpedo'; if (id === 'mine') return lastMine?.by ?? 'mine'; if (id === 'rail') return 'part:rail'; if (id === 'ram') return 'part:ram'; if (CARDS[id]) return lastGun[1 - c]?.by ?? id; return id }
       const lastGun = [null, null], fired = []; let lastTorp = null, lastMine = null, sender = null, wentAny = false, lastHit = null, worker = null
@@ -106,7 +106,9 @@ export function ledger(B, s0, where = {}) {
         } else if (e.t === 'held') {
           const r = reg.get(e.id); if (r?.what === 'torp') { lastTorp = r; const own = e.by === (r.chair ? 'him' : 'me') || reg.get(e.by)?.chair === r.chair; if ((steps.get(e.id) ?? 0) >= r.run && laidBy[r.chair].rerun && r.twice !== turn.n) thing(r.chair, laidBy[r.chair].rerun).gives++; if (!own) deed(r.chair, r, t(r.chair)) }
         } else if (e.t === 'gun') {
-          const c = e.id === 'him' ? 1 : 0; if (guns[c].has(e.bay)) continue; guns[c].add(e.bay); const load = bays[c][e.bay] ?? { by: e.card, credit: 1 }; lastGun[c] = load; deed(c, Object.assign(load, { what: 'gun' }), t(c), { sent: !CARDS[e.card].itself, self: !!CARDS[e.card].itself }); fired.push({ c, bay: e.bay, load, card: e.card, full: e.full }); t(c).guns = (t(c).guns ?? 0) + 1; if (e.full) t(c).full = 1; bays[c][e.bay] = null; if (e.card) wentAny = true
+          const c = e.id === 'him' ? 1 : 0; if (guns[c].has(e.bay)) continue; guns[c].add(e.bay); const own = c ? a.him : a, hold = laidBy[c].hold
+          if (hold && !own.fire && !CARDS[e.card].itself) { if (!parried.has(c)) thing(c, hold).did++; parried.add(c); lastGun[c] = { by: hold }; wentAny = true; continue } // under Hold Fire a loaded gun stops what strikes at its side: that is the order's deed, and the gun lies there as before
+          const kept = after.get(c)?.bays[e.bay], alone = !!CARDS[e.card].itself || (kept?.card === e.card && !kept.part && !aimed[c]) /* a Gun Deck lets it go off with no Fire, and it stays loaded */, load = bays[c][e.bay] ?? { by: e.card, credit: 1 }; lastGun[c] = load; deed(c, Object.assign(load, { what: 'gun' }), t(c), { sent: !alone, self: alone }); fired.push({ c, bay: e.bay, load, card: e.card, full: e.full }); t(c).guns = (t(c).guns ?? 0) + 1; if (e.full) t(c).full = 1; bays[c][e.bay] = null; if (e.card) wentAny = true
         } else if (e.t === 'shot') { shot.add(e.id); stirred.add(e.id) }
         else if (e.t === 'state' && e.is === 'held') held.set(e.id, worker && !wentAny ? worker.by : lastGun.find(Boolean)?.by ?? lastMine?.by ?? 'held')
         else if (e.t === 'hit') {
@@ -130,7 +132,7 @@ export function ledger(B, s0, where = {}) {
         }
       }
       // What lies in a bay again although nobody laid it there: a gun that stays loaded, and one that a part lays ready.
-      for (const c of [0, 1]) after.get(c)?.bays.forEach((q, i) => { if (!q || bays[c][i]) return; const f = fired.find((r) => r.c === c && r.bay === i && r.card === q.card); if (q.part && q.what === 'gun') { bays[c][i] = { by: 'part:gundeck', credit: 1, card: q.card, given: 'part:gundeck' }; thing(c, 'part:gundeck').free++ } else if (f) { bays[c][i] = f.load; if (!CARDS[f.card].itself) { const by = aimed[c] ?? 'hold'; thing(c, by).free++; f.load.given = by; f.load.credit = 1 } } })
+      for (const c of [0, 1]) after.get(c)?.bays.forEach((q, i) => { if (!q || bays[c][i]) return; const f = fired.find((r) => r.c === c && r.bay === i && r.card === q.card); if (q.part && q.what === 'gun') { bays[c][i] = { by: 'part:gundeck', credit: 1, card: q.card, given: 'part:gundeck' }; thing(c, 'part:gundeck').free++ } else if (f) { bays[c][i] = f.load; if (!CARDS[f.card].itself) { const by = aimed[c] ?? (after.get(c).parts?.includes('gundeck') ? 'part:gundeck' : 'hold'); thing(c, by).free++; f.load.given = by; f.load.credit = 1 } } })
       // The small foes: one act each a turn, if it goes, fires or sends something.
       let did = 0; for (const f of a.foes) { const id = `f${f.id}`, q = foes.get(id), kind = `foe:${f.kind}`; if (!f.held && !(q.gone && q.early)) free(1, kind, stirred.has(id) || f.aims); if (stirred.has(id) || (f.aims && !q.early)) did++; else if (q.gone && q.early && q.gone !== 'left' && f.aims) denied(1, 'dead', dead[1].find((d) => d.id === id)?.by ?? []); else if (f.held && stood.get(id) !== turn.n) denied(1, 'held', [{ thing: held.get(id) ?? 'held' }], kind) }
       // Whoever is dead since an earlier turn, and whoever is held and did nothing.

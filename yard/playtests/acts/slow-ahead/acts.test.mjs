@@ -49,6 +49,8 @@ const send = (id, to) => (k, s) => { const p = s.ships.find((q) => k.startsWith(
 const side = ({ x, y, face, foes: [f] }) => ((f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0 ? 3 : 0)
 /** Does a gun that has fired stay in its bay in this build, for an order to load it again? */
 const empties = B && 'guns' in R.start(1, Object.keys(R.FOES_OF)[0], 'hard', { deck: ['gun'], lights: 12, of: 12 })
+/** Does a loaded gun stop what strikes at its side under Hold Fire? */
+const parries = B && readFileSync(join(B.at, 'grid/shadow/core.mjs'), 'utf8').includes('function parry(')
 const four = (t = {}) => [t.gives ?? 0, t.saves ?? 0, t.returns ?? 0, t.denies ?? 0]
 /** A Corvette is laid in turn 1, sent to the foe in turn 2, and works there from then on. */
 const beside = (i, press, uid, s) => { if (i === 1) press(`card:${uid('corvette')}:2`); if (i === 2) press(`send:s${s().ships[0].id}:${`f${s().foes[0].id}`}`) }
@@ -100,9 +102,20 @@ test('a torpedo that a ship lets go is given when it strikes somebody, and not w
 test('the torpedoes of one card beside the first are given when they strike', { skip }, () => {
   const lays = match({ hers: ['spread'], turns: 3, she: (i, give) => { if (i === 1) give(card('spread', 4)) } }).told[0].spread; assert.deepEqual([lays.laid, lays.free, lays.gives], [1, 2, 2]); const past = by(['spread'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('spread')}:${4 - side(s())}`) }, 3, { at: [0, 4] }).t.spread; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
-test('what a part lays ready is given when it does something: a gun when it hits, a flight when it is sent, a torpedo never if nobody lies in its way', { skip }, () => {
+test('a gun that a part lays ready is given when it hits', { skip: skip || (!B?.PARTS.gundeck.bays && 'no part lays a gun in this build') }, () => {
   const fires = (i, press) => { if (i % 2 === 0) press('fire') }, deck = by([], fires, 4, { beside: true, parts: ['gundeck'] }).t['part:gundeck'], none = by([], fires, 4, { parts: ['gundeck'] }).t['part:gundeck'] ?? {}
   assert.ok(deck.free > deck.gives); assert.equal(deck.gives, 2, 'two shots, no gun laid'); assert.equal(none.gives ?? 0, 0)
+})
+test('a gun that goes off by itself and stays loaded because of a part: every shot after the first is given by the part, and none by Hold Fire', { skip: skip || (!B?.PARTS.gundeck.reach && 'no part does that in this build') }, () => {
+  const shots = (parts, beside = true) => by(['gun'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('gun')}:${side(s()) + 1}`) }, 4, { beside, parts }), { t, rows } = shots(['gundeck'])
+  assert.deepEqual([t.gun.laid, t.gun.did], [1, 4]); assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.equal(t['part:gundeck'].gives, 3); assert.equal(t.hold, undefined); assert.deepEqual(rows.map((r) => r.self), [1, 1, 1, 1])
+  assert.equal(shots([]).t.gun.did ?? 0, 0, 'without the part it waits for Fire'); assert.equal(shots(['gundeck'], false).t['part:gundeck']?.gives ?? 0, 0, 'nobody lies before it')
+})
+test('a torpedo that a loaded gun stops under Hold Fire is denied by Hold Fire, and the gun has done nothing', { skip: skip || (!parries && 'Hold Fire stops nothing in this build') }, () => {
+  const fight = (holds) => match({ hers: ['gun', 'hold'], theirs: ['torpedo'], turns: 3, she: (i, give) => { if (i === 1) give(card('gun', 4)); if (holds) give(card('hold')) }, he: (i, give) => { if (i === 1) give(card('torpedo', 1)) } })
+  const held = fight(true), ran = fight(false); assert.equal(held.told[0].hold.denies, 1); assert.equal(held.told[0].hold.did, 1); assert.deepEqual([held.told[0].gun.did ?? 0, held.told[0].gun.denies ?? 0, held.told[0].hold.free ?? 0], [0, 0, 0]); assert.equal(held.told[1].torpedo.lost, 1); assert.equal(ran.told[1].torpedo.did, 1)
+})
+test('what else a part brings is given when it does something: a flight when it is sent, a torpedo never if nobody lies in its way', { skip }, () => {
   const out = by([], (i, press, uid, s) => { if (i === 2) press(R.legal(s()).map((k) => k.key).find((k) => /^send:s\d+:f/.test(k))) }, 3, { parts: ['patrol'] }).t['part:patrol']; assert.deepEqual([out.free, out.gives], [1, 1])
   const past = by([], () => {}, 3, { parts: ['magazine'] }).t['part:magazine']; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
