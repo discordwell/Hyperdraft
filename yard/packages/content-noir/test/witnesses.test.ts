@@ -52,7 +52,7 @@ describe("June Lacey", () => {
       const legal = legalActions(gameOf(s), s).map((l) => l.action.t);
       expect(legal.includes("skipCard")).toBe(false);
       expect(legal.includes("leaveRelic")).toBe(c.choice === "bossRelic");
-      s = go(s, c.choice === "card" ? { t: "takeCard", card: c.options[0]!.card } : { t: "takeRelic", relic: (c.options[0] as { relic: never }).relic });
+      s = go(s, c.choice === "card" ? { t: "takeCard", card: c.options[0]!.card } : { t: "takeRelic", relic: (c.options[0] as unknown as { relic: never }).relic });
     }
     expect(seen).toEqual(["card/5/12 take 5", "card/4/12 take 5", "card/3/12 take 5", "card/2/12 take 5", "eliteRelic/1/10 take 5", "bossRelic/0/6 take 2"]);
     const boss = s.run.relics.filter((r) => content.relics[r]!.rarity === "boss").length;
@@ -146,7 +146,7 @@ describe("Mrs. Abernathy", () => {
   it("what is thrown away as the turn ends is out of the deck for good; what is played, spent or in a pocket is not", () => {
     let s = start(game, { case: "verify_quiet", deck });
     const held = enc(s).piles.hand.map((h) => h.uid as number);
-    const pocket = held.find((u) => s.run.deck[u]!.card === ("verify_pocket" as never))!;
+    const pocket = held.find((u) => s.run.deck[u as never]!.card === ("verify_pocket" as never))!;
     const dear = held.filter((u) => u !== pocket);
     const v = observe(game, s).screen;
     expect(v.view === "encounter" ? v.goneAtEnd : null).toEqual(dear);
