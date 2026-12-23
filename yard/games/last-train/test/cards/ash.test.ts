@@ -52,7 +52,7 @@ describe("the Ash cards", () => {
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
-    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", plus: "Play: Highball now, and again for each energy you have left. Spend it all. Couple for #: Your Highballs make one more pass.", grows: [SCALE_COUNTS.energy] },
+    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", plus: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
   });
 
   const BUTTS = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] as const;
@@ -130,13 +130,13 @@ describe("the Ash cards", () => {
     expect([pass("ashes_to_ashes"), pass("ashes_to_ashes+")]).toEqual([[2 * (15 + 4), 2 * 4], [2 * (15 + 6), 2 * 6]]);
   });
 
-  it("Till the Cows Come Home: a Highball, and one for each energy left; coupled, each Highball makes a pass more; better, it costs 1 less", () => {
+  it("Till the Cows Come Home: a Highball, and one for each energy left; coupled, each Highball makes a pass more; better, two", () => {
     const cars = ["headbutt", "headbutt", "headbutt"] as const;
     const home = (card: Named) => playCard(ride({ hand: [card], cars, energy: 4 }), 0);
-    expect([home("till_the_cows_come_home"), home("till_the_cows_come_home+")]).toMatchObject([{ dealt: 4 * 6, energy: 0 }, { dealt: 5 * 6, energy: 0 }]);
-    for (const card of ["till_the_cows_come_home", "till_the_cows_come_home+"] as const) {
+    expect([home("till_the_cows_come_home"), home("till_the_cows_come_home+")]).toMatchObject([{ dealt: 4 * 6, energy: 0 }, { dealt: 4 * 6, energy: 0 }]);
+    for (const [card, more] of [["till_the_cows_come_home", 1], ["till_the_cows_come_home+", 2]] as const) {
       const f = ride({ cars: [...cars, card] });
-      expect([end(f).dealt, end(f, ":hb").dealt]).toEqual([6, 6 + 2 * 6]);
+      expect([end(f).dealt, end(f, ":hb").dealt]).toEqual([6, 6 + (1 + more) * 6]);
       // The second pass throws no more Cinders than the one would.
       expect(end(f, ":hb").cinders).toBe(end(ride({ cars: [...cars, "brace"] }), ":hb").cinders);
     }

@@ -187,7 +187,7 @@ export const TOOLS_CARDS = {
     name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
-      [{ do: "couple", from: "hand", n: "all", times: 3 }],
+      [{ do: "couple", from: "hand", n: "all", times: 2 }],
     ],
     coupled: [
       [{ do: "while", what: "laidTimes", n: 3 }],

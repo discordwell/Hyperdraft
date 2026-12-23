@@ -73,7 +73,7 @@ describe("the tools", () => {
     },
     loading_dock: {
       says: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
-      plus: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates three times as it couples. Couple: Cards you lay activate four times as they couple.",
+      plus: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate four times as they couple.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
@@ -259,8 +259,8 @@ describe("the tools", () => {
     }
   });
 
-  it("Loading Dock: played, the hand couples from the front as far as there is room, each twice (three times); coupled, a card laid activates three times (four) as it couples", () => {
-    for (const [card, [now, each]] of tiers("loading_dock", [2, 3], [3, 4])) {
+  it("Loading Dock: played, the hand couples from the front as far as there is room, each twice; coupled, a card laid activates three times (four) as it couples", () => {
+    for (const [card, [now, each]] of tiers("loading_dock", [2, 3], [2, 4])) {
       const { s, hand } = stand({ hand: [card, "cattle_prod", "cattle_prod", "cinder"], flatcars: 3 });
       const after = playsAsSaid(still, s, at(hand[0]!));
       expect([riding(after), held(after), foe(s).hp - foe(after).hp]).toEqual([hand.slice(1, 4), [], 2 * 2 * now]);
