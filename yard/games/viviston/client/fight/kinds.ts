@@ -2,7 +2,7 @@
 // painting. The cable is hauled in length by length; the last ship is as long as she is, with one warm cell that moves.
 
 import type { Spot } from "./arms-types.ts";
-import { C, SMALL, fold, font, write } from "./ink.ts";
+import { C, SMALL, fold, font, grounded, write } from "./ink.ts";
 import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
@@ -106,9 +106,9 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.burns(f); write(t, `burns ${n}`, m.x, m.y, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
+  if (n > 0) { const m = e.burns(f); grounded(t, `burns ${n}`, m.x, m.y, phone ? 11 : 17 * z, "#ffb3a5", 700); }
   // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
-  if (far !== null && f.kind !== "station") { const size = phone ? 11 : SMALL * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
+  if (far !== null && f.kind !== "station") { const size = phone ? 11 : SMALL * z, top = name === ""; grounded(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, C.bone); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;

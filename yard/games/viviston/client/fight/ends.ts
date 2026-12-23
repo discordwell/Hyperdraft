@@ -12,8 +12,8 @@ export const DARK = { from: 0.7, takes: 0.45 } as const;
 /** Seconds in which her hands open, from the stern to the bow: when the nth of so many does. */
 export const letsGo = (n: number, all: number): number => n * Math.min(0.11, 0.7 / Math.max(1, all - 1));
 
-/** How far she is down, 0 to 1, by the seconds since she went: slowly at first, and she does not stop short. */
-export const sinks = (t: number): number => { const u = Math.max(0, Math.min(1, t / 1.5)); return u * u * (3 - 2 * u); };
+/** How far her hands have come after her, 0 to 1, by the seconds since she drifted off: they hang on her loosely, and are late. */
+export const trails = (t: number): number => { const u = Math.max(0, Math.min(1, (t - 0.3) / 1.6)); return u * u * (3 - 2 * u); };
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Seconds between two of her free hands, and until the first of them. */

@@ -30,6 +30,7 @@ const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.pa
 function paced(): number {
   const k = pace();
   document.body.style.setProperty("--pace", String(k));
+  document.body.toggleAttribute("data-still", k === 0);
   return k;
 }
 /** The `ref` of a page's root: as the page goes, it is kept for as long as it takes to fade. */

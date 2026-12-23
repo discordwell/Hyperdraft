@@ -5,6 +5,8 @@ export const CSS = `
 #hff canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* She is dead: what could still be pressed and what was said go with the numbers. */
 .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { transition: opacity .4s; } body:has(#hff[data-over="lost"]) .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { opacity: 0; }
+/* While the ships act there is nothing to take back. */
+.hf-undo { transition: opacity .2s; } body:has(#hff[data-ships="act"]) .hf[data-page="fight"] .hf-undo { opacity: .35; pointer-events: none; }
 .hff-touch { position: fixed; inset: 0; z-index: 1; touch-action: none; cursor: default; }
 .hff-touch[data-hand="open"] { cursor: grab; } .hff-touch[data-hand="shut"] { cursor: grabbing; }
 .hff-tell { position: fixed; z-index: 6; pointer-events: none; max-width: 300px; padding: 9px 14px 11px; background: var(--game-chalk); color: var(--game-ink); border-radius: 3px 14px 4px 12px; box-shadow: 0 6px 22px rgba(8,16,16,.45); font: 400 16.5px/1.32 "Averia Sans", sans-serif; visibility: hidden; }
