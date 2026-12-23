@@ -9,10 +9,7 @@ import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "../client/foe-si
 
 export const hitGlyph: HitGlyph = (flags, foe) => hitGlyphOf(flags, foe === undefined ? null : partyOf(foe));
 
-/** A word that helps the foe, not one that costs her. */
-const ITS_OWN: ReadonlySet<string> = new Set(["wages"]);
-const family = (ev: string): ChipFamily => (ITS_OWN.has(ev) ? "self" : "harm");
-export const mechChips: MechChips = (op) => [{ glyph: MECH_GLYPH[op.ev] ?? "unknown", n: MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "", family: family(op.ev) }];
+export const mechChips: MechChips = (op) => [{ glyph: MECH_GLYPH[op.ev] ?? "unknown", n: MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "", family: "harm" }];
 
 export const partGlyphs: NonNullable<PackWikiData["partGlyphs"]> = { hit: "burst", block: "armour", heal: "mend", arrives: "arrive", call: "arrive", flees: "flee", junk: "junk", card: "sign", grows: "grows" };
 
@@ -39,8 +36,6 @@ export const glyphs: NonNullable<PackWikiData["glyphs"]> = {
   wheel: { line: "It takes the top trick of your discard pile. Beat it to get the trick back." },
   broom: { line: "If you ride, it takes your last trick." },
   roped: { line: "You can't play grinds next turn." },
-  strongbox: { line: "It takes your coin, and hits harder for what it holds." },
-  wages: { line: "It loses this much of its own health for each foe it calls." },
   grabbed: { line: "It holds you: you can land on nobody else, and riding on costs you to tear loose." },
   marked: { line: "Your next landing is a fifth smaller." },
   fee: { line: "Coin you pay if you ride." },
