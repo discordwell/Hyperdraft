@@ -257,6 +257,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
+  const raised = table.shows?.id ?? null;
+  useEffect(() => { // where their card is held up, the boat goes in
+    const at = raised === null ? null : document.querySelector('.t-announce-face')?.getBoundingClientRect();
+    if (at?.width) stage.current?.raise(raised!, { x: at.left + at.width / 2, y: at.top + at.height / 2 });
+  }, [raised]);
+
   const { notes } = play;
   const lately = useRef<string | null>(null); // last in the hand
   if (hold?.source) lately.current = hold.source;

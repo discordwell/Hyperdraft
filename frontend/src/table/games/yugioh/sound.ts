@@ -86,7 +86,7 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
-  turnup: voice(330, -9, (s) => {
+  turnup: voice(400, -9, (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);
   }),
