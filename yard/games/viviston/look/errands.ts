@@ -9,7 +9,7 @@ import type { Haul, Hauling } from '../client/ship.ts';
 import { clamp } from './art.ts';
 import { HELD } from './lift.ts';
 import { atRest, PALM, type Rest, restsAt, ROOTED, type Row, SEEN } from './rests.ts';
-import { restOf } from './stand.ts';
+import { craneAt } from './stand.ts';
 
 /** ms at the ordinary pace: from the press on the first container is in her hand, each next one so much later, and the thing is in its place so long after the last. The numbers in the bar go by it. */
 export const WHEN = { taken: 330, apart: 260, home: 2400 } as const;
@@ -24,8 +24,9 @@ export type Errand = {
   /** Whose it is: a second one of the same name ends the first. */ readonly id: string;
   /** What goes out, the first first: what it is, and where it goes. */ readonly pays: readonly { readonly what: () => Carry | null; /** The hand has it. */ readonly left: () => void; /** It lies there. */ readonly lies: () => void }[];
   /** What comes in for it. */ readonly takes: { readonly what: () => Carry | null; readonly left: () => void; readonly lies: () => void } | null;
+  /** It was taken back before it was done: nothing of it stays on the page. */ readonly ends?: () => void;
 };
-type Going = { readonly id: string; over: boolean; hurried: boolean; readonly on: Set<Hauling>; readonly wakes: Set<() => void> };
+type Going = { readonly id: string; readonly ends: () => void; over: boolean; hurried: boolean; readonly on: Set<Hauling>; readonly wakes: Set<() => void> };
 
 /** A picture that hangs from her hand while the pointer has it: how wide and high it is. */
 type Gift = { readonly el: HTMLElement; readonly w: number; readonly h: number; readonly id: string; readonly from: Spot };
@@ -65,15 +66,14 @@ export class Crew {
   /** The same hand as it works: its arm comes up from behind her back then, also where at rest it hangs under her. */
   private ready(i: number): Rest | null {
     const rest = this.rest(i), root = rest !== null && rest.out.y > 0 && ROOTED ? her()?.place(`arm:${i}/${this.many}`) ?? null : null; if (rest === null || root === null) return rest;
-    const at = restOf('back', this.many); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
+    const at = craneAt(i, this.many); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
   }
   private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, cranes: true }; }
-  /** The free arm that does this best: near to all of these places, and grown out of her well beside those that are in her, or it would have to bend back on itself. */
-  private free(inHer: readonly number[], over: readonly number[]): number | null {
-    const all = Array.from({ length: this.many }, (_, i) => i).filter((i) => !this.out.has(i) && this.pulled?.arm !== i && this.ready(i) !== null); if (all.length === 0) return null;
-    const far = (x: number, q: number, least: number, long = 0.3): number => long * Math.abs(x - q) + 3 * Math.max(0, least * this.long - Math.abs(x - q));
-    const bad = (i: number): number => { const x = this.ready(i)!.root.x; return [...inHer.map((q) => far(x, q, 0.1)), ...over.map((q) => far(x, q, 0.05, 0.5))].reduce((a, b) => a + b, 0); };
-    return all.reduce((a, b) => (bad(b) < bad(a) ? b : a));
+  /** The free arm that does this best: one of the two whose posts are nearest to where it is in her, and of these the one nearer to where it goes; null: both are at work, and nobody else reaches over their heads for it (asked for so, 2026-12-23). `any`: whoever is free. */
+  private free(inHer: number, over: number, any = false): number | null {
+    const near = Array.from({ length: this.many }, (_, i) => ({ i, x: this.ready(i)?.root.x ?? null })).flatMap((q) => (q.x === null ? [] : [{ i: q.i, x: q.x }])).sort((a, b) => Math.abs(a.x - inHer) - Math.abs(b.x - inHer));
+    const all = (any ? near : near.slice(0, 2)).filter(({ i }) => !this.out.has(i) && this.pulled?.arm !== i); if (all.length === 0) return null;
+    const bad = (x: number): number => Math.abs(x - inHer) + 0.5 * Math.abs(x - over); return all.reduce((a, b) => (bad(b.x) < bad(a.x) ? b : a)).i;
   }
 
   /** So long, or until something else is to be seen. */
@@ -82,7 +82,7 @@ export class Crew {
   private async carries(g: Going, pace: number, { what, left, lies }: Errand['pays'][number], arm: number | null = null): Promise<void> {
     let did = false; const goes = (): void => { if (!did && !g.over) { did = true; left(); } }, there = (): void => { goes(); if (!g.over) lies(); };
     const ship = her(); let it: Carry | null = null, i = arm;
-    while (!g.hurried && !g.over && i === null) { it = what(); if (it === null) break; const at = (p: Haul['to']): Spot | null => (typeof p === 'string' ? ship?.place(p) ?? null : p), ends = [at(it.from ?? it.what), at(it.to ?? it.what)].flatMap((p) => (p === null ? [] : [p.x])); i = this.free(ends.slice(0, 1), ends.slice(1)); if (i === null) await this.waits(g, 60); }
+    while (!g.hurried && !g.over && i === null) { it = what(); if (it === null) break; const at = (p: Haul['to']): Spot | null => (typeof p === 'string' ? ship?.place(p) ?? null : p), from = at(it.from ?? it.what)?.x ?? this.mid, to = at(it.to ?? it.what)?.x ?? this.mid; /* what comes in is set down by the arm beside its place */ i = it.from === null ? this.free(from, to) : this.free(to, from); if (i === null) await this.waits(g, 60); }
     it ??= what(); const rest = i === null ? null : this.ready(i); if (g.over) return; if (g.hurried || it === null || i === null || rest === null || ship?.haul === undefined) { if (arm !== null) this.out.delete(arm); return there(); }
     this.out.add(i); const quick = pace / this.how.pace(), h = await ship.haul({ ...it, arm: [i, this.many], rests: rest.palm, palm: PALM * this.long, pace: quick }).catch(() => null), back = (): void => void this.out.delete(i!);
     if (h === null || g.over) { h?.end(); back(); return there(); }
@@ -90,31 +90,30 @@ export class Crew {
     if (it.held === true) goes(); else void this.waits(g, (1000 * HELD) / pace).then(goes); await h.stands; there();
   }
   /** Out with what it costs, one after another, and in with what it is. */
-  sends({ id, pays, takes }: Errand): void {
+  sends({ id, pays, takes, ends = () => undefined }: Errand): void {
     this.recalls(id); const k = this.how.pace(), pulled = this.pulled; this.pulled = null; pulled?.gift.el.remove();
     if (k === 0 || this.how.calm) { pulled?.lifted(false); for (const p of [...pays, ...(takes === null ? [] : [takes])]) { p.left(); p.lies(); } return; }
-    const g: Going = { id, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g);
+    const g: Going = { id, ends, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g);
     // What the pointer has brought already need not be fetched: it is one of those that are paid, whichever it was.
     const own = pulled === null || pulled.back ? null : pulled; if (own !== null) this.out.add(own.arm);
     const out = pays.map(async (p, i) => { await this.waits(g, i * WHEN.apart); const has = i === 0 ? own : null; await this.carries(g, PACE.pays, has === null ? p : { ...p, what: () => { const it = p.what(); return it === null ? null : { ...it, from: { x: has.at.x, y: has.at.y + has.gift.h / 2 }, held: true }; }, left: () => { has.lifted(false); p.left(); } }, has?.arm ?? null); });
     void (async () => { if (takes !== null) { if (pays.length > 0) await this.waits(g, (pays.length - 1) * WHEN.apart + GOES_FOR); await this.carries(g, PACE.joins, takes); } await Promise.all(out); this.going.delete(g); })();
   }
-  /** She puts two of her containers each in the place of the other. */
-  async works([a, b]: readonly [string, string], hides: (id: string, is: boolean) => void): Promise<void> {
-    const g: Going = { id: `works ${a}`, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g);
-    await Promise.all([[a, b, 0], [b, a, 260]].map(async ([from, to, after]) => { await this.waits(g, after as number); await this.carries(g, PACE.works, { what: () => ({ what: from as string, from: null, to: to as string }), left: () => hides(from as string, true), lies: () => hides(to as string, false) }); }));
-    this.going.delete(g);
+  /** She puts one of her containers somewhere else in her, only so. */
+  async works(goes: Errand['pays'][number]): Promise<void> {
+    const g: Going = { id: 'works', ends: () => undefined, over: false, hurried: false, on: new Set(), wakes: new Set() }; this.going.add(g); await this.carries(g, PACE.works, goes); this.going.delete(g);
   }
-  get busy(): boolean { return this.going.size > 0 || this.pulled !== null; }
-  /** It was taken back. */
-  recalls(id: string): void { for (const g of [...this.going].filter((q) => q.id === id)) this.end(g); }
+  /** The pointer has a container of hers. */
+  get pulling(): boolean { return this.pulled !== null; }
+  /** It was taken back; without a name: all of it, for she is at another place. */
+  recalls(id?: string): void { for (const g of [...this.going].filter((q) => id === undefined || q.id === id)) this.end(g); }
   /** Something is pressed: all that is on its way is there at once. */
   hurries(): void { for (const g of this.going) { g.hurried = true; for (const h of g.on) h.hurry(); for (const wake of [...g.wakes]) wake(); } }
-  private end(g: Going): void { g.over = true; this.going.delete(g); for (const h of g.on) h.end(); for (const wake of [...g.wakes]) wake(); }
+  private end(g: Going): void { g.over = true; this.going.delete(g); g.ends(); for (const h of g.on) h.end(); for (const wake of [...g.wakes]) wake(); }
 
   /** The pointer takes a container out of her ribs. */
   pulls({ id, from, el }: { readonly id: string; readonly from: (Spot & { readonly r: number; readonly wide?: number; readonly high?: number }) | null; readonly el: HTMLElement }, at: Spot, lifted: Pulled['lifted']): boolean {
-    if (this.pulled?.back === false || from === null) return false; const w = from.wide ?? (from.r / 0.6) * 2.33, h = from.high ?? w * 0.43, arm = this.free([at.x], []); if (arm === null) return false;
+    if (this.pulled?.back === false || from === null) return false; const w = from.wide ?? (from.r / 0.6) * 2.33, h = from.high ?? w * 0.43, arm = this.free(at.x, at.x, true); if (arm === null) return false;
     el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; this.things.append(el);
     const now = performance.now(), gift: Gift = { el, w, h, id, from }; this.pulled = { gift, arm, since: now, start: this.ready(arm)?.palm ?? at, at: { x: from.x, y: from.y - h / 2 }, to: at, seen: now, lifted, out: false, goes: null, back: false }; return true;
   }
@@ -122,7 +121,7 @@ export class Crew {
   /** It lets go of it over nothing: the container goes back into its rack. */
   drops(): void { if (this.pulled !== null) this.pulled.goes ??= performance.now(); }
   /** One picture of what the pointer holds. */
-  private pulling(p: Pulled, now: number, base: Reach, size: number, after: (() => void)[]): Reach {
+  private leads(p: Pulled, now: number, base: Reach, size: number, after: (() => void)[]): Reach {
     const large = size * 1.25, rack = { x: p.gift.from.x, y: p.gift.from.y - p.gift.h / 2 }, came = this.how.calm ? 1 : ease(clamp((now - p.since) / PULL.there)), gone = p.goes === null ? 0 : this.how.calm ? 1 : ease(clamp((now - p.goes) / PULL.back)), dt = now - p.seen; p.seen = now;
     if (came < 1) { after.push(() => this.put(p.gift, rack, 0)); if (!p.out) { p.out = true; p.lifted(true); } return { ...base, size: mix(size, large, came), palm: lerp(p.start, this.over(rack, base.root, large), came), lit: 1 }; }
     if (p.goes !== null && gone >= 1) {
@@ -141,7 +140,7 @@ export class Crew {
   private draw(): void {
     this.frame = requestAnimationFrame(this.draw);
     const now = performance.now(), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
-    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(base); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.pulling(pulled, now, { ...base, root, out, palm }, size, after)); }
+    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(base); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.leads(pulled, now, { ...base, root, out, palm }, size, after)); }
     this.arms.draw(reaches, now / 1000, this.how.calm);
     for (const f of after) f();
   }

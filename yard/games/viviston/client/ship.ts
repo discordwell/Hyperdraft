@@ -54,6 +54,8 @@ export type Told = {
   readonly sinks?: Readonly<Record<string, number>>;
   /** The doors of her back stand open, as everywhere but in a fight; false: they are shut, and she is armoured from her tail to her brow. It stays as it was told last (asked for so, 2026-12-23). */
   readonly open?: boolean;
+  /** These containers stand in another cubicle than their own just now, by its number: where an arm at a dock has put them. It stays as it was told last, and in a fight none does (asked for so, 2026-12-23). */
+  readonly stands?: Readonly<Record<string, number>>;
   /** They are seen to move there, and heard, or not heard; else they are at once as they should be. */
   readonly swings?: boolean | "unheard";
   /** So many racks she has: each is one of her cubicles, and what she has more of hangs under her stem. It stays as it was told last. */
@@ -90,8 +92,8 @@ export type Answers = {
 /** One of her containers on its way in one of her hands, or something that joins her or leaves her, in the window's pixels. */
 export type Haul = {
   /** `box:3`, `card:c12`: as that is painted on her, and where it stands. Null: nothing of hers, and both its ends are said. */ readonly what: string | null;
-  /** Null: its place in her; a name: the place of that in her, `box:5`. */ readonly from: Spot | null; readonly to: Spot | string | null;
-  /** What it looks like away from her, and how high it is there: on its way in it shrinks into its piece, and on its way out it grows. `src` null: its own piece, large (asked for so, 2026-12-23). */ readonly large?: { readonly src: string | null; readonly high: number };
+  /** Null: its place in her; a name: the place of that in her, `box:5`, `cubicle:7`. */ readonly from: Spot | null; readonly to: Spot | string | null;
+  /** What it looks like away from her, and how high it is there: on its way in it shrinks into its piece, and on its way out it grows. `src` null: its own piece, large (asked for so, 2026-12-23). */ readonly large?: { readonly src: string | null; readonly high: number } | { readonly src: string; /** Its longer side, and by how much it is turned there. */ readonly long: number; readonly turn: number };
   /** The same of its small end, for something she has not got any more; `leaves`: there it begins. */ readonly small?: { readonly src: string; readonly high: number; readonly leaves: boolean };
   /** How wide and how high a container is away from her, if not as in her. */ readonly size?: { readonly wide: number; readonly high: number };
   /** Which arm does it, of so many (`arm:2/5`), and where its hand is when it has nothing to do, and half of its palm. */ readonly arm: readonly [seat: number, among: number]; readonly rests?: Spot; readonly palm?: number;

@@ -23,6 +23,8 @@ export type Grip = { readonly wrist: readonly [number, number, number]; readonly
 const KEEPS = 0.72, ASLANT = 0.3, UPHOLDS = 0.1, LIES = 0.26;
 /** On a page 1440 wide: how deep behind her line an arm begins, for close behind it are her bays, and they may stand open; how high over it its bend is where it comes back down before her; how long its last length is where its hand has nothing to do over her back, where that lies, lifts or holds up, and at least and at most where it reaches. */
 const HIDDEN = 8, OVER = 46, LAST = { free: 42, lies: 46, lifts: 34, least: 28, most: 120 } as const;
+/** So much one leans where it leaves a post between two leaves that stand open. */
+const STANDS = 0.08;
 /** How far from its foot a hand is at most that has nothing to do, in halves of a palm. */
 const NEAR = 7;
 /** One that hangs under her sways so far to each side, in radians, and so often in a second, each a little otherwise. Its part hangs at its end, and the hand gives at the wrist only as much as that must so that it is no farther under her than this, in halves of a palm, and never off the page; and at most so far, in radians (asked for so, 2026-12-23). */
@@ -38,7 +40,7 @@ const POINT = [322, 64] as const;
 /** So long, in seconds, an arm takes that is to come from the other side of her: the one goes back and the other comes. */
 const TURNS = 0.14;
 
-type Pose = { readonly hand: string; readonly under: boolean; readonly free: boolean; readonly flip: 1 | -1; readonly aim: number; readonly s: number; readonly palm: Spot; readonly line: readonly Spot[]; readonly bend: number; /** The first of its places that is outside of her, and the first that is before her again. */ readonly from: number; readonly back: number; readonly lit: number; readonly spent: number; readonly unit: number; readonly seen: number };
+type Pose = { readonly hand: string; readonly root: Spot; readonly under: boolean; readonly free: boolean; readonly flip: 1 | -1; readonly aim: number; readonly s: number; readonly palm: Spot; readonly line: readonly Spot[]; readonly bend: number; /** The first of its places that is outside of her, and the first that is before her again. */ readonly from: number; readonly back: number; readonly lit: number; readonly spent: number; readonly unit: number; readonly seen: number };
 const smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
 /** Where a picture is not empty, every few dots of it. */
 function dotsOf(c: HTMLCanvasElement): readonly (readonly [number, number])[] { const { data } = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height), all: [number, number][] = []; for (let y = 2; y < c.height; y += 5) for (let x = 2; x < c.width; x += 5) if (data[(y * c.width + x) * 4 + 3]! > 110) all.push([x, y]); return all; }
@@ -85,7 +87,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const way = low ? 1 : -1, y = edge(root.x, root.y, low), gap = away({ x: root.x, y }, end), dir = Math.sign(end.x - root.x) || 1, /* a hand that is before her has its arm before her, however it turns just then: for a moment it was a hand without an arm (asked for so, 2026-12-23) */ into = (end.y - edge(end.x, y, low)) * way < 0 && goes.y * way > -0.6 ? { x: 0.8 * (Math.sign(goes.x) || dir), y: -0.6 * way } : goes, returns = into.y * way;
     // Where it comes back before her its bend is over her line; else it is so far from the hand that both lengths are seen.
     const wants = last !== null ? /* its bend is always over her line */ Math.min(last * unit, Math.max(8 * unit, 0.45 * (end.y - edge(end.x, y, low)) * way)) : Math.max(LAST.least * unit, Math.min(LAST.most * unit, 0.36 * gap)), long = returns < -0.25 ? Math.max(wants, ((edge(end.x, root.y, low) + way * OVER * unit - end.y) * way) / -returns) : wants;
-    const lean = 0.32 * dir * Math.min(1, Math.abs(end.x - into.x * long - root.x) / (30 * unit)), { line, bend } = boom({ x: root.x - lean * HIDDEN * unit, y: y - way * HIDDEN * unit }, { x: lean, y: way * Math.sqrt(1 - lean * lean) }, end, into, long, unit);
+    const lean = (!low && herBack.post(root.x) ? STANDS : 0.32) * dir * Math.min(1, Math.abs(end.x - into.x * long - root.x) / (30 * unit)), { line, bend } = boom({ x: root.x - lean * HIDDEN * unit, y: y - way * HIDDEN * unit }, { x: lean, y: way * Math.sqrt(1 - lean * lean) }, end, into, long, unit);
     const outside = (q: Spot): boolean => (q.y - edge(q.x, root.y, low)) * way > 0, from = Math.max(0, line.findIndex(outside)), back = /* one that holds something up never comes back before her */ returns > 0 ? -1 : line.findIndex((q, i) => i > bend && !outside(q)); return { line, bend, from, back: back < 0 ? line.length : back };
   }
   /** One that hangs: straight down to its hand from behind the line of her belly. */
@@ -115,7 +117,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const step = old === undefined || calm ? 1 : clamp((now - old.t) * 9), turn = old === undefined ? 0 : Math.atan2(Math.sin(aslant - old.aim), Math.cos(aslant - old.aim)), aim = old === undefined ? aslant : old.aim + turn * step, left = Math.cos(aim) < 0, flip: 1 | -1 = turned !== 0 && (!free || plumbs) ? (turned as 1 | -1) : /* its thumb is behind what it holds */ upholds ? 1 : lifts ? dir : hand === 'hand-rest' ? (dir > 0 === (low || !free) ? 1 : -1) : lying ? (dir > 0 ? -1 : 1) : left === (hangs || free) ? -1 : 1;
     const unit = (2 * r.size) / KNUCKLES, it = { hand, aim, s, palm, flip }, begins = onHand(it, H.wrist[0], H.wrist[1]), whole = onHand(it, H.whole[0], H.whole[1]), long = away(begins, whole) || 1, into = { x: (whole.x - begins.x) / long, y: (whole.y - begins.y) / long };
     const gone = old === undefined ? null : old.under !== low && !calm ? { root: old.root, since: now } : old.left !== null && now - old.left.since < TURNS ? old.left : null; was.set(r.id, { aim, flip, t: now, under: low, left: gone, root });
-    return { ...it, under: low, free, ...(plumbs ? straight(root, whole, sways, unit) : lineTo(root, low, whole, into, unit, free ? (lying ? LAST.lies : LAST.free) : lifts || upholds ? LAST.lifts : null)), lit: r.lit, spent: r.tired > 0.95 && hand === 'hand-tired' ? 1 : 0.6 * r.tired, unit, seen: r.seen ?? 1 };
+    return { ...it, root, under: low, free, ...(plumbs ? straight(root, whole, sways, unit) : lineTo(root, low, whole, into, unit, free ? (lying ? LAST.lies : LAST.free) : lifts || upholds ? LAST.lifts : null)), lit: r.lit, spent: r.tired > 0.95 && hand === 'hand-tired' ? 1 : 0.6 * r.tired, unit, seen: r.seen ?? 1 };
   }
   /** One that is on its way out of her, or back: the whole of it, with its arm, is so far behind her line. */
   function sunk(r: Reach, p: Pose): Pose {
@@ -128,7 +130,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     if ((r.comes ?? 1) >= 1) return draws();
     const far = p.under ? h : 0; g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.moveTo(0, far); for (let x = 0; x <= w + 12; x += 12) g.lineTo(x, edge(x, r.root.y, p.under)); g.lineTo(w + 12, far); g.closePath(); g.clip(); draws(); g.restore();
   }
-  const armOf = (p: Pose): Drawn => { const its = colours[p.hand]!; return { line: p.line, bend: p.bend, from: p.from, unit: p.unit, her: (x) => edge(x, p.line[p.from]!.y, p.under), tones: TONES, hand: p.flip > 0 ? its : its.toReversed(), light: bright(p.lit), spent: p.hand === 'hand-tired' ? 0.5 : p.spent }; };
+  const armOf = (p: Pose): Drawn => { const its = colours[p.hand]!; return { line: p.line, bend: p.bend, from: p.from, unit: p.unit, post: !p.under && herBack.post(p.root.x), her: (x) => edge(x, p.line[p.from]!.y, p.under), tones: TONES, hand: p.flip > 0 ? its : its.toReversed(), light: bright(p.lit), spent: p.hand === 'hand-tired' ? 0.5 : p.spent }; };
 
   /** What her hand goes round: its fingers are before it and its thumb is behind. */
   const rounds = (on: Reach['on']): boolean => on?.hull === 'up' || on?.hull === 'edge';
@@ -166,7 +168,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
 
   /** An arm whose hand the page lays over the end of it. */
   const sleeve = (r: Reach, { begins, whole, half: ends, past, dim }: Cuff): void => {
-    const long = away(begins, whole) || 1, unit = (2 * ends[1]) / THICK.wrist, low = r.out !== undefined && r.out.y > 0, into = { x: (whole.x - begins.x) / long, y: (whole.y - begins.y) / long }, { line, bend, from } = low && into.y > 0.8 && Math.abs(whole.x - r.root.x) < 60 * unit ? straight(r.root, whole, 0, unit) : lineTo(r.root, low, whole, into, unit), it: Drawn = { line, bend, from, unit, her: (x) => edge(x, line[from]!.y, low), tones: TONES, hand: null, light: 1 - 0.4 * dim, spent: 0 }, n = line.length - 1, top = Math.round(bend);
+    const long = away(begins, whole) || 1, unit = (2 * ends[1]) / THICK.wrist, low = r.out !== undefined && r.out.y > 0, into = { x: (whole.x - begins.x) / long, y: (whole.y - begins.y) / long }, { line, bend, from } = low && into.y > 0.8 && Math.abs(whole.x - r.root.x) < 60 * unit ? straight(r.root, whole, 0, unit) : lineTo(r.root, low, whole, into, unit), it: Drawn = { line, bend, from, unit, post: !low && herBack.post(r.root.x), her: (x) => edge(x, line[from]!.y, low), tones: TONES, hand: null, light: 1 - 0.4 * dim, spent: 0 }, n = line.length - 1, top = Math.round(bend);
     jib(hid, d, it, 0, Math.min(n, (past ? top : from) + 1)); jib(fore, d, it, past ? top : from, n); reach.set(r.id, { foot: line[0]!, elbow: line[top]!, hand: whole });
   };
   const clear = (g: CanvasRenderingContext2D): void => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingQuality = 'high'; };
