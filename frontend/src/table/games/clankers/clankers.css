@@ -71,7 +71,7 @@
 @media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
 .clk-part[data-lost] > .clk-cut { filter: drop-shadow(0 0 1px #fffdf4) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); opacity: .82; }
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
-.clk-tags { z-index: var(--row); }
+.clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
 .clk-tags[data-quiet] { opacity: 0; }
 .clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
 .clk-robot:is([data-aimed], [data-held]) .clk-tags { opacity: 1; }
