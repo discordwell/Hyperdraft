@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeOver, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeOver, placeSparing, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -134,5 +134,36 @@ describe("the tooltip of what a held card is over", () => {
     const tall = { x: 700, y: 90, w: 300, h: 500 };
     expect(placeOver(tall, words, room, plates)).toEqual({ x: 8, y: 8 });
     expect(placeOver(tall, words, room, [{ x: 0, y: 0, w: 400, h: 600 }, { x: 1300, y: 0, w: 428, h: 600 }])).toBeNull();
+  });
+});
+
+// Regression (last-train's act map, 2026-12-23): resting on a stop opened its words over one to four of the stops it was
+// being compared with, as the tooltip knew of no part it should hide only where it must.
+describe("a tooltip among things weighed against each other", () => {
+  const room = { w: 1728, h: 934 };
+  const tip = { w: 312, h: 140 };
+  /** Rows of round stops with their ways between them, 116 apart along the line and 130 across it. */
+  const stops = Array.from({ length: 9 }, (_, i) => Array.from({ length: 4 }, (_, j) => ({ x: 420 + 116 * i, y: 330 + 130 * j + (i % 2) * 40, w: 72, h: 72 }))).flat();
+  type Box = (typeof stops)[number];
+  const hides = (at: { x: number; y: number }, b: Box): number => Math.max(0, Math.min(at.x + tip.w, b.x + b.w) - Math.max(at.x, b.x)) * Math.max(0, Math.min(at.y + tip.h, b.y + b.h) - Math.max(at.y, b.y));
+  const away = (at: { x: number; y: number }, b: Box): number => Math.hypot(Math.max(0, b.x - at.x - tip.w, at.x - b.x - b.w), Math.max(0, b.y - at.y - tip.h, at.y - b.y - b.h));
+
+  it("hides less of them than it did, never its own anchor or a part kept clear, and stays by its anchor", () => {
+    const clear = [stops[1]!, stops[2]!];
+    let [now, was] = [0, 0];
+    for (const anchor of stops.slice(3)) {
+      const spare = stops.filter((s) => s !== anchor && !clear.includes(s));
+      const at = placeSparing(anchor, tip, room, clear, spare)!;
+      expect(hides(at, anchor) + clear.reduce((n, c) => n + hides(at, c), 0)).toBe(0);
+      expect(away(at, anchor)).toBeLessThanOrEqual(220);
+      now += spare.reduce((n, s) => n + hides(at, s), 0);
+      const before = placeTip(anchor, tip, room, clear);
+      was += spare.reduce((n, s) => n + hides(before, s), 0);
+    }
+    expect(now).toBeLessThan(was / 2);
+  });
+
+  it("stands where any tooltip does on a page that names no part to spare", () => {
+    expect(placeSparing(stops[0]!, tip, room, [], [])).toBeNull();
   });
 });

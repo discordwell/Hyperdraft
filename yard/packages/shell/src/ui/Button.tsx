@@ -2,7 +2,7 @@
 // name, enabled exactly when the key is legal now. A press sends the key through the one input path (game.ts `Input`
 // act), which reads it again against the state.
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
@@ -80,7 +80,7 @@ export function ActionButton(props: {
 }
 
 /** A control that sends nothing to the engine (open a drawer, pick a card up). */
-export function UiButton(props: { readonly children: ReactNode; readonly onClick: () => void; readonly disabled?: boolean; readonly selected?: boolean; readonly label?: string; readonly control?: string; readonly tip?: TipProps | undefined; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
+export function UiButton(props: { readonly children: ReactNode; readonly onClick: (e: MouseEvent) => void; readonly disabled?: boolean; readonly selected?: boolean; readonly label?: string; readonly control?: string; readonly tip?: TipProps | undefined; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
   return (
     <button type="button" {...props.tip} {...props.attrs} onClick={props.onClick} disabled={props.disabled} data-selected={props.selected === true ? "true" : undefined} data-control={props.control} aria-label={props.label} style={props.style}>
       {props.children}
