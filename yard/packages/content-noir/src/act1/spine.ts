@@ -197,7 +197,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
   scene: { name: "The Jungle", pattern: null },
   beats: [
     // In the room: the jungle squares up to a man who smells of the precinct, and Augie talks his way in.
-    together(step("not_a_bull", "Not a bull", [symbols(2, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(JUNGLE_BUZZARD), fleeAll(PICKPOCKET)] })),
+    together(step("not_a_bull", "Not a cop", [symbols(2, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(JUNGLE_BUZZARD), fleeAll(PICKPOCKET)] })),
     // In the room: the jungle has scattered, a yard bull's lantern comes through the arch, and Tuesday points out Dot's
     // roll. Together: searching the roll and getting past the bulls are two jobs in one place, done in either order.
     {

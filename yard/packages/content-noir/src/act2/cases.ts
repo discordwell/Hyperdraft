@@ -41,7 +41,7 @@ const A_CRATE = 12;
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
-  mech: says(`A crate comes off the hook every turn: ${A_CRATE} to whoever it is over. Fill a step, and it swings to the next one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
+  mech: says(`Every turn a crate falls on whoever the hook is over: ${A_CRATE}. It goes along them, then to you. A step filled sends it on one.`, "The hook goes round", { rule: { id: "crane", hits: A_CRATE } }),
   place: narrows,
   opening: null,
   people: [],

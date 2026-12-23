@@ -39,7 +39,7 @@ describe("Scene sentences", () => {
     const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
     const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
     const swapping: PatternDef = { actions: [arrive, quiet], opener: [arrive.id], then: { kind: "cycle", order: [quiet.id] }, swaps: [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: arrive.id, to: quiet.id }] };
-    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
+    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a cop” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
   });
 
   // Review R37: a Scene's pick goes through the same odds as an enemy's, so its first pick is given apart too.
