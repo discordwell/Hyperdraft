@@ -309,7 +309,7 @@ export function TopBar(props: TopBarProps): ReactNode {
         <style>{phone ? `${STILL_CSS}\n${PHONE_BAR_CSS}` : STILL_CSS}</style>
         <Flights model={model} />
         {won.air}
-        <Frame o={o} size={{ w: rect.x + rect.w, h: rect.y + rect.h }} phone={phone} feet={props.feet} gold={run.gold - won.short("gold")} goldLine={GOLD_LINE} ore={ore.map((x) => ({ ...x, ink: metalHex(x.metal), words: oreWords(x.metal, x.n, x.dug) }))} kit={kit.map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id) }))} found={found ? <FoundSign o={o} phone={phone} /> : null} openDeck={() => send({ kind: "drawer", open: DRAWER.deck })} openStats={() => send({ kind: "drawer", open: DRAWER.stats })} />
+        <Frame o={o} size={{ w: rect.x + rect.w, h: rect.y + rect.h }} phone={phone} gold={run.gold - won.short("gold")} goldLine={GOLD_LINE} ore={ore.map((x) => ({ ...x, ink: metalHex(x.metal), words: oreWords(x.metal, x.n, x.dug) }))} kit={kit.map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id) }))} found={found ? <FoundSign o={o} phone={phone} /> : null} openDeck={() => send({ kind: "drawer", open: DRAWER.deck })} openStats={() => send({ kind: "drawer", open: DRAWER.stats })} />
       </>
     );
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;

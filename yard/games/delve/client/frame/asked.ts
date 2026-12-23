@@ -7,8 +7,8 @@ export const FRAMED: boolean = typeof location !== "undefined" && new URLSearchP
 export const BELT = { desk: 36, phone: 44 } as const;
 /** How far the rock at the right edge stands into the page. */
 export const WALL = { desk: 48, phone: 20 } as const;
-/** The blocks the cards stand on, over the belt. */
-export const LIP = { desk: 25, phone: 18 } as const;
+/** The ground seen under the cards' feet, about 10 px of it on a desk (as asked, 2026-12-23). */
+export const LIP = { desk: 12, phone: 5 } as const;
 
 /** What a phone's page leaves free at its right for the two stones, the page's own edge beside it. */
 const STONES = 30;

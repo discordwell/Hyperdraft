@@ -80,15 +80,17 @@ export const stone = cached(6, (key): Raster => {
   return r;
 });
 
+/** A ground a page stands on. */
+export type Rock = keyof typeof GROUND;
 /**
- * What the cards stand on: as many of the course's own blocks under each as it takes, one, two or three, on loose ground. `key`: the width and the height in cells, the act, then each block's left and right end.
+ * What the cards stand on: as many of the course's own blocks under each as it takes, one, two or three; loose ground where none stands. `key`: the width and the height in cells, the ground, then each block's left and right end.
  */
 export const lip = cached(6, (key): Raster => {
-  const [size, feet] = key.split("|") as [string, string], [w, h, act] = size.split(":").map(Number) as [number, number, number];
-  const r = new Raster(w, h), g = GROUND[PLACE[act - 1]!], bare = feet === "";
-  for (let x = -2, k = 0; x < w; k++) {
+  const [size, feet] = key.split("|") as [string, string], [w, h] = size.split(":").map(Number) as [number, number], place = size.split(":")[2] as Rock;
+  const r = new Raster(w, h), g = GROUND[place], bare = feet === "", act = place.length;
+  for (let x = -2, k = 0; bare && x < w; k++) {
     const long = 9 + (noise(k, act, 5) % 3) * 5;
-    r.box(x, 0, 2, long, (bare ? Math.round(h * 0.4) : h - 3) - (noise(k, act, 9) % 3 === 0 ? 1 : 0), 4, bare ? g.lip : g.under, "rock", (noise(k, act, 11) % 3) - (bare ? 2 : 3), k);
+    r.box(x, 0, 2, long, Math.round(h * 0.4) - (noise(k, act, 9) % 3 === 0 ? 1 : 0), 4, g.lip, "rock", (noise(k, act, 11) % 3) - 2, k);
     x += long;
   }
   for (const [k, foot] of (feet === "" ? [] : feet.split(",")).entries()) {
@@ -100,8 +102,8 @@ export const lip = cached(6, (key): Raster => {
 
 /** The rock the hand stands before, under the course, `w` by `h` cells: the place's last bed, laid in long courses, darker than all that stands on it. */
 export const under = cached(3, (key): Raster => {
-  const [w, h, act] = key.split(":").map(Number) as [number, number, number];
-  const r = new Raster(w, h), ink = GROUND[PLACE[act - 1]!].under, tall = 14;
+  const [w, h] = key.split(":").map(Number) as [number, number], place = key.split(":")[2] as Rock, act = place.length;
+  const r = new Raster(w, h), ink = GROUND[place].under, tall = 14;
   r.fill(0, 0, w, h, ink);
   for (let y = h - tall, row = 0; y > -tall; y -= tall, row++)
     for (let x = -(noise(row, act, 4) % 20), k = 0; x < w; k++) {

@@ -16,12 +16,13 @@ import { Cells } from "../painted.tsx";
 import type { DelveObs } from "../shape.tsx";
 import { CONTROL, VALUE, keepsakeArt } from "../shape.tsx";
 import { INK } from "../skin.tsx";
+import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { ListedRows, listedKey, type Listed } from "../phone/hand.tsx";
 import { depthWords, runCounts } from "../stats.tsx";
 import { keepsakePage } from "../things.tsx";
 import { BELT, LIP, WALL } from "./asked.ts";
-import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall } from "./draw.ts";
+import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
 
 const NUMBER: CSSProperties = { fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
 
@@ -94,8 +95,6 @@ export type FrameProps = {
   readonly ore: readonly { readonly metal: number; readonly n: number; readonly dug: number; readonly ink: string; readonly words: { readonly title: string; readonly line: string } }[];
   readonly kit: readonly { readonly id: string; readonly name: string; readonly does: string }[];
   readonly found: ReactNode;
-  /** Where the hand's cards stand, block by block, from the page's left: their feet. */
-  readonly feet?: readonly (readonly [number, number])[] | undefined;
   readonly openDeck: () => void;
   readonly openStats: () => void;
 };
@@ -106,9 +105,21 @@ function DealHere(props: { readonly phone: boolean }) {
 }
 
 /** The rock the hand stands before, in the band's place (fight.tsx `HandBand`). */
-export function Under(props: { readonly w: number; readonly h: number; readonly act: number; readonly phone: boolean }) {
+export function Under(props: { readonly w: number; readonly h: number; readonly rock: Rock; readonly phone: boolean }) {
   const px = usePixels(), cell = Math.max(1, Math.round((props.phone ? 1.35 : 1.9) * px)) / px;
-  return <Cells of={under(`${Math.ceil(props.w / cell)}:${Math.ceil(props.h / cell)}:${props.act}`)} cell={cell} />;
+  return <Cells of={under(`${Math.ceil(props.w / cell)}:${Math.ceil(props.h / cell)}:${props.rock}`)} cell={cell} />;
+}
+
+/** Where cards stand, block by block, from the page's left: each block's left and right end. */
+export type Feet = readonly (readonly [number, number])[];
+/** The blocks of the ground the cards stand in; bare ground with none. Its top edge lies on the cards' feet, over their edge. */
+export function Lip(props: { readonly w: number; readonly rock: Rock; readonly phone: boolean; readonly feet: Feet }) {
+  const px = usePixels(), cell = Math.max(1, Math.round((props.phone ? 1.35 : 1.9) * px)) / px, cells = (d: number) => Math.round(d / cell);
+  return (
+    <span style={{ position: "relative", display: "block", top: -4 * cell }}>
+      <Cells of={lip(`${cells(props.w) + 1}:${cells(LIP[props.phone ? "phone" : "desk"]) + 4}:${props.rock}|${props.feet.map(([a, b]) => `${cells(a)}-${cells(b)}`).join(",")}`)} cell={cell} />
+    </span>
+  );
 }
 
 /** The belt, the rock at the right edge and the two stones. */
@@ -126,7 +137,7 @@ export function Frame(props: FrameProps) {
   const depth = useTip(depthWords(o)), deck = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." });
   const packW = Math.min(phone ? 70 : 104, (phone ? 54 : 76) + n * (phone ? 0.7 : 1.1));
   const lampAt = wallTop + turf + (deep - 0.5) * each;
-  const fight = o.inner.screen.view === "encounter", ground = !phone || fight;
+  const fight = o.inner.screen.view === "encounter", ground = !phone && !fight;
   // Nothing in a fight is paid with gold or ore: they stand back there, and the blocks are what is spent.
   const quiet: CSSProperties = fight ? { filter: "brightness(.62) saturate(.8)" } : {};
   const room = phone ? 8 : 22;
@@ -153,7 +164,7 @@ export function Frame(props: FrameProps) {
       ))}
       {ground && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, bottom: h - 1, width: w }}>
-          <Cells of={lip(`${cells(w) + 1}:${cells(LIP[form]) + 3}:${act}|${(props.feet ?? []).map(([a, b]) => `${cells(a)}-${cells(b)}`).join(",")}`)} cell={cell} />
+          <Lip w={w} rock={PLACE[act - 1]!} phone={phone} feet={[]} />
         </span>
       )}
       <div data-region="belt" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: h, pointerEvents: "auto" }}>

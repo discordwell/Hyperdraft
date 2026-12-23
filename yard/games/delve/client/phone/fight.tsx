@@ -7,10 +7,9 @@
 //   the stage, full width, Wren at the left and the foes toward the rim, each foe's intent over its head, its plate
 //   folded under its feet (health and Guard on one row, its bar a strip under it, its statuses and marks one row under
 //   that; past what the row holds, a "+N" chip, the rest in the foe's words);
-//   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end,
-//   reaching down to the page's foot in the right corner where the right thumb rests;
-//   the hand under it, a row of tabs, each card's name whole on its tab, between the piles' one control at the left
-//   corner and WORK at the right.
+//   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
+//   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
+//   piles' one control in the left corner.
 // A tap on a hand card raises it (`phoneCardSheet`): its whole face, its words and its raised face (the peek) stand over
 // the bar and the stage, and the course and the hand stay live under it, so the next tap lays it on a block.
 //
@@ -23,7 +22,7 @@ import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
 import { BELT, FRAMED, LIP, WALL } from "../frame/asked.ts";
 import { syllables } from "../../../../packages/shell/src/ui/card/name.ts";
-import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { BAR_H, EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -41,13 +40,13 @@ export const BLOCK = { least: TAP, short: TAP, tall: 64 } as const;
 /** WORK's width at the narrowest and widest phone: "WORK" and its glyph at 16 px, and room for a thumb. */
 export const WORK_W = { narrow: 84, wide: 104 } as const;
 /**
- * A hand tab's height at the smallest and largest phone height: a finger's, its name in two lines at 12 px with the
- * card's width as marks before its first word, and three lines on a tall phone (kit stage 2: a phone's Chrome is 300
- * tall, where a row of marks under the name left the stage under its figures' floor).
+ * A hand tab's height at the smallest and largest phone height: a finger's, its name in two lines at 12 px (kit stage 2: a
+ * phone's Chrome is 300 tall, where a row more left the stage under its figures' floor); on a phone 390 tall and more
+ * three lines and the card's sign under them, for a name on one block of a full hand.
  */
-export const TAB_H = { short: TAP, tall: 60 } as const;
+export const TAB_H = { short: TAP, tall: 64 } as const;
 /** The gap between two tabs, and the least a tab is wide (a finger's). */
-export const TAB_GAP = 3;
+export const TAB_GAP = 4;
 /**
  * A plate's height: the shell's phone plate (ui/plate/Plate.tsx: health, its bar and the statuses in one row, a tap's
  * height at least); what one row cannot hold is in the figure's words, a tap on its column away.
@@ -239,9 +238,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const bar: Rect = FRAMED ? { x: 0, y: H - BELT.phone, w: W, h: BELT.phone } : { x: 0, y: 0, w: W, h: BAR_H };
 
   // The bottom band, from the foot up: the hand's row, then the course's.
-  // With her frame a one-block name may take three lines, its sign under them.
-  const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy)) + (FRAMED ? 8 : 0);
-  const handBottom = FRAMED ? H - BELT.phone - LIP.phone + 1 : H - FOOT;
+  const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
+  const handBottom = H - (FRAMED ? BELT.phone : 0) - LIP.phone + 1;
   const handTop = handBottom - tabH;
   const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
   const workX = W - (FRAMED ? WALL.phone + 6 : SIDE) - workW;
@@ -265,12 +263,12 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const end = courseX + n * (block + gap);
   const denIn = scrolls || end + denW(block) <= workX - GAP;
   const den: Rect = { x: end, y: blockTop, w: denIn ? denW(block) : 0, h: block };
-  // With her frame a card is as wide as its blocks, so the hand has the whole row and Work stands beside the course.
-  const work: Rect = FRAMED ? { x: workX, y: course.y + 6, w: workW, h: handTop - GAP - course.y - 6 } : { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
+  // A card is as wide as its blocks, so the hand has the row to the page's edge and Work stands beside the course.
+  const work: Rect = { x: workX, y: course.y, w: workW, h: MARKS_H + block };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
   const piles: Rect = FRAMED ? { x: W - WALL.phone - 72 - LEFT_W, y: H - BELT.phone - 2, w: LEFT_W, h: BELT.phone } : { x: SIDE, y: handTop, w: LEFT_W, h: tabH };
-  const hand: Rect = FRAMED ? { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH } : { x: besideX, y: handTop, w: workX - GAP - besideX, h: tabH };
+  const hand: Rect = FRAMED ? { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH } : { x: besideX, y: handTop, w: W - SIDE - besideX, h: tabH };
 
   // The plates under the feet, and the stage over them.
   // Names on adds no line on a phone: a tap on a figure's column lists every chip by name with its words (stage 2: a
@@ -437,33 +435,11 @@ export const AWAY_OVER = TAP;
 /** A tab's words: the card's name at 12 px; the card's width as pips along its top edge; its tier is its frame's ink. */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
-/**
- * A width pip: a short bar in the tab's top padding, one a block the card takes (stage 2: a row of marks under the name
- * left the stage under its figures' floor at 300 tall, and a column of them at the left kept eight names from the row).
- */
-export const TAB_PIP = { w: 8, h: 3, gap: 2 } as const;
-
-/** The most lines a name takes on a tab of height `h`: what is left inside the padding and the border. */
-export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * (TAB_PAD + TAB_BORDER)) / lineH(px));
-
-/** The width a tab's name has: the tab's, less its padding. */
-export const tabNameW = (tabW: number): number => tabW - 2 * TAB_PAD;
-
-/** A tab's name is drawn in the display face's capitals (rect.tsx `EM.caps`). */
-export const TAB_FACE = "caps" as const;
-
-/** The width a tab needs for its name to stand whole in at most `lines` lines at `px` (its longest word at least). */
-export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
-  const words = name.split(/\s+/).filter((x) => x !== "");
-  const longest = Math.max(0, ...words.map((x) => x.length));
-  // The narrowest line width, in letters, at which the name breaks into `lines` lines or fewer.
-  let per = longest;
-  while (wrap(name, px, textW(per, px, TAB_FACE) + 0.01, TAB_FACE).lines > lines) per++;
-  return Math.ceil(textW(per, px, TAB_FACE) + 2 * TAB_PAD);
-}
+/** Over and under them. */
+export const TAB_PAD_Y = 3;
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
-export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number; /** How tall a card's main sign stands under its name, in px; 0 where the names take the room. */ readonly sign: number };
+export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number; /** How tall a card's main sign stands under its name, in px; 0 where the names take the room. */ readonly sign: number; /** The room at a tab's sides, inside its border. */ readonly pad: number };
 
 /** The least and the most a tab's sign is drawn at (2026-12-23: a phone's hand said names only, and a card held had to be opened to know what it does). */
 export const TAB_SIGN = { least: TEXT_LEAST, most: 20 } as const;
@@ -477,89 +453,97 @@ export const TAB_BORDER = 2;
  */
 export const TAB_TIGHT_LH = 12;
 
-/**
- * Each hand card's tab, by its name, left to right in the hand's rect (relative to it): every tab as wide as its name
- * needs to stand whole in two lines at 12 px, a finger's width at least; where the row is too short for that, three
- * lines, then 11 px, then 11 px at its tightest lines (`TAB_TIGHT_LH`); the room left over shared out evenly. A row still too short keeps the tabs at their need and
- * scrolls (`scrolls`), so no name is ever cut: a swipe along the hand shows the rest (the notes' "hand"). Under a name of
- * two lines stands the card's main sign (`sign`), where the row holds every name so.
- */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[]): HandTabs {
-  const n = names.length;
-  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: lineH(TAB_NAME_PX), whole: true, scrolls: false, span: 0, sign: 0 };
-  const room = l.hand.w - (n - 1) * TAB_GAP;
-  const lh = TAB_TIGHT_LH + 1;
-  const sign = Math.min(TAB_SIGN.most, l.hand.h - 2 * (TAB_PAD + TAB_BORDER) - 2 * lh);
-  const tries: readonly { readonly px: number; readonly lines: number; readonly lh: number; readonly sign?: number }[] = [
-    ...(sign >= TAB_SIGN.least ? [{ px: TAB_NAME_PX, lines: 2, lh, sign }] : []),
-    { px: TAB_NAME_PX, lines: 2, lh: lineH(TAB_NAME_PX) },
-    { px: TAB_NAME_PX, lines: tabLines(l.hand.h, TAB_NAME_PX), lh: lineH(TAB_NAME_PX) },
-    { px: TEXT_LEAST, lines: tabLines(l.hand.h, TEXT_LEAST), lh: lineH(TEXT_LEAST) },
-    { px: TEXT_LEAST, lines: Math.floor((l.hand.h - 2 * (TAB_PAD + TAB_BORDER)) / TAB_TIGHT_LH), lh: TAB_TIGHT_LH },
-  ].filter((t) => t.lines >= 1);
-  let pick = tries[tries.length - 1]!;
-  let need = names.map((x) => Math.max(TAP, nameNeed(x, pick.lines, pick.px)));
-  for (const t of tries) {
-    const w = names.map((x) => Math.max(TAP, nameNeed(x, t.lines, t.px)));
-    if (w.reduce((a, b) => a + b, 0) <= room) {
-      pick = t;
-      need = w;
-      break;
-    }
-  }
-  const total = need.reduce((a, b) => a + b, 0);
-  const scrolls = total > room + 0.5;
-  // The room left over goes to every tab alike, up to a tab as wide as a raised face's third, so a short hand is not a
-  // row of wide empty tabs; the row stands centred.
-  const extra = scrolls ? 0 : Math.min((room - total) / n, Math.max(0, 140 - Math.max(...need)));
-  const widths = need.map((w) => Math.floor(w + extra));
-  const span = widths.reduce((a, b) => a + b, 0) + (n - 1) * TAB_GAP;
-  let x = scrolls ? 0 : Math.round((l.hand.w - span) / 2);
-  const slots = widths.map((w) => {
-    const r = { x, y: 0, w, h: l.hand.h };
-    x += w + TAB_GAP;
-    return r;
-  });
-  return { slots, px: pick.px, lines: pick.lines, lh: pick.lh, whole: true, scrolls, span, sign: pick.sign ?? 0 };
-}
+/** Where the pack's words break on a tab one block wide; any other breaks where the shell breaks it (card/name.ts `syllables`). */
+const BREAKS: ReadonlyMap<string, string> = new Map("am-bush be-hind brit-tle bur-nished but-tress cap-stone com-mis-sion coun-ter-weight count-ing daz-zle dows-ing dry-stone fol-low gate-post glow-worm ham-mer hat-chet heir-loom hur-dle lamp-stone land-slide mal-let mir-ror moon-stone moth-er muf-fle pros-pec-tor's quar-ry-man's ram-part re-build rock-ing rub-ble scor-ing sec-ond shat-ter spall-ing stag-gered stand-ing tail-ings tem-per tin-ker's top-ple wall-ing way-mark wheel-bar-row".split(" ").map((w) => [w.replaceAll("-", ""), w]));
+/** A name with the places its words may break at. */
+const breaking = (name: string): string =>
+  name.split(/(?<=-)|(\s+)/).map((w) => {
+    if (w === undefined) return "";
+    const parts = BREAKS.get(w.toLowerCase())?.split("-");
+    if (parts === undefined) return syllables(w);
+    let from = 0;
+    return parts.map((x) => w.slice(from, (from += x.length))).join("\u00AD");
+  }).join("");
 
-/** A name whose long words may break at a syllable, for a tab one block wide. */
-const breaking = (name: string): string => name.split(/(\s+)/).map((w) => (w.length < 7 ? w : w.replace(COMPOUND, "$1\u00AD") === w ? syllables(w) : w.replace(COMPOUND, "$1\u00AD"))).join("");
-/** Two words in one break where they meet. */
-const COMPOUND = /^(lamp|dry|wheel|blue|land|stand|crow|foot|head|mill|sun|glow|tail)(?=[a-z]{3})/i;
-/** The lines a name takes on a tab `w` wide at `px`, a word broken at a syllable where it must be. */
-function linesOf(name: string, w: number, px: number): number {
-  const per = Math.floor((w - 2 * (TAB_PAD + TAB_BORDER)) / (px * 0.7));
+/** How wide a letter of a name stands as a capital of the display face, in ems, its tracking with it; the rest `EM.caps`. */
+const CAPS: Readonly<Record<string, number>> = { I: 0.36, J: 0.62, E: 0.7, F: 0.66, L: 0.64, T: 0.7, S: 0.72, Y: 0.72, Z: 0.7, M: 0.94, W: 1.04, Q: 0.84, O: 0.84, G: 0.82, "'": 0.3, "-": 0.44, "+": 0.7 };
+/** How far a tab's name is tracked: as the display face everywhere, and not at all at a phone's least size. */
+export const tabTrack = (px: number): string => (px > TEXT_LEAST ? "0.03em" : "0");
+/** How wide a word stands on a tab at `px`. */
+export const capsW = (word: string, px: number): number => [...word.toUpperCase()].reduce((a, c) => a + ((CAPS[c] ?? EM.caps) - (px > TEXT_LEAST ? 0 : 0.03)) * px, 0);
+
+/** The lines a name takes in a line `w` wide at `px`, a word broken at a syllable where it must be; Infinity where a syllable is wider than the line. */
+export function nameLines(name: string, w: number, px: number): number {
+  const space = 0.3 * px;
   let lines = 1, used = 0;
-  for (const word of breaking(name).split(/\s+/)) {
-    if (used > 0 && used + 1 + word.replace(/\u00AD/g, "").length <= per) used += 1 + word.replace(/\u00AD/g, "").length;
-    else {
-      if (used > 0) lines++, (used = 0);
-      for (const part of word.split("\u00AD")) {
-        if (used > 0 && used + part.length > per) lines++, (used = 0);
-        used += part.length;
-      }
+  for (const word of breaking(name).split(/(?<=-)|\s+/)) {
+    const whole = capsW(word.replaceAll("\u00AD", ""), px), parts = word.split("\u00AD");
+    // A word that a line of its own does not hold begins on the line before it, as the browser breaks it.
+    const begins = whole <= w ? whole : capsW(`${parts[0]}-`, px);
+    if (used > 0) used + space + begins <= w ? (used += space) : (lines++, (used = 0));
+    if (used + whole <= w) {
+      used += whole;
+      continue;
+    }
+    for (const [i, part] of parts.entries()) {
+      const long = capsW(i < parts.length - 1 ? `${part}-` : part, px);
+      if (long > w) return Infinity;
+      if (used + long > w) lines++, (used = 0);
+      used += capsW(part, px);
     }
   }
   return lines;
 }
+
+/** How a hand's names are set: their size, their lines, a line's height, and the main sign's under them. */
+type Setting = Pick<HandTabs, "px" | "lines" | "lh" | "sign" | "pad">;
+/** The least width of the tab a name stands on as it is set. */
+const NEEDS = new Map<string, number>();
+function nameNeed(name: string, t: Setting): number {
+  const key = `${name}|${t.px}|${t.lines}|${t.pad}`, known = NEEDS.get(key);
+  if (known !== undefined) return known;
+  let w = TAP;
+  while (nameLines(name, w - 2 * (t.pad + TAB_BORDER), t.px) > t.lines) w++;
+  NEEDS.set(key, w);
+  return w;
+}
+
 /**
- * The hand with her frame on a phone: a tab as wide as the blocks its card takes, one, two or three, all of them in one row (as
- * asked, 2026-12-23). In a full hand a name breaks at a syllable before it is drawn smaller than a phone's least; its sign stays.
+ * Each hand card's tab, left to right in the hand's rect (relative to it): as wide as the blocks its card takes, one, two
+ * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, a long
+ * word broken at a syllable, with the card's main sign under it: in two lines at 12 px, in three, in three at 11 px, nearer to
+ * the tab's edge. In a full hand a tab whose name needs more than its blocks has it from the others; where even that has no
+ * room, on a small phone, the names go without the signs, and the row scrolls (`scrolls`): no name is ever cut.
  */
-export function phoneBlockTabs(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs & { readonly names: readonly string[] } {
-  const gap = 4, blocks = Math.max(1, takes.reduce((a, n) => a + n, 0));
-  const one = Math.min(96, (l.hand.w + gap) / blocks - gap), wide = (n: number): number => n * (one + gap) - gap;
-  const most = (px: number): number => Math.max(0, ...names.map((x, i) => linesOf(x, wide(takes[i]!), px)));
-  const px = most(TAB_NAME_PX) <= 2 ? TAB_NAME_PX : TEXT_LEAST, lines = Math.min(3, most(px));
-  let x = (l.hand.w - wide(blocks)) / 2;
-  const slots = takes.map((n) => {
-    const r = { x: Math.round(x), y: 0, w: Math.floor(wide(n)), h: l.hand.h };
-    x += wide(n) + gap;
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs & { /** The names, with the places a word may break at. */ readonly names: readonly string[] } {
+  if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, sign: 0, pad: TAB_PAD, names };
+  const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * TAB_GAP;
+  const set = (px: number, lines: number, lh: number, pad: number): Setting => ({ px, lines, lh, pad, sign: Math.min(TAB_SIGN.most, high - lines * lh) });
+  const all = [TAB_PAD, TAB_PAD / 2].flatMap((pad) => [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, pad), set(TAB_NAME_PX, 3, TAB_TIGHT_LH, pad), set(TEXT_LEAST, 3, TAB_TIGHT_LH, pad)]);
+  const signed = all.filter((t) => t.sign >= TAB_SIGN.least), bare = [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, TAB_PAD), set(TEXT_LEAST, Math.min(3, Math.floor(high / TAB_TIGHT_LH)), TAB_TIGHT_LH, TAB_PAD / 2)].map((t) => ({ ...t, sign: 0 }));
+  const wide = (n: number, one: number): number => n * (one + TAB_GAP) - TAB_GAP;
+  const widths = (t: Setting, one: number): readonly number[] => takes.map((n, i) => Math.max(wide(n, one), nameNeed(names[i]!, t)));
+  const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);
+  const full = Math.max(TAP, Math.min(TAB_BLOCK_MOST, (l.hand.w + TAB_GAP) / blocks - TAB_GAP));
+  /** The blocks as wide as a row set so leaves them. */
+  const shared = (t: Setting): number => {
+    let one = full;
+    while (one > TAP && sum(widths(t, one)) > room) one = Math.max(TAP, one - 0.5);
+    return one;
+  };
+  const even = signed.find((t) => sum(widths(t, full)) <= room + 0.01), fits = (t: Setting | undefined) => t !== undefined && sum(widths(t, TAP)) <= room;
+  const t = even ?? [signed.at(-1), ...bare].find(fits) ?? bare.at(-1)!, own = widths(t, even === undefined ? shared(t) : full);
+  const span = sum(own) + (names.length - 1) * TAB_GAP, scrolls = span > l.hand.w + 0.5;
+  let x = scrolls ? 0 : (l.hand.w - span) / 2;
+  const slots = own.map((w) => {
+    const r = { x: Math.round(x), y: 0, w: Math.floor(w), h: l.hand.h };
+    x += w + TAB_GAP;
     return r;
   });
-  return { slots, px, lines, lh: TAB_TIGHT_LH, whole: true, scrolls: false, span: wide(blocks), sign: Math.min(TAB_SIGN.most, Math.max(14, l.hand.h - 2 * (TAB_PAD + TAB_BORDER) - lines * TAB_TIGHT_LH)), names: names.map(breaking) };
+  return { slots, px: t.px, lines: t.lines, lh: t.lh, whole: true, scrolls, span, sign: t.sign, pad: t.pad, names: names.map(breaking) };
 }
+/** The most a block of the hand is wide on a phone. */
+const TAB_BLOCK_MOST = 96;
 
 // ---- a raised card: its face, its words and its raised face ----------------------------------------------------------
 

@@ -249,8 +249,7 @@ export function tallOf(enemy: string): number | undefined {
  * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
  */
 const COMMON_PACK = 3;
-const PILE_W = 78;
-const RIGHT_COL = 96;
+const PILE_W = 78, PILE_H = 30;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
 /**
@@ -258,8 +257,10 @@ export const HAND_WIDEST = 112;
  * stands under 16 px at 1728 wide, in the hand too"): 16 px on the glass at 1728 by 934. A phone keeps its own sizes.
  */
 export const READ = 15.5;
-/** How wide UNDO stands on a desk: its word at `READ`. */
-const UNDO_W = 58;
+/** How wide UNDO stands on a desk: its word at `READ`; and how high under Work. */
+const UNDO_W = 58, UNDO_LOW = 36;
+/** The band over the hand's cards. */
+const HAND_OVER = 9;
 /** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
 export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
@@ -319,8 +320,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H, names);
-  // With her frame the cards stand with their feet in the ground over her belt.
-  const bandTop = FRAMED ? H - FOOT_H - LIP.desk + 2 - card.h - 9 : H - 10 - card.h - 14;
+  // The cards stand with their feet in the ground at the band's foot.
+  const bandTop = H - FOOT_H - LIP.desk + 2 - card.h - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -328,7 +329,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The blocks that `span` of them and the den after them may have, short of `right`.
   const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const span = cap > 0 ? cap : COURSE_SPAN;
-  const fullBlock = Math.floor(Math.min(sized(span, W - EDGE - workW), lerp(96, 112, fy)));
+  const right = W - Math.max(EDGE, SIDE_W + 12);
+  const fullBlock = Math.floor(Math.min(sized(span, right - workW), lerp(96, 112, fy)));
   const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
   const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
   const marks = 26;
@@ -339,11 +341,16 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
-  const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
+  const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
-  // no room past Work, and there it stays under the piles, below Work.
-  const pastWork = work.x + work.w + 10;
-  const undo: Rect = { ...(pastWork + UNDO_W <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: UNDO_W, h: 40 };
+  // no room past Work, and there it stands right under it.
+  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
+  // there, in a row under Work, or over it where UNDO is under it.
+  const pileX = right - PILE_W, third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
+  const piles = undo.x + undo.w + 12 <= pileX && level ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -421,13 +428,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
   const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
-  // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
-  // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
-  const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
-  const right = W - EDGE - RIGHT_COL;
-  // With her frame the hand has the band's whole width, for a card is as wide as its blocks: the piles lie past UNDO.
-  const pastUndo = FRAMED ? W - SIDE_W - 12 - PILE_W : 0;
-  const hand: Rect = FRAMED ? { x: 10, y: bandTop + 9, w: W - SIDE_W - 18, h: card.h } : { x: EDGE + PILE_W + HAND_GAP, y: bandTop + 14, w: right - HAND_GAP - (EDGE + PILE_W + HAND_GAP), h: card.h };
+  // The hand has the band's whole width, for a card is as wide as its blocks.
+  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - SIDE_W - (SIDE_W === 0 ? 20 : 18), h: card.h };
   return {
     size: box.size,
     bar,
@@ -443,7 +445,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     work,
     hand,
     card,
-    piles: FRAMED ? { draw: pile(pastUndo, work.y - 22), discard: pile(pastUndo, work.y + 16), exhausted: pile(pastUndo, work.y + 54) } : { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
+    piles,
     undo,
   };
 }
@@ -481,9 +483,6 @@ export function hitRoom(w: number, h: number): number {
   return HIT_REACH * h + c.knock * Math.min(2.5, 1 + 0.5 * (MOST_BLOWS - 1)) * s + c.shake * s;
 }
 
-/** The room between the hand and the pile at each side of it. */
-const HAND_GAP = 6;
-
 /**
  * The window sizes a page is read at and the least px it may draw words at each: the harness's `SIZE_GRID` and
  * `screen.text-floor`, held equal by test/look.test.tsx. A copy, so that no player loads harness/targets.ts (2026-12-22).
@@ -502,64 +501,46 @@ export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TE
  */
 export const NAMES_LEAST = leastScale(NAME_PX);
 
+/** The least a hand card is laid out at, wide or tall: its name and its words stand there whole at the desk's own size (skin.tsx `readsAt`; test/face-room.test.tsx). */
+export const HAND_LAID = [{ w: 109, h: 157 }, { w: 96, h: 165 }] as const;
 /**
- * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`), and no
- * narrower than its widest at 1440, so its marks leave its picture whole (client/test/face-room.test.tsx); with
- * Names on, no wider than keeps its names at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names
- * spec on hall-8 at 1024 by 768): a hand of ten, each card 80 px, laid out at the widest card's 112 px, drew the names
- * at 7.85 px against the floor of 8.
+ * The size a hand card in `slot` is laid out at, then scaled to its slot: the slot's own, and where that is under
+ * `HAND_LAID`, in a full hand or a small window, that size at the slot's shape; with Names on, no larger than keeps its names
+ * at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names spec on hall-8 at 1024 by 768): a hand of ten,
+ * each card 80 px, laid out at the widest card's 112 px, drew the names at 7.85 px against the floor of 8.
  */
-export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
-  // A card grown past its widest at 1440 keeps its words' size as a longer hand narrows it: laid out at its slot's own.
-  if (slot.w >= HAND_WIDEST) return { w: slot.w, h: slot.h };
-  const card = l.card.w >= HAND_WIDEST ? l.card : { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) };
-  if (!names || slot.w >= card.w * NAMES_LEAST) return card;
-  const w = Math.floor(slot.w / NAMES_LEAST);
-  return { w, h: Math.round(w * 1.4) };
+export function handFull(slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
+  const k = Math.max(names ? NAMES_LEAST : 0, ...HAND_LAID.map((x) => Math.min(1, slot.w / x.w, slot.h / x.h)));
+  if (k === 1) return { w: slot.w, h: slot.h };
+  const w = Math.floor(slot.w / k + 1e-6);
+  return { w, h: Math.round((slot.h * w) / slot.w) };
 }
 
-/**
- * The hand's cards' boxes inside the hand's rect: centred, side by side, never one over another. A hand too full for
- * that draws its cards smaller (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood 78 px apart,
- * and each card's right 18 px lay under the next card; T7 r4 fixer, 2026-12-09, looker-rules 2 and LN37 (5): laid over
- * its neighbour's frame by 5 px, a card of a hand of ten at 1024 by 768 still lay partly under the next).
- */
-/** The least width a card in the hand is drawn at (A3 r1, bold B8): past it, cards overlap rather than shrink. */
-const HAND_LEAST = 80;
+/** The least a block of the hand is drawn wide (A3 r1, bold B8): past it, cards overlap rather than shrink. */
+export const HAND_LEAST = 66;
 
 /** The least of a card the next leaves showing, when the hand overlaps (A3 r1, bold B8). */
 export const HAND_STRIP = 24;
 
-export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): readonly Rect[] {
-  if (n <= 0) return [];
-  const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
-  // A3 r1 cap 2 (bold B8): the hand has no top. Cards shrink to share the band, down to their least width; past that they
-  // keep it and overlap, each a strip in from the last (HAND_STRIP at the most a turn can draw on the page's sizes).
-  // A grown card (`handCardOf`) gives a longer hand its width first, down to its widest at 1440, and keeps its height.
-  const full = l.card.w <= HAND_WIDEST ? l.card.w : Math.max(HAND_WIDEST, Math.min(l.card.w, Math.floor((l.hand.w + 8) / n) - 8));
-  const w = n === 1 || fanned(full) >= full ? full : Math.max(Math.min(full, HAND_LEAST), Math.floor(l.hand.w / n));
-  const h = w === full ? l.card.h : Math.min(l.card.h, Math.round(w * 1.4));
-  const step = fanned(w);
-  const span = step * (n - 1) + w;
-  const x0 = Math.round((l.hand.w - span) / 2);
-  const y = Math.round((l.card.h - h) / 2);
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y, w, h }));
-}
-
-/** The room between two cards of a hand whose cards are as wide as their blocks. */
+/** The room between two cards of the hand. */
 const BLOCKS_GAP = 6;
 /**
- * The hand with her frame: a card is as wide as the blocks it takes, one, two or three (as asked, 2026-12-23), and they stand in one
- * row. `takes`: how many each takes. A full hand narrows every block alike, and a card gives up its picture before a word.
+ * The hand's cards' boxes inside the hand's rect: a card is as wide as the blocks it takes, one, two or three (as asked,
+ * 2026-12-23), and they stand in one row, centred, side by side, none over another (T7 r2 and r4 fixers, 2026-12-09, looker-screen
+ * 2, looker-rules 2: at 1024 by 768 each card's right end lay under the next). `takes`: how many each takes. A full hand
+ * narrows every block alike, down to the least; the hand has no top (A3 r1 cap 2), so past that its cards overlap alike.
  */
-export function blockSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
-  const blocks = takes.reduce((a, n) => a + n, 0);
+export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
+  const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length;
   if (blocks === 0) return [];
-  const one = Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP), wide = (n: number) => n * (one + BLOCKS_GAP) - BLOCKS_GAP;
-  let x = (l.hand.w - wide(blocks)) / 2;
-  return takes.map((n) => {
-    const r = { x: Math.round(x), y: 0, w: Math.floor(wide(n)), h: l.card.h };
-    x += wide(n) + BLOCKS_GAP;
+  const one = Math.max(HAND_LEAST, Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  const over = Math.max(0, wide(blocks) - l.hand.w), last = wide(takes[n - 1]!);
+  // What a card gives to the next: all of them alike, a strip of each left.
+  const step = (k: number) => wide(k) + BLOCKS_GAP - (n < 2 ? 0 : over / (n - 1));
+  let x = over > 0 ? 0 : (l.hand.w - wide(blocks)) / 2;
+  return takes.map((k, i) => {
+    const r = { x: Math.round(over > 0 && i === n - 1 ? l.hand.w - last : x), y: 0, w: Math.floor(wide(k)), h: l.card.h };
+    x += Math.max(HAND_STRIP, step(k));
     return r;
   });
 }
