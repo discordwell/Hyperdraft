@@ -47,6 +47,10 @@ import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeAct
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
+
+/** What a won fight pays, heard one after the other behind the win, in ms: they were all heard at once (2026-12-23). */
+const PAYS = { till: 260, coins: 520 } as const;
+
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Mech = Of<"mech">;
@@ -740,9 +744,10 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   earplugs: () => [],
   megaphoneHit: () => [],
   spareKey: () => [],
-  paid: () => [],
-  paidMixed: () => [],
-  paidRungs: () => [],
+  // The till, once the win is heard (`PAYS`).
+  paid: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
+  paidMixed: () => [{ beat: "sound", sound: "cash.double", after: PAYS.till }],
+  paidRungs: () => [{ beat: "sound", sound: "cash.register", after: PAYS.till }],
   idle: () => [],
 };
 
@@ -921,6 +926,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
+    // Prize money that comes in: with what a won fight pays, behind the till.
+    case "gold":
+      return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
     case "encounterStarted":
     case "encounterEnded":
     case "day":
