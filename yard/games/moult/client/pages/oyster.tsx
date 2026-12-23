@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import { imageOf } from "../stage/fetched.ts";
 import { PLATES } from "./pictures.ts";
 import { OPENS } from "./times.ts";
@@ -39,19 +40,19 @@ export const OYSTER_CSS = `
 /* In the gap it is pulled open by it is dark. */
 .m-oyster[data-opens] img:nth-child(n + 4) { clip-path: ${cut(0, LIP)}; filter: brightness(.16); }
 .m-oyster[data-opens] img:nth-child(5) { filter: none; transform-origin: ${pct(SHUT_HINGE[0])} ${pct(SHUT_HINGE[1])}; animation: m-was ${OPENS.gives}ms both, m-pulled ${OPENS.gives - OPENS.pulled}ms ${OPENS.pulled}ms ease-in-out both; }
-.m-offer:has([data-opens]) .m-tile { animation: m-comes-out ${OPENS.comes}ms calc(${OPENS.gives + 50}ms + var(--nth, 0) * ${OPENS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
-.m-tile:nth-child(2) { --nth: 1; } .m-tile:nth-child(3) { --nth: 2; } .m-tile:nth-child(4) { --nth: 3; }
+main:has([data-opens]) .m-thing-entry { animation: m-comes-out ${OPENS.comes}ms calc(${OPENS.gives + 50}ms + var(--nth, 0) * ${OPENS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-thing-entry:nth-child(2) { --nth: 1; } .m-thing-entry:nth-child(3) { --nth: 2; } .m-thing-entry:nth-child(4) { --nth: 3; }
 `;
 
-/** Fetched while the map is up: it has to lie there as its page comes, and in the moment she takes something. */
-let here = false;
-export const fetchOyster = (): void => void Promise.all([SHUT, OPEN].map((url) => imageOf(url).decode())).then(() => (here = true), () => undefined);
+/** Fetched while the map is up (coming.ts), and with its page at the latest: it has to lie there as that comes, and in the moment she takes something. */
+export const fetchOyster = (): void => [SHUT, OPEN].forEach((url) => void imageOf(url));
+const here = (): boolean => typeof document !== "undefined" && hasCome(SHUT) && hasCome(OPEN);
 
 /** The one that was opened last: she comes back to it from the map or her deck, and it stands open. */
 let opened = "";
 /** Whether the oyster `which` is being opened before her. A press opens it at once, and does what it is on; but while it is shut one on a thing that is in it takes nothing: she has not seen it. */
 export function useOpens(which: string | null): boolean {
-  const [opens, setOpens] = useState(() => which !== null && which !== opened && here);
+  const [opens, setOpens] = useState(() => which !== null && which !== opened && here());
   useEffect(() => {
     if (which !== null) opened = which;
     if (!opens) return;
@@ -59,7 +60,7 @@ export function useOpens(which: string | null): boolean {
     let passed = false;
     const drop = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); };
     const press = (e: Event): void => {
-      if (e.type === "pointerdown" ? performance.now() < gives && (e.target as Element).closest(".m-tile") !== null : passed) { passed = true; drop(e); }
+      if (e.type === "pointerdown" ? performance.now() < gives && (e.target as Element).closest(".m-thing-entry") !== null : passed) { passed = true; drop(e); }
       // The rest of the same press goes with it: a click follows at once, or not at all.
       if (!passed || e.type === "click") end.abort();
       else if (e.type === "pointerup") setTimeout(() => end.abort(), 60);

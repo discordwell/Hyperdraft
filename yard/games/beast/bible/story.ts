@@ -108,7 +108,7 @@ const cast: Bible["cast"] = [
   { id: "boss-2", name: "O-5", role: "boss", gone: "a2-close", want: "her two hundred staff out of the shelters and home, whatever walks out behind them", fear: "a cell of her own", voice: ["This is O-5."] },
   // LN196: the last boss, the SCP Wiki's entry by qntm. The Site's book gives it a number and no name. It is the one
   // thing all night that comes for him, and the last to be afraid of him: of his camera (LN19, LN197).
-  { id: "boss-3", name: "SCP-3125", role: "boss", want: "nobody left who knows what it is", fear: "everybody looking at it at once", voice: ["You have not seen me."] },
+  { id: "boss-3", name: "SCP-3125", role: "boss", want: "nobody left who knows what it is", fear: "everybody looking at it at once" },
   // The voices of one scene (5.5): the old things that answer him, a wrong copy of him, and one guard. Each is met in
   // its own scene, by him.
   { id: "dread-1", name: "the thing in gold", role: "minor", fear: "a wish it has to grant" },
@@ -512,7 +512,7 @@ const act3: Scene[] = [
   {
     // A4 r3, the act-three author (2026-12-21, LN696, LN697): the gate's fight is the Doorman's, in two forms, and then,
     // if the Beast goes in after him, SCP-3125's room. Lines 0-2 play under the first form, 3 and 4 when he lets himself
-    // out, 5 and 6 at the room's open door, and 7 and 8 as it starts. The script in the room is content/act3/script.ts.
+    // out, and 5 as he goes into the room. The script in the room is content/act3/script.ts.
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Front Gate", fight: true,
     states: ["villain.left", "villain.stakes"],
     names: { people: ["villain", "boss-3"], objects: ["obj.camera"] },
@@ -524,10 +524,7 @@ const act3: Scene[] = [
       // 2026-12-21, LN696, the owner's words, exact (content/act3/script.ts UNLOCKED_SAYS is the same line).
       say("villain", "I am the key and guardian of the gate. Past, present, future, all are one in me.", { when: "the turn after he is shut in, unlocking his own cell" }),
       host("He's let himself out, and he isn't a doorman any more. Get the bars on him!"),
-      say("keeper", "That's the room by the gatehouse, and its door's still open.", { when: "at the open door of SCP-3125's room" }),
-      say("keeper", "If you're going in, I'm coming with you."),
-      say("boss-3", "You have not seen me.", { when: "from every corner of the room" }),
-      host("Seen you? You're in my video!"),
+      say("keeper", "If you're going in, I'm coming with you.", { when: "as he goes into SCP-3125's room" }),
     ],
     close: host("He's in a cage he can't open from the inside. The yard's empty, and the gate's shut."),
   },
