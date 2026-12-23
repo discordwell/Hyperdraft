@@ -296,7 +296,7 @@ export class Store<G extends GameShape> {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
-      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
     });
     this.deps.runlog?.setEnabled(this.settings.record);

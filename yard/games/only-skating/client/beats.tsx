@@ -147,7 +147,7 @@ const ENDS_HER = { force: 0.68, after: 70, ms: 1250 } as const;
  * blow (`again`). Where he has no more for her, what follows starts so soon after his boot (`goesOn`), and he goes home under it.
  * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), and what follows starts `after` it.
  */
-export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 480, after: 100 } as const;
+export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 480, after: 80 } as const;
 /** Her board up between her and a blow her Block is there for: it is up when he comes, and down again after his last. */
 const GUARDS = { ms: 1050, more: 290, both: 750 } as const;
 
