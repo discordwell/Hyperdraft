@@ -16,7 +16,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { SumOf } from "./lever.tsx";
+import type { CarWork, FoeHit, PlayAhead } from "../mechanics/train/forecast.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import type { FightObs, Lay, Model, TrainLayout, TurnAhead } from "./shape.tsx";
@@ -78,6 +79,23 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null): Turn
   // On the foe's figure alone: its plate is read, and says what the turn as it stands leaves it.
   return (rest?.on === "foe" && rest.sight === true ? aheadWith(f, { lever: "end", sight: rest.uid }) : null) ?? f.end;
 }
+
+/** What works before the foes act. */
+const FIRST: ReadonlySet<CarWork["when"]> = new Set(["laid", "highball", "end", "burnUp"]);
+/**
+ * What a turn's end comes to, for its notch of the lever: the health the foes will have lost by the player's next choice,
+ * as their plates say it, and the Block the train puts up before they hit, for what it puts up after is no help then. A
+ * card held over a foe or the ground counts with what it does at once, as it does on the plates.
+ */
+export const sumOf = (a: TurnAhead | PlayAhead | null): SumOf | null =>
+  a === null
+    ? null
+    : {
+        deals: a.cars.reduce((n, c) => n + c.deals.reduce((m, d) => m + d.n, 0), "now" in a ? Object.values(a.now.foes).reduce((n, f) => n + f.took, 0) : 0),
+        guards: a.cars.reduce((n, c) => n + (FIRST.has(c.when) ? c.block : 0), "now" in a ? Math.max(0, a.now.block.gained) : 0),
+        heat: a.cars.reduce((n, c) => n + c.heat, 0),
+        buys: a.cars.some((c) => c.when === "highball" && c.deals.length + c.heat + c.block + c.draws + c.energy > 0),
+      };
 
 // ---- the plates -------------------------------------------------------------------------------------------------------
 

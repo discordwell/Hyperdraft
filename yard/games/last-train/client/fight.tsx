@@ -54,7 +54,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import { LAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, meantAt, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadWith, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, meantAt, neverActs, shownAhead, sightX, sumOf, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
@@ -80,7 +80,7 @@ import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLay
 import type { Points } from "./taught.tsx";
 import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey } from "./touch.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, SIGHT_LESSON, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, SIGHT_LESSON, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
@@ -280,8 +280,10 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
   const there = over > 0 && !onlyOver ? "a carriage" : place;
   if (p.aimed) return `Now press ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or press it again to put it back.`;
-  const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto ${place}, or press it and then the carriage: ${laid}` : ` Or put it on ${place} the same way: ${laid}`;
+  const how = p.dead === true ? " It does nothing there." : onlyOver || over > 0 ? " On a loaded one, the old card comes back to your hand." : "";
+  const to = `onto ${onlyOver ? place : "a carriage"} to couple it.${how}`;
+  const play = at === null ? "" : `Drag it ${p.target === null ? "up" : `onto ${at}`} to play it${p.lays === 0 ? "." : ", or "}`;
+  const lay = p.lays === 0 ? "" : at === null ? `Drag it ${to}` : to;
   return `${play}${lay}${owes}${highball}`;
 }
 
@@ -613,15 +615,17 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
 // ---- the ends of the turn ------------------------------------------------------------------------------------------
 
 /** What each notch of the lever shows and does now: its key while it can be pulled, its price by the rules, why it can't be, and what the boiler burns Daisy for there. */
-function notchesOf(fight: FightObs | null, ends: ReturnType<typeof endsOf>, live: boolean): Readonly<Record<Notch, NotchFace>> {
+function notchesOf(fight: FightObs | null, ends: ReturnType<typeof endsOf>, live: boolean, held: HeldOver | null, left: number | null, last: (n: "highball" | "wide", price: number) => boolean): Readonly<Record<Notch, NotchFace>> {
   const burns = (n: Notch): number => fight?.[n]?.daisy.boiler ?? 0;
   const makes = fight?.makes ?? { passes: 1, alight: 2, turns: 1 };
+  // What it comes to with the card held where it is held, else as the turn stands.
+  const sum = (n: Notch) => (fight === null || !live ? null : sumOf((held === null ? null : aheadWith(fight, { lever: n, ...held })) ?? fight[n]));
   const pull = (n: "highball" | "wide", name: string, does: string, hotkey: string): NotchFace => {
     const p = fight?.pulls[n] ?? { energy: 0, cinders: 0, why: null };
-    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
+    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey, sum: p.why === null ? sum(n) : null, short: left !== null && p.energy > left, dark: p.why === null && left !== null && p.energy > left, now: live && p.why === null && ends[n] !== null && last(n, p.energy) && sum(n)?.buys === true };
   };
   return {
-    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), title: "End turn", line: `${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
+    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), title: "End turn", line: `${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E", sum: sum("end") },
     highball: pull("highball", "Highball", highballLine(makes.passes), "H"),
     wide: pull("wide", "Wide open", wideLine(makes), "W"),
   };
@@ -744,7 +748,13 @@ export function Fight(props: Props) {
   const turn = shownAhead(m, rests, heldOver);
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
-  const notches = notchesOf(fight, ends, onNewestTurn(m));
+  // The card held over the train or a foe, before it is let go, and the energy it would leave the lever. One that is only pointed at leaves the notch as it is, for the two are weighed against each other then.
+  const inHand = heldOver === null ? undefined : held?.hand.find((h) => h.uid === heldUid);
+  const left = energy === null ? null : energy - (Number(inHand?.cost ?? 0) || 0);
+  // HIGHBALL is lit from the moment one more card could take its energy, for that is when it is to be read; WIDE OPEN takes all there is, so it is lit once no card can be paid.
+  const can = held?.hand.filter((h) => h.playable) ?? [];
+  const last = (n: "highball" | "wide", price: number): boolean => energy !== null && (can.length === 0 || (n === "highball" && can.some((h) => Number(h.cost ?? 0) > energy - price)));
+  const notches = notchesOf(fight, ends, onNewestTurn(m), heldOver, left, last);
   const foeNames = placedNames(foes, l);
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const resting = (r: Rest) => (on: boolean) => setRest((was) => (on ? r : was !== null && JSON.stringify(was) === JSON.stringify(r) ? null : was));
@@ -1061,7 +1071,6 @@ export function Fight(props: Props) {
         onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
         onAgain={() => send({ kind: "turnBack" })}
       />
-      {lesson === null && !taught.off && phone === null && choice === null && lever.hub.x - 201 * lever.k - handTo >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
       {working !== null && <Comes place={working} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
@@ -1193,18 +1202,6 @@ function AimSight(props: { readonly foe: EnemyView; readonly line: string; reado
         <ActionButton actionKey={props.actionKey} tip={tip} control="aim-sight" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none" }}>{null}</ActionButton>
       </span>
     </Rests>
-  );
-}
-
-/** The two notches past End turn in a few words, left of the grip, once the lesson is over. */
-const REMINDER = { w: 150, gap: 14 } as const;
-function Reminder(props: { readonly right: number; readonly bottom: number }) {
-  return (
-    <span data-lever-reminder="" data-words="line" style={{ position: "absolute", right: props.right, bottom: props.bottom, width: REMINDER.w, textAlign: "right", fontSize: 13, lineHeight: 1.35, color: "var(--paper)", opacity: 0.8, pointerEvents: "none" }}>
-      {LEVER_REMINDER.map((x) => (
-        <span key={x} style={{ display: "block" }}>{x}</span>
-      ))}
-    </span>
   );
 }
 
