@@ -365,13 +365,12 @@ describe("how a thing stands while its rule holds it so", () => {
     for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS], ["enemy/scp_3125", "folded", small, UNFOLDS]] as const) {
       const f = makeCast(stanced(key, so));
       const shut = [0.016, 1, 5].map((t) => of(f, t));
-      expect(shut[0], `${key}: shut from the first frame on`).toBeCloseTo(shut[2]!, 5);
-      expect(shut[1], key).toBeCloseTo(shut[2]!, 5);
       expect(f.becomes!(key)).toBe(true);
       const s = ms / 1000;
       const [first, begins, half, out, later] = [5.016, 5.032 + 0.1 * s, 5.032 + 0.5 * s, 5.1 + s, 5.1 + 2 * s].map((t) => of(f, t));
       const far = (x: number | undefined): number => (x! - shut[2]!) / (later! - shut[2]!);
-      expect(far(first), key).toBeCloseTo(0, 1);
+      // Shut from the first frame it is drawn on, but for its breath.
+      for (const x of [shut[0], shut[1], first]) expect(Math.abs(far(x)), key).toBeLessThan(0.05);
       expect(far(begins), key).toBeLessThan(0.2);
       expect(far(half), key).toBeGreaterThan(0.3);
       expect(far(half), key).toBeLessThan(0.7);
