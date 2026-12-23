@@ -72,3 +72,17 @@ export function handRow(n: number, room: number, card: { readonly w: number; rea
   const w = Math.min(card.w, Math.max(CARD_LEAST, room - (k - 1) * SPINE_LEAST));
   return lay(w, (room - w) / (k - 1), true);
 }
+
+/**
+ * The slots of a hand in a row with room to spare (`handRow`): a card is as wide as stands the whole hand side by side,
+ * from `card`'s width up to `most`'s, and as tall as `most` wherever it is wider than `card`; a hand past that is laid at
+ * `card`'s size as before. The row is `most.h` tall, and every card stands on its foot. Regression (a hand of five at 1728
+ * by 934, 2026-12-22): it stood as cards 124 px wide, words of 11 px, in a row 1330 px wide. Three games had each written
+ * this by then, and two had not.
+ */
+export function roomyRow(n: number, room: number, card: { readonly w: number; readonly h: number }, most: { readonly w: number; readonly h: number }, gap: number, least = 0, rule: RowRule = {}): readonly HandSlot[] {
+  const k = Math.max(least, n, 1);
+  const w = Math.min(most.w, Math.floor((room - (k - 1) * gap) / k));
+  if (w > card.w) return handRow(n, room, { w, h: most.h }, gap, least, rule);
+  return handRow(n, room, card, gap, least, rule).map((s) => ({ ...s, y: s.y + most.h - card.h }));
+}

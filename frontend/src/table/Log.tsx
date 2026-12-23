@@ -28,11 +28,11 @@ export function toYou(said: string): string {
   });
 }
 
-/** "Your", "Warrior's"; where both play the same deck, "Their". */
+/** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */
 export function whose(page: Omit<Page, 'steps'>, who: Who): string {
   const name = nameOf(page, who);
   if (name === 'You') return 'Your';
-  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}${name.endsWith('s') ? "'" : "'s"}`;
 }
 
 /** Who won, as the page says it. */
@@ -100,7 +100,7 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
     at = one.board;
   }
   if (step.undoes === null) {
-    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
+    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter((name) => name && !game.saysGone?.(step, name));
     if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;

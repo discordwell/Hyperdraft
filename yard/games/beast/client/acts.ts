@@ -1,0 +1,102 @@
+// The game a page reads, and the set-ups the frames and tests stand on (A4 r1, the integrator, 2026-12-19): the pack
+// holds the three acts (content/fights.ts joins them), so a page reads the pack under its run's tuning, and a state is
+// moved to the start of Act 2 or 3 as the core starts an act (`atAct`) for a page that needs no act before it played.
+// This file stands where G2's three-act fixture stood (fixtures.ts, gone with A4's acts in the pack).
+
+import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, RelicId } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
+import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
+import { ACT_THREE } from "../content/act3/index.ts";
+import { actThreeThingId } from "../content/act3/things.ts";
+import { HARD, LOOSE } from "../content/fights.ts";
+import { game } from "../content/index.ts";
+
+export { RUTH_HELD };
+
+/**
+ * The later acts' bosses a frame asks for by name: the Director's room and the front gate, and the bosses' things. A4 r3
+ * (LN696, LN697): the gate's fight opens on the Doorman alone; SCP-3125 is behind the door of its room, after him.
+ */
+export const BOSSES_LATER: {
+  readonly cases: { readonly director: CaseId; readonly gate: CaseId };
+  readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly unlocked: EnemyId; readonly scp3125: EnemyId };
+} = {
+  cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback },
+  enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), scp3125: actThreeThingId("scp_3125") },
+};
+
+/**
+ * The game a state is observed and stepped against: the pack under the run's tuning (core `gameForRun`, one Game object
+ * for each tuning). The engine (engine.tsx) and the frames (facts.tsx) read every state's game here.
+ */
+export function gameOf(s: Pick<GameState, "run">): Game {
+  return gameUnder(s.run.tuning);
+}
+
+/** The pack under a tuning (absent: the game's default). */
+const gameUnder = (tuning: string | undefined): Game => gameForRun(game, tuning === undefined ? {} : { tuning });
+
+/** The same game for a page, read off an observation's run (its tuning). Null (no run): the pack. */
+export function gameAt(o: { readonly run: { readonly tuning?: string | { readonly name: string } | null } } | null): Game {
+  if (o === null) return game;
+  const t = o.run.tuning;
+  // An observation names its run's tuning as an object (core `RunView.tuning`); a state's run by its name.
+  return gameUnder(t === undefined || t === null ? undefined : typeof t === "string" ? t : t.name);
+}
+
+/**
+ * How many cards Read makes better in this run: the pack's, with what the trophies held change (Reading Glasses: one
+ * more), as the engine counts it (core `economyValue`, which reads only the run's trophies). Regression (beast-wiki,
+ * 2026-12-20): the Rest room's choice and the plan's tooltip said the pack's number with Reading Glasses held.
+ */
+export function studyCount(o: { readonly run: { readonly tuning?: string | { readonly name: string } | null; readonly relics: readonly { readonly relic: RelicId }[] } }): number {
+  const g = gameAt(o);
+  return adjusted(g, { relics: o.run.relics.map((r) => r.relic) } as unknown as GameState["run"], "studyUpgrades", g.content.economy.studyUpgrades);
+}
+
+/** Whether Ruth is held now (story 6.4): the run is in Act 2 and holds `RUTH_HELD`, set as its middle room closes. */
+export function ruthHeld(o: { readonly run: { readonly act: number; readonly flags: readonly string[] } } | null): boolean {
+  return o !== null && o.run.act === 2 && o.run.flags.includes(RUTH_HELD);
+}
+
+/** A new run of the pack (the engine's, with a fresh profile); the same setup gives the same state. */
+export function packRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }): GameState {
+  return newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile: NEW_PROFILE, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
+}
+
+/** The Hard rooms of the acts before `act`, in act order: those `atAct`'s `walked` counts from. */
+const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cases[c]!.act < act);
+
+/**
+ * `s` moved to the start of `act` as the core starts an act, with no seam told: the act's plan made from the run's seed
+ * (core `makeMap`), its day 1, its first row open; health, deck, prize money, trophies and flags kept. For a page of Act
+ * 2 or 3 that no frame needs the acts before it played for. `walked`: Hard rooms walked past in the acts before, the
+ * first `walked` of them in order, whose things then wait at the front gate (their flags set).
+ *
+ * The act starts as core's `endDay` starts the next act, less the seam and its heal (core run/days.ts): the act's own
+ * counts reset, a card that lasts an act gone, and day 1 started, whose row scenes then show and whose one stop (the
+ * cold open) is gone straight on to.
+ */
+export function atAct(s: GameState, act: 2 | 3, walked = 0): GameState {
+  const before = hardBefore(act);
+  if (!Number.isInteger(walked) || walked < 0 || walked > before.length) throw new Error(`acts.ts: Act ${act} has 0 to ${before.length} Hard rooms behind it, not ${walked}`);
+  const g = gameOf(s);
+  const def = g.content.acts.find((a) => a.act === act)!;
+  const out = structuredClone(s);
+  const run = out.run;
+  for (const c of before.slice(0, walked)) if (!run.flags.includes(LOOSE[c]!)) run.flags.push(LOOSE[c]!);
+  run.act = act;
+  run.day = 1;
+  delete run.map;
+  run.leads = [];
+  run.offDutyLeft = economyValue(g, run, "offDutyPerAct");
+  run.actLog = { followed: 0, lastOffDuty: 0 };
+  run.fenceVisits = 0;
+  for (const card of Object.values(run.deck)) if (card.lifetime === "act") delete run.deck[card.uid];
+  out.screen = { screen: "board" };
+  const sim = { game: g, state: out, log: createLog(false) };
+  if (actKeepsKit(g, run)) startKit(sim, def);
+  startDay(sim);
+  return out;
+}

@@ -7,7 +7,9 @@ import type { CardUid, CardView } from "@yard/core";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
+import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, trayStack, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
+import { frameOf } from "../../src/shared/layout/screens.ts";
+import { STAGE } from "../../src/shared/layout/encounter.ts";
 
 const view = (uid: number): CardView => ({ uid: uid as CardUid, name: `C${uid}` }) as unknown as CardView;
 const pending = (win: readonly number[], rev: readonly number[]): ScryPending => ({ choice: "scryPlace", window: win.map(view), revealed: rev.map(view), shuffledAt: null, by: null });
@@ -111,6 +113,47 @@ describe("the scry panel's geometry", () => {
         }
       });
       }
+
+  // Regression (unit hermark-phone, verify r2): at 750 by 340 the tray's cards were taller than the tray, so with two
+  // sent there the stack rose 72 px over the panel's head and the top card lay over DONE: a tap on DONE met the card and
+  // the scry could not be finished by touch.
+  it("keeps the tray's cards inside the panel and under the tray's top on a phone, however many are sent", () => {
+    for (const [w, h] of [[660, 340], [750, 340], [800, 360], [844, 390], [932, 430]] as const) {
+      const r = frameOf({ w, h });
+      if (!r.ok || r.frame.form !== "phone") throw new Error(`${w}x${h} is no phone frame`);
+      for (const foes of [1, 4])
+        for (const hand of [3, 5, 10]) {
+          const l = encounterLayout(r.frame, { heights: Array(foes).fill(1), tallest: 1, hand, spendSlots: 1, augie: STAGE.detectiveX });
+          for (const shown of [1, 2, 3, 5, 8]) {
+            const g = scryGeometry(l, shown);
+            const tray = trayRect(g);
+            for (let n = 1; n <= shown; n++) {
+              const s = trayStack(g, n, true);
+              // Each card under the last shows its edge, where the tray has room for one.
+              if (n > 1 && s.card.w < tray.w - 16) expect(s.step + s.dx, `${n} of ${shown} sent at ${w}x${h}: one over another`).toBeGreaterThan(0);
+              for (let i = 0; i < n; i++) {
+                const top = tray.y + s.first + i * s.step;
+                const at = `${n} of ${shown} sent, card ${i}, at ${w}x${h}`;
+                expect(top, `under the tray's top: ${at}`).toBeGreaterThanOrEqual(tray.y + 30);
+                expect(top + s.card.h, `inside the panel: ${at}`).toBeLessThanOrEqual(g.panel.h);
+                expect(8 + i * s.dx + s.card.w, `inside the tray's width: ${at}`).toBeLessThanOrEqual(tray.w - 8 + 0.01);
+                // A press as large as the row's cards are, and a tap's size where they are.
+                expect(Math.min(s.card.w, s.card.h), `a press: ${at}`).toBeGreaterThanOrEqual(Math.min(44, g.card.w) - 1);
+              }
+            }
+          }
+        }
+    }
+  });
+
+  it("stacks the tray's cards on the desk as it did", () => {
+    const g = scryGeometry(layoutAt(1440, 900), 5);
+    const tray = trayRect(g);
+    for (let n = 1; n <= 5; n++) {
+      const card = { w: tray.w - 16, h: Math.round((tray.w - 16) * (g.card.h / g.card.w)) };
+      expect(trayStack(g, n)).toEqual({ card, first: 34, step: n <= 1 ? 0 : Math.min(card.h * 0.36, (tray.h - 40 - card.h) / (n - 1)), dx: 0 });
+    }
+  });
 
   it("eight cards stand in one row at 1024 by 768", () => {
     expect(scryGeometry(layoutAt(1024, 768), 8).rows).toBe(1);

@@ -3,8 +3,13 @@
 // again); a lost run's is not, its last page's only control going back to the title (ask T7-title-pages).
 
 import { describe, expect, it } from "vitest";
+import type { Kept } from "../src/app/early.ts";
+import { titleOf } from "../src/app/early-draw.tsx";
+import type { GameClient, GameShape } from "../src/game.ts";
+import { boxOf } from "../src/layout/screens.ts";
 import { memoryStore } from "../src/session/save.ts";
 import type { TinyShape } from "./fixture/engine.ts";
+import { tiny } from "./fixture/game.tsx";
 import { choose, rand, testStore } from "./helpers.ts";
 import type { Store } from "../src/app/store.ts";
 
@@ -31,8 +36,11 @@ describe("a reload on a run's ending", () => {
       const got = playOut(store, clock, seed, seed % 2 === 0 ? "greedy" : "random");
       if (got === null || ends[got] !== undefined) continue;
       const again = testStore({ storage, speed: "instant" }).store;
-      const offered = again.getSnapshot().shell.save.kind === "ok";
+      const { save } = again.getSnapshot().shell;
+      const offered = save.kind === "ok";
       ends[got] = offered;
+      // The title is told it is won, so that it can say what is left of it.
+      if (save.kind === "ok") expect(save.won).toBe(true);
       if (got === "won") {
         expect(again.continueRun()).toBe(true);
         expect(again.getSnapshot().obs?.result).toBe("won");
@@ -40,5 +48,22 @@ describe("a reload on a run's ending", () => {
       }
     }
     expect(ends).toEqual({ won: true, lost: false });
+  });
+});
+
+// Regression (2026-12-22, from play): after a win CONTINUE stood first on the title, and all it did was play
+// the ending again.
+describe("the title over a saved run", () => {
+  const buttons = (save: Kept["save"], size: { w: number; h: number }): string[] => {
+    const fit = boxOf(size, tiny.forms ?? ["desk", "phone"]);
+    if (!fit.ok) throw new Error("no box");
+    const html = titleOf(tiny as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(fit.box);
+    return [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim()).slice(0, 2);
+  };
+
+  it("goes back to one that goes on, and over one that is won begins the next first and says what is left of the other", () => {
+    expect(buttons(true, { w: 1440, h: 900 })).toEqual(["CONTINUE", "NEW RUN"]);
+    expect(buttons("won", { w: 1440, h: 900 })).toEqual(["NEW RUN", "SEE THE ENDING"]);
+    expect(buttons(false, { w: 1440, h: 900 })[0]).toBe("NEW RUN");
   });
 });

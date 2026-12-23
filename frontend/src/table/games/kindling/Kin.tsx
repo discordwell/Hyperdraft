@@ -55,7 +55,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.aimed?.kind === 'attack' && left < health;
-  const room = front ? plan.cup.room : 104 * (plan.wide ? 1 : 0.39);
+  const room = plan.cup.room[front ? 'front' : 'bench'];
   const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
   const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];

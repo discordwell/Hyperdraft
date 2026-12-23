@@ -11,7 +11,8 @@ import type { PoseName } from './paint/poses';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { PlainRoom } from './Plain';
 import rules from './rules.json';
-import { Tag, Token } from './Signs';
+import { Patch, Tag, Token } from './Signs';
+import type { Breed } from './types';
 
 /** A picture drawn for `w` by `h` that fills the box it is given. */
 function Scene({ w, h, cover = false, className = '', of, children }: { w: number; h: number; cover?: boolean; className?: string; of?: string; children: ReactNode }) {
@@ -76,35 +77,61 @@ export function TrickPicture() {
       {each(800, sun.y + sun.h + 30 * BIG, rules.sunbeam, 'a cat')}
       {each(you.couch.x + you.couch.w / 2 - (BIG - 1) * 60, you.couch.y - 96, `+${rules.couch}`, 'for your cats', true)}
       <div className="cats-intro-token" style={{ left: 640 - 95 * BIG, top: sill - 210 * BIG }}><Token place="sunbeam" size={190 * BIG} /></div>
-      <span className="cats-at cats-intro-home" style={{ left: beam.x - 130 * BIG, top: beam.y }}><Cat k="biscuit" pose="curl" u={1.9 * BIG} first /></span>
+      <span className="cats-at cats-intro-home" style={{ left: beam.x - 130 * BIG, top: beam.y }}><Cat k="delilah" pose="curl" u={1.9 * BIG} first /></span>
       <span className="cats-at cats-intro-home" style={{ left: beam.x + 150 * BIG, top: beam.y + 12 }}><Cat k="brigadier" pose="stretch" u={1.7 * BIG} first /></span>
-      {meets('biscuit', stand.foe.x + 40, 7, beam.x - 130 * BIG, false)}
+      {meets('delilah', stand.foe.x + 40, 7, beam.x - 130 * BIG, false)}
       {meets('brigadier', stand.you.x - 20, 11, beam.x + 150 * BIG, true)}
     </Scene>
   );
 }
 
 const ROUND: [string, number, number, PoseName, PoseName, boolean][] = [
-  ['dinners', 252, 214, 'eatfront', 'curl', false], ['toby', 392, 214, 'eatfront', 'sprawl', true], ['cinnamon', 178, 274, 'eat', 'belly', false], ['snuggles', 462, 274, 'eat', 'sprawl', true],
+  ['landlord', 252, 214, 'eatfront', 'curl', false], ['ottoman', 392, 214, 'eatfront', 'sprawl', true], ['biscuit', 178, 274, 'eat', 'belly', false], ['pomf', 462, 274, 'eat', 'sprawl', true],
 ];
 
-/** What the bowl holds, and what one cat more does to everybody there. */
+/** The four patches, each on a cat that does what its kind does: it leads better, it goes home, the small one wins, nobody sees it. */
+function Kinds({ w, h }: { w: number; h: number }) {
+  const floor = h - (SMALL ? 46 : 42), u = SMALL ? 0.94 : 0.86, mid = SMALL ? w * 0.62 : w * 0.56;
+  const sits = (k: string, x: number, n: number, won: boolean, size = u) => (
+    <span className="cats-at" style={{ left: x, top: floor }}><Cat k={k} pose="sit" mood={won ? 'up' : 'back'} u={size} first /><Tag r={21 * size + 2} won={won} style={{ left: 0, top: -46 * size }}>{n}</Tag></span>
+  );
+  const kind = (of: Breed, children: ReactNode) => (
+    <div className="cats-kinds" data-kind={of} style={{ width: w, height: h }}>
+      <i style={{ top: floor - 16 }} />
+      {children}
+      <Patch of={of} size={SMALL ? 66 : 50} style={{ position: 'absolute', left: 8, top: 8 }} />
+      <b>{rules.kinds[of]}</b>
+    </div>
+  );
+  return (
+    <div className="cats-intro-kinds" data-small={SMALL ? '' : undefined}>
+      {kind('sleek', sits('brigadier', mid, 9 + rules.leads, true))}
+      {kind('fluffy', <>
+        <Drawing name="couch" u={u} style={{ left: mid, top: floor - 2 }} />
+        <span className="cats-at cats-intro-walks" style={{ left: mid - 34, top: floor }}><Cat k="biscuit" pose="leap" u={u * 0.84} first /></span>
+        <span className="cats-at cats-intro-lies" style={{ left: mid, top: floor - 24 * u }}><Cat k="biscuit" pose="curl" u={u * 0.72} first /></span>
+      </>)}
+      {kind('scrappy', <>{sits('brigadier', mid + w * 0.2, 9, false, u * 0.92)}{sits('earl', mid - w * 0.16, 5, true, u * 0.92)}</>)}
+      {kind('sneaky', <><Drawing name="blanket" u={u} style={{ left: mid, top: floor }} /><Tag r={21 * u + 2} style={{ left: mid, top: floor - 44 * u }}>?</Tag></>)}
+    </div>
+  );
+}
+
+/** What each patch says; and what the bowl holds, and what one cat more does to everybody there. */
 export function HousePicture() {
+  const W = 640, H = SMALL ? 522 : 340, row = SMALL ? 162 : 176, z = SMALL ? 0.68 : 0.57;
   const back = ROUND.slice(0, 2), front = ROUND.slice(2);
   const well = ([k, x, y, pose, , flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={1.35} pose={pose} flip={flip} />;
   const ill = ([k, x, y, , pose, flip]: (typeof ROUND)[number]) => <Sat key={k} k={k} x={x} y={y} u={1.35} pose={pose} flip={flip} mood="sick" />;
+  const side = (left: number, children: ReactNode) => <div style={{ position: 'absolute', left, top: H - 340 * z, width: W, height: 340, transform: `scale(${z})`, transformOrigin: '0 0' }}>{children}</div>;
   return (
-    <Scene w={640} h={SMALL ? 460 : 340} cover className="cats-intro">
+    <Scene w={W} h={H} cover className="cats-intro">
       <div className="cats-intro-floor" />
-      <div className="cats-intro-well">
-        {back.map(well)}<BowlAt x={322} y={262} w={186} fill={1} />{front.map(well)}
-        <Plate n={rules.holds * rules.bowl} x={322} y={62} h={76} />
-      </div>
-      <span className="cats-at cats-intro-comes" style={{ left: 330, top: 326 }}><Cat k="kevin" pose="leap" u={1.35} flip first /></span>
-      <div className="cats-intro-ill">
-        {back.map(ill)}<BowlAt x={322} y={262} w={186} fill={1.5} sick />{front.map(ill)}<Sat k="kevin" x={330} y={330} u={1.35} pose="belly" mood="sick" />
-        <Plate n={(rules.holds + 1) * rules.sick} x={322} y={62} h={76} sick />
-      </div>
+      {side(-322 * z + 136, <>{back.map(well)}<BowlAt x={322} y={262} w={186} fill={1} />{front.map(well)}</>)}
+      {side(-322 * z + 456, <>{back.map(ill)}<BowlAt x={322} y={262} w={186} fill={1.5} sick />{front.map(ill)}<Sat k="eduardo" x={330} y={330} u={1.35} pose="belly" mood="sick" /></>)}
+      <Plate n={rules.holds * rules.bowl} x={274} y={H - 128} h={SMALL ? 60 : 48} />
+      <Plate n={(rules.holds + 1) * rules.sick} x={592} y={H - 128} h={SMALL ? 60 : 48} sick />
+      <Kinds w={SMALL ? W / 2 : W / 4} h={row} />
     </Scene>
   );
 }

@@ -1,7 +1,10 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
-import { Painting, Stat, usePlay } from '../../kit';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { Stat, usePlay } from '../../kit';
+import { openTo } from '../../kit/acting';
+import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
+import { ready } from './paintings';
 import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
 import type { Card, DuelBoard } from './types';
 
@@ -35,14 +38,23 @@ export function Chip({ children, tone, solid: full, className = '', title }: { c
   return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} title={title}>{children}</span>;
 }
 
+/** Your monsters that could still attack and will not once the card in your hand is played: it ends the battle. */
+export function useStopped(): string[] {
+  const { board, hold, aimed, table } = usePlay<DuelBoard>();
+  if (!board.ends_battle?.length) return [];
+  const may = aimed ? [aimed] : hold ? openTo(table.moves, hold) : [];
+  if (!may.length || !may.every((m) => board.ends_battle!.includes(m.id))) return [];
+  return board.you.monsters.filter((id): id is string => id !== null && id !== may[0].source && board.cards[id].ready === true);
+}
+
 /** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */
 export function Strength({ id, card }: { id: string; card: Card }) {
-  const atk = card.stands === 'atk';
+  const atk = card.stands === 'atk', stopped = useStopped().includes(id);
   const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready} className="yg-strength">
-      <Sign name={atk ? 'blade' : 'shield'} />
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className={`yg-strength ${stopped ? 'yg-stopped' : ''}`}>
+      <Sign name={stopped ? 'no' : atk ? 'blade' : 'shield'} />
       {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
@@ -73,7 +85,14 @@ export function Passed({ card }: { card: Card }) {
 /** What is on the top of a card's block. */
 export function Top({ card, width, faded }: { card: Card | undefined; width: number; faded?: boolean }) {
   if (!card || card.hidden) return <Spiral />;
-  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Painting art={card.art} width={width}><Spiral /></Painting></span>;
+  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Art art={card.art} width={width} /></span>;
+}
+
+/** Its painting; one that is there already is drawn at once, and not after a blank moment each time the card is drawn anew. */
+function Art({ art, width }: { art: string | null | undefined; width: number }) {
+  const [broken, setBroken] = useState(false), src = art && pic(art, width);
+  if (!src || broken) return <span className="t-painting t-blank"><Spiral /></span>;
+  return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */

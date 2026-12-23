@@ -1,0 +1,317 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Wake Cartography</title><style>:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#dff3f4;background:#06111a}*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#183c4a 0,#081722 58%,#050d14 100%)}button,select,input{font:inherit;color:inherit}button{cursor:pointer}#app{height:100vh;display:grid;grid-template-rows:58px 1fr 176px;gap:8px;padding:8px}.top{display:flex;align-items:center;gap:14px;padding:0 14px;background:#102a38dd;border:1px solid #3d7380;border-radius:14px;box-shadow:0 12px 35px #0006;position:relative;z-index:3}.brand{font-size:20px;font-weight:900;color:#ffd477;letter-spacing:.08em}.sub{font-size:12px;color:#8fb4bd}.spacer{flex:1}.stat{padding:6px 10px;border-left:1px solid #3d7380;font-size:12px}.stat b{color:#ffd477;font-size:16px}.menu{position:relative}.menu summary{list-style:none;border:1px solid #5d8e98;border-radius:9px;padding:8px 10px;background:#183b49;min-height:42px}.menu summary::-webkit-details-marker{display:none}.menu-panel{position:absolute;right:0;top:46px;width:250px;padding:12px;background:#102a38;border:1px solid #5d8e98;border-radius:12px;box-shadow:0 16px 35px #0009;display:grid;gap:8px}.menu-panel label{font-size:11px;color:#9bbbc1}.menu-panel select,.menu-panel input{display:block;width:100%;padding:7px;background:#071822;border:1px solid #3d7380;border-radius:7px}.menu-panel button{min-height:42px;background:#29717a;border:1px solid #75d8d2;border-radius:8px}.board-wrap{min-height:0;position:relative;border:1px solid #3b707b;border-radius:16px;background:linear-gradient(150deg,#0b2531,#06121c);overflow:hidden;box-shadow:inset 0 0 80px #0008}.board-wrap canvas{width:100%;height:100%;display:block;touch-action:none}.hud{position:absolute;left:14px;top:14px;width:300px;padding:12px;background:#0b202ddd;border:1px solid #4b8590;border-radius:12px;backdrop-filter:blur(5px);pointer-events:none}.hud h2{margin:0 0 5px;color:#ffd477;font-size:15px}.hud p{margin:0;color:#aac4c8;font-size:11px}.forecast{margin-top:8px;padding:8px;border-radius:9px;background:#06151eaa;border:1px solid #295866}.forecast-main{display:flex;align-items:baseline;gap:8px;color:#8ee8a6}.forecast-main b{font-size:28px}.forecast-main span{font-size:12px}.forecast-sub{font-size:11px;color:#9bbbc1}.planline{margin-top:8px;font-size:12px;color:#dff3f4;min-height:17px}.artifacts{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}.artifacts span{font-size:10px;color:#ffd477;border:1px solid #7a6441;padding:3px 5px;border-radius:6px;background:#332b1c99}.board-actions{position:absolute;right:14px;bottom:14px;display:flex;gap:8px;z-index:2}.board-actions button{min-height:48px;padding:0 18px;border:1px solid #78a4ab;border-radius:10px;background:#183d4b;box-shadow:0 5px 14px #0008;font-weight:800}.board-actions #end{background:#d28348;color:#101b20;border-color:#ffd477}.board-actions button:disabled{opacity:.35}.hand{min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.card{position:relative;min-width:0;text-align:left;overflow:hidden;padding:8px 8px 7px 10px;border:1px solid #477887;border-radius:11px;background:linear-gradient(145deg,#183d4c,#102734);box-shadow:0 5px 0 #030b10;color:#dff3f4}.card:hover,.card.armed{border-color:#73e6d2;box-shadow:0 0 0 2px #73e6d255,0 5px 0 #030b10;transform:translateY(-2px)}.card:disabled{opacity:.35}.card-key{position:absolute;right:7px;top:5px;border:1px solid #5d8e98;padding:1px 5px;border-radius:5px;font-size:10px;color:#a3c1c5}.card-icon{font-size:23px;line-height:20px;color:#ffd477;margin-right:6px}.card strong{display:inline;font-size:13px;color:#ffd477}.card em{display:block;font-style:normal;color:#8ee8a6;font-size:10px;margin-top:2px}.card small{display:block;font-size:10px;line-height:1.2;margin-top:5px;color:#d0e4e5}.result[hidden]{display:none}.result{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#06131ddd;backdrop-filter:blur(3px);font-size:18px}.result b{font-size:32px;color:#ffd477}.result span{color:#b7cdd0}.result button{min-height:46px;padding:0 28px;border:1px solid #7be0d4;border-radius:10px;background:#23717a;font-weight:800}
+@media(max-width:900px){#app{grid-template-rows:46px 1fr 116px;gap:5px;padding:5px}.top{padding:0 7px;border-radius:9px;gap:6px}.brand{font-size:13px;letter-spacing:.04em}.sub{display:none}.stat{padding:4px 6px;font-size:10px}.stat b{font-size:12px}.menu summary{min-height:34px;padding:5px 8px;font-size:11px}.menu-panel{right:-2px;top:38px;width:210px}.board-wrap{border-radius:10px}.hud{left:6px;top:6px;width:190px;padding:7px;border-radius:8px}.hud h2{font-size:12px}.hud p{font-size:9px}.forecast{margin-top:4px;padding:5px}.forecast-main b{font-size:20px}.forecast-main span,.forecast-sub{font-size:9px}.planline{font-size:9px;margin-top:4px}.artifacts span{font-size:8px;padding:2px}.board-actions{right:6px;bottom:6px;gap:5px}.board-actions button{min-height:42px;padding:0 10px;font-size:11px}.hand{gap:4px}.card{padding:5px 4px 4px 6px;border-radius:7px}.card-icon{font-size:15px;line-height:14px}.card strong{font-size:9px;line-height:1.05}.card em,.card small{font-size:8px}.card small{margin-top:3px}.card-key{right:3px;top:2px;font-size:8px;padding:0 3px}}
+</style></head><body><div id="app"><header class="top"><div class="brand">WAKE CARTOGRAPHY</div><div class="sub">routes become weapons</div><div class="spacer"></div><div class="stat"><span id="turn">TURN 1</span></div><div class="stat">HULL <b id="hull">30/30</b></div><div class="stat"><span id="energy">3 energy</span></div><details class="menu"><summary>☰</summary><div class="menu-panel"><label>Fight<select id="fight"><option value="first">First Light</option><option value="hard">Crosscurrent</option><option value="boss">The Loom</option></select></label><label>Deck<select id="deck"><option value="starter">starter</option><option value="wakewright">wakewright</option><option value="harrier">harrier</option><option value="anchor">anchor</option><option value="bridge">bridge</option></select></label><label>Seed<input id="seed" type="number" min="1" value="1"></label><button id="new">New seed</button></div></details></header><main class="board-wrap"><canvas id="board" aria-label="Drag the ship to plot a course"></canvas><section class="hud"><h2 id="fightName">First Light</h2><p>Drag the hull. Touch a card, then a glowing foe or tile. Arcs and shot lines are the exact forecast.</p><div id="forecast" class="forecast"></div><div id="planline" class="planline"></div><div id="artifacts" class="artifacts"></div></section><div class="board-actions"><button id="undo">Undo Z</button><button id="end">End Turn ↵</button></div><div id="result" class="result" hidden></div><div id="tip" class="tip"></div></main><footer id="hand" class="hand"></footer></div><script>const T=(function(){const meta = {
+  id: 'freec',
+  title: 'Wake Cartography',
+  heart: 'Every course leaves a ribbon in space that becomes the next shot, trap, and steering wheel.'
+}
+
+const FIGHTS = [
+  { id: 'first', name: 'First Light', what: 'Three soft ships teach ribbons and side-fire.' },
+  { id: 'hard', name: 'Crosscurrent', what: 'Five movers with ram, orbit, gunner, and sweep wishes.' },
+  { id: 'boss', name: 'The Loom', what: 'A weaving command ship and three escorts make the route itself the target.' }
+]
+
+const CARD_NUMBERS = {
+  ping: { base: 2, moved: 6, range: 5, mark: 2 }, wakecut: { move: 2, damage: 3 }, brace: { shield: 6, wakeShield: 2 }, turnfire: { damage: 5, range: 4 }, ramjet: { move: 2, damage: 4 },
+  wakebrand: { base: 1, wakeBonus: 10 }, retrace: { range: 3, damage: 4 }, wakeburst: { cost: 1, damage: 6 }, lantern: { range: 4, damage: 2 },
+  crossfire: { side: 8, front: 3, range: 6 }, slipangle: { move: 1, damage: 3 }, oversteer: { move: 2, damage: 2 }, pursuit: { base: 3, movedBonus: 7 }, splitshot: { damage: 2, count: 2, range: 4 }, rudder: { move: 1, damage: 3 },
+  towline: { range: 5, pull: 1, base: 4, wakeDamage: 8 }, gravitywell: { turns: 3, range: 5, pull: 1 }, ballast: { shield: 8, damage: 3 }, keelshot: { range: 6, damage: 8 }, mooring: { shield: 5, damage: 8 }, anchorpoint: { turns: 2, range: 2, damage: 3 },
+  crosswake: { range: 2, damage: 4, wakeDamage: 2 }, dragnet: { pull: 1, damage: 2, count: 2 }, slipstream: { move: 2, damage: 2, shield: 2 }
+}
+
+const CARDS = {
+  ping: { name: 'Signal Burst', cost: 1, text: 'Deal 2, or 6 if the foe is on your route wake, to a foe in range 5. Mark it for +2 on your next hit.', build: 'starter', job: 'marks one distant target for a later hit' },
+  wakecut: { name: 'Wake Cut', cost: 1, text: 'Move 2 ahead. Leave wake and deal 3 to each foe crossed.', build: 'starter', job: 'turns a straight course into a crossing attack' },
+  brace: { name: 'Brace', cost: 1, text: 'Gain 6 shield. If you stand on wake, gain 2 more.', build: 'starter', job: 'converts a route into a timed defensive stance' },
+  turnfire: { name: 'Swing Fire', cost: 1, text: 'Turn left or right. Deal 5 to foes in your side arc.', build: 'starter', job: 'changes heading while opening a side broadside' },
+  stitch: { name: 'Stitch', cost: 1, text: 'Place wake here and ahead. Draw 1.', build: 'starter', job: 'seeds a route without moving the hull' },
+  ramjet: { name: 'Ramjet', cost: 1, text: 'Move 2 to a chosen ghost. Deal 4 to an adjacent foe there.', build: 'starter', job: 'commits to a close landing for a sharp burst' },
+
+  wakebrand: { name: 'Brand', cost: 1, text: 'Deal 1. If the foe is on route wake or you just moved, deal 10 more and extend wake around it.', build: 'wakewright', job: 'makes one occupied ribbon tile multiply damage' },
+  retrace: { name: 'Retrace', cost: 1, text: 'Move to a wake within 3. Deal 4 to each foe crossed.', build: 'wakewright', job: 'uses old route as a teleport-like helm' },
+  afterglow: { name: 'Afterglow', cost: 1, text: 'All wake gains 1 turn. Draw 1.', build: 'wakewright', job: 'keeps a route alive for a later turn' },
+  wakeburst: { name: 'Wake Burst', cost: 1, text: 'Detonate wake. Foes crossed by your route take 6, then clear it.', build: 'wakewright', job: 'trades a whole map of route for an area blast' },
+  ribbon: { name: 'Double Ribbon', cost: 1, text: 'Your next move leaves power 2 wake.', build: 'wakewright', job: 'raises the value of the next drag only' },
+  lantern: { name: 'Lantern Wake', cost: 1, text: 'Place a bright wake at a board point in range 4. Foes beside it take 2. Draw 1.', build: 'wakewright', job: 'places a route where the hull cannot yet go' },
+
+  crossfire: { name: 'Crossfire', cost: 1, text: 'Choose a foe in range 6. Deal 8 from a side, 3 otherwise, then face it.', build: 'harrier', job: 'rewards a crossing angle and corrects heading' },
+  slipangle: { name: 'Slip Angle', cost: 1, text: 'Move one diagonal. Deal 3 to the nearest foe in your new side arc.', build: 'harrier', job: 'small movement that changes who bears the broadside' },
+  oversteer: { name: 'Oversteer', cost: 1, text: 'Move 2 and turn two points. Deal 2 to each foe passed.', build: 'harrier', job: 'buys a violent heading change at a low hit' },
+  pursuit: { name: 'Pursuit', cost: 1, text: 'Deal 3, or 10 if you moved this turn. Draw 1.', build: 'harrier', job: 'pays off motion already taken this turn' },
+  splitshot: { name: 'Split Shot', cost: 1, text: 'Deal 2 to up to two foes in your side arcs.', build: 'harrier', job: 'turns one good angle into two small hits' },
+  rudder: { name: 'Rudder Feint', cost: 1, text: 'Turn one point and move one. The first foe that misses you this turn takes 3.', build: 'harrier', job: 'makes a defensive dodge threaten a counter-hit' },
+
+  towline: { name: 'Towline', cost: 1, text: 'Pull a foe in range 5 one hex toward your nearest wake. Deal 4, or 8 if it lands on wake.', build: 'anchor', job: 'puts an enemy onto the route you prepared' },
+  gravitywell: { name: 'Gravity Well', cost: 2, text: 'Place a 3-turn well at a point in range 5. Foes ending beside it are pulled one.', build: 'anchor', job: 'creates a future destination enemies must respect' },
+  ballast: { name: 'Ballast', cost: 1, text: 'Gain 8 shield. Foes beside you take 3 and are pushed one away.', build: 'anchor', job: 'holds ground while making close enemies leave it' },
+  keelshot: { name: 'Keel Shot', cost: 1, text: 'Fire straight ahead through all foes, 8 each. The last is pulled one.', build: 'anchor', job: 'turns a line of ships into a linked target' },
+  mooring: { name: 'Mooring', cost: 1, text: 'If you did not move, gain 5 shield and deal 8 to every foe on wake.', build: 'anchor', job: 'makes a deliberate hold useful without making it safe' },
+  anchorpoint: { name: 'Anchor Point', cost: 1, text: 'Place a tether at your tile. The next foe that ends within 2 is held and takes 3.', build: 'anchor', job: 'turns your present place into a temporary trap' },
+
+  crosswake: { name: 'Crosswake', cost: 1, text: 'Move to a wake within 2. Deal 4 to foes crossed and 2 to foes on wake.', build: 'bridge', job: 'joins route travel to side-angle damage' },
+  dragnet: { name: 'Dragnet', cost: 1, text: 'Pull up to two foes one hex toward wake. Each takes 2.', build: 'bridge', job: 'makes several enemies share one planned route' },
+  slipstream: { name: 'Slipstream', cost: 1, text: 'Move 2. Draw 1. Deal 2 to every foe crossed and gain 2 shield.', build: 'bridge', job: 'turns a safe escape into a small attack and refill' }
+}
+
+const DECKS = {
+  starter: ['ping','ping','wakecut','wakecut','brace','brace','turnfire','turnfire','stitch','ramjet'],
+  wakewright: { cards: ['ping','wakecut','brace','stitch','wakebrand','wakebrand','retrace','afterglow','wakeburst','ribbon','lantern','wakecut','brace','stitch'], artifacts: ['chargedWake','echoCore'] },
+  harrier: { cards: ['ping','wakecut','turnfire','ramjet','crossfire','crossfire','slipangle','oversteer','pursuit','splitshot','rudder','wakecut','turnfire','pursuit'], artifacts: ['wideKeel','turbine'] },
+  anchor: { cards: ['ping','brace','stitch','turnfire','towline','towline','gravitywell','ballast','keelshot','mooring','anchorpoint','brace','stitch','keelshot'], artifacts: ['gravityLens','towHook'] },
+  bridge: { cards: ['wakecut','brace','crosswake','crosswake','dragnet','dragnet','slipstream','slipstream','wakebrand','crossfire','towline','wakeburst','pursuit','ballast'], artifacts: ['chargedWake','wideKeel'] }
+}
+
+const ARTIFACTS = {
+  chargedWake: { name: 'Charged Wake', text: 'The first move each turn leaves power 2 wake.' },
+  wideKeel: { name: 'Wide Keel', text: 'Your side arc reaches one extra hex.' },
+  turbine: { name: 'Turbine', text: 'Start each turn with 4 energy instead of 3.' },
+  echoCore: { name: 'Echo Core', text: 'The first wake damage each turn deals 2 more.' },
+  gravityLens: { name: 'Gravity Lens', text: 'Foes ending beside wake take 2 extra damage.' },
+  towHook: { name: 'Tow Hook', text: 'Towline and Dragnet pull two hexes once each turn.' }
+}
+
+const DX = [0,1,1,1,0,-1,-1,-1], DY = [-1,-1,0,1,1,1,0,-1]
+const clone = (x) => JSON.parse(JSON.stringify(x))
+const keyxy = (x,y) => `${x},${y}`
+const inside = (x,y) => x >= 0 && x < 11 && y >= 0 && y < 9
+const dist = (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y))
+const dirTo = (a,b) => { let best = 0, bd = 99; for (let d=0; d<8; d++) { const dd = Math.abs((b.x-a.x)-DX[d]) + Math.abs((b.y-a.y)-DY[d]); if (dd < bd) { bd=dd; best=d } } return best }
+const add = (a,d,n=1) => ({x:a.x+DX[(d+8)%8]*n,y:a.y+DY[(d+8)%8]*n})
+function pathCells(from,to) { const n=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y)), d=dirTo(from,to), out=[]; for(let i=1;i<=n;i++) out.push(add(from,d,i)); return out }
+function sideHit(s,from,to,range=4) { const rel=wrap8(dirTo(from,to)-s.ship.heading); return dist(s.ship,to)<=range && (rel===2||rel===6 || (s.artifacts.includes('wideKeel') && (rel===1||rel===7))) }
+function samplePoints(s,c) { const max=c==='gravitywell'?CARD_NUMBERS.gravitywell.range:CARD_NUMBERS.lantern.range, p=[]; for(let x=0;x<11;x++)for(let y=0;y<9;y++) if(inside(x,y)&&!occupied(s,x,y)&&dist(s.ship,{x,y})<=max) p.push({x,y}); return p.filter((q,i)=>i%Math.max(1,Math.ceil(p.length/14))===0).slice(0,14) }
+const wakeAt = (s,x,y) => s.wake.find(w => w.x === x && w.y === y)
+const routeWakeAt = (s,x,y) => s.wake.find(w => w.x === x && w.y === y && w.route)
+const foeAt = (s,x,y) => s.foes.find(f => f.hp > 0 && f.x === x && f.y === y)
+const occupied = (s,x,y,ignore) => (s.ship.x === x && s.ship.y === y) || s.foes.some(f => f.hp > 0 && f.id !== ignore && f.x === x && f.y === y)
+const wrap8 = (n) => ((n % 8) + 8) % 8
+function aspect(s,f) {
+  const d = wrap8(dirTo(f,s.ship) - f.heading)
+  if (d === 0) return 3
+  if (d === 4) return 2
+  return (d === 2 || d === 6) ? 6 : 4
+}
+function damageFoe(s,f,n,events,why='hit') {
+  if (!f || f.hp <= 0) return 0
+  const mark = f.mark ? 2 : 0
+  const dealt = Math.min(f.hp, Math.max(0,n + mark))
+  f.hp -= Math.max(0,n + mark); f.mark = false; s.attacked = true
+  events.push({type:'hit', target:f.id, amount:Math.max(0,n+mark), why})
+  if (f.hp <= 0) events.push({type:'destroy', target:f.id})
+  return dealt
+}
+function damageShip(s,n,events,why='fire') {
+  const blocked = Math.min(s.shield, n); s.shield -= blocked; const hp = n-blocked; s.hp -= hp
+  if (n) events.push({type:'hurt', amount:n, blocked, why})
+}
+function createFoe(id,type,x,y,hp,heading=0) { return {id,type,x,y,hp,maxHp:hp,heading,mark:false,stagger:0} }
+function fightFoes(fight) {
+  if (fight === 'first') return [createFoe('ram','rammer',2,1,20,3),createFoe('orbit','orbit',8,2,18,5),createFoe('gun','gunner',9,6,22,6)]
+  if (fight === 'hard') return [createFoe('ram','rammer',1,1,10,3),createFoe('orbit','orbit',9,1,9,5),createFoe('gun','gunner',9,4,12,6),createFoe('sweep','sweeper',1,6,8,1),createFoe('ram2','rammer',5,1,8,4)]
+  return [createFoe('loom','weaver',5,1,28,4),createFoe('guardL','orbit',2,1,8,3),createFoe('guardR','orbit',8,1,8,5),createFoe('guardG','gunner',9,6,10,6)]
+}
+function rand(s) { s.r = (s.r * 1664525 + 1013904223) >>> 0; return s.r / 4294967296 }
+function shuffle(s,a) { for (let i=a.length-1;i>0;i--) { const j=Math.floor(rand(s)*(i+1)); [a[i],a[j]]=[a[j],a[i]] } }
+function draw(s,n=1) {
+  for (let i=0;i<n;i++) {
+    if (!s.draw.length) { s.draw=s.discard.splice(0); shuffle(s,s.draw) }
+    if (s.draw.length) s.hand.push(s.draw.pop())
+  }
+}
+function inRangeTargets(s,range=6) { return s.foes.filter(f=>f.hp>0 && dist(s.ship,f)<=range).map(f=>f.id) }
+function moveEnds(s,max=2, filter=()=>true) {
+  const out=[]
+  for (let d=0;d<8;d++) for (let n=1;n<=max;n++) { const p=add(s.ship,d,n); if (!inside(p.x,p.y)||occupied(s,p.x,p.y)) continue; if (filter(p,d,n)) out.push({x:p.x,y:p.y,d,n}) }
+  return out
+}
+function nearestFoe(s, predicate=()=>true) { return s.foes.filter(f=>f.hp>0&&predicate(f)).sort((a,b)=>dist(s.ship,a)-dist(s.ship,b))[0] }
+function nearestWake(s) { return s.wake.slice().sort((a,b)=>dist(s.ship,a)-dist(s.ship,b))[0] }
+function leaveWake(s,from,to,power=1) {
+  const n=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y)); const d=dirTo(from,to)
+  for(let i=1;i<=n;i++){const p=add(from,d,i);if(inside(p.x,p.y)){const old=wakeAt(s,p.x,p.y);if(old) old.power=Math.max(old.power,power),old.ttl=2,old.route=true;else s.wake.push({x:p.x,y:p.y,power,ttl:2,route:true})}}
+}
+function moveShip(s,p,events,power=1) {
+  const from={x:s.ship.x,y:s.ship.y}; s.routeCharge=false; if(s.nextWakePower) { power=Math.max(power,s.nextWakePower); s.nextWakePower=0 } if(s.artifacts.includes('chargedWake')&&!s.moved) power=Math.max(power,2); s.ship.x=p.x;s.ship.y=p.y;s.ship.heading=wrap8(p.d ?? dirTo(from,p)); const travelled=pathCells(from,s.ship); leaveWake(s,from,s.ship,power); s.moved=true; s.routeCharge=s.foes.some(f=>f.hp>0&&travelled.some(q=>dist(q,f)<=1)); events.push({type:'move',from,to:{x:s.ship.x,y:s.ship.y},path:travelled})
+  for(const f of s.foes){if(f.hp>0&&f.x===s.ship.x&&f.y===s.ship.y) damageFoe(s,f,2,events,'crossing')}
+}
+function foeStep(f,s) {
+  const p=s.ship, cur={x:f.x,y:f.y}; let to=cur, h=f.heading
+  if (f.type==='rammer') { h=dirTo(cur,p); to=add(cur,h) }
+  else if (f.type==='orbit') { const toward=dirTo(cur,p); const side=((s.turn+f.id.length)%2)?wrap8(toward+2):wrap8(toward+6); h=side; to=add(cur,h) }
+  else if (f.type==='gunner') { const d=dist(cur,p); if(d<=4){h=dirTo(p,cur);to=add(cur,h)} else if(d>=7){h=dirTo(cur,p);to=add(cur,h)} }
+  else if (f.type==='sweeper') { h=(s.turn%2)?1:7; to=add(cur,h); if(!inside(to.x,to.y)) {h=3;to=add(cur,h)} }
+  else if (f.type==='weaver') { const w=nearestWake(s); h=w?dirTo(cur,w):dirTo(cur,p); to=add(cur,h) }
+  if (!inside(to.x,to.y) || occupied(s,to.x,to.y,f.id)) to=cur
+  f.x=to.x; f.y=to.y; f.heading=h; return {from:cur,to,heading:h}
+}
+function enemyTurn(s,events) {
+  for (const f of s.foes) {
+    if(f.hp<=0) continue
+    const mv=foeStep(f,s); events.push({type:'foeMove',id:f.id,from:mv.from,to:mv.to,heading:f.heading})
+    if (f.stagger>0) { f.stagger--; continue }
+    let range=0,arc=0,amount=0
+    if(f.type==='rammer'){range=3;arc=1;amount=5}
+    else if(f.type==='orbit'){range=4;arc=2;amount=3}
+    else if(f.type==='gunner'){range=6;arc=1;amount=4}
+    else if(f.type==='sweeper'){range=4;arc=3;amount=3}
+    else {range=6;arc=2;amount=5}
+    if(s.well && s.well.ttl>0 && dist(f,s.well)<=1) { const wd=dirTo(f,s.well), wp=add(f,wd); if(inside(wp.x,wp.y)&&!occupied(s,wp.x,wp.y,f.id)){f.x=wp.x;f.y=wp.y;events.push({type:'pull',id:f.id,by:'well'})} }
+    if(s.anchor && s.anchor.ttl>0 && dist(f,s.anchor)<=2 && !s.anchor.used) { f.stagger=1; s.anchor.used=true; damageFoe(s,f,CARD_NUMBERS.anchorpoint.damage,events,'anchor point') }
+    const d=dist(f,s.ship), rel=wrap8(dirTo(f,s.ship)-f.heading)
+    const hit= d<=range && (rel<=arc || rel>=8-arc)
+    if(hit){damageShip(s,amount,events,`${f.id} ${f.type}`); f.heading=dirTo(f,s.ship);}
+    else if(s.rudderFeint && !s.rudderUsed) { damageFoe(s,f,3,events,'rudder feint'); s.rudderUsed=true }
+  }
+}
+function endTurn(s,events) {
+  // Wake catches a foe before and after its announced movement, then ages.
+  for(const f of s.foes){if(f.hp<=0)continue; const w=wakeAt(s,f.x,f.y); if(w&&w.route){let n=4*w.power; if(s.artifacts.includes('echoCore')&&!s.wakeEcho){s.wakeEcho=true;n+=2} if(s.artifacts.includes('gravityLens') && s.wake.some(q=>dist(f,q)<=1))n+=2; damageFoe(s,f,n,events,'wake scorch')}}
+  if(over(s)) return
+  enemyTurn(s,events)
+  for(const f of s.foes){if(f.hp<=0)continue; const w=wakeAt(s,f.x,f.y); if(w&&w.route){let n=4*w.power; if(s.artifacts.includes('echoCore')&&!s.wakeEcho){s.wakeEcho=true;n+=2} if(s.artifacts.includes('gravityLens') && s.wake.some(q=>dist(f,q)<=1))n+=2; damageFoe(s,f,n,events,'wake scorch')}}
+  for(const w of s.wake) w.ttl--
+  s.wake=s.wake.filter(w=>w.ttl>0)
+  s.turn++
+  if(!over(s) && s.turn>=7 && !s.attacked){s.hp-=5;events.push({type:'hurt',amount:5,blocked:0,why:'pressure'})}
+  s.energy=s.artifacts.includes('turbine')?4:3;s.shield=0;s.moved=false;s.routeCharge=false;s.wakeEcho=false;s.rudderFeint=false;s.rudderUsed=false;s.towUsed=false;s.anchor= s.anchor&&s.anchor.ttl>0 ? {...s.anchor,ttl:s.anchor.ttl-1,used:false}:null;s.well=s.well&&s.well.ttl>0?{...s.well,ttl:s.well.ttl-1}:null;s.attacked=false
+  s.discard.push(...s.hand);s.hand=[];draw(s,5)
+}
+
+function targetAction(card,id) { return {kind:'card',card,target:id,key:`card:${card}:${id}`,moves:false,text:CARDS[card].text} }
+function cardActions(s,c) {
+  const out=[]
+  if(c==='ping'||c==='wakebrand'||c==='towline') for(const id of inRangeTargets(s,c==='towline'?CARD_NUMBERS.towline.range:c==='ping'?CARD_NUMBERS.ping.range:6)) out.push(targetAction(c,id))
+  else if(c==='crossfire') for(const id of inRangeTargets(s,6)) out.push({...targetAction(c,id),moves:true})
+  else if(c==='ramjet') for(const p of moveEnds(s,2)) out.push({kind:'card',card:c,x:p.x,y:p.y,d:p.d,key:`card:${c}:${p.x},${p.y}`,moves:true,text:CARDS[c].text})
+  else if(c==='retrace'||c==='crosswake') for(const w of s.wake.filter(w=>dist(s.ship,w)<=3)) out.push({kind:'card',card:c,x:w.x,y:w.y,d:dirTo(s.ship,w),key:`card:${c}:${w.x},${w.y}`,moves:true,text:CARDS[c].text})
+  else if(c==='turnfire') for(const d of [wrap8(s.ship.heading-1),wrap8(s.ship.heading+1)]) out.push({kind:'card',card:c,d,key:`card:${c}:${d}`,moves:true,text:CARDS[c].text})
+  else if(c==='slipangle') for(const d of [1,3,5,7]) {const p=add(s.ship,d);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))out.push({kind:'card',card:c,d,x:p.x,y:p.y,key:`card:${c}:${p.x},${p.y}`,moves:true,text:CARDS[c].text})}
+  else if(c==='oversteer') for(const p of moveEnds(s,2)) out.push({kind:'card',card:c,x:p.x,y:p.y,d:p.d,key:`card:${c}:${p.x},${p.y}`,moves:true,text:CARDS[c].text})
+  else if(c==='lantern'||c==='gravitywell') for(const q of samplePoints(s,c)) out.push({kind:'card',card:c,x:q.x,y:q.y,key:`card:${c}:${q.x},${q.y}`,moves:false,text:CARDS[c].text})
+  else if(c==='wakecut') out.push({kind:'card',card:c,key:'card:wakecut',moves:true,text:CARDS[c].text})
+  else if(c==='splitshot'||c==='dragnet') out.push({kind:'card',card:c,key:`card:${c}`,moves:false,text:CARDS[c].text})
+  else if(c==='keelshot'||c==='ballast'||c==='mooring'||c==='anchorpoint'||c==='stitch'||c==='afterglow'||c==='wakeburst'||c==='ribbon'||c==='pursuit'||c==='wakecut'||c==='brace'||c==='rudder'||c==='slipstream') out.push({kind:'card',card:c,key:`card:${c}`,moves:['rudder','slipstream'].includes(c),text:CARDS[c].text})
+  return out
+}
+function start({seed=1,fight='first',deck='starter',health=30}) {
+  const d=Array.isArray(deck)?{cards:deck,artifacts:[]}:deck||{cards:DECKS.starter,artifacts:[]}
+  const s={r:(seed>>>0)||1, fight, turn:0, hp:health, maxHp:health, shield:0, energy:3, ship:{x:5,y:7,heading:0}, foes:fightFoes(fight), wake:[], hand:[], draw:[...(d.cards||DECKS.starter)],discard:[],artifacts:[...(d.artifacts||[])],moved:false,routeCharge:false,wakeEcho:false,attacked:false,rudderFeint:false,rudderUsed:false,towUsed:false,well:null,anchor:null}
+  shuffle(s,s.draw);draw(s,5);return s
+}
+function legal(s) {
+  if(over(s)) return []
+  const a=[{key:'end',kind:'end',moves:false,text:'End turn · resolve every course'}]
+  if(s.energy>0){
+    for(const p of moveEnds(s,2)) a.push({key:`move:${p.x},${p.y}`,kind:'move',moves:true,x:p.x,y:p.y,d:p.d,text:`Drag to ${p.x},${p.y} · leave wake`})
+    for(const c of [...new Set(s.hand)]) if(CARDS[c] && CARDS[c].cost<=s.energy) a.push(...cardActions(s,c))
+  }
+  const cp=add(s.ship,s.ship.heading); if(inside(cp.x,cp.y)&&!occupied(s,cp.x,cp.y))a.push({key:'coast',kind:'coast',moves:true,x:cp.x,y:cp.y,d:s.ship.heading,text:'Coast one hex along your heading · free'})
+  if(a.length<=80)return a
+  const keep=[a[0],...a.filter(x=>x.kind==='move').slice(0,16),...a.filter(x=>x.kind==='coast')]; const seenCards=new Set(); for(const x of a) if(x.kind==='card'&&!seenCards.has(x.card)){keep.push(x);seenCards.add(x.card)}
+  for(const x of a) if(keep.length<80&&!keep.includes(x)) keep.push(x); return keep.slice(0,80)
+}
+function playCard(s,a,events) {
+  const c=a.card, i=s.hand.indexOf(c); if(i<0||!CARDS[c]||CARDS[c].cost>s.energy)return
+  s.energy-=CARDS[c].cost;s.hand.splice(i,1);s.discard.push(c);events.push({type:'card',card:c})
+  const foe=a.target? s.foes.find(f=>f.id===a.target&&f.hp>0):null
+  if(c==='ping'){if(foe){damageFoe(s,foe,CARD_NUMBERS.ping.base+((s.routeCharge||routeWakeAt(s,foe.x,foe.y))?(CARD_NUMBERS.ping.moved-CARD_NUMBERS.ping.base):0),events,'signal');foe.mark=true}}
+  else if(c==='wakecut'){const from={x:s.ship.x,y:s.ship.y},to=add(s.ship,s.ship.heading,CARD_NUMBERS.wakecut.move), cells=pathCells(from,to);if(inside(to.x,to.y)&&!occupied(s,to.x,to.y))moveShip(s,to,events,CARD_NUMBERS.wakecut.damage>0?1:1);for(const f of s.foes)if(f.hp>0&&cells.some(q=>q.x===f.x&&q.y===f.y))damageFoe(s,f,CARD_NUMBERS.wakecut.damage,events,'wake cut')}
+  else if(c==='brace'){s.shield+=CARD_NUMBERS.brace.shield+(wakeAt(s,s.ship.x,s.ship.y)?CARD_NUMBERS.brace.wakeShield:0)}
+  else if(c==='turnfire'){s.ship.heading=a.d;for(const f of s.foes)if(f.hp>0&&dist(s.ship,f)<=CARD_NUMBERS.turnfire.range+(s.artifacts.includes('wideKeel')?1:0)){const rel=wrap8(dirTo(s.ship,f)-s.ship.heading);if(rel===2||rel===6||(s.artifacts.includes('wideKeel')&&(rel===1||rel===7)))damageFoe(s,f,CARD_NUMBERS.turnfire.damage,events,'swing fire')}}
+  else if(c==='stitch'){const p=add(s.ship,s.ship.heading);for(const q of [s.ship,p])if(inside(q.x,q.y)){const w=wakeAt(s,q.x,q.y);if(w)w.ttl=2;else s.wake.push({x:q.x,y:q.y,power:1,ttl:2,route:false})}draw(s,1)}
+  else if(c==='ramjet'){const p={x:a.x,y:a.y};if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);for(const f of s.foes)if(f.hp>0&&dist(s.ship,f)<=1)damageFoe(s,f,CARD_NUMBERS.ramjet.damage,events,'ramjet')}
+  else if(c==='wakebrand'){if(foe){damageFoe(s,foe,CARD_NUMBERS.wakebrand.base+((s.routeCharge||routeWakeAt(s,foe.x,foe.y))?CARD_NUMBERS.wakebrand.wakeBonus:0),events,'brand');if(routeWakeAt(s,foe.x,foe.y))for(let d=0;d<8;d++){const p=add(foe,d);if(inside(p.x,p.y)&&!wakeAt(s,p.x,p.y))s.wake.push({x:p.x,y:p.y,power:1,ttl:2,route:true})}}}
+  else if(c==='retrace'){const from={x:s.ship.x,y:s.ship.y},p={x:a.x,y:a.y},cells=pathCells(from,p);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);for(const f of s.foes)if(f.hp>0&&cells.some(q=>q.x===f.x&&q.y===f.y))damageFoe(s,f,CARD_NUMBERS.retrace.damage,events,'retrace')}
+  else if(c==='afterglow'){for(const w of s.wake)w.ttl=Math.min(3,w.ttl+1);draw(s,1)}
+  else if(c==='wakeburst'){for(const f of s.foes)if(f.hp>0&&(s.routeCharge))damageFoe(s,f,CARD_NUMBERS.wakeburst.damage,events,'wake burst');s.wake=[]}
+  else if(c==='ribbon'){s.nextWakePower=2}
+  else if(c==='lantern'){const w=wakeAt(s,a.x,a.y);if(w)w.ttl=2;else s.wake.push({x:a.x,y:a.y,power:1,ttl:2,route:false});for(const f of s.foes)if(f.hp>0&&dist(f,{x:a.x,y:a.y})<=1)damageFoe(s,f,CARD_NUMBERS.lantern.damage,events,'lantern');draw(s,1)}
+  else if(c==='crossfire'){if(foe){const rel=wrap8(dirTo(s.ship,foe)-s.ship.heading);damageFoe(s,foe,(rel===2||rel===6||(s.artifacts.includes('wideKeel')&&(rel===1||rel===7)))?CARD_NUMBERS.crossfire.side:CARD_NUMBERS.crossfire.front,events,'crossfire');s.ship.heading=dirTo(s.ship,foe)}}
+  else if(c==='slipangle'){const p={x:a.x,y:a.y};if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);const f=nearestFoe(s,q=>sideHit(s,s.ship,q,CARD_NUMBERS.slipangle.move+3));if(f)damageFoe(s,f,CARD_NUMBERS.slipangle.damage,events,'slip angle')}
+  else if(c==='oversteer'){const from={x:s.ship.x,y:s.ship.y},p={x:a.x,y:a.y},cells=pathCells(from,p);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);s.ship.heading=wrap8(s.ship.heading+2);for(const f of s.foes)if(f.hp>0&&cells.some(q=>q.x===f.x&&q.y===f.y))damageFoe(s,f,CARD_NUMBERS.oversteer.damage,events,'oversteer')}
+  else if(c==='pursuit'){const f=nearestFoe(s);if(f)damageFoe(s,f,CARD_NUMBERS.pursuit.base+(s.moved?CARD_NUMBERS.pursuit.movedBonus:0),events,'pursuit');draw(s,1)}
+  else if(c==='splitshot'){let n=0;for(const f of s.foes)if(f.hp>0&&dist(s.ship,f)<=4){const rel=wrap8(dirTo(s.ship,f)-s.ship.heading);if((rel===2||rel===6)&&n<CARD_NUMBERS.splitshot.count&&dist(s.ship,f)<=CARD_NUMBERS.splitshot.range+(s.artifacts.includes('wideKeel')?1:0)){damageFoe(s,f,CARD_NUMBERS.splitshot.damage,events,'split shot');n++}}}
+  else if(c==='rudder'){s.ship.heading=wrap8(s.ship.heading+1);const p=add(s.ship,s.ship.heading);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);s.rudderFeint=true;s.rudderUsed=false}
+  else if(c==='towline'){if(foe){const w=nearestWake(s);const d=w?dirTo(foe,w):dirTo(foe,s.ship);const p=add(foe,d,s.artifacts.includes('towHook')&&!s.towUsed?2:CARD_NUMBERS.towline.pull);s.towUsed=true;if(inside(p.x,p.y)&&!occupied(s,p.x,p.y,foe.id)){foe.x=p.x;foe.y=p.y}damageFoe(s,foe,wakeAt(s,foe.x,foe.y)?CARD_NUMBERS.towline.wakeDamage:CARD_NUMBERS.towline.base,events,'towline')}}
+  else if(c==='gravitywell'){s.well={x:a.x,y:a.y,ttl:CARD_NUMBERS.gravitywell.turns}}
+  else if(c==='ballast'){s.shield+=CARD_NUMBERS.ballast.shield;for(const f of s.foes)if(f.hp>0&&dist(s.ship,f)<=1){damageFoe(s,f,CARD_NUMBERS.ballast.damage,events,'ballast');const d=dirTo(s.ship,f);const p=add(f,d);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y,f.id)){f.x=p.x;f.y=p.y}}}
+  else if(c==='keelshot'){for(const f of s.foes)if(f.hp>0){const d=dist(s.ship,f), rel=wrap8(dirTo(s.ship,f)-s.ship.heading);if(d<=CARD_NUMBERS.keelshot.range&&rel===0){damageFoe(s,f,CARD_NUMBERS.keelshot.damage,events,'keel shot');if(d===1){const p=add(f,s.ship.heading);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y,f.id)){f.x=p.x;f.y=p.y}}}}}
+  else if(c==='mooring'){if(!s.moved){s.shield+=CARD_NUMBERS.mooring.shield;for(const f of s.foes)if(f.hp>0&&wakeAt(s,f.x,f.y))damageFoe(s,f,CARD_NUMBERS.mooring.damage,events,'mooring')}}
+  else if(c==='anchorpoint'){s.anchor={x:s.ship.x,y:s.ship.y,ttl:CARD_NUMBERS.anchorpoint.turns,used:false}}
+  else if(c==='crosswake'){const from={x:s.ship.x,y:s.ship.y},p={x:a.x,y:a.y},cells=pathCells(from,p);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);for(const f of s.foes)if(f.hp>0){if(cells.some(q=>q.x===f.x&&q.y===f.y))damageFoe(s,f,CARD_NUMBERS.crosswake.damage,events,'crosswake');else if(wakeAt(s,f.x,f.y))damageFoe(s,f,CARD_NUMBERS.crosswake.wakeDamage,events,'crosswake wake')}}
+  else if(c==='dragnet'){let n=0;const w=nearestWake(s);for(const f of s.foes)if(f.hp>0&&w&&n<CARD_NUMBERS.dragnet.count){const d=dirTo(f,w),p=add(f,d);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y,f.id)){f.x=p.x;f.y=p.y;n++;damageFoe(s,f,CARD_NUMBERS.dragnet.damage,events,'dragnet')}}}
+  else if(c==='slipstream'){const from={x:s.ship.x,y:s.ship.y},p=add(s.ship,s.ship.heading,CARD_NUMBERS.slipstream.move),cells=pathCells(from,p);if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1);for(const f of s.foes)if(f.hp>0&&cells.some(q=>q.x===f.x&&q.y===f.y))damageFoe(s,f,CARD_NUMBERS.slipstream.damage,events,'slipstream');s.shield+=CARD_NUMBERS.slipstream.shield;draw(s,1)}
+  if((c==='ping'||c==='wakebrand'||c==='wakeburst')&&s.routeCharge)s.routeCharge=false
+}
+function step(s0,a) {
+  const s=clone(s0),events=[]
+  if(over(s))return {state:s,events}
+  if(a.kind==='move' && s.energy>0){s.energy--;const p={x:a.x,y:a.y};if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,s.artifacts.includes('chargedWake')&&!s.moved?2:1)}
+  else if(a.kind==='coast'){const p={x:a.x,y:a.y};if(inside(p.x,p.y)&&!occupied(s,p.x,p.y))moveShip(s,p,events,1)}
+  else if(a.kind==='card')playCard(s,a,events)
+  else if(a.kind==='end')endTurn(s,events)
+  return {state:s,events}
+}
+function forecast(s) {
+  const r=step(s,{kind:'end',key:'end'}).state
+  return {health:r.hp, shield:r.shield, turn:r.turn, ship:{...r.ship}, foes:r.foes.map(f=>({id:f.id,health:Math.max(0,f.hp),x:f.x,y:f.y,heading:f.heading,type:f.type})), wake:r.wake.map(w=>({...w})), energy:r.energy}
+}
+function over(s) { return s.foes.every(f=>f.hp<=0)?'won':s.hp<=0?'lost':null }
+function health(s) { return {you:Math.max(0,s.hp),youMax:s.maxHp,foes:s.foes.reduce((n,f)=>n+Math.max(0,f.hp),0),foesMax:s.foes.reduce((n,f)=>n+f.maxHp,0)} }
+function value(s) {
+  const h=health(s), alive=s.foes.filter(f=>f.hp>0), threat=alive.reduce((n,f)=>n+(dist(f,s.ship)<=3?4:1),0)
+  const route=s.wake.reduce((n,w)=>n+w.power,0), angle=alive.reduce((n,f)=>n+aspect(s,f),0)
+  return h.you - h.foes*0.65 + route*0.7 + angle*0.12 - threat*0.4 + (s.energy*0.15)
+}
+function guess(s,seed) { const q=clone(s); q.r=(seed>>>0)||1; shuffle(q,q.draw); return q }
+function shape(s,line) {
+  const moves=line.filter(a=>a.kind==='move'||a.kind==='coast'||(a.kind==='card'&&a.moves)); const cards=line.filter(a=>a.kind==='card').map(a=>a.card).sort();
+  const end=moves.length?moves[moves.length-1]:null; const side=end?dirTo(s.ship,{x:end.x??s.ship.x,y:end.y??s.ship.y}):s.ship.heading
+  return `${moves.length?'route '+(side<3||side>5?'up':'across'):'hold'}, ${cards.length?cards.join('+'):'wake watch'}`
+}
+;return {meta,FIGHTS,CARDS,CARD_NUMBERS,DECKS,ARTIFACTS,start,legal,step,forecast,over,health,value,guess,shape}})()</script><script>/* Touch-first Wake Cartography. The board is a live forecast, not a static diagram. */
+const ui={state:null,fight:'first',deck:'starter',seed:1,pending:null,target:null,undo:[],anim:null,message:'',result:null,tip:''}
+const $=q=>document.querySelector(q),canvas=$('#board'),ctx=canvas.getContext('2d'),DX=[0,1,1,1,0,-1,-1,-1],DY=[-1,-1,0,1,1,1,0,-1]
+const C={bg:'#07131d',deep:'#0b202d',grid:'#1f4557',grid2:'#316c7c',ink:'#dff3f4',muted:'#89aeb6',wake:'#4ee7d2',wakeHi:'#d09aff',ship:'#ffd477',ram:'#ef766d',orbit:'#8bb9ff',gun:'#e9ab68',sweep:'#bd87e8',weaver:'#ffb67e',good:'#8ee8a6',bad:'#ff8d84'}
+function geom(){const r=canvas.getBoundingClientRect(),cell=Math.min((r.width-24)/11,(r.height-24)/9);return{x:(r.width-cell*11)/2,y:(r.height-cell*9)/2,cell,w:cell*11,h:cell*9}}
+function xy(g,x,y){return[g.x+(x+.5)*g.cell,g.y+(y+.5)*g.cell]}
+function pos(e){const r=canvas.getBoundingClientRect(),g=geom();return{x:Math.floor((e.clientX-r.left-g.x)/g.cell),y:Math.floor((e.clientY-r.top-g.y)/g.cell)}}
+function dist(a,b){return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))}
+function dir(a,b){let best=0,bd=99;for(let d=0;d<8;d++){const v=Math.abs((b.x-a.x)-DX[d])+Math.abs((b.y-a.y)-DY[d]);if(v<bd){bd=v;best=d}}return best}
+function threat(f,ship){const d=dist(f,ship),rel=((dir(f,ship)-f.heading)%8+8)%8;let range=0,arc=0,amount=0;if(f.type==='rammer'){range=3;arc=1;amount=5}else if(f.type==='orbit'){range=4;arc=2;amount=3}else if(f.type==='gunner'){range=6;arc=1;amount=4}else if(f.type==='sweeper'){range=4;arc=3;amount=3}else{range=6;arc=2;amount=5}return{hit:d<=range&&(rel<=arc||rel>=8-arc),amount,range,arc,rel}}
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function planState(){if(!ui.pending)return ui.state;return T.step(ui.state,ui.pending).state}
+function forecastState(){return T.forecast(planState())}
+function setupCanvas(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0)}
+function pathLine(g,cells,color,width,alpha=1){if(!cells.length)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();let p=xy(g,cells[0].x,cells[0].y);ctx.moveTo(...p);for(const q of cells.slice(1)){p=xy(g,q.x,q.y);ctx.lineTo(...p)}ctx.stroke();ctx.restore()}
+function wakeCells(s){return s.wake.map(w=>({x:w.x,y:w.y,power:w.power,ttl:w.ttl}))}
+function drawWake(g,s){const seen=new Set();for(const w of s.wake){const p=xy(g,w.x,w.y),col=w.power>1?C.wakeHi:C.wake;ctx.save();ctx.globalAlpha=.22+.12*Math.min(3,w.ttl);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=g.cell*.15;ctx.beginPath();ctx.arc(...p,g.cell*.17,0,Math.PI*2);ctx.fill();for(let d=0;d<8;d++){const nx=w.x+DX[d],ny=w.y+DY[d],k=`${Math.min(w.x,nx)},${Math.min(w.y,ny)},${Math.max(w.x,nx)},${Math.max(w.y,ny)}`;if(s.wake.some(q=>q.x===nx&&q.y===ny)&&!seen.has(k)){seen.add(k);const q=xy(g,nx,ny);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke()}}ctx.restore()}}
+function drawHull(g,f,alpha=1){const [x,y]=xy(g,f.x,f.y),r=g.cell*.29,col=C[f.type==='rammer'?'ram':f.type==='orbit'?'orbit':f.type==='gunner'?'gun':f.type==='sweeper'?'sweep':'weaver'];ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(f.heading*Math.PI/4);ctx.fillStyle=col;ctx.strokeStyle='#eafcff';ctx.lineWidth=1.5;ctx.beginPath();if(f.type==='rammer'){ctx.moveTo(0,-r*1.35);ctx.lineTo(r*.75,r);ctx.lineTo(0,r*.45);ctx.lineTo(-r*.75,r);ctx.closePath()}else if(f.type==='orbit'){ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath()}else if(f.type==='gunner'){ctx.moveTo(-r,-r);ctx.lineTo(r,-r);ctx.lineTo(r*1.2,r);ctx.lineTo(-r*1.2,r);ctx.closePath()}else if(f.type==='sweeper'){ctx.rect(-r*1.25,-r*.5,r*2.5,r)}else{ctx.arc(0,0,r,0,Math.PI*2)}ctx.fill();ctx.stroke();ctx.restore();ctx.fillStyle='#14242c';ctx.font=`bold ${Math.max(10,g.cell*.16)}px ui-sans-serif`;ctx.textAlign='center';ctx.fillText(Math.max(0,f.hp??f.health),x,y+4);ctx.textAlign='left'}
+function drawArc(g,f,ship,forecast){const [x,y]=xy(g,f.x,f.y),r=g.cell*.65,t=threat(f,ship);ctx.save();ctx.translate(x,y);ctx.rotate(f.heading*Math.PI/4);ctx.fillStyle=t.hit?'#ef766d22':'#89aeb611';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,(-t.arc-1)*Math.PI/4,(t.arc+1)*Math.PI/4);ctx.closePath();ctx.fill();ctx.strokeStyle=t.hit?C.bad:C.muted;ctx.globalAlpha=.65;ctx.lineWidth=1;ctx.stroke();ctx.restore();if(t.hit){const [sx,sy]=xy(g,ship.x,ship.y);ctx.save();ctx.strokeStyle=C.bad;ctx.globalAlpha=.7;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(sx,sy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C.bad;ctx.font=`bold ${Math.max(11,g.cell*.17)}px ui-sans-serif`;ctx.fillText(`−${t.amount}`,x+g.cell*.35,y-g.cell*.22);ctx.restore()}}
+function drawTargets(g){if(!ui.target)return;for(const a of ui.target.acts){if(a.x===undefined&&a.target===undefined)continue;let p;if(a.x!==undefined)p=xy(g,a.x,a.y);else{const f=ui.state.foes.find(q=>q.id===a.target);if(!f)continue;p=xy(g,f.x,f.y)}ctx.save();ctx.strokeStyle=C.good;ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(...p,g.cell*.44,0,Math.PI*2);ctx.stroke();ctx.restore()}}
+function draw(){setupCanvas();const r=canvas.getBoundingClientRect(),g=geom();ctx.clearRect(0,0,r.width,r.height);ctx.fillStyle=C.bg;ctx.fillRect(0,0,r.width,r.height);if(!ui.state)return;const base=planState(),f=forecastState();ctx.strokeStyle=C.grid;ctx.lineWidth=1;for(let x=0;x<=11;x++){ctx.beginPath();ctx.moveTo(g.x+x*g.cell,g.y);ctx.lineTo(g.x+x*g.cell,g.y+g.h);ctx.stroke()}for(let y=0;y<=9;y++){ctx.beginPath();ctx.moveTo(g.x,g.y+y*g.cell);ctx.lineTo(g.x+g.w,g.y+y*g.cell);ctx.stroke()}
+  drawWake(g,base);if(base.well){const p=xy(g,base.well.x,base.well.y);ctx.strokeStyle=C.wakeHi;ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(...p,g.cell*.5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C.wakeHi;ctx.fillText('WELL',p[0]-g.cell*.2,p[1]-g.cell*.55)}if(base.anchor){const p=xy(g,base.anchor.x,base.anchor.y);ctx.strokeStyle=C.ship;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(...p,g.cell*.45,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+  if(ui.pending){const from=base.ship,to=ui.pending;const cells=[];const n=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y)),d=dir(from,to);for(let i=1;i<=n;i++)cells.push({x:from.x+DX[d]*i,y:from.y+DY[d]*i});pathLine(g,[from,...cells],C.ship,g.cell*.12,.95);for(const q of cells){const p=xy(g,q.x,q.y);ctx.fillStyle=C.ship;ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(...p,g.cell*.14,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}}
+  for(const q of f.foes.filter(x=>x.health>0)){ctx.save();ctx.globalAlpha=.25;ctx.strokeStyle=C.muted;ctx.setLineDash([5,4]);const p=xy(g,q.x,q.y);ctx.beginPath();ctx.arc(...p,g.cell*.34,0,Math.PI*2);ctx.stroke();ctx.restore();drawArc(g,{...q,hp:q.health},f.ship,f)}
+  for(const foe of base.foes.filter(x=>x.hp>0)){drawArc(g,foe,base.ship,f);drawHull(g,foe)}
+  if(ui.anim){for(const foe of ui.anim.to.foes.filter(x=>x.hp>0)){const old=ui.anim.from.foes.find(q=>q.id===foe.id)||foe,t=Math.min(1,(performance.now()-ui.anim.start)/ui.anim.duration);drawHull(g,{...foe,x:old.x+(foe.x-old.x)*t,y:old.y+(foe.y-old.y)*t,heading:foe.heading,hp:old.hp+(foe.hp-old.hp)*t},.9)}}
+  const ship=base.ship,p=xy(g,ship.x,ship.y);ctx.save();ctx.translate(...p);ctx.rotate(ship.heading*Math.PI/4);ctx.fillStyle=C.ship;ctx.strokeStyle='#fff6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-g.cell*.45);ctx.lineTo(g.cell*.24,g.cell*.35);ctx.lineTo(0,g.cell*.2);ctx.lineTo(-g.cell*.24,g.cell*.35);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();drawTargets(g)
+  ctx.fillStyle=C.muted;ctx.font=`${Math.max(11,g.cell*.16)}px ui-sans-serif`;ctx.fillText('DRAG HULL · RIBBON IS YOUR REACH',g.x,g.y-7);updateHud(f);if(ui.anim&&performance.now()-ui.anim.start<ui.anim.duration)requestAnimationFrame(draw)}
+function updateHud(f){const s=ui.state,h=T.health(s),ps=planState();$('#forecast').innerHTML=`<div class="forecast-main"><b>${f.health}</b><span>hull after End Turn</span></div><div class="forecast-sub">${Math.max(0,s.hp-f.health)} damage · ${f.foes.filter(x=>x.health>0).length} threats shown on board</div>`;$('#planline').textContent=ui.pending?'LIVE COURSE · release to commit':ui.message;$('#artifacts').innerHTML=(s.artifacts||[]).map(a=>`<span>${T.ARTIFACTS[a]?.name||a}</span>`).join('');$('#energy').textContent=`${s.energy} energy`;$('#hull').textContent=`${h.you}/${h.youMax}`;$('#turn').textContent=`TURN ${s.turn+1}`;if(ui.result){$('#result').hidden=false;$('#result').innerHTML=`<b>${ui.result.outcome==='won'?'ROUTE CLEARED':'HULL LOST'}</b><span>${ui.result.turns} turns · ${ui.result.hullLost} hull lost</span><button id="again">Again</button>`;$('#again').onclick=()=>start()}else $('#result').hidden=true}
+function setMessage(m){ui.message=m;draw()}
+function commit(a,record=true){if(record)ui.undo.push(JSON.stringify(ui.state));ui.state=T.step(ui.state,a).state;ui.pending=null;ui.target=null;setMessage(a.kind==='end'?'Course resolved.':a.text||'Course changed.');render()}
+function legalCards(c){return T.legal(ui.state).filter(a=>a.kind==='card'&&a.card===c)}
+function clickCard(c){const acts=legalCards(c);if(!acts.length)return;if(acts.length===1){commit(acts[0]);return}ui.target={card:c,acts};setMessage(`Aim ${T.CARDS[c].name} at a glowing foe or tile.`);render()}
+function render(){const s=ui.state;$('#fightName').textContent=T.FIGHTS.find(f=>f.id===ui.fight)?.name||ui.fight;const hand=$('#hand');hand.innerHTML='';s.hand.forEach((c,i)=>{const m=T.CARDS[c],b=document.createElement('button');b.className=`card ${ui.target?.card===c?'armed':''}`;b.dataset.key=i<9?String(i+1):'0';b.innerHTML=`<span class="card-key">${b.dataset.key}</span><span class="card-icon">${c==='wakecut'?'➤':c==='brace'?'◈':c==='ping'?'✦':c==='wakebrand'?'✹':c==='gravitywell'?'◎':c==='anchorpoint'?'⌾':c==='crossfire'?'╱':c==='wakeburst'?'✸':'◇'}</span><strong>${m.name}</strong><em>${m.cost} energy</em><small>${m.text}</small>`;b.title=m.job;b.disabled=!legalCards(c).length;b.onclick=()=>clickCard(c);hand.appendChild(b)});$('#undo').disabled=!ui.undo.length;const end=T.legal(s).find(a=>a.kind==='end');$('#end').disabled=!end||!!ui.anim;$('#end').textContent=ui.anim?'Hurry':'End Turn ↵';draw()}
+function finishAnimation(){if(!ui.anim)return;clearTimeout(ui.anim.timer);ui.state=ui.anim.to;ui.anim=null;ui.result=T.over(ui.state)?{outcome:T.over(ui.state),turns:ui.state.turn,hullLost:ui.state.maxHp-ui.state.hp}:null;render()}
+function resolveEnd(){const a=T.legal(ui.state).find(x=>x.kind==='end');if(!a)return;if(ui.anim){finishAnimation();return}ui.undo.push(JSON.stringify(ui.state));const to=T.step(ui.state,a).state;ui.anim={from:clone(ui.state),to,start:performance.now(),duration:2200,timer:null};ui.anim.timer=setTimeout(finishAnimation,2200);setMessage('The courses are moving. Watch the ribbons and shot lines.');draw()}
+
+function boardDown(e){if(ui.anim)return;const p=pos(e);if(ui.target){let a=ui.target.acts.find(a=>a.x===p.x&&a.y===p.y||a.target&&ui.state.foes.some(f=>f.id===a.target&&f.x===p.x&&f.y===p.y));if(!a){const turns=ui.target.acts.filter(x=>x.d!==undefined&&!x.x&&!x.target);if(turns.length){const want=dir(ui.state.ship,p);a=turns.sort((u,v)=>Math.abs(((u.d-want+4)%8)-4)-Math.abs(((v.d-want+4)%8)-4))[0]}}if(a){commit(a);return}}const g=geom(),s=ui.state,sp=xy(g,s.ship.x,s.ship.y),r=canvas.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-sp[0],e.clientY-r.top-sp[1])<g.cell*.7){canvas.setPointerCapture(e.pointerId);ui.drag=true;ui.pending=null;setMessage('Drag to a pale ghost. The hull and enemy fire will update live.')}}
+function boardMove(e){if(ui.target){const p=pos(e),f=ui.state.foes.find(q=>q.x===p.x&&q.y===p.y);if(f)$('#tip').textContent=`${f.id} · ${f.type} · ${f.hp} hull · dashed arc is its fire`;return}if(!ui.drag)return;const p=pos(e),a=T.legal(ui.state).find(a=>a.kind==='move'&&a.x===p.x&&a.y===p.y);ui.pending=a||null;setMessage(a?'LIVE COURSE · release to commit':'Snap to a pale course ghost.');draw()}
+function boardUp(){if(!ui.drag)return;ui.drag=false;if(ui.pending)commit(ui.pending);else{ui.pending=null;draw()}}
+canvas.addEventListener('pointerdown',boardDown);canvas.addEventListener('pointermove',boardMove);canvas.addEventListener('pointerup',boardUp);canvas.addEventListener('pointercancel',boardUp)
+$('#end').onclick=resolveEnd;$('#undo').onclick=()=>{if(ui.undo.length){ui.state=JSON.parse(ui.undo.pop());ui.result=null;setMessage('Undone to the last committed course.');render()}};$('#new').onclick=()=>{ui.seed=(+$('#seed').value||1)+1;$('#seed').value=ui.seed;start()};$('#seed').onchange=()=>{ui.seed=+$('#seed').value||1;start()};$('#fight').onchange=e=>{ui.fight=e.target.value;start()};$('#deck').onchange=e=>{ui.deck=e.target.value;start()};document.addEventListener('keydown',e=>{if(e.key==='Enter')resolveEnd();if(e.key.toLowerCase()==='z')$('#undo').click();const i=/^[0-9]$/.test(e.key)?e.key==='0'?9:+e.key-1:-1;if(i>=0)document.querySelectorAll('.card')[i]?.click()})
+function start(){ui.anim=null;ui.pending=null;ui.target=null;ui.undo=[];ui.result=null;ui.state=T.start({seed:ui.seed,fight:ui.fight,deck:T.DECKS[ui.deck]||T.DECKS.starter});;render();setMessage('Drag the hull. Touch a card, then touch its glowing target on the board.')}
+window.__wakeDebug=()=>JSON.parse(JSON.stringify(ui.state));window.addEventListener('resize',draw);start()
+</script></body></html>

@@ -51,6 +51,8 @@ export interface Card {
   why_it_may_not_attack?: string | null;
   may_attack_next_turn?: boolean;
   may_block?: boolean;
+  /** The part welded on it that keeps it from attacking and blocking. */
+  held_by?: string | null;
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;
@@ -93,6 +95,9 @@ export interface Lane {
   attacker: string;
   blocker: string | null;
   through: number;
+  /** With what each of the two hits when they meet; null for one that breaks on the way, or is not there. */
+  attacker_hits_for: number | null;
+  blocker_hits_for: number | null;
   attacker_breaks: boolean;
   attacker_loses: string[];
   attacker_body_after: number;
@@ -105,6 +110,8 @@ export interface Attack {
   by: Who;
   lanes: Lane[];
   workshop_after: number;
+  /** And once what stands ready on the attacking side has fired at the end of the turn. */
+  workshop_at_the_end_of_the_turn: number;
   ends_the_match: boolean;
 }
 
@@ -130,3 +137,7 @@ export const shopOf = (core: string | undefined): Shop =>
   (core?.startsWith('MIRTH') ? 'mirth' : core?.startsWith('ETHOS') ? 'ethos' : core?.startsWith('BULWARK') ? 'bulwark' : 'forge');
 /** The name of the files of a card: its painting's. */
 export const fileOf = (card: Pick<Card, 'art'>): string => decodeURIComponent(card.art.split('/').pop() ?? '').replace(/\.png$/, '');
+/** It was built this turn and still hangs on the crane's chains: it goes nowhere before your next one. */
+export const hangs = (robot: Robot): boolean => !!robot.built_this_turn && !robot.ready && !robot.may_attack && !robot.sent;
+/** How heavy it is, 0 to 1, by the body it was made with. */
+export const bulkOf = (card: Card): number => Math.min(1, ((card.chassis_full_body ?? card.full_body ?? card.body ?? 2) + (card.parts?.length ?? 0) * 1.5) / 12);

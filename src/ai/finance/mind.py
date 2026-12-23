@@ -1,7 +1,8 @@
 """How the bot decides: one ``Mind`` a seat, asked for its next move on the true floor.
 
-Regular plays its turn as well as it can and looks no further. Hard plays its best few turns on, in many deals of what is
-hidden and for the next turns of both sides, and takes the one that leaves it best.
+Regular plays its turn as well as it can and looks no further. Hard first looks for a win that is sure (``win``), whatever is
+hidden and whatever the other side does. Where there is none it plays its best few turns on, in many deals of what is hidden
+and for the next turns of both sides, and takes the one that leaves it best and does not leave them such a win.
 
 It never reads what its seat cannot see: every plan is made on a copy with the hidden cards dealt again (``redeal``).
 A plan is kept until something is turned up, then it thinks again.
@@ -12,14 +13,14 @@ import random
 from dataclasses import replace
 from typing import Callable, Optional
 
-from src.ai.finance import search as S
-from src.ai.finance.judge import JUDGE, Judge, chance
+from src.ai.finance import search as S, win as W
+from src.ai.finance.judge import JUDGE, WON, Judge, chance
 from src.engine import finance_core as C
 from src.engine.finance_core import Floor, Move
 
 LEVELS = {
     "regular": S.Level(width=2, nodes=60),
-    "hard": S.Level(width=6, nodes=500, lines=8, tries=240, ahead=4, worlds=3),
+    "hard": S.Level(width=6, nodes=500, lines=8, tries=240, ahead=4, worlds=3, sure=8000),
 }
 
 
@@ -62,7 +63,7 @@ class Mind:
         if len(keep) >= 3:
             rest = [c for c in hand if c[0] not in keep and c[1].cost <= 4]
             keep += [c[0] for c in rest[:1]]
-        return [("swap", cid) for cid, _ in hand if cid not in keep] + [("keep",)]
+        return [("swap", cid) for cid, _ in hand if (cid in keep) == (cid in f.sent)] + [("keep",)]  # it turns a card marked before back
 
     def _pick(self, f: Floor) -> Move:
         quick = S.Level(width=2, nodes=30)
@@ -104,8 +105,12 @@ class Mind:
 
     def ranked(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> list[S.Line]:
         """The lines worth playing for the rest of this turn, best first: by where they end, and at the levels that play
-        on, by how that goes."""
+        on, by how that goes. A win that is sure stands alone."""
         level = self.level
+        if level.sure:
+            win = W.winning(f, self.seat, level.sure, clock)
+            if win is not None:
+                return [S.Line(tuple(win), f, WON, sure=True)]
         deals = level.worlds if f.seats[1 - self.seat].hidden else 1
         each = replace(level, nodes=level.nodes // deals)
         found: dict[tuple, S.Line] = {}
@@ -115,6 +120,8 @@ class Mind:
                 if kept not in found or found[kept].value < line.value:
                     found[kept] = line
         lines = sorted(found.values(), key=lambda x: -x.value)
+        if level.sure:
+            lines = self._standing(f, lines, clock)
         if not level.tries or len(lines) == 1 or lines[0].floor.winner is not None and not lines[0].cut:
             return lines
         lines = lines[:level.lines]
@@ -130,6 +137,28 @@ class Mind:
             return g
 
         return [lines[i] for i in self._played([line.value for line in lines], after, f, clock)]
+
+    def _standing(self, f: Floor, lines: list[S.Line], clock: Optional[Callable[[], bool]]) -> list[S.Line]:
+        """Those of the lines after which nothing in sight is found to kill it, or others that do as much; all, where none does."""
+        me, sight, care = self.seat, [W.blind(f, self.seat)], self.level.sure // 8
+        shelter = W.Shelter(me, self.level.sure, W.unseen_orders(f, me), care, clock)
+        held = [line for line in lines if shelter.holds(sight, list(line.moves))]
+        if held:
+            return held
+        world = self._world(f)
+        shelter.nodes = self.level.sure
+        for steps in shelter.lines(sight, self.level.lines):
+            g = world.copy()
+            if all([S.take(g, step) for step in steps]):
+                held.append(S.Line(tuple(steps), g, S.ended(g, me, self.judge)))
+        if not held:
+            return lines
+        held.sort(key=lambda x: -x.value)
+        best = held[0]                                 # it lives: what else there is to do that leaves it so
+        for more in S.plan(best.floor, me, S.Level(width=2, nodes=60), self.judge, self.no_debt)[:self.level.lines]:
+            if more.moves and shelter.holds(sight, list(best.moves + more.moves)):
+                held.append(S.Line(best.moves + more.moves, more.floor, more.value))
+        return sorted(held, key=lambda x: -x.value)
 
     def _played(self, seen: list[float], after: Callable[[Floor, int], Floor], f: Floor,
                 clock: Optional[Callable[[], bool]]) -> list[int]:
@@ -160,6 +189,8 @@ class Mind:
 
     def _turn(self, f: Floor, clock: Optional[Callable[[], bool]]) -> list[Move]:
         best = self.ranked(f, clock)[0]
+        if best.sure:
+            return [move for step in best.moves for move in step]
         moves: list[Move] = []
         g = f.copy()
         for step in best.moves:

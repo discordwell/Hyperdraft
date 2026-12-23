@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, way_words, ways
+from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, on_table, still_placed, way_words, ways
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 from src.table.game import Happening
@@ -15,6 +15,8 @@ STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "mai
         "attack": "attackers", "attacked": "attackers", "blocks": "blockers", "blocked": "blockers", "damage": "damage",
         "end of combat": "end_combat", "main2": "main2", "to end": "end", "end": "end", "cleanup": "cleanup"}
 FIGHTING = ("attacked", "blocks", "blocked", "damage", "end of combat")
+MARKS = frozenset({"must attack", "stays tapped", "evoked"})
+BEGINS = ("They begin. You draw a card on your first turn.", "You begin, and draw no card on that turn.")
 HIDDEN = {"too big for power 2": "can't be blocked by power 2 or less", "unblockable": "can't be blocked", "cannot block": "can't block"}
 ENDINGS = 24        # as many ways an open choice can go are played out for a preview of a fight
 
@@ -72,6 +74,11 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
     }
 
 
+def _passing(g: D.Game, o: D.Obj) -> set[str]:
+    """What is on a creature for a while and stands on no card: it will be saved once, it is only borrowed."""
+    return ({"regenerate"} if o.regen else set()) | ({"goes back"} if any(i == o.id != until for i, _, until in g.steal) else set())
+
+
 def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     """One card as it is now. What is none or no is left out."""
     c = o.card
@@ -95,7 +102,7 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
             out["modes"] = [way_words(c, w) for w in found]
     if v is not None:
         out.update(power=v.p, toughness=v.t, base=[c.p, c.t] if c.creature else [v.p, v.t], sick=D.sick(g, o),
-                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & {"must attack"})))
+                   keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & MARKS) | _passing(g, o)))
     elif c.creature or "Vehicle" in c.subs:
         out.update(power=c.p, toughness=c.t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
     if o.zone == "bf":
@@ -119,7 +126,7 @@ def item(g: D.Game, it: D.Item, me: int, show: Any) -> dict[str, Any]:
     text = it.label or ("" if not spell else it.card.modes[it.mode].label if len(it.card.modes) > 1 else "")
     return {"id": it.src if spell else it.id, "card": show(it.src) if it.src in g.obj else None, "name": it.card.name,
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
-            "text": text or it.card.text, "targets": [t[0] for t in it.tg if t is not None], "x": it.x or None}
+            "text": text or it.card.text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x or None}
 
 
 def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
@@ -136,8 +143,11 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         options.append({"id": option if isinstance(option, str) else str(option), "label": words.pick(option),
                         "card": show(on) if on in g.obj else None})
     source = a.source if a.source in g.obj and visible(g, a.source, me) else None
-    return {"kind": "divide" if a.window == "order" else kind, "prompt": a.prompt, "source": show(source) if source else None,
-            "options": options, "picked": [], "least": 1, "most": 1}
+    waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None        # its targets are asked for one after another
+    prompt = a.prompt if a.kind != "mulligan" else BEGINS[g.active == me]
+    return {"kind": "divide" if a.window == "order" else kind, "prompt": prompt, "source": show(source) if source else None,
+            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [], "least": int(None not in a.options),
+            "most": len(waits.specs) if waits else 1}
 
 
 def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts: dict[str, Any]) -> Happening:
@@ -148,8 +158,9 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
     if "by" in facts:
         by = "you" if facts["by"] == me else "foe"
     if kind in ("cast", "act", "trigger"):
-        targets = tuple(t[0] for t in g.stack[-1].tg if t is not None)
-        label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind]
+        at = tuple(t[0] for t in g.stack[-1].tg if t is not None)
+        targets = tuple(on_table(g, t) for t in at)
+        label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind] + words.aimed(at)
     elif kind == "resolve":
         label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name}{'' if facts['spell'] else "'s ability"} happens"
         for s in (me, 1 - me):
@@ -199,11 +210,11 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     if not placing and not (g.step in FIGHTING and g.att):
         return None
     if placing:
-        stage, attackers, blocks = "placing", [a for a, _ in game.placed], []
+        stage, attackers, blocks = "placing", [a for a, _ in still_placed(game)], []
     else:
         attackers = list(g.att)
         stage = "done" if g.step == "end of combat" else "blocked" if any(g.blk.values()) or g.step not in ("attacked", "blocks") else "attacked"
-        blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else list(game.placed) if mine and g.active != me else []
+        blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else still_placed(game) if mine and g.active != me else []
     foe = SEATS[1 - g.active]
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
               "through": 0} for a in attackers]

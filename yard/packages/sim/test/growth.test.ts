@@ -15,7 +15,7 @@ const DIR = fileURLToPath(new URL("./fixtures/runlogs-growth", import.meta.url))
 
 describe("a run's growth, read from its action keys", () => {
   it("counts each kind; the skip apart; nothing in a fight", () => {
-    expect(runGrowthOf(["takeCard:a", "skipCard", "mech:course:raise:7", "mech:course:raise:8", "upgrade:3", "buyCard:b", "removeCard:4", "takeRelic:r", "endTurn:1,2", "play:3"])).toEqual({ taken: 1, skipped: 1, bought: 1, removed: 1, upgraded: 1, hub: 2, relics: 1 });
+    expect(runGrowthOf(["takeCard:a", "skipCard", "mech:course:raise:7", "mech:course:raise:8", "upgrade:3", "buyCard:b", "tradeCard:c:5", "removeCard:4", "takeRelic:r", "endTurn:1,2", "play:3"])).toEqual({ taken: 1, skipped: 1, bought: 1, traded: 1, removed: 1, upgraded: 1, hub: 2, relics: 1 });
   });
 
   it("a person's runs: finished, played by a human, of the game and the difficulty", () => {

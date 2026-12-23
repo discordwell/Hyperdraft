@@ -2,8 +2,8 @@
 // Beast's sound as the shell plays it (packages/shell/src/game.ts `GameAudio`; L47, LN202). The effects are drawn in the
 // page by the shared synth from the game's patches (audio/patches.ts), each take seeded as the audio report's renderer
 // seeds it (packages/client/tools/audio/render-sfx.ts `renderPatch`), so the page plays what the report measured. The
-// beds are the files audio/build.ts builds from their pinned downloads into audio/built/, which git ignores: a checkout
-// that has not built them names no bed, and plays none. The rules are audio/cues.ts's: every engine event by its own
+// beds are the files tools/audio/build.ts builds from their pinned downloads into audio/built/, which git ignores: a
+// checkout that has not built them names no bed, and plays none. The rules are audio/cues.ts's: every engine event by its own
 // values, the two beats no event voices (his honk as a play's scare starts, a thing's lunge as its move does), and a bed
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
@@ -13,7 +13,7 @@ import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
-import { FIXTURE, gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
@@ -42,12 +42,12 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partia
 
 const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** The bosses a page may meet: the pack's, and the fixture's later two (the Director, SCP-3125) until A4's acts are the pack's. */
-export const BOSSES: ReadonlySet<string> = new Set([...PACK_BOSSES, FIXTURE.enemies.director, FIXTURE.enemies.scp3125]);
+/** The bosses a page may meet: the pack's, of all three acts. */
+export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
 
 /**
  * Where the run stands for its bed: its act, and whether the fight under way holds a boss. The game is the one the
- * observation's run is stepped against (fixtures.ts `gameAt`), so a boss of the fixture's later acts is a boss.
+ * observation's run is stepped against (acts.ts `gameAt`).
  */
 export function bedAt(o: BeastObs): BedAt {
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
@@ -66,6 +66,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
+    // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
+    // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
+    // the browser fetched all seven beds (about 15 MB) before the run had played one.
+    loads: "wanted",
   };
 }
 

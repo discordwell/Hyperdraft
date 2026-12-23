@@ -1,0 +1,32 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a2_open.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the locomotive, the second shows the Company Town, a town on two great wheels, the third shows Daisy, a brown-and-white dairy cow, the fourth shows Buck, an old brown ox with half a wooden yoke. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on at night on the pale slag flats under an iron-blue sky full of white steam, foundries burning blue-white along the horizon and a huge lime-green moon half risen behind them. At the right the Company Town, a whole town of sheds and chimneys built on one iron frame on two great iron wheels, taller than any building, with a loudspeaker horn of pale steel at each end and cattle walking inside its wheels, rolls across the slag toward the line. At the left, much smaller, a long slate-blue steam locomotive with raspberry-pink driving wheels and three flat cars run toward screen-left on their rails; a brown-and-white dairy cow with a lemon-yellow ear tag stands on the footplate and an old brown ox with long pale horns and a broken half of a wooden yoke on his neck on the first flat car, both looking up at the Town. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/final/night-line/char.company_town.idle.webp",
+   "sha256": "483d0cbbeadb844838a2b839a21b97b4b3d17519d211f0bcf5a512e3a23ca356"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "sha256": "a38dd798629b04d468e435007778d19066d1356ab7bd6b65985d2f63dcc49772"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.ox.idle.png",
+   "sha256": "d2f91e81fca903a618a20f38485262ea5e81109dee930914d9121b2cfea0afbe"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "564af0480b3f676d28ed43fb9107dfb89618b37dc79cde846e52c7e6fabc3819",
+ "generation_id": "b6fc3f51-01b5-441c-be7a-3e1e49c09df0",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T02-19-39-01a29d0c-9cd5-7f00-83f1-0469b8a3be53.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29d0c-9cd5-7f00-83f1-0469b8a3be53/exec-eefa278d-5cb1-4c35-979c-5b9e6b296038.png",
+ "wall_seconds": 165.0,
+ "tool_seconds": 112.0
+}

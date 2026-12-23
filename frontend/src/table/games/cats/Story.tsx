@@ -43,10 +43,22 @@ export function roundsOf(steps: readonly Step<CatsBoard>[]): Round[] {
   return [...rounds.values()];
 }
 
-/** The round that brought the winner most; the later of two. */
-export function turningOf(rounds: readonly Round[], ahead: number): Round | null {
-  const way = Math.sign(ahead) || 1;
-  return rounds.reduce<Round | null>((most, r) => (r.swing * way > 0 && r.swing * way >= (most?.swing ?? 0) * way ? r : most), null);
+/** So far behind with `left` rounds to go, about one match in ten is still turned (3382 matches played by the bot of Regular). */
+const lost = (behind: number, left: number) => behind > (left ? 9 + left : 0);
+
+/** The round that decided it: of those from the last time the loser was not behind to the one after which the match was no
+ * longer open, the one that brought the winner most; the later of two. Null where nobody won. */
+export function turningOf(rounds: readonly Pick<Round, 'round' | 'swing'>[], ahead: number, of: number): number | null {
+  const way = Math.sign(ahead);
+  if (!way) return null;
+  let up = 0, level = -1, open = -1;
+  rounds.forEach((r, i) => {
+    up += r.swing * way;
+    if (up <= 0) level = i;
+    if (!lost(up, of - r.round)) open = i;
+  });
+  const most = Math.max(...rounds.slice(level + 1, open + 2).map((r) => r.swing * way));
+  return rounds.slice(level + 1, open + 2).filter((r) => r.swing * way === most).pop()?.round ?? null;
 }
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
@@ -54,7 +66,7 @@ const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; onRound: (n: number) => void }) {
   const last = steps[steps.length - 1]?.board, rounds = roundsOf(steps);
   if (!last || !rounds.length) return null;
-  const turned = turningOf(rounds, lead(last)), most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
+  const at = turningOf(rounds, lead(last), last.rounds), turned = rounds.find((r) => r.round === at), most = Math.max(...rounds.map((r) => Math.abs(r.swing)), 1);
   const cat = (id: string) => last.cards[id] ?? steps.map((s) => s.board.cards[id]).find(Boolean);
   const what = turned && (turned.sick ? `everybody at ${HOUSE[turned.sick]} bowl got sick` : `${cat(turned.best)?.name} beat ${cat(turned.other)?.name} for the ${turned.place}`);
   return (

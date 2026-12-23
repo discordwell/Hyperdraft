@@ -1,13 +1,16 @@
 /** The court at noon: their side in green stone, yours in pale stone, water between. The sun stands behind whoever's turn it is. */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Controls, Hand, usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, useAnswers } from './Asked';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
+import { fetchPaintings } from './paintings';
 import { courtOf, type Court } from './layout';
+import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Life, Piles, Theirs } from './Sides';
 import { MOMENTS, Sign } from './signs';
@@ -15,6 +18,7 @@ import { Place3 } from './Slab';
 import noon from './court.webp';
 import low from './court-phone.webp';
 import grain from './stone.webp';
+import type { Table as Shown } from '../../useTable';
 import type { DuelBoard } from './types';
 
 const FLOORS = { court: noon, 'court-phone': low };
@@ -43,9 +47,11 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       className="yg-court" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
-      <img className="yg-floor" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
+      <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
       <div className="yg-dusk" />
       <svg className="yg-defs" aria-hidden><defs><pattern id="yg-grain" width="180" height="180" patternUnits="userSpaceOnUse"><image href={grain} width="180" height="180" /></pattern></defs></svg>
+      <div className="yg-grit" data-of="dust" aria-hidden />
+      <Ruin />
       <Life side="foe" /><Life side="you" />
       <Theirs />
       <Piles side="foe" /><Piles side="you" />
@@ -63,15 +69,50 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
         </>
       )}
       <Tray />
+      <div className="yg-grit" data-of="chips" aria-hidden />
       <Shards />
+      <Thrown />
     </div>
   );
+}
+
+/** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
+function Thrown() {
+  const { board, table, sent, hold, landed, el } = usePlay<DuelBoard>(), from = useRef<DOMRect | null>(null);
+  const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
+  useLayoutEffect(() => {
+    if (!sent) return;
+    from.current = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect() ?? null;
+    const lies = hold?.source && board.you.backs.includes(hold.source) ? el(`thing:${hold.source}`) : null;
+    if (lies) landed.current = { id: hold!.source!, rect: lies.getBoundingClientRect() };
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const card = id && [...document.querySelectorAll<HTMLElement>('.t-announce-card, .yg-link')].find((e) => (e.dataset.card ?? e.dataset.look) === id), at = from.current;
+    if (!card) return;
+    from.current = null;
+    if (!at?.width || still() || typeof card.animate !== 'function') return;
+    card.style.animation = 'none';
+    const to = (card.querySelector('.yg-face') ?? card).getBoundingClientRect(), k = at.width / Math.max(1, to.width), own = new DOMMatrix(getComputedStyle(card).transform);
+    const way = (now: number, then: number, was: number) => was - now + then * (1 - k);
+    const time = { duration: 240, easing: 'cubic-bezier(.3, .1, .2, 1)' };
+    card.animate([{ translate: `${way(to.left + to.width / 2, own.m41, at.left + at.width / 2)}px ${way(to.top + to.height / 2, own.m42, at.top + at.height / 2)}px` }, { translate: '0 0' }], { ...time, composite: 'add' });
+    card.animate([{ scale: String(k) }, { scale: '1' }], time);
+  }, [id]);
+  return null;
 }
 
 function HandCard({ id }: { id: string }) {
   const { card, table } = usePlay<DuelBoard>();
   const able = !table.yours || table.moves.some((m) => m.source === id && m.why_not === null && (m.kind !== 'set' || card(id)?.kind === 'trap'));
   return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
+}
+
+/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and one more that
+ *  is laid face-down. That is held up the first time, with the rule. */
+export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page'>): boolean {
+  if (!shows || !coming) return false;
+  if (coming.by === 'you' && !page?.watch && ['set', 'summon'].includes(coming.kind)) return true;
+  return !shows.fresh && !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
 }
 
 export function Table({ board }: BoardProps<DuelBoard>) {
@@ -95,8 +136,8 @@ export function Table({ board }: BoardProps<DuelBoard>) {
     const table = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--s', `${court.s}px`], ['--t-card-w', `${court.card[0]}px`], ['--yg-card-h', `${court.card[1]}px`], ['--yg-guess', `"Right: it is destroyed. Wrong: you lose ${cost}."`]]) table?.style.setProperty(name, value);
   }, [court, cost]);
-  // One more card laid face-down is no news: it is held up the first time, with the rule. What you put down yourself never is.
-  const dull = !!table.shows && ((table.coming?.by === 'you' && !table.watching && ['set', 'summon'].includes(table.coming.kind)) || (!table.shows.fresh && !!(table.coming?.board.cards[table.shows.id] as { hidden?: true } | undefined)?.hidden));
+  useEffect(() => fetchPaintings(board, court.phone), [board, court.phone]);
+  const dull = isDull(table);
   return (
     <Place3.Provider value={court}>
       <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px` } as CSSProperties}><Scene board={board} court={court} /></div>

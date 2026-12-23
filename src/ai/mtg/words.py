@@ -13,6 +13,7 @@ from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
 from src.ai.mtg import port as P
+from src.engine.rooms import called, cast_as
 from src.engine.spree import get_chosen_spree_modes, get_spree_modes, is_spree_card
 from src.engine.types import ZoneType
 
@@ -20,6 +21,9 @@ _LIKE = re.compile(r"^Activate ([^:]+): ")
 _MODES = re.compile(r" \[modes [^\]]*\]")
 _ASKED_LATER = re.compile(r" \(choose one \([^)]*\)\)")     # what an additional cost lets its caster choose: its own move
 _X = re.compile(r" \(X=(\d+)\)")
+_SPARED = re.compile(r"\b(\w+) (?:up to|any number of)\b|\bto (\w+) \(or none\)")      # what a question may be answered with not doing
+_LOOKED_AT = {"surveil": "into your graveyard", "scry": "on the bottom of your library"}      # choices of cards from the top of a library: where a chosen one goes
+_NONE = {"library_search": "Take none", "tap": "Tap nothing"}
 _TRIGGER = re.compile(r"\b(when|whenever|at the beginning)\b", re.I)
 _BY_EVENT = {"ETB trigger": "enters", "Death trigger": "dies", "Attack trigger": "attack", "Block trigger": "block",
              "Damage trigger": "damage", "Spell cast trigger": "cast", "Upkeep trigger": "upkeep",
@@ -53,8 +57,8 @@ class Words:
             return "a card"
         if not self.sees(ident):
             return obj.name if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY) else "a face-down card"
-        like = self._like(obj)
-        return obj.name if len(like) < 2 or ident not in like else f"{obj.name} ({like.index(ident) + 1} of {len(like)})"
+        like, name = self._like(obj), called(obj).removesuffix(" Token")
+        return name if len(like) < 2 or ident not in like else f"{name} ({like.index(ident) + 1} of {len(like)})"
 
     def name(self, ident: str) -> str:
         return plain(self.card(ident))
@@ -81,7 +85,7 @@ class Words:
         mine = (obj.owner if obj.zone in (ZoneType.HAND, ZoneType.GRAVEYARD) else obj.controller) == self.reader
         place = {ZoneType.GRAVEYARD: " in the graveyard", ZoneType.EXILE: " in exile", ZoneType.HAND: " in hand",
                  ZoneType.LIBRARY: " in the library"}.get(obj.zone, "")
-        return f"{'your' if mine else 'their'} {self.card(ident)}{place}"
+        return f"{'your' if mine else 'their'} {self.card(ident).removeprefix('The ')}{place}"
 
     def option(self, option: Any) -> str:
         """One option of an open choice, which its chooser may see."""
@@ -115,11 +119,13 @@ class Words:
         obj = self.state.objects.get(a.source or "")
         if obj is not None and self.sees(a.source):
             label = label.replace(obj.name, self.card(a.source), 1)
+            if "|ab:hand:door" in a.id:
+                label += self.card(a.source).removeprefix(obj.name)
         if a.targets:
             head, colon, does = label.partition(": ")
             label = f"{head} on {self.all(a.targets)}{colon}{does}"
         if a.modes:
-            label += ": " + "; ".join(mode_texts(self.game, a.source, a.modes))
+            label += ": " + "; ".join(t.rstrip(".") for t in mode_texts(self.game, a.source, a.modes))
         return label
 
     def attack(self, pairs: Iterable[Iterable[str]]) -> str:
@@ -137,23 +143,44 @@ class Words:
 
     def _chosen(self, a: Action, mine: bool) -> str:
         """A choice made by the other seat names only what its reader may see."""
-        ids = [i for i in P.selection(a.id) if isinstance(i, str)]
-        if not mine and any(i in self.state.objects and not self.sees(i) for i in ids):
+        ids, choice = [i for i in P.selection(a.id) if isinstance(i, str)], self.state.pending_choice
+        if not mine and getattr(choice, "choice_type", "") != "scry" and any(i in self.state.objects and not self.sees(i) for i in ids):
             return f"Choose {'a card' if len(ids) == 1 else f'{len(ids)} cards'}"
-        said = self.choosing(a)
-        return said if mine else re.sub(r"\byour\b", "their", said)
+        return self.choosing(a, mine)
 
-    def choosing(self, a: Action) -> str:
-        """A whole answer to the open choice: the cards it names, or its source with what was said."""
+    def choosing(self, a: Action, mine: bool = True) -> str:
+        """A whole answer to the open choice: the cards it names, or its source with what was said, in words written for
+        the one who chooses."""
         chosen, choice = P.selection(a.id), self.state.pending_choice
+        if chosen and choice is not None and choice.choice_type in _LOOKED_AT:
+            said = f"Put {self._looked_at(choice, chosen, mine)} {_LOOKED_AT[choice.choice_type]}"
+            return said if mine else said.replace("your", "their")
         if not chosen:
-            return "Choose nothing"
+            return self.nothing(mine)
         if all(isinstance(i, str) and (i in self.state.objects or i in self.state.players) for i in chosen):
             return f"Choose {self.all(chosen)}"
-        if choice is not None and isinstance(chosen[0], bool):
-            return f"{'Yes' if chosen[0] else 'No'}: {choice.prompt}"
+        says = a.label if mine else re.sub(r"\byour\b", "their", a.label)
         source = self.state.objects.get(choice.source_id or "") if choice is not None else None
-        return f"{source.name}: {a.label}" if source is not None and self.sees(source.id) else f"Choose {a.label}"
+        return f"{self.name(source.id)}: {says}" if source is not None and self.sees(source.id) else f"Choose {'to ' if says[:1].islower() else ''}{says}"
+
+    def nothing(self, mine: bool = True) -> str:
+        """The answer that takes none of what the open choice offers, by what comes of it."""
+        choice = self.state.pending_choice
+        if choice is None:
+            return "Choose nothing"
+        if choice.choice_type in _LOOKED_AT:
+            n = len(choice.options)
+            return f"Keep {self._looked_at(choice, choice.options, mine) if n == 1 else 'both' if n == 2 else f'all {n}'} on top"
+        if choice.choice_type in _NONE:
+            return _NONE[choice.choice_type]
+        spared = _SPARED.search(choice.prompt)
+        return (choice.callback_data or {}).get("none") or (f"{(spared[1] or spared[2]).capitalize()} nothing" if spared else "Choose nothing")
+
+    def _looked_at(self, choice: Any, cards: list, mine: bool) -> str:
+        """Cards from the top of a library, by name for the one who looks at them."""
+        if mine:
+            return listed([P._option_label(self.game, c) for c in cards])
+        return "the card" if len(choice.options) == 1 else "a card" if len(cards) == 1 else f"{len(cards)} cards"
 
     def passing(self) -> str:
         if self.game.stack.is_empty():
@@ -202,13 +229,16 @@ def item_text(game: Any, item: Any) -> str:
     """What a waiting spell or ability does: the card's words, or the one line of them that is this ability."""
     obj = game.state.objects.get(P._source_of(item))
     text = (getattr(getattr(obj, "card_def", None), "text", None) or "") if obj is not None else ""
-    if getattr(item, "card_id", None):
+    if getattr(item, "card_id", None) and "half" not in item.additional_data:
+        door = cast_as(obj) if obj is not None else None
+        if door is not None:
+            return door.text
         picked = get_chosen_spree_modes(game.state, item.card_id)
         return "\n".join(mode_texts(game, item.card_id, tuple(picked))) if picked else text
     said = (getattr(item, "additional_data", None) or {}).get("text")
     if said:
         return said
-    lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
+    lines = [line for line in text.split("\n") if _TRIGGER.search(line) and not line.startswith("Ward")]
     named = getattr(item, "description", "")
     if named.startswith("Ward"):
         return f"{named}, or what aimed at it is countered."

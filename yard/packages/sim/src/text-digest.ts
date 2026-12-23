@@ -4,8 +4,8 @@
 // narration, numbered and as a log. Words moved into a game's tables (X3), or a mechanic's words moved behind the
 // mechanic contract (X4), must leave it unchanged; a sentence that stops reading the game's words changes it.
 //
-// test/text-digest.test.ts holds a sample of the first game's items against test/text/digest.txt in `pnpm game`;
-// bin/text-digest.ts plays every item, to record before a refactor and compare after.
+// bin/text-digest.ts plays every item, to record before a refactor and compare after. `pnpm game` holds a record of
+// contents that stand still (test/text-digest.test.ts): a live game's changes by the hour and takes its text along.
 
 import { createHash } from "node:crypto";
 import type { EventBlock, Game, GameState, Observation } from "@yard/core";
@@ -15,10 +15,7 @@ import { CORE, behaviourLine } from "./behaviour-digest.ts";
 import type { TraceItem } from "./trace.ts";
 import { traceItems, traceLabel } from "./trace.ts";
 
-/**
- * The items `pnpm game` holds the first game's text to: three acts of a run, a run on Hard, a sampled fight, all by the
- * fast greedy bot (about 2 s together).
- */
+/** A quick sample for the bin's `--sample`: a run, a run on Hard and a sampled fight, all by the fast greedy bot. */
 export const TEXT_SAMPLE: readonly string[] = ["run greedy regular 1063010", "run greedy hard 1063052", "encounter greedy 7300005"];
 
 /** The trace's items by label, in the order given; an unknown label fails. */
@@ -31,14 +28,11 @@ export function itemsLabelled(labels: readonly string[]): TraceItem[] {
   });
 }
 
-/**
- * Plays `it` as the behaviour digest does, handing `sink` each text the player reads, in order, and returns the item's
- * behaviour line (the same play's).
- */
-export function playText(game: Game, it: TraceItem, sink: (text: string) => void): string {
+/** The engine's contract, handing `sink` each text the player reads on the way, in order. */
+export function readAloud(sink: (text: string) => void): Contract<GameState> {
   let before: Observation | null = null;
   let events: readonly EventBlock[] | null = null;
-  const contract: Contract<GameState> = {
+  return {
     ...CORE,
     newRun: (g, runSeed, difficulty) => {
       before = null;
@@ -67,8 +61,13 @@ export function playText(game: Game, it: TraceItem, sink: (text: string) => void
       return obs;
     },
   };
-  return behaviourLine(game, it, contract);
 }
+
+/**
+ * Plays `it` as the behaviour digest does, handing `sink` each text the player reads, in order, and returns the item's
+ * behaviour line (the same play's).
+ */
+export const playText = (game: Game, it: TraceItem, sink: (text: string) => void): string => behaviourLine(game, it, readAloud(sink));
 
 /** One item's line: its label, the hash and length of its text, then its behaviour line. */
 export function textLine(game: Game, it: TraceItem): string {

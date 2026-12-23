@@ -9,12 +9,14 @@
 // module says it as data (core mechanic.ts `Mechanic.pays`; ask T7-pay-module): a module that pays in its close and does
 // not say so is still unread.
 
-import type { ActNo, CaseDef, CaseTier, Effect, Game, ModulePay } from "@yard/core";
-import { modulesOf, wordsOf } from "@yard/core";
+import type { ActNo, CaseDef, CaseTier, Effect, Game, GoldRange, ModulePay } from "@yard/core";
+import { goldBounds, goldMid, goldText, grantText, modulesOf, wordsOf } from "@yard/core";
 
 export type Pay = {
   /** Gold the fight pays, and whether the run has anywhere to spend it (a shop day). */
   readonly gold: number;
+  /** Where its tier's gold is a range (core content `Gold`, LN540): the least and the most it pays; `gold` is its middle. */
+  readonly goldRange?: GoldRange;
   readonly goldSpent: boolean;
   /** Relic choices it opens, and relics it gives outright. */
   readonly relics: number;
@@ -39,12 +41,12 @@ export function seen(p: Pay): Readonly<Record<string, number>> {
   return out;
 }
 
-/** Whether the run has anywhere to spend gold: a shop day with something in its stock. */
+/** Whether the run has anywhere to spend gold: a shop day with something in its stock, on either shelf (LN538). */
 export function goldSpendable(game: Game): boolean {
   const e = game.content.economy;
   // A run on a map (core run/map.ts) spends it at a stop whose kind is the Fence, not on a day off.
   const shop = game.content.map === undefined ? e.offDutyPerAct > 0 : Object.values(game.content.map.kinds).some((k) => k.does.does === "fence");
-  return shop && (e.fence.cards > 0 || e.fence.relics > 0);
+  return shop && (e.fence.cards > 0 || (e.fence.secondShelf?.cards ?? 0) > 0 || e.fence.relics > 0);
 }
 
 /** The ops of an effect, `if` branches included (a close that may give is read as giving). */
@@ -58,7 +60,10 @@ const lastAct = (game: Game): number => game.content.acts.length;
 export function payOf(game: Game, c: CaseDef): Pay {
   const e = game.content.economy;
   if (c.tier === "boss" && c.act === lastAct(game)) return { gold: 0, goldSpent: false, relics: 0, cards: 0, takes: 0, things: [], rares: 0 };
-  let gold = e.gold[c.tier];
+  // A tier's gold may be a range (core content `Gold`): weighed at its middle, as the board shows it (core `goldMid`),
+  // and said as the range it is (`payWords`).
+  const tierGold = e.gold[c.tier];
+  let granted = 0;
   let relics = c.tier === "elite" && e.eliteRelicOffer > 0 ? 1 : c.tier === "boss" ? 1 : 0;
   let cards = 1;
   let takes = 0;
@@ -67,8 +72,9 @@ export function payOf(game: Game, c: CaseDef): Pay {
   for (const op of opsOf(c.onClose)) {
     if (op.op === "reward") {
       const g = op.grant;
-      if (g.grant === "gold") gold += g.amount;
-      else if (g.grant === "relic") relics++;
+      if (g.grant === "gold") granted += g.amount;
+      else if (g.grant === "relic" || g.grant === "namedRelic") relics++;
+      else if (g.grant !== "card") things.push(grantText(game.content, g));
       else if (g.tier === "rare" || g.tier === "power") {
         // An elite's own card reward joins its take (rules 100, 43): one choice, of rares, where there were two.
         takes++;
@@ -83,7 +89,9 @@ export function payOf(game: Game, c: CaseDef): Pay {
   // A boss of an act before the last also offers rares (rule 101).
   if (c.tier === "boss") rares = e.offerSize;
   const own = modulesOf(game).flatMap((m) => m.pays?.(game, c.id) ?? []).filter((o) => o.n > 0);
-  return { gold, goldSpent: goldSpendable(game), relics, cards, takes, things, rares: Math.round(rares * 100) / 100, ...(own.length > 0 ? { own } : {}) };
+  const gold = goldMid(tierGold) + granted;
+  const range = typeof tierGold === "number" ? {} : { goldRange: { min: tierGold.min + granted, max: tierGold.max + granted } };
+  return { gold, ...range, goldSpent: goldSpendable(game), relics, cards, takes, things, rares: Math.round(rares * 100) / 100, ...(own.length > 0 ? { own } : {}) };
 }
 
 /** Every fight's pay, act by act. */
@@ -114,13 +122,15 @@ export function payGap(hard: Pay, plain: FightPay): PayGap {
 }
 
 /**
- * The words a page could draw a pay's seen parts by: the spendable gold's number, each named thing's name, the game's
- * word for a power where it pays a take, a module's own pay by the words the module gives it. A relic and a card choice
- * have no word of the game's to look for.
+ * The words a page could draw a pay's seen parts by: the spendable gold's number (a range as core `goldText` says it,
+ * "10 to 20": a page that prints the middle as an exact pay does not draw it), each named thing's name, the game's word
+ * for a power where it pays a take, a module's own pay by the words the module gives it. A relic and a card choice have
+ * no word of the game's to look for.
  */
 export function payWords(game: Game, p: Pay): string[] {
   const out: string[] = [];
-  if (p.goldSpent && p.gold > 0) out.push(String(p.gold));
+  const gold = p.goldRange ?? p.gold;
+  if (p.goldSpent && goldBounds(gold).max > 0) out.push(goldText(gold));
   for (const t of p.things) out.push(t.split(",")[0]!.trim());
   if (p.takes > 0) out.push(wordsOf(game).power);
   for (const o of p.own ?? []) out.push(o.words);

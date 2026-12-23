@@ -19,6 +19,8 @@ export interface CatCard {
   number: number;
   breed: Breed;
   breed_text: string;
+  /** The same in a few words, for the label of a cat that fights. */
+  breed_short: string;
   flavor: string;
   [key: string]: unknown;
 }

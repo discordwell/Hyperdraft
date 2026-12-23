@@ -1,24 +1,22 @@
 /** What hangs over the street and stands at its sides: the Rates to come, both Capitals, what the other side holds. */
 import type { CSSProperties } from 'react';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
-import { isUnsure, type Who } from '../../types';
+import type { Who } from '../../types';
 import type { Layout } from './layout';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
-import { ahead, drawn, num, rateOn, type Day, type FinanceBoard } from './types';
+import { drawn, num, rateOn, telling, type FinanceBoard } from './types';
 
 /** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
-  const then = ahead(preview);
-  const days: Day[] = Array.isArray(then?.tape) ? then!.tape : board.tape;
-  const pays = (who: Who, rate: unknown) => (num(then?.[who]?.debt) ?? board[who].debt) * (num(rate) ?? 0);
+  const { tape: days } = telling(board, preview);
   return (
     <div className="fi-tape" ref={bind('thing:tape')} role="group" aria-label="The Rate, today and the next three days">
       {days.map((d, i) => {
         const rate = rateOn(d) ?? rateOn(board.tape[i]) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
         /** A Rate of its own, for a side that pays another than the flag says. */
         const other = (r: unknown) => { const own = num(r); return own === null || own === rate ? null : <em>Rate {own}</em>; };
-        const you = pays('you', d.your_rate), foe = pays('foe', d.their_rate);
+        const you = num(d.your_bill) ?? 0, foe = num(d.their_bill) ?? 0;
         return (
           <div key={i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} title={`${['Today', 'Tomorrow', 'In 2 days', 'In 3 days'][i]}: each Debt costs ${rate} Capital`}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
@@ -37,13 +35,12 @@ export function Tape() {
 export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { phone, u } = lay;
-  const then = ahead(preview);
-  const cap = num(then?.[who]?.capital) ?? board[who].capital;
-  const bill = cap > 0 ? num(then?.[who]?.bill) ?? board[who].bill : 0;
-  const attack = !then || !('attack' in then) || isUnsure(then.attack) ? board.attack : then.attack;
-  const after = num(attack?.as_it_stands?.[who === 'you' ? 'your_capital' : 'their_capital']);
-  const hit = after === null || cap <= 0 ? 0 : Math.max(0, cap - after);
-  const left = cap - hit - bill;
+  const { now, after } = telling(board, preview);
+  const cap = now[who].capital, fought = after[who].capital;
+  const hit = Math.max(0, cap - fought);
+  // Until the bill is paid more may happen than the bill (what dies with the turn, what is gained): the red is what all of it takes.
+  const bill = cap > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0;
+  const left = bill || after[who].bill ? after[who].capital_after_bill : fought;
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 7.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;

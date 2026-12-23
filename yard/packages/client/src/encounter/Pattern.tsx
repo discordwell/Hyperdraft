@@ -11,6 +11,7 @@ import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { Sym, SymChip } from "../shared/ui/Sym.tsx";
 import type { TipExtra } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { IntentContext } from "./chips.ts";
 import { intentChips } from "./chips.ts";
 
@@ -19,8 +20,11 @@ function MoveChips(props: { readonly move: PatternMove; readonly now: boolean; r
   const { move, u } = props;
   const chips = intentChips({ action: move.action, name: move.name, text: move.text, hesitate: false, nothing: null, parts: move.parts }, props.ctx);
   const tip = useTip({ title: move.name, line: `${move.text}.${props.now ? " This is its next move." : ""}`, math: "These numbers don't count statuses, which change them when it acts." }, { reduced: true });
+  // On a phone a move is tapped for its words as a tap's size. Regression (unit hermark-phone, verify r2): the inspect
+  // panel's moves were pressed in 41 by 37.
+  const pad = useTapPad(true);
   return (
-    <span {...tip} data-pattern-move={move.action} data-now={props.now ? "true" : undefined} role="img" aria-label={`${move.name}: ${move.text}${props.now ? ", now" : ""}`} style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 7, border: props.now ? "2px solid var(--ink)" : "2px solid transparent" }}>
+    <span {...tip} data-pattern-move={move.action} data-now={props.now ? "true" : undefined} role="img" aria-label={`${move.name}: ${move.text}${props.now ? ", now" : ""}`} style={{ ...pad.style, display: "inline-flex", gap: 3, padding: 3, borderRadius: 7, border: props.now ? "2px solid var(--ink)" : "2px solid transparent" }}>
       {chips.map((c, i) => (
         <SymChip key={i} family={c.family} sym={c.sym} times={c.times} n={null} label={c.tip.title} scale={u * 0.8}>
           {c.riders.map((r) => (
@@ -28,6 +32,7 @@ function MoveChips(props: { readonly move: PatternMove; readonly now: boolean; r
           ))}
         </SymChip>
       ))}
+      {pad.node}
     </span>
   );
 }

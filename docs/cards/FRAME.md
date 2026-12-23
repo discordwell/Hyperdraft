@@ -26,7 +26,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
   reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
-  endMove, endWord, pickWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out; what a mode is called; what counts as dead
+  endMove, endWord, pickWord, stopWord, modeName, dies, // which move ends the turn; its word; the button's word for an answer pointed out, and for doing without the target a card may have; what a mode is called; what counts as dead
   ends: (steps) => 1300,                      // how long the last blow is seen before the last page comes, in ms
 });
 ```
@@ -66,7 +66,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
-- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
+- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it. Where a move takes one card of several (an opening hand swapped card by card), `gathers: { kind, word }` lets a click mark the cards, and the button then makes all of those moves and its own.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 
 ## Beats: what happens inside one move
@@ -86,6 +86,15 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with null it has none, because the step's own line tells it. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
+
+## The first lesson
+
+A game that stands on a rule nobody knows from elsewhere gets a first lesson: four to six small steps on the real board, in the first turns of a real match dealt from a fixed seed. Who has never played it is dealt it by Play; the door begins it again in small letters. The frame draws the slip (a row of its own over the board, so it covers nothing), points out what is meant, and leaves at Skip or after the last step. You supply:
+
+- `games/<id>/lesson.json`, given to `defineGame` as `lesson`: a `seed` for the decks of the first match, and for each step `say` (one sentence, at most twelve words) and `do` (`kind`, `card`, `at`, `by`, whichever matter: see `Act` in `lesson.ts`). `or` is what does as well; `else` is what to try first where the step cannot be done yet; `before` is an opening hand kept for the person; `later` is said when only the end of the turn is left.
+- Its dress, if the slip's own is not enough: `.t-lesson` in `games/<id>/lesson.css`.
+
+`python -m pytest tests/table/test_lessons.py` plays every lesson on the real rules at both levels. When a deck or a rule has changed and it fails, `python -m tests.table.lesson_play <id>` looks for another seed and `python -m tests.table.lesson_play <id> =<seed>` tells one move by move. At the table, a lesson that no longer holds says nothing more and is gone.
 
 ## The record
 

@@ -61,8 +61,8 @@ export class Pool {
    */
   fightContent: ((build: Build, fight: Fight) => string) | null = null;
   /**
-   * What any other job rests on beside its input, in place of the salt's whole content (harness unit IB): the census
-   * and growth chunks key each arm's runs by the content that arm plays (breadth.ts `chunkContent`), so a fix round
+   * What any other job rests on beside its input, in place of the salt's whole content (harness unit IB): the chunks
+   * of whole runs by arm key each arm's runs by the content that arm plays (breadth.ts `chunkContent`), so a fix round
    * that retunes one card leaves every other arm's chunks read. Null: the salt names the content.
    */
   jobContent: ((kind: JobKind, input: unknown) => string) | null = null;

@@ -244,12 +244,12 @@ ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, h
 PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, "When you fire it, the enemy loses {n} Sonar.", n=1, floor=SURFACE,
                       keys="homing, aircraft", art="patrol_bomber", worth=0.5,
                       on={"fire": lambda sea, boat, target, n: sea.gain(_foe(boat), sonar=-n)})
-LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
+LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Quick Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
                       keys="homing", art="heavy_cruiser_escort", worth=1.5,
                       on={"finds": lambda sea, boat, prey, n: sea.hurt(prey, n, "Hunter-Killer")})
-FLEET_CARRIER = _boat("Fleet Carrier", 5, 2, 7, "When launched, launch {n} Drones. Your Drones have +1 power.", n=2,
+FLEET_CARRIER = _boat("Fleet Carrier", 5, 2, 7, "When launched, launch {n} Quick Drones. Your Drones have +1 power.", n=2,
                       floor=SURFACE, art="fleet_carrier_hiryu", worth=2.5,
                       on={"launch": lambda sea, boat, n: _drones(sea, boat.side, n)},
                       aura=lambda sea, source, boat, n: 1 if "drone" in boat.card.keys else 0)
@@ -270,7 +270,7 @@ STAR_SHELL = _order("Star Shell", 0, 1, "Light one depth until your next turn. D
                     _flare, art="magnetic_mine", aim="depth")
 DAWN_SORTIE = _order("Dawn Sortie", 0, 1, "The light sinks one depth. Draw a card.", partial(_light, n=1),
                      art="strike_group_bonsai")
-DRONE_SWARM = _order("Drone Swarm", 3, 0, "Launch {n} Drones.", lambda sea, me, n: _drones(sea, me, n), n=3,
+DRONE_SWARM = _order("Drone Swarm", 3, 0, "Launch {n} Quick Drones.", lambda sea, me, n: _drones(sea, me, n), n=3,
                      art="skipjack_drone",
                      idle=lambda sea, me: "" if sea.has_room(me, SURFACE) else "There is no room at the Surface")
 
@@ -349,8 +349,8 @@ def _pattern(sea, me, depth, n):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
-                        n=3, art="pressure_wave", aim="enemy depth below")
+CHARGE_PATTERN = _order("Charge Pattern", 1, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
+                        n=4, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):

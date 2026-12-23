@@ -282,6 +282,15 @@ def heard(sea: Sea, a: Action) -> str:
     return words(sea, _move(sea, a.id), 1 - C.to_move(sea))
 
 
+def guessed(sea: Sea, a: Action) -> str:
+    """What the other side is told of a move that this deal would lead to: a dark shape keeps its number, for what it is is a guess."""
+    move, viewer = _move(sea, a.id), 1 - C.to_move(sea)
+    boat = sea.boats.get(move.source)
+    if move.kind in ("fire", "guard") and boat is not None and not boat.known:
+        return f"contact {boat.contact} " + ("guards" if move.kind == "guard" else f"fires at {named(sea, sea.boats[move.targets[0]], viewer)}")
+    return words(sea, move, viewer)
+
+
 def _move(sea: Sea, id_: str) -> Optional[Move]:
     return next((m for m in C.moves(sea) if move_id(m) == id_), None)
 
