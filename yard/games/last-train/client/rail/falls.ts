@@ -13,7 +13,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
 import { DRAW } from "../skin.tsx";
-import { DEPTH } from "./land.ts";
+import { goesBy } from "./land.ts";
 import type { Point } from "./marks.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
 import type { Outlines } from "./outline.ts";
@@ -220,8 +220,6 @@ const waysOf = (art: string): readonly Way[] => [FALLS[art], COMES[art], ...(art
 
 /** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
 const DARK = { from: 620, by: 1400 } as const;
-/** How long a fall is drawn: by then the land has it off the page. */
-const GONE_MS = 6000;
 /** How far under the rail he lies who fell from her train, by his own height. */
 const BESIDE = 0.62;
 /** The clods of earth: how many ms one after another, and how long each is seen. */
@@ -254,7 +252,8 @@ export class Falls {
   private drawn = false;
   private dusk = 0;
   private skipped = false;
-  private last = 0;
+  /** The train's way as the last frame was drawn; null while the page stands still. */
+  private way: number | null = null;
 
   constructor(outlines: Outlines) {
     this.outlines = outlines;
@@ -322,6 +321,11 @@ export class Falls {
   /** Where the shell draws `who` now, his picture's scale with it. */
   seen(who: FigureId, x: number, y: number, turn: number, k: number): void {
     this.saw.set(who, { x, y, turn, k });
+  }
+
+  /** The land has all of it off the page. The dark over the last one stays, and he with it. */
+  private offPage(u: Under, g: Going): boolean {
+    return u.way !== LAST && u.way.parts.every((p) => p.left === undefined || u.base.x + (u.far.get(p.name) ?? 0) > g.view.right + this.unit(u));
   }
 
   private unit(u: Under): number {
@@ -411,9 +415,10 @@ export class Falls {
   /** `t` is the stage's time. */
   draw(g: Going, t: number): void {
     this.prepare();
-    const step = g.moving ? Math.max(0, Math.min(200, t - this.last)) : 0;
-    this.last = t;
-    if (this.skipped) for (const u of this.under) if (t - u.from < u.way.lies || t - u.from > GONE_MS) u.from = t - u.way.lies;
+    // What lies on the ground goes by with it, and rests where she stands.
+    const gone = g.moving && this.way !== null ? g.way - this.way : 0;
+    this.way = g.moving ? g.way : null;
+    if (this.skipped) for (const u of this.under) if (t - u.from < u.way.lies || !Number.isFinite(u.from)) u.from = t - u.way.lies;
     this.skipped = false;
     if (this.drawn) {
       this.g.clear();
@@ -423,7 +428,7 @@ export class Falls {
     this.dusk = 0;
     if (!this.drawn) return;
     this.under = this.under.filter((u) => {
-      const done = g.moving && t - u.from >= (u.way.stands ?? GONE_MS);
+      const done = g.moving && (u.way.stands === undefined ? this.offPage(u, g) : t - u.from >= u.way.stands);
       if (done) this.drop(u);
       return !done;
     });
@@ -435,8 +440,8 @@ export class Falls {
       const { drops } = u.way;
       const feet = u.base.y + (drops === undefined ? 0 : u.drop * EASE.in(over(now, drops[0], drops[1] - drops[0])));
       root.y = feet + g.rail - u.rail;
-      const row = Math.max(0, (feet - g.rail) / Math.max(1, g.view.height - g.rail));
-      const land = g.speed * g.scale * (1 + row * DEPTH);
+      const by = goesBy(Math.max(feet, g.rail), { rail: g.rail, height: g.view.height, scale: g.scale });
+      const land = g.speed * by;
       const { into } = u.way;
       const met = into === undefined || now >= into.by + 40 ? undefined : this.under.find((o) => o.way.art === into.art);
       if (met !== undefined && into !== undefined) {
@@ -445,7 +450,7 @@ export class Falls {
       }
       for (const p of u.way.parts) {
         const c = u.sprites.get(p.name)!;
-        const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : land * step * over(now, p.left[0], p.left[1] - p.left[0]));
+        const far = (u.far.get(p.name) ?? 0) + (p.left === undefined ? 0 : gone * by * over(now, p.left[0], p.left[1] - p.left[0]));
         u.far.set(p.name, far);
         const { art: a } = this.cuts.get(Falls.key(u.way, p))!;
         const parent = p.on === undefined ? null : u.way.parts.find((q) => q.name === p.on)!;

@@ -90,6 +90,30 @@ describe("a blow by its size", () => {
   });
 });
 
+describe("a turn ended with nothing on the train", () => {
+  // Regression (filmed, 2026-12-23): between the pull and the dog's blow nothing at all was seen or heard of the train.
+  it("has each empty carriage knock, front to back, before the first foe's blow lands, and no foe wait for it", () => {
+    const pull = (cars: readonly CardKey[]) => {
+      const laid = laidBy(dogs(cars), "endTurn:");
+      const from = laid.find((c) => c.beats.some((b) => b.beat === "sound" && b.sound === "lever.drop"))!;
+      return {
+        lands: laid.find((c) => hits(c).some((h) => h.who === FIG.hero))!.at - from.at,
+        next: laid.find((c) => c.at > from.at)!.at - from.at,
+        knocks: from.beats.flatMap((b) => (b.beat === "scenery" && b.cue === "hollow" ? [{ who: b.who, after: b.after! }] : [])),
+        heard: from.beats.flatMap((b) => (b.beat === "sound" && b.sound === "train.hollow" ? [b.after] : [])),
+      };
+    };
+    const { lands, next, knocks, heard } = pull([]);
+    expect(knocks.length).toBeGreaterThan(1);
+    expect(knocks.map((k) => k.who)).toEqual(knocks.map((_, i) => FIG.car(i + 1)));
+    expect(heard).toEqual(knocks.map((k) => k.after));
+    expect(knocks.at(-1)!.after).toBeLessThan(lands);
+    // They wait for the arm to land, as they did, and for nothing more.
+    expect(next).toBeLessThanOrEqual(200);
+    expect(pull(["brace"]).knocks).toEqual([]);
+  });
+});
+
 describe("a carriage lost", () => {
   // Regression (filmed, 2026-12-23): it stood whole for 430 ms after the bite that took it, then was gone between two frames.
   it("goes on the frame of the blow that takes it, torn off, its card with it", () => {

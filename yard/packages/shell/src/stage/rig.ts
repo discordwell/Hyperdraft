@@ -7,7 +7,7 @@
 // body's mesh, actors.ts), the figure sways about its feet, and no two figures in a room breathe in step. A figure with
 // one drawing (a stand-in) leans as each pose would, so it still idles, flinches and lunges.
 
-import type { MotionLevel, Weight } from "../game.ts";
+import type { Lies, MotionLevel, Weight } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { TURNED } from "./light.ts";
 import { MOTION } from "./weight.ts";
@@ -182,6 +182,8 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** How it lies on the ground (StageFigure.lies) and how far over it is, 0 as it stood to 1; none for one that does not. */
+  readonly lies?: Lies & { readonly over: number };
   /** Px from its feet's middle to where its shadow lies: none, unless the scenery draws it in another pose (scenery.ts `Carry.pose`). */
   readonly under?: number;
 };
@@ -263,7 +265,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const raised = (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -321,5 +323,6 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     value: r.value.at(t) * dimmed(r.turn.at(t)),
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
+    ...(r.laid === null ? {} : { lies: { ...r.laid, over: r.over.at(t) } }),
   };
 }

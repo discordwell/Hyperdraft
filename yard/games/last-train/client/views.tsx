@@ -10,15 +10,18 @@ import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
-import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
+import { Offer, wayKeys } from "./offer.tsx";
+import { DeckDrawer, Ending, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import { comingIn } from "./arrival.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
+import { Shed } from "./shed.tsx";
+import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
-import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
+import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneTitle } from "./phone/views.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
@@ -76,16 +79,16 @@ export const views: Views<Shape> = {
   run: onStart(RunPage),
   layer: layerOf,
   fight: Fight,
-  reward: byForm(Reward, PhoneReward),
+  reward: Offer,
   rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
-  services: { fence: byForm(Shop, PhoneShop), study: byForm(Shed, PhoneShed) },
+  services: { fence: Shop, study: Shed },
   ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,
   over: (m) => giftOver(m) ?? over(m),
   stage: stageScene,
-  keys: fightKeys,
+  keys: (e, m, send) => fightKeys(e, m, send) || wayKeys(e, m, send),
   waits: fightWaits,
   soon: figuresAhead,
 };

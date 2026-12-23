@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Away, Beat, FallHow, FigureId, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
+import type { Away, Beat, FallHow, FigureId, Lies, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import type { Ease } from "./motion.ts";
@@ -176,6 +176,11 @@ const FALLEN_DRAIN = 220;
 const CRUMPLE_MS = 280;
 /** How far over one lies that will get up again, and how much of its light it keeps. */
 const LIES = { turn: 78 * DEG, light: 0.42 } as const;
+/**
+ * One goes over to where it lies for good (StageFigure.lies): how long it is on its way down, how high it is thrown as a
+ * share of its height, and the last give as it lands.
+ */
+const LAID = { ms: 460, up: 0.2, gives: 90, by: 0.03 } as const;
 /** One lying there that is to go after all lies on this long, then fades in the dark. */
 const LIES_ON = { still: 700, fades: 400 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
@@ -419,6 +424,10 @@ export type Rig = {
   homeFrom: number;
   /** Until when one that went down and stays lies where it fell (`beat.lies`). */
   lies: number;
+  /** How it lies where the scene has it lie (StageFigure.lies), from when and where it goes there, and how far over it is: 0 as it stood, 1 lying. */
+  laid: Lies | null;
+  wentOver: { readonly t: number; readonly x: number; /** How far the ground had brought it by then (scenery.ts `Carry.brought`). */ had?: number } | null;
+  readonly over: Channel;
   /** A fall into the pose cut to at `t0`, coming down from the pose before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
   /** Its own moves, under way, to come, or just over, in order: each ends before the next begins (`actAt`, `awayAt`). */
@@ -559,6 +568,9 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     homing: Number.NEGATIVE_INFINITY,
     homeFrom: Number.NEGATIVE_INFINITY,
     lies: Number.NEGATIVE_INFINITY,
+    laid: null,
+    wentOver: null,
+    over: new Channel(0),
   };
 }
 
@@ -603,7 +615,7 @@ function moves(r: Rig): readonly Channel[] {
 
 /** Every channel a rig has. */
 function channels(r: Rig): readonly Channel[] {
-  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.whole, r.value, r.rim, r.turn, r.alpha];
+  return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.whole, r.value, r.rim, r.turn, r.over, r.alpha];
 }
 
 /** A figure's value at rest by its part in the picture: a figure down stays in full colour. */
@@ -716,6 +728,8 @@ export class Director {
     this.height = scene.rect.h;
     const live = new Set<FigureId>(scene.figures.map((f) => f.id));
     for (const f of scene.figures) {
+      // One that fell lies for good: who stands under its name next (the next fight's first foe) is another.
+      if (f.lies === undefined && (this.rigs.get(f.id)?.laid ?? null) !== null) this.rigs.delete(f.id);
       if (f.was !== undefined && !live.has(f.was)) this.carryOn(f.was, f.id, t);
       if (f.rides !== undefined) this.ride(f, t, playing);
       else if (f.kind === "fighter") this.put(f, t, playing);
@@ -1019,6 +1033,11 @@ export class Director {
       s = { ...s, rotation: s.rotation + on.rotation };
     }
     if (sway === null) return s;
+    const over = r.wentOver;
+    if (sway.brought !== undefined && over !== null && t >= over.t) {
+      over.had ??= Math.min(0.99, sway.brought);
+      s = { ...s, x: s.x - r.slot.at(t) + r.slot.final() - ((r.slot.final() - over.x) * (1 - sway.brought)) / (1 - over.had) };
+    }
     // The stride's own drawing, and where it lies, only while the figure does nothing else. Regression (played, 2026-12-21):
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
@@ -1034,6 +1053,10 @@ export class Director {
     const { x, y } = f.feet;
     const swap = this.swapAt(t);
     let r = this.rigs.get(f.id);
+    if (r !== undefined && f.lies !== undefined && r.laid === null) {
+      this.layDown(r, f, f.lies, t);
+      return;
+    }
     if (r !== undefined && r.leaveAt !== null) {
       // Back before its exit ended: stay.
       r.leaveAt = null;
@@ -1050,7 +1073,8 @@ export class Director {
       this.turnTo(r, f.turned === true, t, true);
       r.height = f.height;
       r.feetY = y;
-      // A figure down from the start (a save opened mid-fight): already lying in its defeat pose, or crumpled.
+      // A figure down from the start (a save opened mid-fight): already lying, in its defeat pose, or crumpled.
+      r.laid = f.lies ?? null;
       if (f.kind === "down") this.lieDown(r);
       const arrival = this.arrivals.get(f.id);
       this.arrivals.delete(f.id);
@@ -1093,6 +1117,56 @@ export class Director {
     if (!playing) this.turnTo(r, f.turned === true, t);
     r.height = f.height;
     r.feetY = y;
+  }
+
+  /**
+   * One that fell comes to lie where the scene has it (StageFigure.lies): from where the blow that felled it left it, once
+   * that blow's pause is over, it goes over in the air in its struck drawing and lands with dust. The beat of its defeat
+   * may come before its scene, and what it has begun ends here, or after it, and then has nothing left to do.
+   */
+  private layDown(r: Rig, f: StageFigure, lies: Lies, t: number): void {
+    const { x, y } = f.feet;
+    const k = r.took;
+    const at = k !== null && !k.blocked && r.leaveAt === null && k.t + k.hs + KILL_GAP > t ? k.t + k.hs + KILL_GAP : t;
+    // What rides on another has gone over that one's side.
+    const was = this.sampleOf(r, at, { now: 0, reduced: false, idles: false });
+    const tall = r.height * r.grow.at(at);
+    if (this.light === r.who) this.light = null;
+    r.rides = null;
+    this.name(r, f);
+    r.kind = "down";
+    r.laid = lies;
+    r.wentOver = { t: at, x: was.x };
+    r.leaveAt = null;
+    r.walk = null;
+    r.homing = Number.NEGATIVE_INFINITY;
+    this.cutMove(r, at);
+    const from = r.feetY + r.dy.at(at);
+    r.height = f.height;
+    if (this.reduced || this.snapped) {
+      r.feetY = y;
+      r.slot.place(x);
+      for (const c of [...moves(r), r.dy, r.grow]) c.reset();
+      r.pool.place(0);
+      r.alpha.place(1);
+      this.lieDown(r);
+      return;
+    }
+    r.pool.to(t, beat.lightOff, 0, ease.in);
+    r.alpha.set(t, 1);
+    r.pose.cut(at, "hit");
+    r.slot.set(at, was.x).to(at, LAID.ms, x, ease.linear);
+    for (const c of [r.lunge, r.knock, r.leap, r.spin, r.tilt, r.squash]) c.set(at, 0);
+    r.dy.set(t, from - y).to(at, LAID.ms, 0, ease.in);
+    r.feetY = y;
+    r.grow.set(t, tall / Math.max(1, f.height)).to(at, LAID.ms, 1, ease.inOut);
+    const air = was.y - was.ground, up = LAID.ms * 0.4, land = at + LAID.ms;
+    r.lift.set(at, air).to(at, up, air - LAID.up * f.height, ease.out).to(at + up, LAID.ms - up, 0, ease.in);
+    r.lift.to(land, LAID.gives, -LAID.by * f.height, ease.out).to(land + LAID.gives, LAID.gives, 0, ease.in);
+    r.over.to(at, LAID.ms, 1, ease.inOut);
+    r.lies = land;
+    this.dust(r, land, 1.2);
+    this.punch(land, r.side === 1 ? -1 : 1, 0, CLASS[r.weight].punch);
   }
 
   /** A figure lies over or stands up (`StageFigure.turned`), eased, or at once as it is first placed and with motion off. */
@@ -2494,7 +2568,8 @@ export class Director {
    */
   defeat(who: FigureId, how: FallHow, t: number, by?: OwnMove): void {
     const r = this.rigs.get(who);
-    if (r === undefined || r.leaveAt !== null) return;
+    // One the scene has lying already has fallen (`layDown`).
+    if (r === undefined || r.leaveAt !== null || r.laid !== null) return;
     if (how === "down") {
       this.goDown(r, t);
       return;
@@ -2743,8 +2818,13 @@ export class Director {
     return Math.max(beat.behindLeast, Math.min(beat.behindMost, (this.width + this.bleed.right - r.slot.final()) / (beat.behindPace * this.scale())));
   }
 
-  /** A figure down from the start: its defeat pose, or its hit pose crumpled, held still with no fall played. */
+  /** A figure down from the start: as it lies, its defeat pose, or its hit pose crumpled, held still with no fall played. */
   private lieDown(r: Rig): void {
+    if (r.laid !== null) {
+      r.pose.place("hit");
+      r.over.place(1);
+      return;
+    }
     if (this.has(r, "defeat")) {
       r.pose.place("defeat");
       return;

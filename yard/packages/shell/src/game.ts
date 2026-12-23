@@ -922,12 +922,23 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
+  readonly lies?: Lies;
   /**
    * How it stands in the fight, as numbers under the game's own names, for a stage of the game's own (`Theatre`) whose
    * figures show it: a shell shut, a crust worn down. The shell's stage reads none of them.
    */
   readonly mood?: Readonly<Record<string, number>>;
 };
+
+/**
+ * A figure turned over: its struck drawing (its `hit`, else its idle) turned about that drawing's middle, `turn` radians
+ * clockwise for one that faces left and the other way for one that faces right, the shares below with it. They are shares
+ * of that drawing's whole height. `foot`: how far under its middle its lowest part then is, which lies on the ground.
+ * `from`, `to`: where its shadow begins and ends beside its middle. `cut`: how much of the drawing is left out at its top,
+ * where it shows what struck it.
+ */
+export type Lies = { readonly turn: number; readonly foot: number; readonly from: number; readonly to: number; readonly cut?: number };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
 export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {
@@ -1158,9 +1169,10 @@ export type CardFace = {
   readonly tier?: number;
   /**
    * The card it was before a change the page is offering (an upgrade): the face marks the words that are new and a cost
-   * that is not the same. Absent, as everywhere but there: nothing is marked.
+   * that is not the same. Absent, as everywhere but there: nothing is marked. `inPlace`: each change is written where it
+   * is, what it was and what it is now ("Deal 5 ▸ 7 damage"), on a page that shows the card once and not both.
    */
-  readonly was?: { readonly text: string; readonly cost: number | null };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly inPlace?: true };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
@@ -1945,6 +1957,12 @@ export type GameClient<G extends GameShape> = {
    * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
    */
   readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
+  /**
+   * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
+   * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the
+   * introduction alone. Read for an introduction of screens (`Intro.screens`).
+   */
+  readonly storySince?: (model: ModelOf<G>) => readonly IntroScreen[];
   /**
    * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
    * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and

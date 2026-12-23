@@ -20,6 +20,7 @@ import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
+import { lyingAt } from "./lying.ts";
 import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -310,8 +311,9 @@ export class ActorView {
     this.body.visible = true;
     this.floor.visible = r.looks.floor !== false && r.rides === null;
     const back = this.returning(s, art, k);
-    this.root.position.set(s.x + back.dx, s.y);
-    this.root.rotation = s.rotation;
+    const lying = s.lies === undefined ? null : lyingAt(s.lies, r.side, { h: art.height * k, x: (art.feetX - art.width / 2) * k, y: (art.bottom - art.height / 2) * k });
+    this.root.position.set(s.x + back.dx + (lying?.x ?? 0), s.y + (lying?.y ?? 0));
+    this.root.rotation = s.rotation + (lying?.turn ?? 0);
     // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
     this.root.skew.x = -(s.skew + back.lean);
     this.root.alpha = s.alpha;
@@ -329,7 +331,9 @@ export class ActorView {
       this.body.filters = want === "none" ? [] : [fills[want]];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
-    this.drawDrain(art, k, s.drain);
+    // What struck one that lies is left out of its drawing, at its top.
+    const cut = s.lies === undefined || s.lies.over === 0 ? 0 : Math.max(0, ((s.lies.cut ?? 0) * art.height - art.top) / (art.bottom - art.top));
+    this.drawDrain(art, k, Math.max(s.drain, cut));
     // The floor: the light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
@@ -342,6 +346,13 @@ export class ActorView {
     this.shadow.alpha = 1 - s.drain * 0.5;
     this.shadow.position.set(s.x + (s.under ?? 0) + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
+    if (lying !== null) {
+      // The shadow of one that goes over runs out to as long as it lies, on the ground under it.
+      const u = s.lies!.over, mix = (a: number, b: number): number => a + (b - a) * u;
+      this.shadow.position.x = mix(this.shadow.position.x, s.x + lying.shadow.x);
+      this.shadow.position.y = mix(this.shadow.position.y, s.ground + lying.shadow.y);
+      this.shadow.scale.set(mix(this.shadow.scale.x, lying.shadow.wide / UNIT), mix(this.shadow.scale.y, lying.shadow.deep / UNIT));
+    }
     this.drawPool(pool, s, shadowW, r.height);
   }
 

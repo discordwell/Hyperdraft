@@ -612,26 +612,18 @@ const BERTH_GAP = 8;
 const BERTH_AROUND = 16;
 /** The Berth's heading row: its fitting's picture and what it asks. */
 const BERTH_HEAD = 40;
-/** A Berth's card set, said in the row's place: its height. */
-export const BERTH_SET_H = BERTH_HEAD + 16;
 /** The cue under rows that scroll (the shell's `ScrollMore`), with the gap over it. */
 const SCROLL_CUE = 44 + 6;
 /** Room beside rows that may scroll, for a scrollbar the browser draws beside its body. */
 const SCROLLBAR = 14;
-/** The fight's closing line's row under the reward's heading (pages.tsx `Haul`): a line of --fs-md and its gap. */
-export const CLOSE_ROW = 32;
-/**
- * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
- * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
- * as before it, SKIP stood 8 px under the Berth's heading at 1024 by 768 and 1280 by 720.
- */
-export const REWARD_AROUND = 210 + CLOSE_ROW;
+/** What the rows of the Berth's cards leave the chart over them, besides a card's height. */
+const CHART_LEAST = 242;
 
 export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly per: number; readonly scrolls: boolean; readonly h: number };
 
 /**
  * `n` cards of the deck laid at the bottom of the page for a Berth: every one of them whole, side by side in one row while the page is
- * wide enough, else in two or more, at the hand's face or down to the least one, under the reward page's own cards. A
+ * wide enough, else in two or more, at the hand's face or down to the least one, under the chart. A
  * page too short for its rows scrolls them down. Regression (a player's look, 2026-12-21: "each card overlaps the next
  * and the last runs off the page"): one row held them all, each drawn over the one before.
  */
@@ -642,7 +634,7 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
   const rows = Math.ceil(n / most);
   const per = Math.ceil(n / rows);
   const around = BERTH_HEAD + 6 + BERTH_AROUND;
-  const room = Math.max(BERTH_FACE.h, size.h - BAR_H - REWARD_AROUND - SLOT.h - around);
+  const room = Math.max(BERTH_FACE.h, size.h - BAR_H - CHART_LEAST - SLOT.h - around);
   const byH = ((room - (rows - 1) * BERTH_GAP) / rows) / FACE_RATIO;
   const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
   const h = Math.round(w * FACE_RATIO);
@@ -768,8 +760,7 @@ export const berthLay = (berth: readonly BerthItem[], size: { readonly w: number
 
 /**
  * The Berth's choice (the train's act between fights): its heading, the fitting's picture and what it asks, and each card of
- * the deck it can take, whole, the control that picks it; then that card beside her train, each carriage it may ride a control. Drawn under the chart, or
- * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
+ * the deck it can take, whole, the control that picks it; then that card beside her train, each carriage it may ride a control. Drawn under the chart. Regression (early slice, verifier r3 finding 4): a bed's
  * glyph and three small tiles said nothing of what the row was for.
  */
 export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
@@ -804,20 +795,6 @@ function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; 
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, flex: "none", textTransform: "none", scrollSnapAlign: "start" }}>
       {props.children}
     </ActionButton>
-  );
-}
-
-/** The Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
-export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation; readonly style?: CSSProperties }) {
-  const f = berthFitting(props.o);
-  return (
-    <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
-      <BerthHead title={`${f.name}: ${props.set.name}`} line={f.text}>
-        <span>
-          <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
-        </span>
-      </BerthHead>
-    </div>
   );
 }
 
@@ -918,7 +895,7 @@ export function stripOf(m: Model, box: DesignBox): number {
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
-  useOpens(chart, m);
+  useOpens(chart, m, "strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);

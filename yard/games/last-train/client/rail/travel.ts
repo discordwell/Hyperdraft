@@ -14,6 +14,10 @@ const SETTLE = { ms: 1500, car: 90 } as const;
 const HOLD_MS = 900;
 const RUN_UP = 260;
 const RUN_DOWN = 700;
+/** To come to a halt beside what she stops at, and to gather way again. */
+const HALT = { stops: 900, starts: 1300 } as const;
+/** She pulls once more as a fight is won, before she brakes for what fell. */
+const WINS = 380;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
 /** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
@@ -40,6 +44,7 @@ export class Travel {
   private since = 0;
   private until = Number.POSITIVE_INFINITY;
   private height = 0;
+  private halted = false;
   private readonly past: { readonly at: number; readonly rush: number }[] = [];
 
   load(cars: number): void {
@@ -57,6 +62,20 @@ export class Travel {
     this.turn("hard");
     this.height = this.clock + this.gathers + HOLD_MS;
     this.until = this.clock + 6000;
+  }
+
+  /** One pull, and no longer: she stands after it, or goes on as she did. */
+  pulls(): void {
+    this.turn("hard");
+    this.until = this.height = this.clock + WINS;
+  }
+
+  /** How much farther she goes until she stands, as things are now: 0 once she does. */
+  get toRest(): number {
+    if (!this.halted) return 0;
+    const t: Travel = Object.assign(Object.create(Travel.prototype) as Travel, this, { past: [] });
+    for (let ms = 0; ms < 4000 && (t.pace !== 0 || t.doing !== "cruise"); ms += 16) t.step(16);
+    return t.way - this.way;
   }
 
   private get gathers(): number {
@@ -121,6 +140,15 @@ export class Travel {
     return this.dying ? GOES_ON * this.out ** 2 : 0;
   }
 
+  /** She stands, or goes on: what a page she stops at says of her. */
+  stand(still: boolean, now: boolean): void {
+    if (still === this.halted) return;
+    this.halted = still;
+    this.stop();
+    this.turn("cruise");
+    if (now) this.pace = this.from = still ? 0 : 1;
+  }
+
   /** A fight opens at speed, and settles as the camera comes to rest. */
   open(pace: number): void {
     if (this.dying) return;
@@ -151,8 +179,9 @@ export class Travel {
     }
     if (this.clock >= this.until) this.stop();
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
-    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : 1;
-    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const rest = this.halted ? 0 : 1;
+    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : rest;
+    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.
     const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
