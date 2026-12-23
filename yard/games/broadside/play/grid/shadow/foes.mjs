@@ -118,9 +118,10 @@ export function tight(s) {
 }
 
 // ---------------------------------------------------------------- they go, and aim
-/** Whoever has come to lie on a mine of hers sets it off. */
-export function trips(s, f) {
-  for (const p of s.torps.filter((q) => q.kind === 'mine' && q.mine)) if (s.foes.includes(f) && s.torps.includes(p) && cellsOf(f).some(([x, y]) => x === p.x && y === p.y)) {
+/** Whoever has come to lie on a mine of hers sets it off, or had to go over it: over, its id. Flights go over it. */
+export function trips(s, f, over = null) {
+  if (FOES[f.kind].flight) return
+  for (const p of s.torps.filter((q) => q.kind === 'mine' && q.mine)) if (s.foes.includes(f) && s.torps.includes(p) && (p.id === over || cellsOf(f).some(([x, y]) => x === p.x && y === p.y))) {
     const K = CARDS[p.card ?? 'mine']; sunk(s, p, 'spent'); reach(s, f, p.n, 'mine', [p.x, p.y]); if (K.holds && s.foes.includes(f)) { f.held = Math.max(f.held, K.holds); say({ t: 'state', id: fid(f), is: 'held' }) }
   }
 }
@@ -134,6 +135,13 @@ function ways(f, g, go, me) {
   for (let q = 0; q < end; q++) { const c = LINE[q], k = SEEN[c]; if (k > go) break; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a + z > W || b + z > H || SEEN[b * W + a] || !(flight || free(g, a, b, z, me))) continue; push(a, b, k) } }
   return end
 }
+/** The mine of hers that f cannot go round on its way to this place, by its id, or null. */
+function crossed(s, f, g, go, me, [x1, y1]) {
+  if (FOES[f.kind].flight) return null
+  const on = (q, x, y) => cellsOf({ ...f, x, y }).some(([a, b]) => a === q.x && b === q.y), lie = s.torps.filter((q) => q.kind === 'mine' && q.mine && !on(q, x1, y1) && !on(q, f.x, f.y)); if (!lie.length) return null
+  const h = g.slice(), by = (q) => Math.abs(f.x - q.x) + Math.abs(f.y - q.y) + Math.abs(x1 - q.x) + Math.abs(y1 - q.y); for (const q of lie) h[q.y * W + q.x] ||= 5
+  ways(f, h, go, me); return SEEN[y1 * W + x1] ? null : lie.sort((a, b) => by(a) - by(b) || a.id - b.id)[0].id
+}
 /** They go where they said when the turn began. Is the place taken by now, or the way to it shut, then as near to it as they get. */
 export function theyGo(s) {
   let g = null
@@ -146,7 +154,7 @@ export function theyGo(s) {
       for (let q = 0; q < end; q++) { const c = LINE[q], x = c % W, y = (c - x) / W, d = Math.abs(x - to.x) + Math.abs(y - to.y) + (SEEN[c] - 1) * 0.01 + (cellsOf({ ...f, x, y }).some(([a, b]) => swept[b * W + a]) ? 20 : 0); if (d < best && free(g, x, y, z, me)) { best = d; at = [x, y] } }
     }
     if (hers) g = null
-    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); trail(s, f, ...was); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f); if (!s.foes.includes(f)) continue; if (to.lays) mine(s, f, was) }
+    if (at[0] !== f.x || at[1] !== f.y) { const over = crossed(s, f, g ?? grid(s), go, me, at); [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); trail(s, f, ...was); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f, over); if (!s.foes.includes(f)) continue; if (to.lays) mine(s, f, was) }
     if (to.face !== f.face) { const by = ((to.face - f.face + 5) % 4) - 1; f.face = to.face; say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by }) }
     f.count = to.count
   }

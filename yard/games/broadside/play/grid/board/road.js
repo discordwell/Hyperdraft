@@ -64,7 +64,7 @@ export function makeRoad(table, toy, words) {
     /** What the last meeting with him has cost, in whichever run on this machine it was. (The lead, 2026-12-23.) */
     const last = (id) => { const q = met()[id]; return q ? row('Last time', q.beaten ? 'She was beaten' : q.cost ? `${q.cost} hull` : 'nothing') : '' }
     /** A card of his, and besides that his part or his yard crew; at an end his part or one of two more. */
-    const leaves = (p, crew, holds) => { const hands = `His yard crew mends ${crew} hull`, more = holds > 1; return `${row('One of three, or none', 'Cards of his, uncommon, rare or refitted')}${p ? row('And', `<b>${esc(part(p).name)}</b>. ${does(p)}`, 'off') : ''}${more ? row(p ? 'Or' : 'And', `One of ${p ? holds - 1 : holds} parts you do not have, unseen`) : ''}${crew ? row(p ? 'Or' : 'And', hands) : ''}` }
+    const leaves = (p, crew, holds) => { const hands = `His yard crew mends ${crew < 1 ? 'half of what' : 'all that'} the match took`, more = holds > 1; return `${row('One of three, or none', 'Cards of his, uncommon, rare or refitted')}${p ? row('And', `<b>${esc(part(p).name)}</b>. ${does(p)}`, 'off') : ''}${more ? row(p ? 'Or' : 'And', `One of ${p ? holds - 1 : holds} parts you do not have, unseen`) : ''}${crew ? row(p ? 'Or' : 'And', hands) : ''}` }
     /** A captain before he is met: what he does, his ship, his parts, his deck, what he has cost her when they met last, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
     const him = (id, how, { steel, crew, parts: holds }) => { const c = who(id); return `${is(esc(c.name), how)}<p class="ship"><em>${esc(c.does ?? c.about)}</em><b>${c.hull}</b> hull${c.parts.map((p) => `<span>${esc(part(p).name)}</span>`).join('')}</p>${decked(c.deck, c.carries ? 'What she left' : '' /* the lead's words, 2026-12-23: these and no more */)}${last(id)}${steel ? row('Out of the wrecks', `${steel} steel`) + leaves(R.partOf(s, id), s.hard === 'hard' || !crew ? crew : REGULAR.crew, holds) : ''}` }
     if (q.kind === 'fight') return `${is('Short fight', trade(q.trade), says(q.id))}${row('One of three, or none', `Cards, all ${trade(q.trade)}`)}${pay(FIGHT)}`
@@ -611,6 +611,8 @@ export function makeRoad(table, toy, words) {
       const lie = calm ? [] : table.scene.wrecks(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); if (!s.end && s.here.won?.steel) gathers(lie, s.here.won.steel); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
+    /** She is on her way, or what was taken is. */
+    get moves() { return !!sailing },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
   }
 }

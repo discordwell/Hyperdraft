@@ -7,6 +7,7 @@ import { U } from '../her/look.js'
 import { body, boatOf, SUN } from './hulls.js'
 import { Light } from './light.js'
 import { INK } from './palette.js'
+import { compiled } from './space.js'
 import { BEHIND, metal, PICTURES, STANDS, things } from './things.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -28,7 +29,7 @@ export function makeCards({ R }) {
     await beside(all); for (const m of many) m.dispose()
   }
   /** What this needs of the graphics card is made while the page goes on. */
-  async function beside(all) { const { scene, cam } = set, rt = new T.WebGLRenderTarget(4, 4, { samples: 4 }), on = R.getRenderTarget(); scene.add(all); R.setRenderTarget(rt); const made = R.compileAsync(scene, cam); R.setRenderTarget(on); all.removeFromParent(); await made; rt.dispose() }
+  async function beside(all) { const { scene, cam } = set, rt = new T.WebGLRenderTarget(4, 4, { samples: 4 }), on = R.getRenderTarget(); scene.add(all); R.setRenderTarget(rt); const made = compiled(R, scene, cam); R.setRenderTarget(on); all.removeFromParent(); await made; rt.dispose() }
   /** An eye that stands near: what is close to it is large, and the edge of the picture may cut it off. view: { perspective: true, fov }, and where it stands: distance (1: all of it is seen) and target, from the middle of the thing; or eye and target, two points of the thing's own frame. at: where in the picture the target lies; top: what is up in it */
   function near({ fov = 36, distance = 1, target = [0, 0, 0], eye, at = [0.5, 0.5], top = [0, 1, 0] }, mid, way, size, w, h) {
     const c = new T.PerspectiveCamera(fov, w / h, 0.5, 4000), t = Math.tan(fov * PI / 360), to = V(...target); if (!eye) to.add(mid)
