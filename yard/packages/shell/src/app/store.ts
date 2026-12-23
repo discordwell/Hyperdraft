@@ -612,7 +612,8 @@ export class Store<G extends GameShape> {
     return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
   }
 
-  private isInert(): boolean {
+  /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */
+  isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
 
