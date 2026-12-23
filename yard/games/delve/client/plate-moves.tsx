@@ -9,12 +9,13 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, PlateModel } from "../../../packages/shell/src/game.ts";
+import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BlockShield, shieldFontSize, usePlateText, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { usePace } from "./lively.ts";
 
-/** ms at Normal: how long a number runs, by how far it goes; how long health waits for the shield; how long the shield takes to come, to give under a blow, and to go. */
-export const PLATE = { least: 140, each: 9, most: 300, waits: 130, comes: 180, gives: 150, goes: 230 } as const;
+/** ms at Normal: how long a number runs, by how far it goes; how long health waits for the shield; how long the shield takes to come, to give under a blow, and to go; how long a status is seen to on its chip. */
+export const PLATE = { least: 140, each: 9, most: 300, waits: 130, comes: 180, gives: 150, goes: 230, stamped: 260 } as const;
 export const runsFor = (from: number, to: number): number => Math.min(PLATE.most, PLATE.least + PLATE.each * Math.abs(to - from));
 
 /** The number to show `t` ms after it set out from `from` for `to`: fast at first, and there in time. Pure. */
@@ -121,6 +122,22 @@ function ShieldGone(props: { readonly u: number; readonly done: () => void }) {
   );
 }
 
+/** A status that comes or grows is seen to on its chip, as the stamp that puts it on slams down on the figure (packages/shell/src/stage/timing.ts `STAMP`); a light lit counts at once. */
+function useStamped({ figure, statuses }: PlateModel): void {
+  const was = useRef<ReadonlyMap<string, number> | null>(null), pace = usePace();
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = new Map(statuses.map((s) => [s.glyph, s.n]));
+    if (before === null || pace === 0) return;
+    for (const { glyph, n } of statuses) {
+      const had = before.get(glyph);
+      if (had !== undefined && n <= had) continue;
+      const chip = document.querySelector(`[data-status-of="${CSS.escape(figure)}"][data-status="${CSS.escape(glyph)}"]`);
+      chip?.animate([{ transform: "scale(1)", opacity: had === undefined ? 0 : 1 }, { transform: "scale(1.5)", opacity: 1, offset: 0.35 }, { transform: "scale(1)", opacity: 1 }], { duration: PLATE.stamped * pace, delay: glyph === "lamp" ? 0 : STAMP.land * pace, easing: "ease-out", fill: "backwards" });
+    }
+  });
+}
+
 function PlateHealth(props: { readonly plate: PlateModel; readonly u: number }) {
   const { figure, hp, maxHp, block } = props.plate, { u } = props, pace = usePace();
   const [gone, setGone] = useState(false), stood = useRef(false), had = useRef({ block, at: -Infinity });
@@ -130,6 +147,7 @@ function PlateHealth(props: { readonly plate: PlateModel; readonly u: number }) 
     had.current = { block, at: performance.now() };
   }
   useLayoutEffect(() => void (stood.current = true), []);
+  useStamped(props.plate);
   return (
     <>
       {block > 0 ? <Shield figure={figure} n={block} u={u} comes={stood.current} /> : gone ? <ShieldGone u={u} done={() => setGone(false)} /> : null}
