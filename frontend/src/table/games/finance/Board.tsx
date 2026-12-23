@@ -56,7 +56,7 @@ const UNMEANT_MS = 130; // a stroke that came as the hand let go was not waited 
  *  go, it has borrowed what it took. Over the coin it pays back the same way. Let go before the first stroke, or tapped
  *  there, it is asked how much. Gives back the strokes so far. */
 function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
-  const { hold, by, aim, ways, rest, make, table, landed, sent, el } = usePlay<FinanceBoard>();
+  const { hold, by, aim, ways, rest, make, table, sent, el } = usePlay<FinanceBoard>();
   const [n, setN] = useState(0);
   /** A stroke is felt and heard: higher as the rubber gets tighter; a coin comes out for it, or goes in. */
   const pull = useCallback((k: number, back: boolean) => {
@@ -101,20 +101,27 @@ function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
       poured.current = null;
     };
   }, [into, source, moves, rest, pull]);
+  /** It stood in the street all the while: the frame has nothing to bring home from the pump. */
+  const stays = useCallback((id: string | null | undefined) => {
+    const it = id ? el(`thing:${id}`) : null;
+    if (!it) return;
+    it.dataset.ownWay = '';
+    setTimeout(() => delete it.dataset.ownWay, 1500);
+  }, [el]);
   useLayoutEffect(() => {
     if (!sent || (aim !== 'place:pump' && aim !== 'place:cash')) return;
-    landed.current = null; // it stood in the street all the while
+    stays(source);
     if (n) pumped.at = performance.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sent, aim, landed]);
+  }, [sent, aim, stays]);
   useLayoutEffect(() => {
     if (!ways || !poured.current) return;
     const { move, before, at } = poured.current;
     poured.current = null;
-    landed.current = null;
+    stays(source);
     pumped.at = performance.now();
     make(before && performance.now() - at < UNMEANT_MS ? before : move);
-  }, [ways, make, landed]);
+  }, [ways, make, stays, source]);
   return { n, into };
 }
 

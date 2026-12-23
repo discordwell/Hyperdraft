@@ -149,7 +149,7 @@
 .fi-half[data-can=spot][data-aimed]::before { opacity: 1; }
 
 /* ---- Traders */
-.fi .fi-trader { position: absolute; transition: left .26s cubic-bezier(.3, .1, .3, 1), top .26s cubic-bezier(.3, .1, .3, 1); }
+.fi .fi-trader { position: absolute; transition: left .26s cubic-bezier(.3, .1, .3, 1), top .26s cubic-bezier(.3, .1, .3, 1), opacity .14s; }
 .fi[data-closing] .fi-trader { transition-delay: .24s; } /* the others close up when the bang is over */
 .fi-shade { position: absolute; left: 50%; bottom: calc(-3 * var(--u)); width: 94%; height: calc(30 * var(--u)); translate: -50% 0; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgb(24 14 58 / .42), rgb(24 14 58 / .22) 55%, transparent); pointer-events: none; }
 .fi-trader[data-ghost] .fi-shade { display: none; }
