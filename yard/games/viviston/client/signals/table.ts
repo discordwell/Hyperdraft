@@ -32,8 +32,10 @@ export const HAPPENS: Readonly<Record<SignalId, Told | null>> = {
   school: { happens: { is: "alongside", who: "ship", id: "court1", does: "wakes" }, calls: true },
   pilot: { happens: { is: "alongside", who: "ship", id: "passenger", does: "shies" }, calls: true },
   wages: { happens: { is: "alongside", who: "ship", id: "station", does: "opens" }, calls: true },
-  // The dock's crane and the city's mirrors are not drawn yet: until they are she only hangs there, and nothing is heard.
-  rentedArm: null, armBack: null, eastSide: null, register: null,
+  rentedArm: { happens: { is: "crane", does: "gives" }, calls: true },
+  armBack: { happens: { is: "crane", does: "hangs" }, calls: true },
+  // The city's mirrors are not drawn yet: until they are she only hangs there, and nothing is heard.
+  eastSide: null, register: null,
   asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("properDistance", { calls: false }),
   blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
