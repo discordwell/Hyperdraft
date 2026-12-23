@@ -103,7 +103,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   const turned = stand(s, foes, place)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, handOf(s)) // what was just taken lies in the first hand
   if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
-  if (captain) seat(s, turned, captain)
+  if (captain) { seat(s, turned, captain); follow(s) } // the window lies about both from the start: he may begin far off
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s

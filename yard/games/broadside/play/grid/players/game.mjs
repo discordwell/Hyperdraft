@@ -36,4 +36,4 @@ function lays(s, c) {
 }
 /** Every order to the wheel and the engines there is now. '' none. */
 const helms = (s) => ['', ...(C.canWheel(s) ? ['wheel:-1', 'wheel:1'] : []), ...(C.canPull(s) ? ['tugs:-1', 'tugs:1'] : []), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
-export const G = { ...C, act, real, lays, helms, shipOf, ways, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }
+export const G = { ...C, WHERE: [], /* nobody lies on the other side: chairs.mjs says where, for a match */ act, real, lays, helms, shipOf, ways, gunOf: (id) => CARDS[id]?.brings ?? 0, isShip: (id) => !!CARDS[id]?.ship, isOrder: (id) => !!CARDS[id]?.order, shows: (id) => C.plain(id) === 'scramble', plain: C.plain, CARDS, FOES }

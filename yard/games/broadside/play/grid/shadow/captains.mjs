@@ -1,45 +1,62 @@
 // The captains: who sits in the other chair of a match. ../../../duel.md says what a match is, README.md how the rules read this. Data only.
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
-// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away.
+// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble: the rubble he fights in, ground.mjs.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. After each stands what he asks of her.
 import { TEMPERS } from '../players/tempers.mjs'
+import { bar, rock, wall } from './ground.mjs'
 import { HULL } from './tuning.mjs'
 
 const n = (k, ...ids) => ids.flatMap((id) => Array(k).fill(id)), like = (id, more = {}) => ({ ...TEMPERS[id], ...more })
 
+/** Whoever stays keeps his distance until the twelfth turn, and then he comes at her: a match has an end. (The Carrier, 23 December: 6 of 14 still stood at turn 25.) */
+const LAST = like('ram', { care: 10 })
 export const CAPTAINS = [[
   // ------------------------------------------------ act 1: four, and each does one thing
-  { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram'), far: 2, at: [14, 3, 2], // get out of the way late, so that he goes past and shows his back
+  { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram'), far: 2, at: [22, 8, 2], rubble: [...rock(9, 3), ...rock(15, -2)], // get out of the way late, so that he goes past and shows his back
     deck: [...n(2, 'ahead', 'grapple', 'tug', 'gun'), ...n(3, 'corvette'), 'frigate'] },
-  { id: 'fuse', name: 'Long Fuse', hull: 10, parts: ['magazine'], temper: like('salvo'), far: 2, at: [11, -9, 0], // flights at home for the torpedoes, or be somewhere else when they arrive
+  { id: 'fuse', name: 'Long Fuse', hull: 10, parts: ['magazine'], temper: like('salvo'), far: 2, at: [11, -9, 0], rubble: [...wall(-5, 2, 5), ...wall(-5, 12, 15)], // flights at home for the torpedoes, or be somewhere else when they arrive
     deck: [...n(3, 'slow', 'torpedo'), ...n(1, 'spread', 'guard', 'tug', 'gun'), ...n(2, 'corvette')] },
-  { id: 'fullside', name: 'Full Side', hull: 11, parts: ['crew'], temper: like('wall'), far: 2, at: [9, 8, 0], // never lie beside three loaded guns: before him, behind him, or while they are empty
+  { id: 'fullside', name: 'Full Side', hull: 11, parts: ['crew'], temper: like('wall'), far: 2, at: [18, 9, 2], rubble: wall(5, 6, 11), // never lie beside three loaded guns: before him, behind him, or while they are empty
     deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette', 'torpedo'), ...n(1, 'grapple', 'tug')] },
-  { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['bunkers'], temper: like('hunter'), far: 2, at: [12, -6, 1], // what is out is lost one by one: few and strong, or guns and torpedoes
+  { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['bunkers'], temper: like('hunter'), far: 2, at: [20, -9, 2], rubble: [...rock(7, -5), ...rock(12, 2)], // what is out is lost one by one: few and strong, or guns and torpedoes
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'decoy'] },
-  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], stays: 1, // she has to get there, through what he sends
+  { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 2, guns: 4, stern: 12 }), far: 2, at: [18, -10, 2], rubble: [...rock(7, -5), ...rock(12, 3)], // Hold Fire is seen a turn before: then his side reaches eight spaces, past armor. Be before or behind him by then
+    deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
+  { id: 'sealed', name: 'Sealed', hull: 6, parts: ['crew'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14 }), far: 2, at: [19, 8, 2], rubble: [...bar(8, -5, -3), ...bar(8, 3, 5)], // behind five of armor nothing leaves his bays: save what is strong for the turn after
+    deck: [...n(3, 'seal'), ...n(2, 'gun', 'close', 'corvette', 'torpedo'), 'tender'] },
+  { id: 'ambush', name: 'Ambush', hull: 5, parts: ['bowTugs'], temper: { near: 9, pull: 0.3, ships: 1.4, stern: 14, ram: 10 }, far: 2, at: [17, 10, 3], rubble: [...rock(9, 4), ...rock(13, -1), ...rock(16, 5)], // he waits behind rubble with mines before it: go round, or send something in first
+    deck: [...n(3, 'mine', 'corvette'), ...n(2, 'drones', 'grapple'), ...n(1, 'spread', 'layer', 'gun')] },
+  { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, -5), ...rock(12, -3)], stays: 1, last: LAST, // she has to get there, through what he sends
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: four with two things that work together
-  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['telegraph'], temper: like('wall', { near: 9, guns: 1, stern: 6, salvo: 2 }), far: 3, at: [13, 0, 0], // he goes ahead of her and leaves them behind him: sweep, or do not follow
+  { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['telegraph'], temper: like('wall', { near: 9, guns: 1, stern: 6, salvo: 2 }), far: 3, at: [13, 0, 0], rubble: wall(5, 7, 12), // he goes ahead of her and leaves them behind him: sweep, or do not follow
     deck: [...n(3, 'layer', 'mine'), ...n(2, 'mine2', 'tug2', 'corvette', 'torpedo'), 'decoy2', 'ahead'] },
-  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['deck2'], temper: like('wall', { near: 5, ships: 1.5, guns: 1, stern: 9 }), far: 3, at: [10, -7, 0], // a few great ones, mended every turn: everything on one of them, and the Repair Ship first
-    deck: [...n(2, 'frigate', 'tender', 'corvette2', 'corvette'), ...n(2, 'gun', 'torpedo'), 'destroyer', 'guard2'] },
-  { id: 'range', name: 'Long Range', hull: 12, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 1.4, guns: 3.4 }), far: 3, at: [6, 9, 0], // eight spaces of reach on two sides: his bow and his stern have none
+  { id: 'escort', name: 'Close Escort', hull: 13, parts: ['bunkers'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9 }), far: 3, at: [19, -9, 2], rubble: [...rock(6, -5), ...rock(12, 2)], // small ones on every side of him, mended every turn, and nothing great: the Repair Ship first, or two sides at once
+    deck: [...n(3, 'corvette'), ...n(2, 'guard', 'tender', 'gun', 'torpedo'), ...n(1, 'corvette2', 'guard2', 'decoy2')] },
+  { id: 'range', name: 'Long Range', hull: 12, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 1.4, guns: 3.4 }), far: 3, at: [6, 9, 0], rubble: [...wall(5, 0, 5), ...rock(12, 5)], // eight spaces of reach on two sides: his bow and his stern have none
     deck: [...n(2, 'long', 'long2', 'gun2'), ...n(2, 'grapple', 'corvette', 'decoy'), ...n(1, 'tug', 'guard', 'ahead')] },
-  { id: 'boarder', name: 'Boarder', hull: 13, parts: ['bowTugs'], temper: like('ram', { near: 3, pull: 1.4, ram: 10, ships: 1.3, care: 9 }), far: 3, at: [12, 5, 2], // a bay he takes is his for the match: keep something beside every bay he can get to
+  { id: 'boarder', name: 'Boarder', hull: 13, parts: ['bowTugs'], temper: like('ram', { near: 3, pull: 1.4, ram: 10, ships: 1.3, care: 9 }), far: 3, at: [12, 5, 2], rubble: [...bar(7, 2, 5), ...rock(6, -6)], // a bay he takes is his for the match: keep something beside every bay he can get to
     deck: [...n(3, 'boat'), ...n(2, 'boat2', 'grapple', 'fighters', 'corvette'), ...n(1, 'drones2', 'grapple2', 'aboard', 'gun')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [12, -10, 0], stays: 1, // everything arrives in one turn, on one side: turn the bow to it, or empty his bays before
+  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult'], temper: like('hangar', { near: 10, pull: 1.6, hunt: 1.4 }), far: 3, at: [18, 10, 2], rubble: [...rock(7, 3), ...rock(13, -4)], // his Flights are home every second turn and out again in the same breath: hit the bays while they lie in them
+    deck: [...n(3, 'fighters', 'bombers'), ...n(2, 'aboard', 'scramble2'), ...n(1, 'fighters2', 'again', 'guard', 'corvette')] },
+  { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9 }), far: 3, at: [22, 5, 2], rubble: [...rock(8, -5), ...rock(14, 4)], // a Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him
+    deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [12, -10, 0], rubble: [...wall(-5, 3, 6), ...wall(-5, 13, 16)], stays: 1, last: LAST, // everything arrives in one turn, on one side: turn the bow to it, or empty his bays before
     deck: [...n(3, 'torpedo2'), ...n(2, 'slow', 'slow2', 'rerun', 'guard', 'corvette'), ...n(1, 'spread2', 'decoy2', 'tug')] },
 ], [
   // ------------------------------------------------ act 3: three with a deck that is whole
-  { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult'], temper: like('hangar', { near: 9, hunt: 1.6, care: 11 }), far: 3, at: [13, -8, 0], // all his ships work twice in one turn: count what is with her, not what it did last turn
+  { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult'], temper: like('hangar', { near: 9, hunt: 1.6, care: 11 }), far: 3, at: [13, -8, 0], rubble: [...rock(6, -5), ...rock(12, 2)], // all his ships work twice in one turn: count what is with her, not what it did last turn
     deck: [...n(3, 'bombers2'), ...n(2, 'again', 'fighters2', 'lead2'), ...n(1, 'aboard2', 'tender2', 'drones2', 'guard2', 'scramble2', 'corvette2')] },
-  { id: 'deadstop', name: 'Dead Stop', hull: 16, parts: ['telegraph', 'crew'], temper: like('wall', { near: 5, pull: 0.3, guns: 4, bow: 6, stern: 16 }), far: 3, at: [11, 6, 2], // he hardly goes and waits with a loaded side: come from where it does not look
+  { id: 'deadstop', name: 'Dead Stop', hull: 16, parts: ['telegraph', 'crew'], temper: like('wall', { near: 5, pull: 0.3, guns: 4, bow: 6, stern: 16 }), far: 3, at: [11, 6, 2], rubble: [...wall(2, 6, 9), ...rock(15, 1)], // he hardly goes and waits with a loaded side: come from where it does not look
     deck: [...n(3, 'gun2'), ...n(2, 'long2', 'close2', 'grapple2', 'corvette2', 'torpedo2'), ...n(1, 'decoy2', 'frigate2', 'over')] },
-  { id: 'blindside', name: 'Blind Side', hull: 15, parts: ['bowTugs', 'ram'], temper: like('ram', { ram: 16, stern: 22, near: 4, guns: 1.6 }), far: 3, at: [8, -10, 0], // he comes round behind her, where no armor is: swing with him, and lay mines there
+  { id: 'blindside', name: 'Blind Side', hull: 15, parts: ['bowTugs', 'ram'], temper: like('ram', { ram: 16, stern: 22, near: 4, guns: 1.6 }), far: 3, at: [8, -10, 0], rubble: [...rock(-8, -4), ...rock(9, 3)], // he comes round behind her, where no armor is: swing with him, and lay mines there
     deck: [...n(2, 'ahead2', 'over', 'close2', 'gun2', 'tug2', 'torpedo2'), ...n(1, 'frigate2', 'mine2', 'fighters2', 'corvette2')] },
-  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [14, 4, 2], stays: 1, // she against herself
+  { id: 'onepass', name: 'One Pass', hull: 9, parts: ['telegraph', 'magazine'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18 }), far: 3, at: [22, 6, 2], rubble: [...wall(4, 8, 11), ...rock(15, -4)], // fast, past her once with a whole side, and gone: hit him as he goes by, and do not follow
+    deck: [...n(2, 'close2', 'gun2', 'ahead2', 'hold2', 'over2'), ...n(1, 'torpedo2', 'spread2', 'decoy2', 'corvette2')] },
+  { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'bunkers'], temper: like('hunter', { near: 5, pull: 1.6, hunt: 2, ships: 1.4, stern: 14 }), far: 3, at: [17, -11, 2], rubble: [...wall(-6, 4, 9), ...rock(13, 3)], // mines and Pushers take her ways one after the other: break out while there is one left
+    deck: [...n(2, 'layer2', 'mine2', 'grapple2', 'tug2', 'corvette2'), ...n(1, 'boat2', 'frigate2', 'torpedo2', 'gun2')] },
+  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [14, 4, 2], rubble: [...rock(7, -4), ...rock(7, 3), ...rock(16, -2)], stays: 1, last: LAST, // she against herself
     deck: [...n(2, 'corvette2', 'torpedo2', 'gun2'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'frigate2', 'destroyer2', 'decoy2', 'tug2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
 for (const c of CAPTAINS.flat()) c.hull = HULL[c.id] ?? c.hull

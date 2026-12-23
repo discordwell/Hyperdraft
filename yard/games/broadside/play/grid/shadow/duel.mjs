@@ -117,8 +117,11 @@ export function cone(s, at) {
   const h = s.him, can = h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1]
   return can.map((by) => ({ by, cells: footprint({ ...h, ...at, dash: 0 }, by) }))
 }
-/** The cells of p after a turn, also where that is out of the window. */
-const footprint = (p, by, go = pace(p)) => { const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }; return B.cells(her(q)).map((c) => [...c]) }
+/** The cells of a great ship after a swing, or `go` spaces on. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
+const footprint = (p, by, go = pace(p)) => {
+  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }
+  return [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [-1, 0, 1].map((o) => cell(q, t, o)))
+}
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
   const h = s.him, then = { ...h, ...at, dash: 0 }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
