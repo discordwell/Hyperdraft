@@ -10,7 +10,7 @@ Each foe asks one question, and its shape answers "what does it do" before a wor
 | Chaser | 3 | 3 | Gets behind her, where no bay looks, 3 every second turn | Whom do you send back there? |
 | Railgun | 6 | 2 | Seven spaces off, one shot of 6 down a line, told two turns before, every third turn. Whatever stands in the line takes its own hull off the shot, and the rest goes on. When it has fired it goes up to 6, to where she will be | Stand in the way, shove it off its line, or swing? |
 | Minelayer | 3 | 3 | Every second turn a mine of 3 where her outline says she will be, and only where a swing still gets her out of the way | Clear the way, or turn? |
-| Boarder | 2 | 4 | Reaches a bay and shuts it for as long as it is there | Who takes it off her side? |
+| Boarder | 2 | 4 | Goes to a bay, holds it shut and hits it for 2 every turn | How many ships can she send at once? |
 | Breaker | 8 | 2 | She cannot crush it, only shove it aside. 4 every turn it lies against her | Can everything arrive at once? |
 | Carrier | 8 | 1 | Sends a Flight every second turn, three at most, and keeps eight spaces off | How do you get there? |
 | Shield Ship | 4 | 3 | Lies in the line between her and the greatest of them, and takes the shots | Shove it aside first |
@@ -31,4 +31,28 @@ The Fort (it does not move, three batteries with an arc each) is a place one can
 
 **What the fights of act 1 cost,** of 12 hull, with the first deck and the test player who looks two turns ahead (9 seeds each; `node play/grid/shadow/count.mjs fights`): the plain ones 0.2 to 2.8, mean 1.2, none lost; the hard ones 1.3 to 2.7; The Carrier 4.9, a third of them lost. Plain ones last 4 to 8 turns, The Carrier 16. Fighter Cover and Minefield were too light (0.2) and are heavier now: 1.0 and 3.1.
 
-**Acts 2 and 3** have nine short fights with Boarder and Breaker in them. With the first deck and Bombers, a Frigate, Torpedo (+) and Corvette (+) they cost 1.0 to 3.3 of 12 in act 2 and 2.8 to 3.8 in act 3 (4 seeds each, so only the order of them is sure). The Breaker's hit goes on through what lies in the bay, or one Gun a turn would stop it for ever.
+**Acts 2 and 3** have seven short fights, and each asks one thing that no captain asks (23 December). There were nine; six of them cost the test player nothing, because all of them were Gunships to be shot as they came. Struck: a pack of Flights (The Carrier asks that), a lane of mines (Mine Belt asks that). The act's ground is part of each answer.
+
+| Fight | What comes | What it asks |
+|---|---|---|
+| Small Craft, act 2 | Seven Boarders from every side, one Gunship | How many ships can she send at once, and what lies in the bay they reach first? |
+| Escorts, act 2 | A Breaker, and Chasers behind her | Can eight reach it in one turn? If not, is she gone before it lies beside her? |
+| Escorts, act 2 | Five Gunships, all in turn 3, their places told in turn 1 | What does she lay before anybody is there? |
+| Ordnance, act 2 | Two Railguns, one line told in turn 1 and one in turn 2 | Where is she when they fire? The rubble goes along at half her pace and stops them |
+| Small Craft, act 3 | Boarders at four bays, a Breaker behind them | Which first? With the bays shut, nothing of eight comes together |
+| Escorts, act 3 | A second Breaker two turns behind the first | Toward the mass she swings at once and is away from both |
+| Ordnance, act 3 | Two Railguns, a Shield Ship, the mass in her way | Which way round? |
+
+What they cost of 12 with a deck from the middle of the act, 8 seeds each. *One turn* is a player who sees only the turn he is in: about what the first hand of a person paid. The other columns are the strongest player with one of his answers taken away.
+
+| | strongest | one turn | never swings | ships stay beside her | no guns |
+|---|---|---|---|---|---|
+| Boarders | 1.0 | 4.0 | 1.0 | 1.8 | 0.8 |
+| Breaker and Chasers | 0.0 | 3.3 | 4.9 | 3.0 | 1.1 |
+| Five at once | 0.0 | 3.0 | 0.3 | 1.8 | 0.8 |
+| Two Railguns | 0.0 | 11.9 | 10.6 | 0.6 | 0.8 |
+| Boarders and a Breaker | 1.9 | 1.6 | 3.6 | 2.1 | 0.5 |
+| Two Breakers | 0.8 | 4.0 | 1.5 | 2.9 | 0.4 |
+| Railguns and the mass | 0.4 | 3.4 | 2.3 | 0.5 | 0.3 |
+
+The one-turn player pays 11.9 against Railguns because he does not look at a line that falls in two turns; the page shows it. A Boarder only held its bay at first, and six of them cost nothing. Deck Guard makes Boarders harmless; that is what it is for.

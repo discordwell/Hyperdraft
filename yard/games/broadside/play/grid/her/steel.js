@@ -30,7 +30,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       else if(k > 7.5) c = line*(well < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, line, N, uSun, sun);
-      if(bay.z > 0.0 && k < 2.5 && out1 > 0.0 && along < 47.0 && abs(vL.z) > 53.0) c = line; // armor that holds: for a moment the whole edge of her side there is bright
+      if(bay.z > 0.0 && k < 2.5 && out1 > 0.0 && along < 47.0 && abs(vL.z) > 53.0) c = mix(c, line, 0.7); // armor that holds: for a moment the whole edge of her side there is bright
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
       if(well < 0.5 && vNow.x < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 && over < 0.5 ? uLine*0.8 : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       if(bay.x > 0.02 && k < 5.0 && out1 < 18.0*bay.x){ float h = piece(vL.xz*0.085 + vL.y*0.05); if(out1 < (2.0 + 16.0*h)*bay.x) c = h > 0.80 && out1 > 0.0 ? ${vec(INK.space)} : c*0.30; } // a bay that is shot out is black, and so are the plates round it, as far as it reached

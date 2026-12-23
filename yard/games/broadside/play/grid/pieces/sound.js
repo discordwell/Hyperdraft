@@ -11,6 +11,6 @@ const S = {
   // it touches her
   crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x),
   // the page
-  laid: () => voice.laid(), taken: () => voice.taken(), turn: () => voice.turn(), dead: () => voice.dead(), lifted: () => voice.lifted(), pressed: () => voice.pressed(), drawn: () => voice.drawn(), spent: () => voice.spent(),
+  laid: () => voice.laid(), taken: () => voice.taken(), turn: () => voice.turn(), dead: () => voice.dead(), lifted: () => voice.lifted(), pressed: () => voice.pressed(), card: () => voice.drawn(), sink: () => voice.spent(),
 }
 export const sound = (name, p, later = 0, k = 0.5) => { if (p?.visible === false || !S[name]) return; const her = there()[0], x = p && her ? (p.position.x - her.position.x) / LEFT : 0; wait(later, () => S[name](x, k)) }

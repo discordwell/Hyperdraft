@@ -36,25 +36,24 @@ const act1 = {
     carrier: { name: 'The Carrier', foes: [[0, 'carrier', 11, -8], [0, S, 9, -6], [0, F, 8, -4], [0, G, 9, 4], [2, G, 9, -5], [4, R, 10, 7], [6, G, 9, 4]], rubble: [...rock(6, -5), ...rock(12, 2)] }, // cover on the way to it
   },
 }
+// Acts 2 and 3, 23 December: each asks one thing that no captain asks, and its ground is part of the answer. There were nine, all of them Gunships to be shot as they came: six cost nothing. What each costs with one of her answers taken away stands in foes.md.
 const act2 = {
   kinds: [{ // small craft
-    raid: { foes: [[0, F, 9, -6], [0, B, 8, -5], [0, G, 9, 4], [1, F, 9, 6], [1, B, 8, 5], [2, G, 9, -5], [3, F, 9, 6], [3, G, 9, 4]], rubble: [...rock(5, -5), ...rock(6, 4)], drift: 'starboard' }, // the Boarders need twice as long
-    pack: { foes: [[0, F, 9, -6], [0, F, 9, 6], [0, F, -9, -5], [0, G, 9, 4], [1, G, 9, -5], [2, F, -9, 5], [2, C, -8, 3, 0], [3, R, 9, -8], [3, G, 9, 4]], rubble: rock(6, 4), drift: 'port' }, // her small ships lie safe in it
+    raid: { foes: [[0, B, 6, 5], [0, B, -5, 5], [0, B, 8, -5], [1, B, -5, -6], [2, B, 6, 6], [2, G, 9, -4], [3, B, 6, -6], [3, B, -5, 6]], rubble: [...rock(5, 5), ...rock(-2, 6)], drift: 'port' }, // how many ships can she send at once? A Boarder at every bay; the rubble holds up two of them for a turn
   }, { // escorts
-    grip: { foes: [[0, K, 9, 4], [0, G, 9, -5], [1, C, -8, -3, 0], [2, G, 9, -5], [3, G, 9, 4]], rubble: [...rock(5, 3), ...rock(8, -6)], drift: 'port' }, // the Breaker has to come round it
-    column: { foes: [[0, S, 8, -5], [0, G, 10, -5], [0, G, 9, 4], [1, G, 12, 0], [2, C, -8, 3, 0], [3, G, 9, -5]], rubble: rock(3, -5), drift: 'starboard' }, // the line of them comes on one side only
+    grip: { foes: [[0, K, 10, 2], [1, C, -8, 2, 0], [3, C, -8, -2, 0]], rubble: [...rock(5, -5), ...rock(9, -6)], drift: 'starboard' }, // eight at once, while Chasers sit behind her: the Breaker cannot be crushed. The rubble comes across between them
+    column: { foes: [[0, F, 9, -6], [0, F, 9, 6], [3, G, 6, -5], [3, G, 6, 4], [3, G, 1, -6], [3, G, 1, 5], [3, G, 9, 0]], rubble: [...rock(6, -7), ...rock(10, 4)], drift: 'starboard' }, // they all come in turn 3, and the places are told in turn 1: what does she lay before anybody is there?
   }, { // ordnance
-    barrage: { foes: [[0, R, 9, -8], [0, L, 6, 7], [0, G, 9, 4], [1, G, 9, -5], [2, R, 9, 7], [3, L, 6, -7], [3, G, 9, 4]], rubble: [...rock(3, -6), ...rock(7, 5)], drift: 'starboard' }, // cover on one side now, on the other later
-    lane: { foes: [[0, M, 9, -2], [0, M, 9, 2], [0, G, 10, 3], [1, K, 9, -5], [2, L, 8, 5], [3, G, 9, 4]], rubble: [...rock(6, -7), ...rock(12, 4)], drift: 'port' }, // shuts the way to port: through the mines, or to starboard
+    barrage: { foes: [[0, R, 9, -8], [0, F, 9, 6], [1, R, 9, 7], [3, G, 9, 4]], rubble: [...rock(2, -6), ...rock(6, -5), ...rock(9, 5)], drift: 'along' }, // a line is told in turn 1 and another in turn 2: where is she when they fire? The rubble goes the way she goes, at half her pace, and stops them
   }],
 }
 const act3 = {
   kinds: [{
-    storm: { foes: [[0, F, 9, -6], [0, F, 9, 6], [0, B, 8, -5], [0, B, 8, 5], [0, G, 9, 4], [1, F, -9, 5], [1, G, 9, -5], [2, F, 9, -6], [2, K, 9, 4], [3, G, 9, -5]], mass: [4, -5] }, // its port side is hers to hide in
+    storm: { foes: [[0, B, 6, -5], [0, B, 6, 5], [0, B, -5, -5], [0, B, -5, 5], [1, K, 10, 4], [3, B, 6, 6], [3, B, 6, -6]], mass: [6, -6] }, // both at once: a Boarder at four bays, and the Breaker comes behind them
   }, {
-    vice: { foes: [[0, K, 9, 4], [0, G, 9, -5], [1, K, 9, -5], [1, C, -8, 3, 0], [2, G, 9, 4], [3, G, 9, -5], [3, C, -8, -3, 0]], mass: [5, 5] }, // one Breaker has to come round it
+    vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6] }, // a second Breaker comes behind the first: round the mass she swings at once and is away from both
   }, {
-    curtain: { foes: [[0, R, 9, -8], [0, S, 9, -5], [0, G, 9, 4], [0, L, 6, 7], [1, R, 9, 7], [1, G, 9, -5], [2, M, 9, 0], [3, G, 9, 4], [3, L, 6, -7]], mass: [4, -5] }, // cover from the first Railgun
+    curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1] }, // her way ahead is shut and two lines are told across it: which way round?
   }],
 }
 /** The three kinds of short fight. A short fight has no other name: what the map calls it is what the last page calls it (the lead, 23 December: it was Escorts here and Vanguard there). */

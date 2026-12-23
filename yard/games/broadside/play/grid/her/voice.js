@@ -15,13 +15,13 @@ const LEVEL = {
   bed: -2.9, loads: -2.6, groan: -4.7,
   laid: 2.2, taken: 1.9, dead: 1.7, turn: -3.7, pressed: 3.1, lifted: 2.3, drawn: -1.8, spent: -3.7,
   'far goes': -2.3, 'far turns': 1.3, 'far shot': 0.4, 'far gun': -3.7, 'far hit': 0.2, 'far stopped': 4, 'far held': 5.7, 'far in': 2, 'far lost': 2.7, 'far breaks': 2.1,
-  breath: -1.6, lid: -4.7, 'leaves flight': -0.2, 'leaves ship': -2, 'leaves torpedo': -4.8, home: -1.2, mends: -6.2,
+  'lies gun': -1.6, 'lies torpedo': 0, 'lies ship': 0, lid: -4.7, 'leaves flight': -0.2, 'leaves ship': -2, 'leaves torpedo': -4.8, home: -1.2, mends: -6.2,
   aims: -5.2, 'gun 1': -2.5, 'gun 2': -5.3, 'gun 3': -7.5,
   'knock shots': 0.8, 'knock gun': 6.3, 'knock torpedo': -1.3, 'knock ice': -6.8, held: -1.6, 'out shots': -8.6, 'out gun': -7.7, 'out torpedo': -4.9, 'out ice': -6.8, 'out ram': -7,
   ice: -4.2, crush: -4.1, board: -0.2, ram: -7, won: 0.3, lost: -0.1,
 }
 /** what else decides which row it is */
-const ROW = { far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
+const ROW = { lies: (what) => (what === 'gun' ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
 const times = (dB) => 10 ** (dB / 20)
 let level = 1 // of what is being said
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
@@ -100,8 +100,12 @@ export const voice = {
     if (!on) return; const deep = of > 1 ? nth / (of - 1) : 0.5; if (again) return void play('gun', { k: 0.20, rate: 0.80 - 0.08 * deep, p, low: 700, wet: 0.6 })
     play('gun', { k: 0.50 + 0.10 * (of - 1) * (0.4 + 0.6 * deep), rate: 1.07 - 0.11 * deep, p, wet: 0.55 + 0.2 * (of - 1) }); if (of > 2 && nth === of - 1) { play('shove', { at: 0.05, k: 0.15, p: p * 0.5, wet: 0.6, high: 60 }); play('crushed', { at: 0.02, k: 0.42, rate: 0.95, high: 170, wet: 0.9 }); play('groan', { at: 0.42, k: 0.17, rate: 0.84, wet: 0.8 }); play('loose', { at: 0.5, k: 0.12, low: 2000 }) }
   },
-  /** A gun is run into its bay and locked */
-  breath(p) { play('bolt', { k: 0.12, p, wet: 0.3 }); play('slide', { at: 0.07, k: 0.12, p, rate: 0.9, wet: 0.35 }); play('shut', { at: 0.66, k: 0.24, p, wet: 0.5 }); play('bolt', { at: 0.76, k: 0.09, p, rate: 0.85, wet: 0.3 }) },
+  /** Something is laid into a bay. what: 'gun', 'torpedo', 'mine' or a small ship by its kind. The gun rises and runs out in 0.9 s, a torpedo goes onto its rail, a small ship stands in the door after 0.45 s (ship.js) */
+  lies(what, p) {
+    if (what === 'gun') { play('bolt', { k: 0.12, p, wet: 0.3 }); play('slide', { at: 0.07, k: 0.12, p, rate: 0.76, wet: 0.35 }); play('shut', { at: 0.82, k: 0.24, p, wet: 0.5 }); play('bolt', { at: 0.92, k: 0.09, p, rate: 0.85, wet: 0.3 }) }
+    else if (/torpedo|mine/i.test(what)) { play('slide', { k: 0.10, p, rate: 1.25, wet: 0.3 }); play('bolt', { at: 0.47, k: 0.14, p, rate: 0.75, wet: 0.35 }) }
+    else { play('slide', { k: 0.05, p, rate: 1.5, wet: 0.3 }); play('shut', { at: 0.40, k: 0.15, p, rate: 1.25, wet: 0.35 }); play('bolt', { at: 0.49, k: 0.08, p, rate: 1.1, wet: 0.3 }) }
+  },
   /** The lid of a bay goes over it, or off it. nth: of several that go at once */
   lid(shuts, p, nth = 0) { const at = 0.11 * nth + 0.05 * r(), k = 1 / (1 + nth * 0.5); if (shuts) { play('slide', { at, k: 0.09 * k, p, rate: 0.52, wet: 0.4 }); play('shut', { at: at + 1.16, k: 0.22 * k, p, rate: 0.86, wet: 0.6 }) } else { play('bolt', { at, k: 0.10 * k, p, wet: 0.35 }); play('slide', { at: at + 0.06, k: 0.09 * k, p, rate: 0.56, wet: 0.4 }) } },
   /** Something leaves its bay: 'flight', 'torpedo' or a ship. Several that leave together are one leaving after another, each softer, and never one loud blow */

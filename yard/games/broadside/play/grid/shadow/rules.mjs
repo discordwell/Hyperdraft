@@ -57,10 +57,8 @@ const TAIL = [0, 'chaser', -7, 4, 0]
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const HULL = { hard: RULES.lights, regular: 24 }
 
-/** The piece that stands for each part, and where the piece of a bay stands on her: [ahead, across]. On her middle, until each part has a picture that leaves its bay free. */
-const PIECES = { telegraph: 'thruster', bowTugs: 'claw', deck2: 'hangar', bunkers: 'plating', catapult: 'thruster', ram: 'claw', magazine: 'twin', crew: 'turret', gundeck: 'twin', plates: 'plating', rack: 'claw', patrol: 'hangar', escort: 'hangar', rail: 'turret' }, AT = [[3, 0], [1, 0], [-2, 0], [2, 0], [0, 0], [-3, 0]]
 /** Her parts, one at a bay. sits: which part sits at each of the six bays (BAYS), or null; without it they sit in the order she has them. */
-const stood = (parts, sits = parts.slice(0, AT.length)) => sits.flatMap((id, bay) => (id ? [{ id, bay, on: AT[bay], piece: PIECES[id] }] : []))
+const stood = (parts, sits = parts.slice(0, 6)) => sits.flatMap((id, bay) => (id ? [{ id, bay }] : []))
 /** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken, left: what she left lying }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
