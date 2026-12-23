@@ -19,6 +19,13 @@ describe("a census of pairs", () => {
     expect(new Set(pairs.map((p) => [...p].sort().join())).size).toBe(pairs.length);
   });
 
+  it("tries only the pairs with a changed thing in them where it is told which changed", () => {
+    const things = thingsOf(pairsGame({ rules: true }), []);
+    const pairs = pairsOf(things, ["relic:p_lamp"]);
+    expect(pairs.every((p) => p.includes("relic:p_lamp"))).toBe(true);
+    expect(pairs).toHaveLength(things.length - 1);
+  });
+
   it("tells a lock, a win at once and a fight that cannot be lost from what each of their things does alone", () => {
     const board = (more: Partial<Board>): Board => ({ case: "g_ox", act: 1, base: "start", seed: 3, health: 0.8, long: 4, turns: 14, dealt: true, ...more });
     const fight = (rules: boolean, things: readonly string[], more: Partial<Board> = {}): Fight => playFight(pairsGame({ rules }), [], { things, board: board(more), who: "quick" });
@@ -35,7 +42,7 @@ describe("a census of pairs", () => {
 
 describe("the page of a census of pairs", () => {
   const share = (did: number, of: number) => ({ did, of });
-  const numbers = { turns: 14, lost: 0.2, acted: 0.1, swung: 1, healed: 0, early: 5, late: 5, plays: 3, died: 0 };
+  const numbers = { turns: 14, lost: 0.2, acted: 0.1, swung: 1, healed: 0, early: 5, late: 5, plays: 3, died: 0, cost: 2 };
   const none = { did: 0, of: 6 };
   const found = (pair: string[], did: number, itself: boolean): Found => ({
     pair, kind: "lock", start: share(did, 6), usual: share(did, 6), alone: { start: none, usual: none }, foes: ["g_ox"], tried: ["g_ox", "g_asp"], numbers, without: { ...numbers, lost: 4, acted: 1 }, who: "quick", on: [],
@@ -48,6 +55,7 @@ describe("the page of a census of pairs", () => {
   it("says first that a strong pair is no fault, and lists apart the pairs that leave nothing to decide", () => {
     const text = pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false), found(["relic:p_bell", "relic:p_well"], 5, true)] });
     expect(text.split("\n").slice(0, 3).join(" ")).toContain("A very strong pair is not a fault");
+    expect(text).toContain("100 pairs, all tried");
     expect(part(text, "PLAYS ITSELF")).toContain("Bell + Well");
     expect(part(text, "PLAYS ITSELF")).not.toContain("Dust");
     expect(part(text, "ABSURD AND FUN")).toContain("Dust + Lamp");
@@ -59,9 +67,9 @@ describe("the page of a census of pairs", () => {
   });
 
   it("says so in one line where there is no such pair", () => {
-    const text = pageOf({ near: [{ pair: ["card:p_jab", "card:p_jab"], kind: "lock", share: share(3, 20) }] });
+    const text = pageOf({ near: [{ pair: ["card:p_jab", "card:p_jab"], kind: "lock", start: true, share: share(3, 20), alone: share(1, 20) }] });
     expect(text).toContain("No pair locks a foe, wins at once or never runs out.");
-    expect(text).toContain("two of Jab (held in 3 of 20 fights)");
+    expect(text).toContain("two of Jab (nothing lost in 3 of 20 fights with the starting deck, 1 with the better one alone)");
     expect(pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false)] })).not.toContain("No pair locks");
   });
 
