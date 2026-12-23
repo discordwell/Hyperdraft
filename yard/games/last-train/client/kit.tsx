@@ -21,6 +21,9 @@ export type Press = "next" | "choice" | "back";
 /** What a button does, as the attribute its look is read from. One without it is a choice. */
 export const press = (as: Press): { readonly "data-press": Press } => ({ "data-press": as });
 
+/** A thing to press that is lettered on what is painted, with no ground of its own: `lit` is the first of them, what can be done now. Its room is all pressed. */
+export const lettered = (style: CSSProperties, lit = false) => ({ "data-lettered": lit ? "lit" : "", style: { background: "none", ...style } }) as const;
+
 type Span = Omit<HTMLAttributes<HTMLSpanElement>, "children">;
 
 /** A small leaning tag: what is asked or said of the thing it stands at. `can` false: deep plum and dim, for what is not to be had now. */
@@ -68,10 +71,10 @@ export function CutTitle(props: { readonly children: ReactNode; readonly px: num
 
 /**
  * Somebody speaks: a deep plum plate with a corner of it drawn out toward the mouth. `mouth`: on which side of the plate
- * it is, how far along the plate the corner stands (px from its left), and toward which end of itself it points. None: it is
- * told, and nobody says it.
+ * it is, how far along that side the corner stands (px from the plate's left, or its top), and toward which end of itself it points.
+ * None: it is told, and nobody says it.
  */
-export function Say(props: { readonly children: ReactNode; readonly mouth?: { readonly side: "above" | "below"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
+export function Say(props: { readonly children: ReactNode; readonly mouth?: { readonly side: "above" | "below" | "left" | "right"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
   const { side = "", at = 0, toward = "left" } = props.mouth ?? {};
   return (
     <div data-say={side} data-toward={toward} style={{ ...({ "--mouth": `${at}px` } as CSSProperties), ...props.style }}>
@@ -93,16 +96,16 @@ const PLAIN = `button:where(:not([class], [style*="background"], [style*="border
 /** What a button of the shell's own does, by its name, where the page does not say it. */
 const named = (names: readonly string[]): string => `:not([data-press]):is(${names.map((n) => `[data-control="${n}"]`).join(", ")})`;
 /** Lemon: what moves on, and what warns; plum: the way back, and the one of several that is not the chosen one. */
-const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "intro-continue", "scene-continue"])})`;
+const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "again", "intro-continue", "scene-continue"])})`;
 const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip"])})`;
 
-/** The plum round cut letters: their own shape, once round and once more under it. */
+/** The plum round cut letters: their own shape, once round and once more under it, each a touch soft, or their edges together make steps. */
 const ROUND = (() => {
-  const of = 20;
+  const of = 16;
   const at = (i: number, down: string) => `calc(var(--round) * ${Math.cos((2 * Math.PI * i) / of).toFixed(3)}) calc(var(--round) * ${Math.sin((2 * Math.PI * i) / of).toFixed(3)}${down})`;
   const ring = Array.from({ length: of }, (_, i) => at(i, ""));
   const under = Array.from({ length: of / 2 + 1 }, (_, i) => at(i, " + var(--under)"));
-  return [...ring, ...under].map((o) => `${o} ${DEEP}`).join(", ");
+  return [...ring, ...under].map((o) => `${o} .018em ${DEEP}`).join(", ");
 })();
 
 export const KIT_CSS = `
@@ -138,6 +141,13 @@ ${PLAIN}:focus-visible::before { outline: 3px solid var(--focus); outline-offset
 /* Not to be had now: flat, dark, its words still read. */
 ${PLAIN}:disabled:disabled { opacity: 1; background: none; color: ${DIM}; --ground: ${DEEP}; }
 ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
+[data-lettered] { pointer-events: auto; border: 0; padding: 0; color: ${BONE}; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .1em; text-align: left; white-space: nowrap; line-height: .95; word-spacing: .08em; text-shadow: 0 .035em 0 ${DEEP}; }
+[data-lettered="lit"], [data-lettered]:focus-visible { color: ${LEMON}; }
+@media (hover: hover) { [data-lettered]:hover { color: ${LEMON}; } [data-lettered="lit"]:hover { color: ${WHITE}; } }
+[data-lettered] small { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.own}; letter-spacing: normal; word-spacing: normal; text-transform: none; line-height: 1.1; color: ${BONE}; display: flex; align-items: center; gap: .7em; }
+[data-lettered] small > span { display: flex; align-items: center; gap: .25em; }
+/* PLAN A RUN stands on the title's own car, as RULES does (the shell's sheet has that one's rule). */
+body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-region="page-rules"] { display: none; }
 [data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: 36px; padding: 0 14px; font-size: 24px; }
 [data-tag] > span { display: flex; align-items: center; gap: .25em; }
 [data-tag]::before, [data-count]::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: ${LEMON}; border: 3px solid ${DEEP}; border-radius: 5px; box-shadow: 0 3px 0 ${DEEP}; }
@@ -157,6 +167,10 @@ ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
 [data-say="below"][data-toward="right"]::after { clip-path: polygon(0 0, 100% 0, 100% 100%); }
 [data-say="above"]::after { bottom: calc(100% - 1px); clip-path: polygon(0 100%, 100% 100%, 0 0); }
 [data-say="above"][data-toward="right"]::after { clip-path: polygon(0 100%, 100% 100%, 100% 0); }
+[data-say="left"]::after, [data-say="right"]::after { left: auto; top: calc(var(--mouth) - 12px); height: 24px; width: 24px; }
+[data-say="left"]::after { right: calc(100% - 1px); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+[data-say="right"]::after { left: calc(100% - 1px); clip-path: polygon(0 0, 0 100%, 100% 50%); }
 [data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
+[data-form="phone"] :is([data-say="left"], [data-say="right"])::after { top: calc(var(--mouth) - 6.5px); width: 13px; height: 13px; }
 `;
