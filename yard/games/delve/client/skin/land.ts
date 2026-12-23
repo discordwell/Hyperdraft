@@ -50,30 +50,6 @@ export function house(r: Raster, x: number, y: number, z: number, u: number) {
   put(12,23,6,4,1,4,I.peat,"bed");
 }
 
-/**
- * The same cottage after the giant's foot (world.ts `ruin`, the run's first page; 2026-12-23): its floor, its walls broken
- * down to nothing towards the right, the stump of the chimney, and the roof lying off them. No window is left to be lit.
- */
-export function flattened(r: Raster, x: number, y: number, z: number, u: number) {
-  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string,
-    grain: Parameters<Raster["box"]>[7] = "grain", light = 0) =>
-    r.box(x+a*u,y+b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,a+b);
-  const courses = (a: number, c: number, high: number, w: number, d: number) => {
-    for (let j=0;j<high;j++) put(a,3*j,c,w,3,d,I.stone,"rock",-(a+c+j)%2);
-  };
-  put(0,0,0,22,1,13,I.wood,"grain",1);
-  for (const [i, high] of [3,2,2,1,1].entries()) courses(4*i,12,high,4,2);
-  for (const [i, high] of [3,2,1,2].entries()) courses(0,9-3*i,high,2,3);
-  for (const [i, high] of [2,1,0,0,1].entries()) courses(4*i,-1,high,4,2);
-  put(0,0,13,2,11,2,I.oak);
-  put(8,1,7,5,5,4,I.granite,"rock",1);
-  put(9,6,8,3,1,2,I.peat,"bed");
-  // The roof, its near edge down on the grass; the ridge beam out over the floor.
-  for (let j=0;j<6;j++) put(13+3*j,6-j,-2-j%2,4,1,15,I.copper,"bed",2+j%2);
-  put(4,2,3,11,1.5,1.5,I.oak,"grain",2);
-  for (const [a, c, n] of [[-5,2,3],[-3,-4,2],[5,-5,3],[11,-4,2],[24,-6,3],[34,2,2]] as const) put(a,0,c,n+1,n,n,I.stone,"rock",-1);
-}
-
 // Each spruce is a stack of square whorls, with exposed side branches.
 export function fir(r: Raster, x: number, y: number, z: number, u: number, seed: number, shade = 0) {
   r.box(x-u,y,z-u,2*u,9*u,2*u,I.bark,"grain",shade);
@@ -118,7 +94,7 @@ export function heights(r: Raster, day: boolean) {
 function meadow(r: Raster) {
   sky(r,false);
   heights(r,false);
-  // Inlet, stepped headland, and on the far bank what the giant left of the cottage (2026-12-23: it stood here whole and lit).
+  // Inlet, stepped headland and a lantern in the cabin on the far bank.
   const horizon = Math.round(r.h*.45);
   for (let i=-21;i<22;i++) for (let j=-8;j<9;j++) {
     const z=12*(j+Math.floor(i/2)), seed=noise(i,j);
@@ -130,7 +106,7 @@ function meadow(r: Raster) {
     const high = Math.abs(i)===2 ? 9 : 14;
     r.box(x+i*10,-5,z+j*10,10,high+5,10,I.hill,"bed",-2,i+j);
   }
-  flattened(r,x-10,14,z-5,1);
+  house(r,x-10,14,z-5,1);
   fir(r,x-17,10,z+3,2,1);
   for (const side of [0,1]) {
     for (let i=0;i<5;i++) {
