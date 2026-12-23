@@ -387,7 +387,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   /** The marked cards as they stand in the row, to be drawn on their way out of it. */
   const goingOf = (): readonly Going[] => marked.flatMap((uid) => {
     const i = cards.findIndex((c) => c.uid === uid), card = cards[i], s = spots[i];
-    return card === undefined || s === undefined ? [] : [{ uid, rect: { x: l.hand.x + s.x, y: l.hand.y + s.y - 14, w: s.w, h: s.h }, draw: <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={s} state={{ playable: true, up: false }} peek={null} /> }];
+    return card === undefined || s === undefined ? [] : [{ uid, rect: { x: l.hand.x + s.x, y: l.hand.y + s.y - 14, w: s.w, h: s.h }, draw: <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={s} state={{ playable: true, up: false, picked: false }} peek={null} /> }];
   });
   // A card pointed at, or gone to by the keys or a finger: the hand's own face again, larger.
   const large = (card: HandCard, state: CardState) => {
@@ -547,7 +547,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
-      {reading !== null && large(reading, { playable: reading.answer !== undefined ? reading.answer !== null : reading.ways.length > 0, up: false })}
+      {reading !== null && large(reading, { playable: reading.answer !== undefined ? reading.answer !== null : reading.ways.length > 0, up: false, picked: false })}
     </div>
   );
 }
