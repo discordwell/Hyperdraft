@@ -37,12 +37,11 @@ export function outcomesOf(id: string): readonly Outcome[] {
     const uses = [...c.price, ...c.gain], promised = c.gain.flatMap((u) => (u.v === "promise" ? [String(u["id"])] : []));
     const homeward = has(uses, "home") ? Object.keys(signals).filter((s) => signals[s]?.orHome === true && !promised.includes(s)) : [];
     const follows = [...promised.map((signal) => ({ signal, ifFirst: false })), ...homeward.map((signal) => ({ signal, ifFirst: true }))];
-    const without = tale.without[c.id];
     return {
       id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
       dear: c.price.flatMap(moreOf),
       more: [
-        ...c.gain.flatMap(moreOf), ...(without === undefined ? [] : [SAY.without(without)]),
+        ...c.gain.flatMap(moreOf),
         ...(follows.length === 0 || !inLast(id) ? [] : [c.gain.every((u) => u.v === "promise") ? SAY.shut(LAST) : SAY.nothing(LAST)]),
       ],
     };
@@ -65,8 +64,8 @@ export function toldAt(id: string): string {
 
 /** The words of its story, and the names and stories of what follows: what somebody who has read it may look for. */
 const storyOf = (id: string): string => {
-  const { says, choices, without } = taleOf(id);
-  return [says, ...Object.values(choices), ...Object.values(without), ...Object.keys(signals).filter((s) => signals[s]?.after === id).flatMap((s) => [signalName(s), storyOf(s)])].join(" ");
+  const { says, choices } = taleOf(id);
+  return [says, ...Object.values(choices), ...Object.keys(signals).filter((s) => signals[s]?.after === id).flatMap((s) => [signalName(s), storyOf(s)])].join(" ");
 };
 export const STORIES: ReadonlyMap<string, string> = new Map(Object.keys(signals).filter((id) => rootOf(id) === id).map((id) => [id, storyOf(id)]));
 export const signalWhere = (id: string): string => { const acts = signals[id]?.acts; return fromOf(id) !== null ? STOPS_SAY.afterwards : acts === undefined ? STOPS_SAY.anywhere : STOPS_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? "")); };

@@ -72,7 +72,8 @@ export const loft = foe({
 });
 export const pigeon = foe({
   act: 0, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 5 },
-  text: "One of a great many.",
+  // What it does, and nothing else: asked for so, 2026-12-23.
+  text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 

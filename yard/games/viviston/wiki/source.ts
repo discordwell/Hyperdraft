@@ -17,7 +17,7 @@ export const endOf = (act: number): string => (act === ACT_NAMES.length ? BERTH 
 export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, string>>)[id] ?? id;
 
 /** What the story says of things by the ids it gives them. */
-type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly without?: string }[] };
+type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string }[] };
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
 const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.act === book.numbers.acts);
 const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroup?.foes[0] === id : besideLast(id);
@@ -41,9 +41,8 @@ export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) =
 export const signalName = (id: string): string => (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? id;
 export function taleOf(id: string): Tale {
   const told = (TALES as Readonly<Record<string, TaleTold>>)[id];
-  if (told === undefined) return { says: "", without: {}, choices: Object.fromEntries((book.signals[id]?.choices ?? []).map((c) => [c.id, c.id.charAt(0).toUpperCase() + c.id.slice(1)])) };
-  const each = (of: (c: TaleTold["choices"][number]) => string | undefined): Record<string, string> => Object.fromEntries(told.choices.flatMap((c) => { const line = of(c); return line === undefined ? [] : [[c.id, line]]; }));
-  return { says: told.says.join(" "), choices: each((c) => c.label), without: each((c) => c.without) };
+  if (told === undefined) return { says: "", choices: Object.fromEntries((book.signals[id]?.choices ?? []).map((c) => [c.id, c.id.charAt(0).toUpperCase() + c.id.slice(1)])) };
+  return { says: told.says.join(" "), choices: Object.fromEntries(told.choices.map((c) => [c.id, c.label])) };
 }
 /** What somebody was before; null until the story says. */
 export const wasOf = (id: string): string | null => (TOLD as Readonly<Record<string, { readonly was: string }>>)[id]?.was ?? null;
