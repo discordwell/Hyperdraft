@@ -32,13 +32,13 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
 5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
 
-**You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
+**You play**, in any order, as often as you can pay: lay one source, two on turn 1; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 
 **You press END TURN.**
-1. Those told to eat eat up to 2 food each, in the order they joined, and are tapped.
-2. The strikers, in the order they joined, gulp and do what they do "when they strike".
+1. Those told to eat eat up to 2 food each, in the order you told them to, and are tapped. One called back and told again is last.
+2. The strikers, in the order you sent them, gulp and do what they do "when they strike".
 3. The kin that can block choose whom, by the rule on the screen.
-4. The strikes land, in the order the strikers joined. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
+4. The strikes land, in the same order. One that strikes more than once does so now, one strike after another, and gulps before each. Then it is tapped. What has no toughness left sinks.
 5. All that says "as your turn ends" happens, in the order of step 4 above.
 6. Mana you did not spend is gone. You keep eight cards, seven in Act 3. Of more than that you name what goes, before END TURN; else the newest go. Cards that this turn will still draw count.
 
@@ -111,12 +111,14 @@ A card of two colours does both. A card of none does the one you pick. A source 
 
 ## 9. Sources and the hunt
 
-- **You lay one source a turn.** It gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
+- **You lay two sources on turn 1 and one on each later turn** (`lays` in the tuning; on trial since 2026-12-23). The first two turns of every fight played themselves, a source, the cheapest fish, end, while the hand filled with sources: a stranger to the game named it first of all that hurt, and the owner had said it the day before. A source gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
 - **Mana stones** count as sources and are not laid. No card sinks or moves them.
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
 - **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1 or does nothing, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages; only a boss's own rule does. This takes the place of the rule from turn 20.
 - **A rule of its own.** A hunter may have one, true in its hunt and in no other: one sentence on its plate, of twelve words or fewer, with the count beside it where it counts something. What it will do is told before END TURN like everything else. What a rule does with the turn behind it (the Seal puts on health, the Pram Bug takes your smallest) it does once every foe has acted, and the forecast shows that too.
 - **Swallowed whole.** What the Lancetfish would sink it has swallowed: that has not sunk, leaves no food and lies in no pile. While it holds any, the damage it takes is counted, and every 6 of it brings the biggest back: it joins again, unhurt and as big as it had grown. It has room for three, and while it is full whoever it would swallow sinks as in any hunt. Whoever is still inside when the hunt is won is yours again.
+- **An arm that stays up.** The Phantom Jelly has two arms down on turn 1, and strikes once for each that is down. As each turn ends one more of its four comes down, but not as one ends that you inked in.
+- **Breaths.** The Goosebeak has seven. One goes as each turn ends, and one more the moment a guard has lived through the first strike of its turn. When the last is gone it goes up for air and the hunt is won: strikes it had still to make do not come.
 - **A quiet turn.** A hunter may have turns that do nothing to you. The plate says so, by a word of the animal's own: it dives.
 - **Food, and when a foe eats**, stay exactly as they are.
 - **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: it hits every follower for N. *Tail*: it stuns each follower that struck this turn, which stays tapped through your next; that is no strike, so no guard stops it and Dazzle does not dim it. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it. (No hunter is Dark since 23 December.)
@@ -132,7 +134,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 ## 10. Between fights
 
 - **You own every card you take.** Your **deck** is the cards you choose from them. It holds at least 10 cards beside its sources in Act 1, 12 in Act 2, 14 in Act 3. There is no most. You can change it at any stop between fights, never in one.
-- **A card you take goes straight into your deck** and, of those you started with, the one you have cast least comes out. One tap puts it back. A card you chose never comes out by itself.
+- **A card you take goes straight into your deck**, and no other leaves it by itself. You are asked who of those you started with stays home for it: a press sends one, one tap puts it back, and if you go on everyone comes along.
 - **Sources follow by themselves**, six and then seven, in your colours. A special source takes the place of a plain one.
 - **Pass, and you heal 4 and get 15 catch.** The button says so.
 - **What is offered.** In Act 1 one of the three always starts a build. Once you own three cards of one build, one page in two holds another. Nothing on the page says so.

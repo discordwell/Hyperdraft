@@ -169,11 +169,25 @@ describe("a touch", () => {
     const presses = ["endTurn:3:s", "start", "undo", "intro-continue", "travel:1a", "settings", "takeCard:pilotfish", "stone:glow", "rules", ""].map((id) => does("press", on(id)));
     expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.lift", "ui.open", "ui.press"]);
     expect([does("lift", card), does("back", card), does("refused", card)]).toEqual(["ui.lift", "ui.back", "ui.refused"]);
+    // What costs too much is the great fish's to refuse: a card of his, a keepsake, the clean-out.
+    expect([does("refused", { kind: "card", id: "2001", zone: "shop" }), ...["keepsake:pumice", "removal"].map((id) => does("refused", { kind: "control", id }))]).toEqual(["ui.teeth", "ui.teeth", "ui.teeth"]);
   });
 
   test("that lets go of what she carries is heard by what comes of it alone", () => {
     const { does } = handled();
     for (const id of ["play:14:e1", "aim", "aim-stage", "ink:pearl:glow", "order:3:s"]) expect(does("press", on(id)), id).toBeNull();
+  });
+
+  // The lead, 2026-12-23: a press was heard only as it was let go.
+  test("gives as a button goes down, softly and lower than it answers, and never where a thing is taken up or tells itself", () => {
+    const h = hand(() => 0);
+    for (const id of ["endTurn:3:s", "undo", "rules", "settings", "travel:1a", "start"]) {
+      const [down, up] = [h.touch("down", on(id))!, h.touch("press", on(id))!];
+      expect(down.sound, id).toBe("ui.press");
+      expect(down.gain!, id).toBeLessThan((up.gain ?? 0) - 5);
+      expect(down.rate!, id).toBeLessThan(up.rate ?? 1);
+    }
+    for (const t of [card, on("follower:3"), on("stone:glow"), on("play:14:e1"), on("order:3:s")]) expect(h.touch("down", t), t.id).toBeNull();
   });
 
   test("of the pointer is not heard with a card in the air, until it is played or put back", () => {
@@ -193,6 +207,7 @@ describe("a touch", () => {
     const { does } = handled();
     for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
     expect(does("press", { ...card, zone: "look" })).toBeNull();
+    expect(["drips:0", "drips:5", "drips:12"].map((id) => does("back", on(id)))).toEqual(["mana.0", "mana.5", "mana.9"]);
     expect(["shows:0", "lands:hand", "lands:pool", "lands:draw", "lands:spent"].map((id) => does("back", on(id)))).toEqual(["ui.put", "ui.put", "ui.put", "ui.back", "ui.back"]);
   });
 
@@ -221,7 +236,7 @@ describe("the page", () => {
     expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
 
-  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
+  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, asks: null, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
   const change = (more: Partial<Held>, was: Partial<Held> = {}) => changed({ ...HELD, ...was }, { ...HELD, ...more })?.sound ?? null;
 
   test("a drawer opens and closes, and the shop's list", () => {

@@ -8,6 +8,7 @@ import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { slotsBox } from "./ink/skin-arms.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
@@ -174,7 +175,7 @@ export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): Re
   return take(whose, fish.map((f) => f.id), shut);
 }
 
-/** How far the columns are pushed in, so that the longest body of the first is off the window's edge. */
+/** How far the columns are pushed in, so that the longest body of the first is off the window's edge, and off the line. */
 const IN = 8;
 /** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */
 export function berth(i: number | undefined, m: Measure): Pt {
@@ -183,7 +184,7 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const [col, row] = at;
   const { top, high } = rowsOf(m);
   // A body and the numbers under it, in the middle of its share of the column.
-  return { x: IN + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
 }
 /** Where the three rows of places begin, and how high each is: with the head of a guest under the water's top; under the MATH button on a desk. */
 function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
@@ -194,7 +195,7 @@ function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
 export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; readonly ry: number } {
   const [col, row] = SIX[i]!;
   const { top, high } = rowsOf(m);
-  return { x: IN + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */
@@ -240,7 +241,9 @@ export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: n
 export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
 /** Each round hole a Cookiecutter leaves takes some of its body for good, as it takes 1 power and 1 toughness. */
 const worn = (holes: number): number => 1 - 0.07 * Math.min(5, holes);
-export const fishScale = (f: Pick<Fish, "view" | "ate">): number => grown(f.view.growth) * worn(f.view.holes) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
+/** One that came young is small until it is grown (the film of 2026-12-23: a young Wreckfish was as large as a grown one, and nothing was seen of its growing up). */
+export const YOUNG = 0.64;
+export const fishScale = (f: Pick<Fish, "view" | "ate">): number => (f.view.young === null ? 1 : YOUNG) * grown(f.view.growth) * worn(f.view.holes) * (f.ate > 0 ? 1 + 0.05 * Math.min(4, f.ate) : 1);
 /** On a phone, whose numbers are written as large as ever, one that waits behind Maren fills its place, so it is more than its numbers. */
 export const roomy = (f: Pick<Fish, "art" | "order" | "pulled">, m: Measure): number => (m.phone && f.order.kind === "w" && f.pulled === null ? Math.min(1.38, (m.col - 8) / fishSize(f).w) : 1);
 
@@ -268,9 +271,10 @@ const ARM = 26;
  * ranks of two, in the order they were put from the top, and the kin that holds one comes right up to it (`beside`): so
  * each pair is one thing to look at, with an arm between them as long as a hand, and only those that strike the hunter
  * send a current across the water (Pelagic's screen, 2026-12-22: six attackers against four defenders were a knot of long
- * lines, and nobody could say who held whom).
+ * lines, and nobody could say who held whom). A few stand clear of the `arms` places over her head that a card for the ink
+ * is let go on (a stranger's play, 2026-12-23: a Herring Ball lay on them, or its numbers did).
  */
-export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held: number | null, by: ReadonlyMap<number, Kin>): ReadonlyMap<number, Pt> {
+export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held: number | null, by: ReadonlyMap<number, Kin>, arms = 0): ReadonlyMap<number, Pt> {
   const out = new Map<number, Pt>();
   const spot = (f: Fish, i: number): Spot => spots.get(f.id) ?? { x: 0.34 + 0.4 * ((i * 0.618) % 1), y: (i + 0.5) / pack.length, side: 1, at: 0 };
   const free = pack.filter((f) => f.id !== held);
@@ -312,13 +316,17 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
   const apart = (p: Body, q: Body, side: number): number => (side < 0 ? p.up + q.down : p.down + q.up);
   // How much of one lies over the other, and level with it, where the current of the one behind runs under the one before.
   const over = (p: Body, q: Body, c: Pt): number => Math.max(0, (p.w + q.w) / 2 - Math.abs(c.x - p.x)) * Math.max(0, apart(p, q, c.y - p.y) - Math.abs(c.y - p.y)) + 1.2 * Math.max(0, 40 - Math.abs(c.y - p.y));
-  // Each in turn takes the nearest place clear of those put there after it.
-  for (let i = 1; i < at.length; i++) {
+  const ink = arms === 0 ? null : slotsBox(arms, m);
+  /** How much of the ink's places it would cover, its numbers and all. */
+  const inks = (q: Body, c: Pt): number => (ink === null ? 0 : Math.max(0, Math.min(ink.r, c.x + q.w / 2) - Math.max(ink.l, c.x - q.w / 2)) * Math.max(0, Math.min(ink.b, c.y + q.down) - Math.max(ink.t, c.y - q.up)));
+  // Each in turn takes the nearest place clear of those put there after it, and of the ink's.
+  for (let i = 0; i < at.length; i++) {
     const q = at[i]!;
     const set = at.slice(0, i);
-    const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0);
-    if (set.every((p) => over(p, q, q) < 60)) continue;
-    const tries = set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))]));
+    const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0) + inks(q, c);
+    if (inks(q, q) < 60 && set.every((p) => over(p, q, q) < 60)) continue;
+    const beyond = ink === null ? [] : [q.y, ...set.flatMap((p) => [-1, 1].map((s) => p.y + s * apart(p, q, s)))].map((y) => kept(q, ink.r + q.w / 2, y)).concat(kept(q, q.x, ink.t - q.down));
+    const tries = beyond.concat(set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))])));
     const best = tries.map((c) => ({ c, d: bad(c) * 3 + Math.hypot(c.x - q.x, c.y - q.y) })).sort((a, b) => a.d - b.d)[0]!;
     Object.assign(q, best.c);
   }
@@ -385,7 +393,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 /** One whose sword is the longest thing in the water: he lies back, so that all of it is seen, and it points along the strike it makes. */
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
-const LEVELLED = { back: 64, rot: -0.27 } as const;
+const LEVELLED = { back: 78, rot: -0.27 } as const;
 /** Where the point of his sword is as he lies there, and how it is turned. */
 export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly rot: number } {
   const lair = den(b, m);
@@ -402,6 +410,12 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
   // Only its back is seen there, dark along the foot of the water.
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
+}
+
+/** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */
+export function seenOf(b: Pick<Board, "hunter">, m: Measure): Pt & Size {
+  const { w, h } = hunterSize(b);
+  return { x: den(b, m).x - w * 0.32, y: m.H - h * 0.16, w: w * 1.36, h: h * 0.32 };
 }
 
 /** Where her strikes come to the hunter: his jaws, or the back of one that lies under the foot of the water. */
@@ -537,7 +551,7 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
   const by = holders(b);
-  const packed = attackers(pack, spots, m, held, by);
+  const packed = attackers(pack, spots, m, held, by, b.maren.arms);
   const table = atTable(b.fish, spots, m);
   const figures = new Map<FigureId, Pt & Size>();
   figures.set("hero", { ...m.maren, ...MAREN() });

@@ -5,6 +5,7 @@ import type { Shape } from "./engine.tsx";
 import { comersWith, fallBy } from "./fell.ts";
 import { deedOf, timesOf } from "./road/deed.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
+import { drawnOf, heftOf, holdOf } from "./skin/heft.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
@@ -44,7 +45,34 @@ function shareOf(n: number, who: FigureId, at: At): number {
   return 0;
 }
 
+/** The health `who` has just now, and all it can have. */
+function healthOf(who: FigureId, at: At): { readonly left: number; readonly most: number } {
+  if (who === HERO) return { left: at.view.hp, most: (at.before ?? at.obs)?.run.maxHp ?? at.view.hp };
+  const left = at.view.encounter?.enemies.find((x) => enemyId(x.uid) === who)?.hp ?? 0;
+  for (const o of [at.before, at.obs]) {
+    const most = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who)?.maxHp : undefined;
+    if (most !== undefined) return { left, most };
+  }
+  return { left, most: left };
+}
+
+type Hit = Extract<GameEvent, { e: "hit" }>;
+const throughOf = (e: Hit): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
+
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
+
+/** The heaviest blow of `block` on one of `whom`, known as it is drawn back for. */
+function heaviest(block: Block<GameEvent>, whom: readonly FigureId[], at: At): number {
+  const lost = new Map<FigureId, number>();
+  let worst = 0;
+  for (const e of flat(block)) {
+    if (e.e !== "hit" || !e.attack || !whom.includes(whoOf(e.target))) continue;
+    const who = whoOf(e.target), { left, most } = healthOf(who, at), n = throughOf(e), gone = lost.get(who) ?? 0;
+    worst = Math.max(worst, heftOf(n, left - gone, most));
+    lost.set(who, gone + n);
+  }
+  return worst;
+}
 
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
@@ -128,10 +156,9 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
   const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
     case "hit": {
-      const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(whoOf(e.target), at) !== "boss";
-      const who = whoOf(e.target);
-      return some({ beat: "own", move: say.struck(Math.max(0, through), e.absorbed, shareOf(Math.max(0, through), who, at)), who, ms: 0 }, { beat: "hit", who, amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }, falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
+      const who = whoOf(e.target), through = throughOf(e), { left, most } = healthOf(who, at), heft = heftOf(through, left, most);
+      const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(who, at) !== "boss";
+      return some({ beat: "own", move: say.struck(through, e.absorbed, shareOf(through, who, at), heft), who, ms: 0 }, { beat: "hit", who, amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, pause: holdOf(heft) }, falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -202,7 +229,8 @@ export const cues: CueTable<Shape> = {
       if (card === null) return [];
       const blow = blowOf(card), foes = struck(b).filter((w) => w !== HERO);
       const marks = blow.form === "hex" ? touched(b) : [];
-      return some({ beat: "pose", who: HERO, pose: card, as: "play" }, attackOf(HERO, foes, blow.swing, at, foes.length > 0 ? foes : marks), foes.length > 0 || marks.length > 0 ? wait(blow.lead, at) : null);
+      const heft = heaviest(b, foes, at);
+      return some({ beat: "pose", who: HERO, pose: card, as: "play" }, foes.length > 0 ? { beat: "own", move: say.aims(heft, blow.swing === "blow"), who: HERO, ms: 0 } : null, attackOf(HERO, foes, "shot", at, foes.length > 0 ? foes : marks), foes.length > 0 || marks.length > 0 ? wait(blow.lead + drawnOf(heft), at) : null);
     }
     if (b.block === "enemyAct") {
       const who = actorOf(cue.block, cue.within, at);

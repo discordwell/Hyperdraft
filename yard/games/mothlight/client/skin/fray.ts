@@ -7,6 +7,7 @@ import { blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
+import { HEAVY, holdOf } from "./heft.ts";
 import { say, struckOf } from "./light.ts";
 import { TORN_MS } from "./quake.ts";
 import type { Own } from "./rares.ts";
@@ -15,7 +16,7 @@ import { COMES, fromTheSea } from "./rise.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import { SKIN } from "./silk.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, crest, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -139,6 +140,22 @@ const kindle: Gift = (c, ms) => {
   shine(c, [x, y], 1.6, 0.7 * Math.sin(clamp(p) * Math.PI), C.warm);
 };
 
+/** How much of its own time a blow's picture has while both hold: the flash stands, and then all of it goes on. */
+const HELD = 0.25;
+const heldFor = (hold: number, ms: number): number => (ms < hold ? HELD * ms : ms - (1 - HELD) * hold);
+/** The sea under one who is struck: a ring for a tap; under a heavy blow it stands up round it and runs off both ways. */
+const heaves = (heft: number): Gift => (c, ms) => {
+  const { x, size } = c.to, wide = Math.min(1.5, 0.42 * size);
+  ripple(c, x, ms, 0.35 + 0.9 * heft);
+  if (heft < 0.18) return;
+  const high = 0.35 + 1.75 * heft;
+  for (const [side, late, k] of [[-0.8, 0, 0.8], [0.9, 25, 1], [0.15, 70, 0.55]] as const) splash(c, x + side * wide, ms - late, high * k, C.moon);
+  if (heft < HEAVY) return;
+  const p = ms / 760, run = 1 - (1 - clamp(p)) ** 2, tall = (0.35 + 0.5 * heft) * Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * clamp(p)));
+  for (const way of [-1, 1] as const) crest(c, x + way * (0.5 * wide + 2.1 * heft * run), tall, 1.1, 0.75 * fade(p), C.sea, C.foam, 2.2, way);
+  for (const side of [-1, 1]) scatter(c, "drop", [x + side * wide * 0.7, c.spots.ground + 0.3 * high], ms, { n: Math.round(26 * heft), far: 1.1 * high, size: 0.1, tint: C.foam, up: 2.6, fall: 5, life: 760, way: Math.PI / 2 - side * 0.35, spread: 1.1, salt: 40 + side });
+};
+
 export function makeFray() {
   let live: Live[] = [], acts: Act[] = [];
   const stood = new Map<FigureId, Spot>();
@@ -190,19 +207,18 @@ export function makeFray() {
     show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
   }
 
-  /** `torn`: it tears Pip's silk first, and is on Pip a moment after. */
-  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean, torn: boolean) {
+  /** `torn`: it tears Pip's silk first, and is on Pip a moment after. `heft`: how heavy it is (heft.ts). */
+  function hit(b: Extract<Beat, { beat: "hit" }>, t: number, dur: number, still: boolean, torn: boolean, heft: number) {
     let a: Act | undefined;
     for (let i = acts.length - 1; i >= 0 && a === undefined; i--) if (acts[i]!.left > 0 && (acts[i]!.who === HERO) === (b.who !== HERO)) a = acts[i];
+    const on = torn && !still ? t + TORN_MS : t, hold = still ? 0 : holdOf(heft);
+    if (!b.blocked && !still) add(a ?? null, on, 900, b.who, (c, ms) => heaves(heft)(c, heldFor(hold * 0.6, ms)), b.amount);
     if (a === undefined) {
       show(still, null, t, 300, b.who, (c, ms) => burst(c, [c.to.x, c.to.y], ms, 0.7, C.moon), b.amount);
       return;
     }
-    const { land } = a.look, way = b.who === HERO ? -1 : 1;
-    show(still, a, torn && !still ? t + TORN_MS : t, a.look.lasts ?? LAND_MS, b.who, (c, ms) => {
-      land(c, ms);
-      if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
-    }, b.amount, b.blocked && b.who === HERO);
+    const { land } = a.look;
+    show(still, a, on, (a.look.lasts ?? LAND_MS) + (1 - HELD) * hold, b.who, (c, ms) => land(c, heldFor(hold, ms)), b.amount, b.blocked && b.who === HERO);
     // Pip's own is silk, which answers for itself (silk.ts).
     if (b.blocked && b.who !== HERO) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
     a.k++;
@@ -230,7 +246,10 @@ export function makeFray() {
       let up = 0;
       for (const b of beats) {
         const a = acts.at(-1) ?? null;
-        if (b.beat === "hit") hit(b, t, dur, still, b.who === HERO && beats.some((x) => x.beat === "own" && x.who === HERO && (struckOf(x.move)?.held ?? 0) > 0) && !b.blocked);
+        if (b.beat === "hit") {
+          const blow = beats.flatMap((x) => (x.beat === "own" && x.who === b.who ? struckOf(x.move) ?? [] : []))[0];
+          hit(b, t, dur, still, b.who === HERO && (blow?.held ?? 0) > 0 && !b.blocked, blow?.heft ?? 0);
+        }
         else if (b.beat === "guard") {
           const mine = a?.who === HERO ? a : null;
           if (b.who !== HERO) show(still, { ...IDLE, who: b.who, act: a?.act ?? 1 }, t, 620, b.who, planked(b.who) ? nailedOn : foeLooks.brace.land, b.amount);
