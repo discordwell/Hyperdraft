@@ -39,6 +39,23 @@ export function comesDown(at: DOMRect, colour: string, after: number): void {
   ]);
 }
 
+/** Cards are gathered into a heap in the middle of where they lie, and the heap goes to somebody, who looks down at it: `ms` in all. */
+export function goesTo(cards: readonly HTMLElement[], at: DOMRect, to: DOMRect, ms: number, who?: Element | null): Animation[] {
+  const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }), heap = middle(at), goal = middle(to), gathered = 0.42;
+  say('gather', { pan: 0 });
+  say('slide', { after: (ms * gathered) / 1000, pan: pan(goal.x) });
+  if (still()) return [];
+  who?.animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-2.5deg)' }, { transform: 'none' }], { duration: 620, delay: ms - 90, easing: 'ease-in-out' });
+  return cards.map((el, i) => {
+    const r = el.getBoundingClientRect(), { x, y } = middle(r), askew = ((i * 37) % 13) - 6;
+    return el.animate([
+      { transform: 'none', easing: 'cubic-bezier(.5,0,.6,1)' },
+      { transform: `translate(${heap.x - x + i * 0.6}px, ${heap.y - y - i * 0.6}px) rotate(${askew}deg) scale(.9)`, offset: gathered, easing: 'cubic-bezier(.5,0,.5,1)' },
+      { transform: `translate(${goal.x - x}px, ${goal.y - y}px) rotate(${askew / 3}deg) scale(${to.width / r.width})` },
+    ], { duration: ms, fill: 'forwards' });
+  });
+}
+
 const FOIL = ['#ffe89a', '#f4bb2f', '#d5402f', '#fff6d0', '#e59a1e'];
 /** Foil comes off a packet, at a place on the page. */
 export function foil(x: number, y: number, n: number, way = 0): void {
@@ -49,9 +66,13 @@ export function foil(x: number, y: number, n: number, way = 0): void {
 
 export { useCovered } from '../../../../turning';
 
-/** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
+/** A slice of the pile is so wide, for its painting. */
+export const SLICE = 160;
+/** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
+ *  one of them can be taken, their paintings as they lie on the pile. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
-  // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.
-  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => (art ? [unpack(art, width)] : []));
-  return Promise.race([Promise.all(all), new Promise((done) => { setTimeout(done, most); })]);
+  const all = (of: 'face' | 'art', width: number) => Promise.all(names.flatMap((n) => (cards[n]?.[of] ? [unpack(drawn(cards[n][of]!), width)] : [])));
+  const faces = all('face', 320);
+  void faces.then(() => all('art', SLICE));
+  return Promise.race([faces, new Promise((done) => { setTimeout(done, most); })]);
 }

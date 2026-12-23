@@ -34,7 +34,9 @@ export default defineGame<FinanceBoard>({
     '--t-radius': '10px', '--t-card-w': '132px',
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Besley:wght@500;600;700;800;900&display=swap',
+  drifts: 'swings', // it hangs from its thread under a balloon
   Board: FinanceTable,
+  dealsItself: true,
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,
@@ -56,7 +58,7 @@ export default defineGame<FinanceBoard>({
   reminder: ({ you: { rate, bill } }) => (bill > 0 ? null : rate > 0 ? `Each Debt costs ${rate} today` : 'Debt costs nothing today'), // what it comes to hangs on the bell
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
-    { title: 'Borrow on your Traders', text: 'Hold one over the pump: every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
+    { title: 'Borrow on your Traders', text: 'Drag one onto the pump, and pull down for more. Every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
     { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
   ],
   lesson,

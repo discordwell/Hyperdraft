@@ -27,12 +27,17 @@ export interface Layout {
   row: Two<Row>;
   /** The same while a fight fills the middle. */
   aside: Two<Row>;
-  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number] };
+  lane: { from: number; to: number; most: number; top: number; foot: number; foe: number; you: number; k: number; few: number; tall: number; short: [number, number, number];
+    /** What changes when two ranks stand behind it: the banners are shorter. */
+    deep?: { foot: number; foe: number; you: number; tall: number } };
   /** Where there is room beside the banners nobody is smaller in a fight than out of it: from the flag to the piles; how far an attacker steps forward,
    *  and the foot of its banner while the attack is laid out; how tall one may be whom nobody blocks, and the largest scale of both. */
   wide?: { x0: number; x1: number; steps: number; foot: number; free: number; few: number };
   stack: Foot & { k: number };
   hand: Foot & { card: number; low: number };
+  /** Before the first turn: how wide a card is and the whole hand may be, how far its foot (on a phone the lower row's) stands from the table's lower edge,
+   *  the middle of the sentence over it, and the head of the answers. `aside`: on a low phone the lower row begins right of your flag, which stays whole. */
+  first: { card: number; wide: number; foot: number; says: number; answers: number; aside: boolean };
 }
 export interface Row {
   x0: number;
@@ -48,7 +53,7 @@ export interface Row {
 }
 
 function desk(w: number, h: number): Layout {
-  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2;
+  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, mid = W / 2, says = 300 + (H - 754) * 0.42 + 17;
   return {
     phone: false, W, H, u,
     hem: { foe: { y: 276, hang: 24, ripple: [3, 40] }, you: { y: H - 420, hang: -36, ripple: [3, 33] } },
@@ -63,6 +68,7 @@ function desk(w: number, h: number): Layout {
     wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
     hand: { x: mid, y: H - 4, card: 152, low: 128 },
+    first: { card: 206, wide: 1250, foot: H - says - 321, says, answers: says + 351, aside: false },
   };
 }
 
@@ -77,14 +83,32 @@ function phone(w: number, h: number): Layout {
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
     row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k, few: 0.72 * k, tall: 150 * f }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k, few: 0.78 * k, tall: 150 * f } },
-    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k }, you: { x0: 6, x1: 384, y: at(552), rise: 0, k: 0.36 * k } },
-    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)] },
+    aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k, crowd: [6, 384] }, you: { x0: 6, x1: 384, y: at(546), rise: 78 * f, k: 0.36 * k } },
+    lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, few: 0.66 * k, tall: 116 * f, short: [at(256), at(384), at(362)], deep: { foot: at(404), foe: at(232), you: at(366), tall: 84 * f } },
     stack: { x: 195, y: at(334), k: 0.54 },
     hand: { x: 195, y: H - 54, card: 90, low: 0 },
+    first: { card: 90, wide: 390, foot: H - at(246) - 307, says: at(246) + 34, answers: H - 122, aside: at(246) + 307 > H - 236 },
   };
 }
 
 export const layout = (w: number, h: number): Layout => (w < 700 ? phone(w, h) : desk(w, h));
+
+/** What a card that is held up lies over, in units. */
+export interface Over { left: number; right: number; top: number; foot: number }
+/** The table while they hold up a card: a row that has somebody under it goes to the right, as far as it has to; on a phone, where the card lies
+ *  across their row, that comes down before yours. `heads`: how each row stands without it. */
+export function under(l: Layout, over: Over, heads: Two<{ left: number; top: number }>): Layout {
+  if (l.phone) {
+    const { foe } = l.row, down = Math.max(0, Math.min(over.foot + 4 - heads.foe.top, heads.you.top - 40 - foe.y));
+    return down ? { ...l, row: { ...l.row, foe: { ...foe, y: foe.y + down } } } : l;
+  }
+  const beside = (row: Row, who: Who): Row => {
+    const right = heads[who].top < over.foot ? Math.max(0, over.right + 10 - heads[who].left) : 0;
+    return right ? { ...row, x0: row.x0 + right, x1: Math.min(l.W - 90, row.x1 + right), ...(row.crowd && { crowd: [Math.max(row.crowd[0], over.right), row.crowd[1]] as [number, number] }) } : row;
+  };
+  const each = (rows: Two<Row>): Two<Row> => ({ foe: beside(rows.foe, 'foe'), you: beside(rows.you, 'you') });
+  return { ...l, row: each(l.row), aside: each(l.aside), lane: { ...l.lane, from: Math.max(l.lane.from, over.right + 10) }, wide: l.wide && { ...l.wide, x0: Math.max(l.wide.x0, over.right) } };
+}
 
 // ------------------------------------------------------------------------------------------------ who stands where
 
@@ -96,14 +120,17 @@ export interface Body {
   h: number;
   /** How far over its foot it flies, however large it is; `h` counts it in. */
   air?: number;
-  /** What its numbers and signs need, at least. */
+  /** What its numbers and signs need, at least; and the numbers alone, where they stand so close that the signs go under them. */
   tag: number;
+  bare: number;
 }
 export interface Spot extends Foot {
   k: number;
   z: number;
   /** How wide its name may be. */
   room?: number;
+  /** The signs are under its numbers and not beside them. */
+  bare?: boolean;
 }
 
 /** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
@@ -115,7 +142,8 @@ const HEM = 8; // the cloth round a head
 export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
   let k = Math.max(few, most), close = APART;
   const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
-  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, b.tag);
+  const all = (of: 'tag' | 'bare') => list.reduce((sum, b) => sum + b[of], 0), bare = all('tag') > room, says = bare ? Math.min(1, room / all('bare')) : 1; // what is written makes nobody smaller
+  const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, bare ? b.bare * says : b.tag);
   const wide = () => list.reduce((sum, b) => sum + own(b), 0);
   while (k > most * 0.34 && wide() > room) {
     if (k <= most && close > SQUEEZE) close -= 0.02;
@@ -127,18 +155,21 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
     const w = own(b) * fit;
     b.ids.forEach((id, n) => {
       const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room }]);
+      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: high(b), z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: list.length > 1 ? w : room, bare }]);
     });
     x += w;
   });
   return { k: k * fit, spots };
 }
 
-/** One rank while they are large in it; two when that leaves them larger. */
+/** Whether they stand in two ranks: one rank while they are large in it. */
+const deep = (list: Body[], row: Row, one: number): boolean => list.length > 3 && row.rise > 0 && one <= row.k * 0.72;
+export const inTwo = (list: Body[], row: Row): boolean => deep(list, row, line(list, row, 10, 0).k);
+/** One rank, or two when that leaves them larger. */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
   let one = line(list, row, 10, step);
-  if (row.crowd && one.k < row.k) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
-  if (list.length < 4 || !row.rise || one.k > row.k * 0.72) return one.spots;
+  if (row.crowd && (one.k < row.k || one.spots[0]?.[1].bare)) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
+  if (!deep(list, row, one.k)) return one.spots;
   const tall = [...list].sort((a, b) => b.h - a.h || list.indexOf(a) - list.indexOf(b)), half = Math.floor(list.length / 2), back = new Set(tall.slice(0, half));
   const far = line(list.filter((b) => back.has(b)), { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74 }, 8, 0);
   const near = line(list.filter((b) => !back.has(b)), { ...row, k: row.k * 0.78 }, 16, 0);

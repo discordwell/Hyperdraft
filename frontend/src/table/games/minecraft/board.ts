@@ -92,6 +92,14 @@ export const known = (card: unknown): card is McCard => typeof (card as McCard |
 /** Blows itself up as it strikes: from the contact on there is nothing left of it. */
 export const blasts = (card: unknown): boolean => known(card) && (card.name === 'Creeper' || card.name === 'Hidden Creeper');
 
+/** A torch flies so long from the hand that throws it to where it burns, ms at the common pace. */
+export const TOSS_MS = 300;
+/** A Bed breaks, and with it goes the second life: ms at the common pace. The blow is on its way to it, theirs and yours; the picture
+ * of the contact; its pieces fly; and then the world stands still, for so long. In that stillness, so far into it, the heart cracks. */
+export const BED_MS = { comes: { foe: 620, you: 480 }, met: 90, flies: 110, still: 500, cracks: 130 } as const;
+/** Whose Bed, and on which square it stands. */
+export interface BedAt { who: Who; q: number }
+
 /** How the largest come: out of the ground that breaks open, down out of the sky, or as a weight that falls. */
 export type Coming = 'ground' | 'sky' | 'falls';
 export const comingOf = (card: unknown): Coming | undefined => (

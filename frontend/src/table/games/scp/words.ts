@@ -112,6 +112,8 @@ export interface Shown extends Beat {
   burned: string[];
   /** How many cards it costs the thieves, whatever else came of it. */
   burns: number;
+  /** So much of its time the great curtain hangs: something comes of it in the house (`sent.ts`). All of it if not said. */
+  holds?: number;
 }
 type Raw = Record<string, unknown> & { what: string };
 
@@ -151,7 +153,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
   const path = place > 0 ? `cells.${place - 1}` : 'office';
   switch (b.what) {
     case 'run':
-      return alone ? null : { kind: 'run', set: { run: after.run ?? { place: b.place, office: place === 0, at: 0, met: 0, path: [], purse: 0, no_way_back: false, door: null, heat: board.cells[place - 1]?.heat ?? 0, lie_burns: 0 } } };
+      // The guards see them come, through the water and up the ladder (`wayUp`).
+      return alone ? null : { kind: 'run', ...(sideOf(board, 'guards') === 'you' && { lasts: 1.7 }), set: { run: after.run ?? { place: b.place, office: place === 0, at: 0, met: 0, path: [], purse: 0, no_way_back: false, door: null, heat: board.cells[place - 1]?.heat ?? 0, lie_burns: 0 } } };
     case 'close': {
       const id = b.card as string | null;
       if (alone || !id || !after.cards[id]) return null;

@@ -88,6 +88,16 @@ export function zonesOf(board: Board): Map<string, string> {
   return zones;
 }
 
+/** Your cards, from left to right. */
+export const handOf = (board: Board): string[] => [...zonesOf(board)].filter(([, zone]) => /^you\.hand(\.|$)/i.test(zone)).map(([id]) => id);
+const A_HAND = 3;
+/** Whether this deals you a hand, or another one: before anybody has had a turn (`start`: the match's first board) most of what you hold now is new. */
+export function dealsHand(before: Board, after: Board, start: Board): boolean {
+  if (after.turn !== start.turn) return false;
+  const had = new Set(handOf(before)), has = handOf(after), fresh = has.filter((id) => !had.has(id)).length;
+  return fresh >= A_HAND && fresh * 2 > has.length;
+}
+
 /** What becomes of a card: it dies, goes to another zone, comes from nowhere, or may be gone ("perhaps"). */
 export interface Fate {
   kind: 'dies' | 'moves' | 'leaves' | 'comes' | 'perhaps';
@@ -95,7 +105,8 @@ export interface Fate {
   to: string | null;
 }
 
-const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
+/** A zone of what is used up or dead. */
+export const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
 /** A zone whose cards the other side does not see. */
 export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 

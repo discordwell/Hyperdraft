@@ -43,7 +43,7 @@ export interface Told {
 /** The strip of the game's own stuff that a card's words are on. */
 export function Strip({ told: { name, line, why, again, text, made, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
   return (
-    <div className="t-read-words">
+    <div className="t-read-words t-stuff">
       {name && <strong className="t-read-name">{name}</strong>}
       {line && <span className="t-read-line">{line}</span>}
       {why && <p key={again} className="t-read-why" data-again={again === undefined ? undefined : ''}>{why}</p>}

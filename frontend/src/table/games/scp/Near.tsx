@@ -70,10 +70,10 @@ function Purse({ s }: { s: Site }) {
 }
 
 function Deck({ s }: { s: Site }) {
-  const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
+  const { board, table, bind } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'draw'), top = board.you.graveyard[board.you.graveyard.length - 1];
   return (
     <div className="scp-piles" style={s.phone ? box([150, 616, 208, 664]) : box([1424, 796, 1500, 870])}>
-      <span data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
+      <span ref={move ? bind('zone:you.library') : undefined /* else the pile is it */} data-move={move?.id} className="scp-deck" data-say={SAYS.deck('Your')}>
         {move ? <MoveButton move={move} twice className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} label="Your deck" /></MoveButton>
           : <Pile of="you.library" label="Your deck"><span className="scp-bare"><Sign is="deck" /><Stat of="you.library" floats={false} /></span></Pile>}
       </span>
@@ -107,7 +107,7 @@ export function Near({ s, onFlame, away }: { s: Site; onFlame: (at: { x: number;
       <Tokens s={s} onFlame={flame} />
       <Purse s={s} />
       {(!guards || s.phone) && <Deck s={s} />}
-      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" /><PlayIt id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" style={s.phone ? spot(8, 670, { width: unit(374) }) : spot(708, 664, { width: unit(694) })}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={(board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
       {!away && (
         <div className="scp-controls" data-waits={board.run ? '' : undefined} style={s.phone ? box([228, 616, 386, 664]) : guards ? box([1424, 796, 1716, 872]) : box([1508, 796, 1716, 872])}>
           <Controls />

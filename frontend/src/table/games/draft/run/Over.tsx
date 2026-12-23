@@ -40,7 +40,8 @@ export function Over({ run }: { run: Settled }) {
   }, [covered]);
   const root = useRef<HTMLDivElement>(null);
   useGlide(root, `${open} ${phone}`, () => ({ how: 'down' }), run.cards);
-  const list = open === 0 ? run.deck.spells : run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost);
+  const list = open === 0 ? [...run.deck.spells, ...run.won] : // what was won shines among them
+    run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost);
   return (
     <Cards className="dr-over" cards={run.cards} onTap={() => 'read'} onDrop={() => undefined}>
       <div ref={root} className="dr-car dr-over-in">
@@ -66,7 +67,7 @@ export function Over({ run }: { run: Settled }) {
               </button>
             ))}
           </div>
-          <Stacks key={open} names={[...new Set(list)]} cards={run.cards} width={phone ? 57 : 152} height={phone ? 330 : 520} />
+          <Stacks key={open} names={[...new Set(list)]} cards={run.cards} fresh={open === 0 ? run.won : []} width={phone ? 57 : 152} height={phone ? 330 : 520} />
         </div>
       </div>
     </Cards>

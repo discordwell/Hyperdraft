@@ -1,7 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { ASKS } from './Asked';
-import { beat } from './beat';
+import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
@@ -115,7 +115,9 @@ export default defineGame<DuelBoard>({
     '--t-can': '#e0b04a', '--t-aim': '#b8202f', '--t-good': '#1c7a5e', '--t-bad': '#a81f33', '--t-radius': '3px', '--t-line': 'rgb(244 239 226 / .16)',
     '--t-display': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif", '--t-font': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif",
   },
+  drifts: 'heavy', // slabs of stone
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: Court,
   DeckFace: DeckStone,
@@ -127,6 +129,8 @@ export default defineGame<DuelBoard>({
   wiki: true,
   tell,
   beat,
+  leaves,
+  goesOn: (step, last) => (last.by === 'you' && letGo(step)) || undefined,
   reads,
   modeName,
   pickWord,

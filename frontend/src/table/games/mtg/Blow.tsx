@@ -14,6 +14,7 @@ import { INK } from './cloth/dye';
 import { useComings } from './comings';
 import { blaze, rip } from './fire';
 import { SPELL, PULL, cuts, flings, goesHome, pulls, sewn } from './flights';
+import { runsHome, useReturns } from './returns';
 import { coloursOf, unravel } from './threads';
 
 export type { Hit };
@@ -86,6 +87,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     bits.current = sheet.current && new Bits(sheet.current);
   }, []);
   useComings(own, bits);
+  useReturns();
 
   const box = (id: string) => {
     const home = own.current?.parentElement?.getBoundingClientRect(), r = el(`thing:${id}`)?.getBoundingClientRect();
@@ -156,8 +158,10 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const takes = top.targets.length ? [] : (['foe', 'you'] as const).filter((who) => board[who].life < was.lives[who]).map((who) => board[who].id), whom = takes.length ? takes : top.targets;
     const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? (takes.length ? 'drain' : null), much = Number(n) || 2, { wind, lands, felt } = still() ? AT_ONCE : SPELL, now = performance.now();
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates');
-    const falls = mark ? whom.flatMap((t) => { const is = box(t) ?? was.places.get(t); return !is ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: is.x, y: is.y + is.h * 0.14 /* under the number */, w: is.w * 0.8, h: is.h * 0.4, life: true }] : [{ t, ...is, life: false }]; }) : [];
-    const stand = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), fell = top.targets.length ? [] : stands0.current.filter((id) => !stand.has(id));
+    const stand = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others]));
+    // Whoever stood there and does not any more is struck where it stood: a land lies in its tree again by now.
+    const falls = mark ? whom.flatMap((t) => { const at = was.places.get(t), is = stands0.current.includes(t) && !stand.has(t) ? at : box(t) ?? at; return !is ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: is.x, y: is.y + is.h * 0.14 /* under the number */, w: is.w * 0.8, h: is.h * 0.4, life: true }] : [{ t, ...is, life: false }]; }) : [];
+    const fell = top.targets.length ? [] : stands0.current.filter((id) => !stand.has(id));
     // What a creature of theirs or yours does by itself comes out of it; a spell is its card.
     const comes = top.kind !== 'spell' && top.card ? was.places.get(top.card) ?? null : null, from = comes ? undefined : was.cards.get(top.id), pile = top.kind === 'spell' ? el(`zone:${top.by}.graveyard`)?.getBoundingClientRect() : undefined;
 
@@ -174,18 +178,21 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       return;
     }
     if (!falls.length) return;
-    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0, first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
+    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0;
+    // One that burns one and sends another home (Jeskai Revelation): who goes home is not burnt.
+    const lies = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].graveyard, ...board[who].exile])), sent = (t: string) => burn && (board.you.hand.includes(t) || (step.by === 'you' && !stand.has(t) && !lies.has(t) && board.foe.hand_size > was.theirs));
+    const hit = falls.filter(({ t }) => !sent(t)), first = hit[0] ?? falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
     if (from && hard) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
     if (hard) say('swing', { after: Math.max(0, wind - 20) / 1000 });
     say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' || takes.length ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
     there.current = { at: now + (hard ? felt : 60), from: null };
-    const marks = falls.map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) ? Number(n) || null : null, size: burn ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: quick, flew: comes && burn ? lands - wind : 0 }));
+    const marks = falls.map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: sent(t) ? 'pull' as const : mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) && !sent(t) ? Number(n) || null : null, size: burn && !sent(t) ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: sent(t) ? 0 : quick, flew: comes && burn ? lands - wind : 0 }));
     draw(marks);
     if (still()) return;
     // The thread it draws across the cloth, in its own colours: one sees who did it.
     if (comes && !burn) bits.current?.add(marks.map((one, i) => sewn(comes.x, comes.y, { dx: one.x - comes.x, dy: one.y - comes.y, high: 40 + i * 22 }, Math.max(140, quick), coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6)));
-    if (burn) for (const one of marks) burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
-    for (const { t, x, y } of falls) {
+    if (burn) for (const one of marks) if (one.mark !== 'pull') burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
+    for (const { t, x, y } of hit) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = comes ?? was.places.get(top.id), blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
       if (does === 'grow') {
         body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out', composite: 'add' });
@@ -242,7 +249,8 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       if (waits) flares(gone.querySelector<HTMLElement>('.ty-lift'), after - (SPELL.felt - SPELL.lands), after, 1.9);
       if (after) setTimeout(() => (gone.dataset.unravels = 'on'), after);
       else gone.dataset.unravels = 'on';
-      if (nth++ < 3) say('unravel', { after: after / 1000, pan: (mid / window.innerWidth) * 1.2 - 0.6 });
+      if (nth++ < 3) say('unravel', { after: after / 1000, gain: 'lies' in gone.dataset ? -7 : 0, pan: (mid / window.innerWidth) * 1.2 - 0.6 });
+      if (gone.dataset.land) runsHome(gone, el(`thing:${gone.dataset.land}`), after, bits.current, own.current!.parentElement!, card(gone.dataset.land));
       bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: 'doom' in gone.dataset ? 0.42 : 1, after, k }));
     }
   }, [board]);

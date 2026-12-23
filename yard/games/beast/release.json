@@ -1,14 +1,14 @@
 {
- "commit": "8cb2ded9d44be7acb756a1f62b5d1672d317fe0b",
+ "commit": "8bbf89a62e5af7eadd0f5fe7b7448d533a46ccba",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T15:31:04Z",
+ "moved": "2026-12-23T19:48:26Z",
  "news": {
-  "said": "He says No his own way",
-  "at": "2026-12-23T15:31:04Z"
+  "said": "Ten cards, all readable",
+  "at": "2026-12-23T19:48:26Z"
  }
 }

@@ -7,7 +7,7 @@ import { bake, baked, useBaked, type Job } from './bake';
 import { beds, type Box, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import { field, room } from './stage';
-import { known, type Hearthstone } from './types';
+import { arrived, known, type Hearthstone } from './types';
 
 const SMALL = 14; // units in one pixel of the light
 const DEPTH = 0.5, COLOUR = 1.7;
@@ -28,7 +28,7 @@ function rays(l: Layout, board: Hearthstone, k: number): Ray[] {
     const step = Math.min(l.pane[0] + 20, l.window.w / Math.max(1, side.minions.length)), middle = l.window.x + l.window.w / 2;
     side.minions.forEach((id, i) => {
       const c = board.cards[id];
-      if (known(c)) put(jobOf(c.art, 'pane', edge, k, l.pane), { x: middle + (i - (side.minions.length - 1) / 2) * step - l.pane[0] / 2, y: l.half[who].y + 12, w: l.pane[0], h: l.pane[1] }, c.can_attack ? 1 : 0.35);
+      if (known(c)) put(jobOf(c.art, 'pane', edge, k, l.pane), { x: middle + (i - (side.minions.length - 1) / 2) * step - l.pane[0] / 2, y: l.half[who].y + 12, w: l.pane[0], h: l.pane[1] }, c.can_attack ? 1 : arrived(board, who, c) ? 0.74 : 0.35);
     });
     const lit = now ? Math.min(side.stones - side.dim_now, side.mana - 1) : side.stones - side.dim_next, places = beds(l.trough[who], side.stones_max), [w, h] = l.trough[who].bed;
     side.hearth.forEach((id, i) => {
