@@ -76,13 +76,13 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
   });
 }
 
-/** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn. */
-export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number }): void {
+/** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn; `flashed`: the flash as it leaves is painted there. */
+export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number; readonly flashed?: boolean }): void {
   const { kind, size, lands } = o;
   const leavesAt = lands - SHOT_MS;
   const k = Math.max(LEAST, o.k);
   const line = Math.max(1.5, 3 * k);
-  marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
+  if (o.flashed !== true) marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
     const a = o.from();
     const u = over(t, leavesAt - 20, MOUTH_MS + 20);
     pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), DRAW.lamp, line);

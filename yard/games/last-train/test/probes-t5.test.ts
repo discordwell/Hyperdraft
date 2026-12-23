@@ -300,8 +300,8 @@ describe("finding 13: the screen says what the train has and what a foe will do"
 
   it("finding 13: the Cinder's face says what it burns with Asbestos Gloves bolted on", () => {
     const says = (held: readonly string[]) => cardWords(game, cardDef(game.content, CINDER), 0, held);
-    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn}.`);
-    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")}.`);
+    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn} and is gone.`);
+    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")} and is gone.`);
   });
 });
 

@@ -348,7 +348,7 @@ describe("promise 13: Dead Man's Switch activates every other carriage when it i
 // ---- the rest of the run -------------------------------------------------------------------------------------------
 
 describe("the run's locomotive, its last run and the carriage names", () => {
-  it("Cowbell activates the first carriage to activate twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
+  it("Cowbell activates the first carriage to activate twice; Pressure Gauge pays for three paints; Brazier burns coupled Cinders", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],
       [2, "headbutt"],

@@ -252,7 +252,7 @@ export const PASS: Family<
       // 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.
       says: (a, w) => {
         const now = `highball now${a.per === undefined ? "" : `, once ${forEach({ n: 1, per: a.per }, w)}`}`;
-        return a.clean === true ? alone(now, "it throws no Cinders") : alone(now);
+        return a.clean === true ? alone(now, "it drops no Cinders") : alone(now);
       },
       worth: (a, v) => (2 * ONE_MORE + (a.clean === true ? 1 : 0)) * (a.per === undefined ? 1 : v.count({ n: 1, per: a.per })),
     },

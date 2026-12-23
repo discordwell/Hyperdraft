@@ -126,7 +126,7 @@ export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel
 
 /** The lever's notches past End turn. */
 export type Pull = Exclude<Lever, "end">;
-/** What pulling the lever to a notch costs in energy, the Cinders it throws, and why it cannot be pulled there now, as a player reads it (null: it can). */
+/** What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled there now, as a player reads it (null: it can). */
 export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null };
 
 /** A fight as the screen reads it beside the pack's encounter view. */
@@ -139,7 +139,7 @@ export type FightObs = {
   readonly energy: number;
   /** What a highball costs now (payload.ts `highballCost`). */
   readonly highballCost: number;
-  /** How many Cinders fewer a highball throws, by what is bolted on (payload.ts `whistlePrice`). */
+  /** How many Cinders fewer a highball drops, by what is bolted on (payload.ts `whistlePrice`). */
   readonly fewerCinders: number;
   /** What END TURN will do with the cards laid, to the player's next choice (forecast.ts `turnAhead`); null when it is not offered. */
   readonly end: TurnAhead | null;
@@ -147,7 +147,7 @@ export type FightObs = {
   readonly highball: TurnAhead | null;
   /** What Wide open will do with them; null when it is not offered. */
   readonly wide: TurnAhead | null;
-  /** What each pull of the lever past End turn takes and throws now, and why it cannot be made (null: it can). */
+  /** What each pull of the lever past End turn takes and drops now, and why it cannot be made (null: it can). */
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
@@ -203,7 +203,7 @@ export type Berthed = { readonly flatcar: number; readonly card: number };
 
 /**
  * The presented view: every number that animates, folded event by event as the replay plays. The pack's, and the
- * train's cars, boarders and laid cards (Heat, Drag and the Cinders are read off the page's observation: a spend of
+ * train's cars, boarders and laid cards, and the ash pan (Heat and Drag are read off the page's observation: a spend of
  * Heat is told by no event, so they change when the replay ends).
  */
 export type LtView = {
@@ -213,8 +213,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
-  /** The Cinders thrown this turn: the rules lay them on the draw pile as the next turn starts, and she sees them go there now (coal.tsx). */
-  readonly coal: number;
+  /** The Cinders in the ash pan. */
+  readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
 };
@@ -467,6 +467,8 @@ export const ZONE = {
   draw: "draw",
   discard: "discard",
   exhausted: "exhausted",
+  /** The ash pan: no pile, a count that Cinders fall into. */
+  pan: "pan",
   deck: "deck",
   reward: "reward",
   shop: "shop",
@@ -535,7 +537,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "aim", "light", "in-the-way",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

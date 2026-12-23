@@ -33,13 +33,14 @@ export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | rea
   // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
   "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   // Between his face and her ear; her answer over her muzzle; then lower down by his saddle, so they are read in turn.
-  "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.2 }], player: { at: [0.708, 0.545], side: "below", grows: "left" } },
+  "panel/a1_mid": { villain: [{ at: [0.385, 0.2], side: "left", most: 0.2 }, { at: [0.48, 0.56], side: "above", grows: "right", most: 0.2 }], player: { at: [0.708, 0.525], side: "below", grows: "left" } },
   "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
-  // He rides far off beside the train: the plate stands in the empty sky over him.
-  "panel/a1_close": { villain: { at: [0.322, 0.445], side: "below", grows: "left" } },
+  // He rides far off beside the train: the plate stands in the empty sky over him, short of the great hook.
+  "panel/a1_close": { villain: { at: [0.13, 0.613], side: "below", grows: "right", most: 0.18 } },
   "panel/a2_open": { ox: { at: [0.355, 0.545], side: "below", grows: "left" } },
-  // Seen from straight above: his plates at his hat's edge, over it and then beside it; hers under her head in the cab's door.
-  "panel/a2_mid": { villain: [{ at: [0.63, 0.522], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.435], side: "above", grows: "left" } },
+  // Seen from straight above: his plates at his hat's edge, over it and then beside it; hers under her head in the cab's
+  // door, and so low that she is read after him, though she is to his left.
+  "panel/a2_mid": { villain: [{ at: [0.63, 0.508], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.47], side: "above", grows: "left" } },
   "panel/a2_late": { ox: { at: [0.4, 0.39], side: "below", grows: "left" }, yokemate: { at: [0.6, 0.42], side: "below", grows: "right" } },
   "panel/a2_close": { "boss-2": { at: [0.64, 0.25], side: "below", grows: "right" } },
   "panel/act3_open": { villain: { at: [0.7, 0.18], side: "below", grows: "left" }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },

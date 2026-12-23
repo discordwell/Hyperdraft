@@ -18,6 +18,7 @@ import { counted, inner, withCows } from "../face.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { laysCounted } from "../lays.ts";
 import type { Family, Part } from "../rows.ts";
+import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
 import { giveEnergy, startChain } from "../run.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
@@ -78,13 +79,13 @@ export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx,
 /** Whose an act is, as the log credits it. */
 const byOf = (d: Doing): By => (d.at.face === "bolted" ? d.at.key : d.at.card);
 
-/** The whole hand, or one Cinder of it, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
+/** The whole hand, or one Cinder, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
 function discards(ctx: TrainCtx, a: ActOf<"discard">, d: Doing): void {
   laysCounted(ctx);
-  const hand = ctx.port.hand();
-  const going = a.what === "hand" ? hand : hand.filter((c) => c.cinder).slice(0, 1);
+  const cinder = a.what === "cinder" ? nextCinder(ctx) : null;
+  const going = a.what === "hand" ? ctx.port.hand().map((c) => c.uid) : cinder === null ? [] : [cinder];
   d.took = going.length;
-  for (const c of going) ctx.port.toDiscard(c.uid);
+  for (const uid of going) ctx.port.toDiscard(uid);
   if (going.length > 0 && a.then !== undefined) doAll(ctx, a.then, d);
 }
 
@@ -248,7 +249,7 @@ export const HAND: Family<
       says: (a, w) => {
         const then = a.then === undefined ? "" : inner(a.then, w);
         if (a.what === "hand") return alone("discard your hand", ...(then === "" ? [] : [then]));
-        return then === "" ? clause("discard a Cinder from your hand") : alone(`if you hold a Cinder, discard it and ${then}`);
+        return then === "" ? clause("discard a Cinder") : alone(`if you have a Cinder, discard it and ${then}`);
       },
       // A card thrown away costs most of what drawing it is worth; a Cinder is a burn she is spared.
       worth: (a, v) => {

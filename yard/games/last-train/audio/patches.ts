@@ -503,7 +503,7 @@ export const PATCHES = {
     }
   }, 2),
 
-  // A Cinder on the draw pile: a clinker, and the heat going out of it.
+  // Cinders into the ash pan: a clinker, and the heat going out of it.
   "ash.cinder": fx(430, -9, (s) => {
     const f = s.vary(1720, 0.05);
     for (const [at, k] of [

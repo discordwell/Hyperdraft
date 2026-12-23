@@ -65,6 +65,22 @@ describe("the marks on the stage", () => {
     expect(m.x + m.w).toBeLessThan(400);
   });
 
+  it("draws no star of its own where the striker's picture has one painted, only the lines that fly out, from there", () => {
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };
+    const foe: Spot = { ...hero, x: 600, front: 420, skin: 420, side: -1, tip: { x: 340, y: 590 } };
+    const drawn = (painted: boolean) => {
+      const fx = new FxLayer(TOKENS);
+      fx.draw(10, [{ kind: "impact", who: "hero", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: -1, by: "e1", ...(painted ? { painted } : {}) }], new Map([["hero", hero], ["e1", foe]]), { width: 1440 }, false);
+      const fills = (fx as unknown as { lines: { context: { instructions: { action: string }[] } } }).lines.context.instructions.filter((i) => i.action === "fill").length;
+      return { fills, m: fx.marks()[0]! };
+    };
+    expect(drawn(false).fills).toBeGreaterThan(0);
+    const { fills, m } = drawn(true);
+    expect(fills).toBe(0);
+    expect(Math.abs(m.x + m.w / 2 - 364)).toBeLessThan(4);
+    expect(Math.abs(m.y + m.h / 2 - 590)).toBeLessThan(4);
+  });
+
   it("draws a mark only inside its window", () => {
     const fx = new FxLayer(TOKENS);
     const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };
