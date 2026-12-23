@@ -267,7 +267,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   clings: {
     count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: clung(s).length, of: own.arms, what: "arms" } : null),
     later: () => "When she inks her way out, his eighth arm comes out, and he frenzies.",
-    now: ({ es, s, e, own }) => (s.flags[TURNED] !== undefined ? "He holds nobody now." : clung(s).length === 0 ? null : `They squeeze her for ${squeezeOf(es, s, e, own.each)} this turn, ${clung(s).length} more next turn, and strike nothing.`),
+    now: ({ es, s, e, own }) => (s.flags[TURNED] !== undefined ? "He holds nobody now." : clung(s).length === 0 ? null : `They squeeze her for ${squeezeOf(es, s, e, own.each)} this turn, ${clung(s).length * own.each} more next turn, and strike nothing.`),
     figure: ({ s }) => clung(s).length,
     form: ({ s }) => (s.flags[TURNED] === undefined ? `m${clung(s).reduce((n, k) => n + (1 << (k - 1)), 0)}` : null),
     reached: ({ es, s, e }, arm) => {
@@ -322,8 +322,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
 /** The flags that keep which of his arms have hold of her. */
 const CLUNG = "own.clung ";
 const clung = (s: FallState): readonly number[] => Object.keys(s.flags).filter((k) => k.startsWith(CLUNG)).map((k) => Number(k.slice(CLUNG.length)));
-/** What the arms on her take as the hunt's turn begins: each `each` in the turn after it got hold, and 1 more every turn. */
-const squeezeOf = (es: EncSim, s: FallState, e: EnemyState, each: number): number => clung(s).reduce((n, k) => n + each + foeRead(s, e.uid).growth + es.enc.turn - s.flags[`${CLUNG}${k}`]! - 1, 0);
+/** What the arms on her take as the hunt's turn begins: each `each` in the turn after it got hold, and `each` more every turn. */
+const squeezeOf = (es: EncSim, s: FallState, e: EnemyState, each: number): number => clung(s).reduce((n, k) => n + each * (es.enc.turn - s.flags[`${CLUNG}${k}`]!) + foeRead(s, e.uid).growth, 0);
 /**
  * It lets one go for each "each" of damage it has taken, while her floor has room: one that came out onto a full floor would
  * sink another of hers. The rest wait inside.
