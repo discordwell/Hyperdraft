@@ -44,10 +44,10 @@ function thump(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.burst({ at, dur: Math.min(0.04, dur * 0.4), type: "bandpass", freq: Math.max(600, f * 8), q: 1, attack: 0.001, peak: peak * 0.5 });
 }
 
-/** His camera with nothing else to hear: the hiss of its tape, its motor turning over, so many seconds, and the button. */
+/** His camera with nothing else to hear: the hiss of its tape, its motor turning over, so many seconds, and the button. The hiss is even to the end: a burst of it died away in the middle, and left a lamp's hum (seen drawn, 2026-12-23). */
 const tape = (secs: number): Patch => fx(secs * 1000 + 40, -20, (s) => {
-  s.burst({ at: 0, dur: secs, type: "highpass", freq: 3800, q: 0.5, attack: 0.25, peak: 0.3 });
-  s.chain(s.osc("sawtooth", 118, 0, secs, 121), s.filter("bandpass", 620, 1.1), s.swell(0, 0.25, secs - 0.26, 0.01, 0.5));
+  s.chain(s.noise(0, secs), s.filter("highpass", 3400, 0.5), s.filter("lowpass", 9000, 0.5), s.swell(0, 0.2, secs - 0.21, 0.01, 0.3));
+  s.chain(s.osc("sawtooth", 118, 0, secs, 121), s.filter("bandpass", 620, 1.1), s.swell(0, 0.25, secs - 0.26, 0.01, 0.22));
   for (let at = 0.12; at < secs - 0.05; at += 0.095) s.burst({ at, dur: 0.008, type: "bandpass", freq: s.vary(2100, 0.06), q: 3, attack: 0.001, peak: 0.16 });
   s.burst({ at: secs, dur: 0.012, type: "bandpass", freq: 1900, q: 2, attack: 0.0005, peak: 0.4 });
 }, 1);
@@ -1093,7 +1093,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.chain(o, s.filter("lowpass", 520, 1.2, { to: 260, at: 0.02, until: 0.22 }), s.env(0.02, 0.012, 0.19, 0.9));
   }),
   // The machine's: it will not have the coin, which falls into the return and rattles there till it lies.
-  "vend.back": fx(320, -9, (s) => {
+  "vend.back": fx(320, -4, (s) => {
     latch(s, 0, 0.5);
     for (const [at, amp] of [[0.07, 1], [0.15, 0.7], [0.2, 0.5], [0.235, 0.35], [0.258, 0.22]] as const) {
       s.modal(at, [{ f: s.vary(3350, 0.02), decay: 0.05, amp: amp * 0.6 }, { f: s.vary(5900, 0.02), decay: 0.03, amp: amp * 0.4 }, { f: s.vary(610, 0.03), decay: 0.045, amp: amp * 0.7 }]);

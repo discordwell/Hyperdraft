@@ -471,12 +471,15 @@ function Bare(props: { readonly face: CardFace; readonly numbers: readonly CardN
   );
 }
 
-/** Why a thing on offer cannot be taken now, behind a hover on it. */
-export function NotNow(props: { readonly title: string; readonly why: string; readonly children: ReactNode; readonly kept?: boolean }) {
+/**
+ * Why a thing on offer cannot be taken now, behind a hover on it. `short`: in a word or two, said where it is pressed. It
+ * stands on this span too, whose words a finger's tap opened beside them (2026-12-23).
+ */
+export function NotNow(props: { readonly title: string; readonly why: string; readonly short?: string | null; readonly children: ReactNode; readonly kept?: boolean }) {
   const tip = useTip({ title: props.title, line: props.why });
   // A card the Shop never takes is marked as such, apart from a thing he cannot afford (`data-not-now`).
   return (
-    <span {...tip} {...(props.kept === true ? { "data-kept": "" } : { "data-not-now": "" })} style={{ display: "inline-flex" }}>
+    <span {...tip} {...whyNot(props.short)} {...(props.kept === true ? { "data-kept": "" } : { "data-not-now": "" })} style={{ display: "inline-flex" }}>
       {props.children}
     </span>
   );
@@ -1203,11 +1206,11 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
+    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
       {box}
     </UiButton>
   );
-  return offer === "open" ? button : <NotNow title={words.title} why={words.line}><span data-no-sale="" style={{ display: "contents" }}>{button}</span></NotNow>;
+  return offer === "open" ? button : <NotNow title={words.title} why={words.line} short={offer === "short" ? shortOf(n, props.gold) : null}><span data-no-sale="" style={{ display: "contents" }}>{button}</span></NotNow>;
 }
 
 /** The shell's veil in the dark of the pages between fights, and not in the window's own ground. */
