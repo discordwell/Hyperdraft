@@ -258,8 +258,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Auntie Glim", health: 96,
-    own: { word: "mouth", at: 48, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+  "boss-2": { name: "Auntie Glim", health: 92,
+    own: { word: "mouth", at: 46, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
