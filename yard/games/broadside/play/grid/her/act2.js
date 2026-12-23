@@ -2,6 +2,7 @@
 import { bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine, stern } from './his.js'
+import { goesOff } from './last.js'
 import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
 
 /** WHAT HE LEAVES BEHIND HIM: mines in every gap, a row of them down his back, and at his stern two long racks from which they fall. His bow is round and small, for he always goes away */
@@ -55,13 +56,15 @@ function spearhead(g) {
   hue(g, O.slab).prism(mirror([[-150, 8], [-96, 8], [-84, 3]]), 4, 15, { bev: 0.8, taper: 2 }); g.sides((s) => hue(g, O.side).prism(rect(-160, -146, s * 4, s * 30), -9, 1, { bev: 0.6 })); bell(g, -188, -2, 0, 21, { long: 34, skin: O.steel, inner: INK.himDark })
 }
 /** EVERYTHING AT ONCE, and the end of the act: he is one rack. Cells in rows, a red point in each of them, in every gap, down his back and over all of his bow, which is a block with no nose at all */
+/** the cells of one rack: where each point stands, and how thick it is */
+const cells = ([a, b, z0, z1, y, h, nx, nz]) => { const lo = Math.min(z0, z1), dx = (b - a) / nx, dz = Math.abs(z1 - z0) / nz, r = Math.min(dx, dz) * 0.40; return Array.from({ length: nx * nz }, (_, i) => [a + dx * (Math.floor(i / nz) + 0.5), y + h + 0.3, lo + dz * (i % nz + 0.5), r]) }
+const RACKS = [...[-1, 1].flatMap((s) => GAPS.map(([a, b]) => [a + 0.5, b - 0.5, s * 23, s * 60, -12, 26, 3, 3, O.deck])), [-116, 108, -20, 20, 6, 15, 12, 2, O.slab], [113, 176, -50, 50, 6, 22, 4, 6, O.deck]]
 function salvo(g) {
   hue(g, O.side).prism(rect(-150, 116, -21, 21), -16, 8, { bev: 0.6 }); frame(g)
-  const rack = (a, b, z0, z1, y, h, nx, nz, c) => { const lo = Math.min(z0, z1), hi = Math.max(z0, z1), dx = (b - a) / nx, dz = (hi - lo) / nz, r = Math.min(dx, dz) * 0.40; hue(g, c).prism(rect(a, b, lo, hi), y, y + h, { bev: 1.2 }); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = a + dx * (i + 0.5), z = lo + dz * (j + 0.5); hue(g, INK.himDark, KIND.hollow).prism(rect(x - r, x + r, z - r, z + r), y + h, y + h + 0.3, { bev: 0 }); g.at(x, y + h + 0.3, z, 0, () => hue(g, INK.himEdge).lathe([[0, 0], [r * 0.80, 0], [r * 0.74, 3], [r * 0.4, 8], [0, 11]], 10)) } }
-  g.sides((s) => { for (const [a, b] of GAPS) rack(a + 0.5, b - 0.5, s * 23, s * 60, -12, 26, 3, 3, O.deck) }); rack(-116, 108, -20, 20, 6, 15, 12, 2, O.slab)
-  hue(g, O.side).prism([[112, -62], [168, -62], [180, -50], [180, 50], [168, 62], [112, 62]], -24, 6, { bev: 1 }); rack(113, 176, -50, 50, 6, 22, 4, 6, O.deck); both(g, (o) => { plate(g, o([[112, 50.6], [172, 50.6], [172, 58], [167, 64], [112, 64]]), () => 22, O.slab, { thick: 18 }); rim(g, o([[177, 0], [184, 0], [184, 52], [169.4, 67.4], [112, 67.4], [112, 64], [167.4, 64], [177, 54]]), () => 20) })
+  for (const [a, b, z0, z1, y, h, nx, nz, c] of RACKS) { hue(g, c).prism(rect(a, b, Math.min(z0, z1), Math.max(z0, z1)), y, y + h, { bev: 1.2 }); for (const [x, top, z, r] of cells([a, b, z0, z1, y, h, nx, nz])) hue(g, INK.himDark, KIND.hollow).prism(rect(x - r, x + r, z - r, z + r), top - 0.3, top, { bev: 0 }) }
+  hue(g, O.side).prism([[112, -62], [168, -62], [180, -50], [180, 50], [168, 62], [112, 62]], -24, 6, { bev: 1 }); both(g, (o) => { plate(g, o([[112, 50.6], [172, 50.6], [172, 58], [167, 64], [112, 64]]), () => 22, O.slab, { thick: 18 }); rim(g, o([[177, 0], [184, 0], [184, 52], [169.4, 67.4], [112, 67.4], [112, 64], [167.4, 64], [177, 54]]), () => 20) })
   hue(g, O.slab).prism(mirror([[-150, 20], [-122, 20]]), 6, 24, { bev: 1 }); hue(g, O.deck).prism(mirror([[-146, 11], [-126, 11], [-120, 6]]), 23, 38, { bev: 1, taper: 2 }); stern(g); g.sides((s) => bell(g, -184, 8, s * 27, 9, { long: 18, skin: O.steel, inner: INK.himDark }))
 }
 
 /** by the ids of ../shadow/captains.mjs */
-export const ACT2 = { belt: built(belt, undefined, { line: [[159, 0], [159, 24], [144, 48], [130, 60], [116, 60]] }), escort: built(escort, undefined, { line: [[181, 0], [181, 7], [152, 19], [114, 21]], wide: 14 }), range: built(range, undefined, { line: [[189, 0], [189, 4], [128, 29], [114, 48]] }), boarder: built(boarder, undefined, { line: [[194, 12], [189, 42], [168, 63], [138, 71], [110, 63]] }), inout: built(inout, undefined, { line: [[178, 27], [182, 36], [158, 62], [114, 62]] }), spearhead: built(spearhead, [[-188, -2, 0, 21]], { line: [[190, 0], [122, 66]] }), salvo: built(salvo, undefined, { line: [[184, 0], [184, 46], [170, 67]], wide: 13 }) }
+export const ACT2 = { belt: built(belt, undefined, { line: [[159, 0], [159, 24], [144, 48], [130, 60], [116, 60]] }), escort: built(escort, undefined, { line: [[181, 0], [181, 7], [152, 19], [114, 21]], wide: 14 }), range: built(range, undefined, { line: [[189, 0], [189, 4], [128, 29], [114, 48]] }), boarder: built(boarder, undefined, { line: [[194, 12], [189, 42], [168, 63], [138, 71], [110, 63]] }), inout: built(inout, undefined, { line: [[178, 27], [182, 36], [158, 62], [114, 62]] }), spearhead: built(spearhead, [[-188, -2, 0, 21]], { line: [[190, 0], [122, 66]] }), salvo: built(salvo, undefined, { line: [[184, 0], [184, 46], [170, 67]], wide: 13 }, goesOff({ shape: (g) => hue(g, INK.himEdge).lathe([[0, 0], [0.80, 0], [0.74, 0.45], [0.4, 1.2], [0, 1.65]], 10), at: RACKS.flatMap(cells) })) }
