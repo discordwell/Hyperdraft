@@ -144,23 +144,27 @@ export function hitAfter(es: EncSim, e: EnemyState): number | null {
   return s === null ? null : hitOn(es, s, e, Math.max(1, es.enc.turn) + 1);
 }
 
+/** A god's Bailiff who stands there as a fight opens: he came for a debt, or the room has him. */
+const opens = (es: EncSim, s: DebtState, e: EnemyState): boolean =>
+  s.standing.some((b) => b.uid === (e.uid as number)) || (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null);
+
 /**
- * The Bailiff who stands as a fight opens is just in, as anyone new is (core rule 54): turn 1 shows his hit and waits, and
- * he hits from turn 2. The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
+ * A Bailiff who stands as a fight opens (`opens`) is just in, as anyone new is (core rule 54): turn 1 shows his hit and
+ * waits, and he hits from turn 2. The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
  * away". (2026-12-06)
  */
 export function waitsFirst(es: EncSim, s: DebtState): void {
   if (es.enc.turn !== 1) return;
-  for (const e of es.enc.enemies) if (s.standing.some((b) => b.uid === (e.uid as number))) e.justIn = true;
+  for (const e of es.enc.enemies) if (opens(es, s, e)) e.justIn = true;
 }
 
-/** The first turn a foe hits: the one after he came in, and for a debt's Bailiff never a fight's first (`waitsFirst`). */
-const hitsFrom = (s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, s.standing.some((b) => b.uid === (e.uid as number)) ? 2 : 1);
+/** The first turn a foe hits: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`). */
+const hitsFrom = (es: EncSim, s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, opens(es, s, e) ? 2 : 1);
 
 /** What a Bailiff's hit is on a turn: his first hit until the turn he first hits (`hitsFrom`), and doubled each turn after it; null for a foe the debt does not size. */
 function hitOn(es: EncSim, s: DebtState, e: EnemyState, turn: number): number | null {
   const first = firstHitOf(es, s, e);
-  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(s, e)));
+  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(es, s, e)));
 }
 
 /**

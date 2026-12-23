@@ -541,8 +541,10 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const s0 = start("a3-early");
     const on = read(game, s0).enc.enemies.map((e) => e.enemy);
     expect(on).toEqual((["grind", "hands", "flip"] as const).map((k) => foe(BAILIFF_OF[k])));
-    // A fresh player owing nothing, 2026-12-23: three sized as a debt's own hit for 90 on turn 1 of this plain fight.
-    expect(read(game, s0).enc.enemies.reduce((n, e) => n + faceHit(game, e.enemy) + ((e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0), 0)).toBeLessThan(read(game, s0).run.maxHp);
+    // A fresh player owing nothing, 2026-12-23: three sized as a debt's own hit for 90 on turn 1 of this plain fight. They
+    // wait it out, as a debt's own do, and what they then show is well under her health.
+    expect(read(game, endTurn(game, s0, "ride").state).run.hp).toBe(read(game, s0).run.hp);
+    expect(read(game, s0).enc.enemies.reduce((n, e) => n + faceHit(game, e.enemy) + ((e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0), 0)).toBeLessThan(read(game, s0).run.maxHp / 2);
     const [first] = foesOn(s0);
     const weak = edit(game, s0, (es) => {
       es.enc.enemies[0]!.hp = 1;
