@@ -1,6 +1,6 @@
 // An answer to the dark water, seen before the chart comes (deed.ts has its order and its times): a heart drops into the
 // water, coins sink, a card burns or goes under; then a flame hops into Pip's lantern, a card goes to the deck, a relic
-// to its row, gold to the purse. It is drawn in a layer over the page, so that what flies gets to the run bar; the layer
+// to its row, gold to the purse. It is drawn in a layer over the page, so that what flies gets to the boat and the line; the layer
 // is gone with the replay, which a press ends at once. What is left of it, a light more or a light less, stays in the
 // picture until the picture goes.
 

@@ -34,15 +34,15 @@ const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
-/** The pages with no run bar over them. */
+/** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
 const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal]';
 /** Longer than the shell takes to begin a run whatever happens. */
 const GONE_MS = 4000;
-/** What a reader of the page finds a thing by: a copy has none of it. */
 /** What lies over every page of a run, and is not the page's own. */
 const OVERS = '[data-region="run-bar"], [data-region="boat"]';
+/** What a reader of the page finds a thing by: a copy has none of it. */
 const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-opens", "data-offer", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-words", "id", "role", "aria-label", "tabindex"];
 
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
@@ -128,7 +128,7 @@ export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, 
 }
 
 
-/** The controls in the corner of a page with no run bar: the shell draws them over the page. */
+/** The controls in the corner of a page with no quay: the shell draws them over the page. */
 const corner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="page-rules"]');
 /** A copy of them from the last press: as the page is left, the shell has taken them off already. */
 let cornerStood: HTMLElement | null = null;
@@ -156,9 +156,9 @@ type Left = {
   readonly dark: HTMLElement | null;
   readonly form: PageForm;
   readonly pace: number;
-  /** No run bar was over it. */
+  /** No string of lights was over it. */
   readonly bare: boolean;
-  /** What the run bar said as it was left. */
+  /** What was owned as it was left. */
   readonly had: { readonly deck: number | null; readonly relics: number | null };
 };
 let left: Left | null = null;
@@ -179,7 +179,7 @@ const shadeOf = (el: HTMLElement): { readonly image: string; readonly opacity: s
   return at === null || at.backgroundImage === "none" ? null : { image: at.backgroundImage, opacity: at.opacity };
 };
 
-/** The shade and the veil an open page lies on, for a layer under the page that comes: over it, they lay on that page's run bar too. */
+/** The shade and the veil an open page lies on, for a layer under the page that comes: over it, they lay on that page's lights too. */
 function darkOf(el: HTMLElement): HTMLElement | null {
   const dark = document.createElement("div"), shade = shadeOf(el), veil = el.querySelector<HTMLElement>(":scope > .shore-quiet");
   dark.setAttribute("aria-hidden", "true");

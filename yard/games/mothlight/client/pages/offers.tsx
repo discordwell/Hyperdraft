@@ -29,7 +29,7 @@ import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
 import { Pile, pilesOf } from "./deck.tsx";
 
 type Box = ShoreProps["box"];
-/** What a page of a run is given: the shell's props and the run bar over it. */
+/** What a page of a run is given: the shell's props, and the line and the boat over it. */
 export type PageProps = { readonly box: Box; readonly model: Model; readonly bar: ReactNode };
 
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -202,7 +202,7 @@ export function Reward(props: PageProps) {
   );
 }
 
-/** What was last seen to go to the run bar. */
+/** What was last seen to go to the boat. */
 let poured: Model["paid"] = null;
 
 /** What the fight just won paid, before anything is chosen: gold, and the health won back. */
@@ -230,7 +230,7 @@ function Paid({ model }: { readonly model: Model }) {
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum on the run bar. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>

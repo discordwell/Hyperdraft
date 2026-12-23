@@ -90,7 +90,7 @@ const CSS = `
 .string-lamp { position: absolute; transform-origin: 50% 0; }
 .string-lamp > svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .string-lamp > span { position: absolute; }
-.lamp-light, .lamp-flare, .pip-shine { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); border-radius: 50%; }
+.lamp-light, .lamp-flare, .pip-shine { position: absolute; left: 50%; top: 56%; translate: -50% -50%; border-radius: 50%; pointer-events: none; }
 .lamp-light { width: 200%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 246, 214, 0.62), rgba(${LAMP}, 0.42) 26%, rgba(${LAMP}, 0.13) 58%, transparent); }
 .lamp-flare { width: 460%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, rgba(255, 252, 236, 0.95), rgba(255, 224, 150, 0.6) 22%, rgba(${LAMP}, 0.2) 52%, transparent); }
 .string-lamp:hover .lamp-light, .string-lamp:focus-visible .lamp-light { background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(${LAMP}, 0.62) 30%, rgba(${LAMP}, 0.2) 62%, transparent); }
@@ -107,7 +107,7 @@ const CSS = `
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .string-quay { position: absolute; top: 0; right: 0; }
 .string-quay > img, .string-quay > svg { position: absolute; overflow: visible; pointer-events: none; }
-.string-quay button img { position: absolute; left: 50%; transform: translateX(-50%); transition: scale 140ms ease-out; transform-origin: 50% 100%; }
+.string-quay button img { position: absolute; left: 50%; translate: -50%; transition: scale 140ms ease-out; transform-origin: 50% 100%; }
 .string-quay button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
 .string-quay button:is(:hover, :focus-visible)::before { opacity: 1; }
 .string-quay button:is(:hover, :focus-visible) img { scale: 1.1; }
@@ -120,10 +120,10 @@ const CSS = `
 /* The night water it lies on, and the light that is broken on the water beside it. */
 .boat::before { content: ""; position: absolute; inset: -26px -34px -30px -60px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.4) 62%, transparent); }
 .boat-thing { position: absolute; pointer-events: auto; display: block; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit; min-width: 0 !important; min-height: 0 !important; line-height: 1; }
-.boat-thing > i { position: absolute; left: 50%; transform: translateX(-50%); display: block; transition: scale 140ms ease-out, translate 140ms ease-out; transform-origin: 50% 90%; }
+.boat-thing > i { position: absolute; left: 50%; transform: translateX(-50%); display: block; transition: transform 140ms ease-out; transform-origin: 50% 90%; }
 .boat-thing > i > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(10, 6, 16, 0.7)); }
-.boat-thing > i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 170%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.5), transparent); opacity: 0; transition: opacity 140ms; }
-button.boat-thing:is(:hover, :focus-visible) > i { scale: 1.14; translate: 0 -3px; }
+.boat-thing > i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 170%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.5), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
+button.boat-thing:is(:hover, :focus-visible) > i { transform: translate(-50%, -3px) scale(1.14); }
 button.boat-thing:is(:hover, :focus-visible) > i::before { opacity: 1; }
 button.boat-thing:is(:hover, :focus-visible) { color: rgb(${LAMP}) !important; }
 .boat-thing:focus-visible { outline: none; }

@@ -191,7 +191,7 @@ it("lays a reward's cards out whole on every phone 340 high or more", () => {
   }
 });
 
-it("shows a run's deal in the strip over every page, as the desk's bar does", () => {
+it("hangs a run's deal on the line over every page, as a desk does", () => {
   expect(page("fight-deal")).toContain("data-run-deal");
 });
 
