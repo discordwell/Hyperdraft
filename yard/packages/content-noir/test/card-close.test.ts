@@ -110,7 +110,7 @@ describe("the close (BUILD-WORDS W6)", () => {
 
   it("hands a lead on with no words of its own: the lead, and who brings it", () => {
     const close = tell(story, { kind: "case", case: SOMEBODYS_BEEN_IN_HER_ROOM, way: "cracked" }, [drawn(A1_8)], [], 1, DAY).scene!;
-    expect(close.lines).toEqual(["Ragman's men, the both of them."]);
+    expect(close.lines).toEqual(["Dot went out by the window, mister. In a hurry."]);
     expect(close.handed).toEqual({ lead: A1_8, by: "bust/landlady" });
   });
 

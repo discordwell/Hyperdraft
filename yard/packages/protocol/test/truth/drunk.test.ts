@@ -130,6 +130,12 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
     expect(drunkRead(endNow(s).events)).toBe(3);
   });
 
+  it("Smelling Salts' clear head on turn 3 is in what turn 2 says of turn 4", () => {
+    const s = edit(endNow(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics: ["smelling_salts"] })).state, (c) => void (enc(c).player.drunk = 5));
+    expect(screen(noir, s).drinking.next).toMatchObject({ drunk: 5, then: { drunk: 0 } });
+    expect(drunkRead(endNow(endNow(s).state).events)).toBe(0);
+  });
+
   it("a case that will close at the end of the turn shows nothing of the next turn (rule 172), and its Drunk is never read (rule 83)", () => {
     const g = gameWith({ cards: [skill("truth_both", ["boot", "boot"], [], 0, ["both"]), skill("truth_blank", ["lens"], [])], cases: [caseOf("truth_close", { enemies: [], steps: [{ key: "s", goals: [{ goal: "symbols", accepts: ["boot"], count: 2 }] as never }] })] });
     const s = edit(play(g, start(g, { case: "truth_close", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] }), 1), (c) => void (enc(c).player.drunk = 6));
@@ -154,7 +160,9 @@ describe("rules 166-168: a card's marks on the screen are its marks in play", ()
         const shown = v.hand[i]!;
         const wantMiss = h.miss !== true ? null : relics.includes("iron_liver") ? "paid" : "misses";
         if (shown.miss !== wantMiss) bad.push(`${where}: ${shown.name} shown miss ${shown.miss}, marked ${h.miss === true}`);
-        if ((shown.deadSymbols.length > 0) !== (h.dead === true)) bad.push(`${where}: ${shown.name} shown dead ${shown.deadSymbols.join(",")}`);
+        // A card with no symbols of its own (Loaf of Bread) has none to show dead.
+        const def = noir.content.cards[shown.card]!;
+        if ((shown.deadSymbols.length > 0) !== (h.dead === true && !(def.type !== "junk" && def.symbols.length === 0))) bad.push(`${where}: ${shown.name} shown dead ${shown.deadSymbols.join(",")}`);
         if (h.dead === true) {
           deads++;
           if (shown.symbols.length > 0) bad.push(`${where}: dead ${shown.name} shows symbols ${shown.symbols.join(",")}`);

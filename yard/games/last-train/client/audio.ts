@@ -9,11 +9,12 @@
 import { sharedAudio, sharedBeat, sharedEvent, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
-import type { Beat, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, GameAudio, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
+import { kindOf } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
-import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 
 /** Every sound the game has. */
 export type Sound = TrainSound | SharedSound;
@@ -23,6 +24,8 @@ const landed = (e: LtEvent): boolean => e.e === "cardMoved" && (e as { from?: un
 
 function eventSound(e: LtEvent): Sound | null {
   if (landed(e)) return "ash.cinder";
+  // A fight won is heard as its last foe falls (beats.tsx).
+  if (e.e === "encounterEnded") return null;
   return sharedEvent(e);
 }
 
@@ -39,12 +42,30 @@ function beatSound(b: Beat): Sound | null {
   return onCar(b.from) && b.to === ZONE.discard ? null : sharedBeat(b);
 }
 
-/** The turn has played out and the lever falls home: the drop it was pulled with, smaller. Only where it is still there to be seen, in a fight that goes on. */
-function modelSound(from: Model, to: Model): SoundAsk | null {
-  const over = from.ending !== undefined && to.ending === undefined;
-  return over && to.obs?.fight != null ? { sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 } : null;
+/**
+ * What a change of the page says with no cue to tell it. A stop's page gives way to the chart, or the chart to it. In a
+ * fight that goes on, the turn has played out and the lever falls home: the drop it was pulled with, smaller. The
+ * lesson's ticket is punched as its step is done, and the next is heard as it is seen to come (shape.tsx `COMES`); one
+ * skipped goes without a sound.
+ */
+function modelSound(from: Model, to: Model): readonly SoundAsk[] {
+  const [left, comes] = [kindOf(from), kindOf(to)];
+  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
+  if (to.obs?.fight == null) return [];
+  const [was, now] = [from.lesson?.step ?? null, to.lesson?.step ?? null];
+  return [
+    ...(from.ending !== undefined && to.ending === undefined ? [{ sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 }] : []),
+    ...(was !== null && was !== now && to.lesson?.done.includes(was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
+    ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
+  ];
 }
+
+/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
+const CHART_TURNS: SoundAsk = { sound: "chart.open" satisfies Sound, rate: 1.25, gain: -4 };
+const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
+const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
+const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service") ? CHART_TURNS : null);
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-export const audio: GameAudio<Shape> = { ...shared, sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES }), event: eventSound, beat: beatSound, model: modelSound };
+export const audio: GameAudio<Shape> = { ...shared, sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES }), event: eventSound, beat: beatSound, page: pageSound, model: modelSound };

@@ -103,6 +103,14 @@ describe("a run an earlier build saved", () => {
     expect(at({ screen: "reward", queue: [{ choice: "prizeRelic", options: ["ash_pan", "headlamp"] }], later: [], followUps: [], bossClosed: false })).toMatchObject({ queue: [{ options: ["ash_pan", "big_stack"] }] });
   });
 
+  // 2026-12-23: the act's own card is gone. A run saved while one stood opens on what comes after it, and not on a page with no picture.
+  it("opens without the card an act had of its own", () => {
+    const talk = { panel: "a1-close/1", lines: [{ who: "devil", says: "Evening." }] };
+    const o = openEnvelope<Shape>(left("map", (s) => ({ ...s, seam: [{ panel: "act/2", lines: [] }, talk] as unknown as LtState["seam"] })), now);
+    expect(o.kind).toBe("ok");
+    if (o.kind === "ok") expect(o.envelope.state.seam).toEqual([talk]);
+  });
+
   it("is refused, and not half opened, when it holds a card this build has not", () => {
     const gone = left("map", (s) => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(Object.entries(s.inner.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } } }));
     expect(openEnvelope(gone, now).kind).toBe("stale");

@@ -1,0 +1,134 @@
+// A Rest on the map (map kind `rest`): a dry drain under the road, a pipe across its mouth and one lamp on the pipe
+// (skin/hide.ts), and what a Rest offers hanging from it on either side of the lamp, one or the other: a hammock, with the
+// health a sleep in it gives back, and a box of tools on a plank, for a card to fix. The pump room, the last of them, is
+// its own scene, with who is in it: there they hang from the pipes over her head, and once she has slept or fixed, the
+// hatch she drops in by. Sleep, which would be over with one press, is first brought up close (closer.tsx); the tools
+// open the deck, which has a way back. While the gods offer here too, Velvet has rolled up to sell it.
+
+import type { ReactNode } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { game } from "../content/index.ts";
+import type { CloseUp, RestUp } from "./closer.tsx";
+import { WithCloser } from "./closer.tsx";
+import type { Placed, Room } from "./placed.tsx";
+import { PageLife } from "./living-page.tsx";
+import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
+import { HOME_PEOPLE, Person } from "./sellers.tsx";
+import type { Shape } from "./shape.tsx";
+import { FIG, VALUE } from "./shape.tsx";
+import { PUMP, REST } from "./skin/hole.ts";
+import { scenePictureKey } from "./slice.tsx";
+import { STANDS } from "./ways.ts";
+
+/** What the stop she stands on offers, in the map's words ("heal 21 at most, or make 1 card better"), the part a choice says. */
+function stopSaysOf(o: Observation, starts: string): string | null {
+  const map = o.run.map;
+  const here = map?.stops.find((s) => s.id === map.at);
+  const part = here?.says.split(", or ").find((x) => x.startsWith(starts));
+  return part === undefined ? null : `${part.charAt(0).toUpperCase()}${part.slice(1)}.`;
+}
+
+/** One of a Rest's things: the act it is, its picture, its word with what it gives, and what is said of it. */
+export type RestThing = { readonly k: ActionKey; readonly name: "rest" | "upgrade" | "boss"; readonly art: string; readonly word: string; readonly gives?: ReactNode; readonly tip: { readonly title: string; readonly line: string }; /** The health it gives. */ readonly heal?: number; /** Over with one press, so looked at first. */ readonly once: boolean };
+
+/** What stands open at the Rest she is at: the last fight's door, sleep, and the tools. */
+export function restThings(o: Observation, legal: readonly Legal<Shape>[], door: { readonly key: ActionKey; readonly name: string } | null): readonly RestThing[] {
+  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+  const names = game.words?.dayOffName, sleep = names?.rest ?? "Rest", fixes = names?.study ?? "Fix";
+  const act = (what: "rest" | "study"): ActionKey | null => legal.find((l) => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
+  const rest = act("rest"), fix = act("study");
+  return [
+    ...(door === null ? [] : [{ k: door.key, name: "boss" as const, art: "thing/hang_door", word: "Drop in", tip: { title: door.name, line: "The last fight." }, once: false }]),
+    ...(rest === null
+      ? []
+      : [
+          {
+            k: rest,
+            name: "rest" as const,
+            art: "thing/hang_rest",
+            word: sleep,
+            gives: (
+              <span {...(heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest] }) : {})}>
+                <span data-value-of={VALUE.restHeal}>+{heal}</span>
+              </span>
+            ),
+            heal,
+            tip: { title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." },
+            once: true,
+          },
+        ]),
+    ...(fix === null ? [] : [{ k: fix, name: "upgrade" as const, art: "thing/hang_upgrade", word: fixes, tip: { title: fixes, line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }, once: false }]),
+  ];
+}
+
+/** The close look of a thing that is over with one press; `hang`: where the hammock hangs on its page and her health, for it to come forward from there itself. */
+export function restClose(things: readonly RestThing[], key: string, px: number, hang?: RestUp["hang"], health?: { readonly hp: number; readonly max: number }): CloseUp | null {
+  const t = things.find((x) => x.k === key);
+  if (t === undefined || !t.once) return null;
+  const heal = t.heal ?? 0;
+  return {
+    key: t.k,
+    show: { picture: <ThingPicture art={t.art} px={px} />, name: t.tip.title, text: t.tip.line },
+    take: t.word,
+    ...(t.name !== "rest" ? {} : hang === undefined || health === undefined ? { stays: "stands" as const } : { rest: { art: t.art, hang, ...health, to: Math.min(health.max, health.hp + heal), stands: STANDS.rest, ...(heal > 0 ? { attrs: saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [t.k] }) } : {}) } }),
+  };
+}
+
+/** How large each hangs on a desk's page and how far its picture stands over the pipe, so that its rings are on it (skin/hideshots.ts); the drain's, and the pump room's, over her head. */
+const HUNG: Readonly<Record<RestThing["name"], { readonly px: number; readonly over: number; readonly pump: number }>> = { rest: { px: 590, over: 0.065, pump: 268 }, upgrade: { px: 420, over: 0.085, pump: 214 }, boss: { px: 340, over: 0, pump: 226 } };
+/** Between the lamp's middle and what hangs beside it, on a desk's page. */
+const LAMP = 42;
+const WORD = { under: 64, least: 30 } as const;
+
+/** The Rest as she finds it. `band` is what the page keeps at its foot (the gods' offer), `centre` where the lamp hangs: a phone's page has the offer beside it. */
+export function RestPlace(props: { readonly things: readonly RestThing[]; readonly pump: boolean; readonly room: Room; /** The run bar's height, over it. */ readonly top: number; readonly band?: number; readonly column?: Pick<Rect, "x" | "w">; /** Hers, for a sleep to fill. */ readonly health?: { readonly hp: number; readonly max: number }; readonly children?: ReactNode }) {
+  const { things, pump, top, band = 0 } = props;
+  const room = { w: props.room.w, h: props.room.h - top }, col = props.column ?? { x: 0, w: room.w }, centre = col.x + col.w / 2;
+  const frame = pump ? PUMP : REST, k0 = Math.max(room.w / frame.w, room.h / frame.h);
+  const under = Math.max(WORD.least, Math.round(WORD.under * k0));
+  const at = placeIn(frame, room, pump ? 0 : under + band, centre, true);
+  const least = Math.min(at.ledge, room.h - under - band);
+  // With the gods' offer under it, Velvet has the page's right end.
+  const velvet = !pump && band > 0 && props.column === undefined, right = col.x + col.w * (velvet ? 0.8 : 1);
+  const left = (i: number): number => (things.length === 1 ? centre : i === 0 ? centre - LAMP * at.k : centre + LAMP * at.k);
+  const hung = things.map((t, i) => {
+    const h = HUNG[t.name], share = pump ? (at.w / Math.max(2, things.length)) * 0.98 : things.length === 1 ? col.w * 0.6 : i === 0 ? left(0) - col.x - 6 : right - left(1) - 6;
+    const px = Math.round(Math.min((pump ? h.pump : h.px) * at.k, share, (least - at.top) / (HANGS[t.name] - h.over)));
+    const x = pump ? at.x + (at.w * (i + 0.5)) / things.length : things.length === 1 ? centre : i === 0 ? left(0) - px / 2 : left(1) + px / 2;
+    return { t, px, x, top: at.top - px * h.over };
+  });
+  const hammock = hung.find((x) => x.t.name === "rest");
+  // Their words are on one line under the lowest of them.
+  const foot = Math.min(least, Math.max(...hung.map((x) => x.top + x.px * HANGS[x.t.name])) + 14 * at.k);
+  return (
+    <WithCloser
+      room={props.room}
+      zone="rest"
+      find={(key) => restClose(things, key, top < 45 ? 260 : 130, hammock, props.health)}
+      page={(look, up) => (
+        <div data-region="rest" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
+          <div data-region="rest-picture">
+            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
+          </div>
+          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.9} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
+          {props.children}
+          {hung.map(({ t, px, x, top: y }) => {
+            const does: Placed["does"] = t.once ? { looks: t.k, onLook: look } : { takes: t.k };
+            const tall = pump ? px : foot - y;
+            return (
+              <PlacedThing key={t.k} x={x} foot={pump ? y + px : foot} wide={px} tall={tall} under={under} wordOver={pump} letter={wordSize(at.k)} hangs away={up === t.k} label={`${t.word}. ${t.tip.line}`} tip={t.tip} control={`rest-${t.name}`} moveOn={t.name} word={<>{t.word}{t.gives}</>} does={does}>
+                <ThingPicture art={t.art} px={px} hangs />
+              </PlacedThing>
+            );
+          })}
+        </div>
+      )}
+    />
+  );
+}
+/** The share of each picture's height at which the thing in it ends. */
+const HANGS: Readonly<Record<RestThing["name"], number>> = { rest: 0.75, upgrade: 0.99, boss: 1 };

@@ -541,7 +541,7 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 
 1. **Point** at a card and it lifts 16 px. Rest the pointer 500 ms, or right-click, to inspect it (§6.11).
 2. **Press** the upper part of a card to select it. It lifts whole and two buttons appear above it **(owner)**:
-   - PLAY, for a card with no target. PLAY ON RAGPICKER, when exactly one target is legal. AIM, when two or more are (§6.2). Disabled with a reason under it when no `play` action names the card (request K5; until then "You cannot play this now.").
+   - PLAY, for a card with no target or with exactly one legal target, whom the aim line shows. AIM, when two or more are (§6.2). Disabled with a reason under it when no `play` action names the card (request K5; until then "You cannot play this now.").
    - SPEND, which stages the card (§6.3). Absent on Junk.
 3. **Drag** a card, and two drop zones light at once: the stage, labelled PLAY, and the clip with the case band, labelled SPEND. A card that names a target draws no PLAY frame: the aim's rings under every enemy it can reach are its zone. The band's frame goes round its panel, its SPEND label beside it clear of any chip row (screen look 2, defect 10).
    - A card with no target plays when dropped anywhere on the stage.
@@ -682,7 +682,7 @@ Each `Action.t` the core has, and the one control that sends it. The fields come
 
 | `Action.t` | Fields | Control | Key |
 |---|---|---|---|
-| `play` | `card`, `target` | PLAY, PLAY ON …, or AIM then an enemy; or a drop on the stage or an enemy | P or Enter; a number while aiming |
+| `play` | `card`, `target` | PLAY, or AIM then an enemy; or a drop on the stage or an enemy | P or Enter; a number while aiming |
 | `endTurn` | `spend`, `optionalFirst` | END TURN (or CLOSE THE CASE), with the staging and the toggle | E |
 | `scryPlace` | `window` | DONE on the scry panel, after arranging its cards and its tray | a number, Left, Right, Up, Down, Backspace; Enter |
 | `chooseCard` | `card` | The choice's glyph on a hand card during a topdeck or Exhaust choice | the card's number, then Enter |
@@ -1450,7 +1450,7 @@ interface YardHooks {
 - [ ] The forecast's HAND row reads Jab, Jab, Duck to the discard pile.
 
 **S3 `encounter-aim`**, 1440 by 900. S1 with the first Jab selected and the pointer on the Ragpicker.
-- [ ] PLAY ON RAGPICKER and SPEND stand on the selected Jab.
+- [ ] PLAY and SPEND stand on the selected Jab.
 - [ ] The Ragpicker's HP bar shows a cut of 6, from 14 to 8.
 - [ ] A solid ring at the Ragpicker's feet and a dashed line from the Jab to him.
 

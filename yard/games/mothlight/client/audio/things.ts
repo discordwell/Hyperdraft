@@ -51,9 +51,12 @@ export const THINGS = {
     paper(s, 0, 0.09, 1300, 2700);
     s.burst({ at: 0.01, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.1), q: 1, attack: 0.001, peak: 0.3 });
   }),
-  "touch.no": fx("ui", 170, -7, 2, (s) => {
-    s.modal(0, [{ f: s.vary(196, 0.02), decay: 0.06, amp: 0.7 }, { f: 410, decay: 0.03, amp: 0.3 }]);
-    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 700, q: 0.7, attack: 0.001, peak: 0.5 });
+  // What takes no press goes under and comes up: a small gulp of water, down and back.
+  "touch.no": fx("ui", 340, -7, 2, (s) => {
+    const f = s.vary(262, 0.03);
+    s.burst({ at: 0, dur: 0.03, type: "lowpass", freq: 620, q: 0.7, attack: 0.002, peak: 0.45 });
+    s.tone({ type: "sine", freq: f, to: f * 0.52, at: 0, dur: 0.12, attack: 0.004, peak: 0.7 });
+    s.tone({ type: "sine", freq: f * 0.6, to: f * 0.95, at: 0.2, dur: 0.07, attack: 0.008, peak: 0.28 });
   }),
   // A card swallowed: the sea draws it down, and shuts over it.
   "card.gulp": fx("effects", 420, -4, 2, (s) => {

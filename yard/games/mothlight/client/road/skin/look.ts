@@ -12,7 +12,11 @@ export const night = (a: number): string => `rgba(${CHART.night}, ${a})`;
 export const shadowText = `0 1px 2px ${night(0.95)}, 0 0 14px ${night(0.9)}`;
 export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${warm(a)})`;
 
-export const roadStyle = `
+/** What takes no press goes under for a moment and comes up again, its light low (the shell's own gives to both sides). */
+const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.5)}60%{translate:0 7px;filter:brightness(.5)}}
+[data-refused]{animation:yard-refused 360ms ease-in-out}`;
+
+export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
