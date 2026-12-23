@@ -67,6 +67,25 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   });
 });
 
+// The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
+describe.each(['draft', 'mtg'])('%s, when they block', (game) => {
+  const lanes = [{ attacker: 'seer', at: 'p2', blockers: ['titan'], dies: true, kills: [], through: 0 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) };
+  const blocked = board({ active: 'you', stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards, combat: { by: 'you', stage: 'blocked', lanes, result: { you: 20, foe: 20, dies: ['seer'] }, could: [] } });
+  const doomed = () => document.querySelector(game === 'mtg' ? '.ty-plate[data-of=seer][data-doom]' : '[data-thing=seer][data-doom]') !== null;
+
+  it('who falls is not told before the blow while nobody asks you, and is told as soon as you are asked, until the end', async () => {
+    await sit(game, blocked, [], 'foe');
+    expect(doomed()).toBe(false);
+    now = { ...page(game, { ...blocked, ask: { kind: 'respond', prompt: '', source: null, options: [], picked: [] } }, [PASS]), last: 1 };
+    now.steps = [{ ...now.steps[0], n: 1, by: 'foe', kind: 'still' }];
+    await waitFor(() => expect(doomed()).toBe(true), { timeout: 4000 });
+    now = { ...page(game, blocked, []), turn: 'foe', last: 2 };
+    now.steps = [{ ...now.steps[0], n: 2, by: 'you', kind: 'pass' }];
+    await new Promise((done) => { setTimeout(done, 300); });
+    expect(doomed()).toBe(true);
+  });
+});
+
 describe('the draft', () => {
   const seer = () => document.querySelector<HTMLElement>('[data-thing=seer]')!;
 

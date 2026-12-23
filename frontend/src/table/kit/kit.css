@@ -87,13 +87,15 @@
 .t-choice-rows { max-height: 60dvh; overflow: auto; }
 .t-choice-rows .t-choice-row { max-height: none; overflow: visible; }
 .t-choice-shared { flex: 0 0 100%; margin-top: 4px; font-size: 14px; font-weight: 600; text-align: center; }
-/* What can be pressed on a panel is made of the game's own too (`--key`, games/<id>/read.css); a card is itself what is pressed. */
-.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; border-radius: var(--key-round, var(--t-radius)); background: var(--key, color-mix(in srgb, currentColor 9%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); font-size: 17px; line-height: 1.25; text-shadow: none; }
+/* What can be pressed on a panel is made of the game's own too (`--key`, games/<id>/read.css), the rest beside it is only marked; a card is itself what is pressed. */
+.t-stuff .t-button { border-radius: var(--key-round, var(--t-radius)); background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; box-shadow: none; font-size: 17px; line-height: 1.25; text-shadow: none; }
+.t-stuff .t-button:is(.t-main, .t-choice-one, .t-menu-ways > *, [aria-pressed=true], [aria-checked=true]) { background: var(--key, color-mix(in srgb, currentColor 13%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); }
+.t-stuff .t-button.t-danger.t-danger { background: var(--t-bad); color: #fff; }
+.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
 .t-choice-one small { font-size: 14.5px; font-weight: 500; }
-.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-choice-one .t-face { width: var(--t-card-w); }
-.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; }
-.t-choice-one:has([data-look]):not([data-aimed]) { box-shadow: none; }
+.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; box-shadow: none; }
+.t-stuff .t-choice-one.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-goes [data-taken] { visibility: hidden; } .t-goes:has([data-taken]) { z-index: 0 !important; } /* it is on its way already, and seen going */
 /* The card that asks, laid beside what it holds out to you. */
 .t-choice.t-stuff > .t-choice-by { position: absolute; right: calc(100% + 18px); top: 50%; width: calc(var(--t-card-w) * 1.5); translate: 0 -50%; rotate: -3deg; }
