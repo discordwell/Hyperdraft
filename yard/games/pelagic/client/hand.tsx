@@ -268,12 +268,19 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
  * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
  * price is left to the card read whole: from seven cards on Giant Squid's, whose first has two rows, from eight on any.
+ * A name too long for the shell's last two steps is drawn closer together there, as its narrow face of a desk does.
+ * Regression (the lead's look at a hand of eight, 2026-12-23): the shell leaves out a name that fits at no step, and The
+ * Shoal Turns lay there with its picture alone.
  */
-export function PhonePrices(props: { readonly w: number }) {
+export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
+  const closer = (step: number, by: number): string => `[data-hand-card] [data-fit-name='${step}'] { align-self: flex-start; width: ${by * 100}%; transform: scaleX(${1 / by}); transform-origin: left; }`;
   return (
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
 [data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
+[data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
+${closer(4, 1.18)}
+${closer(5, 1.4)}
 ${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
