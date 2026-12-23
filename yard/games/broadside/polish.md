@@ -32,14 +32,14 @@ Done since, 09:35: a ship that is out and has nothing to do is seen, with what i
 In hand since 23 December, 09:55: seventeen moments, taken from film of the hosted build and marked against what professional games do. The order is what a player gains. What is seen is built twice, by two models, and the better one stays. A point is struck out here when it is up.
 
 1. **The last small foe breaks** (look): it bursts, splinters rap on her plates until 1500 ms and drift to the steel, which counts up; only then does the page rise.
-2. **What is drawn answers, what is lit takes** (page): any point of a ship opens its box, any point of a lit cell takes the card, and no label catches a press.
+2. (up, 10:15) What is drawn answers, what is lit takes.
 3. **She sings** (sound): music of her own steel, another one for the map, a fight, a captain, The Carrier, the Foundry; fades of 1500 ms.
 4. **Loud enough** (sound): a session at -22 to -18 LUFS, peak under -1.
 5. **The Carrier comes, and every captain** (run): he crosses before her, engines burning, and fills the picture; his name; then board and hand.
 6. **A kill is felt** (look): one number that climbs at the ship, what is promised is what strikes, shells end on it and shove it.
 7. **One card goes home** (page): after a miss the card is home in 230 ms; Escape and right click too.
 8. **Pointing is answered** (page, folder): within 80 ms the edge catches light, with a soft tick; a stop's words stand beside it.
-9. **The lesson's seams** (folder): one foe goes, the next flies in; at the end the eye rises from her to the map.
+9. (up, 10:05) The lesson's seams.
 10. **Your ship on the title** (folder): with an open run she lies there with her holes and parts, and Continue says act, stop and hull.
 11. **The map lives** (run): rocks turn, engines breathe, signals pulse; her engines swell on the way and she arrives with a low knock.
 12. **The first hand is dealt** (page): board, names, then the cards, as in every later turn.

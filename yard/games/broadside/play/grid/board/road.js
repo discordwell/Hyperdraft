@@ -15,7 +15,7 @@ import CSS from './road.css?inline'
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`, times = (list, one) => list.filter((q) => q === one).length
 const RARE = { plain: '', seldom: 'uncommon', old: 'rare' }, STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
-const HOLD = 320, SAILS = 1.5, COMES = 0.6, INTO = 2, OUT = 1.2, OPENS = 1.7, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches // milliseconds a finger is held on a card before it says all it has; seconds she takes to the next stop, how long one sees which it is, and into a fight, where the eye comes down on her; seconds the eye draws back from her after one, and when an act begins
+const HOLD = 320, SAILS = 1.5, COMES = 0.6, INTO = 2, MEETS = 1.8, OUT = 1.2, OPENS = 1.7, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches // milliseconds a finger is held on a card before it says all it has; seconds she takes to the next stop, how long one sees which it is, into a fight, where the eye comes down on her, and to somebody who comes before her then (entrance.js); seconds the eye draws back from her after one, and when an act begins
 
 /** table: what mountTable gives. toy, words: the toy's. begin(fight): the table plays it. */
 export function makeRoad(table, toy, words) {
@@ -93,9 +93,9 @@ export function makeRoad(table, toy, words) {
   /** The picture that was there melts into the one that is there now. */
   function melts(shot, seconds = 0.4) { shot.style.pointerEvents = 'none'; root.querySelector('canvas').after(shot); shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => shot.remove()) }
   /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
-  const waits = (fight) => { const v = toy.see(fight); return { ...(phone ? { x: innerWidth * 0.46, y: innerHeight * 0.28, far: 2000 } : { x: innerWidth * 0.46, y: innerHeight * 0.27, far: 2100 }), ...table.scene.lies(v.me, v.him) } }
+  const waits = (fight, last) => { const v = toy.see(fight); return { ...(phone ? { x: innerWidth * 0.46, y: innerHeight * 0.28, far: 2000 } : { x: innerWidth * 0.46, y: innerHeight * 0.27, far: 2100 }), ...table.scene.lies(v.me, v.him), ...(v.him && table.scene.first(v.me, v.him, last)) } }
   /** The eye is as close to her as a fight has it. The fight begins, and the eye goes the last of the way there. */
-  function into() { const from = W.near, shot = table.scene.shot(); enter(); melts(shot); table.scene.arrive(from, 0.9) }
+  function into() { const from = W.near, shot = table.scene.shot(), q = R.stopAt(s), last = q.kind !== 'captain'; enter(); const comes = table.seen.him && table.enters(who(q.id).name, last ? 'Holds the way out' : 'Captain', last); melts(shot, comes ? 0.15 : 0.4); if (!comes) table.scene.arrive(from, 0.9) }
   const laneOf = (at) => (at < 1 || at > rows() ? null : s.way[at - 1])
   /** Where a stop stands on the page, in pixels. */
   const spot = (at, lane = null) => W.px(at, at < 1 || at > rows() ? null : lane).map(Math.round)
@@ -246,6 +246,17 @@ export function makeRoad(table, toy, words) {
     const opens = comes && s.at === 0 && !s.want.next && draws, news = place !== stood; stood = place; if (calm) return; if (news && !opens) rises(last); if (!comes) return
     if (opens) { draws = false; if (!table.scene.flying) table.scene.voice.sails(OPENS, 'first') /* else the one way of the eye that led here has been heard */; W.draws(0, null, OPENS, last?.near ?? { x: innerWidth * 0.4, y: innerHeight * 0.4, far: 1300 }); goes(OPENS, 'coming', {}, () => { W.now(); if (phone) { enter(); rises() } }) } else if (last) { W.draws(s.at, laneOf(s.at), OUT, last.near, () => sheet.classList.remove('backs')); sheet.classList.add('backs') }
   }
+  /** What was cut out of the wrecks goes to her steel from where they lie, a splinter for each step of the number, and it runs up as they land. A press, and all of it is there. (The Mac's list, 2026-12-23: "20 runs to 30, clanking".) */
+  function gathers(lie, n) {
+    const coin = sheet.querySelector('.rd-top .coin'), num = coin?.querySelector('b')?.firstChild, mark = coin?.querySelector('u'); if (!num || !lie.length || sheet.hidden) return
+    const to = mark.getBoundingClientRect(), o = sheet.getBoundingClientRect(), k = sheet.currentCSSZoom ?? 1, many = Math.min(n, 10), r = (i, j) => (Math.sin(i * 127.1 + j * 311.7) * 43758.5453 % 1 + 1) % 1, all = []; let came = 0, is = (q) => { num.data = String(s.steel - n + Math.round(n * q / many)) }; is(0)
+    for (let i = 0; i < many; i++) {
+      const [x, y] = lie[i % lie.length], a = [x + (r(i, 1) - 0.5) * 70, y + (r(i, 2) - 0.5) * 50], b = [to.left + to.width / 2, to.top + to.height / 2], e = document.createElement('i'), turn = r(i, 3) * 360, at = (q, up) => `translate(${((a[0] + (b[0] - a[0]) * q - o.left) + up * (r(i, 4) - 0.5) * 160) / k}px,${((a[1] + (b[1] - a[1]) * q - o.top) - up * 50) / k}px) rotate(${turn + 300 * q * (r(i, 5) - 0.5)}deg)`; e.className = 'cut'; e.style.setProperty('--n', i % 3); sheet.append(e)
+      const f = e.animate([{ transform: `${at(0, 0)} scale(.6)`, opacity: 0 }, { transform: `${at(0.03, 0.1)} scale(1.5)`, opacity: 1, backgroundColor: 'var(--foe)', offset: 0.14, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `${at(0.45, 1)} scale(1.15)`, backgroundColor: 'var(--foe-mark)', offset: 0.62, easing: 'linear' }, { transform: `${at(1, 0)} scale(.55)`, opacity: 1, backgroundColor: 'var(--her-edge)' }], { duration: 560 + 90 * r(i, 6), delay: 60 + 62 * i, fill: 'both' }); all.push(f)
+      f.finished.then(() => { e.remove(); is(++came); if (came === many || came % 2) table.scene.sound('clank', null, 0, came / many); mark.animate([{ scale: '1.55', filter: 'brightness(1.8)' }, { scale: '1', filter: 'none' }], { duration: 180, easing: 'ease-out' }) }, () => {})
+    }
+    addEventListener('pointerdown', () => { for (const f of all) f.finish() }, { once: true, capture: true })
+  }
   /** What is at a new stop comes up. On a phone it lies over the whole map: out of a fight it waits there until one has seen her go. */
   function rises(waits = false) { sheet.querySelector('section.here').animate(phone ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 28px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: phone && waits ? 600 : 0, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.3,1)' }) }
   let stood = null // the stop the page showed last
@@ -279,8 +290,8 @@ export function makeRoad(table, toy, words) {
   function sails(then) {
     const was = s, off = () => {
       if (phone && side !== 'chart') { const top = sheet.querySelector('.rd-top'); s = was; side = 'chart'; draw(); s = then; sheet.querySelector('.rd-top').replaceWith(top) }
-      const fights = !calm && then.place === 'fight', seconds = fights ? INTO : SAILS
-      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight) : null); table.scene.voice.sails(seconds, fights ? 'into' : 'on'); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, 'sailing dives', {}, into); else { const next = then.place === 'fight' ? enter : comes; goes(seconds, 'sailing', next === comes ? { at: (q) => { if (q > 0.7) says() } } : {}, next, next) }
+      const fights = !calm && then.place === 'fight', q = R.stopAt(then), meets = fights && q.kind !== 'fight', seconds = meets ? MEETS : fights ? INTO : SAILS
+      W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight, q.kind !== 'captain') : null); table.scene.voice.sails(seconds, fights ? 'into' : 'on'); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, `sailing dives${meets ? ' meets' : ''}`, {}, into); else { const next = then.place === 'fight' ? enter : comes; goes(seconds, 'sailing', next === comes ? { at: (q) => { if (q > 0.7) says() } } : {}, next, next) }
     }
     const took = calm ? null : takes(); s = then; keep(); if (took) goes(took.len, 'taking', took, off, then.place === 'fight' ? enter : () => { off(); W.now(); sailing.done() }); else off()
   }
@@ -399,7 +410,7 @@ export function makeRoad(table, toy, words) {
     ended: () => on && !!(host ? host.run() : s.place === 'fight' ? R.stands(s, table.state, true) : s).end,
     /** The end of a fight has been seen. */
     landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
-      s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); return true },
+      const lie = calm ? [] : table.scene.wrecks(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); if (!s.end && s.here.won?.steel) gathers(lie, s.here.won.steel); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,

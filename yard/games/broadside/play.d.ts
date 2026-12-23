@@ -28,6 +28,7 @@ declare module "*/run/road.mjs" {
   export type Happened = { readonly t: string; readonly [k: string]: unknown };
   export type Road = {
     start(seed: number, hard: Hard): Run;
+    /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
     migrate(s: Run): Run | null;
