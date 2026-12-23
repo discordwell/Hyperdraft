@@ -187,7 +187,8 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const dayOff = toldDayOff(snap.journal);
   const how = scene?.lines ?? [];
   const total = typedLength(how);
-  const typing = useTyping(total, scene, reduced);
+  // Typed twice as fast as Augie speaks in Room 9, every other letter is heard.
+  const typing = useTyping(total, scene, reduced, { on: (nth) => nth % 2 === 0 && how.join(" ")[nth] !== " " && sound("key") });
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
   // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
   const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;

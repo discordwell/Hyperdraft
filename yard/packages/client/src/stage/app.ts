@@ -79,6 +79,8 @@ const LYING_THICK = 0.07;
 const LYING_NARROW = 0.42;
 const LYING_BEHIND = 0.3;
 const INK = { color: inkOf(skin.color.ink), k: 1 };
+/** A blow marked no longer ago than this is the one whose number is told now, ms at Normal. */
+const JUST = 100;
 const RIM = inkOf(skin.stage.rim);
 const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
@@ -837,6 +839,11 @@ export class StageApp {
   /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
   chest(who: "augie" | number): Chest | null {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
+  }
+
+  /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
+  struck(who: "augie" | number): { readonly x: number; readonly y: number } | null {
+    return this.destroyed ? null : this.fx.struckOn(who, this.driver.time.now() - JUST);
   }
 
   enters(uid: number): void {
