@@ -51,7 +51,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, burntLine, chipsAt, comesOf, comesPlace, countAfter, cowsLine, goneAt, goneLine, neverActs, shownAhead, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
-import { BAR_LAYER, FITTING } from "./chart.tsx";
+import { BAR_LAYER, DAYS, FITTING } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { EDGE, HAND_LAY, INTENT, NUMBER, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRim, meets, undoPlace } from "./layout.tsx";
@@ -215,9 +215,6 @@ export function Held(props: { readonly o: Observation }) {
   );
 }
 
-
-/** The days of an act: its last is the boss's. */
-const DAYS = game.content.economy.daysPerAct;
 
 /**
  * Where the fight stands on the line, behind the run bar's day: the act's place, the day (a row of the chart, one a

@@ -32,19 +32,43 @@ function inTwo(name: string): readonly string[] {
 /** The area two boxes share. */
 const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** The slip with a stop's own name on it: under its track or over its picture, in one line or two, where it hides the least of the stops round it. */
-export function slipOf(laid: Laid, id: string, name: string, others: readonly string[]): Rect & { readonly px: number; readonly lines: readonly string[] } {
-  const { u, phone, w: W, h: H, rim } = laid;
+/** A stop's picture. */
+const pictureOf = (laid: Laid, id: string): Rect => ({ x: laid.at[id]!.x - 38 * laid.u, y: laid.at[id]!.y - 66 * laid.u, w: 76 * laid.u, h: 76 * laid.u });
+
+/** The part of another stop's picture a name may hide. */
+const MUCH = 0.28;
+
+/**
+ * The slip with a stop's own name on it: by its picture, in one line or two, where it hides the least of the stops round
+ * it (`others`), and there under its track sooner than over it or beside it. Regression (a player's look, 2026-12-23):
+ * the names of two Unknowns lay on the Water stops under them. Null where every place by it hides much of another stop, as
+ * on the shortest phones: its words name it there.
+ */
+export function slipOf(laid: Laid, id: string, name: string, others: readonly string[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
+  const { u, w: W, h: H, rim } = laid;
   const p = laid.at[id]!;
-  const px = phone ? 12 : 14;
-  const pictures = others.filter((x) => x !== id).map((x) => laid.at[x]!).map((q) => ({ x: q.x - 38 * u, y: q.y - 66 * u, w: 76 * u, h: 76 * u }));
-  const slips = [[name], inTwo(name)].flatMap((lines) => {
-    const size = { w: Math.max(...lines.map((l) => l.length)) * px * 0.72 + 14, h: lines.length * px * 1.25 + 3 };
-    const x = clamp(p.x - size.w / 2, rim, W - rim - size.w);
-    return [p.y + 9 * u, p.y - 54 * u - size.h].map((y) => ({ x, y, ...size, px, lines }));
-  });
-  const hides = (s: Rect): number => pictures.reduce((n, q) => n + shared(s, q), 0) + (s.y < rim || s.y + s.h > H - rim ? s.w * s.h : 0);
-  return slips.reduce((best, s) => (hides(s) < hides(best) - 4 ? s : best));
+  const px = u < 0.75 ? 12 : 14;
+  const near = others.filter((x) => x !== id && Math.abs(laid.at[x]!.x - p.x) < 260 * u + 160).map((x) => pictureOf(laid, x));
+  const own = pictureOf(laid, id);
+  let best: { readonly at: Rect; readonly lines: readonly string[]; readonly cost: number } | null = null;
+  for (const lines of [[name], inTwo(name)]) {
+    const w = Math.max(...lines.map((l) => l.length)) * px * 0.72 + 14;
+    const h = lines.length * px * 1.25 + 3;
+    // Round its picture, touching it or nearly: from beside it on the left to beside it on the right, over it to under it.
+    for (let y = p.y - 68 * u - h; y <= p.y + 20 * u; y += 3)
+      for (let x = p.x - 42 * u - w; x <= p.x + 42 * u; x += 5) {
+        if (x < rim + 2 || y < rim + 2 || x + w > W - rim - 2 || y + h > H - rim - 2) continue;
+        const at = { x, y, w, h };
+        const hidden = shared(at, own) + near.reduce((n, q) => n + shared(at, q), 0);
+        // A name against a stop's edge reads as its name too, and lies on the ring round it once it is marked.
+        const close = near.reduce((n, q) => n + shared(at, { x: q.x - 9 * u, y: q.y - 9 * u, w: q.w + 18 * u, h: q.h + 18 * u }), 0);
+        const cost = 20 * hidden + 0.5 * close + Math.abs(x + w / 2 - p.x) + 3 * Math.abs(y - p.y - 9 * u) + (lines.length > 1 ? 30 : 0);
+        if (best === null || cost < best.cost) best = { at, lines, cost };
+      }
+  }
+  if (best === null) return null;
+  const { at, lines } = best;
+  return near.some((q) => shared(at, q) > MUCH * q.w * q.h) ? null : { ...at, px, lines };
 }
 
 /** The press on a stop: a round one over its picture, larger where she can go now; the last stop's, over who waits there and his `name`. */
@@ -61,6 +85,21 @@ export function pressBox(laid: Laid, id: string, open: boolean, name: string): R
   return { x: p.x - r, y: p.y - (open ? 27 : 30) * u - r, w: 2 * r, h: 2 * r };
 }
 
+/**
+ * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
+ * the last rows' stops leave it, and as high as `said` letters and a line under them come to there.
+ */
+export function askedBox(laid: Laid, said: number): Rect & { readonly px: number } {
+  const { phone, rim } = laid;
+  const [px, most, least] = phone ? [12, 210, 130] : [16, 330, 200];
+  const x = rim + (phone ? 6 : 12);
+  const stops = Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id));
+  const high = (w: number): number => (Math.ceil((said * px * 0.6) / (w - 24)) + 1) * px * 1.25 + 11;
+  let w = most;
+  while (w > least && stops.some((q) => shared(q, { x, y: x, w, h: high(w) }) > 0)) w -= 5;
+  return { x, y: x, w, h: high(w), px };
+}
+
 /** The act's name, at the right end of the top edge: its size, where its last letter ends, and the line it stands on. */
 export function titleOf(laid: Laid): { readonly px: number; readonly x: number; readonly y: number } {
   const { w: W, phone } = laid;
@@ -74,28 +113,31 @@ export type BoardSide = "behind" | "over" | "under";
 /**
  * Where the board stands, in a box of `size`, for her at `her` with the stops `next` to go on to. Behind her it covers no way
  * on, as they all run to her left. Short of room there (the act's first stops), it stands at the sheet's right edge, as
- * high or as low as hides the least: the presses and the ways she chooses among first, then the act's name, and near her.
+ * high or as low as hides the least: the presses and the ways she chooses among first, then the stops past them (`ahead`),
+ * then the act's name, and near her. `near`: it stands by her engine, and its arrow points at her; one farther off has none.
  */
-export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }, next: readonly string[]): Rect & { readonly side: BoardSide } {
+export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }, next: readonly string[], ahead: readonly string[]): Rect & { readonly side: BoardSide; readonly near: boolean } {
   const { w: W, h: H, u, rim } = laid;
   const edge = rim + 8;
   const beside = her.x + 74 * u;
   const [highest, lowest] = [edge, H - edge - size.h];
-  if (W - edge - beside >= size.w) return { x: beside, y: clamp(her.y - 34 * u - size.h / 2, highest, lowest), ...size, side: "behind" };
+  if (W - edge - beside >= size.w) return { x: beside, y: clamp(her.y - 34 * u - size.h / 2, highest, lowest), ...size, side: "behind", near: true };
   const x = W - edge - size.w;
   /** The middle of her engine. */
   const level = her.y - 30 * u;
   const title = titleOf(laid);
   const kept: readonly (readonly [Rect, number])[] = [
     [{ x: her.x - 60 * u, y: her.y - 76 * u, w: 124 * u, h: 92 * u }, 8],
-    ...next.filter((id) => id !== laid.end).map((id) => [pressBox(laid, id, true, ""), 4] as const),
-    ...next.flatMap((id) => way(her, laid.at[id]!, u).map(([px, py]) => [{ x: px - 6 * u, y: py - 6 * u, w: 12 * u, h: 12 * u }, 1] as const)),
-    [{ x: title.x - 12 * title.px, y: title.y - title.px, w: 12 * title.px, h: 1.2 * title.px }, 1],
+    ...next.filter((id) => id !== laid.end).map((id) => [pressBox(laid, id, true, ""), 16] as const),
+    ...next.flatMap((id) => way(her, laid.at[id]!, u).map(([px, py]) => [{ x: px - 6 * u, y: py - 6 * u, w: 12 * u, h: 12 * u }, 3] as const)),
+    ...ahead.map((id) => [pictureOf(laid, id), 2] as const),
+    [{ x: title.x - 12 * title.px, y: title.y - title.px, w: 12 * title.px, h: 1.2 * title.px }, 6],
   ];
   const cost = (y: number): number => kept.reduce((n, [r, weight]) => n + weight * shared({ x, y, ...size }, r), 0) + Math.abs(y + size.h / 2 - level);
   const steps = Math.max(1, Math.ceil((lowest - highest) / 6));
   const ys = Array.from({ length: steps + 1 }, (_, i) => highest + ((lowest - highest) * i) / steps);
   const y = ys.reduce((best, at) => (cost(at) < cost(best) ? at : best));
   const side = x > her.x + 40 * u && y < level && level < y + size.h ? "behind" : y + size.h / 2 < level ? "over" : "under";
-  return { x, y, ...size, side };
+  const gap = side === "over" ? her.y - 72 * u - (y + size.h) : side === "under" ? y - (her.y + 12 * u) : 0;
+  return { x, y, ...size, side, near: gap <= 26 * u };
 }

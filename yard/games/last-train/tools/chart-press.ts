@@ -1,7 +1,7 @@
 // Presses every open stop of the act's chart as a hand does, in Chrome: a mouse, a finger and the keys, on real maps of
 // all three acts from several seeds, and holds that each press takes her to that stop, once, however quickly it is pressed
-// again. Then a stop further on is marked and the mark taken off, and a stop rested on (or held by a finger) says its
-// words. From yard/:
+// again. Then a stop further on is marked by two quick presses as by one, and the mark taken off by a later one; what a
+// finger marked is named on the chart; and a stop rested on (or held by a finger) says its words. From yard/:
 //
 //   pnpm yard play --game last-train --port 4931                       build and serve; it stays up
 //   node games/last-train/tools/chart-press.ts --url http://127.0.0.1:4931/index.html
@@ -93,15 +93,23 @@ for (const { hand, w, h } of HANDS) {
   await page.waitForSelector(plot);
   const at = await middle(page, plot);
   const marked: (string | null)[] = [];
-  for (let i = 0; i < 3; i++) {
-    marked.push(await page.locator(plot).first().getAttribute("aria-pressed"));
-    if (hand === "keys") {
-      await page.locator(plot).first().focus();
-      await page.keyboard.press("Enter");
-    } else await (hand === "mouse" ? page.mouse.click(at.x, at.y) : page.touchscreen.tap(at.x, at.y));
-    await page.waitForTimeout(80);
-  }
-  if (marked.join() !== "false,true,false") wrong.push(`${hand}, ${w} by ${h}: a stop pressed twice was marked ${marked.join(", ")}`);
+  const isMarked = (): Promise<string | null> => page.locator(plot).first().getAttribute("aria-pressed");
+  const press = async (): Promise<void> => {
+    if (hand === "keys") await page.keyboard.press("Enter");
+    else await (hand === "mouse" ? page.mouse.click(at.x, at.y) : page.touchscreen.tap(at.x, at.y));
+  };
+  if (hand === "keys") await page.locator(plot).first().focus();
+  // Two quick presses are one: the second took the mark off again, and a double press seemed to do nothing.
+  await press();
+  await press();
+  await page.waitForTimeout(500);
+  marked.push(await isMarked());
+  const named = await page.locator('[data-region="stop-asked"]').count();
+  if (named !== (hand === "finger" ? 1 : 0)) wrong.push(`${hand}, ${w} by ${h}: a stop marked is named ${named} times on the chart`);
+  await press();
+  await page.waitForTimeout(500);
+  marked.push(await isMarked());
+  if (marked.join() !== "true,false") wrong.push(`${hand}, ${w} by ${h}: a stop pressed twice at once, then once more, was marked ${marked.join(", ")}`);
   if (hand === "finger") {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: at.x, y: at.y }] });
@@ -113,7 +121,7 @@ for (const { hand, w, h } of HANDS) {
     await page.waitForTimeout(600);
   }
   const words = await page.locator('[role="tooltip"]').allInnerTexts();
-  if (!words.some((x) => /on the way you plan/i.test(x))) wrong.push(`${hand}, ${w} by ${h}: a stop rested on said ${JSON.stringify(words)}`);
+  if (!words.some((x) => /foes|water|shop|unknown|wreck|pick-up/i.test(x))) wrong.push(`${hand}, ${w} by ${h}: a stop rested on said ${JSON.stringify(words)}`);
   await context.close();
 }
 await browser.close();

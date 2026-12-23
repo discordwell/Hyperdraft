@@ -137,7 +137,7 @@ describe("a thing's wiki page", () => {
 
   it("is reached from the boss drawn at the end of the map, but for the last act's, whom the wiki names nowhere", () => {
     const waits = (act: number) => {
-      const said = stopSaid({ kinds: {}, paths: [], stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act, "end", "ahead", false);
+      const said = stopSaid({ kinds: {}, paths: [], stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act, "end", "ahead", { marked: false, leaves: 0, taught: false });
       return [said.tip.title, said.page];
     };
     expect(waits(1)).toEqual(["The Hangman Express", "e:hangman"]);

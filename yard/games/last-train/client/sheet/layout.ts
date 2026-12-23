@@ -84,9 +84,11 @@ export function layOut(map: MapFacts, act: number, box: { readonly w: number; re
   const bossW = W * (phone ? 0.19 : 0.2);
   const pad = phone ? 6 : rim + 14;
   const far = W - pad - bossW - (phone ? 24 : 44);
-  // As large as the rows leave room for along the line, and four stops of one row over each other.
+  // As large as the rows leave room for along the line, and four stops of one row over each other, clear of each other
+  // with the track between them in sight. Regression (a player's look, 2026-12-23): on the short chart over a Berth's
+  // cards a full row's stops stood on one another, the two she could go to among them.
   const [head, under] = phone ? [20, 14] : [70, 34];
-  const u = Math.min((((far - W * 0.1) / 10) * (phone ? 0.72 : 0.67)) / 72, (H - rim - head - under) / (66 + 3 * 92));
+  const u = Math.min((((far - W * 0.1) / 10) * (phone ? 0.72 : 0.67)) / 72, (H - rim - head - under) / (66 + 3 * 116));
   const lead = rim + (phone ? 166 : 160) * u;
   const mean = (far - lead) / gaps;
 
@@ -95,7 +97,7 @@ export function layOut(map: MapFacts, act: number, box: { readonly w: number; re
   const top = 66 * u + head;
   const foot = H - rim - under;
   const mid = (top + foot) / 2 + (phone ? 6 : 10);
-  const wide = Math.min((foot - top) / 3, mean * 1.5);
+  const wide = Math.min((foot - top) / 3, mean * 1.7);
   const least = Math.min(wide, 100 * u);
   const y: Record<string, number> = {};
   for (const r of rows) r.forEach((s, i) => (y[s.id] = mid + (i - (r.length - 1) / 2) * wide));
@@ -117,13 +119,15 @@ export function layOut(map: MapFacts, act: number, box: { readonly w: number; re
         return f;
       });
       r.forEach((s, i) => (y[s.id]! += go[i]! * 0.35));
-      for (let i = 1; i < r.length; i++) {
-        const short = least - (y[r[i]!.id]! - y[r[i - 1]!.id]!);
-        if (short > 0) {
-          y[r[i]!.id]! += short / 2;
-          y[r[i - 1]!.id]! -= short / 2;
+      // Over a row of three or four, setting one pair apart may close the pair before it.
+      for (let round = 1; round < 2 * r.length; round++)
+        for (let i = 1; i < r.length; i++) {
+          const short = least - (y[r[i]!.id]! - y[r[i - 1]!.id]!);
+          if (short > 0) {
+            y[r[i]!.id]! += short / 2;
+            y[r[i - 1]!.id]! -= short / 2;
+          }
         }
-      }
       const over = Math.max(0, top - y[r[0]!.id]!);
       const low = Math.max(0, y[r.at(-1)!.id]! - foot);
       for (const s of r) y[s.id]! += over - low;
@@ -238,10 +242,34 @@ export function standing(map: MapFacts, laid: Laid): Stood {
   };
 }
 
+/** The ways she can still take. */
+const liveWays = (stood: Stood): readonly Way[] => stood.ways.filter((w) => w.b !== "" && (w.state === "ahead" || w.state === "open"));
+
+/** The stops a stop still leads to, itself among them: what is left of the act once she has gone there. */
+export function onFrom(stood: Stood, id: string): ReadonlySet<string> {
+  const live = liveWays(stood);
+  const seen = new Set([id]);
+  for (const at of seen) for (const w of live) if (w.a === at) seen.add(w.b);
+  return seen;
+}
+
+/**
+ * The chart as it would stand with her at a stop she can go to: every stop and way ahead that it does not lead to is
+ * shut. The others she can go to now stay as they are.
+ */
+export function wentTo(stood: Stood, id: string): Stood {
+  const on = onFrom(stood, id);
+  const of = Object.fromEntries(Object.entries(stood.of).map(([s, state]) => [s, state === "ahead" && !on.has(s) ? "shut" : state] as const));
+  return { here: id, of, ways: stood.ways.map((w) => (w.state === "ahead" && !on.has(w.a) ? { ...w, state: "shut" } : w)) };
+}
+
+/** Every way ahead of her. */
+export const waysAhead = (stood: Stood): readonly Way[] => stood.ways.filter((w) => w.state === "ahead" && w.b !== "");
+
 /** Every way that still leads to a stop ahead, traced back to her: what resting on the stop lights. */
 export function waysTo(stood: Stood, id: string): readonly Way[] {
   const back = new Set([id]);
-  const live = stood.ways.filter((w) => w.state === "ahead" || w.state === "open");
+  const live = liveWays(stood);
   for (let grown = true; grown; ) {
     grown = false;
     for (const w of live)
@@ -251,6 +279,48 @@ export function waysTo(stood: Stood, id: string): readonly Way[] {
       }
   }
   return live.filter((w) => back.has(w.a) && back.has(w.b));
+}
+
+/**
+ * The stops marked that one way can pass, in the order they were pressed: a mark no way joins to a later one is off.
+ * Regression (a player's look, 2026-12-23): two that could not both be reached both kept their rings, the older one
+ * with no line to it.
+ */
+export function joined(stood: Stood, marks: readonly string[]): readonly string[] {
+  const kept: string[] = [];
+  for (const m of [...marks].reverse()) {
+    const on = onFrom(stood, m);
+    if (kept.every((k) => on.has(k) || onFrom(stood, k).has(m))) kept.unshift(m);
+  }
+  return kept;
+}
+
+/**
+ * The steps of a way planned that are settled, each `a>b`: those every way through her marks takes. On the others she
+ * has yet to choose, and the pencil only shows the levellest. Regression (a player's look, 2026-12-23): one stop marked
+ * drew a whole line through stops she had never picked, though other ways led there too.
+ */
+export function settled(stood: Stood, on: readonly string[], marks: readonly string[]): ReadonlySet<string> {
+  const live = liveWays(stood);
+  const way = [stood.here ?? YARD, ...on];
+  /** How many ways lead from one stop to another. */
+  const known = new Map<string, number>();
+  const many = (a: string, b: string): number => {
+    if (a === b) return 1;
+    const key = `${a}>${b}`;
+    const n = known.get(key) ?? live.reduce((sum, w) => (w.a === a ? sum + many(w.b, b) : sum), 0);
+    known.set(key, n);
+    return n;
+  };
+  const steps = new Set<string>();
+  for (let i = 1, from = way[0]!; i < way.length; i++) {
+    const to = way.slice(i).find((id) => marks.includes(id));
+    if (to === undefined) break;
+    const [a, b] = [way[i - 1]!, way[i]!];
+    if (many(from, a) * many(b, to) === many(from, to)) steps.add(`${a}>${b}`);
+    if (b === to) from = to;
+  }
+  return steps;
 }
 
 /**
