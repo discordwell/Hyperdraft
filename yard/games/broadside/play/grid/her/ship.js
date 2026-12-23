@@ -89,7 +89,7 @@ export const between = (p, { x, z }, by) => { if (!/^torpedo/.test(what(String(b
 /** Where something that comes to a bay goes in: the bay is wide, and it takes the side of it that is nearer to where it comes from. at: the space it was told to strike. Without a bay it is that space */
 export const mouth = (p, at, bay = -1, wide = 24) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -wide, wide)) * p.u, v = b.s * 50 * p.u, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a); return [p.position.x + u * c - v * n, p.position.z + u * n + v * c] }
 /** somebody wanted to see the end: whatever has struck her is over */
-export const stands = (p, anew = false) => { if (anew) { p.holes = []; p.asked = new Map() } for (const b of p.bays) { b.holds = 0; if (!p.asked.has(b.i)) b.aim = { from: LIES, to: LIES, t0: 0 } } p.blows = []; p.fired = []; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
+export const stands = (p, anew = false) => { if (anew) { p.holes = []; p.asked = new Map() } for (const b of p.bays) { b.holds = 0; if (!p.asked.has(b.i)) b.aim = { from: LIES, to: LIES, t0: 0 } } p.blows = []; p.fired = []; p.ready = null; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
 /** This was the last of it: wreck.js. Whoever shows it waits `dying` seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds */
 export function dies(p) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
@@ -214,6 +214,18 @@ const own = (p, [X, Z]) => { const a = -p.rotation.y, c = Math.cos(a), n = Math.
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end }
 /** the seconds a shell is on its way, by how far it goes: one sees it cross; and from one pair of guns of a bay to the next */
 const FLY = (far) => 0.26 + far / 1300, RIPPLE = 0.06
+/** how far the barrels are drawn in, q of the wind-up being over: in, they slam out, and for a breath nothing moves */
+const winds = (q) => (calm ? 0 : lerp(0.34 * smooth(0, 0.34, q), 0, clamp((q - 0.44) / 0.14) ** 2) - 0.05 * smooth(0.56, 0.60, q) * (1 - smooth(0.60, 0.80, q)))
+/** The wind-up of what fires as soon as she is there falls into the end of her way there, and `fire` goes on from it. (The lead, 2026-12-23: "the guns' coming round falls into the time in which she already goes".) list: [{ bay, by: how far off, in the world, that ends which it fires at }]; first: the seconds of the wind-up */
+export function readies(p, list, first) {
+  const all = [...new Map(list.filter((l) => p.bays[l.bay]).map((l) => [l.bay, l])).values()]; p.ready = { t0: clock, first, bays: all.map(({ bay }) => p.bays[bay]) }
+  comes(p, all.map(({ bay, by: [x, z] }) => { const b = p.bays[bay], [dx, dz] = own(p, [p.at0.x + x, p.at0.z + z]); return [b, [b.x + dx, b.s * S + dz]] }), first, clock + first + 1)()
+}
+/** Those that fire come round one after the other, each toward its place, and stand so until then. Gives what is heard of it, for whoever has not heard it yet */
+function comes(p, list, first, until) {
+  const by = Math.min(1, first * 0.2 / NEXT / list.length), ps = list.map(([b]) => aside(p, b.x, b.s * 60)), round = list.map(([b, at], i) => { b.holds = until; return trains(p, b, toward(b, at), i * by) })
+  return () => (p.kind === 'her' ? voice.aims(ps, first, ps.filter((_, i) => round[i]), COMES, NEXT * by) : voice.far(ps[0] ?? 0, 'turns'))
+}
 const DO = {
   /** lines: [[from, to, side, on, bay, onto]] in the world, from the bow: a gun's own cell, the last one it takes, whether somebody lies there, the bay it stands in, and where the small ship lies that it hits. Without them every loaded bay of `side` fires `cells` far, straight out.
    *  THE WIND-UP: the barrels are drawn in, slam out, and for a breath nothing moves. THE BLOW: one bay goes off, all of it, and she gives way; then the next. What it hits is told when the last line of a bay has its turn: her shells are there by then. */
@@ -227,11 +239,11 @@ const DO = {
       const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, onto, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
     }); p.slot = (p.slot + n) % SHOTS
     for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE; if (e.onto && !both) e.fly = Math.max(0.10, there - e.t) /* it is there when its number is */ }) }
-    const ps = rows.map(({ b, s }) => aside(p, b.x, s * 60)); if (p.kind !== 'her') voice.far(ps[0] ?? 0, 'turns')
+    const had = p.ready ? Math.min(first, clock - p.ready.t0) : 0, said = !!p.ready; p.ready = null
     const last = rows.at(-1)?.t ?? 0, len = first + (lands.at(-1) ?? 0) + 1.2; let come = false
-    return { len, f(t) {
-      if (!come) { come = true; const by = Math.min(1, first * 0.2 / NEXT / rows.length), round = rows.map(({ b, guns: [{ l }] }, i) => { b.holds = clock + len + 0.3; return trains(p, b, toward(b, own(p, l.slice(2))), i * by) }); if (p.kind === 'her') voice.aims(ps, first, ps.filter((_, i) => round[i]), COMES, NEXT * by) } // they have come round before they are drawn in
-      for (const { b } of rows) b.draw = calm ? 0 : lerp(0.34 * smooth(0, 0.34, t / first), 0, clamp((t / first - 0.44) / 0.14) ** 2) - 0.05 * smooth(0.56, 0.60, t / first) * (1 - smooth(0.60, 0.80, t / first))
+    return { len: len - had, f(t) { t += had
+      if (!come) { come = true; const round = comes(p, rows.map(({ b, guns: [{ l }] }) => [b, own(p, l.slice(2))]), first, clock + len + 0.3); if (!said) round() } // they have come round before they are drawn in
+      for (const { b } of rows) b.draw = winds(t / first)
       rows.forEach(({ guns, b, s }) => guns.forEach((e, j) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); if (!j) { p.backV -= s * 0.085; p.slideV -= s * 24; b.shot = e.t0; b.back = 1 } p.uni.uGun.value[e.k].set(e.x, s * 62); p.fired[e.k] = e; if (p.kind === 'her') { const side = rows.filter((q) => q.s === s); voice.gun(aside(p, b.x, s * 60), side.findIndex((q) => q.b === b), side.length, j > 0) } else if (!j) voice.far(aside(p, b.x, s * 60), 'gun') }))
       put(p, { hush: t < last + 1.15 ? all : 0 }) } }
   },
@@ -263,7 +275,7 @@ export function frame(camera, seconds) {
 function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40, b.rise * 20, b.what ? b.what.position.z : 0]), p.tube.open * 40, p.tube.what ? p.tube.what.position.x * 4 : 0, ...p.slabs.map((q) => (q.on ? -1 : q.t0 == null ? 0 : clock * 9))]), adrift.size ? clock * 9 : 0], clock, 5) }
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
-  step(p); sway(p, late(p, dt), dt)
+  step(p); if (p.ready) { const q = (clock - p.ready.t0) / p.ready.first; if (q > 3) p.ready = null; else for (const b of p.ready.bays) b.draw = winds(q) } sway(p, late(p, dt), dt)
   p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
