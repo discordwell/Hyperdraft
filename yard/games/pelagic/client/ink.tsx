@@ -159,18 +159,18 @@ function Gem(props: { readonly card: number; readonly colour: Colour; readonly d
   );
 }
 
-/** How large the drop is that says what a card of the hand goes into the ink as, and how far over the card it stands, in px. */
-const BEAD = { desk: { r: 15, over: 7 }, phone: { r: 11, over: 4 } } as const;
+/** How large the drop is that says what a card of the hand goes into the ink as, how far over the card it stands, and how far over the row a card comes up, in px. */
+const BEAD = { desk: { r: 15, over: 7, up: 120 }, phone: { r: 11, over: 4, up: 16 } } as const;
 /**
  * What each card of the hand would do in the ink, over it, while her ink wants one or is pointed at: the picture her arm shows once
  * the card is held, of all three where it has no colour (a stranger's run, 2026-12-23: "How do I tell the ink colour of a card in my hand?").
  */
-export function InkBeads(props: { readonly cards: readonly { readonly uid: number; readonly clouds: readonly Colour[]; readonly rect: Rect }[]; readonly phone: boolean }) {
-  const { cards } = props;
-  const { r, over } = BEAD[props.phone ? "phone" : "desk"];
+export function InkBeads(props: { readonly cards: readonly { readonly uid: number; readonly clouds: readonly Colour[] }[]; readonly hand: Rect; readonly phone: boolean }) {
+  const { cards, hand, phone } = props;
+  const { r, over, up } = BEAD[phone ? "phone" : "desk"];
   const el = useRef<HTMLCanvasElement>(null);
-  const [l, t] = [Math.min(...cards.map((c) => c.rect.x)), Math.min(...cards.map((c) => c.rect.y)) - over - r * 1.6];
-  const [w, h] = [Math.max(...cards.map((c) => c.rect.x + c.rect.w)) - l, Math.max(...cards.map((c) => c.rect.y)) - over + r * 1.6 - t];
+  // Over the whole hand, and as high as a card of it comes up.
+  const t = hand.y - up - over - r * 2, [w, h] = [hand.w, up + over + r * 4];
   const latest = useRef(cards);
   latest.current = cards;
   useEffect(() => {
@@ -184,17 +184,21 @@ export function InkBeads(props: { readonly cards: readonly { readonly uid: numbe
     const draw = (): void => {
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, w, h);
-      for (const { clouds, rect } of latest.current) {
+      for (const { uid, clouds } of latest.current) {
+        // Where the card is seen now: come up, or gone aside for one that has.
+        const card = document.querySelector(`[data-raised="${uid}"]:not([data-fx])`) ?? document.querySelector(`[data-hand-card="${uid}"] [data-aside]`);
+        if (card === null) continue;
+        const rect = designRect(card);
         const all = clouds.length === 0 ? COLOURS : clouds;
         const q = all.length === 1 ? r : r * 0.86;
-        all.forEach((x, i) => inkPainter.bead(g, x, { x: rect.x + rect.w / 2 - l + (i - (all.length - 1) / 2) * q * 1.8, y: rect.y - over - t }, q));
+        all.forEach((x, i) => inkPainter.bead(g, x, { x: rect.x + rect.w / 2 - hand.x + (i - (all.length - 1) / 2) * q * 1.8, y: rect.y - over - t }, q));
       }
       on = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(on);
-  }, [w, h, l, t, r, over]);
-  return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: l, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
+  }, [w, h, hand.x, t, r, over]);
+  return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: hand.x, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
 }
 
 export function Ink(props: Props) {
