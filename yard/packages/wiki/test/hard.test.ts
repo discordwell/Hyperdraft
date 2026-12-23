@@ -34,13 +34,13 @@ describe("the page a run is planned from", () => {
 
   it("says what a fight and a boss heal on Hard beside what they heal on Regular", () => {
     const { healAfterCase: after, bossHealMissing: boss } = delve.content.economy;
-    expect([after, boss]).toEqual([{ regular: 18, hard: 12 }, { regular: 10000, hard: 9000 }]);
-    // 2026-12-23: an act may state its own (core `ActDef.healAfterCase`), as Delve!'s later two do.
-    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (on Hard 12 in Act 1, 8 in Act 2 and 6 in Act 3).");
-    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 12 in Act 1 and 8 in Act 2, then nine tenths of the rest.");
-    // Where every act heals the same it is one number.
-    const same = { ...delve, content: { ...delve.content, acts: delve.content.acts.map(({ healAfterCase: _, ...a }) => a) } } as unknown as Game;
-    expect(linesOf(planOf(same, "Delve!", delvePlan), "hollow")).toContain("Heals 18 health (12 on Hard).");
+    expect([after, boss]).toEqual([{ regular: 18, hard: 6 }, { regular: 10000, hard: 9000 }]);
+    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (6 on Hard).");
+    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 6, then nine tenths of the rest.");
+    // 2026-12-23: an act may state its own (core `ActDef.healAfterCase`).
+    const apart = { ...delve, content: { ...delve.content, acts: delve.content.acts.map((a) => ({ ...a, healAfterCase: { regular: 18, hard: [12, 8, 6][a.act - 1]! } })) } } as unknown as Game;
+    expect(linesOf(planOf(apart, "Delve!", delvePlan), "hollow")).toContain("Heals 18 health (on Hard 12 in Act 1, 8 in Act 2 and 6 in Act 3).");
+    expect(linesOf(planOf(apart, "Delve!", delvePlan), "boss")).toContain("Heals all the health you have lost. On Hard it heals 12 in Act 1 and 8 in Act 2, then nine tenths of the rest.");
     // A fight that heals nothing on either has no such line, and its boss gives back a share alone.
     const quiet = planOf(beast, "Everybody Back In", beastPlan);
     expect(linesOf(quiet, "boss")).toContain("Heals all the health you have lost (nine tenths of it on Hard).");
@@ -52,7 +52,7 @@ describe("the page a run is planned from", () => {
     const at = html.indexOf('id="on-hard"');
     expect(at).toBeGreaterThan(0);
     const said = words(html.slice(at, html.indexOf("</article>", at)));
-    for (const line of ["The map and every chance on this page are the same as on Regular, except for Act 1's first fights: Hard has its own.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
+    for (const line of ["The map and every chance on this page are the same as on Regular, except for Act 1's first fights: Hard has its own.", "Your deck also holds Rubble.", "After a fight you heal 6, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
     const taken = html.indexOf('class="pl-taken"');
     expect(html.slice(taken, html.indexOf("</p>", taken))).toContain('<a href="#on-hard">');
     expect(taken).toBeLessThan(html.indexOf('class="pl-view"'));
@@ -78,7 +78,7 @@ describe("the page a run is planned from", () => {
   });
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one or two", () => {
-    expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["In Acts 2 and 3 more come in on turn two, and the wall behind you opens."]);
+    expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["Wounds heal slower. In Acts 2 and 3 more come in on turn two, and the wall behind you opens."]);
     for (const [game, who] of [[delve, "one more foe"], [beast, "one to two more foes"]] as const) {
       const fights = Object.values(game.content.cases), some = fights.filter((c) => c.hardWaves !== undefined);
       expect(onHard(game, fights.map((c) => c.id))).toContain(`${some.length} of the ${fights.length} fights bring in ${who}, as each fight's own page says.`);

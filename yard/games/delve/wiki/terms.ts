@@ -652,7 +652,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["tools?"],
       short: "A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Some cards lift your tools or count them.",
-      page: [`The tools are ${listed(TOOLS)}.`, "Temper, the Anvil and some other cards lift or repeat the tools to their right, and say so.", "Temper counts the tools to its right, one laid on the last block to dig among them, and lifts them more each turn it stands.", "Sharpen makes the next card a tool for that Work alone, whatever it is."],
+      page: [`The tools are ${listed(TOOLS)}.`, "Temper, the Anvil and some other cards lift or repeat the tools to their right, and say so.", "Temper lifts them more each turn it stands, one laid on the last block to dig among them.", "Sharpen makes the next card a tool for that Work alone, whatever it is."],
       rules: ["course.temper-row", "course.count"],
     }),
     row({
@@ -1049,7 +1049,7 @@ export const terms: GameTerms = {
         "One sleeps in the rock beside each fight's seam. It first acts in the foes' turn of the turn after the Work that woke it.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
         "What the winning Work wakes goes on ahead and waits with the act's boss.",
-        "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one bigger instead: by a size for a fight won, by health for a dig on.",
+        "One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one bigger instead: by a size for a fight won, by health, and harder hits with it, for a dig on.",
         `In the boss's fight it steps in front of him ${stepsInWords(noiseTuning(game))}. What is left of that Work lands on it, and it does not act that turn.`,
         "A notch on the boss's bar shows where, with its figure over it. A single hit that takes all he has left still wins the fight, and it never comes.",
         "Brace the Door keeps what its own Work wakes out until the next turn starts, and holds who waits with the boss for a turn if it activates first.",

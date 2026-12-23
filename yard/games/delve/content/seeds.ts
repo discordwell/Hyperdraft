@@ -54,10 +54,13 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "drawedge", says: "Temper lifts tools. Lay your best after Sharpen." },
     { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
   ],
+  // 2026-12-23: with Lamp in the Eyes or Dazzle, 10 of 16 of the quick player's runs on Hard ended in Act 1 (9 of 16 where a won fight gave
+  // back 12 and not 6), for neither lights a third light. Over the same 8 starts each, 1 ended with the jar, 1 with Moonstone, 2 with
+  // the Niche and 4 with Waymark.
   lightroom: [
     { card: "glowworm", says: "With the jar and your Lampstone lit, every card gains." },
-    { card: "ineyes", says: "The Room is a light, and this hits harder for each one lit." },
-    { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
+    { card: "moonstone", says: "With the Room, three lights: every card after them gains." },
+    { card: "niche", says: "A wall beside it holds a light, and the Room counts it." },
   ],
   burst: [
     { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },

@@ -33,7 +33,10 @@ function countsOf(key: KindKey, own: number): Game {
   const { onBuild, ...rest } = level(d);
   const built = of(onBuild ?? []);
   const data: CourseCardData = { ...rest, ops: of(d.ops), ...(built.length === 0 ? {} : { onBuild: built }) };
-  return { ...PACK, content: { ...PACK.content, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
+  // Temper's step by metal is the tuning's (2026-12-23).
+  const tuning = PACK.content.tuning as Game["content"]["tuning"] & { readonly mech: { readonly course: object } };
+  const mech = { ...tuning.mech, course: { ...tuning.mech.course, temperPer: stepsAt(COURSE_TUNING.temperPer, own) } };
+  return { ...PACK, content: { ...PACK.content, tuning: { ...tuning, mech } as Game["content"]["tuning"], cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
 }
 
 /** The numbers Raise the Fold's walls gained, block by block, in the last Work. */

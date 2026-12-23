@@ -37,18 +37,18 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
   it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
     const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
-    // 2026-12-23: Acts 2 and 3 give back less than Act 1 (content/index.ts `HARD_HEALS`), and the page says each.
-    expect(said).toContain("A won fight gives back 12 health, 8 in Act two and 6 in Act three, not 18.");
+    // 2026-12-23: the same in every act (content/index.ts `HARD_HEALS`).
+    expect(said).toContain("A won fight gives back 6 health, not 18.");
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
     // As asked, 2026-12-23, word for word (content/second.ts).
-    expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
+    expect(said).toContain("Wounds heal slower. In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
   });
 
   // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
   it("says what Hard does in a line of its own, before Hard is picked", () => {
-    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> In Acts 2 and 3 more come in on turn two, and the wall behind you opens\.<\/p>/);
+    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> Wounds heal slower\. In Acts 2 and 3 more come in on turn two, and the wall behind you opens\.<\/p>/);
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
