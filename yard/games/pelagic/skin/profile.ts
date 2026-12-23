@@ -233,21 +233,22 @@ function schoolOf(id: string, member: string, school: T.Object3D[], scale: numbe
   return group
 }
 
-/** A run of cups, those of one width in one stroke: their rings, and the wells in them. */
-function ringed({ path, cups, color, belly }: Part, scale: number, x: number, y: number) {
+/** A run of cups, those of one width in one stroke: their rings, and the wells in them on the same path. */
+function ringed({ path, cups, color, belly }: Part, key: string, scale: number, x: number, y: number) {
   const rows = new Map<number, string>(), last = new Map<number, XY>()
   path.forEach((v, i) => {
     const w = 2*Math.max(1,Math.round(cups![i]!*scale)), u = Math.round((v.x-x)*scale), h = Math.round((y-v.y)*scale), at = last.get(w)
     rows.set(w, (rows.get(w) ?? '') + `${at ? `m${u-at[0]} ${h-at[1]}` : `M${u} ${h}`}h0`)
     last.set(w, [u,h])
   })
-  const all = (ink: string, k: number) => `<g stroke="${ink}">${[...rows].map(([w,d]) => `<path stroke-width="${round(w*k)}" d="${d.replaceAll(' -','-')}"/>`).join('')}</g>`
-  return `<g fill="none" stroke-linecap="round">${all(color,1)}${all(belly!,.46)}</g>`
+  const lines = [...rows].map(([w,d],i) => ({ w, d: d.replaceAll(' -','-'), id: `${key}r${i}` }))
+  const all = (ink: string, k: number) => `<g stroke="${ink}">${lines.map(({ w, id }) => `<use href="#${id}" stroke-width="${round(w*k)}"/>`).join('')}</g>`
+  return `<defs>${lines.map(({ d, id }) => `<path id="${id}" d="${d}"/>`).join('')}</defs><g fill="none" stroke-linecap="round">${all(color,1)}${all(belly!,.46)}</g>`
 }
 
 /** One outline in its coat, and bare. */
 function painted(part: Part, key: string, scale: number, x: number, y: number) {
-  if (part.cups) return { paint: ringed(part,scale,x,y), shape: '' }
+  if (part.cups) return { paint: ringed(part,key,scale,x,y), shape: '' }
   const { color, belly, finish } = part
   const bounds = new T.Box3().setFromPoints(part.path)
   const span = bounds.getSize(new T.Vector3())

@@ -53,7 +53,9 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
   if (view.young !== null && alone === null && takes(young)) {
     put(DROP.way("whole"), playKey(card));
     put(DROP.way("young"), young);
-  } else if (alone !== null || names.length === 0) put(DROP.stage, alone ?? playKey(card));
+    // Whole it would name somebody, and can be paid for: the water means neither, and it waits there till one is pressed (naming.tsx).
+  } else if (alone !== null && names.some((d) => at.has(d))) put(DROP.way("young"), alone);
+  else if (alone !== null || names.length === 0) put(DROP.stage, alone ?? playKey(card));
   else if (most > 1 || least === 0) {
     const go = (named: readonly string[]): ActionKey | null => (takes(playKey(card, named)) ? playKey(card, named) : null);
     return { at, any: { of: last ? marked : names, most, go } };
@@ -64,7 +66,7 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
 
 /** The bubbles a card that may come young is shown in: both, or the one she can pay for. */
 export const waysOf = (plays: Plays, view: Pick<HandView, "young">): readonly ("whole" | "young")[] =>
-  view.young === null ? [] : plays.at.has(DROP.way("whole")) ? ["whole", "young"] : plays.at.get(DROP.stage)?.endsWith(">young") === true ? ["young"] : ["whole"];
+  view.young === null ? [] : plays.at.has(DROP.way("whole")) ? ["whole", "young"] : plays.at.has(DROP.way("young")) ? ["young"] : plays.at.get(DROP.stage)?.endsWith(">young") === true ? ["young"] : ["whole"];
 
 /**
  * The play to show while the card is held: what it would do where it is, or, picked up or over open water, what it would do

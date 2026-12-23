@@ -26,13 +26,15 @@ export const ONES = [
   "turn.start", "turn.hunt", "card.play", "lay", "unlay", "leave", "rise", "room", "eat.big", "vent.small", "vent.big", "hit.heavy", "stung", "dazzle",
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  // What a card does, on its way and where it lands (client/works.ts)
+  "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
   "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
-  // A boss's, each of which turns its fight but the last two: his sword breaks, his pack goes mad, her lamp goes out; her jaws shut on one, his arm brings him one
+  // A boss's, each of which turns its fight but the last two: his sword breaks, he cannot stop bleeding, her lamp goes out; her jaws shut on one, his arm brings him one
   "boss.sword", "boss.mad", "boss.dark", "boss.jaws", "boss.meal",
   // Mother Holdfast's: an arm of hers takes hold and stays, and she lets go of one to close all of them
   "boss.holds", "boss.closes",
@@ -46,9 +48,13 @@ export const ONES = [
 ] as const;
 export type One = (typeof ONES)[number];
 
-/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
-export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+/** An end (client/ends.ts): the blow that fells a hunter, the way its body goes, or Maren's, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.hers", "end.lands", "end.settles"] as const;
 export type EndSound = (typeof ENDS)[number];
+
+/** A boss comes into its hunt (client/looms.ts `loomsHeard`): the hush while the light goes, its shape as it passes, and each in its own way. */
+export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets"] as const;
+export type LoomSound = (typeof LOOMS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
@@ -61,13 +67,17 @@ export const HANDS = [
 ] as const;
 export type Hand = (typeof HANDS)[number];
 
+/** The places she stops at, heard while she looks round and nothing is pressed (murmurs.ts says where and how often): what lives there, and the sea beyond. */
+export const MURMURS = ["place.picks", "place.nips", "place.jaw", "place.bubbles", "place.sleeps", "place.hoop", "place.settles", "place.old", "place.whale"] as const;
+export type Murmur = (typeof MURMURS)[number];
+
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | Gather | Hand;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | LoomSound | Gather | Hand | Murmur;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...LOOMS, ...rungs(RUNGS.slice(3)), ...GATHERS, ...MURMURS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -225,7 +235,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   mech: "picked",
   // The same sound as the fall's `arrives`: a kin told by both is heard once.
   arrived: ["kin.comes"],
-  encounterStarted: ["fight.start"],
+  // Heard with the way in it is (client/beats.tsx): a boss's is its own.
+  encounterStarted: "silent",
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "silent",

@@ -91,6 +91,35 @@ describe("a new run", () => {
     expect(p.did.reload).toHaveBeenCalledTimes(1);
   });
 
+  // Regression (Harrow's page proved with two real builds, 2026-12-23): on a line that took 0.6 s to answer, the run began
+  // on the old build though the page had known of the newer one since the last run's end.
+  it("waits for a slow line where a newer build is known of, and begins here only where none answers at all", async () => {
+    const p = page();
+    p.at.idle = false;
+    p.site.now = B;
+    void p.newest.look();
+    await pass(HOLDS_MS);
+    let answer = (_: BuildFile | null): void => {};
+    p.site.now = new Promise<BuildFile | null>((on) => (answer = on)) as never;
+    p.newest.begin(HARD, p.here);
+    await pass(WAIT_MS + 200);
+    expect(p.here).not.toHaveBeenCalled();
+    answer(B);
+    await pass();
+    expect(p.did.reload).toHaveBeenCalledTimes(1);
+    expect(p.left()).toEqual(HARD);
+    const gone = page();
+    gone.at.idle = false;
+    gone.site.now = B;
+    void gone.newest.look();
+    await pass(HOLDS_MS);
+    gone.site.now = undefined;
+    gone.newest.begin(HARD, gone.here);
+    await pass(GOES_MS);
+    expect(gone.here).toHaveBeenCalledTimes(1);
+    expect(gone.did.reload).not.toHaveBeenCalled();
+  });
+
   it("is taken back by what he presses next, whether the page still asks or has begun to go", async () => {
     const p = page();
     p.site.now = B;

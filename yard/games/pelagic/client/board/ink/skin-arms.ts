@@ -137,11 +137,11 @@ export function reach(i: number, n: number, m: Measure, slot: Slot, o: Doing): P
 export type Tint = { readonly cols: readonly string[]; /** How far down from its end the colour has come, 0 to 1. */ readonly fill: number };
 
 /** An arm drawn along its points, from `from` to `to` of them: line, body, light, spots and suckers, and a card's colour running down it. */
-export function limb(g: G, act: Act, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number }): void {
+export function limb(g: G, act: Act, pts: readonly Pt[], o: { readonly up: number; readonly clock: number; readonly side: 1 | -1; readonly alpha?: number; readonly dusk?: number; readonly tint?: Tint | null; readonly from?: number; readonly to?: number; /** How much thicker than one that holds a card. */ readonly thick?: number }): void {
   const n = pts.length - 1;
   const [from, to] = [o.from ?? 0, o.to ?? n];
   const base = lerp(15, 25, o.up);
-  const wide = (u: number): number => (u < 0.56 ? lerp(base, lerp(12, 17, o.up), u / 0.56) : lerp(lerp(12, 17, o.up), 6.5, ((u - 0.56) / 0.44) ** 0.9));
+  const wide = (u: number): number => (o.thick ?? 1) * (u < 0.56 ? lerp(base, lerp(12, 17, o.up), u / 0.56) : lerp(lerp(12, 17, o.up), 6.5, ((u - 0.56) / 0.44) ** 0.9));
   const way = pts.map((q, i) => {
     const a = pts[Math.max(0, i - 1)]!;
     const b = pts[Math.min(n, i + 1)]!;

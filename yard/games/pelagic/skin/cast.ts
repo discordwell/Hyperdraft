@@ -59,7 +59,9 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   model.material.uniforms['pale'] = pale
   // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Prams).
   const [glass, gloom] = [{ value: 0 }, { value: 0 }]
-  Object.assign(model.material.uniforms, { glass, gloom })
+  // How much of it is only its shape against the water: all but what shines on it by itself.
+  const shape = { value: 0 }
+  Object.assign(model.material.uniforms, { glass, gloom, shape })
   const cases = new Set<T.Material>()
   model.root.traverse(node => { if (node instanceof T.Mesh && node.material !== model.material && node.parent instanceof T.Mesh) { cases.add(node.material); node.renderOrder = 9 } })
   model.material.vertexShader = wetVertex
@@ -98,12 +100,13 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
       })
     },
     // The fight holds a posture of its own making, and tints the whole animal by it.
-    hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0) {
+    hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0, shaped = 0) {
       for (const { part, at, turn } of loose) { part.position.copy(at); part.quaternion.copy(turn) }
       loose = []
       model.hold(m)
       glass.value = clear
       gloom.value = dark
+      shape.value = shaped
       // Clear, it is laid over the water after what is solid of it, and its case last, so that only its edge shows through.
       for (const mat of [model.material, ...cases]) if (mat.transparent !== clear > .01) {
         mat.transparent = clear > .01
@@ -144,7 +147,7 @@ const wetVertex = `
   }`
 const wetFragment = `
   uniform float time;
-  uniform float pale, glass, gloom;
+  uniform float pale, glass, gloom, shape;
   uniform vec3 light;
   varying vec4 dye;
   varying vec3 pos, N;
@@ -192,5 +195,5 @@ const wetFragment = `
     c = mix(c,vec3(.92,.96,.81),rim*rim*.81);
     if (dye.a>1.5 && dye.a<2.5)
       c = mix(vec3(.87,.81,.85),c,.74+.26*cos(time*5.+pos.x*.32));
-    gl_FragColor = clear(wan(c),n);
+    gl_FragColor = clear(mix(wan(c),vec3(.012,.035,.045),shape),n);
   }`
