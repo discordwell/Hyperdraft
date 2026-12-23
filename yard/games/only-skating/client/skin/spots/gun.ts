@@ -71,7 +71,7 @@ const set: SpotSet = {
     words(tank, burnt ? P.scrap : P.linen, '9', 4, 184, 107, 58, r, .16);
     rod(tank, iron, [-78, 238, 26], [-78, 252, 26], 36); if (burnt) { box(tank, iron, -110, 290, 20, 10, 74, 66, 0, .4); }
     // The gun: sleeve, barrel, and the brake at the top of it.
-    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 372;
+    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 316;
     loft(gun, P.shadow, [[-14, 76, 70], [18, 72, 66], [44, 56, 54]], .8, 0, 0, 10);
     rod(gun, burnt ? P.shadow : steel, [0, 20, 0], [0, tall, 0], B, B*.86, 12); rod(gun, iron, [0, 40, 0], [0, 128, 0], B+10, B+9); for (const a of [44, 122, tall*.62]) rod(gun, P.rubbed, [0, a, 0], [0, a+7, 0], B+13-(a>200 ? 9 : 0));
     if (!burnt) { rod(gun, iron, [0, tall-54, 0], [0, tall, 0], 45); for (const a of [-42, -26]) box(gun, P.deep, 0, tall+a, 40, 54, 8, 12); rod(gun, P.rubbed, [0, tall-2, 0], [0, tall+3, 0], 46); }
@@ -81,13 +81,13 @@ const set: SpotSet = {
     }
     // The letters. Each takes its turn to burn.
     const letters = burnt ? [...'OWE'].map((letter, i) => {
-      const at = 352-i*96, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, P.rubbed, letter, 0, 0, 0, 70, () => .5, .19); words(hot, 0xffd98a, letter, 0, 0, 0, 70, () => .5, .19);
-      const glow = halo(hot, 96, [0, 0, -30], '.9,.3,.06', clock, .7), lick = flames(hot, 92, 60, [0, 56, 8], clock, .8, i); hot.visible = false;
+      const at = 352-i*96, cold = k.part(gun, 0, at, 46), hot = k.part(gun, 0, at, 49) as Group; words(cold, P.wax, letter, 0, 0, 0, 66, () => .5, .2); words(hot, P.wick, letter, 0, 0, 2, 66, () => .5, .2); cold.scale.x = hot.scale.x = 1.5;
+      const glow = halo(hot, 84, [0, 0, 4], '.9,.3,.06', clock, .5), lick = flames(hot, 52, 104, [0, 22, 14], clock, .7, i); hot.visible = false;
       return { hot, glow, lick, at };
     }) : [];
 
     // ---- him ----
-    const HIGH = { x: .385, y: .15 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
+    const HIGH = { x: .385, y: .205 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
     const cordTo = (dx: number, dy: number): Pt[] => [[14, -44, 0], [40+dx*.3, -90+dy*.3, 10], [-16+dx*.7, -120+dy*.7, 14], [dx, dy, 0]];
     if (!burnt) { floater(body); cord(line, P.ochre, cordTo(20, -170), 3); }
     else {
@@ -116,12 +116,12 @@ const set: SpotSet = {
 
     let near_ = 0;
     const float = (time: number): void => {
-      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.2*e });
+      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.15*e });
       body.rotation.z = (time === 0 ? .06 : .06+.05*Math.sin(time*.7)); body.position.y = time === 0 ? 0 : 9*Math.sin(time*.9); line.visible = n<.2; line.position.y = body.position.y*.6;
     };
     float(0);
     return {
-      play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*(t>=1 ? .7 : 1)); }) }
+      play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*.62); }) }
         : { floater: (t) => { near_ = t; float(clock.value); } },
       idle(time) { clock.value = time; if (!burnt) float(time); },
     };

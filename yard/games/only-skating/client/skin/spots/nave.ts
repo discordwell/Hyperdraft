@@ -53,7 +53,7 @@ const set: SpotSet = {
     const wall = k.back(-3.2), W = 1000*(U-.5)*2.18;
     box(wall, P.deep, 0, 130, -30, 3400, 1100, 40);
     for (let i = -9; i <= 9; i++) if (Math.abs(i*150-W)>230) { rod(wall, P.shadow, [i*150, -300, 20], [i*150, 620, 20], 17, 17, 6); for (let j = 0; j<3; j++) plate(wall, P.shadow, [[i*150+18, 60+j*220], [i*150+75, 170+j*220], [i*150+132, 60+j*220], [i*150+122, 60+j*220], [i*150+75, 148+j*220], [i*150+28, 60+j*220]], 4, 12, 0); }
-    pasted(wall, drawing([512, 768], glass), [{ at: [W, 150, 6], w: 436, h: 654, light: 1 }], tagged ? [.62, .5, .56] : [1.02, .98, 1.04], .35);
+    pasted(wall, drawing([512, 768], glass), [{ at: [W, 150, 6], w: 436, h: 654, light: 1 }], tagged ? [.5, .4, .5] : [1.02, .98, 1.04], .35);
     for (const [a, h] of [[-224, 640], [-73, 700], [73, 700], [224, 640]] as const) { rod(wall, P.stone, [W+a, -190, 14], [W+a, h-250, 14], 13, 13, 8); box(wall, P.slate, W+a, -186, 14, 40, 22, 34); }
     box(wall, P.slate, W, -186, 12, 520, 24, 40);
     const beam = glow(k.pin(U, .45, .6), 1150, 760, [250, -40, 0], '1.,.34,.52', 'float a=q.x-.52*(1.-st.y)*2.+.72, d=abs(a); vec3 g=texture2D(smog,vec2(q.x*.2-q.y*.12+time*.003,q.y*.13)).rgb; s=.26*(1.-smoothstep(.0,.42,d))*smoothstep(0.,.3,st.y)*smoothstep(1.,.72,st.y)*(.5+g.g)*(.6+.4*sin(a*15.));');
@@ -89,7 +89,7 @@ const set: SpotSet = {
     for (const [a, z] of [[-1, 40], [1, 40], [-.3, -70], [.35, 78]] as const) cord(swing, P.iron, [[a*26, -240, 0], [a*(a*a>.5 ? 150 : 130), D+52, z]], 4.4, false);
     loft(swing, P.rubbed, [[D-128, 34, 34], [D-118, 58, 58], [D-84, 118, 104], [D-34, 158, 132], [D+10, 168, 138], [D+26, 162, 134]]); loft(swing, P.bronze, [[D+22, 172, 142], [D+34, 176, 144], [D+44, 168, 138]]);
     loft(swing, P.tomb, [[D+42, 158, 130], [D+76, 146, 120], [D+112, 104, 88], [D+134, 58, 52], [D+146, 40, 38], [D+170, 34, 32], [D+184, 8, 8]]); egg(swing, P.brass, 0, D+192, 0, 13, 15, 13);
-    for (let i = 0; i<9; i++) { const a = -1.2+i*.3, s = Math.sin(a), c = Math.cos(a); egg(swing, P.vigil, s*142, D+72, c*117+4, 11, 15, 6); egg(swing, P.brass, s*166, D-4, c*136+3, 8, 8, 6); if (i%2) egg(swing, P.vigil, s*98, D+112, c*82+6, 7, 10, 5); }
+    for (let i = 0; i<9; i++) { const a = -1.2+i*.3, s = Math.sin(a), c = Math.cos(a); egg(swing, tagged ? P.deep : P.vigil, s*142, D+72, c*117+4, 11, 15, 6); egg(swing, P.brass, s*166, D-4, c*136+3, 8, 8, 6); if (i%2) egg(swing, tagged ? P.deep : P.vigil, s*98, D+112, c*82+6, 7, 10, 5); }
     for (const s of [-1, 1]) loft(swing, P.brass, [[D-150, 11, 11], [D-128, 24, 24]]);
     const smoke = glow(swing, 420, 520, [30, D+250, 60], '.42,.36,.5', 'vec2 p=vec2(q.x*.3-.1*st.y*st.y,st.y*.28-time*.02); float n=texture2D(smog,p).r*.6+texture2D(smog,p*2.3).g*.5; s=.62*smoothstep(.38,.8,n)*(1.-smoothstep(.1,.35+.6*st.y,abs(q.x-.2*st.y)))*smoothstep(0.,.12,st.y)*(1.-st.y);');
     const ember = glow(swing, 460, 320, [0, D+70, 100], '1.,.3,.45', 's=.2*pow(max(0.,1.-length(q)),2.);');
@@ -141,7 +141,8 @@ const set: SpotSet = {
       };
     }
     const clock = (beam.mesh.material as T.ShaderMaterial).uniforms['time']!, wind = (smoke.mesh.material as T.ShaderMaterial).uniforms['time']!;
-    const pose = (time: number) => { swing.rotation.z = time === 0 ? .1 : .13*Math.sin(time*.62+.88); clock.value = wind.value = time; ember.on = time === 0 ? 1 : .85+.15*Math.sin(time*3.7); };
+    const pose = (time: number) => { swing.rotation.z = tagged ? .02 : time === 0 ? .1 : .13*Math.sin(time*.62+.88); clock.value = wind.value = time; ember.on = tagged ? 0 : time === 0 ? 1 : .85+.15*Math.sin(time*3.7); };
+    if (tagged) smoke.on = 0; // it is an exhibit now: put out, and not to swing
     pose(0);
     return { play, idle: pose };
   },
