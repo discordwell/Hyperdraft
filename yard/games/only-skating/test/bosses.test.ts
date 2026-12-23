@@ -188,18 +188,19 @@ describe("Suet the Cook", () => {
   it("has the next pot brought as her turn ends, hotter, by a Greedygut who stands before him and hits her as he comes", () => {
     const s = having(start("a2-boss"), 0, 150);
     const after = endTurn(game, s, "thing").state;
-    expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([300, [foe("brute"), foe("cook")]]);
+    expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([POT.heat[1] + POT.more[1], [foe("brute"), foe("cook")]]);
     // The splash, whoever brings it, and Suet's own cleaver, less the Block she had: the two who stood there are gone.
     expect(after.run.hp).toBe(90 - 1 - (POT.swing[1] + Math.round(4 * LEVEL[2].boss.hit) - viewOf(s).closing.next));
   });
   it("gets hotter for each turn she leaves it", () => {
-    expect(heat(ride(having(start("a2-boss"), 99)))).toBe(200);
+    expect(heat(ride(having(start("a2-boss"), 99)))).toBe(POT.heat[1] + POT.grows[1]);
   });
   it("lets go of her when it goes over, whoever had hold of her", () => {
     const held = ride(having(start("a2-boss"), 200));
     expect(viewOf(held).marks.grabbedBy).not.toBeNull();
-    const s = having(held, 200, 200);
-    expect(viewOf(s).thing?.each).toBe(200);
+    const now = POT.heat[1] + POT.grows[1];
+    const s = having(held, 200, now);
+    expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
   });
   it("cooks four and no more: after the last he stands in the open", () => {

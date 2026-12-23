@@ -4,6 +4,7 @@
 
 import { CURVE } from "./pace.ts";
 import { RULE } from "./skin/inks.ts";
+import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -119,4 +120,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
