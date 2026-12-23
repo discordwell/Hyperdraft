@@ -26,6 +26,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
+import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { BLOW, blowSaid } from "../../mechanics/words.ts";
 import { reachOf, tallOf } from "./outline.ts";
@@ -35,14 +36,19 @@ import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { CAST_AT, inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
+type Size = DesignBox["size"];
 
 /** What is left at the page's edge, and between two things a thumb presses. */
 const EDGE = 6;
 /** What of the leaf is left beside the picture's frame. */
 const RIM = 8;
 const TAP = PHONE.tap;
+/** What the edge of the book and its tabs take at the right. */
+const EDGE_W = PHONE_EDGE;
 /** A foe's plate, one row of health and one of marks, and the room its intent takes over its head. */
 const PLATE_H = 50;
+/** Her heart, before her health. */
+const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
 const PLATE_TALL = 60;
 const INTENT_H = 33;
@@ -64,15 +70,17 @@ type Parts = {
 
 const clamp = (n: number, lo: number, hi: number): number => Math.round(Math.max(lo, Math.min(hi, n)));
 
-function partsOf({ w: W, h: H }: DesignBox["size"]): Parts {
-  return H > W ? upright(W, H) : sideways(W, H);
+function partsOf(size: Size): Parts {
+  const { w: W, h: H } = size, from = roomFrom(size);
+  return H > W ? upright(W, H, from) : sideways(W, H, from);
 }
 
-function sideways(W: number, H: number): Parts {
-  const top = PHONE.bar + 4, her = 146, end = 108, hero = clamp(W * 0.205, 142, 200), x = EDGE + her + 8;
+/** `from`: the page's own room begins here from the top. The foes stand on the leaf, and the corner of End turn goes over its edge, to the thumb. */
+function sideways(W: number, H: number, from: number): Parts {
+  const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.205, 142, 200), x = EDGE + her + 8;
   const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
   const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
-  const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - 4);
+  const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
   return {
     upright: false, hand, feet, stands: feet,
     health: { x: EDGE, y: top, w: her, h: PLATE_H },
@@ -81,14 +89,14 @@ function sideways(W: number, H: number): Parts {
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
     hero: { x, y: top, w: hero, h: foot - top },
     jars: { x, y: foot - PLATE_H - 1, w: Math.min(hero, 3 * TAP + 8), h: PLATE_H },
-    foes: { x: x + hero + 4, y: top, w: W - EDGE - x - hero - 4, h: foot - top },
-    field: { x, y: PHONE.bar, w: W - x, h: feet - PHONE.bar },
+    foes: { x: x + hero + 4, y: top, w: L - EDGE - x - hero - 4, h: foot - top },
+    field: { x, y: from, w: L - x, h: feet - from },
   };
 }
 
 /** Held upright, from the top: the foes across the page, what is hers beside herself, the hand in two rows, and at the foot her energy, UNDO and END TURN. */
-function upright(W: number, H: number): Parts {
-  const top = PHONE.bar + 4, w = W - 2 * EDGE, her = 160, card = clamp(H * 0.123, 82, 104);
+function upright(W: number, H: number, from: number): Parts {
+  const top = from + 4, w = W - 2 * EDGE, her = 160, card = clamp(H * 0.123, 82, 104);
   const strip = H - EDGE - COUNTERS_H, hand: Rect = { x: EDGE, y: strip - 8 - 2 * card - 6, w, h: 2 * card + 6 };
   const block = clamp(H * 0.245, PLATE_H + 4 + SHELL_LEAST, PLATE_H + 4 + SHELL_H), y = hand.y - 8 - block, x = EDGE + her + 6;
   const hero: Rect = { x, y, w: W - EDGE - x, h: block }, feet = y - 6 - PLATE_TALL - 3;
@@ -100,7 +108,7 @@ function upright(W: number, H: number): Parts {
     end: { x: EDGE + 146 + 6, y: strip, w: w - 152, h: COUNTERS_H },
     jars: { x: x + hero.w - 3 * TAP - 8, y: y + block - PLATE_H, w: 3 * TAP + 8, h: PLATE_H },
     foes: { x: EDGE, y: top, w, h: y - 6 - top },
-    field: { x: 0, y: PHONE.bar, w: W, h: y - 4 - PHONE.bar },
+    field: { x: 0, y: from, w: W, h: y - 4 - from },
   };
 }
 
@@ -117,16 +125,16 @@ export function rowOf(began: readonly Foe[], alive: readonly Foe[]): readonly Fo
 
 /** The fight's layout on a phone. `began`: the foes the fight began with, each of whom keeps its place. */
 export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: readonly Foe[]): Layout {
-  const { w: W, h: H } = box.size;
+  const { w, h: H } = box.size, from = roomFrom(box.size), W = H > w ? w : w - EDGE_W;
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   const all = rowOf(began, alive);
   const outside = (e: Foe): boolean => !inSuit(e.enemy, all), row = (all.filter(outside).length <= 5 ? all : alive).filter(outside);
   // Five on a narrow page: their marks take a row more.
   const parts = partsOf(box.size), p = parts.upright && row.length > 4 ? { ...parts, feet: parts.feet - 20 } : parts;
   // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
-  const most = Math.min(210, p.feet - PHONE.bar - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
+  const most = Math.min(210, p.feet - from - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
   const sized = row.map((e) => {
-    const height = fromAbove(e.enemy) ? p.feet - PHONE.bar + 6 : Math.min(most / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = fromAbove(e.enemy) ? p.feet - from + 6 : Math.min(most / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // Each has its slot, no narrower than its plate reads at; what it reaches past that is behind its neighbour, never pressed as it.
@@ -142,7 +150,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     placed.set(e.uid, {
       id: `e${e.uid}`, feet: { x: Math.round(feet), y: p.feet }, height: Math.round(height), before, behind,
       plate: { x: Math.round(left), y: p.feet + 3, w: Math.round(plate), h: PLATE_H },
-      intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(PHONE.bar + INTENT_H + 2, p.feet - height * risesOf(e.enemy) - 6)) },
+      intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(from + INTENT_H + 2, p.feet - height * risesOf(e.enemy) - 6)) },
     });
     x += slot + gap;
   });
@@ -156,15 +164,15 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
   const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
   return {
-    bar: { x: 0, y: 0, w: W, h: PHONE.bar },
-    window: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
-    stage: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
+    bar: { x: 0, y: 0, w: W, h: from },
+    window: { x: 0, y: from, w: W, h: H - from },
+    stage: { x: 0, y: from, w: W, h: H - from },
     bandTop: p.hand.y - 3,
     hand: p.hand,
     ground: p.field,
     floor: p.stands,
     figures: [
-      { id: "player", feet: { x: heroX, y: heroY }, height: she, before: she * 0.4, behind: she * 0.4, plate: p.health, intent: { x: heroX, y: heroY - she } },
+      { id: "player", feet: { x: heroX, y: heroY }, height: she, before: she * 0.4, behind: she * 0.4, plate: { ...p.health, x: p.health.x + HEART, w: p.health.w - HEART }, intent: { x: heroX, y: heroY - she } },
       ...foes.map((e) => placed.get(e.uid as unknown as number)!),
     ],
     shell: p.shell,
