@@ -76,7 +76,7 @@ export function swallow(copy: HTMLElement, eater: string, body: HTMLElement, ms:
   ], { duration: ms, easing: 'ease-out' }));
 
   // The cord: out of the eye, taut while the stone still holds, and in again with what hangs on it.
-  const cord = document.createElement('i'), thick = Math.max(5, r.width * 0.075), pull = 'cubic-bezier(.55, 0, .85, .5)', turn = `rotate(${Math.atan2(-y, -x).toFixed(3)}rad)`;
+  const cord = document.createElement('i'), thick = Math.max(6, r.width * 0.12), pull = 'cubic-bezier(.55, 0, .85, .5)', turn = `rotate(${Math.atan2(-y, -x).toFixed(3)}rad)`;
   cord.className = 'yg-lash';
   Object.assign(cord.style, { left: `${from.x + x}px`, top: `${from.y + y - thick / 2}px`, width: `${far}px`, height: `${thick}px` });
   fromNow(cord.animate([
@@ -99,8 +99,8 @@ export function swallow(copy: HTMLElement, eater: string, body: HTMLElement, ms:
     { translate: at(1), rotate: `${230 * way}deg`, scale: String(small), opacity: 1, offset: SHUTS }, { translate: at(1), rotate: `${230 * way}deg`, scale: String(small), opacity: 0, offset: SHUTS + 0.02 },
     { translate: at(1), rotate: `${230 * way}deg`, scale: String(small), opacity: 0 },
   ], time));
-  // Its shadow and its number stay behind.
-  for (const part of own.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) fromNow(part.animate([{ opacity: 1 }, { opacity: 1, offset: LASHED }, { opacity: 0, offset: LOOSE }, { opacity: 0 }], time));
+  for (const part of own.querySelectorAll<HTMLElement>('.yg-edge, .yg-passed')) part.style.visibility = 'hidden'; // its number has gone out already
+  for (const shade of own.querySelectorAll('.yg-shade')) fromNow(shade.animate([{ opacity: 1 }, { opacity: 1, offset: LASHED }, { opacity: 0, offset: LOOSE }, { opacity: 0 }], time));
 
   const foot = footOf(copy), mouth = footOf(into), tone = STONE[(node.dataset.tone ?? 'you') as Tone] ?? STONE.you;
   setTimeout(() => { // torn out of its hollow

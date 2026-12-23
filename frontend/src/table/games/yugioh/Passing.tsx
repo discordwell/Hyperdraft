@@ -23,10 +23,10 @@ function laid(was: DuelBoard, now: DuelBoard): string | undefined {
 }
 
 /** What one has swallowed lies under it now, as a card. */
-const swallowed = (was: DuelBoard, now: DuelBoard): string | undefined => SIDES.flatMap((s) => now[s].backs).find((id) => {
-  const c = id === null ? undefined : now.cards[id];
-  return c?.kind === 'monster' && !!c.holds && !SIDES.some((s) => was[s].backs.includes(id));
-}) ?? undefined;
+function swallowed(was: DuelBoard, now: DuelBoard): { id: string; by: string } | undefined {
+  const had = SIDES.flatMap((s) => was[s].backs);
+  return SIDES.flatMap((s) => now[s].backs).flatMap((id) => (id && !had.includes(id) && now.cards[id]?.kind === 'monster' && now.cards[id].holds ? [{ id, by: now.cards[id].holds! }] : []))[0];
+}
 
 interface Leaves { side: Side; rect: DOMRect; copy: HTMLElement }
 interface Seen { leaves: Leaves[]; /** The card the frame held up, and where. */ up: { id: string; rect: DOMRect } | null; /** Where the card was that strikes now. */ from: DOMRect | null }
@@ -48,8 +48,8 @@ export class Passing extends Component<Own> {
     // One that stays comes back down out of where it was held up.
     const stays = was.chain.find((l) => !board.chain.some((o) => o.card === l.card) && SIDES.some((s) => was[s].backs.includes(l.card) && board[s].backs.includes(l.card)))?.card, from = stays && faceOf(stays)?.getBoundingClientRect();
     if (stays && from && from.width) landed.current = { id: stays, rect: from };
-    const held = swallowed(was, board), out = held && document.querySelector(`[data-thing="${CSS.escape(board.cards[held].holds!)}"] .yg-top`)?.getBoundingClientRect();
-    if (held && out?.width) landed.current = { id: held, rect: new DOMRect(out.left + out.width * 0.4, out.top + out.height * 0.4, out.width * 0.2, out.height * 0.2) }; // it drops out of the eye
+    const held = swallowed(was, board), out = held && document.querySelector(`[data-thing="${CSS.escape(held.by)}"] .yg-top`)?.getBoundingClientRect();
+    if (out?.width) landed.current = { id: held!.id, rect: new DOMRect(out.left + out.width * 0.4, out.top + out.height * 0.4, out.width * 0.2, out.height * 0.2) }; // it drops out of the eye
     const [next] = board.chain.slice(-1), up = next && faceOf(next.card, '.t-announce-card')?.getBoundingClientRect();
     const leaves = spent(was, board).flatMap(({ id: used, side }) => {
       const lies = (where: string) => document.querySelector(`${where}[data-thing="${CSS.escape(used)}"]`);
