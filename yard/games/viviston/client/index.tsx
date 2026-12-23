@@ -32,6 +32,8 @@ import { DockPage } from "../look/dock.tsx";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
 import { DriftPage } from "../look/drift.tsx";
+import { GrowPage } from "../look/grow.tsx";
+import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
 import { CallPage } from "../look/signal.tsx";
 import { FOUND_CSS } from "./found-css.ts";
@@ -111,7 +113,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};
@@ -166,7 +168,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled((props) => (wanted && props.box.form !== "phone" ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled((props) => (wanted && props.box.form !== "phone" ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,
