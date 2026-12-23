@@ -242,6 +242,14 @@ export const PATCHES = {
     wheels(s, [[0.05, 0], [0.26, 1.1], [0.6, 0.8], [1.25, 0]], [s.vary(0.33, 0.05), s.vary(0.56, 0.05), s.vary(0.85, 0.05)]);
   }),
 
+  // Along the map's way at one speed, and a dead stop in the ring, which knocks.
+  "map.ride": fx(480, -12, (s) => {
+    wheels(s, [[0, 0], [0.03, 1], [0.3, 1], [0.32, 0]], [0.08, 0.16, 0.24]);
+    ply(s, 0.32, s.vary(300, 0.04), 0.7);
+    truck(s, 0.32, s.vary(520, 0.04), 0.09, 0.28);
+    push(s, 0.32, 150, 82, 0.08, 0.7);
+  }),
+
   // ---- The four kinds, each a thing of its own: air going round, iron singing, cloth and a breath, wood turning over.
   "trick.spin": fx(470, -13, (s) => whir(s, 0, [0.17, 0.13, 0.1], 1)),
   "trick.grind": fx(460, -14, (s) => {
@@ -410,6 +418,8 @@ export const PATCHES = {
   "foe.falls.1": fx(760, -10, (s) => falls(s, 0.1, 0.25)),
   "foe.falls.2": fx(1000, -8, (s) => falls(s, 0.45, 0.8)),
   "foe.falls.3": fx(1400, -5, (s) => falls(s, 1, 1.3), 2),
+  // As good as nothing: what the music goes away under, for as long as heard.ts asks for it.
+  "hush": fx(20, -60, (s) => s.burst({ at: 0, dur: 0.012, type: "lowpass", freq: 300, q: 0.7, attack: 0.004 }), 1),
   // The last of them: he goes down alone, and there is nobody left to cover the sound of it.
   "foe.last": fx(2300, -5, (s0) => {
     const s = pressed(room(s0, { long: 1.9, wet: 0.34, bright: 1700, near: 0.03 }), 1.9);
@@ -473,11 +483,14 @@ export const PATCHES = {
     chips(s, stops + 0.04, 0.4, 14, [-24, -14], [600, 2400]);
   }, 1),
   // And goes down: he stands a moment, his iron gives, his knees, and the whole of him; the bell is his.
-  "boss.falls": fx(3400, 0, (s0) => {
+  "boss.falls": fx(3800, 0, (s0) => {
     const s = pressed(room(s0, { long: 2.2, wet: 0.34, bright: 1500, near: 0.03 }), 2.4);
-    grinding(at(dark(s, 1500), 0.34), 0, 0.5, 1);
-    stone(s, 0.3, 0.7, 100, 40);
-    const down = 0.7;
+    grinding(at(dark(s, 1500), 0.34), 0.24, 0.8, 1);
+    // His two knocks, as he is seen to sink (docs/yard/only-skating/polish.md, Fight 10).
+    const gives = 0.7, down = 1.1;
+    stone(s, gives, 0.8, 100, 40);
+    struck(s, { at: gives, f: s.vary(208, 0.03), peak: 0.36, ring: 0.4, dull: 0.9 });
+    knock(s, gives, 900, 1.2, 0.02);
     stone(s, down, 1, 88, 27);
     push(s, down + 0.015, 62, 30, 0.6, 0.75);
     flesh(s, down, 1);
@@ -593,6 +606,18 @@ export const PATCHES = {
     push(s, 0, 170, 120, 0.035, 0.4);
   }),
   // One picked up out of the hand, and put back in it.
+  // One coin told out, among others that each go a step higher.
+  "coin.tick": fx(110, -15, (s) => coin(s, 0, 1)),
+  // A card turned to its face.
+  "card.flip": fx(90, -17, (s) => {
+    paper(s, 0, 0.05, 1500, 2300, 0.8);
+    s.burst({ at: 0.03, dur: 0.018, type: "bandpass", freq: s.vary(1150, 0.07), q: 1, attack: 0.0008, peak: 0.9 });
+  }),
+  // A point of it lost.
+  "energy.gone": fx(140, -18, (s) => {
+    struck(s, { at: 0, f: s.vary(390, 0.02), peak: 0.7, ring: 0.05, dull: 1.4 });
+    push(s, 0, 170, 96, 0.06, 0.6);
+  }, 2),
   // Her breath is back: a wheel flicked, one click of its bearing for each point.
   "energy.back": fx(90, -21, (s) => {
     struck(s, { at: 0, f: s.vary(1180, 0.01), peak: 0.7, ring: 0.03, modes: BAR, dull: 1.3 });
@@ -600,7 +625,7 @@ export const PATCHES = {
     push(s, 0, 260, 190, 0.02, 0.3);
   }),
   // A fingertip comes to a card.
-  "card.touch": fx(45, -28, (s) => {
+  "card.over": fx(45, -28, (s) => {
     s.burst({ at: 0, dur: 0.022, type: "bandpass", freq: s.vary(1350, 0.1), q: 0.9, attack: 0.002, peak: 0.8 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: s.vary(420, 0.1), q: 0.8, attack: 0.002, peak: 0.5 });
   }),
