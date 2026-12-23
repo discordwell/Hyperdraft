@@ -934,14 +934,14 @@
 .scp[data-phone] .scp-stake { justify-content: flex-start; padding-left: calc(9 * var(--u)); }
 .scp[data-phone] .scp-stake > .scp-life { order: 1; } /* the number first: a match is held over the middle */
 .scp[data-phone] .scp-cell[data-guards] .scp-meant { left: 21%; } /* on the curtain, clear of the numbers it changes */
-.t-play[data-holding] .scp[data-phone] .scp-stake { justify-content: flex-end; padding-right: calc(9 * var(--u)); }
+.t-play[data-holding] .scp[data-phone] .scp-stake { justify-content: flex-end; align-content: flex-start; padding: calc(7 * var(--u)) calc(9 * var(--u)); background: linear-gradient(200deg, rgb(20 2 8 / .8), rgb(20 2 8 / 0) 70%); } /* over the cell's own number, and not on it */
 .t-table:has(.scp[data-phone] [data-place][data-aimed]) .t-held {
-  & .t-held-card { --aside: -1; translate: calc(var(--aside) * var(--t-card-w) * .62) calc(var(--t-card-w) * .58); scale: .82; transition: scale .13s, translate .13s; }
+  & .t-held-card { --aside: -1; translate: calc(var(--aside) * var(--t-card-w) * .86) calc(var(--t-card-w) * .58); scale: .82; transition: scale .13s, translate .13s; }
   & :is(.scp-card-foot, .scp-card-cost, .t-held-shadow) { opacity: 0; }
   & .scp-card-in { overflow: visible; background: none; box-shadow: none; }
   & .scp-card-art { box-shadow: 0 0 0 2px #f3efe2, 0 4px 10px 2px rgb(0 0 0 / .5); }
 }
-.t-table:has(.scp[data-phone] .scp-shaft[data-aimed]) .t-held .t-held-card { --aside: 1.1; } /* the way to a cell is at the left edge */
+.t-table:has(.scp[data-phone] .scp-shaft[data-aimed]) .t-held .t-held-card { --aside: .8; } /* the way to a cell is at the left edge */
 
 /* at a desk the match is held over the middle of the cell: the sign stands left of it, its number right of it */
 .t-play:not([data-holding]) .scp:not([data-phone]) .scp-stake:not([data-sure]) {
