@@ -8,6 +8,8 @@ import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 
 /** One line of the ruled page, px, and how many of them the hand stands on: every part of an entry begins on one. */
 export const LINE = 22, LINES = 10;
+/** How many of them a hand so high has, with a little left under them. */
+export const linesIn = (h: number): number => Math.floor((h - 12) / LINE);
 /** The words' sizes, the largest first. The least is 16 px as it is seen in a window 1728 px wide. */
 export const WORDS_PX = [17, 16.2, 15.6] as const;
 export const NAME_PX = [20, 18.5, 17, 15.6] as const;
@@ -56,13 +58,13 @@ const wideOf = (form: Written["form"], n: number, room: number): number => Math.
 export const SHORT_X = 9, NAME_LINES = 3;
 export const shortName = (name: string, w: number, measure: Measure): Name => nameAt(name, w - SHORT_X, 2, NAME_PX, measure);
 
-/** How a hand is written that holds `n` places in a row `room` wide. */
-export function written(cards: readonly Says[], n: number, room: number, measure: Measure): Written {
+/** How a hand is written that holds `n` places in a row `room` wide, on so many lines. */
+export function written(cards: readonly Says[], n: number, room: number, measure: Measure, on: number = LINES): Written {
   const wide = wideOf("long", n, room) - WORDS_X;
   if (n < SHORT_FROM)
     for (const px of WORDS_PX) {
       const most = Math.max(1, ...cards.map((c) => linesOf(c.text, px, wide, "book", measure)));
-      if (HEAD + MINI.least + most <= LINES && cards.every((c) => longName(c.title, wide + WORDS_X, measure).lines <= 2)) return { form: "long", px, mini: Math.min(MINI.most, LINES - HEAD - most) };
+      if (HEAD + MINI.least + most <= on && cards.every((c) => longName(c.title, wide + WORDS_X, measure).lines <= 2)) return { form: "long", px, mini: Math.min(MINI.most, on - HEAD - most) };
     }
   return { form: cards.every((c) => shortName(c.title, wideOf("short", n, room), measure).lines <= NAME_LINES) ? "short" : "rows" };
 }

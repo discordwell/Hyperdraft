@@ -98,7 +98,7 @@ async function paints(foes: readonly string[], to: HTMLCanvasElement, { w, h }: 
   const draw = (side: Room, k: number, those: readonly (Pick<Body, "look"> & Put)[], on = to, bare = !small): void => {
     [on.width, on.height] = [Math.round(side.w * k), Math.round(side.h * k)];
     paint.size(side.w, side.h, k);
-    paint.draw({ looks: those.map(({ look, x, y, tall }) => ({ who: "foe", ...look, x, y, tall, face: -1, flash: 0, dark: 0, smear: 0, swing: 0, shade: 0, made: { ...MADE, done: small ? 0 : 1, scraped: bare ? 1 : 0, lag: [0, 0], hard: [1, 1] } })), shove: { x: 0, y: 0, near: 0, cx: 0, cy: 0 }, bursts: [], numbers: [], t: 0 }, { pic: "ground/none", x: 0, y: 0, w: side.w, h: side.h, top: 0, sides: [0, side.w] }, 0);
+    paint.draw({ looks: those.map(({ look, x, y, tall }) => ({ who: "foe", ...look, x, y, tall, face: -1, flash: 0, dark: 0, swing: 0, made: { ...MADE, done: small ? 0 : 1, scraped: bare ? 1 : 0, lag: [0, 0], hard: [1, 1] } })), shove: { x: 0, y: 0, near: 0, cx: 0, cy: 0 }, bursts: [], numbers: [], t: 0 }, { pic: "ground/none", x: 0, y: 0, w: side.w, h: side.h, top: 0, sides: [0, side.w] }, 0);
     if (on === to) c.drawImage(canvas, 0, 0);
   };
   const bodies = looks.flatMap(({ foe, look }): readonly Body[] => {
