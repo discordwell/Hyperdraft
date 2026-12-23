@@ -98,6 +98,23 @@ export const THINGS = {
     t.strike(0.175, horn(840, 0.04), 0.5, 0.0008);
     t.strike(0.3, timber(236, 0.08), 0.35, 0.0016);
   }),
+  /** What was a chest is an oyster (2026-12-23, the lead): it is pulled open, slowly, and lets go wet. */
+  "oyster.opens": fx(1420, -7, 2, (t) => {
+    t.creak(0, 0.78, { slips: [13, 46], body: plate(300, 0.03), peak: 0.55, rise: 0.7, fall: 0.12, loose: 0.3 });
+    t.wet(0.06, 0.8, { f: [240, 760], peak: 0.8, bubbles: 9, shape: (u) => swell(u, 0.82, 0.08) });
+    t.strike(0.83, [{ f: 176, t: 0.07, a: 1 }, { f: 390, t: 0.03, a: 0.7 }], 1.1, 0.003, 0.4);
+    t.wet(0.84, 0.24, { f: [980, 420], peak: 0.95, bubbles: 5, shape: (u) => (1 - u) ** 1.6 });
+    for (const [at, f] of [[1.0, 520], [1.1, 690], [1.19, 610]] as const) t.bubble(t.vary(at, 0.02), t.vary(f, 0.1), 0.3, 1.7);
+  }),
+  /** And it shuts on the first thing she takes out of it: both shells at once, and the water between them. */
+  "oyster.shuts": fx(560, -3, 2, (t) => {
+    t.strike(0, [...hollow(138, 0.13), ...plate(540, 0.045)], 1.2, 0.0009, 0.4);
+    t.strike(0.013, plate(690, 0.03), 0.6, 0.0004, 0.5);
+    t.thump(0, 66, 0.22, 0.8);
+    t.wet(0.004, 0.17, { f: [1500, 430], peak: 0.95, bubbles: 6, shape: (u) => (1 - u) ** 1.4 });
+    t.wet(0.2, 0.2, { f: [620, 340], peak: 0.3, bubbles: 4 });
+    t.trunks(-18);
+  }),
   "gold.in": fx(380, -11, 3, (t) => { for (let i = 0; i < 6; i++) coin(t, 0.045 * i + t.between(0, 0.02), 0.9 - 0.09 * i); t.thump(0.02, 130, 0.08, 0.2); }),
   "gold.out": fx(300, -12, 2, (t) => { for (let i = 0; i < 3; i++) coin(t, 0.075 * i, 0.8); t.strike(0.2, timber(280, 0.05), 0.5, 0.0014); }),
 
