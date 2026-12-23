@@ -280,7 +280,7 @@ export const BITES = {
       gust(b, [[0, 0], [0.003, 0.8], [0.06, 0]], "bandpass", [[0, 720], [0.06, 300]], 0.8, hard);
       yields(b, 0.05, 0.3, [[0, 164], [0.25, 108]], 0.8, g);
       trembles(b, [[0.04, 0], [0.14, 0.5], [0.5, 0]], 54, g);
-      for (const [i, at] of [0.8, 0.92, 1.06].entries()) { const l = [0.6, 0.6, 1][i]!; thud(b, at, 116 - i * 12, 56, 0.16, 0.6 * l, g); slab(b, at + 0.002, 172 - i * 22, 0.45 * l, g, 0.13); }
+      for (const [i, at] of [0.8, 0.9, 0.99].entries()) { const l = [0.6, 0.6, 1][i]!; thud(b, at, 116 - i * 12, 56, 0.16, 0.6 * l, g); slab(b, at + 0.002, 172 - i * 22, 0.45 * l, g, 0.13); }
     },
   },
   /** A Runner is hardly more than a point: it pricks, turns once in there with its small engine, and is gone. */
