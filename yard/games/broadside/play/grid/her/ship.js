@@ -1,5 +1,5 @@
 // ship.js: the two great ships, hers and his, as the table asks for them: begin, make, pose, play, bays, struck, drop, frame, pace. build.js, slabs.js and his.js are their shapes, steel.js what they are made of, sky.js where they are, voice.js what one hears.
-// WHAT ONE SEES OF A SHIP IS WHAT IT CAN DO. A bay stands open and lit: something can be laid there. A ship lies in it, bow out: it leaves; bow in: it has come home. A torpedo, a mine: it leaves. Guns are rolled into it and run out: it fires. Its lid is over it: nothing goes in or out this turn.
+// WHAT ONE SEES OF A SHIP IS WHAT IT CAN DO. A bay stands open and lit: something can be laid there. A ship lies in it, bow out: it leaves; bow in: it has come home. A torpedo, a mine: it leaves. Guns are rolled into it and run out: it fires. Its lid is over it: nothing goes in or out this turn. The lid has the other side's color: it is taken.
 import * as T from 'three'
 import { Light } from '../pieces/light.js'
 import { boatOf, body } from '../pieces/hulls.js'
@@ -62,7 +62,7 @@ export const stands = (p) => { p.blows = [] }
 export function bays(p, list, { quiet = false } = {}) {
   list.forEach((q, i) => {
     const b = p.bays[q?.bay ?? i]; if (!b) return; const holds = (q?.holds === undefined ? q?.id && 'gun' : q.holds) || null, name = holds && holds !== 'gun' ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'corvette').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? { torpedo: 'torpedoOurs', mine: 'mineOurs' } : { torpedo: 'theirTorpedo', mine: 'theirMine' })[holds] ?? 'corvette' : null
-    const was = b.gun; b.shut = q?.shut ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s)
+    const was = b.gun; b.shut = q?.shut ? 1 : 0; b.theirs = q?.shut === 'taken' ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s)
     if (`${name} ${holds}` !== b.has) { b.what?.removeFromParent(); b.what = name ? load(p, b, name, holds) : null; b.has = `${name} ${holds}`; b.came = quiet ? -9 : clock }
   }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.out = b.gun }
 }
@@ -75,11 +75,11 @@ function load(p, b, name, holds) {
 }
 // ---------------------------------------------------------------- the ship itself
 export function make(kind, { side: whose = 'you', square = S } = {}) {
-  const p = new T.Group(), { build } = GREATS[kind], g = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART')
+  const p = new T.Group(), { build } = GREATS[kind], g = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves))
-  Object.assign(p, { kind, build, uni, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, out: 0, gun: 0, back: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, build, uni, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); ships.add(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
@@ -142,7 +142,7 @@ function doors(p, dt) {
   const { lid, gate, besides, great } = p.moves, { build: B } = p, go = (a, to, by) => (Math.abs(to - a) <= by * dt ? to : a + Math.sign(to - a) * by * dt)
   for (const b of p.bays) {
     b.lid = go(b.lid, b.out > 0.3 ? 0 : b.shut, 0.75); b.out = go(b.out, b.lid < 0.3 ? b.gun : 0, 0.8); b.back = go(b.back, 0, 0.5); const e = slowly(b.lid), out = slowly(b.out), kick = b.back * b.back * 0.45, z = (d) => b.s * d, turn = b.s > 0 ? AHEAD : PORT
-    const set = (m, x, y, d, size = 1) => { m.setMatrixAt(b.i, M.compose(AT.set(b.x + x, y, z(d)), turn, ONE.setScalar(size))); m.now.setXYZW(b.i, 0, clock - b.shot < 8 ? clock - b.shot : -1, b.i, 0) }
+    const set = (m, x, y, d, size = 1) => { m.setMatrixAt(b.i, M.compose(AT.set(b.x + x, y, z(d)), turn, ONE.setScalar(size))); m.now.setXYZW(b.i, b.theirs, clock - b.shot < 8 ? clock - b.shot : -1, b.i, 0) }
     set(lid, 0, B.lid.y, lerp(B.lid.in, B.lid.shut, e)); set(gate, 0, lerp(B.gate.down, B.gate.up, e), B.gate.z); if (besides) set(besides, 0, B.besides.y, B.besides.in + (out - kick) * B.besides.out); set(great, 0, B.great.y, B.great.in + (out - kick) * B.great.out, b.out <= 0.001 ? 0 : 1)
     if (b.what) { b.what.visible = b.lid < 0.98; b.what.scale.setScalar(Math.max(0.001, smooth(0, 0.35, clock - b.came))) }
   }
@@ -169,5 +169,5 @@ function burns(p, dt) {
   /** two long points, one in the other: pale, and what is hottest in it */
   const flame = (from, to, r, k) => { light.streak(to, from, r * 1.5, warm, 1, 0.02); light.streak(from.clone().lerp(to, 0.55), from, r * 0.95, hot, 1, 0.05) }
   if (run > 0.02) p.build.engines.forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })
-  const turn = clamp(Math.abs(p.spin) * 2.2), s = Math.sign(p.spin); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-7, 0, 7]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 8 + 34 * k)), 2.6, k) })
+  const turn = clamp(Math.abs(p.spin) * 2.2), s = Math.sign(p.spin); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-11, 0, 11]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 14 + 62 * k)), 5.4, k) })
 }
