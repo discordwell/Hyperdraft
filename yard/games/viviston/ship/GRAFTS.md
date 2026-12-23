@@ -209,9 +209,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Station Keeper (`doorstop`), off a Barrier
 - **Was:** the block that keeps a Barrier in one place for years, against everything that pulls at it.
 - **Joined:** a dark cube, half of it in the collar. No muscle. Filaments enter along the pale line round its middle.
-- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away, and the container stands there and does not move.
+- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away and is free again, and the container stands there and does not move.
 - **Outline:** a cube, and beside it a box with a square slice on it, a clear gap between.
-- **Own, Recovered:** one long clear filament still joins the slice to her, and draws the container in when the fight is over.
+- **Own, Recovered:** one long clear filament still joins the slice to her. When the container breaks, it draws the pieces in, and on her back they are one container again.
 - **Metal, Sealed Off:** the slice spreads out behind the container and closes on the rib, and the wound there runs dry.
 
 ### Shutter Trap (`letterbox`), off a Conclave

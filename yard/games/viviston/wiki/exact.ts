@@ -112,8 +112,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "As each turn ends, for the rest of the fight. It adds up.",
   },
   doorstop: {
-    as: "Put down or slipped, not thrown or passed. It takes blows there and does not drift. A hand can take it again. If it stood nowhere, it stands at the rib it is over, or at an unguarded one. It does not pay when the fight ends.",
-    own: "As if a hand held it.",
+    as: "Put down or slipped, not thrown or passed. It takes blows there and does not drift, and pays when the fight ends as if a hand held it. A hand can take it again. If it stood nowhere, it stands at the rib it is over, or at an unguarded one. It acts again only when it put something down itself.",
+    own: "Only while no hand is on it. It lies on the lowest stack.",
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {

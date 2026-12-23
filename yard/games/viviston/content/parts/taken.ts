@@ -1,7 +1,7 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
 import { part } from "../../fight/types.ts";
-import type { Act, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
+import type { Act, Broken, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 
 /** Whether a hand has these words, its own or learned. */
@@ -123,22 +123,36 @@ export const coatHooks = part({
   },
 });
 
+/** One of the containers it has left standing was broken with no hand on it: she has it again. */
+const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
+  if (what.kind !== "crate" || what.hands > 0 || a.ever[`left ${what.id}`] !== 1) return false;
+  c.stow(c.crate());
+  return true;
+};
 export const doorstop = part({
-  id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { props: 0, dry: 0 },
-  text: "A container, wreck or missile it lets go of stays in front of the same rib, with no hand on it.",
-  job: "armour that needs no hand",
+  id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 4, places: 1, n: { back: 0, dry: 0 },
+  text: "A container, wreck or missile it lets go of stays in front of that rib, and still pays. Once a turn this hand can then act again.",
+  job: "armour that needs no hand, and a hand that is free again",
   on: {
-    letGo: (c, _a, n, l) => {
+    letGo: (c, a, n, l) => {
       const x = c.thing(l.id);
+      if (x && l.why === "drop" && a.memo["freed"] !== c.s.turn) {
+        c.memo(a, "freed", c.s.turn);
+        c.again(a);
+      }
       if (!x || !l.last || (l.why !== "drop" && l.why !== "slip" && l.why !== "made")) return;
       const rib = l.rib ?? [0, 1, 2, 3, 4].find((r) => c.front(r) === undefined);
       if (rib === undefined) return;
       c.stand(x, rib);
-      if (n.props > 0) c.pays(x, n.props);
+      c.pays(x, 1);
+      if (n.back > 0) c.ever(a, `left ${x.id}`, 1);
       if (n.dry > 0) c.memo(x, "dry", n.dry);
     },
   },
-  own: { name: "Recovered", grip: 4, n: { props: 1 }, text: "If it still stands there when the fight ends, it pays as if a hand held it." },
+  own: {
+    name: "Recovered", grip: 5, n: { back: 1 }, text: "A container broken there is on her back again, whole.",
+    on: { anyBroke: (c, a, _n, what) => void recovers(c, a, what), lying: (c, card, _n, m) => m.t === "broke" && recovers(c, card, m.what) },
+  },
   metal: { name: "Sealed Off", grip: 5, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 

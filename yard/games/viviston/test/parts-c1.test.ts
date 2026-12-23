@@ -117,7 +117,7 @@ describe("taken commons", () => {
     expect(hulls(s)).toEqual([95 - 1 - 10]);
   });
 
-  it("Doorstop: what it lets go of goes on standing, takes hits, and does not drift away", () => {
+  it("Station Keeper: what it lets go of goes on standing, takes hits, and does not drift away", () => {
     let s = press(board({ hand: ["doorstop", "palm"], crates: 1, foes: [{ shots: [shot(0, 2)] }] }), "grab:a0:c0", "drop:a0", "end", "end", "end");
     expect(wound(s, 0)).toBe(0);
     expect(s.things.map((x) => [x.n, x.rib, x.stands])).toEqual([[1, 0, true]]);
@@ -125,17 +125,31 @@ describe("taken commons", () => {
     expect(wound(s, 0)).toBe(1);
     expect(s.things).toEqual([]);
   });
-  it("Doorstop: a thing that stood nowhere stands at a bare rib; what is thrown or passed does not stay", () => {
+  it("Station Keeper: a thing that stood nowhere stands at a bare rib; what is thrown or passed does not stay", () => {
     const s = board({ hand: ["doorstop", "palm"], drift: [["wreck", 6]] });
     const k = s.things[0]?.id ?? "";
     expect(press(s, `grab:a0:${k}`, "drop:a0").things[0]).toMatchObject({ stands: true, rib: 0 });
     expect(press(s, `grab:a0:${k}`, `pass:a1:${k}:a0`).things[0]).toMatchObject({ stands: false });
   });
-  it("Doorstop, Propped: what stands so counts when the fight ends", () => {
-    const s = board({ hand: ["doorstop+own"], drift: [["wreck", 6]] });
+  it("Station Keeper: what stands so pays when the fight ends", () => {
+    const s = board({ hand: ["doorstop"], drift: [["wreck", 6]] });
     expect(press(s, `grab:a0:${s.things[0]?.id}`, "drop:a0").things[0]?.memo["pays"]).toBe(1);
   });
-  it("Doorstop, Wedge: the wound behind it does not bleed while no hand is on it", () => {
+  it("Station Keeper: once a turn it can act again when it has let go of one, and not of a ship", () => {
+    const s = press(board({ hand: ["doorstop"], crates: 3 }), "grab:a0:c0", "drop:a0", "grab:a0:c1");
+    expect(inHand(s, "a0")?.id).toBe("c1");
+    expect(allowed(press(s, "drop:a0"), "grab:a0:c2")).toBe(false);
+    expect(allowed(press(s, "end", "drop:a0"), "grab:a0:c2")).toBe(true);
+    expect(allowed(press(board({ hand: ["doorstop"], crates: 1 }), "grab:a0:f1", "end", "drop:a0"), "grab:a0:c0")).toBe(false);
+  });
+  it("Station Keeper, Recovered: a container that breaks where it was left is on her back again, whole; in a hand it is not", () => {
+    const at = (way: string, ...more: string[]): State => press(board({ hand: [`doorstop${way}`, "palm"], crates: 1, foes: [{ shots: [shot(0, 9)] }] }), "grab:a0:c0", "drop:a0", ...more, "end");
+    expect(at("").things).toEqual([]);
+    expect(at("+own").things.map((x) => [x.kind, x.n, x.home !== null])).toEqual([["crate", 7, true]]);
+    expect(wound(at("+own"), 0)).toBe(2);
+    expect(at("+own", "grab:a1:c0").things).toEqual([]);
+  });
+  it("Station Keeper, Sealed Off: the wound behind it does not bleed while no hand is on it", () => {
     const s = board({ hand: ["doorstop+metal", "palm"], crates: 1, wounds: { 0: 8 } });
     expect(end(press(s, "grab:a0:c0")).blood).toBe(62);
     expect(end(press(s, "grab:a0:c0", "drop:a0")).blood).toBe(70);
