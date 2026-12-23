@@ -40,8 +40,16 @@ export type Place = keyof typeof PLACES;
 /** How far she has grown is heard in four steps, each a bed of its own: the same notes, more and darker voices. */
 const STEPS = [0, 1, 2, 3] as const;
 type Step = (typeof STEPS)[number];
-export type Bed = Place | `${Place}+${1 | 2 | 3}`;
+export type Bed = Place | `${Place}+${1 | 2 | 3}` | typeof OPENS;
 const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
+
+/**
+ * The chart's music as a run is begun: its first part, which goes round by itself and is drawn in a quarter of the time. Its first
+ * bars are wanted about a second after a press on Hard (asked for so, 2026-12-23). Once she has been anywhere else in the run
+ * it is the whole, which is drawn meanwhile; from the title, where nothing is drawn ahead, she comes back to the first part.
+ */
+const OPENS = "chart.1.opens";
+let opened = false;
 
 /**
  * What is drawn before the first press, which no browser forbids: her hand closing (sounds.ts holds it), the page she is
@@ -51,21 +59,20 @@ const early = new Map<Bed, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
 
 type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
-const BEDS = Object.fromEntries(
-  (Object.keys(PLACES) as Place[]).flatMap((place) =>
-    STEPS.map((step): [Bed, DrawnBed] => {
-      const id = named(place, step);
-      const { secs, play } = PLACES[place];
-      return [id, { seconds: secs, tail: TAIL, rate: RATE, draw: (ctx) => {
-        asked.add(id);
-        if (early.has(id) && stops(ctx)) lay(id, ctx);
-        else play(ctx, step / 3);
-      } }];
-    }),
-  ),
-) as Record<Bed, DrawnBed>;
+const bed = (id: Bed, secs: number, play: (ctx: BaseAudioContext, grown: number) => void, grown = 0): DrawnBed => ({
+  seconds: secs, tail: TAIL, rate: RATE,
+  draw: (ctx) => {
+    asked.add(id);
+    if (early.has(id) && stops(ctx)) lay(id, ctx);
+    else play(ctx, grown);
+  },
+});
+const BEDS = {
+  ...Object.fromEntries((Object.keys(PLACES) as Place[]).flatMap((place) => STEPS.map((step) => [named(place, step), bed(named(place, step), PLACES[place].secs, PLACES[place].play, step / 3)]))),
+  [OPENS]: bed(OPENS, B.LANES_FIRST, B.lanes),
+} as Record<Bed, DrawnBed>;
 
-export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise<void> {
+export async function begin(ids: readonly Bed[]): Promise<void> {
   await drawn("closes");
   const world = browserWorld();
   for (const id of ids) {
@@ -165,7 +172,11 @@ export const SOUND: GameAudio<Shape> = {
     const o = bound(shown);
     return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
   },
-  bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
+  bed(page: PageKind, at: Where): Bed {
+    const id = at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0);
+    opened ||= id !== "chart.1" && id !== "title";
+    return id === "chart.1" && !opened ? OPENS : id;
+  },
   // What may come next: the shell draws its beds, and the sounds are drawn from here.
   soon(_page, at: Where): readonly Bed[] {
     comes(at.near ?? NEAR.start);

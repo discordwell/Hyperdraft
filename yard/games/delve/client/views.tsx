@@ -27,7 +27,7 @@ import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, Garden, RewardRoom, firstStyle, minePhoneStyle, mineStyle, nameStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, RewardRoom, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -44,9 +44,10 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
-import { Named, namedIn, takeWords } from "./named.tsx";
+import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
+import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -85,6 +86,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
+import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -277,9 +279,9 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
 /** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
 function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
-  const beside = box.beside === true;
+  const beside = box.beside === true, phone = useForm() === "phone";
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ ...(phone ? { fontSize: !beside && c.name.length < 20 ? 13 : 12 } : {}), lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
@@ -907,7 +909,7 @@ function Run(props: Props) {
     <Page {...props} region="run" body={{ padding: 0 }}>
       {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {map !== undefined && places !== null && <ActMap map={map} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -1052,7 +1054,7 @@ function Reward(props: Props) {
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
-      {kind === "opening" ? <Garden /> : <RewardRoom open={room} strikes={strikes} />}
+      {kind === "opening" ? <Garden /> : <RewardRoom place={placeOfAct(o?.inner.run.act ?? 1)} open={room} strikes={strikes} />}
       {kind === "fight" && <RoomOpens />}
       <Taken model={props.model} />
       {kind === "fight" && lead}
@@ -1157,10 +1159,10 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
   return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
 };
 
-/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3"). */
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3, 41 health"). */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
-  const { act, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
-  return row === undefined ? `Act ${act}` : `Act ${act}, stop ${row + 1}`;
+  const { act, hp, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
 /** A picture filling the page under the bar, behind what the page draws on it. */
@@ -1406,7 +1408,7 @@ function DiscardPile(props: Props) {
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
 /** A card drawn small: one of a night's list, or one taken out of the deck. */
-export const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 112, h: 157 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
@@ -1552,7 +1554,7 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   const pic = { w, h: Math.min(w, h - 64) };
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
+      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
         <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           {r.sold ? (
             <EmptyPlace {...pic} />
@@ -1665,7 +1667,7 @@ function EventPage(props: Props) {
             )}
             <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
               {ev.choices.map((c) => (
-                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} held={heldBy(o)} />
               ))}
             </div>
           </>
@@ -1700,17 +1702,17 @@ export function choiceLine(c: EventChoiceView): string {
  * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
  * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
  */
-function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null }) {
+function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly held: readonly string[] }) {
   const c = props.c;
   const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line) });
+  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (
           <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Named text={line} />
+            <Named text={line} held={props.held} />
           </span>
         )}
       </span>
@@ -1751,10 +1753,10 @@ const byForm =
   };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size, where the game's name stands on it. */ readonly named?: Size }) {
-  const phone = useForm() === "phone", { named } = props;
+function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
+  const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
   return <div className="mine-title">
-    <style>{(phone ? minePhoneStyle : mineStyle) + (named === undefined ? "" : nameStyle(named.w, named.h, phone) + firstStyle(phone))}</style>
+    <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
   </div>;
@@ -1764,14 +1766,15 @@ function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's siz
 function Entrance(props: Props) {
   const [atKing, setAtKing] = useState(kingAsked);
   if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
-  return <AtTheEntrance named={props.box.size}><Title /></AtTheEntrance>;
+  return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
 }
 
 export const views: Views<Shape> = {
   title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
-  newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
+  // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
+  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),

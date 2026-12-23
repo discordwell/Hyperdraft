@@ -73,6 +73,16 @@ export function farWanted<G extends GameShape>(audio: GameAudio<G>, page: PageKi
   return audio.far?.sound(page, obs === null || audio.at === undefined ? NO_RUN : audio.at(obs), obs) ?? null;
 }
 
+/** A middling blow, as a game's beats name the sound of one. */
+const A_BLOW: Beat = { beat: "hit", who: "", amount: 8, blocked: false, by: null };
+
+/** The blow a volume is tried by as it is let go in the settings (`GameAudio.blow`); null for none. */
+export function triedBy<G extends GameShape>(audio: GameAudio<G>): SoundAsk | null {
+  if (audio.blow !== undefined) return audio.blow;
+  const sound = audio.beat?.(A_BLOW) ?? null;
+  return sound === null ? null : { sound };
+}
+
 /** The mix a game plays with: its own parts over the first game's (packages/client skin-a.ts `audio`). */
 export type Mix = {
   readonly busPeak: Readonly<Record<SoundBus, number>>;

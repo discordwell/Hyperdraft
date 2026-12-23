@@ -9,7 +9,7 @@ import type { Observation } from "../rules/observe.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, must, quick } from "./quick.ts";
 
-const place = (bed: string | readonly string[] | null): string => String(bed).replace(/\+\d$/, "");
+const place = (bed: string | readonly string[] | null): string => String(bed).replace(/(\+\d|\.opens)$/, "");
 /** The music of a page, without how grown she is; and what is drawn meanwhile. */
 const plays = (o: Observation): string => place(SOUND.bed("run", SOUND.at!(o)));
 const drawn = (o: Observation): string[] => SOUND.soon!("run", SOUND.at!(o)).map(place);
@@ -84,4 +84,17 @@ test("to a boss she comes in silence from the moment the run is there, and nothi
     await Promise.resolve();
   }
   expect(end.mock.calls).toEqual([[0]]);
+});
+
+test("the chart a run begins on has the first part of its music, which is there sooner, and the whole of it once she has been anywhere else", async () => {
+  const { was, is } = [...steps(1)].find((x) => plays(x.was) === "chart.1" && plays(x.is) !== "chart.1")!;
+  const anew = async () => {
+    vi.resetModules();
+    const { SOUND } = await import("../client/sound/index.ts");
+    return (page: "title" | "run", o: typeof was) => String(SOUND.bed(page, SOUND.at!(o)));
+  };
+  const first = await anew();
+  expect([first("run", was), first("title", was), first("run", was), first("run", is), first("run", was)]).toEqual(["chart.1.opens", "title", "chart.1.opens", plays(is), "chart.1"]);
+  const loadedElsewhere = await anew();
+  expect([loadedElsewhere("run", is), loadedElsewhere("run", was)]).toEqual([plays(is), "chart.1"]);
 });

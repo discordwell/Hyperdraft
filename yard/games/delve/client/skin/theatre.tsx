@@ -6,8 +6,9 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
-import { INK as I, type Lighting } from "../skin.tsx";
+import { GROUND, INK as I, tone, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { useLively } from "../lively.ts";
@@ -18,6 +19,7 @@ import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, rowOf } from "../plan.ts";
 import { FightStage } from "./stage.ts";
+import { onPointed } from "./pointed.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
@@ -26,7 +28,7 @@ import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
-import { knocks } from "./quiet.ts";
+import { keepsTime, knocks, nearing } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
 
 /**
@@ -102,14 +104,17 @@ export function Descent() {
 /** How often (ms) the title's own things may be drawn again. */
 const TITLE_FRAME = 80;
 
+/** Since when she stands before the gate, and when she was last seen there: from the title to the page behind NEW RUN she stands on as she stood. */
+let stood = { began: 0, seen: -Infinity };
+
 /** Wren before the gate and what knocks behind it (title.ts), a pixel to a cell over the scene. She stands still where nothing moves, and nobody knocks. */
 function AtTheGate() {
   const canvas = useRef<HTMLCanvasElement>(null), lively = useLively();
   useLayoutEffect(() => {
     const el = canvas.current!, ctx = el.getContext("2d");
     if (ctx === null) return;
-    const began = performance.now();
-    let life: TitleLife | null = null, heard = 0, last = 0, frame = 0;
+    const now = performance.now(), began = now-stood.seen < 100 ? stood.began : now;
+    let life: TitleLife | null = null, heard = knocksBy(now-began), last = 0, frame = 0;
     const stamp: Stamp = (image, x, y, w, h, opacity = 1) => {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, x, y, w, h);
@@ -138,6 +143,7 @@ function AtTheGate() {
     };
     if (lively) frame = requestAnimationFrame(loop);
     return () => {
+      stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);
       resize.disconnect();
@@ -162,10 +168,13 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 /** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
 export type Strikes = { readonly of: object; readonly lead: number };
 
+/** The room after a fight, one painter for each act's, so that a page that stays keeps the one it has. */
+const CHAMBERS: { readonly [P in Place]: Painting } = { fell: (w, h) => chamber(w, h, "fell"), salt: (w, h) => chamber(w, h, "salt"), hall: (w, h) => chamber(w, h, "hall") };
+
 /** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
+export function RewardRoom(props: { readonly place: Place; readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
   return <>
-    <Behind scene="reward" paints={chamber} />
+    <Behind scene="reward" paints={CHAMBERS[props.place]} />
     {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
   </>;
 }
@@ -336,6 +345,7 @@ export function Theatre(props: StageProps) {
     let gpu = batch(gl);
     const { clock, replay, table } = latest.current;
     const stage = new FightStage(clock, replay, table, latest.current.scene);
+    keepsTime(() => stage.driver.time.now());
     let active = true, shown = "", dusty = false;
     let facts: StageProbe;
     /** What jumps off the blocks, on the page's picture over them (course.tsx), and that picture empty again after it. */
@@ -440,12 +450,14 @@ export function Theatre(props: StageProps) {
     replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
-    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); });
+    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); }), unpoint = onPointed(() => end.ask());
     place.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
+      const quiet = nearing(), plays = replay.progress();
+      if (quiet !== null && plays !== null) stage.isQuiet(quiet.act, quiet.gone, 1/plays.factor);
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
         end.ask();
@@ -459,6 +471,7 @@ export function Theatre(props: StageProps) {
       el.removeEventListener("webglcontextrestored", restore);
       gpu.dispose();
       off();
+      unpoint();
       replay.setReach(null);
       replay.setGoing(null);
       replay.setPlaced(null);
@@ -478,6 +491,8 @@ const NAMED = (() => {
   let made: string | null = null;
   return () => made ??= `url("data:image/svg+xml,${encodeURIComponent(name().svg({ w: NAME.w, h: NAME.h })).replace(/'/g, "%27")}")`;
 })();
+/** How far down the title's page what is written under the name begins, px. */
+const titleLine = (h: number, phone: boolean) => phone ? Math.round(h*.4) : Math.round(h/2)-136;
 /**
  * The name in the place of the title's words for it, on a page `w` by `h` (2026-12-23, as asked: "DELVE! in yellow blocks",
  * "standing on the floor in her cellar, lit by the lamps from one side"). The words stay in the page for whoever has it read
@@ -485,17 +500,48 @@ const NAMED = (() => {
  * buttons stand under it. A cell of the name is as large as the scene's, or as there is room for.
  */
 export function nameStyle(w: number, h: number, phone: boolean): string {
-  const line = phone ? Math.round(h*.4) : Math.round(h/2)-136, half = w/2;
+  const line = titleLine(h, phone), half = w/2;
   const cell = Math.min(h/ROWS, half/NAME.w, (line-4)/NAME.line), wide = NAME.w*cell;
   return `
   .mine-title [data-region=title]{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important}
   .mine-title [data-words=story]{text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
-  .mine-title [data-region=title] h1{position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
+  :is(.mine-title [data-region=title] h1,.mine-title [data-region=new-run]>h2){position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
 `;
 }
 
-/** The one large button of the title: the first of them, a block of WORK's yellow, and the others smaller (2026-12-23, as asked). */
-export const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
+/**
+ * The page behind NEW RUN under the same name (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "REGULAR
+ * and HARD as two stone blocks, the chosen one pressed in and lit in yellow, START the yellow block NEW RUN was, at the same
+ * place, BACK small beside or under it"). The choice stands where the title's sentence did, and START under as much room as
+ * the sentence takes: the sentence itself, unseen, keeps it. What the page has to say stands under BACK. With the wagers laid
+ * out the name and the choice stand where they stood, and a phone has no room for the name over them (its page has none then).
+ */
+export function newRunStyle(w: number, h: number, phone: boolean, sentence: string): string {
+  // A phone's title stands in the middle of the room under the name: its sentence 86 px, its buttons in one row or in two.
+  const under = titleLine(h, phone), side = phone ? PHONE.edge : 0, line = under + (phone ? Math.round((h-PHONE.edge-under-96-(w/2-2*side < 424 ? 100 : 48))/2) : 0);
+  const page = ".mine-title [data-region=new-run]:has(>h2)", back = `${page}>.row:has(>[data-control=back])`, laid = `${page}:has([data-region=deals])`;
+  const block = ".mine-title [data-region=new-run] button[data-setting^=difficulty-]", face = GROUND.fell.course, down = phone ? 3 : 4, edge = phone ? 5 : 8;
+  return `
+  ${block}{min-width:${phone ? 104 : 150}px!important;min-height:${phone ? 44 : 60}px;font-size:${phone ? 15 : 21}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${edge}px!important;background:${face}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 3px 0 ${tone(face, 2)},inset 0 -${edge}px 0 ${tone(face, -4)},0 ${down}px 0 ${I.key}!important}
+  ${block}:is(:hover,:focus-visible){background:${tone(face, 2)}!important}
+  ${block}[data-selected=true]{translate:0 ${down}px;padding-bottom:0!important;background:${GROUND.fell.strata[1]![0]}!important;color:${I.flame}!important;box-shadow:inset 0 0 0 ${phone ? 3 : 4}px ${I.work},0 0 ${phone ? 12 : 22}px ${I.workDeep}!important}
+  ${block}[data-selected=true]:not(:focus-visible){outline:none!important}
+  ${page}{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important${phone ? ";align-items:flex-start!important;gap:10px!important" : ""}}
+  ${page}::before{content:${JSON.stringify(sentence)};visibility:hidden;text-align:center;font-size:${phone ? "var(--fs-md)" : "var(--fs-lg)"};line-height:${phone ? 1.35 : 1.55};max-width:${phone ? 300 : 380}px}
+  ${page}>[aria-label=Difficulty]{position:absolute;left:${side}px;top:${line}px;width:${w/2-side}px;justify-content:${phone ? "flex-start" : "center"}}
+  ${page}>*{order:2}
+  ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
+  ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
+  .mine-title [data-region=hard-says]{position:absolute;margin:0;left:${side}px;top:${line+(phone ? 51 : 76)}px;width:${w/2-2*side}px;box-sizing:border-box;${phone ? "font-size:13px;line-height:1.25" : `padding:0 ${Math.round(w/4-210)}px;text-align:center;font-size:18px;line-height:1.35`};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  .mine-title [data-region=hard-says] b{color:${I.flame};letter-spacing:.08em}
+  .mine-title:has([data-region=deals]) [data-region=hard-says]{display:none}
+  ${laid}::before{content:"";height:${phone ? 44 : 62}px}
+  ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
+`;
+}
+
+/** The one large button of the title and of the page behind NEW RUN, a block of WORK's yellow, and the title's others, smaller (2026-12-23, as asked). */
+export const FIRST = ":is(.mine-title [data-region=title]>.col>button:first-child,.mine-title [data-region=new-run]>.row>button[data-control=start])", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
 export const firstStyle = (phone: boolean): string => `
   ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
   ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}

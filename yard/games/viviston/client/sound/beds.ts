@@ -140,6 +140,8 @@ export function title(ctx: BaseAudioContext, grown: number): void {
 // her through the ribs. She hums under it, not in a hurry.
 
 export const LANES = 192;
+/** Its first part: up to where it changes to E minor for the first time. From there D follows as well. */
+export const LANES_FIRST = 43;
 export function lanes(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "lanes", LANES, LEVEL.lanes, "ribs", 0.6);
   const { far, near } = her(grown);

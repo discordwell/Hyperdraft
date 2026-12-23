@@ -39,6 +39,7 @@ import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
+import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -47,6 +48,9 @@ import { wiki } from "./wiki/store.ts";
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
 if (refused !== null) throw new Error(refused);
+
+// The game's modules have put their sheets in just now, and nothing has been painted since.
+facesOnce(document.styleSheets);
 
 const params = new URLSearchParams(location.search);
 const hooks = params.has("hooks");
@@ -187,9 +191,9 @@ if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(document.fonts);
+const ready = store.skin.fonts.load(withPageFaces(document.fonts));
 // Before the sound, which follows the page as the turn draws it.
-installTurns(store, clock);
+const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
@@ -254,6 +258,9 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+  // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
+  const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
+  root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
   flushSync(() =>
     createRoot(root).render(
       <StoreContext.Provider value={store}>
@@ -263,6 +270,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
       </StoreContext.Provider>,
     ),
   );
-  if (run === null) doLeft(root, left, flushSync, focusQuietly);
+  // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
+  if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

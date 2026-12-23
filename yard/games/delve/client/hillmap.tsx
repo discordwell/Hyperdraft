@@ -176,7 +176,7 @@ function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk
 export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form; readonly walk?: Walk | null }) {
   const { room, places, act, walk = null } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
   const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
-  const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? RUN.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
+  const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
       <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once">
