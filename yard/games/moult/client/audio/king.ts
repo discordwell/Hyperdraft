@@ -279,7 +279,7 @@ const LAID = {
   loy: over("loy", 52, 6, 11_025, -7, loy, 2),
   hauled: over("hauled", 52, 6, 10_000, -3, hauled, 2),
   lodged: over("lodged", 52, 4, 12_000, -3, lodged, 2),
-  dressed: over("dressed", 52, 4, 12_000, -5, dressed, 2),
+  dressed: over("dressed", 52, 4, 12_000, -2, dressed, 2),
   bolting: over("bolting", 104, 3, 12_000, 0, bolting),
   sits: loop("sits", 104, 4, 8000, 3, sits, undefined, "hall"),
 } satisfies Record<string, Drawn>;
