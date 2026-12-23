@@ -2,8 +2,8 @@
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    exile_until_this_leaves, legal_target_ids, make_etb_trigger, make_keyword_grant, make_static_pt_boost, map_token,
-    mana_value, other_creatures_with_subtype, topmost_spell, treasure_token, what_it_exiled_returns,
+    clue_token, exile_until_this_leaves, legal_target_ids, make_etb_trigger, make_keyword_grant, make_static_pt_boost, map_token,
+    mana_value, other_creatures_with_subtype, resolving, topmost_spell, treasure_token, what_it_exiled_returns,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
@@ -209,6 +209,28 @@ LYRA_DAWNBRINGER = make_creature(
     text="Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.",
     rarity="mythic",
     setup_interceptors=lyra_dawnbringer_setup,
+)
+
+
+def no_witnesses_resolve(targets, state: GameState) -> list[Event]:
+    """Each player who controls the most creatures investigates. Then destroy all creatures."""
+    spell = resolving(state, "No Witnesses")
+    if spell is None:
+        return []
+    creatures = [o for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD and is_creature(o, state)]
+    many = {pid: sum(o.controller == pid for o in creatures) for pid in state.players}
+    clues = [clue_token(pid, spell.id) for pid, n in many.items() if n == max(many.values())]
+    return clues + [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': o.id}, source=spell.id,
+                          controller=spell.controller) for o in creatures]
+
+
+NO_WITNESSES = make_sorcery(
+    name="No Witnesses",
+    mana_cost="{2}{W}{W}",
+    colors={Color.WHITE},
+    text="Each player who controls the most creatures investigates. Then destroy all creatures. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    rarity="rare",
+    resolve=no_witnesses_resolve,
 )
 
 

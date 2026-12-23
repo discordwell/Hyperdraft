@@ -240,3 +240,25 @@ def test_authority_of_the_consuls_taps_their_creatures_and_gains_life_for_each()
     tokens = [o for o in t.battlefield(t.opp) if o.name == "Demon"]
     assert [o.state.tapped for o in (theirs, land, mine, *tokens)] == [True, False, False, True, True]
     assert (t.life(), t.life(t.opp)) == (23, 20)
+
+
+@card_test(MTG, "No Witnesses", text_sha="d2654be11b3e18ab0085c8af78ad4e7d557871a58a99ae5f46102cb8a176a48a")
+@covers("Each player who controls the most creatures investigates. Then destroy all creatures. "
+        "(To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")
+def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clue():
+    for mine, theirs in ((1, 2), (1, 1), (0, 0)):
+        t = Table()
+        creatures = [t.card(GROUND) for _ in range(mine)] + [t.card(GROUND, owner=t.opp) for _ in range(theirs)]
+        t.lands("Plains", 6)
+        t.cast(t.card("No Witnesses", ZoneType.HAND))
+        with play(t.game):
+            t.resolve()
+        assert all(c.zone == ZoneType.GRAVEYARD for c in creatures)
+        clues = [[o for o in t.battlefield(who) if o.name == "Clue"] for who in (t.you, t.opp)]
+        assert [len(c) for c in clues] == [int(mine >= theirs), int(theirs >= mine)]
+        if clues[0]:
+            top = t.card("Forest", ZoneType.LIBRARY)
+            t.activate(clues[0][0], "{2}")
+            with play(t.game):
+                t.resolve()
+            assert top.zone == ZoneType.HAND and clues[0][0].zone != ZoneType.BATTLEFIELD

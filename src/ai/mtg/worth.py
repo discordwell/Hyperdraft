@@ -102,7 +102,7 @@ NOTES: dict[str, Note] = {
     "Winternight Stories": Note(3.2),
 }
 NOTHING = Note()
-SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4, "Pinnacle Starcage": 3.6, "Pyroclasm": 3.2}      # held, against a player with an empty hand
+SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4, "Pinnacle Starcage": 3.6, "No Witnesses": 4.2, "Slagstorm": 3.6, "Pyroclasm": 3.2}      # held, against a player with an empty hand
 TO_COME = 0.7           # and for each card in it, up to four: what they may still put down
 FLASHED_BACK = {"Nature's Rhythm": 1.5, "Winternight Stories": 1.2, "Qarsi Revenant": 0.8}     # in its owner's graveyard
 STAY_CREATURES = frozenset({"Soulstone Sanctuary"})     # lands that are creatures for good, and are lost with them
