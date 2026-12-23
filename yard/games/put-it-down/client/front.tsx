@@ -47,6 +47,9 @@ button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY
 .pid-white:disabled { top: 12px; border-style: none !important; }
 .pid-white[aria-checked="true"] { transform: translateY(12px); }
 .pid-white[aria-checked="true"], .pid-white:disabled { background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
+.pid-phone .pid-cost { padding: 6px 12px 7px; min-width: 44%; max-width: 92%; }
+.pid-phone .pid-says { bottom: calc(var(--pid-lip) + 5px); gap: 3px; }
+.pid-phone .pid-plain { padding-bottom: calc(var(--pid-lip) + 6px) !important; }
 .pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
 [aria-checked="true"] > * > .pid-lamp { background: ${INK.rust}; }
 .pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
@@ -65,8 +68,10 @@ const DEEP = { plain: 0.27, end: 0.2, trades: 0.35, cards: 0.43 } as const;
 /** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
 const RISES = 0.1, FRONT = 0.12;
 
+/** The same on a phone: how high the keys are, in shares of the page, and the board in px on the lowest page and on the highest. With cards among the keys the board is one line, and what stands stands on it. */
+const PHONE_CUT = { plain: { keys: 0.33, board: [72, 100] }, end: { keys: 0.3, board: [66, 92] }, trades: { keys: 0.45, board: [58, 84] }, cards: { keys: 0.55, board: [62, 84] } } as const;
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => phone ? (({ keys: deep, board: [low, high] }) => ({ keys: Math.round(h * deep), board: Math.round(low + (high - low) * Math.max(0, Math.min(1, (h - 300) / 130))) }))(PHONE_CUT[keys]) : ({ keys: Math.round(h * DEEP[keys]), board: Math.round(h * (keys === "end" ? 0.16 : keys === "trades" ? 0.17 : 0.19)) });
 
 export function Front(props: {
   readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
@@ -89,29 +94,30 @@ export function Front(props: {
   const { keys: deep, board } = cutOf(h, phone, props.keys);
   const spans = items.map((x) => x?.span ?? 1);
   const wide = spans.reduce((a, b) => a + b, 0);
-  const keys = Math.max(phone ? 9 : 13, wide);
+  const cards = props.keys === "cards";
+  const keys = Math.max(!phone ? 13 : cards || props.keys === "trades" ? 9 : 7, wide);
   const each = w / keys;
   const rises = props.keys === "cards" ? Math.round(deep * RISES) : 0;
   const front = Math.round(deep * FRONT) + 6;
-  const type = Math.min(21, Math.max(15, Math.round(each * 0.17)));
+  const type = Math.min(phone ? 17 : 21, Math.max(phone ? 13 : 15, Math.round(each * 0.17)));
   let at = Math.floor((keys - wide) / 2);
   const laid = items.map((item, i) => ((from) => ({ item, from, span: spans[i]! }))((at += spans[i]!) - spans[i]!));
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
-  const name = phone ? 34 : Math.min(78, Math.round(h * 0.086));
+  const name = phone ? (cards ? 24 : props.keys === "trades" ? 28 : 36) : Math.min(78, Math.round(h * 0.086));
   return (
     <>
       <style>{CSS}</style>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: bar, width: w, height: h - bar - deep - board + 8 }}><Art artKey={props.picture} w={w} h={h - bar - deep - board + 8} /><Alive picture={props.picture} w={w} h={h - bar - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}) }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
         {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
       </div>
-      {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 36 }}>{props.stands}</div>}
-      {props.corner !== undefined && <div style={{ position: "absolute", right: 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
-      <div data-region={props.region} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px` }}>
+      {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: phone ? 14 : 36, ...(phone && cards ? { left: undefined, right: 76, bottom: deep + rises } : {}) }}>{props.stands}</div>}
+      {props.corner !== undefined && <div style={{ position: "absolute", right: phone ? 10 : 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
+      <div data-region={props.region} className={phone ? "pid-phone" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer, ["--pid-lip" as string]: `${Math.round(deep * 0.1)}px`, ...(phone ? { ["--pid-price" as string]: "14px" } : {}) }}>
         {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}
         {laid.map(({ item, from, span }) => {
           if (item === null) return null;
@@ -125,7 +131,7 @@ export function Front(props: {
           return item.button({ className: `pid-white${item.first === true ? " pid-first" : ""}`, style: { ...place, fontSize: type, lineHeight: 1.15 } }, (
             <>
               {item.cost !== undefined && <span className="pid-cost">{item.cost}</span>}
-              <span className="pid-says" style={span > 1 ? { left: each * 0.32, right: each * 0.32 } : undefined}>{item.says}</span>
+              <span className="pid-says" style={span > 1 ? { left: each * (phone ? 0.12 : 0.32), right: each * (phone ? 0.12 : 0.32) } : undefined}>{item.says}</span>
               {item.lip !== undefined && <span className="pid-lip">{item.lip}</span>}
             </>
           ));

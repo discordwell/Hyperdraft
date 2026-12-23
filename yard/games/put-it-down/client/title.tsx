@@ -7,6 +7,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { Difficulty } from "../../../packages/shell/src/game.ts";
 import { LESSON_LABEL, LESSON_TIP, playLesson } from "../../../packages/shell/src/lesson/play.ts";
@@ -22,7 +23,7 @@ import { INK } from "./skin.tsx";
 export function TitlePage({ box: { size } }: Props) {
   const store = useStore();
   const snap = useSnap();
-  const { words } = store.game;
+  const { words } = store.game, phone = useForm() === "phone";
   const { save } = snap.shell;
   const going = goingOn(save);
   const onward: Item | null = going === null ? null : press({ control: "continue", tip: going.words, says: <>{going.label}<GoesOn going={going} /></>, go: () => store.send({ kind: "continue" }), first: going.first, moveOn: "continue" });
@@ -37,7 +38,7 @@ export function TitlePage({ box: { size } }: Props) {
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer }}>
       <Front size={size} picture="bg/title" title={words.title} says={words.hook} items={items} />
-      <div data-region="past" style={{ position: "absolute", left: 24, top: 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{save.kind === "stale" && <SaveRefused save={save} />}</div>
+      <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{save.kind === "stale" && <SaveRefused save={save} />}</div>
     </div>
   );
 }

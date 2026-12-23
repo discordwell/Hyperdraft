@@ -12,19 +12,24 @@ export type Plan = Box & {
   readonly sign: Box; readonly y: (row: number) => number; readonly x: (id: string) => number; readonly at: (id: string) => At;
 };
 
+/** How high a floor is on a phone, where a stop is as large as a finger: the house is higher than the page then. How wide the strip beside it is. */
+export const PHONE_FLOOR = 52, KEY_W = 128;
+/** The house on a phone, whole. */
+export const phoneHigh = (map: MapFacts): number => Math.round((Math.max(...map.stops.map(rowOf)) + 1 + PEEK) * PHONE_FLOOR + 12);
+
 /** The floor over the last one, as far as it is seen. */
 const PEEK = 0.42;
 export const rowOf = (s: Stop): number => s.row ?? 0;
 
-/** The house in a page of this size. The drawer in a fight is `narrow`: the house alone, and nothing beside it. */
-export function plan(map: MapFacts, w: number, h: number): Plan {
+/** The house in a page of this size. The drawer in a fight is `narrow`: the house alone, and nothing beside it. `phone`: a page as wide as a phone's, along which the house is slid; what its signs say stands in a strip at its right (`KEY_W`). */
+export function plan(map: MapFacts, w: number, h: number, phone = false): Plan {
   const rows = Math.max(...map.stops.map(rowOf)) + 1;
   const narrow = w < 700;
   const foot = narrow ? 12 : 30;
   const tall = (h - foot) / (rows + PEEK);
-  const side = narrow ? 0 : Math.round(w * 0.215);
-  const left = side + (narrow ? 38 : 76);
-  const right = narrow ? w - 8 : Math.min(w - 236, Math.round(left + tall * 14.5));
+  const side = narrow ? 0 : Math.round(w * (phone ? 0.14 : 0.215));
+  const left = side + (narrow ? 38 : phone ? 54 : 76);
+  const right = narrow ? w - 8 : Math.min(w - (phone ? KEY_W + 14 : 236), Math.round(left + tall * 14.5));
   // A finger is 44 px, also where the page is drawn a tenth smaller than it is laid out.
   const high = Math.min(tall - 3, Math.max(50, Math.round(tall * 0.82)));
   const sign = { w: Math.round(high * (narrow ? 1.02 : 1.16)), h: high };

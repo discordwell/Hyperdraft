@@ -78,7 +78,7 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
           <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
           {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
-          <style>{"[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }"}</style>
+          <style>{`[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }${phone ? ' [data-region="run-bar"] button { background: transparent; }' : ""}`}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }
@@ -95,13 +95,13 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
 /** A page of the run: the front of the piano under the bar, what can be done on its keys, and UNDO at the end of its board. */
 export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | "corner"> & { readonly at: string; readonly bare?: boolean }) {
   const { at, bare, box, model, send: _send, ...front } = props;
-  const cut = cutOf(box.size.h, useForm() === "phone", front.keys);
+  const phone = useForm() === "phone", cut = cutOf(box.size.h, phone, front.keys);
   // It was lost on this floor once, and stands there yet.
   const stood = useLeft().find((x) => bare !== true && model.obs !== null && x.floor === floorNow(model.obs));
   return (
     <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
-      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: BAR_H, corner: <UndoButton style={{ width: 64, height: 56, fontSize: 16 }} /> })} />
-      {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: 10 }}><Grand w={150} /><span style={{ maxWidth: 190, marginBottom: 14, padding: "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
+      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: phone ? PHONE_BAR : BAR_H, corner: <UndoButton style={phone ? { width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 } : { width: 64, height: 56, fontSize: 16 }} /> })} />
+      {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: phone ? 10 : 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: phone ? 6 : 10 }}><Grand w={phone ? 70 : 150} /><span style={{ maxWidth: phone ? 130 : 190, marginBottom: phone ? 4 : 14, padding: phone ? "2px 7px" : "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: phone ? 12 : 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
       {bare !== true && <Bar {...props} />}
     </div>
   );
@@ -114,7 +114,7 @@ export const Behind = (props: { readonly picture: string; readonly w: number; re
 
 /** What a thing or a card takes, on the front edge of its key. `late`: there is no time left for it. */
 export const Price = (props: { readonly n: number; readonly sale?: boolean; readonly late?: boolean }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 20, lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--pid-price, 20px)", lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={useForm() === "phone" ? 14 : 20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
 );
 
 /** A card among the keys: as wide as two of them and risen over them. */
@@ -128,22 +128,22 @@ export const cardKey = (p: { readonly at: string; readonly id: string; readonly 
 const weighsOn = (line: string): string | undefined => (/weighs/.test(line) ? HUE[line.startsWith("His") ? 0 : 1] : undefined);
 /** What a thing does, a line for each: what it helps, and with a weight before it what it weighs. */
 const Does = (props: { readonly text: string; readonly size: number }) => (
-  <span data-words="rules" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: props.size, lineHeight: 1.25 }}>
+  <span data-words="rules" style={{ display: "flex", flexDirection: "column", gap: props.size < 15 ? 0 : 4, fontSize: props.size, lineHeight: props.size < 15 ? 1.15 : 1.25 }}>
     {props.text.split(/(?<=\.)\s+/).map((line) => ((ink) => <span key={line} style={ink === undefined ? undefined : { color: ink, fontWeight: 600 }}>{ink !== undefined && <Glyph name="down" size={props.size - 2} />} <RulesText text={line} size={props.size} tips /></span>)(weighsOn(line)))}
   </span>
 );
 
 /** Something that stands on the piano, along the upper edge of its board, with a paper beside it that says what it is. `at`: what taking it up sends; absent, it is up there already. */
 export function Standing(props: { readonly id: string; readonly h: number; readonly at?: string; readonly shut?: string | undefined; readonly says?: ReactNode; readonly gone?: boolean }) {
-  const thing = thingOf(props.id);
+  const thing = thingOf(props.id), phone = useForm() === "phone";
   const large = props.h > 240;
   const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
   const held = (
-    <span style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
+    <span style={{ display: "flex", alignItems: "flex-end", gap: phone ? 6 : 12 }}>
       <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
-      <span style={{ boxSizing: "border-box", width: large ? 380 : 300, marginBottom: 18, padding: large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
-        <span className="display" style={{ fontSize: large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
-        <Does text={thing.text} size={large ? 23 : 19} />
+      <span style={{ boxSizing: "border-box", width: phone ? 236 : large ? 380 : 300, marginBottom: phone ? 5 : 18, padding: phone ? "3px 9px 5px" : large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: phone ? 1 : 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+        <span className="display" style={{ fontSize: phone ? 15 : large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
+        <Does text={thing.text} size={phone ? 13 : large ? 23 : 19} />
         {props.says}
       </span>
     </span>
@@ -156,14 +156,14 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
 
 /** Cards looked at in a drawer: like ones stand once, with how many there are. */
 export function Pile(props: { readonly cards: readonly { readonly id: string; readonly level: number }[]; readonly zone: string }) {
-  const many = new Map<string, number>();
+  const many = new Map<string, number>(), phone = useForm() === "phone";
   for (const c of props.cards) many.set(`${c.id}:${c.level}`, (many.get(`${c.id}:${c.level}`) ?? 0) + 1);
   const each = [...many].map(([k, n]) => ({ face: faceOf(k.split(":")[0]!, Number(k.split(":")[1])), n })).sort((a, b) => a.face.title.localeCompare(b.face.title));
   return (
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
         <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Key face={face} w={172} h={330} zone={props.zone} tips />
+          <Key face={face} w={phone ? 128 : 172} h={phone ? 212 : 330} zone={props.zone} tips />
           {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
         </span>
       ))}

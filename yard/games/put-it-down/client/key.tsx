@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -16,6 +17,8 @@ import { HUE, INK } from "./skin.tsx";
 type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
+/** On a phone, where a key is as wide as a thumb's length and no more. */
+const PHONE: readonly Step[] = [...[17, 16, 15, 14].map((size) => ({ size, back: 0.42 })), ...[15, 14, 13].map((size) => ({ size, back: 0.32 })), { size: 13, back: 0.26 }, { size: 12, back: 0.26 }];
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
 const NAME_LEAST = 16, IN_SIGHT_LEAST = 13;
 const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
@@ -43,10 +46,11 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const text = useRef<HTMLDivElement>(null);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
-  const steps = zone === "hand" ? HAND : PAGE;
+  const phone = useForm() === "phone";
+  const steps = phone ? PHONE : zone === "hand" ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
   const low = sight !== undefined && h < LOW;
-  const least = sight === undefined ? NAME_LEAST : low ? 11 : IN_SIGHT_LEAST;
+  const least = sight === undefined ? (phone ? 13 : NAME_LEAST) : low ? 11 : IN_SIGHT_LEAST;
   const name = low ? (h < 90 ? 12 : 13) : Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
@@ -98,7 +102,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
       {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : 9), bottom: lip + (low ? 0 : narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The fork stays by the last word. */}
           {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}

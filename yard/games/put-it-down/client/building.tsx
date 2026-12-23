@@ -10,7 +10,7 @@ import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TO_AN_ACT, floorOf } from "../content/says.ts";
 import { whole } from "./art.tsx";
-import { type At, type Plan, type Stop, type Way, rowOf, wayOf } from "./house.ts";
+import { type At, KEY_W, type Plan, type Stop, type Way, rowOf, wayOf } from "./house.ts";
 import type { Left } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
@@ -126,13 +126,13 @@ export function Carried(props: { readonly map: MapFacts; readonly p: Plan }) {
 }
 
 /** What the signs say, on the wall beside the galleries, where there is room for it. */
-export function Names(props: { readonly map: MapFacts; readonly p: Plan }) {
-  const { map, p } = props;
+export function Names(props: { readonly map: MapFacts; readonly p: Plan; /** On a phone they stand in the page, and the house is slid along beside them. */ readonly phone?: boolean }) {
+  const { map, p, phone = false } = props;
   if (p.side === 0) return null;
   const here = SIGNS.filter((k) => map.stops.some((s) => s.kind === k));
   return (
-    <div data-region="map-key" style={{ position: "absolute", left: p.right + 26, top: p.y(8), display: "flex", flexDirection: "column", gap: 10 }}>
-      {here.map((k) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 19, lineHeight: 1.1, color: INK.lacquer }}><span aria-hidden="true" style={{ ...signOf(k), width: 48, height: 41, flex: "none", boxShadow: `0 0 0 2px ${INK.lacquer}` }} />{map.kinds[k]}</span>)}
+    <div data-region="map-key" style={{ position: "absolute", ...(phone ? { right: 0, top: 48, width: KEY_W, bottom: 0, padding: "6px 6px 0 8px", boxSizing: "border-box", background: INK.haze, borderLeft: `2px solid ${INK.lacquer}`, gap: 5 } : { left: p.right + 26, top: p.y(8), gap: 10 }), display: "flex", flexDirection: "column" }}>
+      {here.map((k) => <span key={k} style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 12, fontSize: phone ? 12.5 : 19, lineHeight: 1.05, color: INK.lacquer }}><span aria-hidden="true" style={{ ...signOf(k), width: phone ? 27 : 48, height: phone ? 23 : 41, flex: "none", boxShadow: `0 0 0 2px ${INK.lacquer}` }} />{map.kinds[k]}</span>)}
     </div>
   );
 }
