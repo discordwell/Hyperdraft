@@ -3,8 +3,9 @@
 //
 // To make the Last Park harder: `grows` first, what each of its hits grows by a turn, which her Block has to meet. On Hard
 // its hits are 27, 30, 35 and 42 on its first four turns out, and more by half the Block it wears. `card` is what each
-// card she has out as it stands up costs, whatever her Block: 2 is twice the bill, and too much for a full hand. `parts` is how many turns it takes a deck: one each,
-// however much a landing deals, so its length sets how long the fight is, and its numbers what a middling deck has to build.
+// card she has out as it stands up costs, whatever her Block: 2 is twice the bill, and too much for a full hand. `parts` is
+// how many turns it takes a deck: one each, however much a landing deals, so its length sets how long the fight is, and
+// its numbers what a middling deck has to build.
 
 /** What the park's foes are on one setting: health, hits, the Receiver's health each time it stands up, what each card she has out costs her as it does, and what its hits grow by each turn. */
 export type ParkLevel = {
