@@ -435,4 +435,21 @@ describe("what the page promises, played", () => {
     }
     expect([...said]).toEqual(["false false"]);
   });
+
+  // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full
+  // hand goes to the discard pile, which a long draw then shuffled in: the Heat it made was not in the number said as sure.
+  it("a pass that may draw a Cinder thrown past a full hand is not said as sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "drawTo", n: 9 }, { do: "throw", n: 2, to: "hand" }] }, headbutt: { coupled: [{ do: "on", hears: "cinderDrawn", then: [{ do: "heat", n: 3 }] }] } });
+    const heat = new Set<number | null>();
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt } = fightWith(own, { hand: Array.from({ length: 9 }, () => "brace" as const), cars: ["bellows", "headbutt"], seed: n });
+      const s = edit(dealt, (es) => void es.enc.piles.exhausted.push(...es.enc.piles.window.splice(5)), own);
+      const said = turnAhead(own, s, ":hb")!;
+      expect(said.heat.sure).toBe(false);
+      const d = done(own, s, ":hb");
+      hold(`seed ${n}`, said, d);
+      heat.add(d.heat);
+    }
+    expect(heat.size).toBeGreaterThan(1);
+  });
 });
