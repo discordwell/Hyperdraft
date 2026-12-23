@@ -432,7 +432,7 @@ describe("P-trophies: words from data, and worth", () => {
   });
 
   it("tells each act in a line that names the trophy", () => {
-    expect(cageLine("trophies:clicker", 2)).toBe("Clicker: this card counts 2 more heads.");
+    expect(cageLine("trophies:clicker", 2)).toBe("Clicker: this card counts 2 more in the cage.");
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
     expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");

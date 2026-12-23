@@ -253,6 +253,8 @@ export const slice: Slice<Shape> = {
         return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
       case "named":
         return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
+      case "counted":
+        return local.won === undefined ? local : { ...local, won: { ...local.won, counted: true } };
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":

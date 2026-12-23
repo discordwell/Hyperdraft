@@ -33,7 +33,7 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",
-  drawByHeads: "heads in the cage",
+  drawByHeads: "things in the cage",
   barsByClasses: "classes in the cage",
   hypeByPanic: "panic in the cage",
   barsByCalm: "panic in the cage",

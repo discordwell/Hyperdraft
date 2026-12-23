@@ -13,12 +13,13 @@ import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { countedWhy } from "../table.tsx";
 import type { SignChip } from "../cage.tsx";
-import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredDoes, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
+import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredTip, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, PlayPreview, SignMark } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
 import { tipOf } from "../who.ts";
+import { signThing } from "../wiki.tsx";
 import type { Listed } from "./parts.tsx";
 import { textW } from "./rect.tsx";
 
@@ -41,15 +42,15 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
   out.push({ key: "push", glyph: "push", n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
-  if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, does: corneredDoes(x), attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
+  if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: corneredTip(x.out), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, field: VALUE.out(fig) });
   const changed = (id: string, n: number): boolean => preview?.marks !== undefined && (preview.marks[id] ?? 0) !== n;
   for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });
-  for (const m of x.family) out.push({ key: `mark-${m.id}`, now: m.lands !== undefined, changed: changed(m.id, m.n), glyph: FAMILY_GLYPH[m.id], n: m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig } });
+  for (const m of x.family) out.push({ key: `mark-${m.id}`, now: m.lands !== undefined, changed: changed(m.id, m.n), glyph: FAMILY_GLYPH[m.id], n: m.id === "guest" ? null : m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig, ...signThing(m.id) } });
   for (const [id, n] of Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>)) {
     const glyph = STATUS_GLYPH[id];
     if (n === 0 || id === CORNERED || glyph === undefined) continue;
     const counts = game.words?.statusCounts?.[id];
-    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph } });
+    out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph, ...signThing(id) } });
   }
   for (const m of signs) out.push({ key: m.key, now: true, glyph: m.glyph, n: m.n, tip: m.tip, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tone: "warn" });
   if (pick !== null) out.push({ key: "pick", glyph: "pick", n: null, tip: pickWords(pick), attrs: { "data-pick": pick, "data-pick-of": fig }, tone: "his" });

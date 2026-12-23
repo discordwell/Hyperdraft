@@ -14,7 +14,7 @@ import type { Shape } from "../engine.tsx";
 import { HERO, faceOf } from "../table.tsx";
 import { HOOK, bump, lastRelic, pickedAt } from "../taken.ts";
 import { middle } from "../turning.ts";
-import { GLYPH } from "./dark.tsx";
+import { GLYPH } from "../token.tsx";
 import type { Deed, PartKind } from "./deed.ts";
 import { LIGHT_MS } from "./deed.ts";
 import { HIGH, OUT_W, RelicPicture, livesIn, paintedNow, pictureOf } from "./place.tsx";

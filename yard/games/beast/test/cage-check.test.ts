@@ -125,8 +125,8 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
   it("break: a status that lasts two turns, caught by cage.check (promise 25)", () => {
     const twoTurns: StatusTable = STATUSES.map((d) => (d.name === "Starstruck" ? { ...d, sparesFresh: true } : d));
     expect(found({ ...fixture, statuses: twoTurns }, "status", "Starstruck ticks (sideEnd, sparing a fresh one)")).toBeDefined();
-    const corneredTicks: StatusTable = STATUSES.map((d) => (d.name === "Cornered" ? { ...d, ticks: "sideEnd" } : d));
-    expect(found({ ...fixture, statuses: corneredTicks }, "status", "Cornered ticks (sideEnd)")).toBeDefined();
+    const corneredTicks: StatusTable = STATUSES.map((d) => (d.name === "harder hits" ? { ...d, ticks: "sideEnd" } : d));
+    expect(found({ ...fixture, statuses: corneredTicks }, "status", "harder hits ticks (sideEnd)")).toBeDefined();
   });
 
   it("break: a thing that mends its whole nerve each turn, caught by cage.check (promise 24)", () => {
@@ -210,7 +210,7 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
   });
 
   it("a table without the cage's statuses, caught by cage.check", () => {
-    expect(found({ ...fixture, statuses: STATUSES.filter((d) => d.name !== "Cornered") }, "status", "states no Cornered")).toBeDefined();
+    expect(found({ ...fixture, statuses: STATUSES.filter((d) => d.name !== "harder hits") }, "status", "states no Cornered")).toBeDefined();
   });
 
   it("a case whose hiders are not in its room, or whose boss calls a thing the game lacks, caught by cage.check", () => {

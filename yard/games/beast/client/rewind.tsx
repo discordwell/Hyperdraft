@@ -9,6 +9,7 @@
 
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
@@ -17,6 +18,7 @@ import type { DesignBox, Rect, Send, StageScene } from "../../../packages/shell/
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { pictureNow, usePicturesOf } from "./back_in.tsx";
 import { run } from "./door.tsx";
@@ -31,8 +33,8 @@ import { Machine } from "./machine.tsx";
 import { CagePay } from "./pay.tsx";
 import { RoomWon } from "./room-behind.tsx";
 import type { TapeStop } from "./run-tape.ts";
-import { SHADE, WINDS, mayRun, shadeFrames, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt } from "./run-tape.ts";
-import type { BeastObs, Model, Shape, TapeAt } from "./shape.tsx";
+import { AGAIN, PACE, SHADE, WINDS, mayRun, openedIn, shadeFrames, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt } from "./run-tape.ts";
+import type { BeastObs, KeptPlan, Model, Shape, TapeAt } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -55,13 +57,27 @@ const runs = (m: Model): "normal" | "fast" | null => (m.lost == null || levelOf(
 /** How far back the tape is now; null on every page but a lost run's ending. */
 export const tapeNow = (m: Model): TapeAt | null => (lostObs(m) === null ? null : runs(m) === null ? "first" : m.lost!.tape);
 
+/** The plans of the run's acts, the one it ended in with them. */
+const plansOf = (m: Model, o: BeastObs): readonly KeptPlan[] => [...(m.plans ?? []), ...[keepPlan(o)].flatMap((p) => p ?? [])];
+
+/** One who has seen every room a run may open in but this: his next run opens there (core `coldOpenFor`). */
+function seenAllBut(room: string): Profile {
+  const { coldOpens, coldOpensHard = [] } = game.content.acts[0];
+  return { ...NEW_PROFILE, runsPlayed: 1, coldOpensSeen: [...coldOpens, ...coldOpensHard].filter((c) => (c as string) !== room) };
+}
+
 const firsts = new Map<string, BeastObs>();
-/** The first room of the run he would shoot again: every run opens in the same hall, and one that set out at the last fight before the gate. */
-function firstObs(o: BeastObs): BeastObs {
-  const from = gateStartOf(o), key = `${from} ${o.run.difficulty} ${o.run.tuning?.name}`;
+/**
+ * The first room of the run that was lost, as a run that opens there finds it; one that set out at the last fight opened
+ * before the gate. Regression (the page suite, 2026-12-23): a run opens in one of three rooms, and every tape halted in the
+ * one a player's very first run opens in.
+ */
+function firstObs(m: Model, o: BeastObs): BeastObs {
+  const from = gateStartOf(o), room = from === null ? openedIn(plansOf(m, o)) : null, key = `${from} ${room} ${o.run.difficulty} ${o.run.tuning?.name}`;
   const has = firsts.get(key);
   if (has !== undefined) return has;
-  const first = engine.observe(from === null ? engine.newRun({ seed: 1, difficulty: o.run.difficulty, variant: o.run.tuning?.name ?? null }, NEW_PROFILE) : GATE_STARTS[from]!(1));
+  const setup = { seed: 1, difficulty: o.run.difficulty, variant: o.run.tuning?.name ?? null };
+  const first = engine.observe(from === null ? engine.newRun(setup, room === null ? NEW_PROFILE : seenAllBut(room)) : GATE_STARTS[from]!(1));
   firsts.set(key, first);
   return first;
 }
@@ -71,7 +87,7 @@ function roomAt(m: Model, at: TapeAt | null): Model | null {
   const o = lostObs(m);
   if (o === null || at === null || at === "between") return null;
   if (at === "blow") return m.lost == null ? null : { ...m, ...m.lost, aim: null, cuts: [] };
-  const first = firstObs(o);
+  const first = firstObs(m, o);
   return { ...m, obs: first, shown: first, view: null, told: null, aim: null, cuts: [] };
 }
 
@@ -88,7 +104,7 @@ export function tapeScene(m: Model, box: DesignBox): StageScene | null {
 /** The run's stops so far, but for its first and the one he is at. */
 function stopsOf(m: Model): readonly TapeStop[] {
   const o = pageObs(m);
-  return o === null ? [] : tapeOf(o, [...(m.plans ?? []), ...[keepPlan(o)].flatMap((p) => p ?? [])]);
+  return o === null ? [] : tapeOf(o, plansOf(m, o));
 }
 
 /** Has everybody the tape would show drawn while the run goes on: thirty pictures at once, as he falls, would hold the tape up. */
@@ -175,8 +191,8 @@ function laid(stops: readonly TapeStop[], h: number, least: number) {
 
 /** The bars of his own cell and its foot, from his feet, in his heights: his face, from -0.28 to 0.14, is free between the middle two. */
 const CELL = { bars: [-0.46, -0.32, 0.18, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
-/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). */
-function LockedUp(props: { readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
+/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). `place`: the backdrop of the room he stands in. */
+function LockedUp(props: { readonly place: string; readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
   const left = bars[0]! - side, w = bars.at(-1)! + side - left, h = CELL.tall * tall;
@@ -184,14 +200,30 @@ function LockedUp(props: { readonly x: number; readonly y: number; readonly tall
   // SHOOT IT AGAIN "goes on from there": in the new run's first moment the cell goes up off him, on the stage both pages stand on.
   useLayoutEffect(() => {
     const el = own.current;
+    // The room as it stood at the press: by the time this page goes, the stage may be built anew for another.
+    let stood: HTMLElement | null = null;
+    const pressed = (e: Event): void => {
+      if ((e.target as Element | null)?.closest('[data-control="again"]') != null) stood = stageCopied(() => store.stageApi?.draw());
+    };
+    window.addEventListener("click", pressed, true);
     return () => {
-      const model = store.getSnapshot().model as Model, stage = stageOn();
-      if (el === null || stage === null || model.shown?.screen.view !== "encounter" || levelOf(model.shell.settings.motion) === "off" || store.clock.frozen()) return;
+      window.removeEventListener("click", pressed, true);
+      const model = store.getSnapshot().model as Model, stage = stageOn(), { speed, motion } = model.shell.settings;
+      if (el === null || stage === null || model.shown?.screen.view !== "encounter" || speed === "instant" || levelOf(motion) === "off" || store.clock.frozen()) return;
+      const cuts = look.backdrop(model.shown.screen.case.id as string) !== props.place;
+      if (cuts && stood !== null) {
+        Object.assign(stood.style, { left: "0", top: "0" });
+        stage.append(stood);
+      }
       const goes = el.cloneNode(true) as HTMLElement, [is, on] = [el.getBoundingClientRect(), stage.getBoundingClientRect()], k = is.width / el.offsetWidth;
       const y = (is.top - on.top) / k;
       Object.assign(goes.style, { left: `${(is.left - on.left) / k}px`, top: `${y}px`, animation: "none" });
       stage.append(goes);
-      void goes.animate([{ transform: "none" }, { transform: `translateY(${-(y + h)}px)` }], { duration: 260, easing: "cubic-bezier(.5, 0, .9, .5)" }).finished.finally(() => goes.remove());
+      void goes.animate([{ transform: "none" }, { transform: `translateY(${-(y + h)}px)` }], { duration: AGAIN.lifts * PACE[speed], easing: "cubic-bezier(.5, 0, .9, .5)" }).finished.finally(() => {
+        goes.remove();
+        if (cuts) lightOut(AGAIN.dark * PACE[speed]);
+        stood?.remove();
+      });
     };
   }, []);
   return (
@@ -211,6 +243,15 @@ const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%
 
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
+
+/** The whole picture dark for `ms`, under the words and keys in his camera's corners. */
+function lightOut(ms: number): void {
+  const dark = document.createElement("div");
+  dark.dataset["lightOut"] = "";
+  dark.style.cssText = "position: absolute; inset: 0; z-index: calc(var(--z-live) - 1); background: #000; pointer-events: none";
+  document.querySelector('[data-region="app"]')?.append(dark);
+  void dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }).finished.finally(() => dark.remove());
+}
 
 /** A lost run's tape on the page: `still` at the blow, `back` through the run, `halted` at its first cage. */
 export type Tape = {
@@ -248,7 +289,7 @@ function stageCopied(draw: (() => void) | undefined): HTMLElement | null {
 export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>): Tape | null {
   const store = useStore();
   const shows = tapeNow(m), speed = runs(m), o = shows === null ? null : lostObs(m);
-  const blow = useMemo(() => roomAt(m, "blow"), [o, m.lost?.view, m.lost?.told]), first = useMemo(() => roomAt(m, "first"), [o]);
+  const blow = useMemo(() => roomAt(m, "blow"), [o, m.lost?.view, m.lost?.told]), first = useMemo(() => roomAt(m, "first"), [o, m.plans]);
   const scene = useMemo(() => (first === null ? null : sceneOf(first, box)), [first, box]);
   const h = scene?.rect.h ?? 0;
   const strip = useMemo(() => laid(o === null ? [] : stopsOf(m), h, w * 1.5), [o, m.plans, h, w]);
@@ -380,7 +421,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
               </>
             )}
           </div>
-          {halted && hero !== null && <LockedUp x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
+          {halted && hero !== null && <LockedUp place={scene.backdrop} x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
           {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
           {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}

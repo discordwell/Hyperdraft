@@ -89,8 +89,8 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       id: CORNERED,
       behaviour: "hitBonus",
       ticks: "never",
-      name: "Cornered",
-      note: note(CORNERED, `Cornered: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until it is caged.`),
+      name: "harder hits",
+      note: note(CORNERED, `harder hits: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until a door shuts on it.`),
     },
     {
       id: STARSTRUCK,
@@ -99,11 +99,11 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       name: "Starstruck",
       // A3 r1 (B6; synthesis 7, 9.4): it never ticks and has no cap, so it lasts until the thing is caged and its stacks
       // add. T5 r7's note said its next turn, when it lasted one move.
-      note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`),
+      note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until a door shuts on it.`),
     },
     // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
     // Count takes it off, so its note no longer says it never comes down.
-    { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
+    { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "growing hits", note: note(COUNTED, "growing hits: each of its moves makes its hits harder, until a door shuts on it.") },
     { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag", note: note(BAG, "Your bag: he looked in it, and every hit lands 1 harder for each card past the ones he lets in free.") },
   ];
   return own;

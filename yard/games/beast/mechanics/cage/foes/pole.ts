@@ -11,7 +11,7 @@ const most = (hard: boolean): number => (hard ? MOST.hard : MOST.regular);
 export const pole: Foe = {
   says: (hard) => `One card frightens it by ${most(hard)} at most, however hard it hits.`,
   more: [
-    "That is for the whole card, its Loud too, and in the cage as well as loose. Fright that no card gives, as Creeped Out's, comes on top.",
+    "That is for the whole card, its Loud too, and in the cage as well as loose. Fright that no card gives, as from Chills, comes on top.",
     "A card that says a thing runs in still runs it in.",
   ],
   at: {

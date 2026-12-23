@@ -13,5 +13,5 @@ export const PRESS_CSS = `
   ${LIVE}:hover:not(${OWN_WAY}) { translate: 0 -2px; filter: brightness(1.12); }
 }
 /* Held, and the pointer gone from it: it has come up, and letting go does nothing. */
-:root button:active:not(:hover, :has([data-card])) { translate: none; filter: none; }
+:root button:active:not(:hover, [data-ready], :has([data-card])) { translate: none; filter: none; }
 `;
