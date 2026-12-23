@@ -544,9 +544,9 @@
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }
-/* Who asked for less motion reads the numbers and the KO where they stand, for as long as they last. */
+/* Who asked for less motion reads the numbers, the KO and the cards the other side shows where they stand, for as long as they last. */
 @media (prefers-reduced-motion: reduce) {
-  .pk-burst b, .pk-said, .pk-out { animation: none !important; }
+  .pk-burst b, .pk-said, .pk-out, .pk-shown { animation: none !important; }
   .pk-burst > :not(b) { display: none; }
 }
 @keyframes pk-pane { 0% { opacity: 0; transform: scale(1.1); } 10%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
