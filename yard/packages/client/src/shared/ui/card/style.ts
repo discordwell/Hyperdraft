@@ -21,7 +21,7 @@ export const CARD_CSS = `
   min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
 }
 /* A symbol the open step takes (encounter/serves.ts). */
-.sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: #f2d03c; color: #253140; --cut: #f2d03c; border-radius: 3px; }
+.sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 div.enc-band { cursor: default; }
 .enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }

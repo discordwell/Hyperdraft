@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, opsIn, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
 import type { LeftOut } from "./left-out.ts";
@@ -221,10 +221,10 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
       if (acts && printed === null) details.push(`${who}: it does something when it fills, and its page says nothing`);
       else if (!acts && printed !== null) details.push(`${who}: it does nothing when it fills, and its page says “${printed}”`);
       else if (printed !== said) details.push(`${who}: its page says “${printed}”, the screen “${said}”`);
-      // The screen tells the swaps of the enemies on the board and of those in a wave still to come (core observe.ts).
+      // The screen tells the swaps of the enemies on the board and of those in a wave or a beat still to come (core observe.ts).
       for (const e of swappers) {
-        if (e === "scene" || screen.enemies.some((x) => x.enemy === e) || c.def.waves.some((w) => w.enemies.some((s) => s.enemy === e))) continue;
-        details.push(`${who}: the ${(model.game.content.enemies[e]?.name ?? e).replace(/^The /, "")}'s swap when it fills is in no sentence, since none is on the board as the case opens nor in a wave`);
+        if (e === "scene" || screen.enemies.some((x) => x.enemy === e) || c.def.waves.some((w) => w.enemies.some((s) => s.enemy === e)) || c.def.beats.some((b) => opsIn(b.onOpen ?? []).some((op) => op.op === "summon" && op.enemy === e))) continue;
+        details.push(`${who}: the ${(model.game.content.enemies[e]?.name ?? e).replace(/^The /, "")}'s swap when it fills is in no sentence, since none is on the board as the case opens nor comes in with a wave or a beat`);
       }
     });
   }

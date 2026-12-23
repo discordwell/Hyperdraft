@@ -333,6 +333,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
       // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
       // comes (Tip.tsx `lifted`; on a busy phone the hold's timer can run before the first move comes in).
       tips.lifted(e.pointerId);
+      store.carries();
     }
     follow(p);
   };

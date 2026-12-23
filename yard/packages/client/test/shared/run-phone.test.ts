@@ -31,7 +31,12 @@ describe("the reward on a phone", () => {
         const k = phoneRewardFaceScale(f.size, n);
         const P = RUN_PHONE;
         expect(P.bar + 2 * P.pad + FACE.h * k + P.ware + P.gap + P.foot, `${f.size.w}x${f.size.h} n=${n}`).toBeLessThanOrEqual(f.size.h + 0.5);
-        if (n <= 3) expect(phoneRewardOverflows(f.size, n, k), `${f.size.w}x${f.size.h} n=${n}`).toBe(false);
+        // Beside whoever gives them, on the smallest phones, three scroll.
+        if (n <= 3 && f.size.w >= 844) expect(phoneRewardOverflows(f.size, n, k), `${f.size.w}x${f.size.h} n=${n}`).toBe(false);
+        // In the case's open file the row has the receipt's column too.
+        const open = phoneRewardFaceScale(f.size, n, true);
+        expect(open, `${f.size.w}x${f.size.h} n=${n}`).toBeGreaterThanOrEqual(k);
+        if (n <= 3) expect(phoneRewardOverflows(f.size, n, open, true), `${f.size.w}x${f.size.h} n=${n} filed`).toBe(false);
       }
   });
 
@@ -56,8 +61,8 @@ describe("the Fence on a phone", () => {
     for (const f of phones()) {
       const { cols, k } = phoneFenceShelf(f.size);
       const P = RUN_PHONE;
-      const shelf = f.size.w - 2 * P.pad - P.rosa - P.gap;
-      expect(cols).toBeGreaterThanOrEqual(3);
+      const shelf = f.size.w - P.beside - 2 * P.pad - P.rosa - P.gap;
+      expect(cols).toBeGreaterThanOrEqual(f.size.w >= 800 ? 3 : 2);
       expect(k).toBeGreaterThanOrEqual(1);
       expect(cols * FACE.w * k + (cols - 1) * P.shelfGap, `${f.size.w}x${f.size.h}`).toBeLessThanOrEqual(shelf + 0.5);
       for (const px of fitted(phoneTextFloor(k))) expect(px * k).toBeGreaterThanOrEqual(PHONE.rules - 1e-9);
