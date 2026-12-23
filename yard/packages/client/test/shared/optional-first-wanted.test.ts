@@ -63,7 +63,7 @@ describe("the optional step at the Ashworth Study (the cufflink takes a key, the
   it("a card staged for it puts it first", () => {
     const store = study();
     store.stageOptional(uid(store, "Duck"));
-    expect(store.getSnapshot().staging).toEqual({ spend: [uid(store, "Duck")], optionalFirst: true });
+    expect(store.getSnapshot().staging).toEqual({ spend: [uid(store, "Duck")], optionalFirst: true, sent: {} });
   });
 
   it("filled in the middle of a turn, it is first no more and the turn can end", () => {

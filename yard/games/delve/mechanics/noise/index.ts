@@ -693,7 +693,7 @@ export const wakingWords = (wakesAt: readonly number[]): string =>
 
 const RULES: readonly MechRule[] = [
   // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
-  { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets the dig. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it activates, and a card that says it makes noise does as it activates too. A Temper with no tool to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.` },
+  { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets the dig. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it activates, and a card that says it makes noise does as it activates too. A Temper rings only in a Work it lifts a tool. Struck Lode's ring is the ore it shakes loose: that is no dig, so a Muffle does not quiet it.` },
   // A3 r1 S43 (Hush): summed with the rest of its Work's noise as the Work ends, so its place in the row does not matter.
   { id: "noise.hush", text: "A card that lowers the noise lowers it as its Work ends, after the noise the Work made is added, so it cancels that noise wherever it lies in the row. It never takes back a time the dark heard you: the count does not fall below where it started after the last one." },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard you: a mark.` },

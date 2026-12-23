@@ -393,7 +393,11 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     before: (at) => atBlock("before", at),
     fired: (at) => atBlock("fired", at),
     broke: (stones, card, spent) => {
-      for (const s of stones) say(es, { foe: s.foe, kind: "breaks", on: { block: s.block } });
+      for (const s of stones) {
+        const a = on(s.foe);
+        const n = a === null || a.x.move === null ? undefined : a.foe.spares?.(a.x);
+        say(es, { foe: s.foe, kind: "breaks", on: { block: s.block }, ...(n === undefined ? {} : { n }) });
+      }
       if (spent) say(es, { foe: stones[0]!.foe, kind: "breaks", on: { card } });
     },
     stilled: (foe, card) => say(es, { foe, kind: "stops", on: { card }, n: 0 }),

@@ -32,7 +32,7 @@ import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
-import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { GUIDE_CSS, cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -87,7 +87,7 @@ export const words: GameWords = {
     seam: `The vein of ore in the last block. A card that digs, laid there, digs in place of what it does while the seam holds ore, if its level is high enough: ${digNeeds(COURSE_TUNING)}. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to raise cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates, or when it says so. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
@@ -114,7 +114,7 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
@@ -153,6 +153,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // Its hand goes aside for a raised card by itself (hand.tsx).
+  handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,

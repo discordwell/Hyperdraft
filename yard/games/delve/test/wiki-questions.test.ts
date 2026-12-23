@@ -246,7 +246,10 @@ function atRest(): GameState {
   map.at = map.stops.find((x) => x.row === 4 && x.kind !== "bench")!.id;
   s.run.map = map;
   endDay({ game, state: s, log: createLog(false) });
-  return s;
+  // The map waits for the press before every stop (2026-12-23): the one way on from here is the rest.
+  const [on, ...others] = legalActions(game, s).filter((l) => l.action.t === "travel");
+  if (on === undefined || others.length > 0) throw new Error("no single way on to the rest");
+  return after(s, on.action);
 }
 const after = (s: GameState, a: Action): GameState => {
   const r = step(game, s, a);

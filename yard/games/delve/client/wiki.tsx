@@ -91,6 +91,15 @@ const GUIDE_AT: Readonly<Record<GuideId, string>> = { lay: '[data-block="0"]', w
 const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-den], [data-work-lamp]";
 
 /**
+ * The guide waits for the table: while a step plays it is unseen, and it comes half a second after, once its box has its
+ * place. Regression (played by finger on a phone, 2026-12-23): as the first fight opened it stood under the fight's name,
+ * lay on the first foe's plate as he came in, and jumped to its place a second or two later.
+ */
+export const GUIDE_CSS = `[data-region="guide"], [data-guide-ring] { transition: visibility 0s .5s; }
+body[data-busy="true"] :is([data-region="guide"], [data-guide-ring]) { visibility: hidden !important; transition: none; }
+`;
+
+/**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press
  * Work, dig the seam. Each step shows at the hint's own moment (`hintNow`: the run's first fight, the step's moment, not
  * done on this device) and is done by the player's own act (`hintsAfter` over the step they took), never by a Next. A

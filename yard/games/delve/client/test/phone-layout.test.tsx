@@ -11,7 +11,7 @@ import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
-import { cardText, tierName } from "../../mechanics/course/words.ts";
+import { cardText, levelName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
@@ -22,6 +22,7 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { cutBy } from "../listed.tsx";
 import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
@@ -60,7 +61,7 @@ const LONGEST = (() => {
       if (t === null) continue;
       const data = cardData(played, c.id);
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug} ${PEEK_LINE}`;
+      const text = `This Work raises it to ${levelName(top)}. ${t}${dug} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;
@@ -292,6 +293,11 @@ describe("the hand on a phone", () => {
     }
   });
 
+  it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
+    const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
+    expect([tabs.scrolls, tabs.first >= TEXT_LEAST]).toEqual([true, true]);
+  });
+
   it("gives every name its capitals' width: no measure of a word is under what the browser drew", () => {
     // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
     expect(capsW("Through", 12)).toBeGreaterThanOrEqual(7 * 0.75 * 12);
@@ -391,26 +397,38 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; why
+    // Four cards to trade for, her own two and three keepsakes, the pack scrolling beside them (stall.tsx `PackStrip`); why
     // a card trades for nothing over them, as each case says it, and a way on more than Leave. An old visit's stall holds three or five.
     const lines = ["", ...STALL_WHYS];
     for (const s of SIZES)
       for (const line of lines)
-        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
-          for (const pack of [1, 11, 40]) {
-            const t = phoneTraderLayout(s, { first, own, keepsakes: 3, pack, line, leftover: 1 });
-            keep(t, `the trader, "${line}", ${first} to trade for, a pack of ${pack}`);
-            expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
-            for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
-            // A shelf wider than the room is cut through a ware, so it says it goes on.
-            const room = t.parts.find((p) => p.name === "shop")!.r;
-            const cut = t.wares.find((w) => w.r.x + w.r.w > room.x + room.w + 0.5);
-            expect(cut !== undefined, at(s)).toBe(t.shelfScrolls);
-            if (cut !== undefined) expect([room.x + room.w - cut.r.x >= SHELF_CUT.shown, cut.r.x + cut.r.w - room.x - room.w >= SHELF_CUT.hidden], `${at(s)}, ${first} to trade for`).toEqual([true, true]);
-            // Two cards of hers and two of the pack stand whole unscrolled on the shortest phone.
-            const whole = (of: RegExp) => t.parts.filter((p) => of.test(p.name)).length;
-            expect([whole(/^first \d+$/) >= 2, whole(/^pack \d+$/) >= Math.min(pack, 2)], at(s)).toEqual([true, true]);
-          }
+        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const) {
+          const t = phoneTraderLayout(s, { first, own, keepsakes: 3, line, leftover: 1 });
+          keep(t, `the trader, "${line}", ${first} to trade for`);
+          expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+          for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
+          // A shelf wider than the room is cut through a ware, so it says it goes on.
+          const room = t.parts.find((p) => p.name === "shop")!.r;
+          const cut = t.wares.find((w) => w.r.x + w.r.w > room.x + room.w + 0.5);
+          expect(cut !== undefined, at(s)).toBe(t.shelfScrolls);
+          if (cut !== undefined) expect([room.x + room.w - cut.r.x >= SHELF_CUT.shown, cut.r.x + cut.r.w - room.x - room.w >= SHELF_CUT.hidden], `${at(s)}, ${first} to trade for`).toEqual([true, true]);
+          // Two cards of hers stand whole unscrolled on the shortest phone.
+          expect(t.parts.filter((p) => /^first \d+$/.test(p.name)).length, at(s)).toBeGreaterThanOrEqual(2);
+        }
+  });
+
+  // Regression (a fight by finger, 2026-12-23): the forge's list and the pack's ended at a strip's edge, and nothing said that more came.
+  it("cuts a list that goes on through a strip at its foot, whatever its strips' heights, and leaves one that ends there whole", () => {
+    const lie = (talls: readonly number[]) => talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
+    for (const talls of [[92, 92, 92, 92, 92], [92, 110, 92, 128, 74, 92], [74, 74, 110, 92, 92, 92]]) {
+      const strips = lie(talls), end = strips.at(-1)!.foot;
+      for (let room = 150; room < end; room++) {
+        const foot = room - cutBy(strips, room), cut = strips.find((s) => s.top < foot && s.foot > foot);
+        expect(foot, `${talls.join()} in ${room}`).toBeLessThanOrEqual(room);
+        expect(cut !== undefined && foot - cut.top >= 24 && cut.foot - foot >= 20, `${talls.join()} in ${room}: ${foot}`).toBe(true);
+      }
+      expect(cutBy(strips, end)).toBe(0);
+    }
   });
 
   it("keeps the title and the drawers whole", () => {

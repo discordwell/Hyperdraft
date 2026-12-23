@@ -46,7 +46,7 @@ function firstPx(first: string, room: number, high: number): number {
 }
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
-function Tab(props: { /** Its name with the places a word may break at. */ readonly name: string; readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
+function Tab(props: { readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
   const { item, r } = props;
   const moves = useMoves();
@@ -98,7 +98,7 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
       style={style}
     >
       <span className="display" style={{ fontSize: props.px, letterSpacing: tabTrack(props.px), lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", width: "100%" }}>
-        {props.name}
+        {item.faced.face.title}
       </span>
       {first !== "" && (
         <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.first), lineHeight: 1, whiteSpace: "nowrap" }}>
@@ -182,7 +182,7 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), paddingTop: CHIPS_OVER, boxSizing: "border-box", pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {props.hand.map((h, i) => (
-          <Tab key={h.uid} name={tabs.names[i]!} onHeld={() => setHeld(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
+          <Tab key={h.uid} onHeld={() => setHeld(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
         ))}
       </div>
     </div>

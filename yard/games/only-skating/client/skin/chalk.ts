@@ -2,7 +2,7 @@
 // the thing is as white as chalk), laid on whatever surface stands there, in its own perspective and its own light. The
 // page says how it stands (spot-play.ts `chalk`): as it was left; awake, gone over again in the game's own bright colour,
 // while the line would do the trick; struck through as it is done, and then wiped off whole, with what fell and what did
-// not; rubbed out once it can't be.
+// not; wiped across with a sleeve once it can't be, so that nobody takes it for one that waits. A place with nothing to be done to it has none.
 
 import * as T from 'three';
 import { chalked } from '../spot-play.ts';
@@ -47,7 +47,10 @@ const fragmentShader = `
     float tooth=smoothstep(-.2,.02,f.g+.7*g.b+.06+.1*wake), dust=(1.-smoothstep(0.,.34,abs(d-.95)))*(.5+g.r+f.b);
     float strokes=max(line(q,vec2(-1.32,-1.02),vec2(1.36,1.06),strike*1.02,.125),line(q,vec2(-1.22,1.1),vec2(1.28,-1.16),(strike-.45)/.53,.11));
     vec3 c=mix(dye,hot,over)*light;
-    float a=ring*(.18+.82*tooth)*mix(1.,.2,min(rub,1.));
+    // Too late: a sleeve has gone across it, and what is left is its two ends and the dust of the rest, drawn out.
+    float along=dot(q,vec2(.876,.482)), across=dot(q,vec2(-.482,.876))+.05*sin(along*3.+.8), sleeve=1.-smoothstep(.46,.68,abs(across)+.16*g.r);
+    float streak=smoothstep(-.12,.3,texture2D(smog,vec2(along*.16+.3,across*1.5)).g-.5+.1)*(1.-smoothstep(.95,1.5,abs(along-.18)));
+    float late=min(rub,1.), a=max(ring*(.18+.82*tooth)*(1.-late*mix(.4,1.,sleeve)),.42*late*sleeve*streak);
     // Awake it gives light of its own, and a brighter place runs round it.
     float run=pow(max(0.,cos(3.14159*(turn-time*.55))),24.);
     c+=over*wake*hot*(.18+.34*run);

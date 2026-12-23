@@ -30,9 +30,11 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { discardOf, drawPileOf } from "../deck.tsx";
+import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { PICK_KEYS } from "../hand.tsx";
 import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
@@ -1291,18 +1293,18 @@ describe("a standing wall's mend", () => {
 });
 
 describe("a crowded hand", () => {
-  // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
-  // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
-  // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out no narrower than its words need, scaled to its place", () => {
-    const s = frame("hall-8");
-    const page = render(s, 1024, 768);
-    const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
+  // T7 r2 fixer, 2026-12-09: laid out as narrow as it stood in a fan of ten at 1024 by 768, "Swing Through" lost its last word
+  // and "Lampstone" broke inside the word. A whole card is laid out at its full size and scaled; one that lies under
+  // the next is laid out in what is in sight of it (hand.tsx, 2026-12-23), so none of its words is cut.
+  it("lays a whole card out no narrower than its words need, and a covered one only as far as it is in sight", () => {
+    const page = render(frame("hall-8"), 1024, 768);
+    const read = (tag: string, what: RegExp): number => Number(what.exec(tag)?.[1] ?? Number.NaN);
+    const cards = tagsWith(page, {}).filter((t) => t.includes("data-hand-card=")).map((t) => ({ left: read(t, /[;"]left:([\d.]+)(?:px)?/), w: read(t, /[;"]width:([\d.]+)px/), k: read(t, /transform:scale\(([\d.]+)\)/) }));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
-    expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
+    expect(cards.at(-1)!.w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
+    expect(cards.at(-1)!.k).toBeLessThan(1);
+    cards.slice(0, -1).forEach((c, i) => expect(c.left + c.w * c.k, `card ${i + 1}`).toBeLessThanOrEqual(cards[i + 1]!.left + 5));
   });
 });
 
@@ -1821,11 +1823,8 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
 
 describe("a reward whose choice opens the next fight at once", () => {
   // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledge was
-  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. A1 r2
-  // (2026-12-12, LN162): on the map a row with one way on is gone straight on to only when the forge has nothing to
-  // raise (core run/days.ts `startDay`), so a raise on offer keeps the run page, and the raise is never lost.
-  /** A reward whose choice goes straight on into the act's middle fight: the run on Hard's (facts.tsx `script`). */
-  const beforeOneWay = (): DelveState => frame(FRAME.rewardOneWay);
+  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. The map
+  // comes before every stop after the act's first now (content/map.ts `waits`), so a raise is never lost.
   /** The same reward with `ore` bluesilver to spend at the forge. */
   const withOre = (s: DelveState, ore: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ...(s.inner.run.mech?.["course"] as object), ore: { 2: ore } } } } } });
 
@@ -1849,7 +1848,7 @@ describe("a reward whose choice opens the next fight at once", () => {
   });
 
   it("names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take", () => {
-    const s = withOre(beforeOneWay(), 9);
+    const s = withOre(frame("reward"), 9);
     const o = engine.observe(s);
     expect(forgeOffers(o, o.legal).length, "the forge offers a raise").toBeGreaterThan(0);
     expect(o.next).toBeNull();
@@ -2076,7 +2075,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const page = renderStore(store);
     const won = tagsWith(page, { "data-won-gold": "" }).length + (page.match(/data-won-gold="\d+"/g) ?? []).length;
     expect(won, "the fight's gold is drawn").toBeGreaterThan(0);
-    const order = (p: string) => [...p.matchAll(/data-tip="Raise ([^"]+?) to /g)].map((m) => m[1]);
+    const order = (p: string) => [...p.matchAll(/aria-label="Raise ([^"]+?) to /g)].map((m) => m[1]);
     const tilesBefore = order(page);
     const offers = forgeOffers(o, o.legal);
     expect(offers.length).toBeGreaterThan(1);
@@ -2090,7 +2089,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));
-    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`data-tip="Raise ${tilesBefore[0]}`));
+    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`aria-label="Raise ${tilesBefore[0]}`));
     // And over a reload: the save keeps what the fight gave while its reward stands.
     const model = store.getSnapshot().model;
     expect(model.gained, "the fight put gold in the run").not.toBeNull();
@@ -2131,9 +2130,9 @@ describe("the draw and discard piles", () => {
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.drawers[name]!, { box: b.box, model, send: () => {} })));
     };
     const shown = drawer("discard", s);
-    for (const c of discardOf(o)) expect(shown).toContain(`data-card="${html(c.name)}"`);
+    for (const c of discardOf(o)) expect(shown).toContain(`>${html(c.name)}</span>`);
     const draw = drawer("draw", s);
-    for (const c of drawPileOf(o)) expect(draw).toContain(`data-card-uid="${c.uid}"`);
+    for (const c of drawPileOf(o)) expect(draw).toContain(`>${html(c.name)}</span>`);
     // An empty pile's drawer says so.
     expect(drawer("discard", s0)).toContain("No cards are in the discard pile.");
     // The shell titles each drawer by the game's words.

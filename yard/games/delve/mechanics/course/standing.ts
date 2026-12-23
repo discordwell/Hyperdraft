@@ -71,14 +71,17 @@ export function counted(card: { readonly kind: CourseCardData["kind"]; readonly 
 export const temperStep = (t: CourseTuning, k: number, own: Tier): number =>
   stepsAt(t.temperPer, own) * (t.temperShape === "same" ? Math.min(1, Math.max(0, k)) : t.temperShape === "flat" ? Math.max(0, k) : rise(k));
 
+/** What Temper's lift gains with each Work it stands, k edges counted: `temperGrows` at its own metal, however many there are (2026-12-23). */
+export const temperMore = (t: CourseTuning, k: number, own: Tier): number => (k > 0 ? stepsAt(t.temperGrows, own) : 0);
+
 /**
- * The tiers Temper lifts an edge by with k edges counted: its step, and once more for each Work it has stood before this
- * one (`stood`) under `temperGrows` (2026-12-23). In the Work it is set (`set`), by `temperSet`, it counts k ("whole", as
+ * The tiers Temper lifts an edge by with k edges counted: its step, and `temperMore` for each Work it has stood before this
+ * one (`stood`). In the Work it is set (`set`), by `temperSet`, it counts k ("whole", as
  * decided since A3 r1: no wait, bold B1, LN167 R1), k - 1 ("fewer") or none ("waits").
  */
 export function temperTiers(t: CourseTuning, k: number, set: boolean, stood: number, own: Tier): number {
   const counts = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
-  return temperStep(t, counts, own) * (t.temperGrows ? stood + 1 : 1);
+  return temperStep(t, counts, own) + stood * temperMore(t, counts, own);
 }
 
 /**

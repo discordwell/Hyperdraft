@@ -104,7 +104,7 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
     if (bar === null) expect(words.keywords["tool"]).toBe("A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.");
     else expect(words.keywords["tool"]).toContain(bar);
-    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates/);
+    expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it activates, or when it says so\./);
   });
 });
 

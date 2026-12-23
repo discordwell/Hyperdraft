@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { enemyByUid } from "../../../../packages/core/src/index.ts";
+import { enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Landing } from "../types.ts";
@@ -135,11 +135,16 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
         tears(at, man);
       }
     },
-    hears: (at, heard) => {
+    hears: (at, heard, landing) => {
       const off = plates(heard);
       const n = off.reduce((sum, h) => sum + h.n, 0);
-      return off.length === 0 ? null : { n, later: true, name: off.length === 1 ? "A plate off" : `${off.length} plates off`, says: `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}.` };
+      if (off.length === 0) return null;
+      const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
+      const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
+      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says };
     },
+    hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
     at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
     // How much is left of what the shut doors put up (`n`).
@@ -148,8 +153,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. No number gets past a pot: each is a landing of its own.
   "a2-boss": {
-    says: (hard) => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat and it goes over them.`,
+    says: (hard) => cooks(hard),
     rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. You can't land on Suet while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
+    now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
     pays: [],
@@ -173,8 +179,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
     landCosts: ({ now }, landing) => (landing.items.some((i) => i.what === "thing") && splash(now.n) > 0 ? { n: splash(now.n), says: `It splashes: you lose ${splash(now.n)} health.` } : null),
-    // Before it comes down on them: Suet is behind it no more.
-    before: ({ s, now }) => {
+    did: ({ s, now }) => {
       now.n = 0;
       now.on = [now.on[0]! + 1, TIPPED];
       s.grabbedBy = null;
@@ -194,10 +199,11 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => (now.n > 0 ? 0 : 1),
     things: ({ now }) => ({ heat: Math.min(1, now.n / 800) }),
     chalked: ({ now }) => [now.n > 0 ? now.n : null],
-    note: ({ es, now }) => {
-      const left = potsOf(isHard(es)) - now.on[0]! - (now.n > 0 ? 1 : 0);
-      return now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
+    note: (at) => {
+      const left = potsLeft(at);
+      return at.now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
     },
+    brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
   },
   // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
   // on it clean, in case the first is his. The sand in his carts was to fill it in; there are two loads.
@@ -246,7 +252,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rises: (at, enemy) => {
       if (enemy !== foe("lord")) return null;
       const floors = floorsOf(isHard(at.es));
-      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0) };
+      return { yet: floors.slice(filled(at) + (filling(at) ? 0 : 1)), whole: floors.slice(1).reduce((n, hp) => n + hp, 0), up: filling(at) };
     },
     now: (at) => ({ says: floorSays(isHard(at.es), offHer(at)) }),
     at: ({ now }) => covers(now.n),
@@ -272,11 +278,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
+const cooks = (hard: boolean): string => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
 /** The move he dips her with (content/act2.ts). */
 export const DIP = "Into the Pot";
 /** The pot (`on`: how many are over, and this): it hangs; it went over this turn; the next was brought before her turn began. */
 const [HANGS, TIPPED, BROUGHT] = [0, 1, 2];
+/** The pots still to be brought, each by a Greedygut. */
+const potsLeft = ({ es, now }: SpotAt): number => potsOf(isHard(es)) - now.on[0]! - (now.n > 0 ? 1 : 0);
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
 const placeOf = (es: EncSim, uid: number): number => es.enc.enemies.findIndex((e) => (e.uid as number) === uid);
 

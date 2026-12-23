@@ -25,9 +25,10 @@ import type { ActionDef, CardDef, CardFace, JunkCardDef, RelicDef } from "../con
 import { dealRule } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
+import type { EnemyId } from "../ids.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
-import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, equalPhrase, midSentence, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -37,6 +38,7 @@ import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
+import { enemyDef } from "../engine/lookup.ts";
 import { walkMove } from "../engine/walk.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
@@ -200,7 +202,7 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   const held = heldNow(tc, effect);
   if (held !== null) return held;
   const at = movePartCtx(tc, effect);
-  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops, (k) => at(item.at + k)) : opText(at(item.at), item.op)));
+  const parts = groups(effect).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)])));
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
@@ -215,6 +217,17 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
     if (parts[i]!.startsWith(GAINS) && parts[i - 1]!.startsWith(GAINS)) parts[i] = parts[i]!.slice(GAINS.length);
   }
   return andList(parts);
+}
+
+/**
+ * An enemy who changes two of his moves or more at once fights another way: the moves' names tell nobody anything who has
+ * not seen them, and his pattern shows them. Said at the first of the changes, nothing at the rest; null: any other part.
+ */
+function otherMoves(tc: TextCtx, effect: Effect, at: number): string[] | null {
+  const changes = (op: Op): EnemyId | null => (op.op === "swapAction" && op.actor.actor === "enemy" ? op.actor.enemy : null);
+  const who = changes(effect[at]!);
+  if (who === null || effect.filter((op) => changes(op) === who).length < 2) return null;
+  return effect.findIndex((op) => changes(op) === who) === at ? [`${midSentence(enemyDef(tc.game.content, who).name)} fights another way`] : [];
 }
 
 const GAINS = "gains ";
@@ -433,7 +446,9 @@ const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance
 function opText(tc: TextCtx, op: Op): string {
   const mod = tc.game.rules.ops[op.op] as { readonly text: (op: Op, tc: TextCtx) => string };
   const text = mod.text(op, tc);
-  return KEYWORD_OPS.includes(op.op) ? capitalize(text) : text;
+  // Where a Rewrite is said as a person says it (Words.rewriteBy "name"), no keyword of the rules is in it.
+  const keyword = KEYWORD_OPS.includes(op.op) && !(op.op === "rewriteStep" && wordsOf(tc.game).rewriteBy === "name");
+  return keyword ? capitalize(text) : text;
 }
 
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */

@@ -6,7 +6,7 @@ import type { EncounterModel } from "../../src/encounter/model.ts";
 import { raisedPlay, raisedPlayOn } from "../../src/encounter/targeting.ts";
 
 const PLAYS = { 1: [{ key: "play:1:7", target: 7 }], 2: [{ key: "play:2", target: null }] } as Record<number, { key: string; target: number | null }[]>;
-const model = (phone: boolean, staged = false) => ({ enc: {}, layout: { phone }, hand: [{ uid: 1, staged }, { uid: 2, staged }], playsOf: (uid: number) => PLAYS[uid] ?? [] }) as unknown as EncounterModel;
+const model = (phone: boolean, staged = false) => ({ enc: { enemies: [] }, layout: { phone }, hand: [{ uid: 1, staged }, { uid: 2, staged }], playsOf: (uid: number) => PLAYS[uid] ?? [] }) as unknown as EncounterModel;
 
 describe("a raised card", () => {
   it.each([false, true])("plays on the man pressed next, and a card with no one to pick is the room's to take (phone %s)", (phone) => {

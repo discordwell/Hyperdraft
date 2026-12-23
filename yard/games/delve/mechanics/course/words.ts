@@ -17,7 +17,7 @@ import { FED_WORDS, countWords, guardRiseOf, tierPerTiers, timesWord } from "./o
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
-import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "./standing.ts";
+import { driveTimes, foldGives, goesBeside, perCount, temperMore, temperStep, toppleHits } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, settled, sizeAt } from "./tiers.ts";
@@ -179,10 +179,11 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
-      // 2026-12-23 (`temperGrows`): its step in the Work it is laid, and once more in each after.
+      // 2026-12-23 (`temperGrows`): its step in the Work it is laid, and what each Work after adds.
       const step = (k: number) => temperStep(t, k, say.own);
       const same = t.temperShape === "same";
-      const on = !t.temperGrows ? "" : same ? `, and ${step(1)} more each turn` : ", and as much again each turn";
+      const more = temperMore(t, 1, say.own);
+      const on = more === 0 ? "" : `, and ${more} more each turn`;
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
       if (op.at === "next") return `if the next card is a tool, it gains ${levels(step(1))}${same ? "" : " per tool it counts as"}${on}`;
       const counted = t.temperBar === "every" ? "tool" : t.temperBar === "place" ? "tool as hard as the seam" : `tool of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
@@ -322,8 +323,9 @@ export function doesText(data: CourseCardData, tier: number, t: CourseTuning, ow
 function ringText(data: CourseCardData, t: CourseTuning, noise: NoiseWords): string | null {
   if (data.kind !== "spike" || data.spike === undefined) return null;
   const ring = noiseNumber(noise.ring);
-  // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings.
-  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} laid or lifting` : `Noise ${ring} when laid`;
+  // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings. The
+  // words are as asked, 2026-12-23: "Noise 1 when it lifts."
+  if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} when it lifts` : `Noise ${ring} when laid`;
   return `Noise ${ring}`;
 }
 

@@ -5,6 +5,7 @@
 // go aside for it (row.ts `goAside`).
 
 import type { Rect } from "../../game.ts";
+import { LARGER, TIGHT } from "./row.ts";
 
 /** A card's place in the row, from the row's top left. */
 export type HandSpot = Rect & {
@@ -14,6 +15,8 @@ export type HandSpot = Rect & {
   readonly inSight: number;
   /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
+  /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
+  readonly lifted?: { readonly w: number; readonly h: number };
 };
 
 export type HandLay = {
@@ -42,10 +45,12 @@ export function layHand(n: number, room: number, lay: HandLay): readonly HandSpo
     return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w }));
   };
   const gap = lay.gap ?? 10;
-  const eased = Math.min(lay.w, Math.floor((room - gap * (n - 1)) / n));
+  const raised = Math.max(0, lay.raised ?? RAISED.w);
+  // Side by side, one of them can be larger than the rest and all the others stay whole beside it.
+  const beside = raised === 0 ? Number.POSITIVE_INFINITY : Math.floor((room - TIGHT * (n - 1)) / (n - 1 + LARGER));
+  const eased = Math.min(lay.w, Math.floor((room - gap * (n - 1)) / n), beside);
   if (eased >= lay.whole || n === 1) return row(Math.max(NARROW_LEAST, eased), eased + gap, eased < lay.whole);
   // The last card is whole and the raised one is, and each of the others keeps its strip beside them.
-  const raised = Math.max(0, lay.raised ?? RAISED.w);
   const strips = raised === 0 ? n - 1 : Math.max(1, n - 2);
   const free = room - raised;
   const w = Math.max(NARROW_LEAST, Math.min(lay.w, free - strips * SIGHT));

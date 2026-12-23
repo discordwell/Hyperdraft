@@ -71,9 +71,9 @@ export const PROMISES = [
   "While Raise the Fold stands, each card laid just left of a wall heals it w(w+1)/2 times the Fold's size, and never less than once, at each time, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
   // marks an edge (`temperBar` "every").
-  // 2026-12-23: one step by Temper's own metal, however many edges are there (`temperShape` "same"), and once more for each Work it has stood
+  // 2026-12-23: one step by Temper's own metal, however many edges are there (`temperShape` "same"), and more for each Work it has stood
   // (`temperGrows`).
-  "Temper stands on its block for the fight; at every Work every tool to its right, whatever its metal and however many there are, activates s(w + 1) levels higher, s the step of Temper's own metal (1 at wood and at stone, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal) and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts a tool.",
+  "Temper stands on its block for the fight; at every Work every tool to its right, whatever its metal and however many there are, activates s + gw levels higher, s and g by Temper's own metal (1 and 1 at wood and at stone, 2 and 3 at bluesilver, 4 and 6 at lake-iron, 8 and 12 at roots-metal) and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings only in a Work it lifts a tool.",
   "The forecast shows each tool at the level it will activate, Temper's lift in it, before Work.",
   // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
   // 2026-12-22 (BRIEF 5.95): each with a card that feeds it.

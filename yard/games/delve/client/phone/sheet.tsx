@@ -14,6 +14,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { levelName } from "../../mechanics/course/words.ts";
+import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
 import { withoutPeek } from "../table.tsx";
@@ -121,7 +122,7 @@ export function PhoneSheet(props: SheetProps) {
       </div>
       {props.raised !== null && (
         <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.raised.tier)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.raised.tier), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={props.raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
+          <Card face={markedNew(props.raised, props.faced).face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -10, width: 22, height: 22, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="peek" size={14} />
           </span>

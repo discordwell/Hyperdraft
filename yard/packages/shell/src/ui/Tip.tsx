@@ -617,6 +617,17 @@ export class Tips {
     this.waiting = h.id;
   }
   /**
+   * What the mouse has just been heard to enter came under it as the page's answer to the mouse's own move (a card of a
+   * hand that comes up where its place was pointed at): it waits for no further move. Regression (a look at a hand of
+   * sixteen, 2026-12-23): the pointer went at once to the place of a card that stood aside for another; the card came up
+   * under it, and its words stayed shut until the mouse moved again.
+   */
+  cameUp(): void {
+    const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
+    this.waiting = null;
+    if (h !== undefined) this.arm(h);
+  }
+  /**
    * The mouse moves over an anchor it was never heard to enter: the page changed under it while it stood still, and the
    * enter was lost with the element the page took away (React answers the browser's enter only through a leave from the
    * element before, which a removed element never sends). It is entered now, as `hover` does, and its wait starts on the

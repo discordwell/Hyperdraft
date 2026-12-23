@@ -1,0 +1,61 @@
+// A card of the hand raised, as arithmetic: how large it is and where it stands, how far each of the others goes aside for
+// it (row.ts), and what of the row answers the pointer meanwhile. The shared hand (Hand.tsx) is drawn from it. Asked for so
+// by the owner, 2026-12-23, of every game: a raised card comes up whole and its neighbours go aside, and what answers the
+// pointer is a card's place in the row. Everything is in px of the row, from its top left. Nothing here reads a page.
+
+import type { Rect } from "../../game.ts";
+import type { HandSpot } from "./lay.ts";
+import type { Room, Strip } from "./row.ts";
+import { answers, goAside, inSight } from "./row.ts";
+import { lineOf } from "./use-row.ts";
+
+export type Size = { readonly w: number; readonly h: number };
+
+/** A raised card as it is drawn, and how far each card of the hand stands aside for it (left is less than 0; its own is 0). */
+export type Raised = { readonly rect: Rect; readonly by: readonly number[] };
+
+/**
+ * The card at `at` raised: about the middle of its place, or over the `pointer` that reads it (`goAside`), its foot on the
+ * foot of its line, `lift` px higher. It is as large as `size`, or as there is room for: beside the others in its line, and
+ * up to `top`, which it stays under as long as it is no lower than the cards of the row.
+ */
+export function raise(spots: readonly HandSpot[], at: number, size: Size, room: Room, { lift = 0, top = Number.NEGATIVE_INFINITY, pointer }: { readonly lift?: number; readonly top?: number; readonly pointer?: number | undefined } = {}): Raised {
+  const own = spots[at]!, foot = own.y + own.h - lift;
+  const line = lineOf(spots, own.y), row = line.map((i) => spots[i]!);
+  const tall = Math.max(own.h, Math.min(size.h, foot - top));
+  // A size narrower than its place would leave the pointer that raised it beside it.
+  const wide = Math.max(inSight(row, line.indexOf(at)), (size.w * tall) / size.h);
+  const { x, w, by } = goAside(row, line.indexOf(at), wide, room, pointer);
+  const h = Math.max(own.h, Math.min(tall, (size.h * w) / size.w));
+  const out = spots.map(() => 0);
+  line.forEach((i, n) => (out[i] = by[n]!));
+  return { rect: { x, y: foot - h, w, h }, by: out };
+}
+
+/**
+ * What answers the pointer for each card, from where across the row and how wide. At rest and while the pointer reads a
+ * card it is the place in the row, half way over to its neighbours, whatever is raised and whoever stands aside; `off` is
+ * how far the line at `y` stands from under the pointer (use-row.ts). While the raised card takes the pointer itself
+ * (`over`: it is up, or was raised by a key), it is each card where it is seen beside it.
+ */
+export function answering(spots: readonly HandSpot[], off: { readonly y: number | null; readonly by: number }, over: { readonly at: number; readonly raised: Raised } | null): readonly Strip[] {
+  const out: Strip[] = spots.map((s) => ({ x: s.x, w: s.w }));
+  for (const y of new Set(spots.map((s) => s.y))) {
+    const line = lineOf(spots, y);
+    const aside = over !== null && line.includes(over.at) ? over.raised : null;
+    const row = line.map((i): Strip => (aside === null ? spots[i]! : i === over!.at ? aside.rect : { x: spots[i]!.x + aside.by[i]!, w: spots[i]!.w }));
+    line.forEach((i, n) => {
+      const { from, to } = answers(row, n);
+      out[i] = { x: from - (aside === null && y === off.y ? off.by : 0), w: Math.max(0, to - from) };
+    });
+  }
+  return out;
+}
+
+/** What stands over the row, for a raised card to stay under: the lowest foot of what is over the hand (`over`), and the page's top, in px of the row. What reaches into the row itself no card can stay clear of. */
+export function roofOf(over: readonly Rect[], row: Rect, page = 4): number {
+  const feet = over.flatMap((r) => (r.x < row.x + row.w && r.x + r.w > row.x && r.y + r.h <= row.y + CLOSE ? [r.y + r.h - row.y + CLEAR] : []));
+  return Math.max(page - row.y, ...feet);
+}
+/** How far what is over the row may reach into it and still be over it, and how much is left between it and a raised card. */
+const CLOSE = 8, CLEAR = 2;
