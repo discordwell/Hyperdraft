@@ -1,12 +1,10 @@
 // The rule that picks a voice. It listens to every step of a run and says at most one thing at a time: the rarest moment
 // that nobody has spoken of yet. Nothing here changes what the run does.
 
-import type { Book } from "../rules/book.ts";
-import type { Run } from "../rules/run.ts";
-import type { RunEvent, RunState, Stepped } from "../rules/types.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { type Kinds, loadedIn, parkedAt, turnOf, worstOf } from "./moments.ts";
 import { newBout, newStory, type Spoken, type Story } from "./state.ts";
+import type { Book, Run, RunEvent, RunState, Stepped } from "../content/types.ts";
 
 export type Line = { readonly who: string; readonly when: string; readonly act?: number; readonly says: string };
 
@@ -68,7 +66,7 @@ export function storied(run: Run, book: Book, voices: Voices): Run {
     const f = s.place.fight as Fight;
     story.fights++;
     story.fight = newBout();
-    if (s.hull / s.hullMax < 0.5) story.fight.low = s.hull / s.hullMax < 0.25 ? 2 : 1;
+    if (s.health / s.healthMax < 0.5) story.fight.low = s.health / s.healthMax < 0.25 ? 2 : 1;
     if (last(s)) return say(story, gloria(s, voices.last.begins, false));
     const boss = voices.bosses[group];
     if (rank === "boss" && boss) {
@@ -163,11 +161,11 @@ export function storied(run: Run, book: Book, voices: Voices): Run {
   function road(s: RunState, key: string, r: Stepped, story: Story): void {
     const to = r.state;
     const when = new Set<string>();
-    const low = to.hull / to.hullMax;
+    const low = to.health / to.healthMax;
     const stop = `${to.act}:${to.path.length}`;
     const { place } = s;
     const began = (e: RunEvent["e"]): boolean => r.events.some((x) => x.e === e);
-    if (key.startsWith("sail:")) story.hush++;
+    if (key.startsWith("go:")) story.hush++;
     if (key === "pass") when.add("noCard");
     if (key.startsWith("take:")) when.add("tookCard");
     const tickets = (x: RunState): number => x.deck.filter((c) => book.cards[c.id]?.rarity === "curse").length;
@@ -188,16 +186,16 @@ export function storied(run: Run, book: Book, voices: Voices): Run {
       if (key.startsWith("pick:")) { story.bought++; when.add("threwOut"); }
       if (key === "leave") when.add(story.bought === 0 ? "leftEmpty" : "bought");
     }
-    if (to.place.at === "dock" && place.at !== "dock") {
+    if (to.place.at === "rest" && place.at !== "rest") {
       story.garages++;
       when.add(low === 1 ? "garageWhole" : low < 0.25 ? "garageWreck" : "garageHurt");
       if (story.garages === 3) when.add("garageThird");
       if (story.after === "bossOne") when.add("garageAfterBus");
       if (tickets(to) > 0) when.add("garageTicket");
     }
-    if (place.at === "dock" && to.place.at !== "dock") {
+    if (place.at === "rest" && to.place.at !== "rest") {
       when.add("garageLeft");
-      if (to.hull > s.hull) when.add("repaired");
+      if (to.health > s.health) when.add("repaired");
       if (began("card")) when.add("tuned");
     }
     if (key.startsWith("choose:") && place.at === "event") {
@@ -221,10 +219,10 @@ export function storied(run: Run, book: Book, voices: Voices): Run {
     if (to.place.at === "event" || to.place.at === "seam" || to.place.at === "end" || to.place.at === "fight") return;
     if (story.here.stop !== stop) story.here = { stop, n: 0 };
     // Two at a gas station or a garage, and one more on the way out.
-    const leaving = (place.at === "shop" && !inShop) || (place.at === "dock" && to.place.at !== "dock");
-    if (story.here.n >= (leaving ? 3 : inShop || to.place.at === "dock" ? 2 : 1)) return;
-    const locals = inShop ? ["wes", "jo"] : to.place.at === "dock" ? ["sal"] : ["hitch", "dunn", "sal", "wes", ...CREW];
-    const found = find(to, story, when, story.hush >= 2 && !inShop && to.place.at !== "dock" ? ["gloria", ...locals] : locals);
+    const leaving = (place.at === "shop" && !inShop) || (place.at === "rest" && to.place.at !== "rest");
+    if (story.here.n >= (leaving ? 3 : inShop || to.place.at === "rest" ? 2 : 1)) return;
+    const locals = inShop ? ["wes", "jo"] : to.place.at === "rest" ? ["sal"] : ["hitch", "dunn", "sal", "wes", ...CREW];
+    const found = find(to, story, when, story.hush >= 2 && !inShop && to.place.at !== "rest" ? ["gloria", ...locals] : locals);
     if (!found || (found.line.when === "tookCard" && hash(to.dice.seed, story.said.length, stop) % 3 > 0)) return;
     use(story, found);
     story.here.n++;
@@ -237,18 +235,18 @@ export function storied(run: Run, book: Book, voices: Voices): Run {
       const s = run.newRun(of);
       const story = newStory();
       say(story, spoken(voices.always.opening));
-      return { ...s, story };
+      return { ...s, own: story };
     },
     step(s, key) {
       const r = run.step(s, key);
       const inFight = s.place.at === "fight" && s.asks.length === 0;
-      if (!r.ok || s.story === null || (inFight && key !== "f:end")) return r;
-      const story = structuredClone(s.story);
+      if (!r.ok || s.own === null || (inFight && key !== "f:end")) return r;
+      const story = structuredClone(s.own);
       if (inFight) turn(s, r, story);
       else road(s, key, r, story);
       if (r.events.some((e) => e.e === "fightBegun")) begins(r.state, story);
-      const heard: RunEvent[] = story.now.n === s.story.now.n ? [] : story.now.lines.map((line) => ({ e: "voice", who: line.who === "other" ? (line.name ?? "") : line.who, says: line.says }));
-      return { ...r, state: { ...r.state, story }, events: [...r.events, ...heard] };
+      const heard: RunEvent[] = story.now.n === s.own.now.n ? [] : story.now.lines.map((line) => ({ e: "voice", who: line.who === "other" ? (line.name ?? "") : line.who, says: line.says }));
+      return { ...r, state: { ...r.state, own: story }, events: [...r.events, ...heard] };
     },
   };
 }

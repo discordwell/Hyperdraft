@@ -58,6 +58,8 @@ export type CardProps = {
    */
   readonly typeWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
+  /** The card is drawn as large as `w` and `h` say and no larger, so the small copy of its picture may do. */
+  readonly trueSize?: boolean | undefined;
   /**
    * The least rules text size, in pixels: the phone form's 12 (DESIGN 1.1 sizes). Past it the art strip gives the text
    * its height instead. Absent, the text steps down to 11 as SPEC 5.6 says. The type tag's least size follows it, as
@@ -220,12 +222,12 @@ function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
-/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
+/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6), which it takes only once the picture has given up half its height. */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
 const PAIRED_TAB = 14;
 /**
- * Past 11 px, the art strip gives the text its height, down to this share of its own, and last all of it, with the lines
+ * Where the text at 12 px does not fit, the art strip gives it its height, down to this share of its own, and last all of it, with the lines
  * set closer (ART_LAST_LINE). Regression (the doubled pool's review, 2026-12-20): at 120 by 180 Hothead+ and Ricochet+
  * were cut at a quarter's strip, and under the PAIRED tab eleven of the pool's upgraded faces and two older ones.
  */
@@ -270,7 +272,7 @@ export function Card(props: CardProps) {
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
   const sizes = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide).filter((px, i) => i === 0 || px >= (props.textFloor ?? 0));
-  const start: Fit = { name: 0, text: Math.min(sizes.length - 1, f.text.length > 90 ? (narrow ? 1 : 2) : 0), art: 0 };
+  const start: Fit = { name: 0, text: narrow || f.text.length <= 90 ? 0 : 1, art: 0 };
   const nameWords = f.name.trim().split(" ");
   const names = nameSteps(narrow, nameWords.length > 1);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
@@ -297,7 +299,8 @@ export function Card(props: CardProps) {
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
-      if (now.art < grown) next = { ...next, art: now.art + 1 };
+      const half = grown + ART_STEPS.indexOf(0.5);
+      if (now.art < grown || (now.art < half && texts[now.text + 1] === 11)) next = { ...next, art: now.art + 1 };
       else if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < arts.length - 1) next = { ...next, art: now.art + 1 };
     }
@@ -321,6 +324,9 @@ export function Card(props: CardProps) {
   const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
   const typeWord = props.typeWord !== false;
+  // The change an upgrade makes is a block of colour behind the words, which needs the room at the card's sides that bare
+  // words leave by themselves.
+  const marked = props.was !== undefined && props.was.text !== f.text;
   const typeTag = (
     <>
       {typeWord && <span>{f.type}</span>}
@@ -418,7 +424,7 @@ export function Card(props: CardProps) {
         <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }}>
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <Art assetKey={`card/${f.card}`} act={props.act} />
+              <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: artH } : undefined} />
             </div>
           </div>
           {marks?.miss === "misses" ? (
@@ -438,15 +444,15 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={Math.max(0, now.art - grown)} style={{ fontSize: textSize, lineHeight: now.art === arts.length - 1 ? ART_LAST_LINE : now.art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
-          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={Math.max(0, now.art - grown)} style={{ fontSize: textSize, lineHeight: now.art === arts.length - 1 ? ART_LAST_LINE : now.art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
+          {marked ? <DiffText was={props.was!.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
         </div>
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button
@@ -460,7 +466,7 @@ export function Card(props: CardProps) {
             }}
             style={{ height: band }}
           >
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} size={narrow ? 18 : 20} />}
             <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
               <Sym name="spend" size={narrow ? 15 : 17} />
             </span>

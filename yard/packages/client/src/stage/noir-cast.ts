@@ -1,12 +1,13 @@
 import { act1Bodies } from "./noir-cast-act1.ts";
 import { act2Bodies } from "./noir-cast-act2.ts";
 import { act3Bodies } from "./noir-cast-act3.ts";
+import { hasBody } from "./made.ts";
 import * as THREE from "three";
 
 const ink = 0x100f1b, soot = 0x252331, slate = 0x494858, paper = 0xffedca, brass = 0xe3a54b;
 const red = 0xc43432, plum = 0x522338, smoke = 0x928794, bone = 0xd6c4ad;
 /** A person whose figure is another's: whose clothes and things he wears, and his own cloth, build, hat and stoop where he has them. */
-export type Body = { readonly like: string; readonly cut?: Cut };
+export type Body = { readonly like: string; readonly cut?: Cut; /** Nobody painted is anything like him (a bear, a dog): he stays this shape until a body of his own is made. */ readonly beast?: true };
 /** Each act's own people, in its own file (noir-cast-act1.ts to -act3.ts). */
 const bodies: Readonly<Record<string, Body>> = {
   ...act1Bodies,
@@ -18,6 +19,9 @@ const aliases: Record<string, string> = {
   augie: "hero", benny_lusk: "benny", mayor_hale: "hale", graves: "butler",
   pale_crawler_act2: "pale_crawler", ashworths_reflection: "ashworth",
 };
+
+/** Whether he keeps his shape of the cast's though the one whose paintings he wears has a body (body.ts): until he has one himself. */
+export const keepsShape = (id: string): boolean => bodies[id]?.beast === true && !hasBody(id);
 
 export type Cut = [cloth: number, light: number, width: number, hat: string, stoop: number];
 const cuts: Record<string, Cut> = {
@@ -269,6 +273,39 @@ function animal(parent: THREE.Group, rat: boolean): Motion {
   };
 }
 
+/** A big dog, square in the chest, on four legs (Duchess). */
+function mastiff(parent: THREE.Group): Motion {
+  const fur = 0x8a5f3c, shine = 0xc08f5c, dark = 0x3d2a22, gray = 0xb9aba0;
+  const body = new Panel(parent, 0, 150);
+  const leg = (x: number, near: boolean) => {
+    const l = new Panel(body, x, -4, near ? 22 : -30);
+    l.cut(near ? fur : dark, 1, [-30,24,28,26,20,-60,16,-118,38,-146,-12,-146,-14,-70], 22);
+    return l;
+  };
+  const legs = [leg(-104,false), leg(66,false), leg(-122,true), leg(90,true)];
+  const tail = new Panel(body, -140, 56, -6);
+  tail.cut(fur, 0, [10,14,-44,40,-80,96,-66,102,-28,58,18,-14], 14);
+  body.cut(fur, 2, [-152,18,-138,74,-40,72,60,96,128,72,122,-14,50,-44,-60,-22,-134,-34], 60);
+  body.cut(shine, 4, [-138,74,-40,72,60,96,128,72,66,66,-36,48,-126,50]);
+  for (const x of [-112,-76,-38,0,36]) body.cut(dark, 5, [x,66,x+13,68,x+2,8,x-7,22]);
+  const head = new Panel(body, 118, 74, 14);
+  head.cut(fur, 8, [-46,34,-8,66,40,58,60,34,104,22,104,-16,52,-34,-14,-34,-50,-12], 46);
+  head.cut(gray, 10, [58,34,104,22,104,-16,54,-32,46,0]);
+  head.cut(ink, 11, [88,28,108,22,106,6,90,12]);
+  head.cut(ink, 11, [60,-12,104,-6,103,-12,62,-20]);
+  head.cut(dark, 12, [-26,64,8,60,2,8,-18,-14,-34,16]);
+  head.oval(brass, 13, 36, 34, 7, 6);
+  head.oval(ink, 14, 38, 34, 3, 4);
+  head.cut(red, 9, [-60,28,-40,40,-24,-34,-46,-38]);
+  return (time, attack, hit) => {
+    body.position.x = attack*96 - hit*40;
+    body.rotation.z = hit*.2 + attack*.12;
+    head.rotation.z = Math.sin(time*1.7)*.04 - attack*.2 + hit*.25;
+    tail.rotation.z = Math.sin(time*2.6)*.1 - hit*.4;
+    legs.forEach((l,index) => { l.rotation.z = (index % 2 ? 1 : -1)*attack*.34 - body.rotation.z; });
+  };
+}
+
 function person(parent: THREE.Group, role: string, own?: Cut): Motion {
   const [cloth, light, width, hat, stoop] = own ?? (Object.hasOwn(cuts,role) ? cuts[role]! : cuts["goon"]!);
   const hero = role === "hero", gown = role === "vail" || role === "nightbird";
@@ -423,7 +460,7 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
   root.name = key;
   const model = new THREE.Group();
   root.add(model);
-  const move = role === "sewer_rat" || role === "pale_crawler" ? animal(model,role === "sewer_rat") : person(model,role,bodies[id]?.cut);
+  const move = role === "mastiff" ? mastiff(model) : role === "sewer_rat" || role === "pale_crawler" ? animal(model,role === "sewer_rat") : person(model,role,bodies[id]?.cut);
   const material = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide, flatShading:true});
   if (id === "ashworths_reflection") material.color.setHex(0x9bdfff);
   const panels: Panel[] = [];

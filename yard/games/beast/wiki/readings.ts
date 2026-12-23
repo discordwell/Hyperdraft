@@ -4,6 +4,8 @@
 // has no reading until it is read again here.
 
 import type { ReadAt, Readings } from "../../../packages/wiki/src/own.ts";
+import type { CardId } from "../../../packages/core/src/index.ts";
+import { cardId } from "../../../packages/core/src/index.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -17,5 +19,15 @@ export const READINGS: Readings = {
     const gas = !at.made.includes("Burn It Open") && cage.foes?.[at.uid]?.spent !== true;
     return !cage.inCage.includes(at.uid) && cage.cells.length > 0 && gas;
   },
+  // It is found on 1:1 and its dial turns a setting a turn, so it is there on turns 1, 6 and 11. What he aimed at is in no
+  // state but the thing's own record of it.
+  "On 1:1 a Wrong Copy walks out, if you aimed at it that turn.": (at) => at.enc.turn % 5 === 1 && cageAt(at).foes?.[at.uid]?.card !== undefined,
+  // Whether he ever aimed a card at it is in no state but the thing's own record of it.
+  "It sobs for 4. Once you aim a card at it, it runs at you for 12 every turn.": (at) => cageAt(at).foes?.[at.uid]?.spent === true,
+  // The Fright of one turn alone is in no state but the thing's own record of it.
+  "If it takes 40 Fright in one turn, it grows back 15 of it in place of its bite.": (at) => Number(cageAt(at).foes?.[at.uid]?.own?.["took"] ?? 0) >= 40,
   "It sits while anything else is loose, but left alone it gets up and hits 8 three times.": (at) => at.enc.enemies.every((e) => e.uid === at.uid || cageAt(at).inCage.includes(e.uid)),
 };
+
+/** Ten of a card that frightens hard: the check's strong deck, for SCP-682's 40 Fright in one turn (packages/wiki/src/own.ts). */
+export const STRONG_DECK: readonly CardId[] = Array.from({ length: 10 }, () => cardId("beast_found_you"));

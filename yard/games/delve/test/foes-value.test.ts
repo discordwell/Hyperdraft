@@ -44,10 +44,14 @@ describe("what a foe holds, at the leaf", () => {
   });
 
   it("a block a pick lies on costs a card's hit while he stands, as a frozen block does", () => {
-    const pick = (at: number | undefined) => worth(court(["chisel"], (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "household", ...(at === undefined ? {} : { at }) } })));
-    expect(pick(3)).toBeLessThan(pick(undefined));
-    const frozen = worth(court(["chisel"], (_es, c) => void (c.rime = { n: 1, until: 9 })));
-    expect(pick(3)).toBeCloseTo(frozen, 9);
+    // The Household Miner in the Hall Miner's place, who is worth something to the King by himself.
+    const household = (at: number | undefined, frozen: number) =>
+      worth(court(["chisel"], (es, c) => {
+        c.foes = { [es.enc.enemies[0]!.uid]: { ask: "household", ...(at === undefined ? {} : { at }) } };
+        c.rime = { n: frozen, until: 9 };
+      }));
+    expect(household(3, 0)).toBeLessThan(household(undefined, 0));
+    expect(household(3, 0)).toBeCloseTo(household(undefined, 1), 9);
   });
 
   it("a stone on a block costs the card spent on it, as a frozen block does, and nothing in a deck whose Picks break it", () => {
@@ -133,5 +137,19 @@ describe("what a foe holds, at the leaf", () => {
     expect(lost("maren", "wall", 5)).toBeGreaterThan(lost("maren", "wall", 3));
     // A Cairn raises the card after it besides, wherever the foe is.
     expect(lost("maren", "cairn", 4)).toBeGreaterThan(lost("bearer", "cairn", 4));
+  });
+
+  it("a thing where the Great Digger comes up next, and the one a Root Gnawer brings down first, is worth the Works it has", () => {
+    const stand = (foe: string, ...at: number[]) => {
+      const row: Row = Array.from({ length: 5 }, (_, i) => (at.includes(i) ? { stands: { kind: "guide" as const, tier: 3 } } : null));
+      return worth(foeFight([{ key: foe, hp: 200, full: 200 }], row, { hard: true }).s);
+    };
+    expect(stand("delver", 0)).toBeGreaterThan(stand("delver", 1));
+    expect(stand("delver", 0)).toBeCloseTo(stand("delver", 2), 9);
+    expect(stand("noonman", 0)).toBeCloseTo(stand("noonman", 1), 9);
+    // Of two, the one it brings down second has a Work more than the first.
+    const second = (foe: string) => stand(foe, 0, 1) - stand(foe, 0) - (stand(foe, 0) - stand(foe));
+    expect(second("gnawer")).toBeGreaterThan(0);
+    expect(second("noonman")).toBeCloseTo(0, 9);
   });
 });

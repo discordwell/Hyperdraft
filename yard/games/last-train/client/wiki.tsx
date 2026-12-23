@@ -9,7 +9,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier, wordsOf } from "../../../packages/core/src/index.ts";
+import { topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -28,18 +28,18 @@ import { pressed } from "./phone/rect.tsx";
 import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand } from "./table.tsx";
+import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
 const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
 
-/** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
-function faceAt(def: CardDef, tier: number): CardFace {
-  const at = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
-  const text = cardTextAt({ game, combat: null }, def, tier);
-  const face: CardFaceView = { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
-  return faceOf(face, 0);
+const faceAt = (def: CardDef, tier: number): CardFace => faceOf(viewAt(def, tier), 0);
+
+/** A card held out by its kind (gift.tsx), as a found card starts. Null for a kind the pack lacks. */
+export function offeredFace(kind: string): CardFaceView | null {
+  const def = CARDS[kind];
+  return def === undefined ? null : viewAt(def, 0);
 }
 
 /** A card's face by its id, as an offer draws it: the wiki's page `c:<id>`. Null for an id the pack lacks. */
@@ -84,13 +84,13 @@ export function foePage(kind: string): string | null {
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
-/** The attribute that names a thing's wiki page on its anchor (ui/Tip.tsx `pageOfOpen`), or none. */
-export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
+/** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
+export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:map");
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
   const map = game.content.map;
-  const pages = Object.values(map?.kinds ?? {}).flatMap(({ word, does }): (readonly [string, string])[] => {
+  const pages = Object.entries(map?.kinds ?? {}).flatMap(([kind, { word, does }]): (readonly [string, string])[] => {
     switch (does.does) {
       case "fight":
         return [[word, does.tier === "elite" ? "t:hard-fight" : "t:fight"]];
@@ -100,10 +100,8 @@ function stopPages(): Readonly<Record<string, string>> {
         return [[word, "t:water"]];
       case "fence":
         return [[word, "t:shop"]];
-      case "prize":
-        return [[word, "t:find"]];
-      case "mech":
-        return [[word, does.act === "offer" ? "t:the-offer" : "t:pick-up"]];
+      case "event":
+        return [[word, roadPage(kind)]];
       default:
         return [];
     }
@@ -120,10 +118,14 @@ const TITLED: Readonly<Record<string, string>> = {
   ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:map" }),
   [wordsOf(game).hero ?? ""]: "t:health",
   "End turn": "t:end-of-turn",
+  "The lever": "t:end-of-turn",
   Paid: "t:money",
   Costs: "t:money",
   Sold: "t:shop",
   "Remove a card": "t:shop",
+  "Remove it": "t:shop",
+  "Sell a card": "t:shop",
+  "What you owe": "t:map",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",
@@ -138,6 +140,13 @@ const TITLED: Readonly<Record<string, string>> = {
   Hook: "t:hook",
   Pull: "t:intent",
   Builds: "t:model",
+  "Freezes a carriage": "t:intent",
+  "Turns the train": "t:intent",
+  "Takes money": "t:intent",
+  "Halves your Heat": "t:heat",
+  "Tips a carriage": "t:intent",
+  "Cuts a carriage off": "t:intent",
+  "Kicks a carriage off": "t:intent",
   Junk: "t:intent",
 };
 
@@ -235,14 +244,13 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
  * A hand card's tooltip where it can go nowhere now: why, and a way on that asks the wiki about it. The words as they are
  * for one that can. Regression (the kit, 2026-12-22): it said "It can't be played or laid now." and not what it lacked.
  */
-export function useWhyNot(card: HandCard, words: TipWords): TipWords {
-  const m = useSnap().model as Model;
+export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   if (playsOf(m.legal, card.uid).length + laysOf(m.legal, card.uid).length > 0) return words;
   const line = refusal(m, card);
   return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
 }
 
-const SITS: Readonly<Record<"boarder" | "drag", string>> = { boarder: "sits out, a foe stands on it", drag: "sits out for Drag" };
+const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
 
 /**
  * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage

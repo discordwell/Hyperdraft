@@ -21,7 +21,6 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
@@ -29,6 +28,7 @@ import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
 import { HAND_SAYS, heldFor } from "../phone/words.tsx";
 import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const scripted = (id: string): DelveState => {

@@ -5,6 +5,7 @@
 // - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe);
 // - cows-climb (train.cows: 1 more on its number for each, and onto the next carriage when theirs is destroyed);
 // - flagged-two (train.flagged: half again as much, this turn and the next);
+// - rattled-two (train.rattled: a quarter less, this turn and the next);
 // - kept-for-next (train.later: what the train gives as the turn ends is there as the next one starts).
 //
 // Each plays a fight of the pack on Regular through the real `step`, the deck dealt in its listed order, and reads its
@@ -12,7 +13,7 @@
 
 import type { CaseId, Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
-import { CINDER, card, fight, fitting } from "../content/keys.ts";
+import { CINDER, card, fight } from "../content/keys.ts";
 import { FOES } from "../content/foes.ts";
 import { TRAIN_TUNING as T } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -41,11 +42,19 @@ const couples = (label: string, carriage: number): string => `couple:0@${carriag
 const heat = (label: string, carriage: number, n: number): string => `heat:${n}@${carriage - 1}/${label}`;
 
 const DROVERS = FOES.drover.hp;
+/** What each of the Drovers' first moves hits for as its turn comes: its number and the Strength each move before it gave. */
+const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + FOES.drover.cycle.slice(0, i).reduce((n, before) => n + (before.grow ?? 0), 0));
 const GANG = FOES.rail_gang.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
+const RATTLE_BLOCK = 8;
+/** A Rattled foe's hit. */
+const quarterOff = (hit: number): number => Math.floor((hit * 3) / 4);
 /** How much bigger the Town's second model is. */
 const STEP = FOES.company_town.data.town!.step;
+/** The Town once it has paid for its first model out of its own health, and for its second. */
+const TOWN_BUILT = TOWN - MODEL;
+const TOWN_BUILT_2 = TOWN_BUILT - MODEL - STEP;
 
 export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   {
@@ -56,26 +65,23 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     script: [
       end("{Butt1}@1"),
       // The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
-      { expect: [hpOf("Town", TOWN - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       play("Butt2", "Town"),
-      { expect: [hpOf("Town", TOWN - 2 - 6), hpOf("Model", MODEL - 2)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2 - 6), hpOf("Model", MODEL - 2)] },
       play("Powder"),
-      { expect: [hpOf("Town", TOWN - 2 - 6 - 6), hpOf("Model", MODEL - 2 - 6)] },
+      { expect: [hpOf("Town", TOWN_BUILT - 2 - 6 - 6), hpOf("Model", MODEL - 2 - 6)] },
     ],
   },
   {
     id: "turns-end",
     title: "As the turn ends the laid Headbutt activates, the Highball makes its pass, Runaway Boiler burns you, the alight carriage burns up, the Cinder burns, and then the foe acts",
     teaches: [],
-    // Bigger Whistle, so the turn's 3 energy pays for the Boiler, the lay and the Highball.
-    setup: {
-      ...fightOf("a3_drovers", { Drovers: 1 }, [
-        c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4),
-        c("Kerosene", "kerosene"), ...many("Spare", "brace", 4),
-        c("Boiler", "runaway_boiler"), c("Butt", "headbutt"), { label: "Ash", card: CINDER, upgraded: false }, ...many("Last", "brace", 8),
-      ]),
-      relics: [fitting("bigger_whistle")],
-    },
+    // The turn's 3 energy pays for the Boiler, the lay and the Highball.
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [
+      c("Shovel", "coal_shovel"), ...many("Brace", "brace", 4),
+      c("Kerosene", "kerosene"), ...many("Spare", "brace", 4),
+      c("Boiler", "runaway_boiler"), c("Butt", "headbutt"), { label: "Ash", card: CINDER, upgraded: false }, ...many("Last", "brace", 8),
+    ]),
     script: [
       end("{Shovel}@1"),
       play("Kerosene"),
@@ -97,7 +103,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             "burned:1/Ash",
             "held:1",
             "highball:2",
-            // The Drovers crack the whip at your front carriage, which is the Headbutt's now. The next turn's pass finds no carriage.
+            // The Drovers go for your middle carriage, and the Headbutt's is the only one now. The next turn's pass finds no carriage.
             "loose:0@1/Butt",
             "run:0",
           ),
@@ -145,26 +151,26 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     script: [
       end("{Butt}@1"),
       play("Kerosene"),
-      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       end(),
       { expect: [events("build:2", ...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("Model", MODEL - 6)] },
       end(),
-      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
+      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN_BUILT_2 - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
     ],
   },
   {
     id: "cows-climb",
-    title: "Two cows aboard the Cowhand carriage climb onto the Rivet Gun carriage when Cut Loose takes theirs, and the Rivet Gun hits for 2 more",
+    title: "Two cows aboard the Cowhand carriage climb onto the Headbutt carriage when Cut Loose takes theirs, and the Headbutt hits for 2 more",
     teaches: [],
-    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Rivet", "rivet_gun"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
+    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
     script: [
-      end("{Rivet}@1,{Cowhand}@2"),
+      end("{Butt}@1,{Cowhand}@2"),
       // Each activation of the Cowhand's hits, then takes a cow aboard: 2 at the Town, then 3 at its model.
-      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN - 3 - 2), hpOf("Model", MODEL - 3 - 3)] },
+      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN_BUILT - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
       play("Cut"),
-      { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Rivet"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 5 damage.")] },
+      { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Butt"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 4 damage.")] },
       end(),
-      { expect: [hpOf("Model", MODEL - 3 - 3 - 5)] },
+      { expect: [hpOf("Model", MODEL - 2 - 3 - 4)] },
     ],
   },
   {
@@ -182,6 +188,21 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       end(),
       play("Butt3", "Gang"),
       { expect: [hpOf("Gang", GANG - 24)] },
+    ],
+  },
+  {
+    id: "rattled-two",
+    title: "A better Rattle the Rails Rattles the foe for 2 turns: its hits deal a quarter less this turn and the next, and all of it the turn after",
+    teaches: [],
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [{ ...c("Rattle", "rattle_the_rails"), upgraded: true }, ...many("Spare", "headbutt", 14)]),
+    script: [
+      play("Rattle", "Drovers"),
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) }] },
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) }] },
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) - DROVE[2]! }] },
     ],
   },
   {

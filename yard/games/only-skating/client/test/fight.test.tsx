@@ -20,11 +20,13 @@ import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { yoursFigures } from "../yours.tsx";
+import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
@@ -37,10 +39,11 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
-import { armOf } from "../../mechanics/state.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { BAR_H, END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
@@ -90,6 +93,9 @@ function grabbed(): GameState {
   return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"], 3);
 }
 
+/** The Kick's troopers with a line open on a turn she is Whistled: she cannot ride on. */
+const whistled = (): GameState => edit(game, troopersWithALine(), (es) => void ((es.enc.mech!["line"] as unknown as { whistled: boolean }).whistled = true));
+
 /** The page a state draws, at a window's size, settled, as markup; `then` acts on the page's store before it is drawn. */
 function page(state: GameState, size: readonly [number, number] = [1024, 768], then?: (store: Store<Shape>) => void): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -114,6 +120,23 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 
 // ---- the tests ------------------------------------------------------------------------------------------------------------
 
+describe("a page of her deck", () => {
+  // Regression (2026-12-23, a run of 37 cards at 1728 by 934): "Take one out" stood under the bar and Done off the page.
+  it("holds a deck of up to 48 between what it asks and its button, on the owner's desk", () => {
+    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const edge = 16;
+    const room = { w: b.box.size.w - 2 * edge, h: b.box.size.h - BAR_H - 2 * edge };
+    const [asked, under, gap] = [52, 80, 12];
+    for (let n = 1; n <= 48; n++) {
+      const { size, width } = fixCards(n, room, true);
+      const rows = Math.ceil(n / Math.floor(width / (size.w + gap)));
+      expect(width - gap, `${n} cards across`).toBeLessThanOrEqual(room.w);
+      expect(asked + rows * (size.h + gap) - gap + under, `${n} cards down`).toBeLessThanOrEqual(room.h + edge);
+    }
+  });
+});
+
 describe("the fight's layout", () => {
   const three = [1, 2, 3].map((uid) => ({ uid, enemy: "trooper" }));
 
@@ -134,6 +157,14 @@ describe("the fight's layout", () => {
       for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
     }
   });
+  // Regression (2026-12-23, a run with five debts paid, at 1728 by 934): the fifth Bailiff on her side stood off the screen.
+  it("stands every Bailiff on her side on the stage whole, however many she has: eight gifts are the most", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, god: "flip" as const }));
+    for (const { name, box } of boxes)
+      for (let n = 1; n <= eight.length; n++)
+        for (const f of yoursFigures(eight.slice(0, n), layoutOf(box, three), (id) => id)) expect(f.feet.x - 0.3 * f.height, `${f.id} of ${n} at ${name}`).toBeGreaterThanOrEqual(0);
+  });
+
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;
@@ -182,6 +213,18 @@ describe("the fight's layout", () => {
     });
   }
 
+  // Regression (2026-12-23, three troopers and three Bailiffs at 1728 by 934): the first two plates came out 87 and 105
+  // wide, and their health's bars stuck out of them, one under the next.
+  it("gives each foe of a crowd a plate that holds three figures of health and its bar", () => {
+    const six = ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const l = layoutOf(b.box, six);
+    for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(128);
+    expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w + 12);
+    for (const [i, f] of l.foes.entries()) if (i > 0) expect(meet(l.foes[i - 1]!.plate, f.plate)).toBe(false);
+  });
+
   // T7 r5 (packet-vigil.md section 4): the composed screens stand Scuff 0.279 of the stage, a trooper 0.358, an Attendant
   // 0.483, a Bailiff 0.526, a Greedygut 0.586 and an Unbending Sentry 0.615; the stage's 3D cast is scaled by these heights.
   it("stands each party at its size of the composed screens, as shares of Scuff's", () => {
@@ -202,7 +245,8 @@ describe("the fight's layout", () => {
 // T7 r5 (shape.tsx `SET`, packet-vigil.md section 4): a fight is staged on levels, at the shares the Theatre builds its set
 // at, so every figure stands on something; the plates stay on one row under the stage.
 describe("the fight's set", () => {
-  const PLACES = Object.keys(SET) as FightPlace[];
+  /** One place of each set of levels: places that share theirs lay out alike. */
+  const PLACES = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
   /** Where a figure's wheels or soles touch the set: its feet passed less `FEET_DROP` of its drawn height. */
   const contact = (f: { readonly feet: { readonly y: number }; readonly height: number }): number => f.feet.y - FEET_DROP * f.height * DRAWN_SHARE;
   const fights: readonly (readonly string[])[] = [["trooper", "trooper", "trooper"], ["trooper", "trooper", "sergeant", "trooper"], ["pay_wagon", String(foe("bailiff_spin"))], ["knight"], ["brute", String(foe("bailiff_spin"))], ["lord"], ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))], ["receiver"], ["swarm_mother", "crawler", "crawler", "crawler"]];
@@ -316,7 +360,7 @@ describe("the fight's set", () => {
     for (const [key, act, place] of acts) {
       const s = engine.observe(fightOf(game, fight(key), STARTER, { act })).screen;
       if (s.view !== "encounter") throw new Error("not a fight");
-      expect(placeIn(s), key).toBe(place);
+      expect(countryOf(placeIn(s)), key).toBe(place);
     }
   });
 
@@ -587,10 +631,10 @@ describe("a landing mark", () => {
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
 // at 1, Scuff holds eight blessings free and clear, and the 8x4 is landed or in the line.
 describe("Skate with her", () => {
-  /** The Last Park with eight blessings awake and the 8x4 on the bar, Velvet at 1 (planted). */
+  /** The Last Park with eight blessings and the 8x4 on the bar, Velvet at 1 (planted). */
   const theSecret = (): GameState => {
-    const ids = blessingsOf(armOf(game)).slice(0, 8);
-    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1, awake: true })), nextId: 9 }) });
+    const ids = blessingsOf(debtTuning(game)).slice(0, 8);
+    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1 })), nextId: 9 }) });
     return edit(game, s, (es) => {
       const l = es.enc.mech!["line"] as unknown as { bar: Record<string, number>; cards: unknown[]; trickPoints: number };
       l.bar = { spin: 8, grind: 8, hands: 8, flip: 8 };
@@ -636,7 +680,8 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      expect(drawn.words).toBe(`Ride on −${ride.after!.takes}`);
+      // The stair's trick is done by riding on, and the button names it (spots1.ts).
+      expect(drawn.words).toBe(`Ride on −${ride.after!.takes} ${rowOf("a1-first-boots")!.name}`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);
@@ -645,22 +690,22 @@ describe("the sticker", () => {
   });
 
   it("is drawn off, with why, while she cannot ride with a line open", () => {
-    const s = grabbed();
+    const s = whistled();
     const t = sticker(page(s));
     expect(t.words).toBe("Ride on");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
-    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
+    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!.replaceAll("'", "&#x27;")}`);
   });
 
-  // The integrator, 2026-12-14: while Grabbed or Whistled the sticker was off with its reason only in its tooltip, which
+  // The integrator, 2026-12-14: while Whistled the sticker was off with its reason only in its tooltip, which
   // screen.pending-choice fails (a disabled control that moves the turn on says why on the screen).
   it("draws why it is off beside it, the words its aria-describedby names", () => {
-    const m = page(grabbed());
+    const m = page(whistled());
     const id = /aria-describedby="([^"]+)"/.exec(sticker(m).tag)?.[1];
     expect(id).toBeDefined();
     const said = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>([^<]*)<`).exec(m)?.[1];
-    expect(said).toBe("Grabbed: land on him");
+    expect(said).toBe("Whistled: land the line");
     expect(sticker(page(troopersWithALine())).tag).not.toContain("aria-describedby");
   });
 });
@@ -677,7 +722,7 @@ describe("the fight's glyphs", () => {
     }
   });
 
-  it("draws a trooper's hit as the Levy's empty sack and its number", () => {
+  it("draws a trooper's hit as the Levy's blade over a coin and its number", () => {
     const s = troopers();
     const enc = engine.observe(s).screen;
     if (enc.view !== "encounter") throw new Error("not a fight");
@@ -687,7 +732,7 @@ describe("the fight's glyphs", () => {
       expect(chips.length).toBe(e.intent!.parts.length);
       for (const [i, p] of hits.entries()) {
         const chip = chips[e.intent!.parts.indexOf(p)]!;
-        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("sack");
+        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("bayonet_coin");
         expect(chip.n).toBe(p.part === "hit" ? p.perHit : null);
       }
     }

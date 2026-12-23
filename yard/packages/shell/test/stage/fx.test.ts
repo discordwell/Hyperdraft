@@ -27,7 +27,7 @@ const PAGE: Readonly<Record<string, Rect>> = {
   '[data-plate-of="e1"]': { x: 830, y: 610, w: 140, h: 24 },
 };
 
-function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light") {
+function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light", letGo?: (uid: number) => Rect | null) {
   const clock = new ManualClock();
   const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => (level === "off" ? "reduced" : "full"), strict: true });
   r.reset(V);
@@ -35,7 +35,7 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
   // The page as it stands now: a test draws a card's place after its cue, as the page draws it after the fold.
   const page = new Map(Object.entries(PAGE));
   const locate: Locate = (s) => page.get(s) ?? null;
-  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level });
+  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level, ...(letGo === undefined ? {} : { letGo }) });
   const play = (log: Log<FxEvent>) => {
     const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
     r.play({ shown: log, expected: flat(log).reduce(fold, r.view()), kind: "other", panels: [] });
@@ -44,6 +44,18 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
 }
 
 describe("the effects layer", () => {
+  it("starts a figure's number where the page says its numbers are born, and over its plate where it says nothing", () => {
+    const born = (at?: Rect) => {
+      const { fx, play, page } = make();
+      if (at !== undefined) page.set('[data-numbers-of="e1"]', at);
+      play([{ e: "hurt", who: "e1", amount: 4 }]);
+      const pop = fx.active().find((it) => it.kind === "pop");
+      return pop?.kind === "pop" ? pop.at : null;
+    };
+    expect(born()).toEqual({ x: 900, y: 610 });
+    expect(born({ x: 700, y: 400, w: 200, h: 90 })).toEqual({ x: 800, y: 400 });
+  });
+
   it("flies a card from where it is drawn to the zone it goes to, landing on the cue's end, scaled to fit", () => {
     const { clock, fx, play } = make();
     play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);
@@ -57,6 +69,16 @@ describe("the effects layer", () => {
     expect(end.x + end.w / 2).toBeCloseTo(1330, 6);
     clock.advance(card.until + 1);
     expect(fx.active().some((it) => it.kind === "card")).toBe(false);
+  });
+
+  // Regression (the Beast's scare looked at frame by frame, 2026-12-23): a card dragged onto a thing and let go was in the
+  // hand again the same moment, and flew from there.
+  it("flies a card a drop plays from where the pointer let it go", () => {
+    const { fx, play } = make("normal", "light", (uid) => (uid === 7 ? { x: 880, y: 300, w: 140, h: 200 } : null));
+    play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("no card in flight");
+    expect(poseAt(card.keys, 0)).toEqual({ x: 890, y: 310, w: 120, h: 180 });
   });
 
   // The X5 check, 2026-12-08: a card drawn from the pile appeared in the hand with no flight (and the overlay was drawn

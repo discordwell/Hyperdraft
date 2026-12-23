@@ -45,7 +45,7 @@ export const act1Leads: readonly LeadDef[] = [
   },
   {
     id: A1_1, act: 1, kind: "pool", title: "Down in the Wine Cellar",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: [],
   },
   {
     id: A1_2, act: 1, kind: "followUp", title: "Mr. Ashworth's Letter",
@@ -65,17 +65,17 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // Story. Chain 1 of 3.
     id: A1_3, act: 1, kind: "pool", title: "Chalk on the Water Tower",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: [],
   },
   {
     // Story. Chain 2 of 3, the water tower's follow-up.
     id: A1_4, act: 1, kind: "followUp", title: "The Packard on Pier Nine",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GRAY_HOMBURG }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GRAY_HOMBURG }, reads: [],
   },
   {
     // Story. Chain 3 of 3, the homburg's follow-up. Closing it sets joe_named.
     id: A1_5, act: 1, kind: "followUp", title: "No Name on the Tag",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CLEAN_HANDS }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CLEAN_HANDS }, reads: [],
   },
   {
     // Story. Closing it sets sorkin_tickets; its rival sets ragman_warned.
@@ -90,7 +90,7 @@ export const act1Leads: readonly LeadDef[] = [
   {
     id: A1_7, act: 1, kind: "pool", title: "Smoke Over Tar Street",
     lifespan: 2,
-    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The Jungle Under the Viaduct gets one more enemy." },
+    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "One of the men who set it turns up at a big case later." },
     target: { kind: "case", case: TAR_STREET }, reads: [],
   },
 
@@ -114,12 +114,12 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // The wine cellar, from the kitchen. Its case's follow-up (A1-2) joins either way.
     id: A1_1B, act: 1, kind: "pool", title: "The Cook Won't Go Down",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: [],
   },
   {
     // The water tower, from the brakeman's side. Starts the same chain.
     id: A1_3B, act: 1, kind: "pool", title: "The Brakeman's Tab",
-    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: [],
   },
   {
     // Ninth Street, from the vendor's side.

@@ -32,8 +32,8 @@ export function arrivalsOf(content: Content, events: readonly LogEntry[]): Arriv
 /** What the player did, read from the screen the step started on and its action: a case closed, or a day off. */
 export function didOf(before: Observation, action: Action, last: EncounterResult | null): Did | null {
   if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
-  // Out of a case with nothing paid, there is no reward screen between it and the next day.
-  if (before.screen.view === "encounter" && last?.way === "unpaid") return { kind: "case", case: last.case, way: last.way };
+  // A case that offers no card (one paid in gold, one that pays nothing) has no reward screen between it and the next day.
+  if (before.screen.view === "encounter" && last?.result === "victory") return { kind: "case", case: last.case, way: last.way ?? "cracked" };
   if (before.screen.view === "study") return { kind: "dayOff", off: "study" };
   if (before.screen.view === "fence") return { kind: "dayOff", off: "fence" };
   if (action.t === "offDuty") return { kind: "dayOff", off: action.what };

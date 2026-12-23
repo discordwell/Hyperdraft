@@ -2,16 +2,14 @@
 // glyphs and numbers at a tier (client/ops/line.tsx); the card's sentence is its tooltip. The arrows are table.tsx's: one
 // for the next block, two for every block to the right; "↻" is once the Work is done.
 
-import type { CourseOp, CourseTuning, Who } from "../../mechanics/types.ts";
+import type { CourseOp, CourseTuning } from "../../mechanics/types.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { countGlyph } from "./counts.tsx";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
+import { REACH, WHO, g } from "./line.tsx";
 
-/** The foes a line names, after its number, as table.tsx's lines name them. */
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const NEXT = "→";
-const AFTER = "↻";
+export const AFTER = "↻";
 /** On the last card of the row. */
 const LAST = "→|";
 /** The tiers a card gives beside what it does; nothing for none. */
@@ -46,7 +44,7 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   // Every fourth card laid to its right fires so many times.
   countLaid: (op) => `${op.every}${g("card")}→${g("twice")}×${op.times} →→`,
   keep: (op) => `${AFTER}${op.n}${g("card")} ${g("tier")}+1`,
-  returnNext: () => `${AFTER}${g("card")} ${NEXT}`,
+  returnNext: (op) => `${AFTER}${g("card")} ${REACH[op.at]}`,
   hits: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${typeof op.times === "number" ? op.times : sizeAt(t, op.times, tier)}${WHO[op.who]}`,
   pull: () => `${g("far")}${NEXT}${g("front")}`,
   thaw: () => `${g("frozen")}0`,

@@ -7,24 +7,27 @@
 // game's own tuning, so the words follow an arm that changes a part's number or its rule (synthesis 3).
 //
 // Where a part comes from is half of what it does (docs/yard/only-skating/pool.md, "The parts"):
-// - `run`: the first stash draws its three from these, and every later stash has one of them among its two;
+// - `run`: the first stash draws its three from these; later they are found as any other part is;
 // - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
 // - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
-// - `gone`: nothing gives it any more;
-// - none of these: any stash, shop or hard fight, or any boss for a boss's.
+// - a spot's trick (mechanics/line/spots.ts): what it pays, and nothing else has it;
+// - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
+// - none of these: any shop or hard fight, or any boss for a boss's.
 
-import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
+import type { ActNo, EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
 
-export type PartFrom = "run" | "shop" | "gone" | { readonly fight: string; readonly too?: true };
+export type PartFrom = "run" | "shop" | "road" | { readonly fight: string; readonly too?: true } | { readonly trick: string };
 export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
   readonly from?: PartFrom;
-  /** A rule of the run it switches on. */
-  readonly run?: EconomyField;
+  /** The first act it is offered in (absent, any), for one that wins most fights by itself beside something Act 1 gives: the first half is found there and hoped with (docs/yard/only-skating/pairs.md). */
+  readonly since?: 2 | 3;
+  /** The rules of the run it switches on, each with the number it sets. */
+  readonly run?: Partial<Readonly<Record<EconomyField, number>>>;
   /** What it adds to her most health as she gets it, or takes from it. */
   readonly most?: number;
 };
@@ -34,31 +37,30 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   folded_deck: { name: "Folded Deck", rarity: "uncommon" },
   slate_tape: { name: "Slate Tape", rarity: "common" },
   organ_trucks: { name: "Organ Trucks", rarity: "common", from: { fight: "a1-walker", too: true } },
-  // The owner's (LN603), these two: each arm's, by the blessings she holds.
+  // The owner's (LN603), these two: by the blessings she holds.
   gods_wheels: { name: "The Dark God's Wheels", rarity: "boss" },
   cracked_deck: { name: "Cracked Deck", rarity: "rare" },
-  // Toe Caps does the same and more.
-  wire_pads: { name: "Wire Pads", rarity: "common", from: "gone" },
+  wire_pads: { name: "Wire Pads", rarity: "common" },
   shrine_nose: { name: "Shrine Nose", rarity: "common" },
   brass_kicktail: { name: "Brass Kicktail", rarity: "uncommon" },
   toe_caps: { name: "Toe Caps", rarity: "common" },
   night_wheels: { name: "Night Wheels", rarity: "uncommon" },
-  marble_bearings: { name: "Marble Bearings", rarity: "uncommon" },
-  patchwork_deck: { name: "Patchwork Deck", rarity: "rare" },
+  marble_bearings: { name: "Marble Bearings", rarity: "uncommon", since: 2 },
+  patchwork_deck: { name: "Patchwork Deck", rarity: "rare", since: 2 },
   trench_wheels: { name: "Trench Wheels", rarity: "boss" },
   flat_bar: { name: "Flat Bar", rarity: "boss" },
   razor_tail: { name: "Razor Tail", rarity: "boss" },
   strongbox: { name: "The Strongbox", rarity: "boss", from: { fight: "a1-boss" } },
   wood_chipper: { name: "Wood Chipper", rarity: "rare", from: "run" },
   provosts_whistle: { name: "The Provost's Whistle", rarity: "common", from: { fight: "a1-example" } },
-  shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: "wholeOffer" },
+  shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: { wholeOffer: 1 } },
   bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },
-  stencil: { name: "Stencil", rarity: "common", from: "shop", run: "fixCopies" },
+  stencil: { name: "Stencil", rarity: "common", from: "shop", run: { fixCopies: 1 } },
   locals_only: { name: "Locals Only", rarity: "common", from: "run" },
   long_ride_home: { name: "Long Ride Home", rarity: "rare", from: "run" },
   cargo_shorts: { name: "Cargo Shorts", rarity: "boss" },
   blood_tape: { name: "Blood Tape", rarity: "boss" },
-  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: "passRemoves" },
+  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: { passRemoves: 1 } },
   sponsors_sticker: { name: "Sponsor's Sticker", rarity: "uncommon", from: "shop" },
   knee_pads: { name: "Knee Pads", rarity: "common" },
   double_set: { name: "Double Set", rarity: "boss" },
@@ -72,17 +74,37 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   pit_pass: { name: "Pit Pass", rarity: "uncommon" },
   swellbow: { name: "Swellbow", rarity: "common" },
   no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
+  // The rope round the bitten stair (line/spots2.ts, Acquired), and nowhere else.
+  velvet_rope: { name: "Velvet Rope", rarity: "uncommon", from: { trick: "a2-rubble" } },
   heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
   kicker: { name: "Kicker", rarity: "common" },
+  sawdust: { name: "Sawdust", rarity: "common", since: 2 },
+  loose_trucks: { name: "Loose Trucks", rarity: "boss" },
+  twin_tail: { name: "Twin Tail", rarity: "boss" },
+  pro_model: { name: "Pro Model", rarity: "rare", since: 2 },
+  crossed_ledger: { name: "Crossed Ledger", rarity: "rare" },
+  worn_in_deck: { name: "Worn-In Deck", rarity: "rare", from: "run" },
+  two_tone_deck: { name: "Two-Tone Deck", rarity: "rare" },
+  notched_deck: { name: "Notched Deck", rarity: "rare", from: { fight: "a2-hunt" } },
+  hat_on_the_ground: { name: "Hat on the Ground", rarity: "rare", from: "shop", run: { noFightGold: 1 } },
+  unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
+  bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
+  all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
+  can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
+  finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
+  stamp_of_approval: { name: "Stamp of Approval", rarity: "boss", from: "road" },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
 function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
-  if (from === undefined || from === "shop") return undefined;
-  if (from === "run") return { at: "prize" };
-  if (from === "gone") return { at: "none" };
+  if (from === undefined || from === "shop" || from === "run") return undefined;
+  if (from === "road") return { at: "road" };
+  if ("trick" in from) return { at: "case", cases: [fight(from.trick)] };
   return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }
+
+/** The acts a part first offered in `since` may be offered in. */
+const actsFrom = (since: number): readonly ActNo[] => ([1, 2, 3, 4] as const).filter((a) => a >= since);
 
 /** The relic a part makes. Its words are the line's (`relicText`). */
 export function partDefOf(key: PartKey): RelicDef {
@@ -92,8 +114,9 @@ export function partDefOf(key: PartKey): RelicDef {
     id: part(key),
     name: p.name,
     rarity: p.from === "shop" ? "fence" : p.rarity,
-    passives: { triggers: [], statics: p.run === undefined ? [] : [{ mod: "economy", field: p.run, set: 1 }] },
+    passives: { triggers: [], statics: Object.entries(p.run ?? {}).map(([field, set]) => ({ mod: "economy" as const, field: field as EconomyField, set })) },
     ...(place === undefined ? {} : { place }),
+    ...(p.since === undefined ? {} : { acts: actsFrom(p.since) }),
     ...(p.most === undefined ? {} : { maxHp: p.most }),
   };
 }

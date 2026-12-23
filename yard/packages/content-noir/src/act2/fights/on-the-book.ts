@@ -8,6 +8,8 @@ import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
 const ON_THE_BOOK = caseId("on_the_book");
+/** One of the act's openings. */
+export const A2_25 = leadId("a2_25_on_the_book");
 const POPE = enemyId("mr_pope");
 const CLERK = enemyId("axe_handle_clerk");
 const CREDIT = cardId("company_credit");
@@ -17,7 +19,7 @@ const THE_BIG_BOOK = stepKey("the_big_book");
 const PAGE = 3;
 const EACH = 8;
 const ENERGY = 2;
-/** What a quarter of the sack costs in cash. */
+/** What a quarter of the sack costs in cash: one a turn, so that the whole of it is not bought on turn 1. */
 const FLOUR = 15;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -41,9 +43,9 @@ const people: readonly EnemyDef[] = [
 export const onTheBook: Fight = {
   kase: {
     id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
-    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")] } }),
-    place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: POPE }, says: "I'll put it on the book." },
+    mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")], onceATurn: true } }),
+    place: { plate: "bg/case/on_the_book", mirror: false, ways: [] },
+    opening: null,
     people: [],
     enemies: [slot(POPE), slot(CLERK), slot(TORPEDO)],
     waves: [wave([slot(CLERK)], 3)],
@@ -51,7 +53,7 @@ export const onTheBook: Fight = {
     beats: [
       together(
         step("the_flour", "Mrs. Sabo's flour", [symbols(4, "key", "boot", "lips")], { at: 0.3, pose: "lips" }),
-        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.18, pose: "book" }),
+        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.38, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
       ),
     ],
     optional: null,
@@ -62,8 +64,8 @@ export const onTheBook: Fight = {
   cards,
   leads: [
     {
-      def: { id: leadId("a2_25_on_the_book"), act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
-      says: "The company store won't sell Mrs. Sabo flour till she's paid the book. Nobody's ever paid the book.",
+      def: { id: A2_25, act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
+      says: "The company store won't sell Mrs. Sabo flour till she's paid the book.",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },
     },
@@ -71,8 +73,8 @@ export const onTheBook: Fight = {
   spot: { district: "cut", spot: [0.65, 0.35] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["They still had Tom Pruitt's card. An act of God, 1921, and they've billed his widow ever since."],
-    passed: ["She got her flour. They'll want paying for it."],
+    cracked: ["They still had Dot's father's card. He died down there ten years ago, and they've billed Ida ever since."],
+    passed: [],
     hands: {},
   },
 };

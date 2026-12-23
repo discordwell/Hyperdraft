@@ -7,7 +7,7 @@
 //
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
-import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiPerson, WikiTerm } from "@yard/core";
+import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiDiffer, WikiPerson, WikiTerm } from "@yard/core";
 import { andList, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
@@ -24,6 +24,7 @@ import type { OwnLines, WikiOwn } from "./own.ts";
 import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
+import type { WikiLook } from "./site/look.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -35,8 +36,8 @@ export type PackWikiData = {
   readonly sectionTitles?: Readonly<Record<string, string>>;
   /** The story's people no fight lists, first on the people page. */
   readonly people?: readonly WikiPerson[];
-  /** "How this game differs": what is standard, then what is different, each with the rules that give it in full. */
-  readonly differ?: WikiData["differ"];
+  /** "How this game differs": what is standard, then what is different, each with the rules that give it in full, by their ids (`MechRule.id`) or their numbers in the pack's book. */
+  readonly differ?: (Omit<WikiData["differ"], "different"> & { readonly different: readonly (Omit<WikiDiffer, "rules"> & { readonly rules: readonly (string | number)[] })[] }) | undefined;
   /**
    * Its glyphs by name (the client's glyph set): the drawing, an SVG body on a 24 by 24 grid, and its name; `line` says
    * what it means on an intent. A glyph with no drawing is shown by its name in words (W1 r2, looker-rules F3: every
@@ -67,6 +68,13 @@ export type PackWikiData = {
    * asks; the page in the game has a foe's once a run has come as far as its act (ask.ts `foldsFrom`).
    */
   readonly foldsFrom?: number;
+  /**
+   * The foes that come back as others when they fall, where those are a surprise: by such a foe's id, the foes it comes
+   * back as. Its own page in the game says that it does, in its trait's words, as its plate does from the start (the lead
+   * of Mothlight, 2026-12-22); one that stands in no fight of its own has its page, its health and its moves, only once it
+   * has stood in front of the player (ask.ts; registry.ts `MetPage`).
+   */
+  readonly comesBack?: ComesBack;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -90,6 +98,8 @@ export type PackWikiData = {
    * A person is drawn only where the table names `person/<id>` (W1 r1, looker-screen 1: every bust was empty).
    */
   readonly pictures?: Readonly<Record<string, string>>;
+  /** Pictures drawn in code for keys the art run has no final of, by the key a page names: each an SVG document. */
+  readonly drawings?: Readonly<Record<string, string>>;
   /**
    * Where the game draws its pictures in code: `client`, its shell client's art table (`standIn`), which draws every
    * picture its screens show. The build loads the client as its build does, draws each picture from it, reading no
@@ -98,7 +108,12 @@ export type PackWikiData = {
    * Absent, the art run's finals fill what they can, and a glyph has the drawing `glyphs` gives it.
    */
   readonly drawn?: "client" | "glyphs";
+  /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
+  readonly look?: WikiLook;
 };
+
+/** `PackWikiData.comesBack`: by a foe's id, the foes it comes back as. */
+export type ComesBack = Readonly<Record<string, readonly string[]>>;
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
 export type PackGame = { readonly title: string; readonly hook?: string; readonly game: Game };
@@ -209,19 +224,24 @@ export function packArt(game: Game, data: PackWikiData = {}): GameArt {
   };
 }
 
-/**
- * A game's registry terms (registry.ts, its `wiki/terms.ts`) as glossary entries: each cites its rules by their numbers
- * in the pack's book (`MechRule.id` to the rule's `n`); a rule id the book does not hold is left out.
- */
-export function glossaryOf(terms: GameTerms, book: { readonly rules: readonly Pick<RuleBook["rules"][number], "id" | "n">[] }): WikiTerm[] {
+type NumberedRules = { readonly rules: readonly Pick<RuleBook["rules"][number], "id" | "n">[] };
+
+/** Rules named by their ids (`MechRule.id`) as their numbers in the pack's book; an id the book does not hold is left out. */
+function numbersIn(book: NumberedRules): (cited: readonly (string | number)[]) => number[] {
   const n = new Map(book.rules.flatMap((r) => (r.id === undefined ? [] : [[r.id, r.n] as const])));
+  return (cited) => cited.flatMap((r) => (typeof r === "number" ? [r] : n.has(r) ? [n.get(r)!] : []));
+}
+
+/** A game's registry terms (registry.ts, its `wiki/terms.ts`) as glossary entries, each citing its rules by their numbers in the pack's book. */
+export function glossaryOf(terms: GameTerms, book: NumberedRules): WikiTerm[] {
+  const numbers = numbersIn(book);
   return terms.terms.map((t) => ({
     id: t.id,
     name: t.name,
     kind: t.kind,
     short: t.short,
     ...(t.forms === undefined ? {} : { forms: t.forms }),
-    rules: t.rules.flatMap((id) => (n.has(id) ? [n.get(id)!] : [])),
+    rules: numbers(t.rules),
     ...(t.glyph === undefined ? {} : { glyph: t.glyph }),
     ...(t.canonical === undefined ? {} : { canonical: t.canonical }),
   }));
@@ -257,7 +277,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
     sectionTitles: {},
     people: data.people ?? [],
-    differ: data.differ ?? { lede: "", standard: [], different: [] },
+    differ: data.differ === undefined ? { lede: "", standard: [], different: [] } : { ...data.differ, different: data.differ.different.map((d) => ({ ...d, rules: numbersIn(book)(d.rules) })) },
   };
   return {
     game: g.game,
@@ -269,6 +289,8 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
+    ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
+    ...(data.look === undefined ? {} : { look: data.look }),
   };
 }
 

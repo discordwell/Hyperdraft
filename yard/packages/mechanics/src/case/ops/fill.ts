@@ -18,7 +18,7 @@ export const fill: OpModule<"fill"> = {
     if (shown !== null && (shown !== 0 || typeof op.n === "number" || op.on === "optional")) {
       // In combat, only what the optional step has room for.
       const n = op.on === "optional" && tc.combat !== null ? Math.min(shown, optionalRoom(tc.combat.es)) : shown;
-      return `fill ${n}${where}`;
+      return `fill ${n}${where}${tc.inHand !== true || typeof op.n === "number" ? "" : ` (${op.n.base === 0 ? "" : `${op.n.base}, plus `}${op.n.per} for each ${eachPhrase(tc, op.n.of)})`}`;
     }
     if (typeof op.n === "number") return `fill ${op.n}${where}`;
     // Fill keeps "for each" even at 1 per count: "Fill 1 for each ...", "Fill 2, plus 1 for each ...".

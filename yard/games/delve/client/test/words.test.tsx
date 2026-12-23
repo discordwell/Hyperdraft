@@ -141,7 +141,7 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
     return d === undefined ? [] : [{ name: c.name, d, text: cardText(game, c, 1) ?? "" }];
   });
-  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "cairnfall"]);
+  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
 
   it("edge: an edge is the card whose words open with Edge, and a card that hits need not be one", () => {
     expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);
@@ -165,8 +165,15 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
   });
 
   it("Raise the Fold's count says the other walls it counts, by number, with none standing too", () => {
-    const fold = (count: number, steps: number) => scaleWords("Raise the Fold", { op: "foldMend", count, steps, counts: true }, 5);
-    expect(fold(0, 0)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands, so the walls gain nothing more yet. With more walls standing, each wall gains more each time it fires, and hits the front foe for it." });
-    expect(fold(2, 1).line).toBe("2 other walls stand, so each wall gains 5 more each time it fires, and hits the front foe for all it gains.");
+    const fold = (count: number, gives: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true }, 5);
+    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands: each card you lay just left of a wall mends it 5; just right, that wall hits for 5." });
+    expect(fold(2, 3).line).toBe("2 other walls stand: each card you lay just left of a wall mends it 15; just right, that wall hits for 15.");
+  });
+
+  it("Raise the Fold's count with a second Fold standing says it counts the walls besides the Folds", () => {
+    const fold = (count: number, gives: number, folds: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true, folds }, 8);
+    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds: each card you lay just left of a wall mends it 8; just right, that wall hits for 8. The other Fold gives its own on top." });
+    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds: each card you lay just left of a wall mends it 24; just right, that wall hits for 24. The other Folds give their own on top.");
+    expect(fold(0, 1, 1).line).toMatch(/^No wall stands besides the Folds:/);
   });
 });

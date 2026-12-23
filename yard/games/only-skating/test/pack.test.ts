@@ -13,7 +13,7 @@ import { firstsOf } from "../content/act1.ts";
 import * as pack from "../content/index.ts";
 import { FIRST_PARTS, PACK_NAME, PEBBLE, SHOP_ONLY, STATUSES, game } from "../content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FOES, FOE_KEYS, PART_KEYS, STARTER, STATUS, card, fight, foe, part } from "../content/keys.ts";
-import { MAP } from "../content/map.ts";
+import { AT_THE_STASH, MAP } from "../content/map.ts";
 import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
@@ -113,18 +113,18 @@ describe("the probe pack", () => {
       { lo: 95, hi: 105 },
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
-    expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
-    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", ownRelics: 1 });
+    expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 3]);
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", removal: "one", ownRelics: 1 });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
-      { common: 150, uncommon: 250, rare: 300 },
+      { common: 200, uncommon: 300, rare: 400 },
       { base: 75, step: 25 },
     ]);
     expect([e.restHeal, e.studyUpgrades, e.healAfterCase]).toEqual([3000, 1, { regular: 0, hard: 0 }]);
   });
 
   it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page", () => {
-    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
+    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3, scene: AT_THE_STASH });
     expect(FIRST_PARTS.length).toBeGreaterThan(3);
     for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
     expect(c.map).toBe(MAP);

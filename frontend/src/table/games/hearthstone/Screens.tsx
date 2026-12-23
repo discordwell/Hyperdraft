@@ -1,10 +1,12 @@
 /** Pictures outside a match: the two of the introduction, the door, and the windows of its decks. They are made of the board's own parts. */
+import { useEffect, useRef } from 'react';
 import type { Deck } from '../../types';
 import { useBaked } from './bake';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
 import { Lit, Pane, Picture, Scale } from './Pane';
 import { beds } from './layout';
+import { makeAhead } from './stage';
 
 const K = 1.4;
 const pictureOf = (name: string) => `/api/pic/card/beyond/${name.includes('/') ? name : `kamigawa/${name}`}.png`;
@@ -16,7 +18,7 @@ export function BurnScreen() {
   return (
     <Scale.Provider value={K}>
       <div className="hs-screen hs-burn" data-lit="">
-        <span className="hs-burn-kiln" data-fire="burns"><span className="hs-mouth"><Fire /></span><Picture of={brick?.on} className="hs-kiln-brick" /></span>
+        <span className="hs-burn-kiln" data-fire="burns">{brick !== undefined && <span className="hs-mouth"><Fire /></span>}<Picture of={brick?.on} className="hs-kiln-brick" /></span>
         <span className="hs-burn-card"><Pane art={pictureOf(CARD)} shape="pane" /></span>
         <span className="hs-burn-trough">
           <Lit className="hs-trough-glass" job={{ what: 'trough', whose: 'you', w: TROUGH.w, h: TROUGH.h, k: K, beds: places, bed: TROUGH.bed }} />
@@ -47,8 +49,13 @@ export function FightScreen() {
 
 /** The door: the wall, in the light of an afternoon. The windows of the decks stand in it. */
 export function DoorWindow() {
+  const own = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const table = own.current?.closest('.t-table');
+    if (table) makeAhead(parseFloat(getComputedStyle(table).getPropertyValue('--t-strip')) || 40);
+  }, []);
   const wall = useBaked({ what: 'room', w: 1728, h: 934, k: 1, openings: [], table: 934 * 0.86, phone: false });
-  return <span className="hs-door"><Picture of={wall?.on} /></span>;
+  return <span ref={own} className="hs-door"><Picture of={wall?.on} /></span>;
 }
 
 export const DeckWindow = ({ deck }: { deck: Deck }) => (

@@ -1,7 +1,7 @@
 // The battle log tells a foe's hit before what the hit caused (ADDENDUM-13 item 2, 2026-12-20; LN523). The Mac's browser
 // check of the hosted build: "Drystone Wall takes 6." stood in the log above the wolf's hit that caused it. The course
 // told what a foe's hit did to it (a wall struck, a wall lying flat or leaving for the discard pile, the status a wall
-// gives the foe, blocks frozen by rime) as its step met the hit, and core tells the hit after the step (damage.ts
+// gives the foe) as its step met the hit, and core tells the hit after the step (damage.ts
 // `dealHit`); core's `afterHit` is the place to tell it once the hit has landed (mechanic.ts; only-skating T5 r2).
 //
 // Held here: the tester's case on the pack's first fights with the starter, and the class on real fights in each act
@@ -11,7 +11,7 @@
 // f3793bc54, Wren going down to a snap-back with cards laid to its right: "You take 6. The fight is over, so the 2
 // cards to the right do not fire. You go down." The Work said its unfired cards as it stopped, and core tells "You go
 // down" as the fight closes (encounter.ts `finishEncounter`). The lines told only because a fight is over are the
-// course's `unfired` and the noise's `neverCame` (a won fight's arrivals told and not come); each comes after the event
+// course's `unfired` and the noise's `waits` and `neverCame` (a won fight's arrivals told and not come); each comes after the event
 // that says why the fight ended: Wren's going down, or the last foe's fall.
 
 import { describe, expect, it } from "vitest";
@@ -23,6 +23,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { STATUS_ID } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { signIn } from "../mechanics/course/forecast.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -49,7 +50,7 @@ const course = (e: GameEvent, ...evs: readonly string[]): boolean => e.e === "me
 const aboutCard = (e: GameEvent): number | undefined => (e.e === "mech" ? e.about?.card : undefined);
 
 /** What a foe's hit caused, as the sweep counts it. */
-type Seen = { hits: number; walled: number; battered: number; flat: number; broke: number; rimed: number; bites: number };
+type Seen = { hits: number; walled: number; battered: number; flat: number; broke: number; frost: number; bites: number };
 
 /**
  * Each place a step's events tell something a foe's hit caused before that hit, or past the next one. The events after
@@ -61,6 +62,8 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
   const wrong: string[] = [];
   let hit: Hit | null = null;
   let tail: GameEvent[] = [];
+  // Whether the hit is a fallen foe's last act (the Lake Eel's shock): there is no one left for a wall to bite.
+  let fallen = false, last = false;
   const close = (): void => {
     const taken = hit !== null && hit.target.unit === "player" ? (hit.taken ?? 0) : 0;
     if (taken === 0) return;
@@ -70,7 +73,7 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
     if (took < taken) wrong.push(`a hit the walls took ${taken} of is followed by walls that took ${took}`);
     for (const w of walls) {
       const bites = cardData(game, s.run.deck[aboutCard(w) as CardUid]?.card ?? "")?.wall?.bites;
-      if (bites === undefined) continue;
+      if (bites === undefined || last) continue;
       seen.bites++;
       if (!tail.some((e) => e.e === "status" && e.unit.unit === "enemy" && e.status === STATUS_ID[bites.status])) wrong.push(`a biting wall struck, and no ${bites.status} on a foe after the hit`);
     }
@@ -84,17 +87,31 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
       close();
       hit = e;
       tail = [];
+      [last, fallen] = [fallen, false];
       continue;
     }
+    if (e.e === "defeated") fallen = true;
     tail.push(e);
-    if (!course(e, "walled", "flat", "broke", "rimed") || e.e !== "mech") continue;
-    seen[e.ev as "walled" | "flat" | "broke" | "rimed"]++;
+    if (!course(e, "walled", "flat", "broke") || e.e !== "mech") continue;
+    seen[e.ev as "walled" | "flat" | "broke"]++;
     if (e.ev === "walled" && /battering/.test(e.told ?? "")) seen.battered++;
     if (hit === null || hit.target.unit !== "player") wrong.push(`"${e.ev}" comes before the foe's hit that caused it`);
-    else if (e.ev !== "rimed" && (hit.taken ?? 0) === 0) wrong.push(`"${e.ev}" follows a hit the walls took nothing of`);
+    else if ((hit.taken ?? 0) === 0) wrong.push(`"${e.ev}" follows a hit the walls took nothing of`);
   }
   close();
   return wrong;
+}
+
+/** The Thaw's frost comes as its turn does (2026-12-22), and no hit causes it: in its act every block freezes before its first hit. */
+function lateFrost(log: readonly EventBlock[], seen: Seen): string[] {
+  return log.flatMap((b) => {
+    const events = flat([b]);
+    if (b.block !== "enemyAct") return lateFrost(b.children.filter((x) => "block" in x), seen);
+    const at = events.flatMap((e, i) => (signIn(e)?.kind === "frost" ? [i] : []));
+    seen.frost += at.length;
+    const hit = events.findIndex((e) => e.e === "hit" && e.target.unit === "player");
+    return hit >= 0 && at.some((i) => i > hit) ? [`${b.label} freezes a block after its hit`] : [];
+  });
 }
 
 describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 item 2, LN523)", () => {
@@ -127,7 +144,7 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
       ["wall", "wall", "wall", "brace", "brace", "pick", "pick", "mattock"],
       ["wall", "hurdle" as KindKey, "shalewall" as KindKey, "turf", "fold", "rampart", "brace", "pick"],
     ];
-    const seen: Seen = { hits: 0, walled: 0, battered: 0, flat: 0, broke: 0, rimed: 0, bites: 0 };
+    const seen: Seen = { hits: 0, walled: 0, battered: 0, flat: 0, broke: 0, frost: 0, bites: 0 };
     const wrong: string[] = [];
     for (const act of [1, 2, 3])
       for (const c of Object.values(game.content.cases).filter((x) => x.act === act))
@@ -138,7 +155,7 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
             const rows = rowsOf(s, 2);
             for (const payload of rows) {
               const r = endTurn(s, payload);
-              if (r !== null) wrong.push(...outOfOrder(s, r.events, seen).map((w) => `[${c.id}] deck ${d} turn ${t + 1} row "${payload}": ${w}`));
+              if (r !== null) wrong.push(...[...outOfOrder(s, r.events, seen), ...lateFrost(r.log, seen)].map((w) => `[${c.id}] deck ${d} turn ${t + 1} row "${payload}": ${w}`));
             }
             const next = endTurn(s, rows[0] ?? "");
             if (next === null) break;
@@ -146,15 +163,16 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
           }
         }
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
-    // The sweep reaches the class: walls struck plain and battered, walls lying flat and leaving, biting walls, and rime.
-    for (const k of ["hits", "walled", "battered", "flat", "broke", "rimed", "bites"] as const) expect(seen[k], k).toBeGreaterThan(0);
-  });
+    // The sweep reaches the class: walls struck plain and battered, walls lying flat and leaving, biting walls, and frost.
+    for (const k of ["hits", "walled", "battered", "flat", "broke", "frost", "bites"] as const) expect(seen[k], k).toBeGreaterThan(0);
+  }, 240_000);
 });
 
 /** The events told only because the fight is over (ADDENDUM-16 item 1): every place that writes one. */
 const OVER: readonly (readonly [by: string, ev: string])[] = [
   [COURSE, "unfired"],
   [NOISE, "neverCame"],
+  [NOISE, "waits"],
 ];
 const isOver = (e: GameEvent): boolean => e.e === "mech" && OVER.some(([by, ev]) => e.by === by && e.ev === ev);
 
@@ -178,6 +196,13 @@ function rowsLaid(s: GameState, n: number): string[] {
     if (row.length > 0) out.add(row.join(","));
   }
   return [...out];
+}
+
+/** The same turn with every foe at 1 health. */
+function frail(s: GameState): GameState {
+  const f = cloneState(s);
+  if (f.screen.screen === "encounter") for (const e of f.screen.enc.enemies) e.hp = 1;
+  return f;
 }
 
 /** Where a step that ends the fight tells a line the fight's end causes before the event that says why it ended. */
@@ -218,7 +243,7 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
       ["mattock", "mattock", "mattock", "chisel", "chisel", "chisel", "pick", "pick"],
       ["wall", "wall", "brace", "pick", "pick", "mattock", "chisel", "lamp"],
     ];
-    const reached = { lostMidCourse: 0, wonMidCourse: 0, neverCame: 0 };
+    const reached = { lostMidCourse: 0, wonMidCourse: 0, waits: 0 };
     const wrong: string[] = [];
     for (const act of [1, 2, 3])
       for (const c of Object.values(game.content.cases).filter((x) => x.act === act))
@@ -234,15 +259,27 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
                 if (told === null) continue;
                 wrong.push(...told.wrong.map((w) => `[${c.id}] hp ${hp} deck ${d} turn ${t + 1} row "${payload}": ${w}`));
                 if (told.over.includes(`${COURSE}.unfired`)) reached[told.result === "loss" ? "lostMidCourse" : "wonMidCourse"]++;
-                if (told.over.includes(`${NOISE}.neverCame`)) reached.neverCame++;
+                if (told.over.includes(`${NOISE}.waits`)) reached.waits++;
               }
               const next = endTurn(s, rows[0] ?? "");
               if (next === null) break;
               s = next.state;
             }
           }
+    // A Work that wins the fight and wakes who sleeps by the seam: Burst the Vein hits once the whole row has fired, for the
+    // ore the row dug.
+    for (const c of Object.values(game.content.cases)) {
+      const deck = (["burst", "burst", "mattock", "mattock", "pick"] as const).map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
+      const s = frail(encounterState(game, { caseId: c.id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 700));
+      for (const payload of rowsLaid(s, 8)) {
+        const told = overTooSoon(endTurn(s, payload)?.events ?? []);
+        if (told === null) continue;
+        wrong.push(...told.wrong.map((w) => `[${c.id}] row "${payload}": ${w}`));
+        if (told.over.includes(`${NOISE}.waits`)) reached.waits++;
+      }
+    }
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: a fight lost and a fight won with cards still to fire, and a won fight's arrivals.
-    for (const k of ["lostMidCourse", "wonMidCourse", "neverCame"] as const) expect(reached[k], k).toBeGreaterThan(0);
-  });
+    for (const k of ["lostMidCourse", "wonMidCourse", "waits"] as const) expect(reached[k], k).toBeGreaterThan(0);
+  }, 240_000);
 });

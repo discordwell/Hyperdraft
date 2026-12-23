@@ -11,16 +11,16 @@ export function land(w: number, h: number, foot = 0) {
 
 // Find the block at a projected point on the floor. The inclines are
 // x -> (1, -1/4), z -> (5/8, 1/2). Snap to the same grid as the pavement.
-export function groundAt(r: Raster, u: number, v: number, step = BLOCK) {
+export function groundAt(r: Pick<Raster, "w">, u: number, v: number, step = BLOCK) {
   const a = u - Math.floor(r.w/2);
   const z = (v + a/4)*32/21;
   return { x: step*Math.round((a-z*5/8)/step), z: step*Math.round(z/step) };
 }
 
-export function lampPost(r: Raster, x: number, y: number, z: number, u = 1) {
+export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit = true) {
   r.box(x-u,y,z-u,2*u,8*u,2*u,I.oak,"grain");
   for (const j of [7,15]) r.box(x-4*u,y+j*u,z-4*u,8*u,2*u,8*u,I.brass,"steel");
-  r.box(x-3*u,y+9*u,z-3*u,6*u,6*u,6*u,I.lamp,"glass");
+  r.box(x-3*u,y+9*u,z-3*u,6*u,6*u,6*u,lit ? I.lamp : I.slateDeep,"glass");
   r.box(x-2*u,y+17*u,z-2*u,4*u,2*u,4*u,I.peat,"steel");
   for (const a of [-3,2]) for (const b of [-3,2])
     r.box(x+a*u,y+9*u,z+b*u,u,6*u,u,I.wood,"grain");
@@ -118,6 +118,23 @@ function meadow(r: Raster) {
   }
 }
 
+const STEPS = 12;
+const stairFoot = (r: Pick<Raster, "w">) => groundAt(r, r.w*.32, 22, 2);
+/**
+ * The caves' stair on a stage `w` cells wide, in its cells from the left and up from its foot: the middle of each step from
+ * the lowest, of the landing, and of each step of the flight that goes on up from there; and the corner of each lamp on it.
+ */
+export function stairOf(w: number) {
+  const { x, z } = stairFoot({ w });
+  const seen = (a: number, y: number, c: number) => ({ x: Math.floor(w/2)+a+c*.625, up: y+c*.5-a*.25 });
+  return {
+    steps: Array.from({ length: STEPS }, (_, i) => seen(x+i*4+2, i*3+4, z+6)),
+    landing: seen(x+54, 39, z+6),
+    flight: Array.from({ length: 7 }, (_, i) => seen(x+54, 41+i*2, z+14+i*4)),
+    lamps: [...[0, 5, 10].map(i => seen(x+i*4, i*3+4, z)), ...[0, 4].map(i => seen(x+56, 41+i*2, z+12+i*4))],
+  };
+}
+
 // Salt deposits hang from a block ceiling. Two watercourses come down
 // behind a stair with landings and a return flight along the second axis.
 function salt(r: Raster) {
@@ -141,8 +158,8 @@ function salt(r: Raster) {
     for (let i=0;i<7;i++) r.box(x+i*3,15-i%3,z-6,4,7,8,I.ice,"glass",-2);
   }
   r.layer();
-  const {x,z}=groundAt(r,r.w*.32,22,2);
-  for (let i=0;i<12;i++) {
+  const {x,z}=stairFoot(r);
+  for (let i=0;i<STEPS;i++) {
     const a=x+i*4, y=i*3;
     if (i%4===0) r.box(a,-8,z+4,4,y+8,8,I.deep,"bed");
     r.box(a,y,z,4,4,12,I.slate,"bed",-2,i);
@@ -178,6 +195,10 @@ export function gate(r: Raster, x: number, y: number, z: number, u: number) {
   for (let i=0;i<3;i++) r.box(x-24*u,y+(-6+2*i)*u,z+(-18+6*i)*u,48*u,2*u,6*u,I.stone,"bed",-2,i);
 }
 
+/** The hall's back wall on a stage `w` by `h` cells: the middle of the King's door, how far up its foot is, and from one bay to the next. Each bay but the door's is a niche. */
+export const BAY = 60;
+export const hallWall = (w: number, h: number) => ({ from: Math.round(w*.39), foot: Math.floor(h*.44) });
+
 function hall(r: Raster) {
   const {w,h}=r;
   r.fill(0,0,w,h,GROUND.hall.sky);
@@ -186,9 +207,9 @@ function hall(r: Raster) {
     for (let j=0;j<h;j+=12) r.box(x,j,z,16,12,16,GROUND.hall.far,"rock",-3,noise(j,a));
   }
   r.layer();
-  const from= Math.round(w*.39);
+  const { from, foot } = hallWall(w, h);
   for (let i=-5;i<6;i++) {
-    const {x,z}=groundAt(r,from+i*60,Math.floor(h*.44),1);
+    const {x,z}=groundAt(r,from+i*BAY,foot,1);
     if (!i) gate(r,x,0,z,1);
     else {
       // A single crown marks the King's door. The other bays are deep,
@@ -204,14 +225,37 @@ function hall(r: Raster) {
   }
 }
 
-export function court(r: Raster, p: Place, depth = 5) {
-  const g=GROUND[p];
-  const n = Math.ceil(r.w/24)+4;
-  const posts = [.02,.255,.945].map((f,i) => {
+/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it, `hole` where the hole behind her takes the place of the first; how far each lights the floor; the lamp she wears, where she stands on the stage (cells from its left and up from its foot); and `also`, what else burns in it: where, and how far it lights. */
+export type Lamps = { readonly burning: number; readonly none?: true; readonly hole?: true; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number }; readonly also?: readonly (readonly [x: number, y: number, z: number, reach: number])[] };
+
+/** Where the three stand, and the light they throw on whatever is drawn after them. */
+function lamps(r: Raster, ground: string, depth: number, { burning, none, hole, reach = 34 }: Lamps) {
+  const at = (none ? [] : [.02,.255,.945]).map((f,i) => {
     const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
     return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
+  }).slice(hole ? 1 : 0);
+  at.forEach(({x,y,z}, i) => { if (i < burning) r.lamp(x,y+12,z,reach); });
+  return () => at.forEach(({x,y,z}, i) => {
+    r.box(x-6,0,z-6,12,y,12,ground,"bed",-2,x);
+    lampPost(r,x,y,z,1,i < burning);
   });
-  for (const {x,y,z} of posts) r.lamp(x,y+12,z,34);
+}
+/** The hall's lamps with nothing else of it, to stand before what is drawn at its back wall. */
+export function posts(w: number, h: number, lit: Lamps): Raster {
+  const r = land(w,h);
+  lamps(r,GROUND.hall.course,5,lit)();
+  return r;
+}
+
+export function court(r: Raster, p: Place, depth = 5, lit: Lamps = { burning: 3 }) {
+  const g=GROUND[p], { hers } = lit;
+  const n = Math.ceil(r.w/24)+4;
+  const stand = lamps(r,g.course,depth,lit);
+  if (hers !== undefined) {
+    const {x,z} = groundAt(r,hers.u,hers.v,1);
+    r.lamp(x,16,z,44);
+  }
+  for (const at of lit.also ?? []) r.lamp(...at);
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), x=i*12,z=j*12, seed=noise(i,j,2);
     const back = k===depth;
@@ -239,19 +283,35 @@ export function court(r: Raster, p: Place, depth = 5) {
       for (let b=0;b<3;b++) r.box(x+2+b*3,0,z+3,3,3+noise(i,b)%6,3,ink,p==="salt"?"glass":"leaf",-2,b);
     }
   }
-  for (const {x,y,z} of posts) {
-    r.box(x-6,0,z-6,12,y,12,g.course,"bed",-2,x);
-    lampPost(r,x,y,z);
-  }
+  stand();
   r.contact();
 }
 
-export function room(place: Place, w: number, h: number): Raster {
+/**
+ * Stone the Mason has cut for his stair, squared and stacked about the floor behind the fighters (2026-12-22, as asked: "a
+ * seam of 10 in his room is right if his room shows why (it is a mason's yard: cut stone lying about)").
+ */
+function cutStone(r: Raster) {
+  for (const [f, back, n] of [[.44,20,3],[.585,22,1],[.72,20,3],[.86,22,2]] as const) {
+    const {x,z}=groundAt(r,r.w*f,back,4);
+    for (let i=0;i<n;i++) {
+      const a=x+(i===2 ? 7 : 14*i), y=i===2 ? 8 : 0;
+      r.box(a,y,z,13,8,10,i===1 ? I.stone : I.slateLight,"bed",-3,i);
+      // The lines his chisel left.
+      for (let k=0;k<3;k++) r.box(a+2+4*k,y+2,z-1,1,4,1,I.slate,"bed",-2);
+    }
+    r.box(x-6,0,z-4,3,2,3,I.slateLight,"rock",-3);
+  }
+}
+
+/** A place's room for a fight; `yard` with the Mason's cut stone in it; its floor `depth` rows back. */
+export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5): Raster {
   const r=land(w,h);
   if (place==="fell") meadow(r);
   else if (place==="salt") salt(r);
   else hall(r);
   r.contact().layer();
-  court(r,place);
+  court(r,place,depth,lamps);
+  if (yard) cutStone(r);
   return r;
 }

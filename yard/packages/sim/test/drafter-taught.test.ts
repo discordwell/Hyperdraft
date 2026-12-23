@@ -2,14 +2,18 @@
 // join. Scry alone measures about nothing to the reference (the starter's slot, and the label fit of 2026-12-07 that
 // held it at 0), and a drink costs only where the deck drinks, so no fitted scalar can see the pool's lines; each test
 // here shows a choice the deck's reading changes, and that a table fitted on faces alone is read as it was fitted.
+//
+// The cards named are the frozen first game's (fixtures/first-game.ts). Two tests ask the game as it is now: whether the
+// drafter sees every card it can be offered, and whether the shipped table has a rate for every hook they read.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardId, Effect, Game, GameState, Passives, RelicDef, RelicId, Trigger } from "@yard/core";
+import type { CardDef, CardId, Condition, Effect, Game, GameState, Passives, RelicDef, RelicId, Trigger } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as live } from "@yard/content-noir";
 import type { DeckCard, Features, PlayRates } from "../src/index.ts";
 import { RUN_POLICY, RUN_TABLE, SearchBot, BOT_DEFAULTS, botOptions, cardFeatures, deckRates, dot, drunkTurns, effectFeatures, heldAtEnd, hookKey, newSums, parseFlags, publicModel, relicFeatures, rewardFeatures, seedsOf } from "../src/index.ts";
-import { gameWith } from "../../content-noir/test/verify/helpers.ts";
+import { attackCard, skill } from "../../content-noir/test/verify/helpers.ts";
+import { gameWith, noir } from "./fixtures/first-game.ts";
 
 const STARTER = ["jab", "jab", "duck", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe"];
 const deck = (...more: string[]): DeckCard[] => [...STARTER, ...more].map((card) => ({ card, upgraded: false }));
@@ -31,19 +35,35 @@ const habit = (id: string, effect: Effect, triggers: Trigger[]): CardDef => {
 };
 const relic = (id: string, triggers: Trigger[]): RelicDef => ({ id: id as RelicId, name: id, rarity: "common", passives: { triggers, statics: [] } });
 
+// Cards of the test's own, each doing the one thing its test reads. The first game's Canvass, Case Board and Eyes Open
+// stood here until each came to do something else (2026-12-22).
+const windowOf = (atLeast: number): Condition => ({ cond: "compare", of: { count: "windowSize" }, atLeast });
+const LOOK = skill("t_look", ["lens"], [{ op: "scry", n: 4 }], 1);
+/** A Habit that pays for a scry, and an Attack that counts the cards scried. */
+const ON_SCRY = habit("t_on_scry", [], [{ on: "scried", when: null, effect: [{ op: "gainGrit", n: 2 }] }]);
+const DUG = attackCard("t_dug", ["lens"], [{ op: "damage", amount: { base: 3, per: 2, of: { count: "scriedThisEncounter" } }, times: 1, target: { sel: "chosen" } }], 1);
+/** A Habit and a relic that read how wide the window is. */
+const WIDE: CardDef = { ...habit("t_wide", [], []), base: wide(), upgraded: wide() } as CardDef;
+const LAMP = relic("t_lamp", [{ on: "turnEnd", when: windowOf(2), effect: [{ op: "delay", effect: [{ op: "gainEnergy", n: 1 }] }] }]);
+const LOOK_AND_PAY = skill("t_look_and_pay", ["lens"], [{ op: "scry", n: 3 }, { op: "if", cond: windowOf(2), then: [{ op: "gainEnergy", n: 1 }], else: [] }], 1);
+const looking = gameWith({ cards: [LOOK, ON_SCRY, DUG, WIDE, LOOK_AND_PAY], relics: [LAMP] });
+
+function wide() {
+  return { cost: 2, keywords: [] as never[], effect: [] as Effect, passives: { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1, when: windowOf(2) }] } as Passives };
+}
+
 describe("a card is worth what the deck it joins does with what it makes", () => {
-  it("a scry: nothing alone, Grit beside Dead to Rights, damage beside Paper Trail", () => {
-    expect(does(inDeck(noir, "canvass"))).toBe(0);
-    expect(inDeck(noir, "canvass", ["dead_to_rights"])["grit"]).toBeGreaterThan(0);
-    expect(does(inDeck(noir, "canvass", ["dead_to_rights"]))).toBeGreaterThan(0);
-    // Paper Trail reads the cards scried this encounter.
-    expect(inDeck(noir, "canvass", ["paper_trail"])["dmg"]).toBeGreaterThan(0);
+  it("a scry: nothing alone, Grit beside a Habit that pays for scrying, damage beside a card that counts the cards scried", () => {
+    expect(does(inDeck(looking, "t_look"))).toBe(0);
+    expect(inDeck(looking, "t_look", ["t_on_scry"])["grit"]).toBeGreaterThan(0);
+    expect(does(inDeck(looking, "t_look", ["t_on_scry"]))).toBeGreaterThan(0);
+    expect(inDeck(looking, "t_look", ["t_dug"])["dmg"]).toBeGreaterThan(0);
   });
 
-  it("a count the deck's relics, Habits and statics read: the window for Flashlight and Case Board, Drunk for Dutch Courage", () => {
-    expect(inDeck(noir, "canvass", [], ["flashlight"])["energy"]).toBeGreaterThan(0);
-    expect(inDeck(noir, "canvass")["energy"]).toBeUndefined();
-    expect(inDeck(noir, "canvass", ["case_board"])["spend"]).toBeGreaterThan(0);
+  it("a count the deck's relics, Habits and statics read: the window for a relic and a Habit, Drunk for Dutch Courage", () => {
+    expect(inDeck(looking, "t_look", [], ["t_lamp"])["energy"]).toBeGreaterThan(0);
+    expect(inDeck(looking, "t_look")["energy"]).toBeUndefined();
+    expect(inDeck(looking, "t_look", ["t_wide"])["spend"]).toBeGreaterThan(0);
     expect(inDeck(noir, "shot_of_rye", ["dutch_courage"])["grit"]).toBeGreaterThan(0);
     expect(inDeck(noir, "shot_of_rye")["grit"]).toBeUndefined();
   });
@@ -99,9 +119,9 @@ describe("a payoff is worth what the deck makes for it", () => {
 });
 
 describe("a card's own text, read in order", () => {
-  it("its own scry opens its own window: Eyes Open's energy holds nearly always, read in a deck", () => {
-    const face = cardFeatures(noir, "eyes_open", false, rates, EVEN)["energy"]!;
-    const read = inDeck(noir, "eyes_open")["energy"]!;
+  it("its own scry opens its own window: energy that asks for a window of 2 after a Scry 3 holds nearly always, read in a deck", () => {
+    const face = cardFeatures(looking, "t_look_and_pay", false, rates, EVEN)["energy"]!;
+    const read = inDeck(looking, "t_look_and_pay")["energy"]!;
     expect(face).toBeLessThan(0.2);
     expect(read).toBeGreaterThan(0.85);
   });
@@ -299,7 +319,7 @@ describe("the census reads what the taught drafter prices", () => {
     expect(sums.hooks["statusApplied.player.byEnemy"] ?? 0).toBe((sums.hooks["statusApplied.player"] ?? 0) - (sums.hooks["statusApplied.player.grit"] ?? 0));
     expect(sums.hooks["statusApplied.enemy"]).toBeGreaterThan(0);
     expect(sums.counts["heldAtTurnEnd"]?.[1]).toBeGreaterThan(0);
-  }, 60_000);
+  });
 
   it("the cards left in hand as a turn ends: the hand less the cards spent, and the Paired among them", () => {
     const bot = new SearchBot(noir, BOT_DEFAULTS, true);
@@ -323,13 +343,13 @@ describe("the census reads what the taught drafter prices", () => {
 // card. A card that only makes what other cards read (a scry, a pair) is seen where one of them is in the deck.
 describe("every offerable card is worth something to the drafter beyond its cost", () => {
   it("each face, in the starter or beside one card or relic of the pool that reads what it makes", () => {
-    const offered = Object.values(noir.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
+    const offered = Object.values(live.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
     const cards = offered.map((c) => c.id as string);
-    const relics = Object.keys(noir.content.relics);
+    const relics = Object.keys(live.content.relics);
     const unseen: string[] = [];
     for (const c of offered)
       for (const upgraded of [false, true]) {
-        const seen = (more: string[], held: string[]) => does(inDeck(noir, c.id, more, held, upgraded)) > 0;
+        const seen = (more: string[], held: string[]) => does(inDeck(live, c.id, more, held, upgraded)) > 0;
         if (seen([], []) || cards.some((o) => seen([o], [])) || relics.some((r) => seen([], [r]))) continue;
         unseen.push(`${c.id}${upgraded ? "+" : ""}`);
       }
@@ -367,12 +387,13 @@ describe("the worth fit", () => {
 });
 
 // A hook with no rate is worth nothing to the drafter, which then never takes the card (the doubled pool's map of the engine: what any new form touches).
+// A relic whose place is `none` is offered nowhere: a case gives it by name, and no choice reads its price.
 describe("every hook and count the pool and the doubled pool's forms read has a rate in the shipped table", () => {
-  it("each trigger of a relic or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
+  it("each trigger of a relic that is offered or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
     const { hookRate } = await import("../src/index.ts");
     const triggers: Trigger[] = [
-      ...Object.values(noir.content.relics).flatMap((r) => r.passives.triggers),
-      ...Object.values(noir.content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
+      ...Object.values(live.content.relics).flatMap((r) => (r.place?.at === "none" ? [] : r.passives.triggers)),
+      ...Object.values(live.content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
     ];
     const keys = new Set([...triggers.map(hookKey), "statusApplied.player.grit", "statusApplied.enemy.exposed", "statusApplied.enemy.shaken", "statusApplied.enemy.bleeding", "scried", "drinkPlayed"]);
     // A hook the census counts only where it can happen: caseClosed and encounterStart are read once a fight.

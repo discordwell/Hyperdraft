@@ -1012,8 +1012,8 @@ four hits the list shows are in the pack, and are the pool stage's (section 15).
 entry's credit beside the line for the SCP Wiki and its authors. The words are in the bible's `strings`, at
 `credits/entries/scp-3125`, for the Credits drawer and the wiki's credits page to show:
 
-> "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is
-> based on it.
+> "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. A fight of
+> Act 3 is based on it.
 
 The entry is in `research/entries/entries.json` with its authors and its page, where ask `T1-credits` has the drawer
 read it; asks `T2-credit-3125` (to graphics) and `T2-credit-wiki` (to words) name the line.

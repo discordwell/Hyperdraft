@@ -13,6 +13,7 @@ import { legalOf } from "../app/legal.ts";
 import { BETWEEN, FIGHT } from "../app/parts.ts";
 import { artBase, artManifest, artStatus, assetErrors } from "../assets/resolve.ts";
 import { fileAt } from "../assets/carried.ts";
+import { aim } from "../ui/aim.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, endingSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
@@ -61,6 +62,7 @@ export interface YardHooks {
   stage(uids: readonly number[], optionalFirst?: boolean): void;
   staged(): { readonly spend: readonly number[]; readonly optionalFirst: boolean };
   select(uid: number | null): void;
+  /** Nothing plays, and everything on the page takes a press (shared/ui/aim.ts). */
   idle(): boolean;
   settle(): Promise<void>;
   setSpeed(speed: Speed): void;
@@ -169,7 +171,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       if ("newRun" in spec) {
         // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).
         if (spec.newRun.difficulty !== "regular" && spec.newRun.difficulty !== "hard") throw new Error(`no difficulty "${String(spec.newRun.difficulty)}": regular or hard`);
-        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }), ...(spec.newRun.tuning === undefined ? {} : { tuning: spec.newRun.tuning }) });
         // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's. Esc
         // takes the freeze to the black line and the black line to the card (story v3 7.1).
         for (let i = 0; i < 3 && store.getSnapshot().prologue !== null; i++) store.advancePrologue(true);
@@ -191,7 +193,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         store.toTitle();
         if (!store.continueRun()) throw new Error("the save did not load");
       } else store.load(saveSession(store.pageGame, save));
-      store.timeline.finish();
+      store.timeline.end();
       await untilIdle();
     },
     place: async (tags) => {
@@ -235,6 +237,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     driveTo: async (view, maxSteps = 2000) => {
       for (let i = 0; i < maxSteps; i++) {
         await untilIdle();
+        store.toDayCase();
+        await untilIdle();
         const o = obs();
         if (o.screen.view === view) return true;
         if (store.getSnapshot().screen === "room9") store.dismissRoom9();
@@ -251,7 +255,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     stage: (uids, optionalFirst = false) => store.setStaging(uids as readonly CardUid[], optionalFirst),
     staged: () => store.getSnapshot().staging,
     select: (uid) => store.select(uid as CardUid | null),
-    idle,
+    idle: () => idle() && aim.settled(document, performance.now()),
     settle: async () => {
       store.timeline.finish();
       await untilIdle();

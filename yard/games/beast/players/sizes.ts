@@ -10,7 +10,7 @@
 //
 // Rounding is sim.py's: nerve and push to the nearest whole, a half to the even one (Python's `round`); a hit times the
 // act's hits cut to a whole (sim.py `int`). Push is sized from the pack's push, which sim.py rounds from a weight the
-// pack does not keep, so a sized push can stand one over sim.py's. A move's cage word (a guard's Cut the Bars) does not
+// pack does not keep, so a sized push can stand one over sim.py's. A move's cage word (a cut of the bars) does not
 // grow: sim.py plays no cut.
 
 import type { ActNo, EnemyDef, Game, Json } from "../../../packages/core/src/index.ts";

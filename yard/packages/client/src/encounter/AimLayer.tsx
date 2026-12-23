@@ -8,10 +8,12 @@
 // last one standing reads as this blow's, not as one more tell. It stands
 // under the plates and chips, so the line never hides a number it crosses.
 
-import { useSnap } from "../shared/app/context.tsx";
+import type { CardUid } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { DragState } from "./drag.ts";
 import { AIM_LIFT, designPoint } from "./drag.ts";
+import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import type { Aim } from "./targeting.ts";
 
@@ -36,6 +38,7 @@ export function aimedAt(options: readonly PlayOption[], drag: DragState | null, 
 }
 
 export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly drag: DragState | null; readonly parked: Rect | null }) {
+  const store = useStore();
   const snap = useSnap();
   const { m, options, drag } = props;
   const l = m.layout;
@@ -48,7 +51,7 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   // A blow at a man who keeps somebody in front of him lands on them, and the line says so.
   const front = uid !== null && m.faceOf(uid)?.type === "attack" ? m.enc.enemies.find((e) => e.uid === at)?.coveredBy : undefined;
   const solid = front ?? at;
-  const slot = uid === null || drag !== null ? null : l.handCards[m.hand.findIndex((h) => h.uid === uid)];
+  const slot = uid === null || drag !== null ? null : handPlaces(store).of(m).get(uid as CardUid);
   const card = drag !== null ? props.parked : slot === undefined || slot === null ? null : { ...slot, y: slot.y - AIM_LIFT * u };
   const i = solid === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === solid);
   const answers = drag !== null && drag.zone === "answer" && drag.target !== null ? slotOf(drag.target) : null;

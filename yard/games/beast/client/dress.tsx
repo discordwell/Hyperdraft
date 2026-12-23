@@ -147,7 +147,7 @@ export const IN_CELLS_FIELD = VALUE.inCells;
 export const DRESS_TIPS = {
   watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell. They change nothing in a fight." },
   liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell. They change nothing in a fight." },
-  subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run. They're all subscribed now." },
+  subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
 /**

@@ -1,31 +1,46 @@
 // The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import { caseDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import type { CaseLine, LineRun, LineState } from "../types.ts";
-import { emptyBar } from "../types.ts";
+import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
+import { KINDS, emptyBar } from "../types.ts";
+import { refusedNext, tallyAfter } from "./boards.ts";
+import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { spotStarts } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The line as a fight opens: empty but for a bar the run kept (`keepBar`), the closing-in count at 0 (as if she had just landed), the spot from the case, Slate Tape's Grip. */
+/** The bar a fight starts with: what the worms have eaten, and the one the last fight was won with where the run kept it. */
+export function fightStarts(kept: LineRun | null): Bar {
+  const bar = lineStarts(kept?.company ?? NO_COMPANY);
+  for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
+  return bar;
+}
+
+/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
-  const ultimate = kase.ultimate === "always" || (kase.ultimate === "codex" && t.bargain === "codex");
+  const ultimate = kase.ultimate === "always";
+  // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
+  const company = { ...NO_COMPANY, ...kept?.company };
+  const bar = fightStarts(kept);
   return {
     cards: [],
     trickPoints: 0,
     plainPoints: 0,
-    bar: kept === null ? emptyBar() : { ...kept.bar },
-    grip: es.run.relics.includes(part("slate_tape")) ? t.parts.slateTape : 0,
+    bar,
+    grip: 0,
     closing: 0,
     held: 0,
     keepBlock: false,
     printed: emptyBar(),
     tricksThisTurn: 0,
+    shuffled: false,
     mult: 0,
     windUps: 0,
     ridden: 0,
@@ -35,8 +50,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     noSaves: false,
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
-    locked: [],
-    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: true },
+    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: kase.trick === undefined && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
+    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
     grabbedBy: null,
     roped: false,
     whistled: false,
@@ -47,12 +62,20 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     seized: [],
     landedOn: [],
     mostTaken: [],
+    gotUp: [],
+    keptDown: [],
+    keeps: false,
+    biggestOn: [],
+    called: null,
     receiver: false,
     reached: 0,
+    cameOut: false,
     doubled: false,
     landings: 0,
     paid: 0,
-    chipped: null,
+    lost: [],
+    fed: false,
+    chips: [],
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,
     rides: 0,
@@ -62,26 +85,61 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     bailed: false,
     sponsored: false,
     wonWith: null,
+    over: null,
+    notches: kept?.notches ?? {},
+    company,
+    refused: kept?.refused ?? null,
+    did: emptyBar(),
+    didMost: null,
+    mostTricks: 0,
+    ...(kept?.record === undefined ? {} : { record: kept.record }),
+    firsts: [],
   };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with. */
-export function keepBar(es: EncSim, s: LineState | null): LineRun | null {
-  if (s === null || es.enc.outcome !== "victory" || !es.run.relics.includes(part("long_ride_home"))) return null;
-  return { bar: { ...(s.wonWith ?? s.bar) } };
+/** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and how she began the last she landed in. */
+function remembered(es: EncSim, s: LineState | null, before: Remembered | undefined): Remembered | undefined {
+  if (s === null || s.landings === 0) return before;
+  const top = caseDef(es.game.content, es.enc.caseId).tier === "normal" ? Math.max(0, ...s.biggestOn) : 0;
+  return { best: Math.max(before?.best ?? 0, top), firsts: (s.firsts ?? []).length > 0 ? s.firsts! : (before?.firsts ?? []) };
+}
+
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
+  // A copy the Wood Chipper made has its card's points, and is gone with the fight.
+  const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
+  const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
+  const company = s?.company ?? before?.company ?? NO_COMPANY;
+  const over = s?.over ?? before?.over ?? null;
+  const tally = tallyAfter(es, s, before?.tally);
+  const held = s?.marks ?? before?.marks;
+  const marks = held === undefined || Object.keys(held.of).length === 0 ? {} : { marks: held };
+  const record = remembered(es, s, before?.record);
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined && Object.keys(marks).length === 0 && record === undefined ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks, ...(record === undefined ? {} : { record }) };
+}
+
+/** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */
+export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid): LineRun | null {
+  if (kept === null) return null;
+  const more = kept.notches[card];
+  const free = kept.company?.stamped.includes(card) === true;
+  return {
+    ...kept,
+    ...(more === undefined ? {} : { notches: { ...kept.notches, [made]: more } }),
+    ...(free ? { company: { ...kept.company!, stamped: [...kept.company!.stamped, made] } } : {}),
+  };
 }
 
 /**
- * Empties the line after a landing: its cards, points, bar, what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
+ * Empties the line after a landing: its cards, points, bar (but for what the worms have eaten), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
- * landing). Grip stays (session) or goes (codex). Her Block kept for the next turn stays (Scab Over played this turn).
- * The codex arm's locked tricks come back to the discard pile.
+ * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
  */
 export function freshLine(es: EncSim, s: LineState): void {
   s.cards = [];
   s.trickPoints = 0;
   s.plainPoints = 0;
-  s.bar = emptyBar();
+  s.bar = lineStarts(s.company);
   s.mult = 0;
   s.windUps = 0;
   s.ridden = 0;
@@ -91,33 +149,4 @@ export function freshLine(es: EncSim, s: LineState): void {
   s.riding = null;
   s.sand = 0;
   s.marked = false;
-  if (lineTuning(es.game).bargain === "codex") s.grip = 0;
-  unlock(es, s);
-}
-
-/**
- * The codex arm's lock (promise 53): played tricks stay out of the deck until she lands. A locked trick is held in the
- * exhausted pile (`lockPlayed`, at each draw) and comes back to the discard pile at the landing (`freshLine`).
- */
-export function lockPlayed(es: EncSim, s: LineState): void {
-  if (s.locked.length === 0) return;
-  const piles = es.enc.piles;
-  const locked = new Set(s.locked);
-  const out = (u: CardUid) => !locked.has(u as number);
-  const moved = [...piles.discard, ...piles.window, ...piles.unseen].filter((u) => !out(u));
-  if (moved.length === 0) return;
-  piles.discard = piles.discard.filter(out);
-  piles.window = piles.window.filter(out);
-  piles.unseen = piles.unseen.filter(out);
-  for (const u of moved) if (!piles.exhausted.includes(u)) piles.exhausted.push(u);
-}
-
-function unlock(es: EncSim, s: LineState): void {
-  if (s.locked.length === 0) return;
-  const piles = es.enc.piles;
-  const locked = new Set(s.locked);
-  const back = piles.exhausted.filter((u) => locked.has(u as number));
-  piles.exhausted = piles.exhausted.filter((u) => !locked.has(u as number));
-  piles.discard.push(...back);
-  s.locked = [];
 }

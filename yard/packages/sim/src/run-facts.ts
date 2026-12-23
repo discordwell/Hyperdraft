@@ -33,19 +33,29 @@ export type RunFacts = {
   readonly commit: string | null;
   readonly seed: number;
   readonly difficulty: string;
+  /** The named tuning it was played on; null for the game's own. */
+  readonly tuning: string | null;
   readonly startedAt: string | null;
   /** "unfinished": the log has no end. */
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly actions: number;
   /** Whether the pack, given the log's seed, difficulty and profile, begins in the state this run began in: where a test player begins. */
   readonly packStart: boolean;
+  /** The act's opening fight that with the seed and the difficulty alone begins the pack's run in that same state; null where none does. */
+  readonly opening: string | null;
   /** The player's own time, a pause over two minutes counted as two; null for a log with no times. */
   readonly playedMs: number | null;
   readonly undos: number;
+  /** The deck it began with, by card id. */
+  readonly starter: readonly string[];
+  /** How many acts a run of this build has. */
+  readonly acts: number;
   /** What the run was, as the test players' rows say it. */
   readonly row: RunPart;
   /** For each fight of `row.fights`, the player's own time in it. */
   readonly fightMs: readonly number[];
+  /** For each fight of `row.fights`, how many times each card was played, by its id. */
+  readonly plays: readonly Readonly<Record<string, number>>[];
   readonly relics: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: string | null }[];
   readonly unplayed: readonly Unplayed[];
   /** Every card that was in hand, and whether it was played: what another run's page says of a card this one played. */
@@ -92,6 +102,7 @@ class Reading {
   private readonly held = new Map<string, { hands: number; looks: number; played: boolean }>();
   private hand = "";
   private readonly fightMs: number[] = [];
+  private readonly plays: Record<string, number>[] = [];
   private readonly relics: RunFacts["relics"][number][] = [];
   private pauses: Pause[] = [];
   private played: number | null = null;
@@ -105,7 +116,7 @@ class Reading {
     this.state = start;
     this.record = new RunRecord(game, start);
     this.cards = game.content.cards as unknown as typeof this.cards;
-    if (start.screen.screen === "encounter") this.fightMs.push(0);
+    if (start.screen.screen === "encounter") this.fightBegins();
   }
 
   step(s: Step): void {
@@ -128,9 +139,14 @@ class Reading {
     }
     if (fighting) this.inHand(s, action);
     else this.relic(obs, action);
-    for (const e of flatten(s.events)) if (e.e === "encounterStarted") this.fightMs.push(0);
+    for (const e of flatten(s.events)) if (e.e === "encounterStarted") this.fightBegins();
     this.last = s;
     this.state = after;
+  }
+
+  private fightBegins(): void {
+    this.fightMs.push(0);
+    this.plays.push({});
   }
 
   private inHand({ before, entry, events }: Step, action: Action): void {
@@ -163,9 +179,12 @@ class Reading {
       ...flatten(events).flatMap((e) => (e.e === "cardMoved" && e.from === "hand" && e.to === "resolving" ? [Number(e.card)] : [])),
       ...(action.t === "endTurn" ? named : NOT_A_PLAY.has(action.t) ? [] : named.slice(0, 1)).filter((u) => uids.includes(u)),
     ];
-    for (const uid of used) {
+    const plays = this.plays.at(-1);
+    for (const uid of new Set(used)) {
       const id = cardOf(uid);
-      if (id !== undefined) at(id).played = true;
+      if (id === undefined) continue;
+      at(id).played = true;
+      if (plays !== undefined) plays[id] = (plays[id] ?? 0) + 1;
     }
   }
   private readonly seen = new Set<string>();
@@ -176,7 +195,7 @@ class Reading {
     if (action.t === "buyRelic") this.relics.push({ act: obs.run.act, offered: obs.legal.flatMap((l) => (l.action.t === "buyRelic" ? [l.action.relic as string] : [])), took: action.relic });
   }
 
-  done(result: RunFacts["result"], answers: number): Pick<RunFacts, "row" | "fightMs" | "relics" | "unplayed" | "held" | "left" | "pauses" | "playedMs" | "undos" | "result"> {
+  done(result: RunFacts["result"], answers: number): Pick<RunFacts, "row" | "fightMs" | "plays" | "relics" | "unplayed" | "held" | "left" | "pauses" | "playedMs" | "undos" | "result"> {
     const s = this.state;
     const row = this.record.finish(s);
     const left = result !== "abandoned" && result !== "unfinished" ? null : { at: whereOf(this.game, s), open: openIn(s), after: this.last === null ? null : this.last.name(), answers };
@@ -184,7 +203,7 @@ class Reading {
       .filter(([id, h]) => !h.played && h.looks > 0 && this.cards[id]?.type !== "junk")
       .map(([id, h]) => ({ card: id, name: this.cards[id]?.name ?? id, hands: h.hands, looks: h.looks }))
       .sort((a, b) => b.looks - a.looks || b.hands - a.hands);
-    return { result, row, fightMs: this.fightMs, relics: this.relics, unplayed, held: Object.fromEntries([...this.held].map(([id, h]) => [id, h.played])), left, pauses: this.pauses, playedMs: this.played, undos: this.undos };
+    return { result, row, fightMs: this.fightMs, plays: this.plays, relics: this.relics, unplayed, held: Object.fromEntries([...this.held].map(([id, h]) => [id, h.played])), left, pauses: this.pauses, playedMs: this.played, undos: this.undos };
   }
 }
 
@@ -231,7 +250,7 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
   const { row, relics: found } = read.facts;
-  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\+$/, "")), ...row.relics, ...found.flatMap((r) => r.offered)];
+  const ids = [...row.cards.flatMap((c) => c.offered), ...row.deck.map((c) => c.replace(/\++$/, "")), ...row.relics, ...found.flatMap((r) => r.offered)];
   return {
     ok: true,
     facts: {
@@ -241,9 +260,13 @@ export async function factsOf(yard: string, text: string, { id, title, pack }: P
       commit: h.build.commit,
       seed: h.setup.seed,
       difficulty: h.setup.difficulty,
+      tuning: h.setup.tuning ?? null,
       startedAt: h.startedAt,
       actions: log.actions.length,
       packStart: beginsAs(game, h.setup, read.start),
+      opening: openingOf(game, h.setup, read.start),
+      starter: Object.values(read.start.run.deck).map((c) => c.card as string),
+      acts: game.content.acts.length,
       ...read.facts,
       names: Object.fromEntries(ids.map((id) => [id, cards[id]?.name ?? relics[id]?.name ?? id])),
       problems,
@@ -261,6 +284,11 @@ function beginsAs(base: Game, { seed, difficulty, coldOpen, profile }: RunLog["h
   } catch {
     return false;
   }
+}
+
+function openingOf(game: Game, { seed, difficulty }: RunLog["header"]["setup"], start: GameState): string | null {
+  const { coldOpen } = start.run;
+  return beginsAs(game, { seed, difficulty, coldOpen } as RunLog["header"]["setup"], start) ? coldOpen : null;
 }
 
 /** A run of a game on the chassis's own page (the first game). */

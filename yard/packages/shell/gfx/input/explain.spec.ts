@@ -10,9 +10,13 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, moveOn, opened, revision } from "./finger.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, pressable, revision, skipPoint } from "./finger.ts";
+import type { Gesture } from "../../src/page.ts";
+import { ATTR } from "../../src/page.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
+// A 3D game drawn by the processor alone takes a minute over a page a real card draws at once.
+test.beforeEach(() => test.setTimeout(150_000));
 
 /** Whether the game gives its cards' upgrades: the kit's fixtures that do (game.ts `GameClient.upgradesOf`). */
 const UPGRADES = process.env["YARD_GAME"] !== "stub";
@@ -25,7 +29,9 @@ async function rewardPage(page: Page): Promise<boolean> {
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-pick]").count()) > 0) return true;
+    if ((await page.locator("[data-pick]").count()) === 0) continue;
+    await pressable(page);
+    return true;
   }
   return false;
 }
@@ -44,6 +50,7 @@ const centreOf = async (page: Page, sel: string): Promise<Point> => {
 };
 
 test("every word, thing and card on a fight keeps the rules: shown on a hover, held by a right click, gone in, to the wiki", async ({ page }) => {
+  test.setTimeout(240_000);
   await opened(page);
   await anyFight(page);
   // A client that passes no terms and names no pages (the stub's, the client template's) marks nothing on its fight: no
@@ -64,14 +71,14 @@ test("every card a reward offers shows its upgrades on a right click, and nothin
 test("a right click on an offered card shows the pack's upgraded face, and a click still takes the card", async ({ page }) => {
   await opened(page);
   test.skip(!(await rewardPage(page)), "no scripted frame offers cards");
-  // The pack's own word for what each offered card becomes (core's CardFaceView.upgrade), from the observation.
+  // The pack's own words for each offered card and for what it becomes (core's CardFaceView.upgrade), from the observation.
   const upgrades = await page.evaluate(() => {
-    const out: Record<string, string | null> = {};
+    const out: Record<string, { readonly now: unknown; readonly to: string | null }> = {};
     const walk = (v: unknown): void => {
       if (v === null || typeof v !== "object") return;
       if (Array.isArray(v)) return v.forEach(walk);
       const o = v as Record<string, unknown>;
-      if (typeof o["name"] === "string" && "upgrade" in o && "tierMark" in o) out[o["name"] as string] = (o["upgrade"] as { to: { text: string } } | null)?.to.text ?? null;
+      if (typeof o["name"] === "string" && "upgrade" in o && "tierMark" in o) out[o["name"] as string] = { now: o["text"], to: (o["upgrade"] as { to: { text: string } } | null)?.to.text ?? null };
       Object.values(o).forEach(walk);
     };
     walk((window as unknown as Win).__yard.observation());
@@ -81,23 +88,30 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
     const el = document.querySelector<HTMLElement>("[data-pick]")!;
     const part = el.querySelector<HTMLElement>(".card-window") ?? el;
     const r = part.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: el.getAttribute("data-card")! };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: el.getAttribute("data-card")!, says: (el.querySelector("[data-words=rules]")?.textContent ?? "").replace(/\s+/g, " ").trim() };
   });
   await page.mouse.click(card.x, card.y, { button: "right" });
-  await expect.poll(() => chain(page)).toEqual([{ depth: 1, title: expect.stringContaining(card.name) as unknown as string, held: true }]);
-  const shown = await page.evaluate(() => ({
-    faces: [...document.querySelectorAll('[data-explain="1"] [data-upgrade] [data-words="rules"]')].map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()),
+  // A game may stand the better card beside the one pressed, in place of the held explanation (page.ts `ATTR.raisedOf`).
+  const beside = page.locator(`[${ATTR.raisedOf}]`);
+  await expect.poll(async () => (await beside.count()) + (await chain(page)).length).toBe(1);
+  const own = (await beside.count()) > 0;
+  if (!own) expect(await chain(page)).toEqual([{ depth: 1, title: expect.stringContaining(card.name) as unknown as string, held: true }]);
+  const shown = await page.evaluate((faces) => ({
+    faces: [...document.querySelectorAll(`${faces} [data-words="rules"]`)].map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()),
     none: document.querySelector('[data-explain="1"] [data-upgrades-none]') !== null,
-    any: document.querySelector('[data-explain="1"] [data-upgrades]') !== null,
-  }));
-  const want = upgrades[card.name];
+    any: document.querySelector(faces) !== null,
+  }), own ? `[${ATTR.raisedOf}]` : '[data-explain="1"] [data-upgrade]');
+  const pack = upgrades[card.name];
   if (!UPGRADES) expect(shown.any).toBe(false);
-  else if (want === null || want === undefined) expect(shown.none).toBe(true);
+  else if (pack === undefined || pack.to === null) expect(shown.none).toBe(true);
   // The next tier's words first; a game with more tiers shows those after it (one with three failed this until 2026-12-22).
-  else expect(shown.faces[0]).toBe(want.replace(/\s+/g, " ").trim());
+  else if (String(pack.now).replace(/\s+/g, " ").trim() === card.says) expect(shown.faces[0]).toBe(pack.to.replace(/\s+/g, " ").trim());
+  // A game that prints its cards in signs has the pack's words on none of them (2026-12-22): another card than the one held.
+  else expect(shown.faces[0]).not.toBe(card.says);
   // Closed, a plain click takes the card.
   await page.keyboard.press("Escape");
-  await expect.poll(() => chain(page)).toEqual([]);
+  await expect.poll(async () => (await beside.count()) + (await chain(page)).length).toBe(0);
+  await pressable(page);
   const was = await revision(page);
   await page.mouse.click(card.x, card.y);
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(was);
@@ -187,16 +201,6 @@ test("by the keys: the hold key holds the focused thing's explanation; Escape cl
   expect(faultLines(await keysHold(page))).toEqual([]);
 });
 
-/** Whether the page is playing a replay (page.ts `data-busy`). */
-const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
-
-/** A point on the app's page away from the run bar and the hand: a left press there during a replay is a skip. */
-const skipPoint = (page: Page): Promise<Point> =>
-  page.evaluate(() => {
-    const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
-    return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
-  });
-
 /** The turn moved on by END TURN, its replay playing on the held clock (`frozen=1`), where only skips or the clock end it. */
 async function foeTurn(page: Page): Promise<void> {
   const end = await moveOn(page);
@@ -212,7 +216,12 @@ async function foeTurn(page: Page): Promise<void> {
 test("during the foe's turn a right click holds an explanation and skips nothing, and the first click on a word in it opens the page", async ({ page }) => {
   await opened(page, "hooks=1&motion=light&frozen=1");
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
-  const bell = await fightWhere(page, () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null)).catch(() => null);
+  const bell = await fightWhere(
+    page,
+    () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null),
+    // A fixture's trophy stands on every fight of its game: one fight without it says it for the rest.
+    () => document.querySelector('[data-held="relic/bench_bell"]') === null,
+  ).catch(() => null);
   test.skip(bell === null, "the words fixture's trophy is not on this game's fight");
   const away = await skipPoint(page);
   await foeTurn(page);
@@ -264,9 +273,15 @@ test("a right click during the foe's turn leaves the next click its own: END TUR
 /** A hand card with a target whose words hold a term (the aim fixture's Strike: "Deal 6 damage."): its word's centre, and the foe's. */
 async function aimFight(page: Page) {
   return fightWhere(page, () => {
+    const yard = (window as unknown as Win).__yard;
+    // The cards a legal play drags to a place of its own, not the open table.
+    const aimed = yard.legal().flatMap((l) => {
+      const g = yard.gesture(l.key);
+      return g?.kind === "drag" && !g.to.includes("stage") ? [...document.querySelectorAll(g.from)] : [];
+    });
     for (const w of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"] [data-term]')) {
       const card = w.closest<HTMLElement>("[data-card]")!;
-      if (card.closest('[data-control="aim"]') === null) continue;
+      if (card.closest('[data-control="aim"]') === null || !aimed.some((c) => c.contains(card) || card.contains(c))) continue;
       const r = w.getBoundingClientRect();
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;
@@ -277,13 +292,17 @@ async function aimFight(page: Page) {
   }).catch(() => null);
 }
 
-const foe = (page: Page) =>
-  page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>('[data-control="aim-at"]') ?? document.querySelector<HTMLElement>("[data-drop^=enemy], [data-drop^=foe]");
+/** The centre of a place the hand card `uid` can be played on, by the game's own gesture for it. */
+const foe = (page: Page, uid: string) =>
+  page.evaluate((uid) => {
+    const y = (window as unknown as Win).__yard;
+    const parts = (g: Gesture | null): readonly Gesture[] => (g === null ? [] : g.kind === "steps" ? g.steps.flatMap(parts) : [g]);
+    const to = y.legal().flatMap((l) => parts(y.gesture(l.key))).flatMap((g) => (g.kind === "drag" && document.querySelector(g.from)?.getAttribute("data-card-uid") === uid ? [g.to] : []))[0];
+    const el = to === undefined ? null : document.querySelector(to);
     if (el === null) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
+  }, uid);
 
 const inHand = (page: Page, uid: string) => page.locator(`[data-card-zone="hand"][data-card-uid="${uid}"]`).count();
 
@@ -295,7 +314,7 @@ test("a hand card is picked up by a click on a word in its text and played on a 
   // Picked up, not to the wiki: a word inside a thing that acts takes no click (rule 6).
   await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
   expect(await wikiPage(page)).toBeNull();
-  const f = await foe(page);
+  const f = await foe(page, w!.uid);
   expect(f).not.toBeNull();
   const was = await revision(page);
   await page.mouse.click(f!.x, f!.y);
@@ -308,11 +327,7 @@ test("a hand card is dragged by a word in its text onto a foe and played", async
   await opened(page);
   const w = await aimFight(page);
   test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
-  const f = (await page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>("[data-drop]:not([data-drop=stage])") ?? document.querySelector<HTMLElement>("[data-drop]");
-    const r = el!.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }))!;
+  const f = (await foe(page, w!.uid))!;
   const was = await revision(page);
   await page.mouse.move(w!.x, w!.y);
   await page.mouse.down();

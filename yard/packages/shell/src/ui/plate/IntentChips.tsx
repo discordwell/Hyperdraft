@@ -51,7 +51,7 @@ function ChipNumber(props: { readonly chip: IntentChip }) {
 export function IntentChipView(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
-  const tip = useTip({ title, line: c.tip });
+  const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
     <ChipFace glyph={c.glyph} u={props.u} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
       <ChipNumber chip={c} />
@@ -62,14 +62,21 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
 /** The room between two chips of a joined row, at a scale of 1. */
 export const JOINED_GAP = 4;
 
-/** One chip of a joined row: its glyph and its number on the row's plate, with no frame, name nor press of its own. */
-function JoinedChip(props: { readonly chip: IntentChip; readonly u: number }) {
+/** One chip of a joined row: its glyph and its number on the row's plate, with no frame nor press of its own; its name under it where the row asks (`named`). */
+function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; readonly named: boolean }) {
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
   return (
-    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
-      <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
-      <ChipNumber chip={c} />
+    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
+        <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
+        <ChipNumber chip={c} />
+      </span>
+      {props.named && (
+        <span className="small" data-label-of={c.glyph} style={{ fontSize: Math.max(11, 11 * props.u) }}>
+          {title}
+        </span>
+      )}
     </span>
   );
 }
@@ -107,11 +114,14 @@ function UnreadStamp(props: { readonly u: number }) {
  * `joined`: the row as one plate and one press, whose attributes these are (a `useTip`'s), its chips with no frame nor
  * press of their own. For a row wider than its place on a phone, where each chip is a tap wide; what the press opens
  * lists every chip. Regression (delve, 2026-12-22): a boss's five chips lay over the numbers of the foes beside it.
+ * `named`: with Names on a joined row writes its chips' names too, where the game has the room for them. Regression
+ * (a card game on a phone, 2026-12-22): Names on changed nothing in a fight whose rows are all joined.
  */
-export function IntentRow(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly u: number; readonly style?: CSSProperties; readonly joined?: object | undefined }) {
+export function IntentRow(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly u: number; readonly style?: CSSProperties; readonly joined?: object | undefined; readonly named?: boolean }) {
   const i = props.intent;
   const fs = usePlateText();
   const phone = useForm() === "phone";
+  const names = useSnap().shell.settings.labels && props.named === true;
   const u = props.u;
   // Its figure first: an intent never stands over an empty spot (ui/presence.ts).
   const arrived = useArrived(props.figure);
@@ -121,7 +131,7 @@ export function IntentRow(props: { readonly figure: FigureId; readonly intent: I
       <div {...props.joined} role="group" data-intent-of={props.figure} data-intent-joined="" aria-label="Intent" style={{ ...(phone ? chipRoom(26 * u, false) : {}), display: "flex", alignItems: "center", ...props.style, ...arrivedStyle(arrived) }}>
         <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: JOINED_GAP * u, minHeight: 26 * u, padding: `${1 * u}px ${4 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px solid var(--chip-frame)`, borderRadius: 6 * u, fontSize: fs(18 * u), lineHeight: 1, whiteSpace: "nowrap" }}>
           {i.chips.map((c, k) => (
-            <JoinedChip key={k} chip={c} u={u} />
+            <JoinedChip key={k} chip={c} u={u} named={names} />
           ))}
         </span>
       </div>

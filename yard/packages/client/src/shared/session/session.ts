@@ -7,9 +7,9 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern } from "@yard/core";
+import { NO_DEALS, actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -17,18 +17,21 @@ import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
+import { toldAtOnce } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
-import { afterRunEnded } from "./profile.ts";
+import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
-import { receiptOf } from "./receipt.ts";
+import { findSettled, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
 import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
+import type { LastPress } from "../../run/hindsight.ts";
+import { readBack } from "../../run/hindsight.ts";
 import type { Told } from "@yard/content-noir";
-import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { noirCity, noirStory, toldFromState, toldOf } from "@yard/content-noir";
 import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
@@ -64,7 +67,12 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 
 type UndoFrame = { readonly state: GameState; readonly obs: Observation; readonly journal: number; readonly receipt: CaseReceipt | null };
 
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+/**
+ * The steps whose replay leaves the controls live (SPEC §6.10): what he does himself in his turn. Regression (a player's
+ * log, 2026-12-22): a step is paid for "as often as you like", and the second press inside a second only hurried the
+ * first one's replay along.
+ */
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "doneChoosing"]);
 
 function hasRunEnded(entries: readonly LogEntry[]): "won" | "lost" | null {
   for (const x of entries) {
@@ -119,6 +127,8 @@ export class Session {
   revision = 0;
   journal: JournalEntry[];
   profile: ClientProfile;
+  /** The press that lost the run, and what it was pressed on; not kept in the save, since Room 9 follows it at once. */
+  private lastPress: LastPress | null = null;
   receipt: CaseReceipt | null;
   /** What this run's end did to the player's count (past.ts), or null: it goes on, or it does not count. */
   counted: RunEnd | null;
@@ -180,13 +190,23 @@ export class Session {
   }
 
   /**
-   * The run as a board would show it today (rule 186: a later act's day 1 holds its cold open behind the office): its
-   * days off, rule 109's reason they are shut, Rest's heal. For the office's drawing only; its legal actions are not the
-   * run's.
+   * Whether the newest close has anything on it: words, a found thing, a lead, or the receipt of a case with no reward
+   * screen. Regression (a player's log, 2026-12-22): Act 2's boss closed on his empty hall, "no word and no button".
    */
-  boardOf(): BoardView | null {
+  closeSays(): boolean {
+    const scene = this.told()?.scene ?? null;
+    return scene !== null && (scene.lines.length > 0 || scene.picture !== undefined || scene.leads.length > 0 || toldAtOnce(this.journal));
+  }
+
+  /**
+   * The morning of a day that has a case of its own (the boss's, an act's late case), which the rules have begun as the
+   * day turned: the run as its office shows it, with no lead to follow, no day off to take and nobody waiting.
+   */
+  morning(): Observation {
     const o = observe(this.game, { ...this.state, screen: { screen: "board" } });
-    return o.screen.view === "board" ? o.screen : null;
+    if (o.screen.view !== "board") return o;
+    const { caller: _nobody, door: _noSeller, ...board } = o.screen;
+    return { ...o, legal: [], screen: { ...board, leads: [], mustFollow: null, offDutyUsable: 0, offDutyNot: `“${this.caseTitle() ?? ""}” is today` } };
   }
 
   /** The cutscenes this run has seen, in the order played (rule 186), as the notebook plays them again. */
@@ -199,8 +219,10 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  /** The painted place of the fight just finished, which its reward is chosen in (a caller's gift, in the office); null before the run's first ends. */
   room(): string | null {
+    const s = this.state.screen;
+    if ((s.screen === "reward" && s.stays === true) || (s.screen === "study" && s.then?.stays === true)) return noirCity.office.picture;
     const last = this.state.run.lastEncounter;
     return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
@@ -254,8 +276,7 @@ export class Session {
       ...(setup.tuning === undefined ? {} : { tuning: setup.tuning }),
     });
     // Rule 150: a cold open counts as seen once started, so abandoning the run for a new one does not deal it again.
-    const seen = init.profile.coldOpensSeen;
-    const profile = init.mode !== "run" || seen.includes(state.run.coldOpen) ? init.profile : { ...init.profile, coldOpensSeen: [...seen, state.run.coldOpen] };
+    const profile = init.mode === "run" ? withOpenStarted(init.profile, state.run.coldOpen) : init.profile;
     // A run started while RECORD RUNS is off is never recorded, though it be switched on later.
     const s = new Session(game, state, { ...init, profile, rec: null });
     const box = s.box;
@@ -321,7 +342,6 @@ export class Session {
 
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
   act(key: string, given: readonly BeatKind[] = []): Committed | Refused {
-    let beats = given;
     // Any answer to a scry is legal though the observation lists a few (core legalAction).
     const legal = legalAction(this.game, this.state, key);
     if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
@@ -346,7 +366,7 @@ export class Session {
     // The lead this step follows, or the one followed into the case it is in.
     const leadNow = legal.action.t === "follow" ? legal.action.lead : (this.followed()?.lead ?? null);
     const title = this.caseTitle(before, leadNow) ?? this.caseTitle(after, leadNow);
-    const lines = narrate(r.events, before, after, { turns: "rule", caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
+    const lines = narrate(r.events, before, after, { turns: "rule", content: this.game.content, caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
     const found = receiptOf(r.events, before, after);
     const receipt = found === null || title === null ? found : { ...found, caseName: title };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
@@ -371,8 +391,12 @@ export class Session {
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;
+    // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
+    const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
+    if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
     const ended = hasRunEnded(r.events);
-    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended);
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
+    if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
     this.state = r.state;
     this.commit(after);
     this.journal.push(entry);
@@ -380,11 +404,12 @@ export class Session {
     this.record(key, legal.action, r.events, r.state, undoable, ended !== null);
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
-    // A step that closes a case and goes straight into another (the boss's day) tells the close scene as a beat before
-    // its events: no office comes between (office-and-city.md §1.1). Between two acts the seam types it in full instead,
-    // before the closing cutscene (rule 186; the store's seam).
-    if (told?.told.scene != null && after.screen.view === "encounter" && !flatEvents(events).some((e) => e.e === "actEnded")) beats = [...beats, "close"];
-    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats: given, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+  }
+
+  /** What Strand can prove of the run just lost (run/hindsight.ts), or null. */
+  readBack(): string | null {
+    return readBack(this.game, this.lastPress, this.obs(), this.journal);
   }
 
   /** How many steps UNDO can take back (§6.9). */
@@ -414,6 +439,15 @@ export class Session {
   markIntroSeen(version: number): void {
     if (this.profile.introSeen >= version) return;
     this.profile = { ...this.profile, introSeen: version };
+    this.save();
+  }
+
+  /** These witnesses have been called: their names are not hidden any more, whoever's turn it was. */
+  markCalled(ids: readonly DealId[]): void {
+    const book = this.profile.deals ?? NO_DEALS;
+    const fresh = ids.filter((id) => !book.seen.includes(id));
+    if (book.open && fresh.length === 0) return;
+    this.profile = { ...this.profile, deals: { ...book, open: true, seen: [...book.seen, ...fresh] } };
     this.save();
   }
 

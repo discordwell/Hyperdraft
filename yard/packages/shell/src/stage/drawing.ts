@@ -4,6 +4,7 @@
 // load pixi: it would come before the title (test/first-script.test.ts).
 
 import { askFor, hasLanded } from "../art/coming.ts";
+import type { ArtTable, StageFigure } from "../game.ts";
 
 /** Where a figure sits in its drawing, in the drawing's pixels. */
 export type Measured = {
@@ -26,6 +27,12 @@ export type Measured = {
 /** The box a stand-in is drawn for: a figure about twice as tall as it is wide. */
 export const STAND_IN_BOX = { w: 240, h: 480 } as const;
 
+/** Whether a figure's pictures are drawn left for right: the scene has it face the other way than they do (game.ts `ArtTable.drawnFacing`). */
+export function turnsAbout(art: Pick<ArtTable, "drawnFacing">, key: string, faces: StageFigure["faces"] | undefined): boolean {
+  const way = art.drawnFacing?.(key) ?? null;
+  return way !== null && faces !== undefined && way !== faces;
+}
+
 /** A drawing made in code as an image's address. */
 export function svgUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -33,9 +40,9 @@ export function svgUrl(svg: string): string {
 
 /**
  * An image as a canvas: a drawing made in code (an SVG) is rasterized at `k` times its size so its alpha survives the
- * upload.
+ * upload. `mirrored`: left for right (`turnsAbout`), so all that is measured on it is as it is drawn.
  */
-export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1): Promise<HTMLCanvasElement> {
+export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1, mirrored = false): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const over = askFor(url);
@@ -46,7 +53,9 @@ export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round((img.naturalWidth || 100) * k));
       c.height = Math.max(1, Math.round((img.naturalHeight || 200) * k));
-      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext("2d");
+      if (mirrored) g?.setTransform(-1, 0, 0, 1, c.width, 0);
+      g?.drawImage(img, 0, 0, c.width, c.height);
       resolve(c);
     };
     img.onerror = () => {

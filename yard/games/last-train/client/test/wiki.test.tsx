@@ -4,20 +4,16 @@
 // shows and no more. Read on the frames of the game's facts, on a desk's box and a phone's.
 // From yard/: node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/wiki.test.tsx
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LAST_STOP, cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
+import { badgeOf } from "../table.tsx";
 import { terms } from "../../wiki/terms.ts";
-import { bossName, underOf } from "../chart.tsx";
+import { bossName, stopSaid } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
@@ -83,8 +79,10 @@ describe("the cards in the wiki", () => {
     const phone = onPhone("fight-aboard", PHONES[1]!, "touch");
     const hand = presentedHand(phone.model)!.hand.map((c) => c.name);
     expect(hand.length).toBeGreaterThan(0);
-    expect(small(phone.markup, /<button[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
-    for (const drawn of [phone, drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk")]) expect(small(drawn.markup, /<span[^>]* data-card-zone="car:/g)).toEqual(["Brace"]);
+    expect(small(phone.markup, /<span[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
+    const coupled = pageObs(phone.model)!.fight!.train.flatcars.flatMap((f) => (f.card === null ? [] : [f.card.name]));
+    expect(coupled.length).toBeGreaterThan(0);
+    for (const drawn of [phone, drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk")]) expect(small(drawn.markup, /<span[^>]* data-card-zone="car:/g).map((x) => plain(x ?? ""))).toEqual(coupled);
   });
 });
 
@@ -108,6 +106,7 @@ describe("a thing's wiki page", () => {
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],
+      ["The lever", "t:end-of-turn"],
       ["Hits a carriage", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],
@@ -121,10 +120,11 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Regular|Take it again|Rules|Settings|Skip|Start|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
+  const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
-    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
+    // The last act's foes, and the badges of what they have of their own.
+    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name, badgeOf(id)?.signs.map((x) => x.title).join(", ") ?? d.name] : []));
     const lost = new Set<string>();
     for (const p of PAGES)
       for (const t of tipsOf(p.drawn.markup)) {
@@ -136,14 +136,15 @@ describe("a thing's wiki page", () => {
   });
 
   it("is reached from the boss drawn at the end of the map, but for the last act's, whom the wiki names nowhere", () => {
-    const { store } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
     const waits = (act: number) => {
-      const under = underOf({ stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act)["end"];
-      return tipsOf(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, under))).map((t) => [t.title, t.page]);
+      const said = stopSaid({ kinds: {}, paths: [], stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act, "end", "ahead", { marked: false, leaves: 0, taught: false });
+      return [said.tip.title, said.page];
     };
-    expect(waits(1)).toEqual([["The Hangman Express", "e:hangman"]]);
-    expect(waits(2)).toEqual([["The Company Town", "e:company_town"]]);
-    expect(waits(3)).toEqual([[bossName(3), null]]);
+    expect(waits(1)).toEqual(["The Hangman Express", "e:hangman"]);
+    expect(waits(2)).toEqual(["The Company Town", "e:company_town"]);
+    expect(waits(3)).toEqual([bossName(3), null]);
+    const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
+    expect(tipsOf(markup).filter((t) => t.title.startsWith("The Hangman Express")).map((t) => t.page)).toEqual(["e:hangman"]);
     expect(thingPage(`${bossName(3)}: pays 0`)).toBeNull();
   });
 
@@ -220,9 +221,8 @@ describe("the game's terms", () => {
   it("are marked in the sentences the game draws itself, on a desk and on a phone", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
-      ["run-offer", "offer-head", "the-offer"],
-      ["run-berth", "berth-head", "carriage"],
-      ["reward-berth", "berth-head", "carriage"],
+      ["run-pickup", "stop-way", "carriage"],
+      ["reward-berth-carriage", "berth-head", "carriage"],
       ["reward-berth-set", "berth-set", "carriage"],
       ["run-picked", "picked", "carriage"],
       ["run-offDuty", "stop-choice", "water"],

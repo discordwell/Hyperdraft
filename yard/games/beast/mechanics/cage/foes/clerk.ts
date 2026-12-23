@@ -1,36 +1,32 @@
-// The Clerk (2026-12-22): he wants the cards played in alphabetical order, and hits at once for each that is not.
+// The Clerk (2026-12-22): he cuts for every card left on the desk as the turn ends, so the card that is better kept, the
+// loud one with the cage full or the scare with nobody left to scare, has a price. He had cut for a card out of
+// alphabetical order, and the page laid the hand from A to Z, so nobody had anything to decide.
 
 import type { Foe } from "./foe.ts";
 
-/** What each cut hits for, always: a Cornered one cut for 5 under a sentence that says 2 (2026-12-22). */
+/**
+ * What each cut hits for, always: a Cornered one cut for 5 under a sentence that said 2 (2026-12-22). Counted on the
+ * boards of real Hard runs, with his own hits brought down for it (content/act2/things.ts): in Overtime and the Filing
+ * Room it costs a player who minds it 1 to 2 health more than the rule before it did, and one who does not 7 more.
+ */
 const CUT = { regular: 1, hard: 2 } as const;
 const cut = (hard: boolean): number => (hard ? CUT.hard : CUT.regular);
 
-/**
- * A card's name as he files it: its letters alone, with no A, An or The in front. The page lays the hand in this order
- * while one is loose, and that is only how it lies: no rule sorts the hand, so what counts from an end of it (Office
- * Security's net, Sticky Note) goes by the order it was drawn in (2026-12-22).
- */
-export const filedAs = (name: string): string =>
-  name
-    .replace(/^(?:a|an|the)\s+/i, "")
-    .replace(/[^a-z]/gi, "")
-    .toLowerCase();
-
 export const clerk: Foe = {
-  says: (hard) => `Play a card out of alphabetical order and he cuts you for ${cut(hard)}.`,
+  says: (hard) => `While he's loose as your turn ends, he cuts you for ${cut(hard)} for each card left in your hand.`,
   more: [
-    "Each Clerk still loose cuts you when a card's name comes earlier in the alphabet than the card you played before it this turn.",
-    "Your first card of a turn is always in order, and so is the same name twice.",
-    "Only the letters count, without A, An or The in front.",
-    "While he is loose your hand lies from A to Z. That is only how it lies: what goes by the first or the last card in your hand goes by the order you drew them in.",
-    "The cut comes when the card is done, so a card that gives Block can stop its own.",
+    "In the cage he cuts for nothing, whether the door shuts or the cage bursts.",
+    "He cuts last, just before the door is judged, so a noise a Typewriter types can still run him in first.",
+    "Each Clerk cuts for every card. Block stops it.",
+    "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
     "It's always that much: Cornered doesn't make a cut harder, and Starstruck doesn't make it softer.",
-    "The card that runs him into the cage gets no cut from him. One that hides cuts you too.",
   ],
-  done: (x, { card, before }) => {
-    if (x.inside || card?.name === undefined || before === null || filedAs(card.name) >= filedAs(before)) return;
-    x.sign("cuts", { card: card.uid }, cut(x.hard));
-    x.strikeFlat(cut(x.hard));
+  // Regression (a fresh player, 2026-12-22): he cut from inside the cage, so on the turn the door shut on the last of them
+  // END TURN showed a won fight and he lost 4 health.
+  last: (x) => {
+    const left = x.port.hand().flatMap((card) => (card.junk === true ? [] : [card.uid]));
+    if (left.length === 0) return;
+    x.sign("cuts", { cards: left }, cut(x.hard));
+    x.strikeFlat(left.length * cut(x.hard));
   },
 };

@@ -7,6 +7,7 @@ import type { EnemyDef, Game } from "@yard/core";
 import { statusTableOf } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import { nodeKey, outcomeKey, simIn } from "../src/index.ts";
+import { restKey } from "../src/rest-key.ts";
 
 const swing = { id: "swing", name: "Swing", effect: [{ op: "attack", amount: 6, times: 2 }] };
 const brute = { id: "keys_brute", name: "Brute", acts: [1], role: "test", hp: 260, pattern: { actions: [swing], opener: [], then: { kind: "cycle", order: ["swing"] }, swaps: [] }, triggers: [] } as unknown as EnemyDef;
@@ -51,6 +52,14 @@ describe("the search's state keys", () => {
       expect(nodeKey(simIn(game, a))).not.toBe(nodeKey(simIn(game, b)));
       expect(outcomeKey(simIn(game, a))).not.toBe(outcomeKey(simIn(game, b)));
     }
+  });
+
+  // Found 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.
+  it("key a state in an engine that knows no modules", () => {
+    const es = simIn(game, s);
+    const { mechanics: _none, ...rules } = game.rules;
+    const old = { ...es, game: { ...game, rules: rules as Game["rules"] } };
+    for (const alike of [false, true]) expect(restKey(old, alike)).toBe(restKey(es, alike));
   });
 
   it("read two copies of one card as one outcome where a module keeps the card it was", () => {

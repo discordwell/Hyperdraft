@@ -87,7 +87,7 @@ describe("the Last Park's foes (2.10)", () => {
       expect(r.hardBaseHp, d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }
     for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
-    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears.", undefined]]);
+    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears.", undefined]]);
   });
 
   it("is harder on Hard than on Regular in every number of the Receiver's and its arm's", () => {
@@ -176,7 +176,7 @@ describe("the Last Park, fought directly (the pack's game)", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const { arm, reach } = PARK_LEVEL[difficulty];
       const more = difficulty === "hard" ? INTEREST.hard! : INTEREST.n;
-      let s = held(99, difficulty);
+      let s = held(0, difficulty);
       expect(first(s).hits, difficulty).toEqual([arm]);
       s = endTurn(game, s, "ride").state;
       expect(first(s).hits, difficulty).toEqual([arm + more]);
@@ -188,14 +188,25 @@ describe("the Last Park, fought directly (the pack's game)", () => {
   it("puts on the one who hits her the Block that hit leaves her, and the Receiver comes out wearing it", () => {
     const closing = closingHit(read(game, held(0)), lineIn(game, held(0)));
     const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 30), "ride").state;
-    expect([read(game, s).enc.player.block, first(s).block]).toEqual([0, 30]);
+    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 30, [PARK_LEVEL.regular.arm + INTEREST.n + 15]]);
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const out = endTurn(game, lined, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
     // The landing that brings it out takes that Block down first.
     const { deals } = (observe(game, lined).screen as unknown as { mech: { line: { lands: { landing: { deals: number } }[] } } }).mech.line.lands[0]!.landing;
     expect([first(out).name, first(out).block]).toEqual(["The Receiver", 30 - deals]);
+    // Half the Block it wears is on its hit, less what the landing broke off it.
+    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (30 - deals) / 2]);
     // A hit her Block does not stop leaves nothing to take.
     expect(first(endTurn(game, held(3), "ride").state).block).toBe(0);
+  });
+
+  it("takes the Block she keeps between turns as it comes out", () => {
+    const s = held(60);
+    const kept = edit(game, play(game, s, inHand(game, s, "ollie")[0]!).state, (es) => {
+      lineOf(es)!.keepBlock = true;
+    });
+    const out = endTurn(game, kept, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
+    expect([first(out).name, first(out).block, read(game, out).enc.player.block]).toEqual(["The Receiver", 60, 0]);
   });
 
   it("says a landing on Velvet at 1 lets out what is in her, never that it leaves her at 1", () => {
@@ -229,9 +240,9 @@ describe("Act 4 as a run comes to it (LN613)", () => {
     return r.state;
   };
 
-  it("goes from Act 3 to the pump room, healed (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
+  it("goes from Act 3 to the pump room, half of what the Lord took given back (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
     const { game, state } = await arrive();
-    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, state.run.maxHp, "board"]);
+    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, 9 + Math.floor((state.run.maxHp - 9) / 2), "board"]);
     expect(state.run.map!.stops.map((s) => s.kind)).toEqual(["rest", LAST_STOP]);
     expect(legalActions(game, state).filter((l) => l.key.startsWith(`mech:${DEBT}:take:`))).toHaveLength(2);
     const loaded = JSON.parse(JSON.stringify(state)) as GameState;

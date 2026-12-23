@@ -9,9 +9,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
+// A 3D game drawn by the processor alone takes a minute over a page a real card draws at once.
+test.beforeEach(() => test.setTimeout(150_000));
 
 /** The phone sizes the brief names (a phone held landscape), and the tablet's the project gives. */
 const SIZES = [
@@ -109,6 +111,35 @@ for (const size of SIZES) {
       expect(await moment(page)).toEqual(before);
     });
 
+    // Regression (2026-12-22): asked on a phone, the box kept the keyboard, which stands over most of the sheet, and an
+    // answer stood over the page pressed under it, which was out of sight.
+    test("a question asked lets go of the keyboard, its answer in sight, and a page pressed under it is in sight too", async ({ page }) => {
+      await opened(page);
+      await page.locator('[data-control="rules"]').filter({ visible: true }).first().tap();
+      const box = page.locator("[data-region=wiki] [data-wiki-question]");
+      test.skip(!(await box.waitFor({ timeout: 15_000 }).then(() => true, () => false)), "no wiki file stands beside the page");
+      const word = await page.locator('[data-region=wiki] [data-wiki-page=index] [data-wiki-link^="t:"] .kw').first().textContent();
+      await box.tap();
+      await box.fill(`how do I get ${word}`);
+      await page.tap("[data-region=wiki] [data-wiki-ask] button[type=submit]");
+      const inSight = (sel: string) =>
+        page.evaluate((sel) => {
+          const b = document.querySelector("[data-region=wiki] [data-wiki-body]")!.getBoundingClientRect();
+          const r = document.querySelector(sel)!.getBoundingClientRect();
+          return { top: Math.round(r.top - b.top), some: Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 40 };
+        }, sel);
+      await expect(page.locator("[data-region=wiki] [data-wiki-answer]")).toHaveCount(1);
+      expect(await inSight("[data-region=wiki] [data-wiki-answer]")).toEqual({ top: 0, some: true });
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+      const link = page.locator("[data-region=wiki] [data-wiki-answer] [data-wiki-link]").first();
+      const to = (await link.getAttribute("data-wiki-link"))!;
+      await link.tap();
+      await expect(page.locator(`[data-region=wiki] [data-wiki-page="${to}"]`)).toHaveCount(1);
+      expect(await inSight("[data-region=wiki] [data-wiki-page]")).toEqual({ top: 0, some: true });
+      // The ask box stands in the panel's own head, beside the way back and the close mark.
+      expect(await page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-head] [data-wiki-question]") !== null)).toBe(true);
+    });
+
     test("a hand card is dragged by its term onto a slot, as by any part of it", async ({ page, browserName }) => {
       const t = await heldFight(page);
       const slot = await page.evaluate(() => {
@@ -170,6 +201,7 @@ test("a term in the run's introduction, in no card and no control, opens its own
   test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
   await page.tap('[data-control="new-run"]');
   await page.tap('[data-setting="difficulty-regular"]');
+  await pressable(page);
   await page.tap('[data-control="start"]');
   const term = await page
     .waitForSelector("[data-region=intro] [data-term]", { timeout: 5_000 })

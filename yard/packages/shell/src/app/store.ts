@@ -4,19 +4,23 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
+import type { Checks } from "../hooks/checks.ts";
+import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
 import { withRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
+import { bringBack, firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
+import type { NextRun } from "./newest.ts";
 
 /** Why a press behind the run's introduction is refused. */
 export const INTRO_OPEN = "the introduction is drawn over the page";
@@ -29,6 +33,21 @@ export const WAIT_MOST_MS = 12_000;
 
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
+
+/** The engines `goesOn` has asked, once each. */
+const asked = new WeakSet<object>();
+
+/**
+ * Throws, in development and in a test, for an engine that gives no `contentHash` for one of its deals: a run on it is
+ * saved, and refused as another build's once the page is loaded again. A deal's tuning is none of the `variants`.
+ * Regression (a game's lead, 2026-12-23): a player's second run, on a deal, could not be gone on with.
+ */
+function goesOn<G extends GameShape>(engine: GameClient<G>["engine"]): void {
+  if (asked.has(engine)) return;
+  asked.add(engine);
+  const lost = (engine.deals?.list ?? []).filter((d) => engine.contentHash(d.tuning) === null);
+  if (lost.length > 0) throw new Error(`contentHash knows no ${lost.map((d) => d.tuning).join(", ")}: a run on that deal is refused after a reload (core's knownVariant knows them)`);
+}
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot<G extends GameShape> = {
@@ -56,6 +75,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly variant?: string | null;
   /** The page's address is told the variant a new run plays, when the page names one. */
   readonly onVariant?: (name: string) => void;
+  /** The page's address is told the start it opens (Engine.starts), so a reload opens it again and its link can be passed on; null as the page leaves it. */
+  readonly onStart?: (name: string | null) => void;
   /** The client a new run's record names, or null (a test). */
   readonly clientInfo?: () => ClientInfo | null;
   /** The skin the page's address names (`?skin=`), or null: the page draws with it over the saved setting. */
@@ -71,6 +92,10 @@ export type StoreDeps<G extends GameShape> = {
   readonly commit?: string | null;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
   readonly uncounted?: boolean;
+  /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
+  readonly letGo?: EffectsOptions["letGo"];
+  /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
+  readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
 
 /**
@@ -106,11 +131,15 @@ export class Store<G extends GameShape> {
   readonly planned: boolean;
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
+  /** What only a page under test reads of the game: null on a player's page as the site has it. */
+  checks: Checks<G> | null;
   private readonly deps: StoreDeps<G>;
   /** The last step the player took in this session (`lastStep`). */
   private lastCommitted: Committed<G> | null = null;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
+  /** The start on the page (`openStart`), or null. */
+  private started: string | null = null;
   private readonly listeners = new Set<() => void>();
   private screen: ShellState["screen"] = "title";
   /** The observation the presented page draws from (§3.4): a step's first until a cut, then the newest. */
@@ -165,6 +194,8 @@ export class Store<G extends GameShape> {
   private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
   /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
   private hurried = false;
+  /** Where the replay stood at the player's last press to hurry one on, or null before any. */
+  hurriedAt: ReplayProgress | null = null;
   /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
   private waited = false;
   /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
@@ -177,6 +208,8 @@ export class Store<G extends GameShape> {
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    if (deps.strict) goesOn<G>(deps.game.engine);
+    this.checks = checksOf(deps.game);
     this.inTuning = deps.inTuning === true;
     this.planned = deps.planned === true;
     this.commit = deps.commit ?? null;
@@ -202,7 +235,7 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion) });
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }) });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();
@@ -268,7 +301,8 @@ export class Store<G extends GameShape> {
    * has ended. `counts`: giving it up is a run lost, since its first fight has begun.
    */
   private leaving(): { readonly obs: ObsOf<G>; readonly difficulty: Difficulty; readonly counts: boolean } | null {
-    const s = this.session;
+    // A start is no run: the run it left waiting in the slot is the one given up.
+    const s = this.started === null ? this.session : null;
     if (s !== null) return s.mode !== "run" || s.over() ? null : { obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
     const env = this.slot.env;
     if (env === null || this.isOver(env.state)) return null;
@@ -314,11 +348,24 @@ export class Store<G extends GameShape> {
 
   getSnapshot = (): Snapshot<G> => this.snap;
 
+  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
+  turning: "goes" | "comes" | null = null;
+
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
   nameCommit(commit: string | null): void {
     if (commit === this.commit) return;
     this.commit = commit;
     this.emit();
+  }
+
+  /** Has the game's frames and facts here (hooks/hooks.ts), and draws the page again with what they say of it. */
+  async wantChecks(): Promise<Checks<G>> {
+    if (this.checks !== null) return this.checks;
+    this.checks = await fetchChecks(this.game);
+    this.emit();
+    return this.checks;
   }
 
   private emit(): void {
@@ -503,8 +550,10 @@ export class Store<G extends GameShape> {
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
         // after it, as an action does, so no such press throws the ending away.
         if (input.again === true && this.screen === "game" && (this.replayer.busy() || this.isInert())) return "inert";
-        this.newRun(input.difficulty, { variant: input.variant, intro: input.again !== true });
+        this.beginRun({ difficulty: input.difficulty, variant: this.knownVariant(input.variant) ?? this.variantChoice, again: input.again === true });
         return null;
+      case "start":
+        return this.openStart(input.name) ? null : "no such start";
       case "continue":
         return this.continueRun() ? null : "no save to continue";
       case "title":
@@ -568,7 +617,7 @@ export class Store<G extends GameShape> {
   }
 
   private onCue(d: Delivered<EventOf<G>>): void {
-    this.local = this.game.slice.onCue?.(d, this.local) ?? this.local;
+    this.local = this.game.slice.onCue?.(d, this.local, this.replayer.view()) ?? this.local;
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
     if (!d.snap) this.emit();
@@ -592,10 +641,16 @@ export class Store<G extends GameShape> {
   private holdInert(): void {
     this.inertUntil = this.deps.clock.now() + INERT_MS;
     if (this.inertTimer !== null) clearTimeout(this.inertTimer);
-    this.inertTimer = setTimeout(() => {
-      this.inertTimer = null;
-      this.emit();
-    }, INERT_MS + 10);
+    const lapses = (ms: number): void => {
+      this.inertTimer = setTimeout(() => {
+        // A page that turned meanwhile stood the clock (stage/clock.ts `stand`), and the moment lasts by as much longer.
+        const left = this.deps.clock.frozen() ? 0 : this.inertUntil - this.deps.clock.now();
+        if (left > 0) return lapses(left);
+        this.inertTimer = null;
+        this.emit();
+      }, ms + 10);
+    };
+    lapses(INERT_MS);
   }
 
   /**
@@ -634,7 +689,10 @@ export class Store<G extends GameShape> {
   skip(): void {
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
-    else this.replayer.skip();
+    else {
+      this.hurriedAt = this.replayer.progress() ?? this.hurriedAt;
+      this.replayer.skip();
+    }
     this.emit();
   }
 
@@ -664,21 +722,31 @@ export class Store<G extends GameShape> {
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
-  /** The step an undo would take back, by the action's name as the game says it, or null for none. */
+  /**
+   * The step an undo would take back, by its action's name on the page it was taken on, or null for none. Regression (a
+   * player's look, 2026-12-22): named on the page after it, where its card had left the hand, it read "card 24, Coal Car".
+   */
   undoName(): string | null {
-    const key = this.session?.undoKey() ?? null;
-    return key === null ? null : this.session!.nameOf(key);
+    return this.session?.undoName() ?? null;
   }
 
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
+    const held = this.game.slice.undo?.(this.local) ?? null;
+    if (held !== null) {
+      this.local = held;
+      this.emit();
+      return true;
+    }
     const s = this.session;
     const name = s?.undoName() ?? null;
     if (s === null || name === null || !s.undo()) return false;
     const before = this.undoLocals[s.undoDepth()];
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
-    if (before !== undefined) this.local = this.withDevice(before);
+    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
+    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;
@@ -788,8 +856,13 @@ export class Store<G extends GameShape> {
   /** The slot as the title reads it. A run of another variant than the page names is kept in the slot and not offered. */
   private readSave(): SaveRead<G> {
     const engine = this.game.engine;
-    if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
-    const o = readSlot<G>(this.deps.storage, expectOf(this.game));
+    const { storage } = this.deps;
+    if (storage === null) return { view: { kind: "none" }, profile: null, env: null };
+    const expect = expectOf(this.game);
+    const o = readSlot<G>(storage, expect);
+    const over = (env: Envelope<G>): boolean => this.isOver(env.state) && env.won !== true;
+    // No run here to go on with: one that was set aside may be this build's to open.
+    if ((o.kind !== "ok" || over(o.envelope)) && bringBack<G>(storage, expect, (env) => !over(env), o.kind === "ok" ? o.envelope.profile : o.kind === "stale" ? o.profile : null)) return this.readSave();
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
     if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
@@ -800,8 +873,8 @@ export class Store<G extends GameShape> {
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    if (this.isOver(env.state) && env.won !== true) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
+    if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
+    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -836,6 +909,17 @@ export class Store<G extends GameShape> {
   /** The slice changed what a reload keeps: the save is written again (a run's only). */
   private saveKept(): void {
     if (this.game.slice.kept !== undefined) this.session?.save();
+  }
+
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  private takeBack: (() => void) | null = null;
+
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
+  private beginRun(run: NextRun): void {
+    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    this.takeBack?.();
+    if (this.deps.newest === undefined) here();
+    else this.takeBack = this.deps.newest(run, here);
   }
 
   /**
@@ -912,13 +996,31 @@ export class Store<G extends GameShape> {
     return true;
   }
 
+  /** Opens one of the game's starts by its name (Engine.starts); false for a name the game has none by. */
+  openStart(name: string): boolean {
+    const starts = this.game.engine.starts ?? {};
+    if (!Object.hasOwn(starts, name)) return false;
+    this.begin(Session.fixture(this.game, starts[name]!(this.deps.randomSeed() >>> 0), this.profileNow()), this.game.slice.init());
+    this.nameStart(name);
+    return true;
+  }
+
+  /** The start on the page, told to its address as it changes. */
+  private nameStart(name: string | null): void {
+    if (this.started === name) return;
+    this.started = name;
+    this.deps.onStart?.(name);
+  }
+
   /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
   loadFixture(state: G["state"]): void {
     this.begin(Session.fixture(this.game, state, this.profileNow()), this.game.slice.init());
   }
 
   private begin(session: Session<G>, local: LocalOf<G>): void {
+    this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
+    this.nameStart(null);
     this.session = session;
     this.sessions++;
     this.lastCommitted = null;
@@ -937,8 +1039,10 @@ export class Store<G extends GameShape> {
   }
 
   toTitle(): void {
+    this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
+    this.nameStart(null);
     this.session = null;
     this.undoLocals = [];
     this.shownObs = null;
@@ -970,6 +1074,9 @@ export class Store<G extends GameShape> {
   }
 
   openNewRun(): void {
+    this.takeBack?.();
+    // The new-run page is about the run in the slot from here, not the start he came from.
+    if (this.started !== null) this.toTitle();
     this.screen = "newRun";
     this.variantChoice = this.firstChoice();
     this.emit();

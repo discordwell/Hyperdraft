@@ -74,6 +74,13 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
   return out;
 }
 
+/** The enemies a play sends off (rule 58, Talk Him Down): their plates say so where a blow's cut would stand. */
+export function sentOff(session: Session | null, options: readonly PlayOption[]): Set<number> {
+  const out = new Set<number>();
+  for (const o of session === null ? [] : options) for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "defeated" && e.how === "fled") out.add(e.enemy);
+  return out;
+}
+
 /**
  * What a play leaves for the turn: energy, Drunk and the spend limit. Read
  * from the sampled step's events before its first reveal, so a Drink that

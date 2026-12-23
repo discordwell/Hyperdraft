@@ -14,7 +14,7 @@ export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${wa
 
 export const roadStyle = `
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
-.road-picture canvas{object-fit:cover;object-position:0 50%;animation:road-in .3s both}
+.road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
 .road-stop:disabled{opacity:1}
 .road-stop[data-open]{cursor:pointer}
@@ -36,8 +36,6 @@ export const roadStyle = `
 .road-pick .road-thing{transition:transform .18s,filter .18s}
 .road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
 .road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
-.road-fan{transition:transform .16s}
-.road-fan:hover{transform:translateY(-26px);z-index:2}
 @media (prefers-reduced-motion: no-preference){
 .road-moving .road-ring{animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}
@@ -47,6 +45,10 @@ export const roadStyle = `
 @keyframes road-lamp{40%{opacity:.72}60%{opacity:.95}}
 @keyframes road-bob{50%{transform:translateY(-6px) rotate(1.2deg)}}
 @keyframes road-in{from{opacity:0}}
+@property --open{syntax:"<length>";inherits:false;initial-value:0px}
+.asleep{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lamp),transparent calc(var(--open)*.2),${night(0.6)} calc(var(--open)*.6),${night(0.985)} var(--open))}
+.road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
+@keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
 `;

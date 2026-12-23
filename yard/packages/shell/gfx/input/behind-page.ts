@@ -5,8 +5,8 @@
 // SERVICES, (CARDS,) then REMOVE A CARD, each turning into its own way back where it stands, or shown a part at a time in
 // a drawer under one BACK. Their hooks are the shell's, as far as the drive and the play specs' proof read them (legal,
 // gesture, revision, here, idle, ready, frames, loadSave). `Breaks` and `ChainBreaks` plant one fault each, as a game
-// might make it; `toggle`, `hiddenList`, `second: "good"`, `twoOpeners: "good"`, `backAll`, `drawer: "steps"` and
-// `recreate` draw forms that are no fault. A control the page keeps stays one element across draws, as React keeps it
+// might make it; `toggle`, `hiddenList`, `second: "good"`, `twoOpeners: "good"`, `backAll`, `drawer: "steps"`,
+// `drawer: "picks"` and `recreate` draw forms that are no fault. A control the page keeps stays one element across draws, as React keeps it
 // (unless `recreate`). Served at an address (`openShop`, `openChain`), so the page loads again as a game's does.
 
 import type { Page } from "@playwright/test";
@@ -232,9 +232,10 @@ export type ChainBreaks = {
   /**
    * SERVICES stays as it is and opens a drawer under it that shows one part of the way at a time under one BACK, kept
    * across the parts as a component keeps its header. Each press of that BACK steps back a part ("steps": no fault), or
-   * closes the whole drawer from any part ("shuts": what CARDS or REMOVE A CARD opened has no way back of its own).
+   * closes the whole drawer from any part ("shuts": what CARDS or REMOVE A CARD opened has no way back of its own; no
+   * fault where REMOVE A CARD is only picked, and stays, marked `data-selected`, beside the deck: "picks").
    */
-  readonly drawer?: "steps" | "shuts";
+  readonly drawer?: "steps" | "shuts" | "picks";
   /** No fault: every draw makes its elements anew, so nothing is kept across draws (a page drawn afresh from HTML). */
   readonly recreate?: boolean;
   /** A second of the `n`th control of the way, drawn after the real one while it waits to be pressed, that opens nothing. */
@@ -314,7 +315,7 @@ export function chainPage(breaks: ChainBreaks = {}): string {
     draw();
   };
   // The drawer's one BACK: a step back, or the whole drawer shut.
-  const drawerBack = () => { state.open = breaks.drawer === "shuts" ? 0 : state.open - 1; draw(); };
+  const drawerBack = () => { state.open = breaks.drawer === "steps" ? state.open - 1 : 0; draw(); };
   // One element for each control of the way, and the drawer's BACK, kept across draws as React keeps it; or made anew.
   const keptWay = WAY.map((_, i) => button("", {}, () => press(i)));
   const keptBack = button("BACK", { "data-control": "back" }, drawerBack);
@@ -371,13 +372,17 @@ export function chainPage(breaks: ChainBreaks = {}): string {
       const drawer = document.createElement("div");
       drawer.setAttribute("data-region", "drawer");
       drawer.append(breaks.recreate ? button("BACK", { "data-control": "back" }, drawerBack) : keptBack);
-      for (let j = 1; j < state.open; j++) drawer.append(gap());
-      if (state.open < k) {
+      const picked = breaks.drawer === "picks" && state.open === k;
+      const at = picked ? k - 1 : state.open;
+      for (let j = 1; j < at; j++) drawer.append(gap());
+      if (at < k) {
         const part = document.createElement("div");
-        part.append(named(way(state.open), WAY[state.open][1], WAY[state.open][0]));
+        part.append(named(way(at), WAY[at][1], WAY[at][0]));
+        way(at).setAttribute("data-selected", String(picked));
         if (breaks.deadDupAt === state.open) part.append(dead(state.open));
         drawer.append(part);
-      } else drawer.append(deck());
+      }
+      if (state.open === k) drawer.append(deck());
       fence.append(drawer);
       return;
     }

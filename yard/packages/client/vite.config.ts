@@ -15,7 +15,8 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
-import { madeBodies } from "./scripts/made-bodies.ts";
+import { weighsFirstScene } from "./scripts/first-scene.ts";
+import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -134,7 +135,7 @@ function titleFace(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) => {
-        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-latin-400-normal[^/]*\.woff2$/.test(f));
+        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-400-normal[^/]*\.woff2$/.test(f));
         if (face === undefined) throw new Error("the build has no League Gothic for the title");
         return [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: `./${face}` }, injectTo: "head" as const }];
       },
@@ -142,18 +143,39 @@ function titleFace(): Plugin {
   };
 }
 
-export default defineConfig({
+/** Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first run opens on. */
+function comesNext(): Plugin {
+  return {
+    name: "yard-comes-next",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => {
+        const game = Object.values(ctx.bundle ?? {}).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const place = carries.picture(carries.opens()[0]!);
+        return Object.entries({ game, place }).flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+      },
+    },
+  };
+}
+
+/** The dev server has no build to cut the page's tables: the bodies and their outlines go in whole (src/shared/assets/known.ts). */
+const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
+
+const carries = carriesItsFiles(PUBLIC, OUT);
+
+export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), weighsFirstScene(PUBLIC, carries.opens)],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {
     // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
-    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol)\/src\//, sideEffects: false }] } },
+    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] } },
     outDir: "dist",
     target: "es2023",
     sourcemap: true,
     chunkSizeWarningLimit: 2000,
   },
-});
+}));

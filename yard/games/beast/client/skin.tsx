@@ -197,19 +197,23 @@ export function speakerSvg(loud: number): string {
  * number does, as the cage's rule says it (mechanics/cage/words.ts `cage.loud`: "When a card has done its act,
  * everything not shut in takes its Loud number as Fright, in the cage or out").
  */
-export function Loud(props: { readonly face: CardFace; readonly small?: boolean }) {
+export function Loud(props: { readonly face: CardFace; readonly small?: boolean; /** Over a picture: an edge of paper round it. */ readonly edged?: boolean }) {
   const n = props.face.cost;
   const quiet = n !== null && n <= 0;
   const tip = useTip(quiet ? { title: "Quiet", line: "It frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `Once it has done its job, everything not shut in takes ${n ?? 0} Fright, in the cage or out.` }, { focusable: false });
   if (n === null) return null;
+  // On a card made better, a Loud number that is not what it was is marked as the shell marks a new cost.
+  const fresh = props.face.was !== undefined && props.face.was.cost !== n;
+  const edge = [...(props.edged === true ? [`0 0 0 1.5px ${PALETTE.paper}`] : []), ...(fresh ? ["0 0 0 3px var(--focus)"] : [])];
   return (
     <span
       {...tip}
       className="display"
       data-loud={n}
+      data-new={fresh ? "" : undefined}
       role="img"
       aria-label={quiet ? "Quiet" : `Loud ${n}`}
-      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(edge.length === 0 ? {} : { boxShadow: edge.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
     >
       <svg width={props.small === true ? 14 : 18} height={props.small === true ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
       {!quiet && <span>{n}</span>}

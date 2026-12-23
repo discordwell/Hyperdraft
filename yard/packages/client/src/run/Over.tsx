@@ -16,30 +16,21 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import type { CardView, CaseId, Content } from "@yard/core";
+import type { ReactNode } from "react";
+import type { RunView } from "@yard/core";
+import { WALKED_DOWN } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { resolveAsset } from "../shared/assets/resolve.ts";
+import { castFigure, resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
-import { Symbols } from "../shared/ui/Glyph.tsx";
-import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import type { AccountLine, CaseLine } from "./account.ts";
-import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
-import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "./Calendar.tsx";
-import { CasePicture } from "./LeadCard.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import { spare } from "../shared/layout/screens.ts";
-import { Fact, RunScreen } from "./parts.tsx";
+import { WonOnHard } from "./Bench.tsx";
+import { RunScreen } from "./parts.tsx";
+import { StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
-
-/**
- * Strand closing the statement on a won run (run-whole R9; the words table, 2026-12-09): shown only on a profile that
- * has lost a run, whose Room 9 set it up. The count of tellings it once carried is cut.
- */
-export function strandLine(profile: { readonly deaths: readonly unknown[] }): string | null {
-  return profile.deaths.length === 0 ? null : `That'll do, Mr. Sloane. We'll keep this one.`;
-}
+import { strandLine } from "./again.ts";
 
 /** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
 function Shorthand() {
@@ -53,91 +44,43 @@ function Shorthand() {
   );
 }
 
-/** HP a case cost: what it was entered with, less what it closed with (before its rewards' heal); null in an old save. */
-export function caseCost(l: CaseLine): number | null {
-  return l.hpIn === null || l.hpClose === null ? null : Math.max(0, l.hpIn - l.hpClose);
-}
-
-/** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
-function dayWords(l: AccountLine): { readonly title: string; readonly line: string; readonly page: string } {
-  if (l.kind === "case") {
-    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
-    const how = l.result === "lost" ? "You died here." : `Closed the case.`;
-    return { page: "t:case", title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
-  }
-  const parts: string[] = [];
-  if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
-  if (l.bought > 0) parts.push(`${l.bought} bought`);
-  if (l.removed > 0) parts.push(`${l.removed} removed`);
-  const name = OFF_DUTY_LABEL[l.kind];
-  const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
-  return { page: OFF_DUTY_PAGE[l.kind], title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
-}
-
-/**
- * The case a day's line names: the journal names a case by the title of the lead followed to it (session caseTitle),
- * which is the case's own name only for some leads. The look (2026-12-12) found four black tiles in a lost run's
- * account (A Wedding Band, The Cook Won't Go Down, Mr. Ashworth's Letter, The Brakeman's Tab): their leads' titles are
- * not their cases' names, and the tile looked up only the case's name.
- */
-export function caseOfDay(content: Content, name: string): CaseId | null {
-  const byName = Object.values(content.cases).find((c) => c.name === name);
-  if (byName !== undefined) return byName.id;
-  const lead = Object.values(content.leads).find((d) => d.title === name);
-  if (lead === undefined) return null;
-  return lead.target.kind === "case" ? lead.target.case : (lead.target.routes[0]?.case ?? null);
-}
-
-/** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
-function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; readonly act: number }) {
-  const store = useStore();
-  const l = props.l;
-  const w = dayWords(l);
-  const tip = useTip(w);
-  if (l.kind !== "case") {
-    return (
-      <span {...tip} className="day-tile day-off" data-day-tile={l.day} data-what={l.kind} role="img" aria-label={w.line === "" ? w.title : `${w.title}. ${w.line}`}>
-        <Fact sym={OFF_DUTY_SYM[l.kind]} tone="paper" size={26} focusable={false} tip={w} />
-      </span>
-    );
-  }
-  const id = caseOfDay(store.game.content, l.name);
-  const cost = caseCost(l);
+/** One face of the run's end and its name. */
+function EndFace(props: { readonly name: string; /** What it means that they are here, in their tooltip. */ readonly line?: string; readonly children: ReactNode }) {
+  const tip = useTip({ page: null, title: props.name, line: props.line ?? "" });
   return (
-    <span {...tip} className="day-tile day-case" data-day-tile={l.day} data-fatal={props.fatal ? "true" : undefined} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>
-      <span className="day-pic">{id !== null && <CasePicture content={store.game.content} caseId={id} act={props.act} />}</span>
-      <span className="day-hp">
-        <Fact sym="heart" n={cost === null ? "" : cost === 0 ? "0" : `−${cost}`} tone={cost !== null && cost > 0 ? "hot" : "paper"} size={16} focusable={false} tip={w} />
-        {l.healed > 0 && <Fact sym="heal" n={`+${l.healed}`} tone="spot" size={16} focusable={false} tip={w} />}
-      </span>
-    </span>
+    <figure {...(props.line === undefined ? {} : tip)} className="end-face">
+      {props.children}
+      <figcaption>{props.name}</figcaption>
+    </figure>
   );
 }
 
-/** The deck as it stood: one row per card and upgrade, with a count. */
-function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly n: number }[] {
-  const out = new Map<string, { card: CardView; n: number }>();
-  for (const c of deck) {
-    const k = `${c.card}${c.upgraded ? "+" : ""}`;
-    const g = out.get(k);
-    if (g === undefined) out.set(k, { card: c, n: 1 });
-    else g.n++;
-  }
-  return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : a.card.name < b.card.name ? -1 : 1));
-}
-
-/** A card of the deck in its list, as many as it holds: its name and symbols, its words and upgrade in its explanation. */
-function DeckPill(props: { readonly card: CardView; readonly n: number }) {
-  const { card, n } = props;
-  const tip = useTip(cardWords(card));
+/** Who finished him, or whoever walked down the hill with him: their faces and names. Nobody where the run has nobody to show. */
+function EndPeople(props: { readonly won: boolean; readonly run: RunView }) {
+  const store = useStore();
+  const by = useSnap().profile.beatenBy;
+  const phone = useFrameNow()?.form === "phone";
+  const { won, run } = props;
+  const home = won ? WALKED_DOWN.filter((w) => run.flags.includes(w.flag)) : [];
+  if (home.length > 0)
+    return (
+      <div className="end-people" data-region="end-people">
+        {home.map((w) => (
+          <EndFace key={w.flag} name={w.name} {...(run.flagMeanings[w.flag] === undefined ? {} : { line: run.flagMeanings[w.flag]! })}>
+            <PersonFace person={w.who} act={run.act} size={phone ? 44 : 96} />
+          </EndFace>
+        ))}
+      </div>
+    );
+  if (won || by === undefined) return null;
+  const name = by.cast ?? store.game.content.enemies[by.enemy as keyof typeof store.game.content.enemies]?.name;
+  if (name === undefined) return null;
   return (
-    <li {...tip} data-card={card.card}>
-      <span>
-        {cardName(card)}
-        {n > 1 ? ` ×${n}` : ""}
-      </span>
-      <Symbols symbols={card.symbols} size={14} />
-    </li>
+    <div className="end-people" data-region="end-people">
+      <EndFace name={name}>
+        <EnemyFace enemy={castFigure(by.enemy, by.cast, []) ?? by.enemy} act={run.act} size={phone ? 84 : 200} ring="var(--mark)" />
+      </EndFace>
+    </div>
   );
 }
 
@@ -149,12 +92,11 @@ export function Over() {
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
   const run = obs.run;
-  const account = runAccount(snap.journal, { startHp: store.game.content.economy.maxHp, lost: !won });
-  const fatal = won ? null : ([...account].reverse().find((l) => l.kind === "case") ?? null);
-  const cases = account.filter((l) => l.kind === "case" && l.result === "closed").length;
+  // A run won on Hard goes on into the next: Strand calls the next witness.
+  if (won && run.difficulty === "hard") return <WonOnHard run={run} />;
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
-  const strand = strandLine(snap.profile);
+  const strand = strandLine(snap.profile, null);
   // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
   const wide = frame !== null && spare(frame) > 0;
   return (
@@ -169,6 +111,7 @@ export function Over() {
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
           <EndCount end={snap.runEnd} />
+          <EndPeople won={won} run={run} />
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
@@ -182,7 +125,7 @@ export function Over() {
             </div>
           )}
           <div className="col" style={{ gap: 10, marginTop: "auto" }}>
-            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.fromTheTop(run.tuning?.name ?? null)}>
+            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => (won ? store.fromTheTop(run.tuning?.name ?? null) : store.again())}>
               {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
               {won ? "NEW RUN" : "AGAIN, FROM THE TOP"}
             </button>
@@ -192,25 +135,9 @@ export function Over() {
           </div>
         </section>
         <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
-          <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
-            {account.map((l, i) => (
-              <DayTile key={i} l={l} fatal={l === fatal} act={run.act} />
-            ))}
-          </div>
-          <div className="over-deck" data-region="over-deck">
-            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ page: "t:deck", title: `Your deck, ${run.deck.length} cards`, line: "" }} />
-            <ul className="deck-list">
-              {grouped(run.deck).map((g) => (
-                <DeckPill key={`${g.card.card}${g.card.upgraded}`} card={g.card} n={g.n} />
-              ))}
-            </ul>
-          </div>
-          <div className="over-relics" data-region="over-relics">
-            <Fact sym="relic" n={run.relics.length} tone="paper" size={22} tip={{ title: `${run.relics.length} ${run.relics.length === 1 ? "relic" : "relics"}`, line: "Point at one for what it does." }} />
-            {run.relics.map((r) => (
-              <RelicEmblem className="over-relic" key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
-            ))}
-          </div>
+          <StatementDays run={run} journal={snap.journal} won={won} />
+          <StatementDeck run={run} />
+          <StatementRelics run={run} />
         </section>
       </div>
     </RunScreen>

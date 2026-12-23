@@ -22,10 +22,11 @@ import type { DamageOp, Sel } from "../ops.ts";
 import type { EffectCtx } from "../state.ts";
 import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
+import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
-import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { EACH_ENEMY, andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -63,14 +64,18 @@ export const damage: OpModule<"damage"> = {
   text(op, tc) {
     // Rule 170: a hand card's text comes from a copy of its play, so a play that will miss says so.
     if (tc.combat?.ctx.misses === true) return "miss";
-    const hits = hitsPhrase(tc, op.times);
+    const said = hitsPhrase(tc, op.times);
+    // "Deal damage equal to the target's Bleeding, 3 times": the comma keeps the count off the words before it.
+    const hits = said !== "" && !said.startsWith(",") && saysEqual(tc, op.amount) ? `, ${said}` : said;
     const fix = (n: number) => shownHit(tc, op.target, n);
     if (voiceOf(tc) === "it") {
       const to = op.target.sel === "player" ? "to you" : `to ${unitPhrase(tc, op.target)}`;
       return words(quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
     }
     const to = op.target.sel === "chosen" ? "" : `to ${unitPhrase(tc, op.target)}`;
-    return landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
+    const all = landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
+    // "Deal 4 damage to all enemies, and again for each of them."
+    return op.target.sel === "allEnemies" ? all.replace(EACH_ENEMY, "for each of them") : all;
   },
 };
 
@@ -93,13 +98,13 @@ function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount:
 /**
  * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget; 2026-12-18, the owner, LN447: "Things that promise firing
  * twice should, if the first fire would mine the ore out, fire after that as well"): the enemy a hit aimed at the
- * card's chosen enemy lands on once that enemy is gone, the leftmost standing. Null where the game keeps rule 70 as
+ * card's chosen enemy lands on once that enemy is gone, the leftmost standing whom you could have aimed at. Null where the game keeps rule 70 as
  * written, where the aim is not the chosen enemy (all enemies, a trigger's subject: EffectCtx.fixedAim), and where none
  * stands.
  */
 function reaimed(es: EncSim, op: DamageOp, ctx: EffectCtx): UnitRef | null {
   if (es.game.content.tuning.repeatHitsRetarget !== true || op.target.sel !== "chosen" || ctx.target === null || ctx.fixedAim === true) return null;
-  const next = es.enc.enemies.find((e) => e.hp > 0);
+  const next = touchable(es).find((e) => e.hp > 0);
   return next === undefined ? null : { unit: "enemy", uid: next.uid };
 }
 
@@ -136,8 +141,16 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
     rounds[rounds.length - 1]!.push(h.amount);
     prev = at;
   }
-  const [first, ...rest] = rounds.map((r) => andList(r.map(String)));
-  return [words("deal", first!, "damage", to), ...rest].join(", then ");
+  // Rounds alike in a row are counted: "deal 4 damage 5 times, then 3 twice", never the 4 five times over.
+  const runs: { readonly hit: string; n: number }[] = [];
+  for (const hit of rounds.map((r) => andList(r.map(String)))) {
+    const last = runs.at(-1);
+    if (last?.hit === hit) last.n += 1;
+    else runs.push({ hit, n: 1 });
+  }
+  const often = (n: number): string => (n === 1 ? "" : times(n));
+  const [first, ...rest] = runs;
+  return words([words("deal", first!.hit, "damage", to, often(first!.n)), ...rest.map((r) => words(r.hit, r.n > 2 ? "damage" : "", often(r.n)))].join(", then "), besideAmount(tc, op.amount), besideHits(tc, op.times));
 }
 
 /** Rule 47: in combat, the number a hit would deal now, before Block. */
@@ -150,5 +163,6 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const only = targets[0];
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
-  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit, ctx.source) : hit;
 }

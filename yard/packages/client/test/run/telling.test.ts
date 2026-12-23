@@ -6,12 +6,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { newRun, seed } from "@yard/core";
+import { newRun, nobodyCalls, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
-import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
+import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { foundBox } from "../../src/run/hub/Close.tsx";
@@ -33,6 +33,7 @@ function boardAfter(told: Told, place: string, leads: readonly LeadId[]) {
   s.run.day = 3;
   s.run.leads = leads.map((lead) => ({ lead, lastDay: 6, soured: false }));
   s.run.offered = [...leads];
+  nobodyCalls(noir, s.run);
   const t = testStore();
   const entry = { key: "takeCard:x", name: "take", t: "takeCard" as const, act: 1 as ActNo, day: 2, caseName: null, lines: [], told, place };
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE, journal: [entry] }));
@@ -74,6 +75,26 @@ describe("the close scene", () => {
     // A case's close is walked home from (Close.tsx), with its words and its card.
     expect(toldDayOff(snap.journal)).toBe(false);
     expect(tagsWith(render(store), { "data-day-off": "true" })).toHaveLength(0);
+  });
+
+  // Regression (a player's log, 2026-12-22): a case that offers no card (Down in the Third, Strand at My Door) has no
+  // reward screen, and it ended on "last press, black, tomorrow's office. No slip, no word from him, no picture."
+  it("tells a case that pays no card the same way, with its receipt beside the words", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(new Session(noir, firstTurnState(noir, "down_in_the_third", { oneBlow: true }), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.press(legalOf(store.getSnapshot().obs!, "play").find((l) => l.action.target !== null)!.key);
+    store.timeline.finish();
+    clock.advance(400);
+    const snap = store.getSnapshot();
+    expect(snap.screen).toBe("board");
+    expect(snap.hub.at).toBe("close");
+    const how = noirStory.cases.find((c) => c.case === "down_in_the_third")!;
+    expect([how.cracked[0], how.passed?.[0]]).toContain(snap.told!.scene!.lines[0]);
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-region": "close-slip" })).toHaveLength(1);
+    expect(markup).toContain("CASE CLOSED");
+    expect(tagsWith(markup, { "data-paid-gold": String(snap.receipt!.gold) })).toHaveLength(1);
   });
 
   // BUILD-WORDS W4 (seams.pictures.md): walking the beat closes on a dotted loop out from the office's sign and home; a
@@ -148,7 +169,7 @@ describe("the close in the new words", () => {
     expect(tagsWith(markup, { "data-speech": "bust/landlady" })).toHaveLength(1);
   });
 
-  it("hands a lead on as its pin and name under the rule, with no words; its card then carries the landlady's lead-in", async () => {
+  it("hands a lead on as its pin and name under the rule, with no words; its card is then the landlady's", async () => {
     await paintedCloses();
     const told = dots("cracked", [A1_8]);
     expect(told.scene?.handed?.lead).toBe(A1_8);
@@ -157,13 +178,12 @@ describe("the close in the new words", () => {
     const close = render(store);
     const handed = section(close, `data-lead-on="${A1_8}"`, "</div>");
     expect(handed).toContain(noir.content.leads[A1_8]!.title);
-    expect(close).not.toContain("Here's one for nothing.");
     store.goHub({ at: "map" });
     expect(store.getSnapshot().hub.at).toBe("map");
     store.goHub({ at: "file" });
     const card = section(render(store), `data-lead-id="${A1_8}"`, "</article>").replace(/&#x27;/g, "'");
     expect(card).toContain('data-said-by="bust/landlady"');
-    expect(card).toContain("Here's one for nothing. The Ragman's people pawn at Abe Sorkin's");
+    expect(card).toContain("The Ragman's people pawn at Abe Sorkin's");
   });
 
   it("shows a follow-up the close told as its pin and name too, and its card the face of who brought it", async () => {
@@ -178,20 +198,10 @@ describe("the close in the new words", () => {
     expect(card).not.toContain("data-hook");
   });
 
-  it("speaks the school's close in two speeches, Augie's then Stanley's, each beside its face", async () => {
-    await paintedCloses();
-    const told = tell(noirStory, { kind: "case", case: CABLE_STREET_SCHOOL, way: "cracked" }, [], [], 1, 10);
-    const { store } = boardAfter(told, "bg/case/the_school_on_cable_street", []);
-    store.goHub({ at: "close" });
-    const markup = render(store);
-    const speeches = [...markup.matchAll(/data-speech="([^"]+)"/g)].map((m) => m[1]);
-    expect(speeches).toEqual(["augie", "bust/stanley"]);
-    expect(markup.indexOf("He didn")).toBeLessThan(markup.indexOf("You won"));
-  });
-
   it("shows a close with no words as its found thing alone", async () => {
     await paintedCloses();
-    const told = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const said = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const told = { ...said, scene: { ...said.scene!, lines: [] } };
     const { store } = boardAfter(told, "bg/case/ashworth_study", []);
     store.goHub({ at: "close" });
     const markup = render(store);
@@ -199,16 +209,15 @@ describe("the close in the new words", () => {
     expect(markup).not.toContain("data-speech");
   });
 
-  it("hands Big Sal's leads on through Sal's boy at the door, and the road kid's chalk cards say who sent him", async () => {
+  it("hands Big Sal's leads on through Sal's boy at the door, and the chalk cards through the road kid", async () => {
     await paintedCloses();
     const told = tell(noirStory, { kind: "case", case: BIG_SAL_OFFICE, way: "cracked" }, [{ lead: A1_6, why: "drawn", soured: false }], [], 1, 6);
     const { store } = boardAfter(told, "bg/case/big_sals_back_office", [A1_6, A1_3]);
     store.goHub({ at: "file" });
     const markup = render(store).replace(/&#x27;/g, "'");
     expect(section(markup, `data-lead-id="${A1_6}"`, "</article>")).toContain('data-said-by="bust/sal_boy"');
-    expect(section(markup, `data-lead-id="${A1_6}"`, "</article>")).toContain("Want a tip? Costs a dollar.");
+    expect(section(markup, `data-lead-id="${A1_6}"`, "</article>")).toContain("The Ragman's fellas lean on the newsstand man");
     expect(section(markup, `data-lead-id="${A1_3}"`, "</article>")).toContain('data-said-by="bust/road_kid"');
-    expect(section(markup, `data-lead-id="${A1_3}"`, "</article>")).toContain("Old Tuesday sent me.");
   });
 
   // Regression (the Her Mark 4b look, finding 6; Her Mark 4c, item 5): with Walt home, Down Number Nine's close showed

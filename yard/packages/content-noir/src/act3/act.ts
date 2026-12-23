@@ -4,12 +4,12 @@ import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { DOT } from "../act2/people.ts";
 import { panel } from "../panel.ts";
 import { FLATFOOT } from "../act2/enemies.ts";
-import { fightBosses, fightLeads } from "./fights/index.ts";
+import { fightBosses, fightLeads, fightOpens } from "./fights/index.ts";
 import { LEAGUE_KNOWS, STRAND_DOWN, TENANTS_OUT } from "./flags.ts";
 import { act3BossDef, act3Carried } from "./house.ts";
 import { A3_7, A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./leads.ts";
 import { act3ColdOpens, act3Ending } from "./spine.ts";
-import { act3StreetLeads } from "./street.ts";
+import { act3StayedLeads, act3StreetLeads } from "./street.ts";
 
 const dot = (says: string): Line => ({ who: { by: "person", person: DOT }, says });
 
@@ -28,12 +28,12 @@ export const act3Def: ActDef = {
   act: 3,
   name: "The Long Night",
   coldOpens: act3ColdOpens,
-  opensOn: A3_7,
+  opensOn: [A3_7, ...fightOpens],
   boss: act3BossDef,
-  others: { bosses: fightBosses },
+  others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   midpoint: A3_MIDPOINT,
   elites: [...act3EliteLeads, ...fightLeads("elite")],
-  pool: [...act3PoolLeads, ...fightLeads("pool")],
+  pool: [...act3PoolLeads, ...act3StayedLeads.map((l) => l.id), ...fightLeads("pool")],
   street: [act3StreetLeads[0].id, ...act3StreetLeads.slice(1).map((l) => l.id)],
   // Act3-staged.md section 5: the League knows on day 5, the Tenants are out on day 9 (rule 185).
   calendar: [{ from: 5, flag: LEAGUE_KNOWS }, { from: 9, flag: TENANTS_OUT }],

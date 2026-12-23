@@ -8,18 +8,19 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
 import { cardTextAt, effectText, relicId, setPath, topTier, wordsOf } from "../../../packages/core/src/index.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
-import cardWordsCheck from "../../../harness/checks/content/card-words.check.ts";
-import { workshopFaults } from "../../../harness/checks/engine/player-text-words.check.ts";
-import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
-import lookAlike, { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import cardWordsCheck from "../../../packages/lint/src/card-words.ts";
+import { workshopFaults } from "../../../packages/lint/src/player-text-words.ts";
+import type { WordsSeen } from "../../../packages/lint/src/look-alike.ts";
+import lookAlike, { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { cardFxOf } from "../mechanics/line/data.ts";
 import { COUNTS, clauseWords } from "../mechanics/line/effects.ts";
 import { PART_KEYS, card, part } from "../content/keys.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { POOL, lineDataOf } from "../mechanics/line/cards.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { line } from "../mechanics/line/index.ts";
@@ -27,7 +28,6 @@ import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { partWords } from "../mechanics/line/parts.ts";
 import { STYLE, GOD_TRICK_NAME, kindCount, lineCardText, lineRelicText, lineRules, numberWord, rulesAt, shareWord, symbolWords, trickOpWords } from "../mechanics/line/words.ts";
 import type { LineTuning } from "../mechanics/types.ts";
-import { ARMS } from "../mechanics/types.ts";
 import { read } from "./helpers/fight.ts";
 import { handUid, lineState, plantFight, plantHand, playIn } from "./helpers/fixture.ts";
 import { benchCard, benchGame, benchModule } from "./fixtures/words-bench.ts";
@@ -88,7 +88,7 @@ const sentences = (text: string): string[] => text.match(/(?:[^.]|\.(?=\d))+\./g
  * that explains a rule): its points, with a reader's count in the plan's words; its symbols; a reader's Block; a card
  * act. Every other sentence is core's own words for an operation or a keyword of its face (`coreSaid`).
  */
-const COUNT = `(?:for each blessing awake|${Object.values(COUNTS).filter((c) => c.noun !== true).map((c) => c.said).join("|")})`;
+const COUNT = `(?:for each blessing you hold|${Object.values(COUNTS).filter((c) => c.noun !== true).map((c) => c.said).join("|")})`;
 const SYMBOL = String.raw`(?:a|two|three|four|five) (?:spins?|grinds?|hand tricks?|flips?)`;
 const LINE_SENTENCE: readonly RegExp[] = [
   /^\+\d+ to the line\.$/,
@@ -98,9 +98,14 @@ const LINE_SENTENCE: readonly RegExp[] = [
   /^Add (?:half |twice |a \w+ of )?the Block of your grind tricks to the line\.$/,
   new RegExp(String.raw`^${SYMBOL}(?:(?:, | and )${SYMBOL})*\.$`, "i"),
   new RegExp(String.raw`^Gain [\d.]+ Block ${COUNT}\.$`),
+  new RegExp(String.raw`^Gain \d+ Block, plus [\d.]+ ${COUNT}\.$`),
   /^Your next spin trick this turn puts (?:one more spin|\w+ more spins) on the bar\.$/,
-  /^Your Block does not fall at the start of your next turn\.$/,
+  /^Your Block lasts another turn\.$/,
   /^Your first wipe-out this fight costs nothing\.$/,
+  /^Snap (?:a card|up to \w+ cards) from your hand\.$/,
+  /^(?:One|Two) of each kind\.$/,
+  /^Gain \d+ Block for each too\.$/,
+  /^Ride: the same again\.$/,
 ];
 
 /** Core's own words for each operation of a card's face at a tier that is no line operation, and for its keywords. */
@@ -112,7 +117,7 @@ function coreSaid(g: Game, c: CardDef, tier: number): string[] {
 }
 
 /** The registry's words for each clause of a card at a tier (effects.ts), a sentence each; and for one whose points are said with the card's own, for what else it does. */
-const clausesSaid = (g: Game, c: CardDef, tier: number): string[] => (cardFxOf(c)?.fx[tier > 0 ? 1 : 0] ?? []).flatMap((x) => (x.do.length > 1 && x.do[0]!.act === "points" && x.do[0]!.per !== undefined ? [x, { ...x, do: x.do.slice(1) }] : [x])).flatMap((x) => sentences(clauseWords(x, c.type === "habit", lineTuning(g).bargain)));
+const clausesSaid = (g: Game, c: CardDef, tier: number): string[] => (cardFxOf(c)?.fx[tier > 0 ? 1 : 0] ?? []).flatMap((x) => (x.do.length > 1 && x.do[0]!.act === "points" && x.do[0]!.per !== undefined ? [x, { ...x, do: x.do.slice(1) }] : [x])).flatMap((x) => sentences(clauseWords(x, c.type === "habit")));
 
 /** Each sentence of a card's words that is neither the line's own form, nor a clause's, nor core's words for its face: empty when LN495 holds. */
 const unsaid = (g: Game, c: CardDef, tier: number): string[] => sentences(textOf(g, c, tier)).filter((s) => !clausesSaid(g, c, tier).includes(s) && !LINE_SENTENCE.some((re) => re.test(s)) && !coreSaid(g, c, tier).includes(s));
@@ -140,7 +145,7 @@ describe("the small words every screen reads", () => {
 
 // ---- a card's words ----------------------------------------------------------------------------------------------------
 
-/** The bench's words at tiers 0 and 1 in the session arm. */
+/** The bench's words at tiers 0 and 1. */
 const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
   plain: ["+6 to the line.", "+6 to the line."],
   plain_block: ["+4 to the line. Gain 4 Block.", "+4 to the line. A hand trick. Gain 4 Block."],
@@ -155,7 +160,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
     "+3 to the line. A spin. Your next spin trick this turn puts two more spins on the bar.",
   ],
-  crust: ["Two grinds. Gain 6 Block. Your Block does not fall at the start of your next turn.", "Two grinds. Gain 6 Block. Your Block does not fall at the start of your next turn."],
+  crust: ["Two grinds. Gain 6 Block. Your Block lasts another turn.", "Two grinds. Gain 6 Block. Your Block lasts another turn."],
   hang: ["+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.", "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing."],
   spin_reader: ["+3 to the line, plus 3 for each other spin on the bar. A spin.", "+3 to the line, plus 3 for each other spin on the bar. A spin."],
   grind_wall: ["A grind. Gain 3 Block for each other grind on the bar.", "Two grinds. Gain 3 Block for each other grind on the bar."],
@@ -164,15 +169,15 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+2 to the line, plus 4 for each other grind on the bar. A grind and a hand trick. Gain 2 Block.",
   ],
   flip_reader: ["+3 to the line, plus 5 for each other flip on the bar. A flip.", "+3 to the line, plus 5 for each other flip on the bar. A flip. Draw 1 card."],
-  grip_reader: ["+2 to the line, plus 4 for each other hand trick on the bar you hold a Grip for. A hand trick.", "+2 to the line, plus 4 for each other hand trick on the bar you hold a Grip for. A hand trick."],
+  grip_reader: ["+2 to the line, plus 4 for each other hand trick you have a Grip for. A hand trick.", "+2 to the line, plus 4 for each other hand trick you have a Grip for. A hand trick."],
   grip_wall: [
-    "+3 to the line. A hand trick. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
-    "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
+    "+3 to the line. A hand trick. Gain 2 Block for each other hand trick you have a Grip for.",
+    "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick you have a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
   ride_reader: ["+2 to the line, plus 8 for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
   block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
-  god_reader: ["+3 to the line, plus 3 for each blessing awake.", "+3 to the line, plus 3 for each blessing awake. Draw 1 card."],
+  god_reader: ["+3 to the line, plus 3 for each blessing you hold.", "+3 to the line, plus 3 for each blessing you hold. Draw 1 card."],
   debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
   burst: ["Exhaust. +4 to the line. A flip. Gain 1 energy.", "Exhaust. +4 to the line. A flip. Gain 2 energy."],
   chassis: ["Gain 5 Block.", "Gain 5 Block. Draw 1 card."],
@@ -184,12 +189,6 @@ describe("a card's words, from its line data and its face", () => {
     const keys = Object.values(bench.content.cards).map((c) => c.name);
     expect(keys.sort()).toEqual(Object.keys(BENCH_WORDS).sort());
     for (const [k, w] of Object.entries(BENCH_WORDS)) expect([k, benchText(k, 0), benchText(k, 1)]).toEqual([k, ...w]);
-  });
-
-  it("the codex arm counts blessings held, where the session arm counts them awake (11.6)", () => {
-    const codex = benchGame({ bargain: "codex" });
-    expect(benchText("god_reader", 0, codex)).toBe("+3 to the line, plus 3 for each blessing you hold.");
-    expect(benchText("debt_reader", 0, codex)).toBe(BENCH_WORDS["debt_reader"]![0]);
   });
 
   it("the words follow the card's data: a number moved on a face, a symbol added, a reader's step or count changed moves its words", () => {
@@ -217,10 +216,10 @@ describe("a card's words, from its line data and its face", () => {
     const said = (n: number) => (noun: (k: number) => string) => `${n}${noun(n) === "" ? "" : ` ${noun(n)}`}`;
     expect(trickOpWords("trick", 9, said(9))).toBe("+9 to the line");
     expect(trickOpWords("windUp", 1, said(1))).toBe("your next spin trick this turn puts one more spin on the bar");
-    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block does not fall at the start of your next turn");
+    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block lasts another turn");
     expect(trickOpWords("deathGrip", 1, said(1))).toBe("your first wipe-out this fight costs nothing");
     // The same clauses, as sentences, are the card's own words.
-    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block does not fall at the start of your next turn.");
+    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block lasts another turn.");
   });
 
   it("the line words the cards that carry its data; a card of no kind it plays (junk) is the chassis's", () => {
@@ -253,6 +252,19 @@ describe("content.card-words: a card's words fit its face", () => {
     const v = await cardWordsCheck.run(g, ctx);
     expect(v.state, v.evidence).toBe("pass");
     expect(v.value).toBeLessThanOrEqual(TARGETS["cards.words"].value);
+  });
+
+  // 2026-12-22, played: a wordy card's picture was a strip in a full hand. Measured on the page with eight cards held at
+  // 1440 by 810, every rule of up to this many letters leaves its card a picture 48 px tall or more.
+  const LETTERS = 110;
+  it("the pack: every offered card's words leave it a picture in a full hand", async () => {
+    const game = await pack();
+    const said = (Object.keys(POOL) as CardKey[])
+      .map((k) => game.content.cards[card(k)]!)
+      .filter((c) => c !== undefined && c.rarity !== "special")
+      .flatMap((c) => [0, 1].map((tier) => cardTextAt({ game, combat: null }, c, tier).replace(/[[\]]/g, "")));
+    expect(said.length).toBeGreaterThan(300);
+    expect(said.filter((t) => t.length > LETTERS)).toEqual([]);
   });
 });
 
@@ -315,12 +327,13 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const d = cardDefOfKey(c.reader);
       const n = counts[d.reader!.count]!;
       const said = /^\+(\d+) to the line, plus ([\d.]+) for each /.exec(text);
-      const share = /^Add half the Block of your grind tricks to the line\./.test(text) ? 0.5 : null;
-      const blockSaid = /Gain ([\d.]+) Block for each /.exec(text);
-      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : share !== null ? Math.floor(share * n) : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
+      const leans = /^\+(\d+) to the line, plus the Block of your grind tricks\./.exec(text);
+      // "Gain 5 Block, plus 4 for each …" is the card's own Block and the reader's in one sentence.
+      const blockSaid = /Gain (?:(?<own>\d+) Block, plus )?(?<per>[\d.]+)(?: Block)? for each /.exec(text)?.groups;
+      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : leans !== null ? Number(leans[1]) + n : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
       const blockGot = read(g, s).enc.player.block - block;
       const ownBlock = sentences(text).reduce((sum, x) => sum + Number(/^Gain (\d+) Block\.$/.exec(x)?.[1] ?? 0), 0);
-      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + (blockSaid === null ? 0 : Number(blockSaid[1]) * n)]);
+      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + Number(blockSaid?.["own"] ?? 0) + Number(blockSaid?.["per"] ?? 0) * n]);
     }
   });
 
@@ -344,53 +357,44 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
 // ---- the parts ------------------------------------------------------------------------------------------------------------
 
 describe("the parts' words", () => {
-  it("each of the first fourteen says what it does at the line's numbers, in a player's words, in each arm", () => {
-    const at = (arm: LineTuning["bargain"]) => PART_KEYS.slice(0, 14).map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
-    expect(at("session")).toEqual([
+  it("each of the first fourteen says what it does at the line's numbers, in a player's words", () => {
+    const words = PART_KEYS.slice(0, 14).map((k) => partWords(k, LINE_TUNING));
+    expect(words).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
-      "Each flip saves one more symbol from decay.",
-      "Start each fight with 1 Grip.",
-      "Gain 2 Block for each grind you put on the bar.",
-      "Every landing deals a tenth more for each blessing awake.",
-      "Every trick adds 1 more to the line for each blessing awake.",
-      "Start each fight with 8 Block.",
-      "Your first trick each turn adds 4 more to the line.",
-      "Gain 2 Block for each spin you put on the bar.",
-      "Gain 3 Block at the start of each turn.",
-      "After you ride on, draw 1 more card next turn.",
-      "Gain 7 Block for each Ultimate you land.",
-      "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride on this line.",
-    ]);
-    const codex = at("codex");
-    expect([codex[4], codex[5], codex[13]]).toEqual([
-      "Gain 2 more energy on each fight's first turn.",
+      "When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays.",
+      "Start each fight with 2 Grip, and 1 more for every three hand tricks in your deck.",
+      "Gain 4 Block for each grind you put on the bar.",
+      "Every landing deals a tenth more for each blessing you hold.",
       "Every trick adds 1 more to the line for each blessing you hold.",
-      "Your longest kind adds twice as much for each turn the line rode.",
+      "If you end your turn with no Block, gain 10.",
+      "Your first trick each turn adds 6 more to the line for each energy of its printed cost.",
+      "Gain 3 Block for each spin you put on the bar.",
+      "Each turn, gain 1 Block for every card your deck is short of 20.",
+      "Draw 3 more cards on the first turn of a fight, and after every ride.",
+      "Gain 20 Block for each Ultimate you land.",
+      "Gain 15 Block when you land three kinds, and 40 when you land all four.",
+      "Every landing deals 10 more, and 20 more for each ride on this line.",
     ]);
-    for (const arm of ARMS) {
-      expect(workshopFaults(at(arm).map((text, i) => ({ where: `relics.${PART_KEYS[i]}.says`, text })))).toEqual([]);
-      for (const text of at(arm)) expect([text, text.match(GONE)?.[0] ?? null, stacked(text)]).toEqual([text, null, []]);
-    }
+    expect(workshopFaults(words.map((text, i) => ({ where: `relics.${PART_KEYS[i]}.says`, text })))).toEqual([]);
+    for (const text of words) expect([text, text.match(GONE)?.[0] ?? null, stacked(text)]).toEqual([text, null, []]);
   });
 
   it("a part's numbers are the tuning's: a number moved moves its words", () => {
-    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, foldedDeck: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
+    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
     const at = (k: PartKey) => partWords(k, t);
-    expect([at("bell_metal_bearings"), at("folded_deck"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
+    expect([at("bell_metal_bearings"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
       "The second trick of a kind you play in a turn puts two more symbols of that kind on the bar.",
-      "Each flip saves two more symbols from decay.",
-      "Every landing deals a fifth more for each blessing awake.",
+      "Every landing deals a fifth more for each blessing you hold.",
       "Gain 3 Block for each grind you put on the bar.",
-      "Every landing deals 5 more for each ride on this line.",
+      "Every landing deals 10 more, and 5 more for each ride on this line.",
     ]);
   });
 
   it("the line words each part as a relic by its id, at the game's tuning, and no other relic", () => {
     expect(line.relicText).toBe(lineRelicText);
     const relic = (id: string) => ({ id: relicId(id), name: id, rarity: "common" as const, passives: {} as never });
-    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Gain 3 Block at the start of each turn.");
-    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 5 } }), relic(part("toe_caps")))).toBe("Gain 5 Block at the start of each turn.");
+    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 20.");
+    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 15 } }), relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 15.");
     expect(lineRelicText(bench, relic("another_relic"))).toBeNull();
   });
 });
@@ -413,54 +417,41 @@ describe("the line's rules", () => {
     for (const k of ["line.last-rail", "line.dead-hang", "line.four-under", "line.lead"]) expect(rules.map((r) => r.id)).toContain(k);
   });
 
-  it("the spin rules say the landing's own multipliers, one to five spins, in each arm and at a spin spot", () => {
-    for (const arm of ARMS) {
-      const t = { ...LINE_TUNING, bargain: arm };
-      const rules = rulesAt(t);
-      const spin = rules.find((r) => r.id === "line.spin")!.text;
-      const spot = rules.find((r) => r.id === "line.spot-spin")!.text;
-      for (const n of [1, 2, 3, 4]) {
-        expect(spin).toContain(`×${Number(spinTimes(t, arm, n, false).toFixed(2))}`);
-        expect(spot).toContain(`×${Number(spinTimes(t, arm, n, true).toFixed(2))}`);
-      }
-      expect(spin).toContain(`Four spins is a 720: ×${Number(spinTimes(t, arm, 4, false).toFixed(2))}.`);
-      expect(spin).toContain(`Each spin past four adds ${Number((spinTimes(t, arm, 5, false) - spinTimes(t, arm, 4, false)).toFixed(2))}.`);
+  it("the spin rules say the landing's own multipliers, one to five spins, at a spin spot too", () => {
+    const t = LINE_TUNING;
+    const rules = rulesAt(t);
+    const spin = rules.find((r) => r.id === "line.spin")!.text;
+    const spot = rules.find((r) => r.id === "line.spot-spin")!.text;
+    for (const n of [1, 2, 3, 4]) {
+      expect(spin).toContain(`×${Number(spinTimes(t, n, false).toFixed(2))}`);
+      expect(spot).toContain(`×${Number(spinTimes(t, n, true).toFixed(2))}`);
     }
-    // 2026-12-19, LN605: the owner's figures in the session arm, as the rule says them.
+    expect(spin).toContain(`Four spins is a 720: ×${Number(spinTimes(t, 4, false).toFixed(2))}.`);
+    expect(spin).toContain(`Each spin past four adds ${Number((spinTimes(t, 5, false) - spinTimes(t, 4, false)).toFixed(2))}.`);
+    // 2026-12-19, LN605: the owner's figures, as the rule says them.
     expect(lineRules().find((r) => r.id === "line.spin")!.text).toBe("Spin multiplies a landing: ×1.25 for one spin, ×1.5 for two, ×1.75 for three. Four spins is a 720: ×4. Each spin past four adds 0.5.");
   });
 
-  it("the rules follow the switches: the codex arm's own rules, the god tricks, spin on every point", () => {
-    const ids = (t: LineTuning) => rulesAt(t).map((r) => r.id);
+  it("the rules follow the tuning, and are the game's own (core `rulesAt`)", () => {
     const text = (t: LineTuning, id: string) => rulesAt(t).find((r) => r.id === id)?.text;
-    const codex = { ...LINE_TUNING, bargain: "codex" as const };
-    expect(ids(codex)).toEqual(expect.arrayContaining(["line.length", "line.two-of-a-kind", "line.out-of-deck"]));
-    expect(ids(LINE_TUNING)).not.toEqual(expect.arrayContaining(["line.length"]));
-    expect(text(codex, "line.closing")).toContain("It passes your Block.");
-    expect(text(codex, "line.grip")).toContain("Grip lasts until you land.");
-    expect(text(codex, "line.decay")).toContain("flips too");
-    expect(text(codex, "line.length")).toBe("Your longest kind adds to a landing. Each of its symbols adds 4 times its length. Each adds 6 more if another kind is on the bar, and 28 more for each turn the line rode.");
     expect(text(LINE_TUNING, "line.landing")).toContain("The multiplier works on the points of tricks.");
     // LN665, LN666: the additions, said at the tuning's numbers.
     expect(text(LINE_TUNING, "line.mix")).toBe("Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2.");
-    expect(text({ ...LINE_TUNING, closing: { first: 3, times: 2 } }, "line.closing")).toContain("3, then 6, 12, 24");
+    expect(text({ ...LINE_TUNING, closing: { ...LINE_TUNING.closing, first: 3 } }, "line.closing")).toContain("3, then 6, 12, 24");
+    const moved = benchGame({ closing: { ...LINE_TUNING.closing, first: 3 } });
+    expect(line.rulesAt!(moved)).toEqual(rulesAt({ ...LINE_TUNING, closing: { ...LINE_TUNING.closing, first: 3 } }));
   });
 
-  it("the line's rules at a game's tuning are the tuning's (core `rulesAt`)", () => {
-    const codex = benchGame({ bargain: "codex" });
-    expect(line.rulesAt!(codex)).toEqual(rulesAt({ ...LINE_TUNING, bargain: "codex" }));
-  });
 });
 
 // ---- the gods' words the line's rows name (the data is unit debt-hub's) ----------------------------------------------------
 
 describe("LN637: the blessings' names and words", () => {
-  it("no blessing is named Grip, none says Hold, and none is named Speed, in either arm", () => {
-    for (const arm of ARMS)
-      for (const b of blessingsOf(arm)) {
-        expect([arm, b.id, b.name]).not.toEqual([arm, b.id, expect.stringMatching(/\b(?:Grip|Speed)\b/i)]);
-        expect([arm, b.id, /\bHold\b/.test(b.says)]).toEqual([arm, b.id, false]);
-        expect([arm, b.id, stacked(b.says)]).toEqual([arm, b.id, []]);
-      }
+  it("no blessing is named Grip, none says Hold, and none is named Speed", () => {
+    for (const b of blessingsOf(DEBT_TUNING)) {
+      expect([b.id, b.name]).not.toEqual([b.id, expect.stringMatching(/\b(?:Grip|Speed)\b/i)]);
+      expect([b.id, /\bHold\b/.test(b.says)]).toEqual([b.id, false]);
+      expect([b.id, stacked(b.says)]).toEqual([b.id, []]);
+    }
   });
 });

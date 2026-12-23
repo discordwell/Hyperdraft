@@ -105,6 +105,13 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
   roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
   no_comply: { shove: .5, flips: 0, air: .3, ms: 700 }, bomb_the_hill: { grab: 'heel', air: .12, ms: 900 },
+  push: { shove: .5, air: .08, ms: 640 }, shrapnel: { grind: 'smith', ms: 1000 }, easy_come: { flips: 1, shove: .5, air: .5 }, too_easy: { act: 'nod' }, pop_out: { flips: 1, air: .64, ms: 900 }, no_pads: { grind: 'dark', ms: 1050 },
+  sweep_the_spot: { grind: 'nose', shove: .5, ms: 950 }, hold_my_drink: { grab: 'foot', air: .5 }, full_send: { turns: 1.5, air: .72, ms: 1200 }, seeing_stars: { act: 'bail', turns: .5, ms: 900 },
+  sleep_when_youre_dead: { act: 'brace' }, dominoes: { flips: 2, air: .56, ms: 900 }, say_yes: { act: 'raise' },
+  disaster: { turns: 1, grab: 'back', air: .6, ms: 1000 }, cover_shot: { turns: .5, grab: 'toe', air: .6 }, where_am_i: { turns: 1.5, air: .5, ms: 1000 }, on_a_roll: { turns: .5, grind: 'nose', air: .3 }, broken_record: { turns: 1, air: .34, ms: 1000 }, did_you_see_that: { act: 'raise' },
+  juggling_act: { flips: 3, air: .62, ms: 1050 }, steeze: { shove: .5, grab: 'back', air: .5 }, encore: { flips: 1, turns: .5, air: .58 }, fingerflip: { flips: 1, grab: 'nose', air: .5 }, gazelle_flip: { flips: 1, turns: 1, air: .68, ms: 1150 }, impossible: { flips: 0, shove: 1.5, air: .66, ms: 1050 }, nightmare_flip: { flips: 2, shove: .5, air: .58, ms: 950 },
+  eat_it: { act: 'bail', ms: 900 }, say_your_prayers: { act: 'plant', grab: 'both', ms: 1100 }, ledge_hog: { grind: 'board', ms: 1100 }, salad_grind: { grind: 'smith', ms: 1000 }, bluntslide: { grind: 'tail', shove: .5, ms: 1000 },
+  duck: { grab: 'both', air: .06, ms: 640 }, too_cool: { act: 'nod' }, bank_it: { act: 'raise' }, whiplash_claim: { act: 'bail', ms: 900 }, money_talks: { act: 'raise' }, manual: { act: 'slide', ms: 900 }, when_in_rome: { act: 'raise' }, not_yet: { act: 'look' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
   high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },

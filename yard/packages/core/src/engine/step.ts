@@ -20,13 +20,12 @@ import type { GameState } from "../state.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { defOf, encSim, faceOf } from "./lookup.ts";
+import { defOf, encSim } from "./lookup.ts";
 import { answersTo, giveAnswer } from "./answer.ts";
-import { cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
-import { drive } from "./interpreter.ts";
+import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
-import { applySetting, hubAtOf, mechAct, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
+import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
@@ -67,14 +66,14 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       return;
     }
     case "answer":
-      inBlock(es, "play", "answer", () => giveAnswer(es, action.enemy, action.card));
+      inBlock(es, "play", "answer", () => {
+        giveAnswer(es, action.enemy, action.card);
+        // A room's rule may send him off for it: with nobody left the room is cleared (rule 180).
+        settle(es);
+      });
       return;
     case "mech":
-      inBlock(es, "play", mechActName(es, action.id, action.payload), () => {
-        mechAct(es, action.id, action.payload);
-        settle(es);
-        drive(es);
-      });
+      inBlock(es, "play", mechActName(es, action.id, action.payload), () => actInTurn(es, action.id, action.payload));
       return;
     case "scryPlace":
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
@@ -167,7 +166,7 @@ export function playActionsOf(es: EncSim): Action[] {
       for (const w of ways) out.push({ t: "play", card: uid, target: w.target, ...(w.how === "" ? {} : { how: w.how }) });
       continue;
     }
-    const face = faceOf(es.game, es.run, uid);
+    const face = faceNow(es, uid);
     if (face !== null && needsTarget(face)) {
       for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {
@@ -260,10 +259,17 @@ function moduleProblem(game: Game, state: GameState, action: Action): string | n
   const enc = state.screen.enc;
   if (enc.outcome !== null || enc.phase !== "player") return null;
   if (enc.pending !== null) return "a choice is open: answer it first";
-  const es = encSim({ game, state, log: createLog(false) });
-  if (action.t === "endTurn") return payloadsOf(game).problem(es, action.payload);
+  return turnProblem(encSim({ game, state, log: createLog(false) }), action);
+}
+
+/**
+ * Why the module that has the say does not take this end of the turn, this act, or this play where it states `plays`, on
+ * the player's turn with no choice open; null where it takes it, and for an action no module has the say on.
+ */
+export function turnProblem(es: EncSim, action: Action): string | null {
+  if (action.t === "endTurn") return payloadsOf(es.game).problem(es, action.payload);
   if (action.t === "mech") return mechActProblem(es, action.id, action.payload);
-  if (action.t !== "play") return null;
+  if (action.t !== "play" || !modulesSay(es.game, action)) return null;
   if (action.how === "") return "a play that names nothing more has no how";
   return cannotPlay(es, action.card) ?? mechPlayProblem(es, action.card, { target: action.target, how: action.how ?? "" });
 }
@@ -346,11 +352,17 @@ function keyText(a: Action): string {
     case "takeCard":
     case "buyCard":
       return `${a.t}:${a.card}`;
+    case "tradeCard":
+      return `tradeCard:${a.give}:${a.card}`;
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;
+    case "takeThing":
+      return `takeThing:${a.at}`;
     case "letGo":
       return `letGo:${a.favor}`;
+    case "leavePiece":
+      return `leavePiece:${a.kind}`;
     case "removeCard":
     case "copyCard":
     case "upgrade":

@@ -37,6 +37,7 @@ import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
 import { AnswerSlot } from "./AnswerSlot.tsx";
+import { SecondMove } from "./SecondMove.tsx";
 import { answerFor } from "./answer.ts";
 
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
@@ -96,7 +97,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
-      tail={!m.enc.intentsHidden && !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : undefined}
+      tail={!justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : undefined}
     />
   );
 }
@@ -131,7 +132,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : "answer|"}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
+  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : "tail|"}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
@@ -139,7 +140,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const natural = el.offsetWidth;
     const k = Math.max(MIN_FIT, Math.min(1, slot.w / Math.max(1, natural)));
     const w = natural * k;
-    const left = slot.align === "end" ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
+    const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;
+    const left = slot.align === "end" || spills ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
     if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
       setFit({ key, left, k });
       return;

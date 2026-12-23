@@ -5,13 +5,14 @@ Common patterns for creating interceptors across all card sets.
 """
 
 import re
-from functools import lru_cache
 from typing import Callable, Optional, Any
+from src.engine import faults
+from src.engine.abilities import register_abilities
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
-    PendingChoice,
+    PendingChoice, has_ability,
     new_id
 )
 
@@ -34,6 +35,14 @@ def _mark_triggered_ability(
     interceptor.effect_fn = effect_fn
     if description and not interceptor.description:
         interceptor.description = description
+    return interceptor
+
+
+def aimed(interceptor: Interceptor) -> Interceptor:
+    """A triggered ability whose effect asks for its targets and does nothing else but act on them: they are chosen as it
+    goes on the stack (CR 603.3d), so ward sees them and the other side can answer; what is no target any more as it
+    resolves is left alone."""
+    interceptor.aims = True
     return interceptor
 
 
@@ -486,6 +495,7 @@ def make_attack_trigger(
 #   controlled by `obj.controller`. Fires at most once per `obj` per turn.
 # * make_expend_trigger(obj, n, effect_fn) — REACTs to EventType.EXPEND_4_REACHED
 #   or EXPEND_8_REACHED for `obj.controller`. `n` must be 4 or 8.
+from src.engine.rooms import cast_as, cost_of, doors
 from src.engine.blb_keywords import (
     make_valiant_trigger,
     make_expend_trigger,
@@ -739,6 +749,7 @@ def make_dynamic_pt_boost(
             try:
                 p_mod, t_mod = mod_fn(source, target, state)
             except Exception:
+                faults.tripped(state, source_id, "ability")
                 return InterceptorResult(action=InterceptorAction.PASS)
             mod = p_mod if component_idx == 0 else t_mod
             if mod == 0:
@@ -882,10 +893,12 @@ def make_cost_reduction(
                 if not condition_fn(state):
                     return False
             except Exception:
+                faults.tripped(state, source_id, "price")
                 return False
         try:
             return bool(applies_to(card, pid, state))
         except Exception:
+            faults.tripped(state, source_id, "price")
             return False
 
     def cost_handler(event: Event, state: GameState) -> InterceptorResult:
@@ -954,6 +967,12 @@ def make_cost_reduction(
 # is not offered, so it counters outright.
 # =============================================================================
 
+def _ability_on_stack(state: GameState, named: str):
+    """The ability on the stack that TARGET_CHOSEN names: a triggered one by its own id, an activated one by its source."""
+    game = getattr(state, '_game', None)
+    return next((i for i in game.stack.items if not i.card_id and named in (i.id, i.source_id if i.resolve_fn else None)), None) if game else None
+
+
 def counter_unless_paid(
     state: GameState,
     *,
@@ -996,7 +1015,9 @@ def counter_unless_paid(
             for item in game.stack.items:
                 if getattr(item, 'card_id', None) == spell_id and item.can_be_countered:
                     item.additional_data['exile_on_leave_stack'] = True
-        return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+        ability = _ability_on_stack(state, spell_id)
+        return [Event(type=EventType.COUNTER_SPELL,
+                      payload={'spell_id': spell_id, 'reason': reason, **({'ability_of': ability.source_id} if ability else {})},
                       source=source_id, controller=source.controller if source else None)]
 
     player = state.players.get(payer)
@@ -1032,9 +1053,12 @@ def counter_unless_paid(
 
     price = " and ".join(part for part in (mana_cost or "", f"{life} life" if life else "") if part)
     target = state.objects.get(spell_id)
+    ability = _ability_on_stack(state, spell_id)
+    aiming = state.objects.get(ability.source_id) if ability else None
+    what = f"{aiming.name}'s ability" if aiming else target.name if target else "your spell"
     return create_choice_and_resolve(
         state, choice_type="counter_unless_paid", player_id=payer,
-        prompt=f"Pay {price}, or {target.name if target else 'your spell'} is countered?",
+        prompt=f"Pay {price}? Otherwise {what} is countered",
         options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
         source_id=source_id, handler=answered,
         heuristic_pick=["pay" if player.life > life or not life else "decline"],
@@ -1123,7 +1147,8 @@ def make_granted_ward(
         duration='while_on_battlefield',
     )
     return _mark_triggered_ability(
-        interceptor, ward_effect, description="Ward trigger",
+        interceptor, ward_effect,
+        description=f"Ward {mana_cost}" if mana_cost else f"Ward—{custom_cost or f'Pay {life_cost} life'}",
     )
 
 
@@ -1213,6 +1238,8 @@ def make_shockland_setup(*, life_cost: int = 2):
             pc_player = land.controller if land is not None else controller_id
             player = st.players.get(pc_player) if pc_player else None
             life = getattr(player, 'life', 20) if player is not None else 20
+            if life < cost:  # nobody pays life they do not have (CR 119.4)
+                return [Event(type=EventType.TAP, payload={'object_id': source_id}, source=source_id)]
 
             # Heuristic: pay when comfortably above the tap-loss threshold.
             # We require life > cost + 3 so the AI doesn't drop itself into
@@ -1229,6 +1256,7 @@ def make_shockland_setup(*, life_cost: int = 2):
                 player_id=pc_player,
                 prompt=f"Pay {cost} life to keep this land untapped?",
                 options=[True, False],
+                says=(f"Pay {cost} life", "Tapped"),
                 source_id=source_id,
                 min_choices=1,
                 max_choices=1,
@@ -2214,6 +2242,7 @@ def create_modal_choice(
 # as part of the cast.
 
 
+from src.engine.targeting import legal_target_ids, target_id_groups  # noqa: E402  (re-export)
 from src.engine.spree import (
     SpreeMode,
     make_spree_setup as _engine_make_spree_setup,
@@ -2537,12 +2566,7 @@ def create_target_creature_choice(
                 continue
             if effect_fn is None:
                 continue
-            try:
-                produced = effect_fn(target_obj, st)
-            except Exception:
-                produced = []
-            if produced:
-                events.extend(produced)
+            events.extend(faults.effect(st, source_id, "ability", effect_fn, target_obj, st))
         return events
 
     callback_data = {'handler': _on_target_picked}
@@ -4501,10 +4525,10 @@ def make_top_n_land_pick(
 
     def _bottom_in_random_order(cids: list[str], st: GameState) -> None:
         """Bottom each card in ``cids`` (random order) onto the library."""
-        import random as _rnd
         from src.engine.pipeline._shared import _remove_object_from_all_zones
+        from src.engine.turn_state import _get_rng
         ordering = list(cids)
-        _rnd.shuffle(ordering)
+        _get_rng(st).shuffle(ordering)
         lib = st.zones.get(library_key)
         if lib is None:
             return
@@ -4563,7 +4587,7 @@ def make_top_n_land_pick(
                                 st.interceptors[it.id] = it
                                 obj.interceptor_ids.append(it.id)
                         except Exception:
-                            pass
+                            faults.tripped(st, obj.id, "ability")
 
         _bottom_in_random_order(others, st)
         return []
@@ -4784,7 +4808,7 @@ def make_hand_to_battlefield_choice(
             if actual_filter(cobj, state):
                 legal_ids.append(cid)
         except Exception:
-            continue
+            faults.tripped(state, source_id, "choice")
 
     if not legal_ids:
         return []
@@ -4900,7 +4924,7 @@ def reveal_top_n_with_distinct_filter(
         ``[]`` — the choice does the work. If the library is empty or
         ``n <= 0``, nothing happens.
     """
-    import random as _random
+    from src.engine.turn_state import _get_rng
 
     if n <= 0:
         return []
@@ -4950,6 +4974,7 @@ def reveal_top_n_with_distinct_filter(
             else:
                 ineligible_ids.append(cid)
         except Exception:
+            faults.tripped(state, source_id, "choice")
             ineligible_ids.append(cid)
 
     def _route_to_remainder(ids: list[str]) -> list[Event]:
@@ -4959,7 +4984,7 @@ def reveal_top_n_with_distinct_filter(
             return evs
         if remainder == 'bottom_random':
             order = list(ids)
-            _random.shuffle(order)
+            _get_rng(state).shuffle(order)
             lib = state.zones.get(f"library_{player_id}")
             if lib is None:
                 return []
@@ -5374,11 +5399,7 @@ def make_saga_setup(
         # Dispatch the chapter effect (if any).
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         # Final chapter -> sacrifice the Saga (unless the caller opted out
         # or the Saga has already left the battlefield).
         if (sacrifice_after_final
@@ -5408,11 +5429,7 @@ def make_saga_setup(
         new_events: list[Event] = []
         cb = handlers_by_chapter.get(chapter)
         if cb is not None:
-            try:
-                produced = cb(source_obj, state) or []
-            except Exception:
-                produced = []
-            new_events.extend(list(produced))
+            new_events.extend(faults.effect(state, saga_id, "chapter", cb, source_obj, state))
         if (sacrifice_after_final
                 and on_battlefield
                 and chapter >= int(live_final or 0)):
@@ -5668,13 +5685,8 @@ def make_warp_setup(
             try:
                 inner = inner_setup(obj, state) or []
                 interceptors.extend(inner)
-            except Exception as e:
-                # Don't crash the cast pipeline if the inner setup raises;
-                # log and continue. Matches existing engine resilience.
-                import logging
-                logging.getLogger(__name__).warning(
-                    "Warp inner_setup for %s raised: %s", obj.name, e
-                )
+            except Exception:
+                faults.tripped(state, obj.id, "ability")
 
         if is_warp_pending(obj):
             interceptor = schedule_warp_exile_for_object(state, obj, obj.controller)
@@ -6319,10 +6331,31 @@ _PREDEFINED_TOKENS = {'Treasure': (_treasure_rules, TREASURE_TEXT), 'Map': (_map
                       'Food': (_food_rules, FOOD_TEXT), 'Clue': (_clue_rules, CLUE_TEXT)}
 
 
+def make_prowess(obj: GameObject) -> Interceptor:
+    """Prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn." """
+    def noncreature(event: Event, state: GameState, creature: GameObject) -> bool:
+        if event.type not in (EventType.CAST, EventType.SPELL_CAST):
+            return False
+        caster = event.payload.get('caster') or event.payload.get('controller') or event.controller
+        return caster == creature.controller and CardType.CREATURE not in set(event.payload.get('types', []))
+
+    def grows(event: Event, state: GameState) -> list[Event]:
+        return [Event(type=EventType.PT_MODIFICATION,
+                      payload={'object_id': obj.id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'end_of_turn'},
+                      source=obj.id, controller=obj.controller)]
+
+    trigger = make_spell_cast_trigger(obj, grows, filter_fn=noncreature)
+    trigger.description = "Prowess: +1/+1 until end of turn"
+    return trigger
+
+
 def give_token_its_rules(token: GameObject, state: GameState) -> None:
-    """A Treasure, Map, Food or Clue has the rules text the game gives every one of its kind (CR 111.10), whichever card
-    made it: the pipeline calls this for a created token that came with none of its own."""
+    """What a created token has that came with no rules of its own, whichever card made it; the pipeline calls this. A
+    Treasure, Map, Food or Clue has the text the game gives every one of its kind (CR 111.10), and prowess does what
+    the word says."""
     from src.engine import CardDefinition, Characteristics
+    if has_ability(token, 'prowess', state):
+        register_abilities(token, state, lambda obj, _state: [make_prowess(obj)])
     kind = next((k for k in _PREDEFINED_TOKENS if token.characteristics.subtypes == {k}), None)
     if kind is None or token.characteristics.types != {CardType.ARTIFACT}:
         return
@@ -6399,10 +6432,10 @@ def resolving(state: GameState, name: str) -> Optional[GameObject]:
 
 
 def mana_value(obj: GameObject) -> int:
-    """The mana value of ``obj``'s printed mana cost ({X} counts 0)."""
+    """The mana value of ``obj``'s mana cost ({X} counts 0), of a room's by its doors."""
     import re
     total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+    for symbol in re.findall(r"\{([^}]+)\}", cost_of(obj)):
         total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
     return total
 
@@ -6414,34 +6447,6 @@ def target_ids(targets) -> list[str]:
     for entry in targets or []:
         flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
     return [getattr(t, 'id', t) for t in flat if t is not None]
-
-
-def target_id_groups(targets) -> list[list[str]]:
-    """The ids chosen for a spell's targets, one list per target requirement."""
-    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
-
-
-def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
-    """The ids of ``spell``'s chosen targets that its card's own
-    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
-
-    The stack makes this check only for an item that carries the
-    requirements, and a cast spell's item carries none
-    (``StackManager.cast_spell``, src/engine/stack.py), so a resolve that acts
-    on its targets reads them through this: a target that has left the
-    battlefield or the stack, or become illegal, is not in the list."""
-    from src.engine.targeting import Target, TargetingSystem, resolve_target_requirement_spec
-    if spell is None or spell.card_def is None:
-        return []
-    system = TargetingSystem(state)
-    legal: list[str] = []
-    prior: list[list[str]] = []
-    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
-        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
-        legal.extend(oid for oid in group if system.is_target_legal(
-            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
-        prior.append(group)
-    return legal
 
 
 def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
@@ -6502,7 +6507,7 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
                                     source=obj.id))
         return events
 
-    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
+    return [aimed(make_etb_trigger(obj, enters)), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
 
 
 def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
@@ -9893,12 +9898,22 @@ def becomes_creature(
     return []
 
 
-@lru_cache(maxsize=None)
-def every_creature_type() -> frozenset[str]:
-    """The creature types our cards print, for "all creature types"."""
-    from src.cards import ALL_CARDS
-    return frozenset(s for card in ALL_CARDS.values() if card.characteristics.types == {CardType.CREATURE}
-                     for s in card.characteristics.subtypes)
+# "All creature types": the types a card that has them all gets.
+CREATURE_TYPES = frozenset("""
+    Advisor Aetherborn Alien Ally Angel Ape Archer Archon Armadillo Artificer Assassin Avatar Badger Bard Bat Bear
+    Beast Beaver Berserker Bird Bison Boar Brushwagg Capybara Cat Centaur Citizen Cleric Clown Coward Coyote Crab
+    Crocodile Cyclops Demon Detective Devil Dinosaur Djinn Doctor Dog Dragon Drake Drix Druid Dryad Dwarf Elder
+    Eldrazi Elemental Elephant Elf Elk Eye Faerie Fish Fox Frog Fungus Giant Goat Goblin God Gorgon Gremlin
+    Griffin Hamster Harpy Hellion Hero Hippogriff Homarid Homunculus Horror Horse Human Hydra Hyena Illusion
+    Incarnation Insect Jellyfish Kangaroo Kavu Kirin Kithkin Knight Kor Kraken Lammasu Leech Lemur Leviathan
+    Lhurgoyf Lizard Lobster Mercenary Merfolk Minotaur Mite Mole Mongoose Monk Monkey Moogle Mount Mouse Mutant
+    Nightmare Ninja Noble Noggle Octopus Ogre Ooze Orc Otter Ouphe Ox Peasant Pegasus Performer Phoenix Phyrexian
+    Pilot Pirate Plant Platypus Porcupine Possum Qu Rabbit Raccoon Ranger Rat Rebel Rhino Rogue Salamander Samurai
+    Sand Satyr Scientist Scorpion Scout Seal Serpent Shaman Shapeshifter Shark Sheep Siren Skeleton Skunk Sloth
+    Snail Snake Soldier Sorcerer Specter Sphinx Spider Spirit Squirrel Survivor Symbiote Thrull Treefolk Troll
+    Turtle Unicorn Vampire Varmint Vedalken Villain Wall Warlock Warrior Weasel Weird Whale Wizard Wolf Wolverine
+    Worm Wurm Yeti Zombie
+""".split())
 
 
 def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
@@ -11561,6 +11576,18 @@ def is_door_unlocked(obj: GameObject, door_name: str) -> bool:
     return door_name in doors
 
 
+def _register_first_door(obj: GameObject, door: Any) -> None:
+    """The first door of a room that was cast as its second."""
+    from src.engine.activated import register_activated_ability
+
+    def unlock(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.UNLOCK_DOOR, payload={"object_id": o.id, "door_name": door.name}, source=o.id,
+                      controller=o.controller)]
+
+    register_activated_ability(obj, cost=door.cost, effect_fn=unlock, description=f"{door.cost}: Unlock {door.name}",
+                               sorcery_speed=True, precondition_fn=lambda o, st: not is_door_unlocked(o, door.name)).special = True
+
+
 def make_room_setup(
     *,
     door1_name: str,
@@ -11574,12 +11601,12 @@ def make_room_setup(
 
     On ETB the setup:
       1. Initializes ``obj.state.unlocked_doors = []``.
-      2. Fires an UNLOCK_DOOR event for ``door1_name`` (Door 1 enters
-         unlocked by default — cast-time door selection is engine gap).
+      2. Fires an UNLOCK_DOOR event for the door it was cast as
+         (``rooms.cast_as``), the first one when nobody cast it.
       3. Registers an UNLOCK_DOOR REACT interceptor that emits the door's
          unlock effect events whenever the matching door is unlocked.
-      4. Registers a sorcery-speed activated ability for door2_cost that
-         emits UNLOCK_DOOR for door2.
+      4. Registers, for each door, that its controller may unlock it for its
+         cost as a sorcery could be cast (a special action: no stack).
       5. Calls ``extra_setup`` for any extra interceptors (continuous
          statics, attack triggers, etc. — the second-half "passive" parts
          that aren't gated on unlock).
@@ -11659,9 +11686,13 @@ def make_room_setup(
             description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
-        )
+            precondition_fn=lambda o, st: not is_door_unlocked(o, door2_name),
+        ).special = True
+        first = next(iter(doors(obj)), None)
+        if first is not None:
+            _register_first_door(obj, first)
 
-        # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).
+        # As it enters, the door it was cast as is unlocked (a door's own "When you unlock this door" triggers on that).
         def _etb_filter(event: Event, st: GameState) -> bool:
             if event.type != EventType.ZONE_CHANGE:
                 return False
@@ -11679,7 +11710,7 @@ def make_room_setup(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
                     type=EventType.UNLOCK_DOOR,
-                    payload={"object_id": obj.id, "door_name": door1_name},
+                    payload={"object_id": obj.id, "door_name": as_cast.name if (as_cast := cast_as(obj)) else door1_name},
                     source=obj.id,
                     controller=obj.controller,
                 )],
@@ -11735,12 +11766,7 @@ def collect_evidence(player_id: str, n: int, state: GameState,
         obj = state.objects.get(cid)
         if obj is None or obj.card_def is None:
             continue
-        # Use mana_cost CMC if available; lands and 0-cost cards count as 0.
-        try:
-            mv = obj.card_def.characteristics.mana_cost_value()
-        except AttributeError:
-            mv = _approx_mana_value(obj.card_def.mana_cost or "")
-        candidates.append((mv, cid))
+        candidates.append((mana_value(obj), cid))
 
     candidates.sort(key=lambda x: -x[0])
     total = 0
@@ -11762,28 +11788,6 @@ def collect_evidence(player_id: str, n: int, state: GameState,
         )
         for cid in chosen
     ]
-
-
-def _approx_mana_value(mana_cost: str) -> int:
-    """Approximate the mana value of a cost string. Treats X as 0."""
-    if not mana_cost:
-        return 0
-    import re as _re
-    total = 0
-    for sym in _re.findall(r'\{([^}]+)\}', mana_cost):
-        s = sym.upper()
-        if s.isdigit():
-            total += int(s)
-        elif s in ('W', 'U', 'B', 'R', 'G', 'C', 'S'):
-            total += 1
-        elif s == 'X' or s == 'Y' or s == 'Z':
-            total += 0
-        elif '/' in s:
-            # Hybrid mana — counts as 1
-            total += 1
-        elif 'P' in s:
-            total += 1
-    return total
 
 
 # =============================================================================

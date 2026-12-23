@@ -15,7 +15,7 @@ import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { armOf } from "../mechanics/state.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { termsFor } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
@@ -23,12 +23,14 @@ import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
+import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
@@ -60,7 +62,7 @@ export function rulesTexts(g: Game): readonly string[] {
   };
   const blessings = (): string[] => {
     try {
-      return blessingsOf(armOf(g)).map((b) => b.says);
+      return blessingsOf(debtTuning(g)).map((b) => b.says);
     } catch {
       return [];
     }
@@ -98,7 +100,7 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
 /** What a plain card is, on its face's kind tag: a card that prints no symbol. */
-const PLAIN = "A plain card: it puts no symbol on the bar. Its points add after spin.";
+const PLAIN = "A plain card, not a trick: it puts no symbol on the bar. Its points add after the multiplier.";
 
 /** What a card that stays in play is, on its face's kind tag. */
 const STAYS = "A Style: it stays in play until the fight ends.";
@@ -147,7 +149,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  // What each moment looks like (beats.tsx), and what it sounds like (heard.ts).
+  cues: heard(cues),
   stage,
   // The gesture table (gestures.tsx): a card dragged onto the stage or its foe, the line dragged onto a foe to land,
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
@@ -163,10 +166,12 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
-  // The shell's nine sounds over one track (audio.ts).
+  // Its own sounds over one track (audio.ts).
   audio,
   // What she meets next is fetched behind the page (next.ts).
   nextPictures,
+  // Where a run stands and what beat her, for the runs the shell remembers (end.tsx).
+  runSaid,
   sent,
   hooks: null,
 };

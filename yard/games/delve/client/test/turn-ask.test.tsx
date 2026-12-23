@@ -12,9 +12,9 @@ import { App, ASK_WORDS } from "../../../../packages/shell/src/app/App.tsx";
 import { PartsContext, StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const was = (globalThis as { window?: unknown }).window;
 afterEach(() => {

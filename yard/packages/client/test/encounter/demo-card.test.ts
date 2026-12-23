@@ -3,7 +3,7 @@
 // wide tab, it hid the next tile too and ran off the screen's edge.
 
 import { describe, expect, it } from "vitest";
-import type { Box } from "../../src/encounter/Demo.tsx";
+import type { Box } from "../../src/encounter/showing.tsx";
 import { underTile } from "../../src/encounter/Demo.tsx";
 
 const cross = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

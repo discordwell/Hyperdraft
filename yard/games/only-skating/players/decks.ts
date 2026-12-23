@@ -19,8 +19,8 @@ import type { CardKey, PartKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
-import type { Arm, Bar, BarRead, BlessingId, Kind } from "../mechanics/types.ts";
-import { BLESSINGS_OF, KINDS, emptyBar, kindsOn, leadOf } from "../mechanics/types.ts";
+import type { Bar, BarRead, BlessingId, Kind } from "../mechanics/types.ts";
+import { BLESSINGS, KINDS, emptyBar, kindsOn, leadOf } from "../mechanics/types.ts";
 
 // ---- a card, read in a game ---------------------------------------------------------------------------------------------
 
@@ -181,10 +181,10 @@ export function kitParts(plan: PlanName, act: Act): PartKey[] {
   return [...own.slice(0, act === 1 ? 1 : 2), ...(act >= 3 ? (["night_wheels"] as const) : []), ...(act >= 4 ? (["gods_wheels", "cracked_deck"] as const) : [])];
 }
 
-/** The blessings a kit holds: two an act up to `act` (LN612), its own god's first (a plan's kind is its god), then the rest in the arm's order. */
-export function kitBlessings(arm: Arm, plan: PlanName, act: Act): { readonly id: BlessingId; readonly god: Kind }[] {
+/** The blessings a kit holds: two an act up to `act` (LN612), its own god's first (a plan's kind is its god), then the rest in their order. */
+export function kitBlessings(plan: PlanName, act: Act): { readonly id: BlessingId; readonly god: Kind }[] {
   const k = planKind(plan);
-  const all = (BLESSINGS_OF[arm] as readonly BlessingId[]).map((id) => ({ id, god: blessingDef(arm, id).god }));
+  const all = BLESSINGS.map((id) => ({ id, god: blessingDef(id).god }));
   const ordered = [...all.filter((b) => b.god === k), ...all.filter((b) => b.god !== k)];
   return ordered.slice(0, 2 * act);
 }
@@ -200,9 +200,9 @@ export const waiterPlan = (w: Waiter): PlanName => `strict-${w}`;
 
 /**
  * The census's decks: what each adds to the starter. `540-two-spins` is the 540 with its spins set to two
- * (players/forks.ts sets it by path); `long-rail` is read in the codex arm (LN646).
+ * (players/forks.ts sets it by path).
  */
-export const CENSUS = ["starter", "540", "540-two-spins", "dead", "two-540s", "long-rail"] as const;
+export const CENSUS = ["starter", "540", "540-two-spins", "dead", "two-540s"] as const;
 export type CensusDeck = (typeof CENSUS)[number];
 
 export const CENSUS_ADDS: Readonly<Record<CensusDeck, readonly string[]>> = {
@@ -211,7 +211,6 @@ export const CENSUS_ADDS: Readonly<Record<CensusDeck, readonly string[]>> = {
   "540-two-spins": ["five_forty" satisfies CardKey],
   dead: [CENSUS_DEAD],
   "two-540s": ["five_forty", "five_forty"] satisfies CardKey[],
-  "long-rail": ["long_rail" satisfies CardKey],
 };
 
 /** The spins the 540 prints in `540-two-spins`. */

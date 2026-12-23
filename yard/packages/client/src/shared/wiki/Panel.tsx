@@ -262,7 +262,7 @@ function CardPicture(props: { readonly id: string }) {
   const act = useSnap().obs?.run.act ?? 1;
   const face = printedCard(props.id);
   if (face === null) return null;
-  const up = face.upgrade === null ? null : { ...face, upgraded: true, cost: face.upgrade.to.cost, text: face.upgrade.to.text, upgrade: null };
+  const up = face.upgrade === null ? null : { ...face, upgraded: true, cost: face.upgrade.to.cost, text: face.upgrade.to.text, symbols: face.upgrade.to.symbols ?? face.symbols, upgrade: null };
   return (
     <div data-wiki-faces="" className="row" style={{ gap: 10, margin: "4px 0 10px" }}>
       <Card face={face} act={act} w={152} h={212} tip={false} />

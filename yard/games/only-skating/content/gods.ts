@@ -11,13 +11,14 @@
 // (types.ts `dueFlag`): the debt reads the Scab's before Block, the line reads the Kick's and the Catch's after the hit
 // (types.ts `HitFlag`). The Carver's is in his face: his hook is half again a plain Bailiff's.
 //
-// These are the Bailiffs at their face, as they stand in a room (Act 3's *The Bailiffs*). A debt's own Bailiff comes in
-// through the debt (mechanics/debt/bailiff.ts): it sets his health at his arrival (core `addEnemy`'s `hp`) and puts the
+// These are the Bailiffs at their face. One who stands in a room of his own (Act 3's *The Bailiffs*) is the act's, by the
+// debt's numbers: its health, and its first hit doubling each turn he stands. A debt's own Bailiff comes in through the debt (mechanics/debt/bailiff.ts): it sets his health at his arrival (core `addEnemy`'s `hp`) and puts the
 // rest of his hit, by act, by the blessings she held and doubling each turn he stands, on him as `dues` (types.ts
 // `STATUS`), over this face. The pack adds `bailiffDefs()` to its enemies.
 
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import { gods } from "../bible/story.ts";
+import { MANNER } from "../mechanics/debt/manner.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS, dueFlag } from "../mechanics/types.ts";
@@ -27,13 +28,8 @@ import type { FoeKey } from "./keys.ts";
 /** Each god's Bailiff, by the god's kind (content/keys.ts). */
 export const BAILIFF_OF: Readonly<Record<Kind, FoeKey>> = { spin: "bailiff_spin", grind: "bailiff_grind", hands: "bailiff_hands", flip: "bailiff_flip" };
 
-/** What each god's Bailiff does in its coin, as his trait says it from his first turn (2.8). */
-export const MANNER: Readonly<Record<Kind, string>> = {
-  spin: "His hook lands half again as hard.",
-  grind: "Before his hook lands, half your Block rots away.",
-  flip: "If his hook gets through, your flips save nothing this turn.",
-  hands: "If his hook gets through, you lose 1 Grip.",
-};
+/** What every Bailiff's hit does while he stands (`debt/bailiff.ts` `sizeHits`), as his trait says it from his first turn. */
+export const DOUBLES = "His hook doubles each turn he stands.";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -52,7 +48,7 @@ export function bailiffDefs(): readonly EnemyDef[] {
         name: bailiffName(k),
         hp: DEBT_TUNING.bailiff.hp[0],
         cycle: [move("Hook", "hook", hit(faceHit(k), dueFlag(k)))],
-        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: MANNER[k] }],
+        traits: [{ id: `collects_${k}`, name: cap(gods[k].name), says: `${MANNER[k]} ${DOUBLES}` }],
       },
       { debt: { god: k } },
     ),

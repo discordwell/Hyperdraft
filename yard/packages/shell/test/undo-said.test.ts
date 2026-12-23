@@ -12,6 +12,9 @@ describe("an undo", () => {
     const play = store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!;
     const name = store.nameOf(play.key);
     expect(store.press(play.key)).toBeNull();
+    // Regression (a player's look, 2026-12-22): the button named the step on the page after it, where its card had left the
+    // hand: "Takes back your last play: card 24, Coal Car.".
+    expect(store.undoName()).toBe(name);
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(store.getSnapshot().shell.announce).toEqual([`Taken back: ${name}.`]);
     // With nothing to take back it says nothing new.

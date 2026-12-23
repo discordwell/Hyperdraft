@@ -78,7 +78,7 @@ export const ACT_TWO_SCENES: Scene[] = [
   // line the join kept (content/told.ts `bossOpening`, LN306: "One more step and I’m in your cellar."), as before A4.
   {
     key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Mason", fight: true, names: { people: ["surveyor"], ...HOUSE },
-    opening: n("The Mason stands on the door, and Marl is tied up on the stair behind him."),
+    opening: n("The Mason stands on the door among his cut stone, and Marl is tied up on the stair behind him."),
     lines: [say("boss-2", "This stair comes up under your house. I'm nearly done."), say("player", "Let Marl go.")],
     close: n("He falls down his own stair."),
   },

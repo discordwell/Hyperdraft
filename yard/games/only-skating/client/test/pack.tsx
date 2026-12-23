@@ -10,7 +10,7 @@ import type { CardKey, FoeKey } from "../../content/keys.ts";
 import { CARD_KEYS, foe } from "../../content/keys.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
-import { armOf } from "../../mechanics/state.ts";
+import { DEBT_TUNING } from "../../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { play, read } from "../../test/helpers/fight.ts";
 
@@ -108,18 +108,18 @@ export function lay(s0: GameState, hand: readonly CardKey[], plays: readonly Car
 /** The uid of the first foe standing of a kind. */
 export const uidOf = (s: GameState, k: FoeKey): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid as number;
 
-/** The first blessing of a god in the game's arm (debt/blessings.ts). */
+/** The first blessing of a god (debt/blessings.ts). */
 export function blessingOfGod(god: Kind): BlessingId {
-  return blessingsOf(armOf(game)).find((b) => b.god === god)!.id;
+  return blessingsOf(DEBT_TUNING).find((b) => b.god === god)!.id;
 }
 
 /** The debt's run state after taking these blessings in act `act`, each a debt still owed (types.ts `DebtRun`). */
 export function owing(r: DebtRun, ids: readonly BlessingId[], act = 1): DebtRun {
-  const defs = blessingsOf(armOf(game));
+  const defs = blessingsOf(DEBT_TUNING);
   const god = (id: BlessingId): Kind => defs.find((b) => b.id === id)!.god;
   return {
     ...r,
-    blessings: ids.map((id, i) => ({ id, god: god(id), act, debt: i + 1, awake: false })),
+    blessings: ids.map((id, i) => ({ id, god: god(id), act, debt: i + 1 })),
     owed: ids.map((id, i) => ({ id: i + 1, god: god(id), blessing: id, act, from: "stash" as const })),
     nextId: ids.length + 1,
   };

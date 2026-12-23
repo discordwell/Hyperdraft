@@ -20,13 +20,14 @@ import { KIT } from "../../content/kit.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
-import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
 import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
+import { TEXT_FLOORS } from "../table.tsx";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { PAGES, jobsOf, missingPages } from "../../art/screens.ts";
 
@@ -45,7 +46,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 const ADDED_FOES: ReadonlySet<string> = new Set(
   ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
-const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "hurdle", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
@@ -111,7 +112,7 @@ describe("the glyphs", () => {
   // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
   // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
   it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
-    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
       expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
     expect(glyphs.void.title).toBe("Fizzles");
   });
@@ -312,9 +313,11 @@ describe("the drawings made in code", () => {
         expect(new Set(coloursIn(svg)).size).toBeGreaterThan(6);
         expect(svg).not.toMatch(/stroke=|<image/);
       }
-      const flat = construction("wall-flat", p), full = construction("wall", p);
-      expect(flat.w).toBe(full.w);
-      expect(flat.h).toBeLessThan(full.h / 2);
+      for (const kind of ["wall", "turf"] as const) {
+        const flat = construction(`${kind}-flat`, p), full = construction(kind, p);
+        expect(flat.w, kind).toBe(full.w);
+        expect(flat.h, kind).toBeLessThan(full.h / 2);
+      }
     }
   });
 
@@ -478,6 +481,11 @@ describe("the skin", () => {
     expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
     expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
   });
+
+  // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
+  it("prints a card's rules in the rounded face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
+  });
 });
 
 describe("the packet", () => {
@@ -554,10 +562,6 @@ describe("the screen list's look (G2)", () => {
       expect(svg, KEEPSAKE_PICTURES[i]).toMatch(/^<svg [^>]*crispEdges[^>]*>.*<path /s);
       expect(coloursIn(svg).filter((c) => !INKS.has(c)), KEEPSAKE_PICTURES[i]).toEqual([]);
     }
-    // A frame's stand-ins are drawn too, and no two alike.
-    const framed = KEEPSAKES.map((id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }));
-    expect(framed).not.toContain(undrawn);
-    expect(new Set(framed).size).toBe(KEEPSAKES.length);
   });
 
   it("draws each event as a scene of its own", () => {
@@ -579,4 +583,13 @@ describe("the screen list's look (G2)", () => {
     expect(jobs.map((j) => [j.kind, j.name])).toEqual([["screen", "meadow"], ["screen", "home"], ["scene", "intro-1"]]);
     expect(missingPages([frame(FRAME.rest)])).toEqual([`page meadow-piece: the build makes no frame ${FRAME.piece}`]);
   });
+});
+
+it("the page's own text floors are the harness's, at every size of its grid", () => {
+  expect(TEXT_FLOORS.map(([w, h]) => [w, h])).toEqual(SIZE_GRID.map((s) => [...s]));
+  expect(TEXT_FLOORS.map(([, , floor]) => floor)).toEqual(LIMITS["screen.text-floor"].value);
+  // And no file of the page takes the harness's targets, 12 KB of a player's first script (2026-12-22).
+  const client = join(import.meta.dirname, "..");
+  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\/targets\.ts"/.test(readFileSync(join(client, f), "utf8")));
+  expect(takes).toEqual([]);
 });

@@ -33,6 +33,7 @@ const SETS: readonly (readonly [string, MapRules])[] = [
   ["long and wide", { ...RULES, rows: 12, width: [2, 5] }],
   ["narrow, with a stop every path runs through", { ...RULES, rows: 8, width: [2, 3], spacing: { through: { 4: "rest" } } }],
   ["the game's own spacing", { ...RULES, rows: 7, spacing: { first: ["fight", "shop"], notTwice: ["elite"], from: { elite: 1 } } }],
+  ["a last fork that is a choice", { ...RULES, rows: 7, spacing: { beforeLast: ["rest", "shop", "study"], lastFork: "rest" }, counts: { shop: { least: 1, most: 3 } } }],
 ];
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919 + 1);
@@ -134,6 +135,28 @@ describe("the generator's promises, over many seeds", () => {
       const pool = Object.values(game.content.cases).filter((c) => c.tier === "normal" && c.act === 1).length;
       expect(new Set(fights.slice(0, pool)).size).toBe(Math.min(pool, fights.length));
     }
+  });
+});
+
+// MapSpacing.lastFork (Mothlight's road, 2026-12-22): a row of nothing but rests before the last fight made its fork a
+// choice between the same thing twice.
+describe("MapSpacing.lastFork: the last fork is a choice", () => {
+  const rules = (lastFork: boolean): MapRules => ({ ...RULES, rows: 7, spacing: { beforeLast: ["rest", "shop", "study"], ...(lastFork ? { lastFork: "rest" } : {}) } });
+  const ends = (m: MapState) => rowOf(m, 5).map((s) => ({ id: s.id, kinds: s.to.map((t) => m.stops.find((x) => x.id === t)!.kind) }));
+  const holds = (m: MapState) => ends(m).every(({ kinds }) => kinds.includes("rest") && (kinds.length === 1 || new Set(kinds).size > 1));
+
+  it("every way can still end on the kind it names, and every fork there leads to something else as well", () => {
+    for (const s of SEEDS) expect(holds(mapOf(mapGame(rules(true)), s)), `seed ${s}`).toBe(true);
+    expect(SEEDS.filter((s) => !holds(mapOf(mapGame(rules(false)), s))).length).toBeGreaterThan(SEEDS.length / 4);
+  });
+
+  it("names a stop that leads to none of the kind, and one that leads to nothing else", () => {
+    const game = mapGame(rules(true));
+    const m = SEEDS.map((s) => mapOf(game, s)).find((x) => ends(x).some(({ kinds }) => kinds.length > 1))!;
+    const row = (kind: string): MapState => ({ ...m, stops: m.stops.map((s) => (s.row === 6 ? { ...s, kind, case: null } : s)) });
+    const fork = ends(m).find(({ kinds }) => kinds.length > 1)!;
+    expect(mapFaults(game, row("shop"))).toContain(`${fork.id} leads to no rest before the last fight`);
+    expect(mapFaults(game, row("rest"))).toContain(`${fork.id} leads to nothing but rest before the last fight`);
   });
 });
 
@@ -245,6 +268,48 @@ describe("MapRules.apart: no fight stands beside or right after one with the sam
   });
 });
 
+describe('MapRules.apart "foe": no foe of a fight comes again in the next on a road', () => {
+  // Ask classic, 2026-12-23: Moult's Heap came alone and then beside a Widow, two line-ups and one beast twice running.
+  const room = (id: string, ...foes: string[]): CaseDef => ({ ...mkCase(id), enemies: foes.map((f) => ({ enemy: enemyId(f), cast: null, ownStep: null })) });
+  const pool = [room("n1", "heap"), room("n2", "heap", "widow"), room("n3", "crab"), room("n4", "crab", "gull"), room("n5", "eel"), room("n6", "eel", "eel")];
+  const rules: MapRules = { ...RULES, kinds: { ...KINDS, fight: { ...KINDS["fight"]!, does: { does: "fight", tier: "normal", cases: pool.map((c) => c.id) } } }, rows: 6, width: [2, 3], spacing: { first: ["fight"], notTwice: ["elite", "rest", "shop", "study"], from: { fight: 0, elite: 2, rest: 2, shop: 1, study: 1 } } };
+  const of = (r: MapRules): Game => {
+    const g = world({ cases: pool });
+    return { ...g, content: { ...g.content, map: r } };
+  };
+  const foes = (c: string | null): string[] => pool.find((x) => x.id === c)?.enemies.map((e) => e.enemy as string) ?? [];
+  const twice = (m: MapState): string[] => {
+    const byId = new Map(m.stops.map((s) => [s.id, s]));
+    const next = (id: string): MapStop[] => byId.get(id)!.to.flatMap((t) => (byId.get(t)!.case === null ? next(t) : [byId.get(t)!]));
+    return m.stops.filter((s) => s.case !== null).flatMap((s) => next(s.id).filter((x) => foes(x.case).some((f) => foes(s.case).includes(f))).map((x) => `${s.id} ${x.id}`));
+  };
+
+  it("where `true` lets one beast come twice running in two line-ups", () => {
+    const seeds = SEEDS.slice(0, 80);
+    expect(seeds.filter((s) => twice(mapOf(of({ ...rules, apart: true }), s)).length > 0).length).toBeGreaterThan(0);
+    const g = of({ ...rules, apart: "foe" });
+    for (const s of seeds) {
+      const m = mapOf(g, s);
+      expect(twice(m), `seed ${s}`).toEqual([]);
+      expect(mapFaults(g, m), `seed ${s}`).toEqual([]);
+    }
+  });
+
+  it("and a fight dealt as it is entered keeps to it", () => {
+    const g = of({ ...rules, apart: "foe", kinds: { ...rules.kinds, again: { does: { does: "fight", tier: "normal", cases: pool.slice(0, 5).map((c) => c.id) }, word: "Fight", weight: 0, dealt: "entered" } } });
+    const stops: MapStop[] = [
+      { id: "1a", row: 0, col: 0, kind: "fight", case: pool[0]!.id, to: ["2a"] },
+      { id: "2a", row: 1, col: 0, kind: "again", case: null, to: ["3a"] },
+      { id: "3a", row: 2, col: 0, kind: "fight", case: pool[2]!.id, to: ["4a"] },
+      { id: "4a", row: 3, col: 0, kind: LAST_STOP, case: null, to: [] },
+    ];
+    for (let n = 1; n <= 20; n++) {
+      const run = initialRun(g, { seed: seed(n), difficulty: "regular" });
+      expect(dealOnEntry(g, run, { act: 1, stops, at: "2a", taken: ["1a", "2a"], passed: [] }, stops[1]!), `seed ${n}`).toBe(pool[4]!.id);
+    }
+  });
+});
+
 describe("a kind declared only for a row every path runs through", () => {
   it("stands there though it is never drawn elsewhere (weight 0), with its own pool", () => {
     // HP-A: a game's spine stop (a cold open, a midpoint) is a kind of its own, weight 0 so no other row draws it; the
@@ -330,6 +395,17 @@ describe("the stops that wait (MapRules.waits)", () => {
     const on = (at: string | null) => ({ ...run(20), map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
     for (const kind of [LAST_STOP, "rest", "fight", "shop", "elite"]) expect(waitsAt(game, on("s0"), stop(kind)), kind).toBe(true);
     for (const kind of [LAST_STOP, "fight"]) expect(waitsAt(game, on(null), stop(kind)), `${kind}, the act's first`).toBe(false);
+  });
+
+  // Regression (2026-12-23): told by the act's number, the wait held a run that opens in Act 2 on a fight of its own
+  // (last-train's Slag Run) on its map, with no fight on the page.
+  it("waits at the first stop of an act come to from another where the game says acts, and never at a run's first", () => {
+    const game = mapGame({ ...RULES, waits: ["acts"] });
+    const on = (act: 1 | 2, at: string | null, closed: readonly string[]) => ({ ...run(20), act, closed, map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
+    expect(waitsAt(game, on(2, null, ["c"]), stop("fight"))).toBe(true);
+    expect(waitsAt(game, on(1, null, []), stop("fight")), "the run's first").toBe(false);
+    expect(waitsAt(game, on(2, null, []), stop("fight")), "the first of a run opened in Act 2").toBe(false);
+    expect(waitsAt(game, on(2, "s0", ["c"]), stop("fight")), "a stop after the first").toBe(false);
   });
 });
 

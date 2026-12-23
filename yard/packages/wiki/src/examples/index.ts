@@ -123,15 +123,15 @@ const exposedRounding: Example = {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        // Your Exposed drops to 1 at the end of your turn, before they act, and still counts: 8 x 1.5 = 12, and 7 x 1.5 =
-        // 10.5, rounded down (rules 47, 65, 74, 76).
-        { check: "intent", actor: "Sal", is: "Shakedown 15" },
+        // Your Exposed drops to 1 at the end of your turn, before they act, and still counts: 13 x 1.5 = 19.5, and 9 x 1.5 =
+        // 13.5, rounded down (rules 47, 65, 74, 76).
+        { check: "intent", actor: "Sal", is: "Shakedown 19" },
         { check: "intent", actor: "Goon", is: "Punch 13" },
-        { check: "incoming", is: 28 },
+        { check: "incoming", is: 32 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 38 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 34 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
     // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
     {
@@ -160,23 +160,25 @@ const hunchAndFloor: Example = {
     deck: [card("CrossRef", CROSS_REFERENCE), card("SweetTalk", SWEET_TALK), card("Snoop", SNOOP), card("CaseFile", CASE_FILE), card("Jab", JAB)],
     shuffles: [
       ["CrossRef", "SweetTalk", "Snoop", "CaseFile", "Jab"],
-      ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"],
+      ["Snoop", "CaseFile", "CrossRef", "SweetTalk"],
       ["Jab", "Snoop", "CaseFile", "CrossRef", "SweetTalk"],
     ],
     picks: [],
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }, { check: "incoming", is: 6 }] },
-    // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
+    // The smoke has a card off the first draw: the Jab stays on the deck.
+    { expect: [{ check: "hand", is: ["CrossRef", "SweetTalk", "Snoop", "CaseFile"] }, { check: "intent", actor: "scene", is: "Smoke: 4 damage to you" }, { check: "incoming", is: 4 }] },
+    // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild open the door, and the fire
+    // through it burns 8 at once; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 64 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Smoke: 6 damage to you" }] },
-    // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 8 at once.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 62 }] },
+    // With the door open the smoke is out of it, and the draw is five again.
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Jab", "Snoop", "CaseFile", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Flames: 8 damage to you" }, { check: "incoming", is: 8 }] },
+    // Lens, lens and book fit no open step: the Floor's wild is the window's first.
     endTurn("Snoop", "CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 54 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Flames: 10 damage to you" }, { check: "incoming", is: 10 }] },
-    // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [1, 3]] }, { check: "hp", is: 54 }] },
+    // Boot, lens, key and book: another Hunch, and the boot, the key and its wild are more than the window still asks.
     endTurn("Jab", "CrossRef"),
     { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 59 }, { check: "gold", is: 116 }] },
   ],
@@ -299,7 +301,7 @@ const bothAndPocket: Example = {
   ],
 };
 
-/** The Ashworth study: an optional step filled first, the Butler's meter, and a Rewrite that keeps the progress on its step. */
+/** The Ashworth study: an optional step filled first, the Butler's meter, and the Rewrite it ends in, which keeps the progress on its step. */
 const studyRewrite: Example = {
   id: "optional-rival-rewrite",
   title: "An optional step, a rival's meter, and a Rewrite",
@@ -307,34 +309,30 @@ const studyRewrite: Example = {
   setup: {
     ...regular,
     case: ASHWORTH_STUDY,
-    deck: [card("SweetTalk", SWEET_TALK), card("Duck", DUCK), card("Jab", JAB), card("CaseFile", CASE_FILE), card("Snoop", SNOOP)],
-    shuffles: [
-      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
-      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
-      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
-    ],
-    picks: [
-      { actor: "Goon", turn: 1, action: actionId("punch") },
-      { actor: "Goon", turn: 2, action: actionId("punch") },
-      { actor: "Goon", turn: 3, action: actionId("punch") },
-    ],
-    enemies: { Butler: 1, Goon: 2 },
+    deck: [card("SweetTalk", SWEET_TALK), card("Duck", DUCK), card("Jab", JAB), card("CrossRef", CROSS_REFERENCE), card("Gumshoe", GUMSHOE)],
+    shuffles: Array.from({ length: 5 }, () => ["SweetTalk", "Duck", "Jab", "CrossRef", "Gumshoe"]),
+    picks: [1, 2, 3, 4].flatMap((turn) => ["Goon", "Rung"].map((actor) => ({ actor, turn, action: actionId("punch") }))),
+    enemies: { Butler: 1, Goon: 2, Rung: 3, Driver: 4 },
   },
   script: [
-    { expect: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }] },
+    { expect: [{ check: "case", steps: [[0, 5], [0, 3]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }, { check: "intent", actor: "Butler", is: "Reach for the Bell: 1 Goon arrives" }] },
     play("Jab", "Goon"),
     { expect: [{ check: "enemyHp", enemy: "Goon", is: 12 }] },
     // The optional step goes first: it takes the key it needs, and the lips, which no step takes, are lost.
     { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
-    { afterEnemyTurn: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "meter", is: 1 }] },
-    // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down himself, still feeding the fire.
-    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens' }] },
-    endTurn("Snoop"),
-    // The lamps go down: the search now takes lens only, and keeps the 1 already on it.
-    { afterEnemyTurn: [{ check: "case", steps: [[1, 4], [0, 2]] }, { check: "meter", is: 2 }] },
-    // Case File shows lens and book; the rewritten step takes the lens, and the book, which no step takes, is lost.
-    endTurn("CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: [[2, 4], [0, 2]] }, { check: "meter", is: 3 }] },
+    { afterEnemyTurn: [{ check: "case", steps: [[0, 5], [0, 3]] }, { check: "meter", is: 0 }, { check: "enemies", are: ["Butler", "Goon", "Rung"] }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: "Feed the Fire: Advance 1" }] },
+    play("Jab", "Goon"),
+    // Cross-Reference shows lens, key and book and Gumshoe lens and key: the search takes four of them, and the book is lost.
+    endTurn("CrossRef", "Gumshoe"),
+    { afterEnemyTurn: [{ check: "case", steps: [[4, 5], [0, 3]] }, { check: "meter", is: 1 }] },
+    // The search filled, its call brings the driver.
+    endTurn("Duck"),
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [0, 3]] }, { check: "enemies", are: ["Butler", "Goon", "Rung", "Driver"] }] },
+    play("Jab", "Goon"),
+    endTurn("Duck"),
+    // The meter fills: the letter is in the fire, and the cabinet asks for books now, and keeps the 1 already on it.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [1, 4]] }, { check: "meter", is: 2 }] },
   ],
 };
 

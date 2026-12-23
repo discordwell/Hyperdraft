@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const yard = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -42,5 +45,5 @@ describe("the fire census", () => {
     const runsAlone = census(0);
     expect(Object.keys(withSampled()).sort()).toEqual(Object.keys(runsAlone).sort());
     for (const [list, ids] of Object.entries(runsAlone)) expect(withSampled()[list], list).toEqual(ids);
-  }, 120_000);
+  });
 });
