@@ -36,7 +36,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -206,9 +206,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
-  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
-  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
-  unlocked: "keys.jingle",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys are heard in his cell as it stands, and its
+  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and the spiders
+  // fading are heard as their own beats (the arrival, the captions).
+  unlocked: "gate.changes",
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
   // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
   watched: "thing.prized", fell: "thing.prized",
@@ -282,8 +283,11 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
 /** The pack's bosses, by enemy id. The client adds what it draws beyond the pack (its fixture's later bosses). */
 export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
 
-/** What comes into SCP-3125's room by a move of its own (client/skin/room-acts.ts), by its id. Their going is a beat's (client/beats.tsx). */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes" };
+/**
+ * What comes in the last fight by a move of its own, by its id: into SCP-3125's room (client/skin/room-acts.ts; their going
+ * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, and the door of the room, which opens.
+ */
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

@@ -57,6 +57,7 @@ import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
+import { filled, rising, useRises } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -678,7 +679,7 @@ export function EndGives(props: { readonly n: number; readonly from: number; rea
 }
 
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
-function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
+function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far it has stood up (door.tsx `useRises`). */ readonly up: number; /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
   const fig = thingFigure(x.uid);
   const full = Math.max(1, nerve);
@@ -691,7 +692,7 @@ function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright 
   const overW = over > 0 ? Math.round(8 + 18 * Math.min(1, over / (full / 2))) : 0;
   return (
     <span style={{ flex: 1, display: "flex", alignItems: "center", minWidth: 30 }}>
-      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
+      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ ...filled(up), flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
         <Fill share={fill} ink="var(--hp-fright)" />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
@@ -802,7 +803,8 @@ function useStood(arrived: boolean, box: Rect): boolean {
  * stands before the thing does (ui/presence.ts).
  */
 export function ThingLine(props: ThingLineProps) {
-  const x = props.thing;
+  const up = useRises(props.rises === true);
+  const x = rising(props.thing, up);
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
@@ -838,7 +840,7 @@ export function ThingLine(props: ThingLineProps) {
           {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
-          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} />
+          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
         </span>
         {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
         {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
