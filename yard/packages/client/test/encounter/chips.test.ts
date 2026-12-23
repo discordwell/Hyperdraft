@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView } from "@yard/core";
-import { actionId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
+import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -69,7 +69,7 @@ describe("an intent's chips", () => {
   });
 
   it("shows a card the blow brings only if it gets through as landing, or struck out while your Block stops it", () => {
-    const palm = { part: "junk", card: "chalked_palm", name: "Chalked Palm", to: "discard", through: true } as const;
+    const palm = { part: "junk", card: cardId("chalked_palm"), name: "Chalked Palm", to: "discard", through: true } as const;
     const hit = { part: "hit", how: "fist", hits: 1, perHit: 13, byThen: [] } as const;
     const chalk = { action: actionId("chalk"), name: "Chalk Your Palm", text: "", hesitate: false, nothing: null };
     const e = elite();
