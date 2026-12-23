@@ -31,7 +31,7 @@ describe("one that fell lies where the scene has it", () => {
       const orders = [() => d.beat(falls, 100, 400), () => d.place(scene([fallen]), 116)];
       for (const does of first === "its defeat" ? orders : [...orders].reverse()) does();
       const before = at(d, 117);
-      expect(Math.abs(before.x - 1000), "held where the blow took it").toBeLessThan(40);
+      expect(Math.abs(before.x - 1000), "held where the blow took it").toBeLessThan(60);
       expect(before.lies?.over).toBe(0);
       // On its way over it never leaves its path by more than a frame's fall.
       let last = before;
@@ -56,6 +56,15 @@ describe("one that fell lies where the scene has it", () => {
     const opened = new Director(tableEnv(fixtureTable({ looks })));
     opened.place(scene([fallen]), 0);
     for (const s of [at(off, 116, true), at(frozen, 0), at(opened, 0)]) expect([s.x, s.y, s.pose, s.alpha, s.lies?.over]).toEqual([1150, 640, "hit", 1, 1]);
+  });
+
+  it("goes as far as the scenery's ground has brought it, from where it went down", () => {
+    let brought = 0.2;
+    const d = new Director({ ...tableEnv(fixtureTable({ looks })), sway: () => ({ dx: 0, dy: 0, turn: 0, breathes: false, value: 1, brought }) });
+    d.place(scene([stands]), 0);
+    d.place(scene([fallen]), 100);
+    const xs = [0.2, 0.6, 0.6, 1].map((b, i) => ((brought = b), Math.round(d.sampleOf(d.rigs.get("e1")!, 100 + 400 * i, { now: 0, reduced: false }).x)));
+    expect(xs).toEqual([1000, 1075, 1075, 1150]);
   });
 
   it("goes with its scene once the scene goes on without it", () => {

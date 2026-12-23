@@ -414,8 +414,9 @@ export type Rig = {
   homeFrom: number;
   /** Until when one that went down and stays lies where it fell (`beat.lies`). */
   lies: number;
-  /** How it lies where the scene has it lie (StageFigure.lies), and how far over it is: 0 as it stood, 1 lying. */
+  /** How it lies where the scene has it lie (StageFigure.lies), from when and where it goes there, and how far over it is: 0 as it stood, 1 lying. */
   laid: Lies | null;
+  wentOver: { readonly t: number; readonly x: number; /** How far the ground had brought it by then (scenery.ts `Carry.brought`). */ had?: number } | null;
   readonly over: Channel;
   /** A fall into the pose cut to at `t0`, coming down from the pose before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
@@ -558,6 +559,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     homeFrom: Number.NEGATIVE_INFINITY,
     lies: Number.NEGATIVE_INFINITY,
     laid: null,
+    wentOver: null,
     over: new Channel(0),
   };
 }
@@ -994,6 +996,11 @@ export class Director {
       s = { ...s, rotation: s.rotation + on.rotation };
     }
     if (sway === null) return s;
+    const over = r.wentOver;
+    if (sway.brought !== undefined && over !== null && t >= over.t) {
+      over.had ??= Math.min(0.99, sway.brought);
+      s = { ...s, x: s.x - r.slot.at(t) + r.slot.final() - ((r.slot.final() - over.x) * (1 - sway.brought)) / (1 - over.had) };
+    }
     // The stride's own drawing, and where it lies, only while the figure does nothing else. Regression (played, 2026-12-21):
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
@@ -1092,6 +1099,7 @@ export class Director {
     this.name(r, f);
     r.kind = "down";
     r.laid = lies;
+    r.wentOver = { t: at, x: was.x };
     r.leaveAt = null;
     r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
