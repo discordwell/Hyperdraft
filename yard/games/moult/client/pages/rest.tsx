@@ -1,11 +1,8 @@
 // The place she sleeps, sitting up against a tree in the open: sleep there, or work on a card.
 
-import { useEffect } from "react";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { game } from "../../content/index.ts";
-import { restWith } from "../../mechanics/things.ts";
 import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
@@ -21,16 +18,13 @@ export function Rest(props: Props) {
   if (o === null || o.screen.view !== "board") return null;
   const { hp, maxHp } = o.run;
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
-  const { sleeps, upgrades } = restWith(game, { relics: o.run.relics.map((r) => r.relic) });
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
     <Page {...props} region="rest" picture={inAct("rest", props.model)} className="m-rest">
       <Heading>Rest</Heading>
       <div className="m-doings">
-        {!sleeps ? <Doing k={does("study")} on="study" glyph="rest" name="Go on" big="No sleep" says="And every card you have is upgraded." /> : <>
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
-        <Doing k={does("study")} on="study" glyph="upgrade" name="Upgrade" big={upgrades === 1 ? "1 card" : `${upgrades} cards`} says="For the rest of the run." />
-        </>}
+        <Doing k={does("study")} on="study" glyph="upgrade" name="Upgrade" big="1 card" says="For the rest of the run." />
       </div>
     </Page>
   );
@@ -62,9 +56,6 @@ const betterOf = (c: Parameters<typeof faceOf>[0]): CardFace => {
 export function Study(props: Props) {
   const { box, model } = props;
   const o = pageObs(model);
-  // Nothing to pick where she only passes a rest by: straight on.
-  const past = o?.screen.view === "study" && o.screen.upgrades.length === 0 && !restWith(game, { relics: o.run.relics.map((r) => r.relic) }).sleeps ? keyOf(model.legal, (a) => a.t === "finishStudy") : null;
-  useEffect(() => { if (past !== null) props.send({ kind: "act", key: past }); }, [past]);
   if (o?.screen.view !== "study") return null;
   const { left, upgrades, back } = o.screen;
   const cards = eachOnce(upgrades);
