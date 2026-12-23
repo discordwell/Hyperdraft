@@ -15,4 +15,4 @@
 .t-table[data-game=hearthstone] .t-read-name { color: #ffe6ae; font-size: 22px; }
 .t-table[data-game=hearthstone] .t-read-why { color: #ffb4a2; }
 .t-table[data-game=hearthstone] .t-read-terms { font-size: 15px; color: #cfd6ea; opacity: 1; } .t-table[data-game=hearthstone] .t-read-terms dt { color: #ffe6ae; }
-.t-table[data-game=hearthstone] .t-read .t-close { color: #f3ead6; }
+.t-table[data-game=hearthstone] .t-read[data-pinned] .t-read-name { padding-inline: 26px; }
