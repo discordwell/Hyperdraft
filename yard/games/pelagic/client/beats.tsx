@@ -481,6 +481,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return grew === undefined ? 0 : mechOf(grew)!.n;
   };
 
+  /** How hard the strike is that meets a guard at `i`: all of it but what those before took, however little this one has to lose. */
+  const comesTo = (i: number): number => {
+    const s = theirs.find((q) => q.met.some((x) => x.i === i));
+    const whole = ownOf(mechOf(kids[i])!).strike?.n ?? 0;
+    return Math.max(mechOf(kids[i])!.n, whole - (s?.met ?? []).reduce((sum, x) => sum + (x.i < i ? x.n : 0), 0));
+  };
+
   /** Whether the hit at `i` is a guard's own, back at the one whose strike it met. */
   const bitesBack = (i: number): boolean => {
     const x = kids[i];
@@ -684,7 +691,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.grown:
         return fish === null ? [] : [own(lv, "grown", fish)];
       case FALL_EV.guard:
-        return fish === null || foe === undefined ? [] : [...struck(lv, fish, foe, e.n, goesOn(i)), { beat: "sound", ...heardOnGuard(e.n, landedBefore(i)), instead: true }];
+        return fish === null || foe === undefined ? [] : [...struck(lv, fish, foe, e.n, goesOn(i)), { beat: "sound", ...heardOnGuard(comesTo(i), landedBefore(i)), instead: true }];
       case FALL_EV.bitten:
         return fish === null || foe === undefined ? [] : struck(lv, fish, foe, e.n, goesOn(i));
       case FALL_EV.missed:

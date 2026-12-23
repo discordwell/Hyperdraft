@@ -186,15 +186,23 @@ describe("a turn's end", () => {
     expect(guards + reached).toBeGreaterThan(20);
   });
 
-  // Regression (2026-12-23): 2 and 8 on a guard were one sound, the same take at the same pitch and strength.
-  it("tells a blow on a guard by what it takes, and no two of a turn after one another the same", () => {
+  // Regression (2026-12-23): 2 and 8 on a guard were one sound, the same take at the same pitch and strength. Its event says no more than the guard had to lose.
+  it("tells a blow on a guard by how hard the strike is, and no two of a turn after one another the same", () => {
     let heavy = 0;
     for (const st of ends) {
-      const heard = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.event.e === "mech" && c.cue.event.ev === "guard" ? c.beats.flatMap((b) => (b.beat === "sound" ? [{ n: (c.cue as { event: { n: number } }).event.n, b }] : [])) : []));
-      for (const [i, { n, b }] of heard.entries()) {
+      const met = new Set<string>();
+      const heard = st.laid.flatMap((c) => {
+        if (c.cue.t !== "event" || c.cue.event.e !== "mech" || c.cue.event.ev !== "guard") return [];
+        const { ref, n } = (c.cue.event.about?.own as { strike: { ref: unknown; n: number } }).strike;
+        // Whoever stands behind the first gets what is left of it.
+        const first = !met.has(String(ref));
+        met.add(String(ref));
+        return c.beats.flatMap((b) => (b.beat === "sound" ? [{ n, first, b }] : []));
+      });
+      for (const [i, { n, first, b }] of heard.entries()) {
         expect(b.instead).toBe(true);
-        expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
-        if (n >= HEAVY) heavy++;
+        if (first) expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
+        if (first && n >= HEAVY) heavy++;
         if (i > 0) expect([b.sound, b.rate], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate]);
       }
     }
