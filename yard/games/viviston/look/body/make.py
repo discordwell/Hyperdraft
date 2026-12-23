@@ -1,4 +1,5 @@
 # Another body for her, in one go: python look/body/make.py <name> <frame.png> [--shut <the same without openings.png>] [<what lies over it.png> ...]
+# Where her back is not whole yet, or there is no picture of her shut, `shut.py` makes both out of the painting.
 # `--shut` is where the leaves of her hatches are cut from (`look/hatch.ts`): `look/art/bays-<name>-shut.webp`. Without it the one that is there stays.
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
@@ -115,4 +116,4 @@ def main():
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 
-main()
+if __name__ == '__main__': main()

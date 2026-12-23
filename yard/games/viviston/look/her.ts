@@ -123,7 +123,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Draws them as they stand, with a mark on them for each container behind. */
   function leaves(): void {
     if (doors === null || recess === null) return; const [c, q] = doors, d = c.width / Math.max(1, w); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
-    for (const h of hatches) shut(q, h, closedHer, recess, stowed().flatMap((rack) => { const id = `box:${rack}`, p = places.get(id); if (p?.half === undefined || hatchAt([h], p) === undefined) return []; const far = golden[id]; return [{ room: { x: p.x, y: p.y, wide: 2 * p.half[0], high: 2 * p.half[1] }, paint: boxPaint(rack, racks), lit: Math.max(lit.get(id) ?? 0, parts.find((o) => o.id === id)?.lit ?? 0), ...(far === undefined ? {} : { gold: far }) }]; }));
+    q.save(); q.clip(outline); for (const h of hatches) shut(q, h, closedHer, recess, stowed().flatMap((rack) => { const id = `box:${rack}`, p = places.get(id); if (p?.half === undefined || hatchAt([h], p) === undefined) return []; const far = golden[id]; return [{ room: { x: p.x, y: p.y, wide: 2 * p.half[0], high: 2 * p.half[1] }, paint: boxPaint(rack, racks), lit: Math.max(lit.get(id) ?? 0, parts.find((o) => o.id === id)?.lit ?? 0), ...(far === undefined ? {} : { gold: far }) }]; })); q.restore();
   }
   /** They slide a little further in each picture. */
   function slide(): void { const now = performance.now(), dt = (now - late) / 1000; late = now; if (doors !== null && seen() && slides(hatches, goal, still ? 9 : Math.min(0.05, dt))) { leaves(); shine(); } }

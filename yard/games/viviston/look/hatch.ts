@@ -22,8 +22,8 @@ export function slides(all: readonly Hatch[], to: (h: Hatch) => number, dt: numb
 export type Behind = { readonly room: Room; readonly paint: string; readonly lit: number; readonly gold?: number };
 /** A mark, in dots, and how far apart two are. */
 const MARK = { wide: 30, high: 15, apart: 3.5 };
-/** A leaf goes so far on under her hide, and its edge lies so far under it when it is shut. */
-const UNDER = 18;
+/** A leaf goes on so far under her hide to the sides, above and below: the last opening under her strip is lower than the room in it. */
+const UNDER = { side: 18, over: 9, below: 32 };
 /** The shade that the edge of each opening throws on what lies in it, made once from her picture: her openings are clear in it. */
 export function rimsOf(her: HTMLImageElement, w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
@@ -34,13 +34,13 @@ const ease = (u: number): number => u * u * (3 - 2 * u);
 /** Draws one, behind her hide. */
 export function shut(g: CanvasRenderingContext2D, { room: { x, y, wide, high }, open }: Hatch, her: CanvasImageSource, rims: CanvasImageSource, behind: readonly Behind[]): void {
   if (open >= 1) return;
-  const half = wide / 2 + UNDER, t = y - high / 2 - UNDER / 2, h = high + UNDER, goes = ease(open) * (half + 2), rows = [...new Set(behind.map((b) => Math.round(b.room.y)))].sort((a, b) => a - b);
+  const half = wide / 2 + UNDER.side, t = y - high / 2 - UNDER.over, h = high + UNDER.over + UNDER.below, goes = ease(open) * (half + 2), rows = [...new Set(behind.map((b) => Math.round(b.room.y)))].sort((a, b) => a - b);
   g.save(); g.beginPath(); g.rect(x - half, t, 2 * half, h); g.clip();
   for (const side of [-1, 1] as const) {
     const l = side < 0 ? x - half : x, moved = side * goes;
     g.drawImage(her, l, t, half, h, l + moved, t, half, h);
     // Where the two meet: dark, and beside it the edge of the leaf in the light.
-    g.fillStyle = 'rgba(18,5,20,.8)'; g.fillRect(x + moved - (side < 0 ? 1.2 : 0), t, 1.2, h); g.fillStyle = 'rgba(255,206,216,.2)'; g.fillRect(x + moved + (side < 0 ? -2.6 : 1.2), t, 1.4, h);
+    g.fillStyle = 'rgba(28,6,26,.7)'; g.fillRect(x + moved - (side < 0 ? 1.2 : 0), t, 1.2, h); g.fillStyle = 'rgba(255,206,216,.2)'; g.fillRect(x + moved + (side < 0 ? -2.6 : 1.2), t, 1.4, h);
     for (const b of behind) {
       if (b.room.x < x !== side < 0) continue;
       const row = rows.indexOf(Math.round(b.room.y)), mx = x + moved + side * (MARK.wide + MARK.apart) / 2, my = y + (row - (rows.length - 1) / 2) * (MARK.high + MARK.apart), ml = mx - MARK.wide / 2, mt = my - MARK.high / 2;
