@@ -30,7 +30,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import type { DelveObs, Model, PaidNow, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
-import { KIT_RING } from "./skin.tsx";
+import { INK, KIT_RING, METAL } from "./skin.tsx";
 import { coinsIn } from "./stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
@@ -38,6 +38,8 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { STILL_CSS } from "./card.tsx";
 import { PHONE_BAR_CSS, PhoneKeepsakes, PhoneKit, PhoneOre } from "./phone/bar.tsx";
 import { phoneBar } from "./phone/pages.tsx";
+import { FRAMED } from "./frame/asked.ts";
+import { Frame } from "./frame/frame.tsx";
 
 /** A metal's name by its tier ("2" bluesilver). */
 export const metalName = (metal: number): string => TIER_NAMES[metal] ?? "ore";
@@ -52,6 +54,9 @@ export const metalInk = (metal: number): string | undefined => {
   const name = TIER_NAMES[metal];
   return name === undefined ? undefined : `var(--game-metal-${name})`;
 };
+
+/** The same ink itself, for what is drawn in blocks. */
+const metalHex = (metal: number): string => (METAL as Readonly<Record<string, string>>)[TIER_NAMES[metal] ?? ""] ?? INK.stone;
 
 /** The inks of a nugget of this metal, for the `ore` glyph. */
 export const oreInks = (metal: number): CSSProperties => {
@@ -298,6 +303,15 @@ export function TopBar(props: TopBarProps): ReactNode {
   const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
+  if (FRAMED)
+    return (
+      <>
+        <style>{phone ? `${STILL_CSS}\n${PHONE_BAR_CSS}` : STILL_CSS}</style>
+        <Flights model={model} />
+        {won.air}
+        <Frame o={o} size={{ w: rect.x + rect.w, h: rect.y + rect.h }} phone={phone} gold={run.gold - won.short("gold")} goldLine={GOLD_LINE} ore={ore.map((x) => ({ ...x, ink: metalHex(x.metal), words: oreWords(x.metal, x.n, x.dug) }))} kit={kit.map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id) }))} found={found ? <FoundSign o={o} phone={phone} /> : null} openDeck={() => send({ kind: "drawer", open: DRAWER.deck })} openStats={() => send({ kind: "drawer", open: DRAWER.stats })} />
+      </>
+    );
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (

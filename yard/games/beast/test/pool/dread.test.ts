@@ -729,13 +729,13 @@ describe("P-dread: the measuring player fires the Dread", () => {
   // small thing the stack it would double already runs it in, so the leaf rightly prices a fresh big thing over it.)
   it("Boo! at the Same Thing Creeped Out 5, not at its twin with none", () => {
     expect(plays(position("pair", ["boo"], [0, 5]))).toEqual(["boo@2"]);
-  }, 60_000);
+  });
 
   it("Night Terrors on the Same Thing Creeped Out 3, not on its twin with none", () => {
     expect(plays(position("pair", ["night_terrors"], [0, 3]))).toEqual(["night_terrors@2"]);
-  }, 60_000);
+  });
 
   it("Across the Hall from the moth Creeped Out 6, so the room gains its half", () => {
     expect(plays(position("moths", ["across_hall"], [0, 6, 0]))).toEqual(["across_hall@2"]);
-  }, 60_000);
+  });
 });

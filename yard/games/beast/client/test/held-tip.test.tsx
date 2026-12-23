@@ -84,7 +84,7 @@ describe("the words of what a held card is over", () => {
       }
     }
     if (w === 1728) expect(placed).toBeGreaterThan(ROOMS.length);
-  }, 540_000);
+  });
 });
 
 // Regression (Act 1 by finger, 2026-12-23): with a thing's words open, a drag of a card closed them and lifted nothing.

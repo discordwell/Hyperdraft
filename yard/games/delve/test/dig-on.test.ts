@@ -76,7 +76,7 @@ describe("dig on (rule course.dig-on)", () => {
     pages.forEach((s, i) => expect(offer(s) !== undefined, `act ${s.run.act}, ${kinds[i]}`).toBe(["open", "middle", "hollow", "vein"].includes(kinds[i]!)));
     // What the walk of this seed meets of the others moves with the map's dealing.
     expect(kinds).toEqual(expect.arrayContaining(["last", "none", "open", "vein"]));
-  }, 120_000);
+  });
 
   it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
     let s = after(1, 9);
@@ -92,7 +92,7 @@ describe("dig on (rule course.dig-on)", () => {
     }
     expect(offer(s)).toBeUndefined();
     expect(legalAction(game, s, KEY)).toBeNull();
-  }, 120_000);
+  });
 
   it("gives each place's ore in its seam's metal", () => {
     for (const act of [1, 2, 3]) {
@@ -101,7 +101,7 @@ describe("dig on (rule course.dig-on)", () => {
       expect([act, d.ore, d.metal]).toEqual([act, t.digOnOre[act - 1], t.seamMetal[act - 1]]);
       expect(oreIn(press(s, KEY), d.metal) - oreIn(s, d.metal)).toBe(d.ore);
     }
-  }, 120_000);
+  });
 
   // 2026-12-23: the price went by the act's digs, so the first two of Act 1 were taken in every run and none after them.
   it("costs more the louder the fight was, and each dig there more than the one before", () => {
@@ -118,7 +118,7 @@ describe("dig on (rule course.dig-on)", () => {
       (s.run.mech![NOISE] as unknown as NoiseRun).fight = 4 * noiseTuning(game).unit;
       expect(adds(s)).toEqual(price(4));
     }
-  }, 120_000);
+  });
 
   it("reads the last fight's own noise, as it went on to the act's count, and not its cell", () => {
     const seen = pages.filter((x) => x.run.act === 1 && offer(x) !== undefined);
@@ -131,7 +131,7 @@ describe("dig on (rule course.dig-on)", () => {
       expect(n.fight, `the act's fight ${i + 1}`).toBe(n.count - before - cell);
       expect(here(s).loud).toBe(fightHeard(game, s.run) + t.digOnOre[0]!);
     });
-  }, 120_000);
+  });
 
   // 2026-12-22: the players met the price only in the boss's fight, so what the page adds up is what steps in front of him.
   it("adds up on the page to the health the one who waits has in the boss's fight", () => {
@@ -149,7 +149,7 @@ describe("dig on (rule course.dig-on)", () => {
       const then = work(held, "", game).state;
       expect([act, read(then, game).enc.enemies[0]!.enemy, read(then, game).enc.enemies[0]!.maxHp]).toEqual([act, waitsIn(s.run)!.kind, shown]);
     }
-  }, 120_000);
+  });
 
   it("is taken by the test players after a quiet fight and left after a loud one, in every act", () => {
     for (const act of [1, 2, 3]) {
@@ -161,7 +161,7 @@ describe("dig on (rule course.dig-on)", () => {
       };
       expect([act, worth(2) > 0, worth(18) > 0]).toEqual([act, true, false]);
     }
-  }, 120_000);
+  });
 
   it("opens on a run saved on a reward before it was, and leaves what the pack held", () => {
     const s = after(1);
@@ -169,12 +169,12 @@ describe("dig on (rule course.dig-on)", () => {
     expect(held.on).toBeUndefined();
     const then = press(s, KEY).run.mech![COURSE] as CourseRun;
     expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1 } });
-  }, 120_000);
+  });
 
   // A run saved before the last fight's noise was kept goes on: its dig is priced as after a silent one.
   it("goes on in a run saved before a fight's noise was kept", () => {
     const s = after(1);
     delete (s.run.mech![NOISE] as unknown as NoiseRun).fight;
     expect([here(s).loud, adds(s)]).toEqual([1, [16, 2 * t.digOnHealth[0]!, 3 * t.digOnHealth[0]!]]);
-  }, 120_000);
+  });
 });
