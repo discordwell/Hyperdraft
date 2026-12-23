@@ -80,6 +80,8 @@ export function scrapes(s, nums, by) {
 
 /** So many spaces she goes this turn. still: 2 in the turn of a ram, 1 in the next, when the ship that rammed goes nowhere. grip: so many turns a Grapple holds her yet; she goes nowhere, and a swing waits. (A Full Burn took it on at first, and a second ram came before a swing of the other could be done: 23 December, after 9 of 28 rams there was no order that saved her.) */
 export const pace = (s) => (s.still === 1 || s.grip ? 0 : s.dash || s.speed)
+/** Under the upgraded Full Burn, the one that lets her swing: a ram does not stop her (duel.mjs, pushed). */
+export const drives = (s) => s.dash > 0 && !s.stuck
 const SWEEP = new Map() // the cells of a swing from her middle, by face and way
 /** What the mass leaves of her way: [the swing, the spaces ahead]. She stops before it, and with no room to swing she does not. p: { x, y, face }. */
 export function barred(mass, p, by, go) {
