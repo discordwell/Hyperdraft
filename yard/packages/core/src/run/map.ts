@@ -476,11 +476,11 @@ export function nextStops(map: Pick<MapState, "stops" | "at">, any = false): Map
   return any ? rowOf(map, here.row + 1) : here.to.map((id) => map.stops.find((s) => s.id === id)!);
 }
 
-/** Whether a relic opens the whole of the next row (`Economy` "anyStop"). */
+/** Whether a relic opens the whole of every next row (`Economy` "anyStop"). */
 const anyStop = (game: Game, run: RunState): boolean => economyValue(game, run, "anyStop") > 0;
 
 /** The stops this run may go to now (`nextStops`, with what its relics open); none for a run with no map. */
-export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, anyStop(game, run)));
+export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, run.map.open === true || anyStop(game, run)));
 
 /** How the map's routes go: how many there are, the fewest forks and kind forks one meets. A route is a way from the start to the last fight. */
 export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
@@ -876,6 +876,7 @@ export function travel(sim: Sim, stop: StopId): void {
   const s = openStops(game, run).find((x) => x.id === stop);
   if (s === undefined) throw new Error(`no path to ${stop}`);
   map.at = s.id;
+  delete map.open;
   map.taken.push(s.id);
   for (const o of rowOf(map, s.row)) {
     if (o.id === s.id) continue;
@@ -1164,14 +1165,14 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
-function reachable(map: Pick<MapState, "stops" | "at">, any: boolean): Set<StopId> {
+function reachable(map: Pick<MapState, "stops" | "at" | "open">, any: boolean): Set<StopId> {
   if (any) {
     const from = stopAt(map)?.row ?? -1;
     return new Set(map.stops.filter((s) => s.row > from).map((s) => s.id));
   }
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const seen = new Set<StopId>();
-  const todo = [...nextStops(map)];
+  const todo = [...nextStops(map, map.open)];
   while (todo.length > 0) {
     const s = todo.pop()!;
     if (seen.has(s.id)) continue;
