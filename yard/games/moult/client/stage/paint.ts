@@ -20,7 +20,7 @@ const PAD = 0.08;
 const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
 /** The leaf left bare round everybody, px, at a desk and on a phone: on blue and in the wood alike, what is dark or brown on them is lost otherwise. */
 const SPARED = [2.2, 1] as const;
-const WHOLE: Made = { done: 1, drawn: 1, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
+const WHOLE: Made = { done: 1, drawn: 1, hard: [1, 1], would: 0, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
 const FALLS = { right: 0.62, back: 0.17 };
 
@@ -155,6 +155,12 @@ uniform sampler2D uVellum; uniform sampler2D uPen; uniform bool uPenned; uniform
 uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; uniform vec3 uRing;
 // Cracked, numb, leaking.
 uniform vec3 uState; uniform float uPale; uniform float uLid;
+// How far she is cooked: her blue goes over to a boiled shell's red.
+uniform float uRed;
+// How far up her shell is hard, its blue and its gold; over it is what she has put on since. And how far up a card would take it.
+uniform vec3 uHard;
+/** How much of a thing done plate by plate from below is done here, when it has come so far up. */
+float upTo(float far, vec3 order, float first, float soft, float ragged) { return far <= 0.001 ? 0.0 : far >= 0.995 || order.g <= far + 0.004 ? 1.0 : first >= far - 0.002 ? 0.0 : smoothstep(-soft, soft, far - order.r + ragged); }
 // The line round one a card can go to: its colour, and its width in heights of the figure; where that is not 0, nothing but the line is drawn.
 uniform vec4 uAim;
 out vec4 o;
@@ -248,16 +254,31 @@ void main() {
   // Scraped off, it leaves its lines in the leaf, faint, for as long as anybody is there to see it.
   float gone = scraped(uDone.y - 1.0), trace = 0.3 * gone;
   if (uSketch == 3 ? texture(uOrder, vUv).r > 0.5 : uSketch > 0) { float ink = pen(vUv), k = c.a * uTone.z * mix(1.0, ink * trace, gone); o = vec4(mix(mix(leaf(), INK, ink), INK, gone), 1.0) * k; return; }
-  float laid = uDone.x >= 0.995 || order.g <= uDone.x + 0.004 ? 1.0 : first >= uDone.x - 0.002 ? 0.0 : smoothstep(-soft, soft, uDone.x - order.r + ragged);
+  float laid = upTo(uDone.x, order, first, soft, ragged), dry = upTo(uHard.x, order, first, soft, ragged), gilt = upTo(uHard.y, order, first, soft, ragged), would = uHard.z > uDone.x ? upTo(uHard.z, order, first, soft, ragged) : 0.0;
   float drawn = uDrawn >= 0.995 || order.g <= uDrawn + 0.004 ? 1.0 : 0.0;
   if (uFell.y > uFell.x) {
     // What has come off her: the plates that had their colour a moment ago, crumbling as they fall.
     if (c.a < 0.1 || order.g <= uFell.x + 0.004 || order.r > uFell.y || noise(vBody * 26.0) * 0.75 + noise(vBody * 9.0) * 0.35 < uFell.z * 1.15) discard;
-    o = vec4(full, 1.0);
+    o = vec4(dry < 0.5 ? mix(vec3(0.62, 0.73, 0.87), full, 0.2) : full, 1.0);
     return;
   }
   // Struck, it jumps as one piece, and its contour comes after it.
   if (line > 0.02 && (lag > 0.0 || uLag != vec2(0.0) || drawn < 1.0)) full = mix(plain(c), full, uLag == vec2(0.0) ? drawn : 0.0);
+  if (uRed > 0.0) {
+    float blue = smoothstep(0.015, 0.1, full.b - full.r), lit = dot(full, vec3(0.3, 0.5, 0.2));
+    full = mix(full, mix(vec3(0.34, 0.05, 0.03), vec3(0.95, 0.46, 0.28), smoothstep(0.08, 0.6, lit)), blue * clamp(uRed + 0.16 * (noise(vBody * 6.0) - 0.5) * (1.0 - uRed), 0.0, 1.0));
+  }
+  if (min(dry, gilt) < 1.0 || would > laid) {
+    // A new shell: the blue let down with white and laid thin on the vellum, its edges drawn and not yet gold.
+    vec3 pale = mix(vec3(0.4, 0.55, 0.79), vec3(0.71, 0.81, 0.92), smoothstep(0.12, 0.5, dot(full, vec3(0.3, 0.5, 0.2)))), under = leaf();
+    float gold = smoothstep(0.4, 0.54, (full.r - full.b) / max(full.r, 0.05)) * smoothstep(0.42, 0.55, light(c));
+    if (uRed > 0.0) pale = mix(pale, vec3(0.93, 0.68, 0.58), uRed);
+    // Her face and her hair have no shell: they are let down in their own colour.
+    pale = mix(mix(full, under, 0.5), pale, max(gold, smoothstep(-0.03, 0.05, max(full.b - full.r, (full.r - full.b) * uRed - 0.1))));
+    pale = mix(mix(pale, under, 0.16 + 0.22 * noise(along * vec2(5.0, 22.0))), INK, 0.85 * max(pen(vUv), 0.6 * gold));
+    full = mix(pale, mix(full, mix(full, vec3(0.16, 0.2, 0.42), gold), 1.0 - gilt), dry * laid);
+    if (would > laid) { full = mix(under, pale, 0.62); laid = max(laid, would); }
+  }
   vec3 skin = leaf(), draft = mix(skin, INK, pen(vUv) * (1.0 - 0.45 * step(0.001, uDone.y)));
   float n = uState.y * smoothstep(0.3, 0.4, vBody.x / uSize.x + (noise(vBody * 20.0) - 0.5) * 0.1);
   full = mix(full, vec3(dot(full, vec3(0.32, 0.5, 0.18))) * 1.05 + 0.03, n * 0.92);
@@ -535,6 +556,8 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.activeTexture(g.TEXTURE0);
     g.uniform2f(p.u("uLag"), (m.lag[0] * way) / wide, -m.lag[1] / def.tall);
     g.uniform2f(p.u("uSize"), wide, def.tall);
+    g.uniform1f(p.u("uRed"), l.red ?? 0);
+    g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
   }
   function mesh(p: Program, l: Look, t: number, pad = BOOK ? PAD : 0): void {

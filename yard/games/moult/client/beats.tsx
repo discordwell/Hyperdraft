@@ -14,7 +14,7 @@ import { atOyster } from "./audio/cues.ts";
 import type { Shape } from "./engine.tsx";
 import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
-import { COMES, HERS, LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
+import { COMES, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -41,6 +41,8 @@ function actorOf(block: Block<GameEvent>, within: Within, at: At): number | null
   const row = at.view.encounter?.enemies ?? [];
   return (row[Math.max(0, acts.indexOf(block))] ?? row.at(-1))?.uid ?? null;
 }
+/** How much of her Shell is still on from last turn. */
+const oldOf = (o: At["obs"] | undefined): number => (viewOf(fightOf(o) ?? {}) as { readonly old?: number } | null)?.old ?? 0;
 const foeAt = (uid: number, at: At) => [at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? []).find((e) => e.uid === uid) ?? null;
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
@@ -265,7 +267,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return told(e, at);
     case "turnStarted":
       if (e.turn === 1) return [];
-      return [{ beat: "turn", who: HERO }];
+      return [{ beat: "turn", who: HERO }, ...(at.level !== "off" && oldOf(at.obs) > oldOf(at.before) ? [own("hardens", HERO, HARDENS.ms - 40)] : [])];
     // What she takes or buys goes to the bar (pages/goes.tsx), and an oyster shuts on it.
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];

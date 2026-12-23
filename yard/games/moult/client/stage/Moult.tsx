@@ -14,11 +14,13 @@ import { RULES, TUNING } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import type { Shape } from "../engine.tsx";
 import { paintOf } from "../signs/signs.ts";
+import { INK } from "../skin.tsx";
+import { useCounted } from "../pages/goes.tsx";
 import { castNow } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { Layout, Placed } from "../table.tsx";
-import { CAST_AT } from "./told.ts";
+import { CAST_AT, HARDENS } from "./told.ts";
 
 /** The two numbers of a turn, her Shell and her energy, are the largest on the page and the same size. */
 export const BIG = 42;
@@ -53,13 +55,13 @@ function useMoultKey(ref: { readonly current: HTMLElement | null }): void {
   }, [ref]);
 }
 
-export function MoultControl(props: { readonly view: MoultView; readonly enc: EncounterView; readonly then: EncounterView | null; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean }) {
+export function MoultControl(props: { readonly view: MoultView; readonly enc: EncounterView; readonly then: EncounterView | null; readonly legal: readonly Legal<Shape>[]; readonly onPeek: (on: boolean) => void; readonly phone: boolean; /** Her turn begins, and what she put on hardens: what it pays goes up. */ readonly hardens: boolean }) {
   const { view: v, onPeek, phone } = props;
   const host = useRef<HTMLSpanElement>(null);
   useMoultKey(host);
   const can = props.legal.some((l) => l.key === MOULT_KEY);
   // Its reason is the rule's own; while a step plays there is none, and it only waits.
-  const why = v.moult.why ?? undefined;
+  const why = v.moult.why ?? undefined, pays = useCounted(v.moult.might, v.moult.might, 0, 0, HARDENS.ms);
   const tip = useTip({ title: "Moult", line: climbWords(v, props.enc, props.then), key: "M" });
   const off = () => onPeek(false);
   // As high as its longest reason needs from the start, so nothing over it moves when there is one.
@@ -68,7 +70,7 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" onPressed={off} style={{ width: "100%", height: phone ? 60 : 66, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          <span style={{ fontSize: phone && why !== undefined ? 14 : "var(--fs-sm)" }}>{why ?? `${v.moult.might} Might`}</span>
+          <span style={{ fontSize: phone && why !== undefined ? 14 : "var(--fs-sm)" }}>{why ?? <><span className={props.hardens ? "m-pays" : undefined} style={{ display: "inline-block" }}>{pays}</span> Might</>}</span>
         </span>
         {why === undefined && (
           <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
@@ -116,11 +118,16 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   );
 }
 
+/** The two blues of the bar as they are on her: what is still on from last turn is deep and edged with gold, what she has put on since is pale and its edge drawn; and what a card pointed at would add is paler still. */
+const BLUES = { old: { background: INK.sky, boxShadow: `inset 0 0 0 1.5px ${INK.horn}` }, new: { background: "#a9c3e4", boxShadow: `inset 0 0 0 1px ${INK.line}` }, adds: { background: "#a9c3e466", boxShadow: `inset 0 0 0 1px ${INK.line}88` } } as const;
+const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays ${HARDENS.ms + 250}ms ease-out; }`;
 /** Her Shell against what it holds: the number, and one bar as long as the shell is large, marked at every 5. */
-export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly field: string; readonly peek: MoultView | null; readonly style?: CSSProperties }) {
+export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly field: string; readonly peek: MoultView | null; readonly adds: number | null; readonly hardens: boolean; readonly style?: CSSProperties }) {
   const { view: v, shell } = props;
   const holds = props.peek?.holds ?? v.holds;
-  const shown = props.peek?.shell ?? shell;
+  const shown = props.peek?.shell ?? shell, old = Math.min(((props.peek ?? v) as { readonly old?: number }).old ?? shown, shown);
+  const part = (n: number): string => `${holds === 0 ? 0 : Math.min(100, (100 * n) / holds)}%`, quick = "width var(--t-fast) ease-out";
+  const every = (100 * 5) / Math.max(5, holds), marks = `repeating-linear-gradient(90deg, transparent 0 calc(${every}% - 1px), var(--line) calc(${every}% - 1px) ${every}%)`;
   const tip = useTip({ title: `Shell ${shell} of ${v.holds}`, line: said("moult.shell") });
   return (
     <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell} of ${v.holds}`} style={{ display: "flex", flexDirection: "column", gap: 3, ...props.style }}>
@@ -132,22 +139,26 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
           <span style={{ opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}> of {holds}</span>
         </span>
       </span>
-      <span aria-hidden="true" style={{ position: "relative", height: 10, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)", backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${(100 * 5) / Math.max(5, holds)}% - 1px), var(--line) calc(${(100 * 5) / Math.max(5, holds)}% - 1px) ${(100 * 5) / Math.max(5, holds)}%)` }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${holds === 0 ? 0 : Math.min(100, (100 * shown) / holds)}%`, background: "var(--focus)", opacity: 0.8, transition: "width var(--t-fast) ease-out" }} />
+      <span aria-hidden="true" style={{ position: "relative", height: 10, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+        {props.adds !== null && props.peek === null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(props.adds), ...BLUES.adds }} />}
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(shown), ...BLUES.new, ...(shown === 0 ? { boxShadow: "none" } : {}), transition: quick }} />
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(old), ...BLUES.old, ...(old === 0 ? { boxShadow: "none" } : {}), transition: props.hardens ? `width ${HARDENS.blue}ms ease-in-out` : quick }} />
+        <span style={{ position: "absolute", inset: 0, backgroundImage: marks }} />
       </span>
     </span>
   );
 }
 
 /** All of it, in one block that stands behind her. */
-export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly shell: number; readonly field: string; readonly peeking: boolean; readonly style: CSSProperties }) {
+export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly shell: number; readonly field: string; readonly peeking: boolean; readonly adds: number | null; readonly style: CSSProperties }) {
   const { view: v } = props;
   const peek = props.peeking && props.then !== null ? ((props.then.mech?.["moult"] as unknown as MoultView | undefined) ?? null) : null;
   return (
     <div data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 8, padding: 8 }}>
-      <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} />
+      <style>{PAYS_CSS}</style>
+      <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} adds={props.adds} hardens={props.hardens} />
       <Limbs v={v} />
-      <MoultControl view={v} enc={props.enc} then={props.then} legal={props.legal} onPeek={props.onPeek} phone={props.phone} />
+      <MoultControl view={v} enc={props.enc} then={props.then} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
     </div>
   );
 }

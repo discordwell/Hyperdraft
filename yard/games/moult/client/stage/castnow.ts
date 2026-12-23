@@ -83,6 +83,21 @@ export const did = {
   },
 };
 
+/** One value for the page and the stage, told to whoever looks when it is another. */
+function shared<T>(first: T): { readonly get: () => T; readonly subscribe: (f: () => void) => () => void; readonly set: (now: T) => void } {
+  let is = first;
+  const by = new Set<() => void>();
+  return {
+    get: () => is,
+    subscribe: (f) => { by.add(f); return () => void by.delete(f); },
+    set: (now) => { if (now !== is) { is = now; for (const f of by) f(); } },
+  };
+}
+/** Her turn has begun in the step that plays, and what she put on is hard: what a moult pays is what it pays now. */
+export const dry = shared(false);
+/** The Shell the card pointed at would leave her in; null for none. */
+export const would = shared<number | null>(null);
+
 let gone = false;
 const told = new Set<() => void>();
 /** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */

@@ -20,7 +20,7 @@ import { PARTS, SUIT, lordOf } from "./suit.ts";
 import { fromAbove, loomsBy, reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { CAST_AT, COMES, HERS, LANDS_MS, MOULT, QUIET, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { CAST_AT, COMES, HARDENS, HERS, LANDS_MS, MOULT, QUIET, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -30,6 +30,8 @@ export const CAST: FigureId = "cast";
 export type Made = {
   /** How much of it has its colour, and its contour: of her as much as she has Shell against what a shell of hers holds, plate by plate from below. */
   readonly done: number; readonly drawn: number;
+  /** How far what she wears is hard, so far up its blue is deep, and so far its edges are gold: over it she is in the pale of a new shell. And how far a card pointed at would take it. */
+  readonly hard: readonly [blue: number, gold: number]; readonly would: number;
   /** This is the paint alone that has come off her: from how much to how much, and how far it has crumbled. */
   readonly fell?: readonly [left: number, had: number, gone: number];
   /** Dead, it is scraped off the leaf: 1 its colour is gone, 2 the drawing under it too. */
@@ -60,6 +62,8 @@ export type Look = {
   /** What hangs in the air: how high its shadow is under it; and its wings as they beat. */
   readonly hover?: number;
   readonly wings?: Wings;
+  /** How far she, or the shell she has shed, is cooked: her blue plates go red. */
+  readonly red?: number;
   /** It is walking on, out from behind the picture's border, and so far has it come: 0 to 1. */
   readonly comes?: number;
   /** Its picture turned round: `face` is then the way it goes. */
@@ -222,6 +226,8 @@ const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, H
 const KIN: readonly (readonly [tall: number, dark: number])[] = [[1, 0], [0.955, 0.1], [1.035, 0.04], [0.975, 0.07], [1.015, 0.12]];
 /** A dead beast lies for so long while others stand, and then goes down into the leaves. */
 const LIES_MS = 700, SINKS_MS = 900;
+/** How far her blue has gone over to a cooked red, by how much Red she has: at 8 she is done. */
+const REDS = [0, 0.14, 0.32, 0.42, 0.56, 0.66, 0.78, 0.88, 1] as const, REDDENS_MS = 320;
 /** Who has struck her down stays over her: so much of the way it went for it. */
 const OVER_HER = 0.6;
 const STRIDE = 0.56;
@@ -289,6 +295,22 @@ export class Company {
   private tint = { from: 1, to: 1, t: Number.NEGATIVE_INFINITY };
   /** How much of her was painted as she began to moult: it stays on her till she is out of it. */
   private kept = 1;
+  /** How red she is, and how red the shell was that she has shed; `cooled`: she has shed it in the step that plays, whose page still says how red she was. */
+  private red = { from: 0, to: 0, t: Number.NEGATIVE_INFINITY };
+  private castRed = 0;
+  private cooled = false;
+  /** How far up her Shell is hard; `dried`: it has hardened in the step that plays, whose page still says how it was. */
+  private hard = { from: 1, to: 1, t: Number.NEGATIVE_INFINITY };
+  private dried = false;
+  /** How far up her Shell would go with the card that is pointed at, or 0. */
+  would = 0;
+  private hardness(t: number): readonly [number, number] {
+    const { from, to, t: at } = this.hard, up = (a: number, b: number): number => from + (to - from) * ease.both(part(t, at + a, at + b));
+    return [up(0, HARDENS.blue), up(HARDENS.gold, HARDENS.ms)];
+  }
+  private redness(t: number): number {
+    return this.red.from + (this.red.to - this.red.from) * ease.both(part(t, this.red.t, this.red.t + REDDENS_MS));
+  }
   /** What of it came off her last. */
   private fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
   /** Her plates coming over her, from the middle outward. */
@@ -333,6 +355,11 @@ export class Company {
     this.full = hero.mood?.["full"] ?? 1;
     const level = this.soft && playing ? 0 : clamp(this.full), another = !first && fight !== this.fight;
     this.paints(level, now, first || this.still);
+    if (!playing) { this.cooled = false; this.dried = false; }
+    const old = Math.min(this.dried ? this.hard.to : clamp(hero.mood?.["old"] ?? 1), clamp(this.full));
+    if (old !== this.hard.to) this.hard = { from: old, to: old, t: Number.NEGATIVE_INFINITY };
+    const red = this.cooled ? 0 : REDS[Math.min(REDS.length - 1, hero.mood?.["red"] ?? 0)]!;
+    if (red !== this.red.to) this.red = { from: first || another || this.still ? red : this.redness(now), to: red, t: now };
     if (another) this.clear();
     this.fight = fight;
     this.opening = playing && (this.opening || first || another);
@@ -415,6 +442,7 @@ export class Company {
 
   private clear(): void {
     this.actors.clear();
+    this.castRed = 0;
     this.due = [];
     this.later = [];
     this.bursts = [];
@@ -690,11 +718,21 @@ export class Company {
     if (b.move.startsWith("puts:")) return this.putsOn(a, b.move.slice(5), b.to === CAST, t);
     switch (b.move) {
       case "falls": return this.falls(a, t);
+      case "hardens": {
+        this.dried = true;
+        this.hard = { from: this.hard.to, to: clamp(this.full), t };
+        a.swells.push({ t, ms: HARDENS.ms, to: { sy: 1.012, sx: 1.008 } });
+        return;
+      }
       case "moult": case "moult.first": {
         const m = b.move === "moult" ? MOULT.again : MOULT.first;
         // The page may have said already that she has none.
         this.kept = t - this.fell.t < 200 ? this.fell.had : this.colour(t);
         this.fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
+        // It goes red with the shell, and she is pale again.
+        this.castRed = this.redness(t);
+        this.cooled = true;
+        this.red = { from: 0, to: 0, t: Number.NEGATIVE_INFINITY };
         a.doing = { is: "moult", t, m, from: this.sample(a, t) };
         a.put = null;
         this.wore = this.moults;
@@ -1357,7 +1395,7 @@ export class Company {
     for (const a of down) if (this.suit(a) === null) looks.push(...one(a));
     const front = active === HERO || this.last === null;
     if (hero !== undefined && !hero.gone) {
-      const behind = this.castLook(hero, t);
+      const cast = this.castLook(hero, t), behind = cast === null || this.castRed === 0 ? cast : { ...cast, red: this.castRed };
       const she = this.hers(hero, t);
       // She comes out from behind it, and steps round it.
       const m = hero.doing?.is === "moult" ? hero.doing : null;
@@ -1409,7 +1447,7 @@ export class Company {
     // Bare, she is a drawing already, and a picture of her own.
     const hers = a.kind === "hero" && !pic.startsWith("hero/soft") && !BOTH.has(pic), sheds = a.doing?.is === "moult" && t < a.doing.t + a.doing.m.splits, has = sheds ? this.kept : this.colour(t);
     const lands = a.doing?.is === "comes" ? a.doing.t + lead(a.doing.blow) + 520 : a.fallen && a.doing?.is === "fall" ? a.doing.t + a.beast!.falls.ms * a.beast!.falls.lands + 140 : Number.POSITIVE_INFINITY;
-    return { done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: !BOOK ? 0 : part(t, lands, lands + SCRAPES_MS[0]) + part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2]), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
+    return { hard: hers ? this.hardness(t) : [1, 1], would: hers && !sheds ? this.would : 0, done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: !BOOK ? 0 : part(t, lands, lands + SCRAPES_MS[0]) + part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2]), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
   private look(a: Actor, t: number): Look {
@@ -1431,7 +1469,7 @@ export class Company {
     const one = { ...this.look(a, t) };
     one.x -= this.aside(a, t);
     const lag = this.still ? 0 : -0.55 * (this.sway(a, t - 150) - this.sway(a, t - 480)) + 0.006 * Math.sin(t / 700) + (this.soft ? 0.01 * Math.sin(t / 460) : 0);
-    const her: Look = { ...one, swing: clamp(lag, -0.14, 0.14), worn: this.soft ? 0 : 1 - clamp(this.full) };
+    const her: Look = { ...one, swing: clamp(lag, -0.14, 0.14), worn: this.soft ? 0 : 1 - clamp(this.full), red: a.doing?.is === "moult" && t < a.doing.t + a.doing.m.round ? this.castRed : this.redness(t) };
     if (BOOK) {
       const u = t - this.fell.t, hard = this.armless("hero/idle");
       if (u < 0 || u >= FALLS_MS || this.still || a.doing?.is === "moult") return [her];
@@ -1620,7 +1658,7 @@ export class Company {
     this.table = this.table.filter((f) => t < f.t + 420);
     this.bursts = this.bursts.filter((b) => b.lies === true || t < b.t + lasts(b));
     const c = this.cast;
-    return this.table.length > 0 || this.due.length > 0 || this.later.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + (c.is === "falls" ? TOPPLES.tips + TOPPLES.lies : 500) || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
+    return this.table.length > 0 || this.due.length > 0 || this.later.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.red.t + REDDENS_MS || t < this.hard.t + HARDENS.ms || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + (c.is === "falls" ? TOPPLES.tips + TOPPLES.lies : 500) || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
   }
   /** Who acts now, for the page. */
   acting(): FigureId | null {

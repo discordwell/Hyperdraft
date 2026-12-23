@@ -39,7 +39,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { miniatureOn } from "./book/Leaf.tsx";
 import { useMeanings } from "./pages/meaning.tsx";
-import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
+import { aimed as aimedAt, alone, did, dry, laid, spoken, would } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
 import { useStanding } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -324,6 +324,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Nothing of the table before the leaf is painted, and nothing answers a mouse that has not been moved since the map (the lead, 2026-12-23).
   const painted = useSyncExternalStore(laid.subscribe, laid.get, laid.get);
   useLayoutEffect(() => quiet.falls(true), []);
+  const hardens = useSyncExternalStore(dry.subscribe, dry.get, dry.get);
+  // The Shell the card pointed at would leave her in: her body and the bar show it.
+  const pointed = heldUid ?? read, plays = pointed === null || m.shown !== null ? undefined : m.legal.find((x) => x.action.t === "play" && (x.action.card as unknown as number) === pointed), worn = encounterOf(m.obs)?.block ?? 0;
+  const wears = plays === undefined ? undefined : (m.obs as Tried | null)?.wears?.[plays.key as string], adds = wears === undefined || wears <= worn ? null : wears, most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
+  useEffect(() => {
+    would.set(adds === null ? null : adds / Math.max(1, most));
+    return () => would.set(null);
+  }, [adds, most]);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
   const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>());
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -332,7 +340,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
-  const shell = viewOf(enc);
+  // As her turn begins what she wears hardens, and the moult pays what it pays from then on.
+  const shell = viewOf((hardens ? encounterOf(m.obs) : null) ?? enc);
   const climb = o === m.obs ? ((o as Tried).climb ?? null) : null;
   const then = peeking ? climb : null;
   const v = m.view?.encounter ?? null;
@@ -435,7 +444,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       <Tags faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
-      {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
