@@ -48,11 +48,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = null; root.classList.remove('ended')
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw()
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
   }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
@@ -147,11 +147,18 @@ export function mountTable(root, toy, words = {}, given = {}) {
     plays++; last = last.then(() => (live() ? sc.run(acts(events, before).map((a) => (end ? a : { ...a, sent: true })), land, live) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await sc.run(acts(said.events, said.before).map((a) => ({ ...a, sent: true })), land, live); if (!live()) return; if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; if (wide) frame(V, F, 1); else if (end) frame(V, F, 0, true); sc.settle(bodies(V)); hull = V.me.hull; his = V.him?.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
+  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; if (wide) frame(V, F, 1); else if (end) frame(V, F, 0, true); sc.settle(bodies(V)); hull = V.me.hull; his = V.him?.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S)) void ending() }
+  /** The great ships that are no more. */
+  const sunk = () => (rules.over(S) ? [V.me.hull <= 0 && 'me', V.him && V.him.hull <= 0 && 'him'].filter(Boolean) : [])
+  /** How a match ends is what was played for: the picture holds on it before anything lies over it, and it moves over for the box. Any press goes on. (The lead, 2026-12-23.) */
+  let closing = null; async function ending() {
+    const dead = sunk(); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
+    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), new Promise((go) => setTimeout(go, dead.length ? 2000 : 900))]).then(() => on()); await seen; if (closing !== on) return; closing = null; result()
+  }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
-  function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  function skip() { if (closing) { closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -393,7 +400,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       const q = V.me.sides.find((s) => s.side === hot), i = V.me.sides.indexOf(q), who = V.foes.filter((b) => rules.before(S)[b.id]?.includes(hot)), fresh = q.on.filter((c) => c.fresh).length, n = q.on.length - fresh
       info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} from next turn (dashed)` : ''}.` : fresh ? `${fresh} from next turn (dashed).` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
     }
-    const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : !focus && V.turn === 1 && !past.length ? bolted : [] // named once, as the fight begins
+    const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : [] // nothing of the run lies over the board when a fight begins (a fresh player, 2026-12-23: the box of a part covered his ship)
     if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }
     const due = focus && V.comes?.find((b) => b.id === focus) // told, and not here yet: a foe with a name and no box (a fresh player, 2026-12-22)
     if (due) { const w = kinds[due.kind]; info.hidden = false; info.innerHTML = `<h3>${esc(w.name)}<span>${due.size}</span></h3><p>${esc(w.text)}</p><p class="does">It comes ${due.in === 1 ? 'next turn' : `in ${due.in} turns`}.</p>`; return }
@@ -442,22 +449,27 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const whole = (all) => (all?.[0]?.state.him && all[0].state.turn === 1 && rules.over(all.at(-1).state) && all.some((q) => q.key === 'end') ? all : null), match = () => (guide ? null : whole(tape) ?? whole(road?.tape?.()))
   /** Turn by turn, his orders open; then whatever stood here stands here again. */
   function review() {
-    const all = match(); if (!all) return; const was = road?.on, page = panel.innerHTML, end = S, kept = [tape, losses, away]; panel.hidden = true
-    lookBack(api, turnsOf(rules, words, all), () => { if (!was || !road.back(was)) begin(end); [tape, losses, away] = kept; if (page) { panel.innerHTML = page; panel.hidden = false } })
+    const all = match(); if (!all) return; const was = road?.on, page = was && panel.querySelector('.end') ? '' : panel.innerHTML /* the run goes on from here by itself */, end = S, kept = [tape, losses, away]; panel.hidden = true
+    lookBack(api, turnsOf(rules, words, all), () => { begin(end); [tape, losses, away] = kept; if (was) road.back(was); if (page) { panel.innerHTML = page; panel.hidden = false } })
   }
   const again = () => (match() ? '<button data-do="review">Look back</button>' : '')
-  function result() { const won = rules.over(S) === 'won'; if (road?.landed()) return; if (rules.over(S) === 'away') return open(`<h2>${esc(V.him?.name ?? 'He')} gets away</h2><p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(her)} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`); if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`)
+  /** The last page of a match, beside the two ships. The words are the lead's (2026-12-23): "Headlong is beaten." / "She is beaten." / "He got away." After a loss Look back is offered as strongly as going on, for the owner wants to go back over the match. */
+  function matched() {
+    const over = rules.over(S), who = V.him.name || 'The captain', left = (q) => `<b>${Math.max(0, q.hull)}</b> of ${q.hullMax}`, lost = over === 'lost', back = match() ? `<button data-do="review"${lost ? ' class="go"' : ''}>Look back</button>` : ''
+    open(`<h2>${over === 'won' ? `${esc(who)} is beaten.` : lost ? 'She is beaten.' : 'He got away.'}</h2><dl><dt>${esc(who)}</dt><dd>${left(V.him)}</dd><dt>She</dt><dd>${left(V.me)}</dd><dt>Turns</dt><dd><b>${during}</b></dd></dl><div class="row last">${road?.on ? `<button data-do="on" class="go">Go on</button>${back}` : `<button data-do="new" class="go">New fight</button>${back}<button data-do="again">The same again</button><button data-do="menu">Menu</button>`}</div>`, 'end')
+  }
+  function result() { const won = rules.over(S) === 'won'; if (V.him) return matched(); if (road?.landed()) return; if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`)
     open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${lasted()}, and ${V.me.hull} of ${V.me.hullMax} ${esc(her)} left.` : `It took them ${lasted()}. ${esc(why())}`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`) }
 
 
   // ------------------------------------------------ the finger and the keys
   const does = {
-    menu, close: () => { if (legal.some((k) => k.kind === 'take')) return; panel.hidden = true; if (rules.over(S) && !busy && !guide) result() }, undo, review, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
+    menu, close: () => { if (legal.some((k) => k.kind === 'take')) return; panel.hidden = true; if (rules.over(S) && !busy && !guide) result() }, undo, review, on: () => { panel.hidden = true; root.classList.remove('ended'); road.landed() }, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
     new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin(); opening() }, again: () => { trip = null; begin(); opening() },
     voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); options.host?.sound(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles, him: captain,
   }
   let ended = 0 // when a press ended a turn that played: the click that belongs to it orders nothing
-  root.addEventListener('pointerdown', (e) => { if (busy && !e.target.closest('.tb-top, .tb-panel') && skip()) { ended = performance.now(); e.stopPropagation(); e.preventDefault() } }, true)
+  root.addEventListener('pointerdown', (e) => { if ((busy || closing) && !e.target.closest('.tb-top, .tb-panel') && skip()) { ended = performance.now(); e.stopPropagation(); e.preventDefault() } }, true)
   root.addEventListener('click', (e) => { if (performance.now() - ended < 500) { ended = 0; e.stopPropagation(); e.preventDefault() } }, true)
   root.addEventListener('click', (e) => {
     if (!woken) { woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
@@ -547,7 +559,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const o = standing.find((q) => keyOf(q) === k); if (o) press(o.key)
   })
 
-  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : rules.OPEN ? (phone ? [124, 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
+  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : root.classList.contains('ended') ? (phone ? [300, 34, w - 14, h - 14] : [450, 80, w - 40, h - 40]) : rules.OPEN ? (phone ? [124, 22, w - 10, h - 104] : [236, 40, w - 24, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
   const tick = async (t) => {

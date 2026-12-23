@@ -32,7 +32,7 @@
 .tag.hit.held{background:#8d0f1e;color:#fff;font-size:19px}
 .tag.needs s.lead{position:absolute;z-index:-1;height:1.5px;background:var(--his);transform-origin:0 50%;pointer-events:none}
 .tag.armor{display:flex;align-items:center;gap:3px;font:700 22px/1 "Barlow Condensed";color:#fff;padding:3px 6px;border-radius:6px;background:#0b1424d9}.tag.armor b{color:#8ff0c8}.tag.armor.hers b{color:#ff8b95}
-.tag.armor i{font-style:normal;min-width:20px;height:23px;line-height:21px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor.through i{background:#8a99b3}.tag.armor.bare i{background:none;color:#8ff0c8;clip-path:none}.tag.armor em{font-style:normal;color:#8ff0c8;font-size:26px}.tag.armor.hers em{color:#ff5a78}
+.tag.armor i{font-style:normal;min-width:20px;height:23px;line-height:21px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor.through i{background:#8a99b3}.tag.armor.bare i{background:none;color:#8ff0c8;clip-path:none}.tag.armor em{font-style:normal;color:#8ff0c8;font-size:26px}.tag.armor.hers em{color:#ff5a78}.tag.armor u{text-decoration:none;color:#8ff0c8;font-size:17px}.tag.armor.hers u{color:#ff5a78}.phone .tag.armor u{font-size:12px}
 .tag.work.theirs{background:var(--harm);color:#fff}.tag.chip.his{border-left-color:var(--his)}.phone .tag.armor{font-size:15px;padding:2px 4px}.phone .tag.armor em{font-size:18px}.phone .tag.armor i{min-width:14px;height:17px;line-height:15px}
 .tag.own.his u s{background:var(--his)}
 .tag.own.up{translate:0 -24px}.phone .tag.own.up{translate:0 -14px}
