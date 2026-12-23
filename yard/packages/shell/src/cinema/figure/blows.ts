@@ -118,24 +118,24 @@ export const BLOWS = {
   },
   /** With a scraper as long as he is, in both fists before him: its blade drawn back behind his heels, along the floor and up at her. He keeps his front to the one who plays: it is his arms that swing it and not his back. */
   scrape: {
-    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -9, turned: -8 }, head: { faces: 44, down: 0 }, front: foot(0.09), back: foot(-0.11), hand: hand(-28, 0.56), holds: -130, other: hand(10, 0.6) },
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -9, turned: -8 }, head: { faces: 44, down: 0 }, front: foot(0.09), back: foot(-0.07), hand: hand(-28, 0.56), holds: -130, other: hand(10, 0.6) },
     lands: { hips: { ahead: 0.05, down: 0.06, faces: 62 }, trunk: { bent: 17, turned: -6 }, head: { faces: 36, down: -6 }, front: foot(0.11), back: foot(-0.02, 24), hand: hand(-46, 0.86), holds: 3, other: hand(-60, 0.6) },
     hangs: { hips: { ahead: 0.02, down: 0.01 }, trunk: { bent: 4 }, holds: 5 },
-    drags: 0.8, tips: 0.8,
+    drags: 1, tips: 0.8,
   },
   /** The same along the ground to her wheels, and drawn back to him with his weight on it: what lay before him comes away. */
   wipe: {
-    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -5, turned: -8 }, head: { faces: 42, down: 4 }, front: foot(0.09), back: foot(-0.11), hand: hand(-30, 0.56), holds: -122, other: hand(10, 0.6) },
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 54 }, trunk: { bent: -5, turned: -8 }, head: { faces: 42, down: 4 }, front: foot(0.09), back: foot(-0.07), hand: hand(-30, 0.56), holds: -122, other: hand(10, 0.6) },
     lands: { hips: { ahead: 0.06, down: 0.08, faces: 60 }, trunk: { bent: 24, turned: -6 }, head: { faces: 34, down: 2 }, front: foot(0.13), back: foot(-0.03, 26), hand: hand(-34, 0.95), holds: -21, other: hand(-60, 0.6) },
-    hangs: { hips: { ahead: -0.07, down: 0.01 }, trunk: { bent: -13 }, hand: { at: -14, out: -0.4 }, holds: -8 },
-    drags: 0.8, tips: 0.8,
+    hangs: { hips: { ahead: -0.07, down: 0.01 }, trunk: { bent: -13 }, hand: { at: -26, out: -0.34 }, holds: 0 },
+    drags: 1, tips: 0.8,
   },
   /** The scraper in one fist, the other hand gone to the coil of rope on his shoulder. */
   rope: {
-    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 58 }, trunk: { bent: -10, turned: -6 }, head: { faces: 52, down: 8 }, front: foot(0.08), back: foot(-0.1), hand: hand(-30, 0.6), holds: -118, other: hand(10, 0.6) },
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 58 }, trunk: { bent: -10, turned: -6 }, head: { faces: 52, down: 8 }, front: foot(0.08), back: foot(-0.07), hand: hand(-30, 0.6), holds: -118, other: hand(10, 0.6) },
     lands: { hips: { ahead: 0.04, down: 0.05, faces: 62 }, trunk: { bent: 9, turned: -4 }, head: { faces: 34, down: -4 }, front: foot(0.11), back: foot(-0.03, 20), hand: hand(-40, 0.92), holds: -4, other: hand(-60, 0.6) },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: -7 }, head: { down: -4 }, holds: 4 },
-    drags: 0.8, tips: 0.8, takes: "hang-rope",
+    drags: 1, tips: 0.8, takes: "hang-rope",
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {
