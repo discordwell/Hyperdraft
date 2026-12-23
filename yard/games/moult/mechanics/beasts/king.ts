@@ -13,7 +13,7 @@ export const GUARDS = "guards";
 export const WITH_GUARDS = "_g";
 
 export type KingRule =
-  | { readonly is: "squirts" }
+  | { readonly is: "squirts"; /** The move with its tail up. */ readonly on: string }
   | { readonly is: "drinks"; readonly might: number }
   /** The move it looks in, the Shell it does not see her under, and the least single hit that turns its head. */
   | { readonly is: "courses"; readonly on: string; readonly under: number; readonly least: number }
@@ -123,6 +123,9 @@ function fastens(a: At): void {
   if (yourTurn(a.es)) a.show();
 }
 
+/** The Vinegaroon's tail is up: it drips on her as the turn ends. 2026-12-23: turn 1 was hers to put on Shell in, for twice the Might on turn 2. */
+const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) === r.on && !a.s.wet && a.e.hp > 0;
+
 /** It has made a move that is a blow, since it came or became what it is. */
 export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => r.but?.includes(move) !== true);
 
@@ -147,15 +150,20 @@ const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) =>
 export const KING: Table<KingRule> = {
   // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
   squirts: {
-    words: { name: "Sprays when hit", says: () => "Hit it, and the Shell you wear as your turn ends will not count double." },
+    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double." },
     turn: (a) => void (a.mine.done = false),
-    closing: (a) => void (a.mine.done = true),
+    closing(a, r) {
+      a.mine.done = true;
+      if (!threatens(a, r)) return;
+      a.s.wet = true;
+      say(a, "squirts", 1, null);
+    },
     struck(a) {
       if (a.s.wet || a.mine.done || a.e.hp <= 0 || !yourTurn(a.es)) return;
       a.s.wet = true;
       say(a, "squirts", 1, null);
     },
-    marks: ({ s }) => [s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
+    marks: (a, r) => [threatens(a, r) ? { id: "tailUp", name: "Its tail is up", says: "The Shell you wear as this turn ends will not count double." } : a.s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
   },
   // in: she has hit it this turn.
   drinks: {
