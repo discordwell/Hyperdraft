@@ -10,6 +10,7 @@ import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues } from "../../../tools/audio/report.ts";
+import { AT_THE_DOOR } from "../content/hard.ts";
 import { CORNERED, COUNTED, STARSTRUCK, thingId } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { CAGE, CAGE_EVENTS, DARE } from "../mechanics/types.ts";
@@ -17,7 +18,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
+import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -45,6 +46,7 @@ const EVENTS: readonly GameEvent[] = [
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
@@ -180,6 +182,7 @@ describe("the cue table", () => {
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
+    for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
@@ -248,7 +251,7 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
