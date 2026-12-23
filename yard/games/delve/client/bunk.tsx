@@ -18,7 +18,6 @@ import { useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "./card.tsx";
 import { swallowAgain, useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
@@ -42,7 +41,7 @@ import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall
 import { useReplayed } from "./replayed.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words.ts";
-import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
+import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
@@ -282,7 +281,6 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
   const { pick, size } = props;
   const c = pick.card;
   const uid = c.uid as unknown as number;
-  const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
   const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
   const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
@@ -291,7 +289,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
         <UiButton control={TAKE_OUT.pick(uid)} tip={tip} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={CARD_BUTTON}>
           <SmallCard layout={layout} size={size}>
-            <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} />
+            <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} short />
           </SmallCard>
         </UiButton>
       </Peekable>
@@ -309,7 +307,6 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
   const { size } = props;
   const { card: c, alike, why, line } = props.kept;
   const uid = c.uid as unknown as number;
-  const names = useSnap().shell.settings.labels;
   const tip = useTip({ title: c.name, line }, { acts: false });
   const layout = size.w === SMALL.w ? SMALL_LAYOUT : size;
   return (
@@ -318,7 +315,7 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
         <span {...tip} role="img" aria-label={`${c.name}. ${line}`} style={{ position: "relative", display: "block" }}>
           <span style={{ display: "block", opacity: 0.4 }}>
             <SmallCard layout={layout} size={size}>
-              <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} />
+              <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} short />
             </SmallCard>
           </span>
           <span data-words="rules" style={{ position: "absolute", left: 5, right: 5, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 13, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>
@@ -450,7 +447,6 @@ export function spentCard(m: Model, o: DelveObs): SpentNight | null {
 /** The card a night was spent on, drawn: as the forge made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
 export function SpentFace(props: { readonly spent: SpentNight; readonly o: DelveObs; readonly size: Size }) {
   const { spent, o, size } = props;
-  const names = useSnap().shell.settings.labels;
   const uid = spent.card.uid as unknown as number;
   const n = spent.n ?? 1;
   if (spent.on === "burn")
@@ -462,7 +458,7 @@ export function SpentFace(props: { readonly spent: SpentNight; readonly o: Delve
     );
   return (
     <Peekable card={spent.card} uid={uid} o={o.inner} w={size.w} h={size.h}>
-      <Card face={faceFor(faceOf(spent.card, uid, o.inner).face, names)} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
+      <Card face={faceOf(spent.card, uid, o.inner).face} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
     </Peekable>
   );
 }
@@ -504,10 +500,9 @@ export function listCols(n: number, w: number, pane: number): number {
 
 /** One of the pane's faces, in the frame of its metal, as the forge's peek draws a raised card. */
 export function PaneFace(props: { readonly faced: Faced; readonly tier: number; readonly size: Size }) {
-  const names = useSnap().shell.settings.labels;
   return (
     <span data-pane-tier={String(props.tier)} style={{ display: "block", ...cardFrame(props.tier) }}>
-      <Card face={faceFor(props.faced.face, names)} w={props.size.w} h={props.size.h} zone="peek" tips kindWord={false} />
+      <Card face={props.faced.face} w={props.size.w} h={props.size.h} zone="peek" tips kindWord={false} />
     </span>
   );
 }

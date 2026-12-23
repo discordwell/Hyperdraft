@@ -4,7 +4,6 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -17,8 +16,8 @@ import { useSaid } from "./phone/words.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
-import { HAND_WIDEST, faceFor, faceOf, playedGame } from "./table.tsx";
-import { SmallCard, SMALL_LAYOUT } from "./views.tsx";
+import { faceOf, playedGame } from "./table.tsx";
+import { SmallCard } from "./views.tsx";
 
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
@@ -84,17 +83,14 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
   const { at } = props;
   const { card, key, alike = 1 } = props.going;
-  const names = useSnap().shell.settings.labels;
   const f = faceOf(card, uidOf(card), props.o.inner);
   const tip = useSaid(f.said);
-  // With Names on, a face is laid out no narrower than the hand's widest and drawn smaller, as every small card is.
-  const layout = names && at.w < HAND_WIDEST ? SMALL_LAYOUT : at;
   const leaves = key === null || at.large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] });
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
     <span {...(key === null ? {} : { ...tip, ...changes({ drops: props.going.goes ?? [uidOf(card)] }, at.large) })} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
-      <SmallCard layout={layout} size={at}>
-        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
+      <SmallCard layout={at} size={at}>
+        <Card face={f.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} short={!at.large} />
       </SmallCard>
       <Alike n={alike} />
     </span>

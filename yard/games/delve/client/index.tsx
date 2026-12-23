@@ -24,7 +24,7 @@ import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins, SIGNS_CSS } from "./skin.tsx";
+import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
@@ -122,7 +122,7 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.

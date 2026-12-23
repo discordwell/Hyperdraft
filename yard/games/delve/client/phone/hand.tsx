@@ -28,8 +28,6 @@ import { cardFrame } from "../skin.tsx";
 import type { LeftChip } from "../left.tsx";
 import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
-import { faceFor } from "../table.tsx";
-import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, tabTrack } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -41,12 +39,6 @@ export type HandItem = { readonly uid: number; readonly tier: number; readonly w
 /** The ghost a tab's drag carries: a small card, standing over the finger so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 123 } as const;
 
-/** A card's main sign: the first on its face with a number, else its first but for the one that says it stands; its width is the tab's own. Null for a face with none. */
-export function mainSign(line: string): { readonly glyph: string; readonly n: string } | null {
-  const all = [...line.matchAll(/\{glyph:([\w-]+)\}([+×\d]*)/g)].map((m) => ({ glyph: m[1]!, n: m[2]! })).filter((x) => x.glyph !== "width");
-  return all.find((x) => /\d/.test(x.n)) ?? all.find((x) => x.glyph !== "stands") ?? all[0] ?? null;
-}
-
 /** How large the first thing a card does stands on a tab with `room` px across and `high` left under its name: its number is 1.3 times its letters. */
 function firstPx(first: string, room: number, high: number): number {
   const wide = [...first].reduce((n, c) => n + (/[+×\d]/.test(c) ? 0.72 : /[ filrtI]/.test(c) ? 0.33 : 0.6), 0);
@@ -54,12 +46,12 @@ function firstPx(first: string, room: number, high: number): number {
 }
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
-function Tab(props: { /** Its name with the places a word may break at. */ readonly name: string; readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly sign: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
+function Tab(props: { /** Its name with the places a word may break at. */ readonly name: string; readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
   const { item, r } = props;
   const moves = useMoves();
-  const { first } = item.faced.face;
-  const sign = props.sign === 0 || first !== undefined ? null : mainSign(item.faced.face.text);
+  // What it does first, under its name; on a small phone's full hand the names have its room (fight.tsx `phoneHandSlots`).
+  const first = props.first === 0 ? "" : (item.faced.face.first ?? "");
   const style: CSSProperties = {
     ...at(r),
     boxSizing: "border-box",
@@ -75,7 +67,7 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
     // shell's ui/drag.ts `handRow`).
     touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
     display: "flex",
-    alignItems: sign === null && (first ?? "") === "" ? "center" : "flex-start",
+    alignItems: first === "" ? "center" : "flex-start",
     pointerEvents: "auto",
     ...cardFrame(item.tier),
     ...(item.more === true && moves ? { animation: MORE_COMES } : {}),
@@ -108,19 +100,13 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
       <span className="display" style={{ fontSize: props.px, letterSpacing: tabTrack(props.px), lineHeight: `${props.lh}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", width: "100%" }}>
         {props.name}
       </span>
-      {first !== undefined && first !== "" && (
-        <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.sign), lineHeight: 1, whiteSpace: "nowrap" }}>
+      {first !== "" && (
+        <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.first), lineHeight: 1, whiteSpace: "nowrap" }}>
           {first.split(/([+×]?\d+)/).map((part, i) => (i % 2 === 0 ? part : <span key={i} style={{ fontSize: "1.3em", letterSpacing: "-0.03em" }}>{part}</span>))}
         </span>
       )}
-      {sign !== null && (
-        <span data-tab-sign={sign.glyph} aria-hidden="true" className="display" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, height: props.sign, display: "flex", alignItems: "center", gap: 2, fontSize: props.sign, lineHeight: 1, pointerEvents: "none" }}>
-          <Glyph name={sign.glyph} size={props.sign} />
-          {sign.n}
-        </span>
-      )}
       {item.chips.length > 0 && (
-        // Over its top edge at the right, clear of its name and its sign.
+        // Over its top edge at the right, clear of its name and its words.
         <span style={{ position: "absolute", right: 0, bottom: `calc(100% - ${CHIPS_OVER - 11}px)`, display: "flex", gap: 2, pointerEvents: "none" }}>
           <LeftChips chips={item.chips} u={0.6} />
         </span>
@@ -146,7 +132,7 @@ export function heldX(tab: { readonly x: number; readonly w: number }, words: { 
  * It gives way to the side of the words a hold opens.
  */
 function UnderFinger(props: { readonly item: HandItem; readonly hand: Rect; readonly tab: Rect; readonly wide: number }) {
-  const { item, hand, tab } = props, names = useSnap().shell.settings.labels;
+  const { item, hand, tab } = props;
   const dragged = useDragged();
   const [words, setWords] = useState<Rect | null>(null);
   useEffect(() => {
@@ -168,7 +154,7 @@ function UnderFinger(props: { readonly item: HandItem; readonly hand: Rect; read
   const x = heldX({ x: hand.x + tab.x, w: tab.w }, words, props.wide);
   return (
     <div data-under-finger={item.uid} aria-hidden="true" style={{ position: "absolute", left: x, top: Math.max(4, hand.y - HELD.h - 8), width: HELD.w, height: HELD.h, zIndex: "var(--z-live)", pointerEvents: "none", borderRadius: "var(--radius-card)", boxShadow: "0 4px 0 var(--ink)", ...cardFrame(item.tier) }}>
-      <Card face={faceFor(item.faced.face, names)} w={HELD.w} h={HELD.h} zone="held" kindWord={false} />
+      <Card face={item.faced.face} w={HELD.w} h={HELD.h} zone="held" kindWord={false} />
     </div>
   );
 }
@@ -194,7 +180,7 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), paddingTop: CHIPS_OVER, boxSizing: "border-box", pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {props.hand.map((h, i) => (
-          <Tab key={h.uid} name={tabs.names[i]!} onHeld={() => setHeld(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} sign={tabs.sign} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
+          <Tab key={h.uid} name={tabs.names[i]!} onHeld={() => setHeld(h.uid)} item={h} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} can={props.can(h.uid)} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />
         ))}
       </div>
     </div>

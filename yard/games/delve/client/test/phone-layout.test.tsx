@@ -259,7 +259,7 @@ describe("the hand on a phone", () => {
     });
     // Its lines at the height they are drawn at, and its sign under them, stand inside the tab's padding and border
     // (delve-merge: three of 12 px at 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
-    expect(tabs.lines * tabs.lh + tabs.sign).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
+    expect(tabs.lines * tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
     expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
     return tabs;
   };
@@ -286,7 +286,7 @@ describe("the hand on a phone", () => {
       for (let from = 0; from + 9 <= ONES.length; from += 9) {
         const tabs = check(s, ONES.slice(from, from + 9));
         expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
-        expect(tabs.sign, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
+        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
       }
     }
   });

@@ -6,7 +6,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { Component, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -21,7 +20,7 @@ import { ROWS } from "./skin/digs.ts";
 import type { CartAt } from "./skin/stall.ts";
 import { CRUSHER, IN_MOUTH, SCRAPS, TURN, slotOf } from "./skin/stall.ts";
 import { COINS, CRUSHED, GIVEN, coinsFor } from "./stall-times.ts";
-import { faceFor, faceOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 import { CARD, SMALL, SMALL_LAYOUT, SmallCard } from "./views.tsx";
 
 // ---- a ware under the pointer --------------------------------------------------------------------------------------------
@@ -157,7 +156,6 @@ export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: D
 function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly to: Box; readonly o: DelveObs; readonly pace: number; readonly over: () => void }) {
   const { card, from, w, h, wait, mouth, slot, to, pace } = props;
   const at = useRef<HTMLDivElement | null>(null);
-  const names = useSnap().shell.settings.labels;
   useLayoutEffect(() => {
     const el = at.current;
     if (el === null) return;
@@ -200,7 +198,7 @@ function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly
         <Glyph name="gold" size={COIN} />
       ) : (
         <SmallCard layout={layout} size={{ w, h }}>
-          <Card face={faceFor(faceOf(card, card.uid as unknown as number, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="paid" kindWord={false} />
+          <Card face={faceOf(card, card.uid as unknown as number, props.o.inner).face} w={layout.w} h={layout.h} zone="paid" kindWord={false} short={layout === SMALL_LAYOUT} />
         </SmallCard>
       )}
     </div>

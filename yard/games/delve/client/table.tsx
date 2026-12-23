@@ -12,7 +12,6 @@ import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentVie
 import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
-import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
@@ -23,22 +22,21 @@ import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
-import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
-import { NAMED_PX, SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
+import { NAMED_PX, pinnedOf } from "./skin.tsx";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
-import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
+import { idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom, WallData, Where, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { DEN, denW } from "./skin/den.ts";
@@ -47,9 +45,7 @@ import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } fro
 import { foePage } from "./things.tsx";
 import { glyphTitle } from "./glyphs.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
-import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
-import { NBSP, roomyEms } from "./line-room.ts";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
@@ -270,12 +266,12 @@ const HAND_GROWS = { w: 56, h: 47, perPx: 0.25 } as const;
 /**
  * A hand card's size in a box `W` by `H`: up to 1440 wide as it always was, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
- * With Names on it starts from its widest. Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five
+ * Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five
  * stood as cards 112 px wide with half its row empty, words down to 11 px, and the Landslide's last line cut.
  */
-export function handCardOf(W: number, H: number, names: boolean): { readonly w: number; readonly h: number } {
+export function handCardOf(W: number, H: number): { readonly w: number; readonly h: number } {
   const fy = clamp01((H - 768) / 132);
-  const w = names ? HAND_WIDEST : Math.round(lerp(96, HAND_WIDEST, fy));
+  const w = Math.round(lerp(96, HAND_WIDEST, fy));
   const grown = Math.min(HAND_GROWS.w, Math.max(0, W - 1440) * HAND_GROWS.perPx) / HAND_GROWS.w;
   return { w: w + Math.round(HAND_GROWS.w * grown), h: Math.round(w * 1.4) + Math.round(HAND_GROWS.h * grown * fy) };
 }
@@ -321,7 +317,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
-  const card = handCardOf(W, H, names);
+  const card = handCardOf(W, H);
   // The cards stand with their feet in the ground at the band's foot.
   const bandTop = H - FOOT_H - LIP.desk + 2 - card.h - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
@@ -497,22 +493,14 @@ export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TE
   return b.ok ? floor / (px * b.box.scale) : 0;
 }))) / 100;
 
-/**
- * The least a hand card may be scaled from the size it is laid out at, with Names on, so a glyph's name on its face (the
- * shell's `NAME_PX`) stays at the text floor (`screen.text-floor`) at every size of the grid.
- */
-export const NAMES_LEAST = leastScale(NAME_PX);
-
 /** The least a hand card is laid out at, wide or tall: its name and its words stand there whole at the desk's own size (skin.tsx `readsAt`; test/face-room.test.tsx). */
 export const HAND_LAID = [{ w: 109, h: 157 }, { w: 96, h: 165 }] as const;
 /**
  * The size a hand card in `slot` is laid out at, then scaled to its slot: the slot's own, and where that is under
- * `HAND_LAID`, in a full hand or a small window, that size at the slot's shape; with Names on, no larger than keeps its names
- * at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names spec on hall-8 at 1024 by 768): a hand of ten,
- * each card 80 px, laid out at the widest card's 112 px, drew the names at 7.85 px against the floor of 8.
+ * `HAND_LAID`, in a full hand or a small window, that size at the slot's shape.
  */
-export function handFull(slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
-  const k = Math.max(names ? NAMES_LEAST : 0, ...HAND_LAID.map((x) => Math.min(1, slot.w / x.w, slot.h / x.h)));
+export function handFull(slot: Pick<Rect, "w" | "h">): { readonly w: number; readonly h: number } {
+  const k = Math.max(...HAND_LAID.map((x) => Math.min(1, slot.w / x.w, slot.h / x.h)));
   if (k === 1) return { w: slot.w, h: slot.h };
   const w = Math.floor(slot.w / k + 1e-6);
   return { w, h: Math.round((slot.h * w) / slot.w) };
@@ -1756,55 +1744,6 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
 /** The mark after a hit whose overflow goes on to the next foe (A3 r1 S38: Crowbar). */
 const OVERFLOW = "↷";
 
-/**
- * The hits a laid card deals in the Work as laid (A4 r2, LN446: CourseTurn `dealt`), in order, a run of the same as one
- * number and how many ("8×2": a Pick fired twice), then whom its first op that names foes strikes. A card that strikes
- * every foe says what each foe takes at each fire ("12 all"; "12/18 all" where one foe takes more). Empty for none.
- */
-export function dealtLine(dealt: readonly Struck[], ops: readonly CourseOp[]): string {
-  if (dealt.length === 0) return "";
-  const first = ops.find((op) => "who" in op && typeof op.who === "string" && op.who in WHO) as { readonly who: Who } | undefined;
-  const each: string[] = [];
-  if (first?.who === "every") {
-    // One fire's hits, one on each foe, are one strike: its amounts, each once. A foe's second hit in the same fire is in
-    // the fire's second strike (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones, "5×2 all" in the hand, read
-    // "5 all" laid, its two strikes merged into one). Hits dealt outside the card's own fire (`fire` -1: Struck Lode's
-    // ore hits at another card's dig) are struck the same way, one strike for each ore.
-    let fire: number | null = null;
-    let strikes: string[][] = [];
-    const nth = new Map<number, number>();
-    const close = () => {
-      for (const amounts of strikes) each.push(amounts.join("/"));
-      strikes = [];
-      nth.clear();
-    };
-    for (const d of dealt) {
-      if (d.fire !== fire) close();
-      fire = d.fire;
-      const k = nth.get(d.foe) ?? 0;
-      nth.set(d.foe, k + 1);
-      const amounts = (strikes[k] ??= []);
-      if (!amounts.includes(`${d.amount}`)) amounts.push(`${d.amount}`);
-    }
-    close();
-  } else for (const d of dealt) each.push(`${d.amount}`);
-  return runs(each).map((r) => `${g("hit")}${r}`).join(" ") + (first === undefined ? "" : WHO[first.who]);
-}
-
-/** Numbers in order, each run of the same as one number and how many ("8×2"). */
-function runs(each: readonly string[]): string[] {
-  const out: { n: string; k: number }[] = [];
-  for (const n of each) {
-    const last = out.at(-1);
-    if (last !== undefined && last.n === n) last.k++;
-    else out.push({ n, k: 1 });
-  }
-  return out.map((r) => `${r.n}${r.k > 1 ? `×${r.k}` : ""}`);
-}
-
-/** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
-const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardIfDigs"]);
-
 /** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes, how many of its size the Fold gives and by how many tiers Temper lifts (their `Scale`s). */
 export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number; readonly lifts?: number };
 
@@ -1838,52 +1777,6 @@ export function wallHit(o: DelveObs, uid: number): { readonly n: number; readonl
 }
 
 /**
- * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
- * a fire; the status a foe that hits it gains (Gate Hurdle); Guard at each gain (Rampart).
- */
-function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
-  const n = (s: OpSize) => sizeAt(t, s, tier);
-  const per = wall.healthPer;
-  const base = n(wall.health);
-  const health = per === undefined ? `${base}` : `${base > 0 ? `${base}+` : ""}${n(per.per)}×${g(countGlyph(per.count))}`;
-  const gain = n(wall.mend);
-  const bites = wall.bites === undefined ? "" : ` ${statusGlyph(wall.bites.status)}${n(wall.bites.stacks)}`;
-  return `${g("wall")}${health}${gain > 0 ? ` +${gain}` : ""}${bites}${wall.guards === true ? ` ${wall.byWall === true ? g("wall") : ""}${g("guard")}+` : ""}`;
-}
-
-/**
- * One group of a face line held together: its spaces are no-break spaces, so "10 +5", "5 far" and "+1 →" stay on one line
- * (T7 r1 p1 fixer, 2026-12-09, looker-screen 3: Drystone Wall's "+5" and Chisel's "far" stood alone on a line). A line
- * may still break after an inline glyph, before its number: every browser breaks around an atomic inline whatever
- * character touches it, so only the shell's RulesText can hold a glyph to its number (ask T7-glyph-break).
- */
-export const held = (part: string): string => part.replaceAll(" ", NBSP);
-
-/**
- * A part of a face line cut before each mark of another kind than the one before it, so a line may break between two
- * marks that Names writes out: False Dawn's "{stone} {night} {hit}10" was one group, which with Names on ran "Turned to
- * stone Night thing" past the face and put "Hit 10" outside it, and Drive Home's "Cairn" after "Hit 5/10/20" was cut to
- * "Cai" (T7 r11 fixer, 2026-12-11, looker-screen 4). A mark keeps the number and words that follow it (`held`). A run of
- * one mark is cut too: Sledge's three width blocks, "Width Width Width" held as one, and Raise the Fold's "Wall +5/15/30
- * Wall" stood 55 and 37 px past a hand card's face at 1024 by 768 (the G2 gate, screen.clipping on names-faces; the G2
- * fight unit, 2026-12-12).
- */
-export function byMark(part: string): string[] {
-  const out: string[] = [];
-  let from = 0;
-  let first = true;
-  for (const m of part.matchAll(/\{glyph:([^}]+)\}/g)) {
-    if (!first) {
-      out.push(part.slice(from, m.index));
-      from = m.index;
-    }
-    first = false;
-  }
-  out.push(part.slice(from));
-  return out.map((x) => x.trim()).filter((x) => x !== "");
-}
-
-/**
  * An op as it hits with `rise` Rise on Wren: the size of each hit it says is that much more, as core adds it to each hit
  * (Spit on Your Hands, Keld's Gloves). Regression (a player at the hosted copy, 2026-12-22): a card in the hand said its
  * hit without it, and only a card laid said what it dealt.
@@ -1910,7 +1803,6 @@ export function withRise(op: CourseOp, rise: number): CourseOp {
 
 /** The ops whose one hit is a count's worth ("5 a Cairn"): the Rise is added once, after the count. */
 const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitGuard"]);
-const countedRise = (line: string, op: CourseOp, rise: number): string => (rise === 0 || !COUNTED_HITS.has(op.op) ? line : line.replace(/\{glyph:hit\}(?:=|[\d/]+×?)(?:\{glyph:[^}]+\})?/, `$&+${rise}`));
 
 /** Whether an op hits, so Wren's Rise is on its card. */
 const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withRise(op, 1) !== op;
@@ -1918,172 +1810,12 @@ const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withR
 /** Wren's Rise in the fight on the page; 0 outside one. */
 const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
 
-/**
- * An op's line where the card finds nobody of the kind it names (types.ts `FoeKind`): its marks up to the first number,
- * a 0 for the number, and the kind ("{hit}0 {arrive}"). The number on a face is what the card would do now. Regression (a fresh player,
- * 2026-12-22): Ambush in the hand said its 15 with two foes there that had stood there from the start, and hit nobody.
- */
-function onNobody(line: string, kind: FoeKind): string {
-  const marks = /^.*?\{glyph:[^}]+\}(?=\d)/.exec(line)?.[0] ?? line;
-  return `${marks}0${marks.includes(WHO[kind]) ? "" : WHO[kind]}`;
-}
-
 /** That none of the kind a card names is there: what its words say, and what the mark on its block says of it laid (course.tsx `idleWords`). */
 export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly idle: string }>> = {
   lit: { words: "No foe is lit now.", idle: "No foe is lit when it fires, so it does nothing." },
   night: { words: "No night thing is here now.", idle: "No night thing is here when it fires, so it does nothing." },
   arrived: { words: "Every foe here now was here from the start.", idle: "Every foe here when it fires was here from the start, so it does nothing." },
 };
-
-/** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
-const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand", "edgesFromHand"]);
-
-/**
- * A card's line of glyphs: its width as blocks where it takes more than one, what it builds (a cairn for a card that
- * stands, looker-rules 5), what it does, what it digs. Its tier is the notches of its frame (skin.tsx `Notches`,
- * 2026-12-23: every card began with the same two small signs). A line breaks only between its groups; with Names on,
- * between its marks too (`faceFor`).
- */
-export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: LaidCounts, dealt?: readonly Struck[], own: number = tier, guards?: readonly number[], rise = 0): string {
-  // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
-  // fixer, 2026-12-10, looker-rules 5).
-  if (data === null) return "";
-  const parts: string[] = width > 1 ? [g("width").repeat(width)] : [];
-  if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
-  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right),
-  // by the sign that it stands (2026-12-22: last, it took a line of its own on Counting Stones).
-  const field = fieldLine(data, own);
-  if (field !== "") parts.push(field);
-  if (data.wall !== undefined) parts.push(wallLine(data.wall, tier, t));
-  // A spike that grows says by how much; one that reads a count instead (the Fold, Temper) shows no number that never
-  // moves (ask T5-fold-chip). A wall that is one (the Fold) shows none: its wall says it stays, and its noise that it
-  // rings (2026-12-22).
-  // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
-  // words said "Noise 1" and its face nothing (the owner's fresh player, 2026-12-22). Before the spike's own sign, after
-  // which a number is what it grows by, and last on a wall. Struck Lode's is its ore's.
-  const rings = data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore" ? opLine({ op: "noise", n: 1 }, tier, t) : "";
-  if (rings !== "" && data.wall === undefined) parts.push(rings);
-  // One that is a light says so by the light's sign, which stands as every light does (2026-12-23: with its second block Light the Room had no room for both).
-  if (data.spike !== undefined && (data.spike.grows > 0 || (data.wall === undefined && !data.ops.some((op) => op.op === "light")))) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
-  // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
-  // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
-  // digger on the face, a foe already down) shows none, but one that counted nothing says its 0 (2026-12-22, played: a
-  // laid card that will do nothing keeps its words). A wall or thing that strikes with no op of its own (a wall under
-  // the Fold) shows its hits after its ops.
-  const hits = dealt === undefined ? null : dealtLine(dealt, data.ops.flatMap((op) => (op.op === "spendOre" ? op.then : [op])));
-  let shown = hits === null;
-  // 2026-12-22: the same for the Guard its ops give (Brace before a Pick, Dowsing), so what a card laid beside it adds shows.
-  const guard = guards === undefined ? null : runs(guards.map((n) => `${n}`)).map((x) => `${g("guard")}${x}`).join(" ");
-  let guarded = guard === null;
-  // And the tiers it gives the same cards, its own and by its count (Night Eyes), in one number.
-  const lifts = (at: Where): number[] => data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== at || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
-  const lifted = new Set<Where>();
-  // 2026-12-23: a lift that counted nothing yet shows no 0 on a card that lifts another way (Light the Room under three lights).
-  const lifting = (["next", "right"] as const).some((at) => lifts(at).some((n) => n > 0));
-  for (const op of data.ops) {
-    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : op.op === "edgeTier" ? counted?.lifts : "count" in op ? counted?.[op.count] : undefined;
-    const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
-    if (line === "" || (op.op === "tierPer" && counted !== undefined && lifting && lifts(op.at).every((n) => n === 0))) continue;
-    const kind = kindNamed(op);
-    if (kind !== null && counted?.[kind] === 0) parts.push(onNobody(line, kind));
-    else if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
-      if (!lifted.has(op.at)) parts.push(`${g("tier")}+${lifts(op.at).reduce((a, b) => a + b, 0)} ${REACH[op.at]}`);
-      lifted.add(op.at);
-    } else if (guard !== null && GIVES_GUARD.has(op.op) && !(guard === "" && read === 0)) {
-      if (!guarded && guard !== "") parts.push(guard);
-      guarded = true;
-    } else if (op.op === "spendOre" && hits !== null) {
-      // 2026-12-22 (played: Pay Dirt laid with too little ore showed its width and its tier and nothing else): what it
-      // spends stays on the face, before the hits it deals, a hit of 0 when the pack cannot pay.
-      parts.push(`-${op.n}${g("ore")}: ${hits === "" ? `${g("hit")}0` : hits}`);
-      shown = true;
-    } else if (hits === null || !line.includes(g("hit")) || OTHERS_HITS.has(op.op) || (hits === "" && read === 0)) parts.push(line);
-    else if (!shown) {
-      shown = true;
-      if (hits !== "") parts.push(hits);
-    }
-  }
-  if (!shown && hits !== null && hits !== "") parts.push(hits);
-  // 2026-12-22: and the Guard a Rampart gives this Work, which no op of its own names.
-  if (!guarded && guard !== "" && data.wall?.guards === true) parts.push(guard!);
-  // What it does once, as it is laid (2026-12-22: a raised Lampstone blinds the front foe).
-  for (const op of data.onBuild ?? []) {
-    const line = opLine(op, tier, t, undefined, own);
-    if (line !== "") parts.push(line);
-  }
-  if (rings !== "" && data.wall !== undefined) parts.push(rings);
-  if (data.digs !== undefined) parts.push(`${g("digs")}${data.digs * digAt(t, tier)}`);
-  if (data.usedUp === true) parts.push(g("exhausted"));
-  return sameHits(parts).flatMap((p) => p.split(THEN)).map(held).join(" ");
-}
-
-/** The same hit twice over (a Hammer of bluesilver) is one sign and how often, as `dealtLine` says it of a laid card (2026-12-22). */
-function sameHits(parts: readonly string[]): string[] {
-  const out: { readonly part: string; times: number }[] = [];
-  for (const part of parts) {
-    const last = out.at(-1);
-    if (last?.part === part && HIT_PART.test(part)) last.times++;
-    else out.push({ part, times: 1 });
-  }
-  return out.map((x) => (x.times === 1 ? x.part : x.part.replace(HIT_PART, `$1×${x.times}$2`)));
-}
-/** A part that is one hit's number, and whom it hits. */
-const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
-
-/**
- * A card's face as it is drawn with Names on (`names`), each group of its line cut by mark (`byMark`), so a line breaks
- * between two marks whose names are written out; with Names off the line is as `faceLine` holds it, a mark kept with
- * what it multiplies or names ("3× spike all" stays one group; cut by mark at a reward card's width, "3×" stood at one
- * line's end and its spike at the next's).
- */
-export function faceFor(face: CardFace, names: boolean): CardFace {
-  if (!names || face.first !== undefined) return face;
-  const tier = face.pinned === undefined ? null : tierPinned(face.pinned);
-  const line = [...(tier === null ? [] : [`tier ${tier}`]), ...face.text.split(" ").filter((x) => x !== "")];
-  return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
-}
-
-/** The room the signs of the smallest card in a hand have under a whole picture, in px, and the least size the shell fits words at with it. */
-const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
-
-/**
- * How large a line's signs may stand (skin.tsx `SIGNS`), 2026-12-23: the largest at which the smallest card in a hand
- * holds them under its whole picture. So a card of two signs is read across the table, and one of ten loses neither a
- * number nor its picture to their size.
- */
-export function signSize(line: string): (typeof SIGNS)[number] {
-  const parts = line.split(" ").map(roomyEms);
-  const fits = (px: number): boolean => {
-    let lines = 1, x = 0;
-    for (const w of parts) {
-      if (w * px > SIGN_ROOM.w) return false;
-      if (x > 0 && (x + 0.278 + w) * px > SIGN_ROOM.w) (lines++, (x = 0));
-      x += (x > 0 ? 0.278 : 0) + w;
-    }
-    return lines * 1.22 * px <= SIGN_ROOM.h;
-  };
-  return SIGNS.find((n) => fits((SIGN_ROOM.px * n) / 100)) ?? 100;
-}
-
-/** A card's width as `faceLine` writes it, its blocks one group. */
-const WIDTH_GROUP = /^(?:\{glyph:width\})+$/;
-
-/** A face's line with no width: a laid card's (course.tsx `rowFace`). */
-export const withoutWidth = (line: string): string => line.replace(/^(?:\{glyph:width\})+ /, "");
-
-/**
- * With Names on, a card's width and its tier are written as their words and numbers ("Width 2", "tier 1": both keywords,
- * each a tooltip away; the tier first, beside the notches it names), not as marks with a name under each. Every other mark keeps
- * its name under it. Regression (G2 r2, LN191; looker-screen 3 and 4, looker-rules 2, looker-first-timer F4): each mark's
- * name under it made a line of marks 24 px tall at 11 px, and "Width" and "Tier" alone took the first of a hand face's
- * lines, so at 1024 by 768 and 1280 by 720 every hand and laid face gave its picture's height to its words (the Mattock's,
- * Hone's, Cairn's and Sledge's a strip, Drive Home's, Temper's and Raise the Fold's none), Raise the Fold's words still
- * stood 0.67 px past its face, and a face at the edge of the shell's last two picture steps never came to rest, which
- * blanked the fight page (looker-screen 1).
- */
-function namedMark(group: string): string {
-  return WIDTH_GROUP.test(group) ? `Width ${group.split("{glyph:width}").length - 1}` : group;
-}
 
 /**
  * The glyph in a card's picture window when the art run has no picture for it: a stand-in in the packet's inks, by what
@@ -2271,7 +2003,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, ...(words === null ? { first: "", text: says } : { first: words.first, text: words.rest.join("\n") }), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier, 100) }) },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, ...(words === null ? { first: "", text: says } : { first: words.first, text: words.rest.join("\n") }), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier) }) },
     said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null ? "" : ` ${tierSaid(tier)}`}` },
   };
 }
@@ -2300,13 +2032,6 @@ function fightTiers(o: Observation, uid: number, card: string, by: "kept" | "lif
   const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
   const own = o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card);
   return own ? (course?.[by]?.[uid] ?? 0) : 0;
-}
-
-/** A card's line with what a Hone gave it: a card that keeps a tier of its own (Keld's Heirloom) says both as one number. */
-function honedOn(line: string, data: CourseCardData | null, metal: number, honed: number): string {
-  if (honed === 0) return line;
-  const own = (data?.ops ?? []).reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? stepsAt(op.n, metal) : 0), 0);
-  return own > 0 ? line.replace(honedLine(own), honedLine(own + honed)) : `${line} ${honedLine(honed)}`;
 }
 
 /** What a honed card says of it, on its hover. */

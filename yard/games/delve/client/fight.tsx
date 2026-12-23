@@ -70,7 +70,7 @@ import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { Lip, Under, type Feet } from "./frame/frame.tsx";
-import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
@@ -1329,9 +1329,6 @@ const WIDTHS = new Map<string, number>();
 /** How many blocks a card of the pack takes as it is printed (plays.ts `widthOf`), reckoned once. */
 const wideAs = (id: string): number => WIDTHS.get(id) ?? ((n) => (WIDTHS.set(id, n), n))(widthOf(id));
 
-/** A card in the hand says how many blocks it takes by its own width, and no sign on its face says it again. */
-const bodied = (f: CardFace): CardFace => ({ ...f, text: f.text.replace(/(\{glyph:width\}\s*)+/g, "") });
-
 export function Fight(props: Props) {
   const { model: real, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
@@ -1431,7 +1428,7 @@ export function Fight(props: Props) {
     const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
     const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
     const line = saidLeft(c === tells ? `${f.said.line} ${PEEK_LINE}` : f.said.line, chips);
-    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: bodied(faceFor(f.face, names)) } }];
+    return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: f.face } }];
   });
   const takes = hand.map((h) => widths[h.uid] ?? 1), slots = isPhone(l) ? phoneHandSlots(l, hand.map((h) => h.faced.face.title), takes).slots : handSlots(l, takes);
   // Each block of a card has its foot in the ground.
@@ -1453,7 +1450,7 @@ export function Fight(props: Props) {
   const heldFace = (uid: number): CardFace | null => {
     const inHand = hand.find((h) => h.uid === uid)?.faced.face ?? null;
     const worked = laidNow.has(uid) || inHand === null ? (rowFace(o, uid)?.face ?? null) : null;
-    return worked === null ? inHand : faceFor(worked, names);
+    return worked ?? inHand;
   };
   // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen; on a phone, whose
   // blocks are too small for a face, the least size its name and its marks read at (`HELD_LEAST`).
@@ -1642,7 +1639,7 @@ export function Fight(props: Props) {
         <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
           <CardsLevel>
           {hand.map((h, i) => (
-            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={ahead(i)} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={ahead(i)} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(slots[i]!)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
           ))}
           </CardsLevel>
         </div>

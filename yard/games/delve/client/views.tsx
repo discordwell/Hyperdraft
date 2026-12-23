@@ -93,7 +93,7 @@ import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { DARK_DOES, HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader, inFrame } from "./phone/views.tsx";
@@ -134,13 +134,12 @@ const bare = CARD_BUTTON;
 export function OfferedCard(props: { readonly takes?: readonly string[]; readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly size?: { readonly w: number; readonly h: number }; readonly attrs?: Readonly<Record<string, string>> }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid(f.said);
-  const names = useSnap().shell.settings.labels;
   // A phone's reward draws its cards at the room's read face (phone/views.tsx); the desk's at `CARD`.
   const at = props.size ?? CARD;
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card face={faceFor(f.face, names)} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
+        <Card face={f.face} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
       </ActionButton>
     </Peekable>
   );
@@ -153,11 +152,10 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
 function DeckCard(props: { readonly card: CardView; readonly o: Observation }) {
   const f = faceOf(props.card, props.card.uid, props.o);
   const tip = useSaid(f.said);
-  const names = useSnap().shell.settings.labels;
   return (
     <Peekable card={props.card} uid={props.card.uid as unknown as number} o={props.o} w={CARD.w} h={CARD.h}>
       <span {...tip} style={{ display: "inline-flex" }}>
-        <Card face={faceFor(f.face, names)} w={CARD.w} h={CARD.h} zone={ZONE.deck} tips kindWord={false} />
+        <Card face={f.face} w={CARD.w} h={CARD.h} zone={ZONE.deck} tips kindWord={false} />
       </span>
     </Peekable>
   );
@@ -1514,7 +1512,6 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const { size, stock } = props;
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
-  const names = useSnap().shell.settings.labels;
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.
@@ -1530,7 +1527,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
           ) : (
             <span {...comesUp()} style={{ display: "block", opacity: STOCK_INK[stock] }}>
               <SmallCard layout={layout} size={size}>
-                <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
+                <Card face={f.face} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
               </SmallCard>
             </span>
           )}
@@ -1653,14 +1650,13 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   const c = props.card;
   const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
-  const names = useSnap().shell.settings.labels;
   const layout = props.size ?? SMALL_LAYOUT;
   const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
         <SmallCard layout={layout} size={size}>
-          <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="removed" kindWord={false} />
+          <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short />
         </SmallCard>
       </span>
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

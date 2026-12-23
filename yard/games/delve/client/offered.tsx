@@ -59,7 +59,7 @@ export const FIRST_CARDS: readonly string[] = [...new Set([...LESSON_CARDS, ...(
 
 /** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card not asked for yet. */
 export function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
-  const { w } = handCardOf(size.w, size.h, false), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
+  const { w } = handCardOf(size.w, size.h), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
   const at = (when: When) => (card: string) => ({ key: stillAt(card, w, px), when });
   return [...FIRST_CARDS.map(at("next")), ...rest.map(at("later"))];
 }
