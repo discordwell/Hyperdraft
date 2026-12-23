@@ -5,6 +5,7 @@
 import type { BoardView } from "@yard/core";
 import { noirCity } from "@yard/content-noir";
 import { ActionButton } from "../../shared/ui/Button.tsx";
+import { CALLER_ART } from "../../shared/assets/hub-art.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
@@ -14,10 +15,15 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
 const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
+/** Those painted for this page: their lower third is dark for the answers already, so what he holds out stays lit. */
+const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
+/** Where a hand comes down at the left, his name and his words stand at the right. */
+const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
   const { name, by, at, says, ways } = props.caller;
-  const there = at !== undefined && PAINTED_THERE.has(at) ? "" : undefined;
+  const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
+  const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
   return (
     <div className="hub" data-region="caller">
       <Calls by="knock" />
@@ -25,7 +31,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
         <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
       </div>
       <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
-      <div className="caller" data-there={there}>
+      <div className="caller" data-there={there} data-words-at={words}>
         <div className="caller-who">
           {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
           <h1>{name}</h1>

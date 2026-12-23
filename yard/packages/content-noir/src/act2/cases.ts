@@ -14,7 +14,7 @@ import { LETTER_FOUND } from "../act1/flags.ts";
 import { EMIL_OSTROW, owes } from "../favors.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ } from "./flags.ts";
 import { BENNY, MEN_IN_THE_FORMS, OSTROW, ROSA } from "./people.ts";
-import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, FLATFOOT, GUS, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
+import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, DOCK_BOSS, FLATFOOT, GUS, MAN_AT_THE_SWITCH, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
 
 export const MOLLY_B = caseId("crates_off_the_molly_b");
 export const STEWARD = caseId("the_steward_in_the_footing");
@@ -45,7 +45,7 @@ export const mollyB: CaseDef = {
   place: narrows,
   opening: null,
   people: [],
-  enemies: [cast(BOOTLEGGER, "the dock boss"), cast(PRECINCT_DICK, "the harbor dick"), later(SPECIAL_POLICE, BOOTLEGGER)],
+  enemies: [slot(DOCK_BOSS), cast(PRECINCT_DICK, "the harbor dick"), later(SPECIAL_POLICE, BOOTLEGGER)],
   waves: [
     wave([slot(TORPEDO), later(STRIKE_BROKEN, TORPEDO)], 2, undefined, { via: SHIP_RAIL }),
     wave([slot(BOOTLEGGER), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal),
@@ -173,7 +173,7 @@ export const glassPlates: CaseDef = {
   place: darkroom,
   opening: null,
   people: [{ who: OSTROW, at: 0.04 }],
-  enemies: [slot(PRECINCT_DICK), slot(PICKET_CAPTAIN), later(SPECIAL_POLICE, SANDHOG)],
+  enemies: [slot(MAN_AT_THE_SWITCH), slot(PICKET_CAPTAIN), later(SPECIAL_POLICE, SANDHOG)],
   waves: [day9Torpedo, wave([cast(BOOTLEGGER, "the man with the kerosene"), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: STAIR_DOOR })],
   scene: { name: "The Darkroom", pattern: null },
   beats: [
@@ -294,6 +294,7 @@ export const pourNight: CaseDef = {
 /** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
+  mech: says("Take Benny's money, and next turn you have 1 less energy and spend 1 card fewer.", "His money: a slow turn after", { rule: { id: "bought" } }),
   place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [] },
   opening: null,
   people: [],

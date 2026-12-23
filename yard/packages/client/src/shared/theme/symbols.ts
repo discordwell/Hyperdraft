@@ -715,7 +715,7 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
 
 /** The number beside it where that is no gain (`+n`): what somebody else is hit for, one card burned, a thing carried out. */
 export const mechNumber = (ev: string, n: number): string | null => (ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
