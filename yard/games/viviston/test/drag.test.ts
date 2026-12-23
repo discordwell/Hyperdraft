@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import { called, effect, taken } from "../client/fight/drag.ts";
 import { LEAST, pitch, spread, under, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
-import { known, learnt, line, stays } from "../client/fight/teach.ts";
+import { asNow, known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
 import type { Ev, Fight, Hand, Move } from "../client/fight/seam.ts";
 import { benched, moveOf } from "../client/fight/seam.ts";
@@ -316,6 +316,10 @@ test("a lesson stands by the thing it was said of, for its time, and no longer",
   expect(stays({ ...ring, turn: 3 }, ring, 5)).toBe(false);
   // Nobody has seen it yet: there was no room for it.
   expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
+  // Its numbers are those of this moment, not those it was first said with.
+  const rib = { what: "cover", at: "w1", text: "This rib is struck for 19.", turn: 3 };
+  expect(asNow(rib, { what: "cover", at: "w1", text: "This rib is struck for 13." })).toEqual({ ...rib, text: "This rib is struck for 13." });
+  expect(asNow(rib, { what: "cover", at: "w2", text: "This rib is struck for 7." })).toBe(rib);
 });
 
 test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {
