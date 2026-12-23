@@ -1234,9 +1234,9 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     </span>
   );
 }
-/** A boss's rule in one row, on a phone: a tap says all of it. */
+/** A long rule in one row, on a phone: a tap says all of it. */
 const FOLDED = (own: Own): string | null =>
-  own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : own.word === "blood" ? (own.turned ? "His pack bites you both" : "His pack bites whoever bled") : null;
+  own.word === "carries" ? (own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now") : own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : own.word === "blood" ? (own.turned ? "His pack bites you both" : "His pack bites whoever bled") : null;
 function TailMark(props: { readonly h: Hunter; readonly size: number }) {
   const tip = useTip({ title: "Its tail", line: `${props.h.foe.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "tail" ? [p.text] : [])).join(" ") ?? ""}. No guard stops it, and Dazzling it does not.`.replace(/^./, (x) => x.toUpperCase()) }, { page: THING.foe(props.h.foe.enemy as string) });
   return (
