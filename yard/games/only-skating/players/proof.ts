@@ -13,7 +13,8 @@
 // `--fights`: `act1` to `act4` are an act's ordinary, hard and boss fights, `bosses` each act's last, else fights by their keys;
 // `--shuffles 2` fights each on two shuffles.
 //
-// The columns: fights won; the health a fight took, by how much; her turns; the moves foes made of those they showed; plays a
+// The columns: fights won; the health a fight took, by how much; her turns; fights won in one, and
+// those of more whose last turn was won without a card; the moves foes made of those they showed; plays a
 // turn, and the most in one; laps: the cards played into the longest line for each card of the deck; biggest: the most a landing dealt
 // for the health the fight had left then (1 would have ended it); golden hands; feats: the share of landings that held the act's own feat
 // (the last acts': the Emperor's Own Groove). A won fight in one turn with nothing lost asked nothing of her.
@@ -27,7 +28,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Action, CardId, EnemyUid, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, ActionKey, CardId, EncSim, EnemyUid, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { actionKey, caseDef, compareRiskWrites, createLog, encSim, enemyDef, enemyMaxHp, forecastTurn, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { mix, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -241,42 +242,78 @@ function goesNext(state: GameState, legal: readonly LegalAction[], may: (after: 
   return best;
 }
 
-/** The most cards the `free` player plays in one turn before the careful one ends it. */
-const ENOUGH = 60;
+/** The ways her turn could end now, best first by what each takes off the fight against what it costs her: all that is left of the fight is worth `WHOLE` health, and one that wins it is worth more than any other. */
+type End = { readonly key: ActionKey; readonly worth: number; readonly lost: number; readonly wins: boolean };
+const WHOLE = 60;
+function bestEnd(state: GameState): End | null {
+  const line = lineView(observe(game, state));
+  if (line === null) return null;
+  const left = leftOf(state);
+  const es = (): EncSim => encSim({ game, state, log: createLog(false) });
+  let best: End | null = null;
+  const tries = (payload: string, takes: number, wins: boolean): void => {
+    const lost = forecastTurn(es(), { payload }).lost;
+    const worth = wins ? 1000 : WHOLE * Math.min(1, takes / left) - lost - (lost >= state.run.hp ? 1000 : 0);
+    if (best === null || worth > best.worth) best = { key: actionKey({ t: "endTurn", payload }), worth, lost, wins };
+  };
+  for (const l of line.lands) if (l.landing.endsFight) return { key: actionKey({ t: "endTurn", payload: `land:${l.foe}` }), worth: 1000, lost: 0, wins: true };
+  // A line ridden on is there to be landed next turn, and may be broken by then.
+  tries("ride", Math.max(0, ...line.lands.map((l) => l.landing.takes)) / 2, false);
+  for (const l of line.lands) tries(`land:${l.foe}`, l.landing.takes, false);
+  return best;
+}
+
+/** How often in a turn the `free` player looks ahead again, where a draw was not what it had reckoned with. */
+const LOOKS = 6;
 /**
- * A person with a deck of free cards: every trick that costs no energy and no health, and takes nothing off what the line would deal, is
- * done first, drawing as it goes, until a landing ends the fight; what is left of the hand, and how the turn ends, is the careful player's.
- * A search over orders alone gives up in a turn of twenty free cards: it lands after four.
+ * A person with a deck of free cards: every trick that costs no energy and no health, and takes nothing off what the line
+ * would deal, is done first, drawing as it goes; but the turn is ended where it stands best, which a place that asks for six
+ * tricks and no more puts long before the last card. It sees that by playing the turn out ahead with other draws than hers.
+ * What costs energy, and a turn whose end costs health, is the careful player's. A search over orders alone gives up in a
+ * turn of twenty free cards: it lands after four.
  */
 class FreeBot implements Bot {
   readonly name = "free";
   private readonly inner: Bot;
   private turn = 0;
-  private played = 0;
+  private looks = 0;
+  /** The best worth an end of this turn was seen to have, and the hand she was seen to hold after the play just made. */
+  private aim = 0;
+  private hand = "";
   constructor(inner: Bot) {
     this.inner = inner;
   }
   reset(): void {
     this.inner.reset();
-    this.turn = this.played = 0;
+    this.turn = 0;
+  }
+  private free(state: GameState): Next | null {
+    if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return null;
+    const { energy } = state.screen.enc.player;
+    const had = dealsNow(state);
+    return goesNext(state, observe(game, state).legal, (after, deals) => after.screen.screen === "encounter" && after.screen.enc.player.energy >= energy && after.run.hp >= state.run.hp && deals >= had);
   }
   decide(obs: Observation, model: PublicModel): Decision {
     const state = model.sample(0);
     if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return this.inner.decide(obs, model);
-    const { enc } = state.screen;
-    if (enc.turn !== this.turn) (this.turn = enc.turn), (this.played = 0);
-    const ends = lineView(obs)?.lands.find((l) => l.landing.endsFight);
-    const land = obs.legal.find((l) => l.key === `endTurn:land:${ends?.foe}`);
-    if (land !== undefined) return { key: land.key, steps: 0, search: null };
-    if (this.played >= ENOUGH) return this.inner.decide(obs, model);
-    const had = dealsNow(state);
-    const free = goesNext(state, obs.legal, (after, deals) => after.screen.screen === "encounter" && after.screen.enc.player.energy >= enc.player.energy && after.run.hp >= state.run.hp && deals >= had);
-    if (free === null) return this.inner.decide(obs, model);
-    this.played += 1;
+    const now = bestEnd(state);
+    if (now === null) return this.inner.decide(obs, model);
+    if (now.wins) return { key: now.key, steps: 0, search: null };
+    if (state.screen.enc.turn !== this.turn) (this.turn = state.screen.enc.turn), (this.looks = 0), (this.hand = "");
+    const next = this.free(state);
+    if (next === null) return this.inner.decide(obs, model);
+    if (handOf(state) !== this.hand && this.looks < LOOKS) {
+      this.looks += 1;
+      this.aim = now.worth;
+      for (let on: Next | null = next; on !== null; on = this.free(on.state)) this.aim = Math.max(this.aim, bestEnd(on.state)?.worth ?? this.aim);
+    }
+    if (now.worth >= this.aim - 0.5) return now.lost > 0 ? this.inner.decide(obs, model) : { key: now.key, steps: 0, search: null };
+    this.hand = handOf(next.state);
     this.inner.reset();
-    return { key: actionKey(free.action), steps: 0, search: null };
+    return { key: actionKey(next.action), steps: 0, search: null };
   }
 }
+const handOf = (state: GameState): string => (state.screen.screen === "encounter" ? state.screen.enc.piles.hand.map((h) => h.uid).join() : "");
 
 /** The turns `--loop` plays, riding on between them: what a deck has to set up first is up by the last of them. */
 const RIDES = 3;
@@ -313,14 +350,14 @@ export function goesOn(deck: Deck, key: string): Lap {
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 const middle = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
-const HEAD = ["", "won", "health: none", "1-4", "5-10", "11-20", "over 20", "dead", "mean", "turns", "in 1", "moves made", "plays a turn", "most", "laps", "biggest", "hands", "feats"];
+const HEAD = ["", "won", "health: none", "1-4", "5-10", "11-20", "over 20", "dead", "mean", "turns", "in 1", "last with no card", "moves made", "plays a turn", "most", "laps", "biggest", "hands", "feats"];
 function lineOfTable(name: string, rs: readonly Row[]): string[] {
   const lived = rs.filter((r) => !r.dead);
   const n = (f: (took: number) => boolean): string => String(lived.filter((r) => f(r.took)).length || "");
   const sum = (f: (r: Row) => number): number => rs.reduce((k, r) => k + f(r), 0);
   return [
     name, `${lived.length}/${rs.length}`, n((x) => x <= 0), n((x) => x > 0 && x < 5), n((x) => x >= 5 && x <= 10), n((x) => x > 10 && x <= 20), n((x) => x > 20), String(rs.length - lived.length || ""),
-    mean(rs.map((r) => r.took)).toFixed(1), mean(rs.map((r) => r.turns)).toFixed(1), String(rs.filter((r) => r.turns === 1).length || ""), `${sum((r) => r.made)} of ${sum((r) => r.shown)}`,
+    mean(rs.map((r) => r.took)).toFixed(1), mean(rs.map((r) => r.turns)).toFixed(1), String(rs.filter((r) => r.turns === 1).length || ""), String(lived.filter((r) => r.turns > 1 && r.plays.at(-1) === 0).length || ""), `${sum((r) => r.made)} of ${sum((r) => r.shown)}`,
     mean(rs.flatMap((r) => r.plays)).toFixed(1), String(Math.max(...rs.flatMap((r) => r.plays))), mean(rs.map((r) => r.laps)).toFixed(1), `x${middle(rs.map((r) => r.biggest)).toFixed(1)}`, (sum((r) => r.hands) / rs.length).toFixed(1), `${Math.round((100 * sum((r) => r.feats)) / Math.max(1, sum((r) => r.landings)))}%`,
   ];
 }
