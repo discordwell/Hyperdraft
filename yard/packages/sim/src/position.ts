@@ -5,7 +5,6 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import { actionKey } from "@yard/core";
 import type { CardId, CaseId, Game, GameState, Observation, RelicId } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import { encounterState } from "../src/bot.ts";
@@ -100,7 +99,7 @@ export class ByLine implements Bot {
         this.at.next--;
         return this.inner.decide(obs, model);
       }
-      if (said.startsWith("end ")) return { key: actionKey({ t: "endTurn", payload: laying(said.slice(4), screen.hand) }), steps: 0, search: null };
+      if (said.startsWith("end ")) return { key: core.actionKey({ t: "endTurn", payload: laying(said.slice(4), screen.hand) }), steps: 0, search: null };
       const [what, foe] = said.split("@") as [string, string?];
       const ways = obs.legal.filter(({ action: a }) => (a.t === "play" ? screen.hand.some((c) => c.uid === a.card && c.card === plain(what)) : a.t === "mech" && buttonKey(a) === what));
       const aimed = foe === undefined ? ways[0] : ways.find(({ action: a }) => a.t === "play" && a.target === screen.enemies[Number(foe) - 1]?.uid);
