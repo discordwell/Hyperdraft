@@ -18,8 +18,8 @@ export const FOES = {
   gunbarge: { needs: 8, load: 3, shot: 'through', most: 5, wide: 1 }, // keeps ahead of her, and is beside her for one turn after a swing
   torpedoer: { needs: 3, load: 3, shot: 'torpedo', most: 6 }, // far out on her emptier side
   // At the end of the Harbor (the lead, 2026-12-22: "tugs with lines on her, toll boats, fire boats, the chain across the mouth. The Harbormaster is right and nobody is wicked"). Whoever breaks the chain is through, and the others let her go.
-  tug: { needs: 2, load: 0, shot: 'line', most: 0 }, // beside her, on her emptier side: while its line is on her the wheel does not answer
-  chain: { needs: 10, load: 3, shot: 'chain', blow: 3, gives: 2, most: 3, wide: 1 }, // ahead, and beside her for one turn after a swing. Each time she comes up against it it is `gives` smaller, so that it ends for the weakest deck too
+  tug: { needs: 3, load: 0, shot: 'line', most: 0 }, // beside her, on her emptier side: while its line is on her the wheel does not answer
+  chain: { needs: 12, load: 3, shot: 'chain', blow: 3, gives: 2, most: 3, wide: 1 }, // ahead, and beside her for one turn after a swing. Each time she comes up against it it is `gives` smaller, so that it ends for the weakest deck too
 }
 /** free: when it costs no order. Orders are scarce here and cards are not, so that is what makes a card bold.
  *  count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.

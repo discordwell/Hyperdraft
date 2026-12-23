@@ -23,14 +23,14 @@ const plain = {
 }
 /** Hard ones: seen from the first stop with the part that stands on the largest one's deck, and each is the kind of fight that part is for. */
 const hard = {
-  both: { part: 'passage', name: 'The Salvage Company', about: 'A Freighter from each side. A Fire Boat lies before one of them, and holds it off for as long as it is there.', foes: [[0, 'breaker', 0, 6], [0, 'breaker', 0, -6], [0, 'fireboat', 0, 4, 2], [2, 'fireboat', -1, -4, 1], [3, 'laden', 0, 6], [3, 'toll', 0, -4, 0]] },
-  gate: { part: 'battery', name: 'The Gate Crew', about: 'An 8 ahead and an 8 astern. One swing brings both beside you, for one turn.', foes: [[0, 'gunbarge', 5, 0, 4], [0, 'laden', -6, 0], [0, 'toll', 1, 4, 1], [1, 'toll', 0, -4, 1], [2, 'fireboat', 0, 4, 1]] },
-  pilots: { part: 'deck', name: 'The Pilot Service', about: 'Chasers astern, Torpedo Boats far out. Nobody here comes before your guns by himself.', foes: [[0, 'pilot', -5, 1, 1], [0, 'pilot', -5, -1, 2], [0, 'torpedoer', 0, 6, 1], [1, 'torpedoer', 0, -6, 1], [3, 'gunbarge', 5, 0, 2]] },
-  relief: { part: 'magazine', name: 'The Relief Shift', about: 'Somebody new comes at the end of every turn, and is ready to fire.', foes: [[0, 'fireboat', 0, 4, 1], [1, 'toll', 0, -4, 0], [2, 'pilot', -5, 1, 0], [3, 'fireboat', 0, -4, 0], [4, 'fireboat', 1, 4, 0], [5, 'toll', 0, -4, 0]] },
+  both: { part: 'gallery', name: 'The Salvage Company', about: 'A Freighter from each side. A Fire Boat lies before one of them, and holds it off for as long as it is there.', foes: [[0, 'breaker', 0, 6], [0, 'breaker', 0, -6], [0, 'fireboat', 0, 4, 2], [2, 'fireboat', -1, -4, 1], [3, 'laden', 0, 6], [3, 'toll', 0, -4, 0]] },
+  gate: { part: 'magazine', name: 'The Gate Crew', about: 'An 8 ahead and an 8 astern. One swing brings both beside you, for one turn.', foes: [[0, 'gunbarge', 5, 0, 4], [0, 'laden', -6, 0], [0, 'toll', 1, 4, 1], [1, 'toll', 0, -4, 1], [2, 'fireboat', 0, 4, 1]] },
+  pilots: { part: 'boatyard', name: 'The Pilot Service', about: 'Chasers astern, Torpedo Boats far out. Nobody here comes before your guns by himself.', foes: [[0, 'pilot', -5, 1, 1], [0, 'pilot', -5, -1, 2], [0, 'torpedoer', 0, 6, 1], [1, 'torpedoer', 0, -6, 1], [3, 'gunbarge', 5, 0, 2]] },
+  relief: { part: 'doors', name: 'The Relief Shift', about: 'Somebody new comes at the end of every turn, and is ready to fire.', foes: [[0, 'fireboat', 0, 4, 1], [1, 'toll', 0, -4, 0], [2, 'pilot', -5, 1, 0], [3, 'fireboat', 0, -4, 0], [4, 'fireboat', 1, 4, 0], [5, 'toll', 0, -4, 0]] },
 }
 /** The end of the Harbor. The Harbormaster is right and nobody is wicked: where she lies it is warm, and she is leaving. Whoever breaks the chain is through. */
 const last = {
-  harbor: { name: 'The Harbormaster', about: 'The chain is across the mouth: a side of 10 breaks it, and she is through. Tugs put lines on her, and then the wheel does not answer.', foes: [[0, 'chain', 5, 0, 5], [0, 'tug', 0, -4, 1], [0, 'toll', 1, 4, 1], [1, 'fireboat', 0, 4, 1], [2, 'fireboat', 0, -4, 1], [3, 'tug', 1, 4, 1], [3, 'toll', 0, -4, 0], [5, 'fireboat', 0, 4, 1], [6, 'tug', -1, -4, 1], [7, 'toll', 0, 4, 0], [7, 'pilot', -5, 1, 1]] },
+  harbor: { name: 'The Harbormaster', about: 'The chain is across the mouth: a side of 12 breaks it, and she is through. Tugs put lines on her, and then the wheel does not answer.', foes: [[0, 'chain', 5, 0, 5], [0, 'tug', 0, -4, 1], [0, 'fireboat', 1, 4, 1], [1, 'fireboat', -1, -4, 1], [2, 'tug', 1, 4, 1], [2, 'toll', 0, 4, 0], [3, 'fireboat', 0, 4, 1], [4, 'tug', 0, -4, 1], [5, 'toll', 0, -4, 0], [6, 'fireboat', 0, -4, 1], [7, 'tug', 0, 4, 1], [7, 'pilot', -5, 1, 1]] },
 }
 export const LAST = Object.keys(last).map((id) => `road.last.${id}`)
 export const HARD = Object.entries(hard).map(([id, { part }]) => ({ id: `road.hard.${id}`, part }))
