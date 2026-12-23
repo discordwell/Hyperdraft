@@ -2,9 +2,8 @@
 // THE FRAME OF A BAY: a part is written for starboard, and stands at any of the six. x along her, the middle of the bay at 0; z from her middle line outward, so that her ridge ends at 9 and the hollow of the bay begins at 24; y up, and her back lies at 25 to 30 there.
 // It has from -46 to 46 along her and from 10 to 44 outward, and over the bay it hangs so high that what lies there is still seen from where a match is watched.
 // She is four hundred points long there, and a hundred on a phone. So each is as large as its place, lies in a dark seat that parts it from her, and has an outline that nothing else on her has: three long barrels, two torpedoes, a lit hall, a slope, two globes, three discs, a fork. What it changes elsewhere on her is seen there too (`on`): a flat bow, plates down her sides, a rail out of the bay it speeds up.
-import * as T from 'three'
 import { INK } from '../pieces/palette.js'
-import { bake, barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
+import { bake, barrel, bell, hue, joined, KIND, mirror, plate, rect } from './build.js'
 import { BAYS } from './line.js'
 
 const PI = Math.PI, P = INK.her, B = INK.herToo, W = INK.herSide, D = INK.herDark, L = INK.hers, HE = INK.herEdge
@@ -64,10 +63,6 @@ function at(geo, x, s) {
   for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + x); if (s < 0) { p.setZ(i, -p.getZ(i)); n.setZ(i, -n.getZ(i)) } } return g
 }
 /** The hull with its parts on it, as one shape: what breaks, burns or casts a shadow does so with them. list: [{ id, bay }]; home: with those who are out in a fight */
-export function fitted(hull, list, home = false) {
-  const all = [hull.index ? hull.toNonIndexed() : hull, ...list.filter((q) => FIT[q.id]).flatMap(({ id, bay }) => [at(one(`${id}${home}`, (g) => { g.home = home; FIT[id].make(g) }), BAYS[bay].x, BAYS[bay].s), ...(FIT[id].on ? [at(one(`${id}on`, FIT[id].on), 0, 1)] : [])])], g = new T.BufferGeometry()
-  for (const [k, a] of Object.entries(all[0].attributes)) { const out = new a.array.constructor(all.reduce((n, q) => n + q.attributes[k].array.length, 0)); let i = 0; for (const q of all) { out.set(q.attributes[k].array, i); i += q.attributes[k].array.length } g.setAttribute(k, new T.BufferAttribute(out, a.itemSize, a.normalized)) }
-  return g
-}
+export const fitted = (hull, list, home = false) => joined([hull, ...list.filter((q) => FIT[q.id]).flatMap(({ id, bay }) => [at(one(`${id}${home}`, (g) => { g.home = home; FIT[id].make(g) }), BAYS[bay].x, BAYS[bay].s), ...(FIT[id].on ? [at(one(`${id}on`, FIT[id].on), 0, 1)] : [])])])
 /** what burns of them, in her frame: { engines: [[x, y, z, r]], jets: [[x, y, z, r]] } */
 export const burning = (list) => Object.fromEntries(['engines', 'jets'].map((k) => [k, list.flatMap(({ id, bay }) => (FIT[id]?.[k] ?? []).map(([x, y, z, r]) => [BAYS[bay].x + x, y, BAYS[bay].s * z, r]))]))
