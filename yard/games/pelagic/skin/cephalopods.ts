@@ -5,7 +5,7 @@ import type { Rig } from './poses.ts'
 
 /** An arm of Maren's: its skin, its pale side and the cups along it. */
 export function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
-  const curve = j.tube(p.rose, path, 3, p.pink, 6)
+  const curve = j.tube(p.marenBack, path, 3, p.marenLight, 6)
   const count = Math.floor(curve.getLength() / spacing)
   for (let i = 1; i < count; i++) {
     const t = (i + .1) / count, u = curve.getUtoTmapping(t, 0)
@@ -13,11 +13,17 @@ export function suckers(j: Joint, path: Knot[], spacing: number, side: number) {
     const q = u * (path.length - 1), k = Math.floor(q)
     const r = T.MathUtils.lerp(path[k]![3], path[k + 1]![3], q - k)
     if (r < .6) continue
-    at.addScaledVector(new T.Vector3(dir.y, -dir.x, 0).normalize(), r * .68 * side)
-    at.z += r * .68
-    const tilt = Math.atan2(dir.y, dir.x), size = Math.min(spacing * .46, r * .405)
-    j.oval(p.pink, at.x, at.y, at.z, size, size * .76, size * .41, tilt)
-    if (j.detail) j.oval('#aa6287', at.x, at.y, at.z + size * .38, size * .53, size * .35, size * .12, tilt)
+    const across = new T.Vector3(dir.y, -dir.x, 0).normalize()
+    const tilt = Math.atan2(dir.y, dir.x), size = Math.min(spacing * .32, r * .24)
+    for (const row of [.38, .82]) {
+      const cup = at.clone().addScaledVector(across, r * row * side)
+      cup.z += r * (.6 + row * .12)
+      const detail = j.detail
+      j.detail = false
+      j.oval(p.marenCup, cup.x, cup.y, cup.z, size, size * .72, size * .34, tilt)
+      j.oval(p.marenWell, cup.x, cup.y, cup.z + size * .31, size * .47, size * .31, size * .1, tilt)
+      j.detail = detail
+    }
   }
 }
 export function bottle(j: Joint, glass?: T.Material) {
@@ -42,41 +48,49 @@ export type Arms = Readonly<Partial<Record<number, Knot[]>>>
 
 export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
   const dome = j.joint(-4, 9, -4)
-  dome.oval(p.rose, -6, 10, -1, 21, 24, 20, .52, 3, p.pink)
-  moves.push(({ breath: b, strike: a, recoil: h }) => {
+  dome.oval(p.marenBack, -6, 10, -1, 21, 24, 20, .52, 3, p.marenLight)
+  moves.push(({ breath: b, strike: a, recoil: h, sink: s }) => {
     j.rotation.y = .25 + .07 * b + .11 * h - .23 * a
-    dome.scale.set(1 - .04 * b + .26 * a - .22 * h, 1 + .035 * b - .23 * a, 1 + .035 * b)
-    dome.rotation.z = .05 * b + .75 * a - .25 * h
+    dome.scale.set(1 - .04 * b + .26 * a - .22 * h, 1 + .035 * b - .23 * a - .18 * s, 1 + .035 * b)
+    dome.rotation.z = .05 * b + .75 * a - .25 * h - .08 * s
   })
-  j.oval(p.rose, 4, 5, 4, 19, 15, 16, -.1, 3, p.pink)
-  j.oval(p.rose, 3, -3, 3, 19.4, 10, 15, 0, 3, p.pink)
+  j.oval(p.marenBack, 4, 5, 4, 19, 15, 16, -.1, 3, p.marenLight)
+  j.oval(p.marenBack, 3, -3, 3, 19.4, 12.5, 15, 0, 3, p.marenLight)
   // The far eye turns out away from us, with just its gold edge visible.
   for (const side of [-1, 1]) {
     const near = side < 0
     const bump = j.joint(near ? 1 : 19, near ? 14 : 15, near ? 16 : -1)
     bump.scale.setScalar(.67)
     bump.rotation.y = near ? -.08 : .63
-    bump.oval(p.rose, 0, 0, 0, 8.5, 9.5, 8, 0, 3, p.pink)
-    bump.oval(p.wine, 0, 1, 5, 7.3, 6.4, 4)
-    bump.oval('#ecdb9c', 0, 1, 6.9, 6.8, 5.7, 3.4)
+    bump.oval(p.marenBack, 0, 0, 0, 8.5, 9.5, 8, 0, 3, p.marenLight)
+    bump.oval(p.marenDark, 0, 1, 5, 7.3, 6.4, 4)
+    bump.oval(p.marenGold, .35, 1, 6.9, 6.8, 5.7, 3.4)
     const pupil = new T.SphereGeometry(1, j.detail ? 24 : 14, j.detail ? 8 : 5).scale(6.46, 1.08, .12)
     const v = pupil.attributes['position']!
     for (let i = 0; i < v.count; i++) {
       const z = Math.sqrt(1 - (v.getX(i) / 6.8) ** 2 - (v.getY(i) / 5.7) ** 2)
       v.setZ(i, v.getZ(i) + 7.06 + 3.4 * z)
     }
-    bump.paint(pupil.translate(0, 1, 0), p.pupil, 1)
+    bump.paint(pupil.translate(.8, 1, 0), p.pupil, 1)
     bump.oval(p.foam, -2, 2.65, 10, .67, .52, .4, 0, 1)
+    const lid = bump.joint(0, 0, 0)
+    lid.oval(p.marenLight, 0, 5.15, 8.55, 6.2, 1.35, .7, 0, 3, p.marenLight)
+    moves.push(({ strike: a, recoil: h, coil: c, sink: s }) => {
+      const shut = Math.min(1, .08 * c + .18 * h + .9 * s)
+      lid.scale.y = shut
+      lid.position.y = 5.15 - shut * 2.3
+      bump.rotation.z = (near ? -.03 : .03) + .05 * a - .08 * h
+    })
   }
   const arms: Knot[][] = [
-    [[-8, 0, -5, 6], [-25, -2, -9, 5], [-37, 8, -6, 3], [-47, 6, -3, 2], [-46, -2, 0, 1.4], [-42, -1, 0, .1]],
-    [[-6, -5, 1, 8], [-24, -14, 3, 6], [-39, -11, 4, 4], [-49, -18, 6, 2.5], [-46, -25, 7, 1.7], [-41, -23, 8, .1]],
-    [[-3, -4, -8, 6], [-7, -19, -6, 5.6], [-23, -40, 0, 3], [-29, -37, 1, 2], [-26, -33, 2, .1]],
-    [[10, -3, -7, 7], [16, -20, -7, 5], [24, -37, -1, 3.3], [34, -37, 0, 2], [36, -31, 1, .1]],
-    [[14, -1, -1, 6], [27, -5, -3, 4.7], [38, 2, -1, 3.7], [40, 14, 1, 2.6], [46, 16, 2, 1.9], [48, 12, 3, 1], [45, 11, 4, .1]],
-    [[11, -4, 6, 7], [24, -14, 7, 5.4], [37, -15, 8, 3.6], [45, -8, 7, 2.4], [51, -10, 6, 1.7], [51, -16, 6, .2]],
-    [[9, -3, 11, 7], [9, -18, 14, 5.7], [18, -29, 17, 4], [20, -39, 19, 2.5], [12, -42, 20, 1.6], [10, -38, 21, .2]],
-    [[0, -3, 11, 8], [-9, -12, 19, 6.5], [-12, -23, 21, 4.5], [-5, -26, 28, 3.1], [1, -22, 29, 2], [-1, -18, 29, .2]],
+    [[-8, 0, -5, 6], [-25, -2, -9, 5], [-37, 8, -6, 3], [-44, 7, -3, 2], [-47, 4, -2, 1.4], [-47, 0, -1, 1], [-45, -2, 0, .6], [-42, -1, 0, .2], [-43, 1, 0, .1]],
+    [[-6, -5, 1, 8], [-24, -14, 3, 6], [-39, -11, 4, 4], [-46, -15, 6, 2.5], [-49, -19, 7, 1.7], [-48, -24, 8, 1.1], [-44, -25, 8, .6], [-41, -22, 8, .2], [-42, -19, 8, .1]],
+    [[-3, -4, -8, 6], [-7, -19, -6, 5.6], [-20, -34, 0, 3], [-27, -39, 1, 2], [-29, -37, 1, 1], [-28, -33, 2, .5], [-24, -31, 2, .2], [-22, -33, 2, .1]],
+    [[10, -3, -7, 7], [16, -20, -7, 5], [24, -37, -1, 3.3], [31, -37, 0, 2], [36, -35, 0, 1], [35, -31, 1, .5], [32, -29, 1, .2], [30, -31, 1, .1]],
+    [[14, -1, -1, 6], [27, -5, -3, 4.7], [38, 2, -1, 3.7], [42, 10, 1, 2.6], [47, 15, 2, 1.9], [48, 16, 3, 1], [47, 12, 3, .6], [44, 9, 4, .2], [42, 10, 4, .1]],
+    [[11, -4, 6, 7], [24, -14, 7, 5.4], [37, -15, 8, 3.6], [45, -9, 7, 2.4], [51, -10, 6, 1.7], [51, -14, 6, 1], [48, -17, 6, .6], [45, -18, 6, .2], [44, -16, 6, .1]],
+    [[9, -3, 11, 7], [9, -18, 14, 5.7], [18, -29, 17, 4], [20, -37, 19, 2.5], [20, -41, 20, 1.6], [17, -42.5, 20, 1], [13, -40, 21, .5], [12, -37, 21, .2], [14, -37, 21, .1]],
+    [[0, -3, 11, 8], [-9, -12, 19, 6.5], [-12, -23, 21, 4.5], [-5, -26, 28, 3.1], [0, -25, 29, 2], [1, -22, 29, 1], [-1, -19, 29, .5], [-4, -18, 29, .2], [-5, -20, 29, .1]],
   ]
   if (healed) arms[4] = [[14, -1, -1, 6], [24, -2, 2, 5.1], [30, 1, 5, 4.5], [33, 5, 6, 4.3]]
   if (reach === true) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
@@ -84,7 +98,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
   arms.forEach((knots, i) => {
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])
-    suckers(arm, path, j.detail ? 3.4 : 5.5, i < 4 ? -1 : 1)
+    suckers(arm, path, j.detail ? 6.8 : 7.2, i < 4 ? -1 : 1)
     // Where another's arm goes round this one, and which way it runs there (client/board/holdfast.ts).
     for (const [name, k] of [['elbow', 1], ['wrist', 2]] as const) if (path[k]) arm.joint(path[k]![0], path[k]![1], path[k]![2]).name = name + i
     if (healed && i === 4) {

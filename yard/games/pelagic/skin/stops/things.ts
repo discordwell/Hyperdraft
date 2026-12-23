@@ -52,5 +52,5 @@ export function stones(points: readonly At[], n: number, size: number, colors: r
 /** Maren's two eyes shut in sleep, on her drawn `width` across at `x`, `y` (unknowns/kit.ts `octopus`). */
 export const lids = (x: number, y: number, width: number, angle: number) => put(x,y,[[.037,-.137,.046],[.2,-.17,.034]].map(([u,v,r]) => {
   const k = round(r!*width)
-  return put(round(u!*width),round(v!*width),oval(0,0,k,round(k*.86),'#b98aa8') + stroke(`M${-k} ${round(-k*.1)}Q0 ${round(k*.9)} ${k} ${round(-k*.1)}`,line(),round(k*.26)))
+  return put(round(u!*width),round(v!*width),oval(0,0,k,round(k*.86),p.marenLight) + stroke(`M${-k} ${round(-k*.1)}Q0 ${round(k*.9)} ${k} ${round(-k*.1)}`,line(),round(k*.26)))
 }).join(''),angle)

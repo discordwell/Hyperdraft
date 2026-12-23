@@ -8,7 +8,7 @@ import { rig, sample, type Motion } from './poses.ts'
 import { Joint, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
-  path: T.Vector3[], oval?: boolean, bent?: true, color: string, finish: number, belly?: string | undefined, depth: number
+  path: T.Vector3[], oval?: boolean, bent?: true, dot?: number, color: string, finish: number, belly?: string | undefined, depth: number
   /** On the socket of an eye: the ring of its iris. */
   ring?: T.Vector3[] | undefined
   /** The joint it hangs on. */
@@ -33,8 +33,12 @@ export class FlatJoint extends Joint {
   }
   override oval(color: string, x: number, y: number, z: number, a: number, b = a,
     c = a, roll = 0, finish = 0, belly?: string) {
+    if (color === p.marenCup || color === p.marenWell) {
+      this.parts.push({ path: [new T.Vector3(x, y, z)], dot: a, color, finish, belly, depth: c * .43 })
+      return
+    }
     const path: T.Vector3[] = []
-    const n = Math.max(a, b) < 3 ? 12 : 36
+    const n = color === p.marenCup || color === p.marenWell ? 8 : Math.max(a, b) < 3 ? 12 : 36
     for (let i = 0; i < n; i++) {
       const t = 2 * Math.PI * i / n, u = a * Math.cos(t), v = b * Math.sin(t)
       path.push(new T.Vector3(x + u * Math.cos(roll) - v * Math.sin(roll),
@@ -181,7 +185,7 @@ function spots(part: Part, box: T.Box3, id: string, scale: number, cx: number, c
     const w = Math.max(1,2*Math.round((.38+random()*1.6)*scale))
     dots.set(w, (dots.get(w) ?? '') + `M${x} ${y}h0`)
   }
-  const ink = part.finish === 3 ? p.wine : p.ink
+  const ink = part.color === p.marenBack ? p.marenDark : part.finish === 3 ? p.wine : p.ink
   let marks = ''
   for (const [w,d] of dots) marks += `<path stroke-width="${w}" d="${d}"/>`
   return `<clipPath id="s${id}"><use href="#${id}"/></clipPath>` +
@@ -206,6 +210,11 @@ function schoolOf(id: string, member: string, school: T.Object3D[], scale: numbe
 /** One outline in its coat, and bare. */
 function painted(part: Part, key: string, scale: number, x: number, y: number) {
   const { color, belly, finish } = part
+  if (part.dot) {
+    const at = part.path.map(({ x: u, y: v }) => `M${round((u-x)*scale)} ${round((y-v)*scale)}h0`).join('')
+    const width = round(part.dot * 2 * scale)
+    return { paint: `<path stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none" d="${at}"/>`, shape: '' }
+  }
   const bounds = new T.Box3().setFromPoints(part.path)
   const span = bounds.getSize(new T.Vector3())
   const d = contour(part, scale, x, y)
@@ -225,7 +234,18 @@ function draw(animal: Animal, act: Act, fighting: boolean, held: Held, id: strin
   const scale = 360 / Math.max(w,h)
   const center = school.length ? new T.Vector3().setFromMatrixPosition(school[0]!.matrixWorld) : { x,y }
   let paint = '', shape = ''
-  for (const [i, part] of parts.entries()) {
+  const compact: Part[] = []
+  const marks = new Map<string, Part>()
+  for (const part of parts) {
+    if (!part.dot) { compact.push(part); continue }
+    const key = `${part.color}:${Math.round(part.dot * scale / 3)}`
+    const mark = marks.get(key)
+    if (mark) mark.path.push(...part.path)
+    else marks.set(key, { ...part, path: [...part.path], depth: 999 })
+  }
+  compact.push(...marks.values())
+  compact.sort((a,b) => a.depth - b.depth)
+  for (const [i, part] of compact.entries()) {
     const drawn = painted(part, id+i, scale, center.x, center.y)
     paint += drawn.paint
     shape += drawn.shape

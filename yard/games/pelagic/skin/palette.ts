@@ -12,6 +12,7 @@ export const p = {
   light: '#b8e05a', glow: '#cfef8c', core: '#e8f7b8', mat: '#9cc83c', moss: '#6e9a2a', deep: '#1f4a3a',
   ink: '#1b4135', paper: '#f6f8e2', leaf: '#d2f878', drift: '#ddd3f1', heat: '#f1e769', foam: '#fcfff5',
   rose: '#996b89', wine: '#733d6e', cloak: '#80405b', pink: '#e1bacc', iris: '#d4cb59', pupil: '#221b31',
+  marenBack: '#a4608a', marenLight: '#c98aa8', marenDark: '#5c2a53', marenCup: '#f0c8d8', marenWell: '#6d315f', marenGold: '#e9d77e',
   pearl: '#ede4e9', opal: '#c7b5cf', red: '#cd283c', lilac: '#bdb6c6', plum: '#504259', dusk: '#80778e',
   grouper: '#778a80', scale: '#425a56', belly: '#dfdfd3', cream: '#ede6c7', lemon: '#e5d53d',
   hunt: '#9bdaca', boss: '#e8a8e7',
