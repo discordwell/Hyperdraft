@@ -80,7 +80,7 @@ def scene(n):
         hold(g, foe, "last_fire"); lay(g, foe, "ember_mountain", "pit_lord", "old_river", "feed_the_fire", "burning_mare", "blood_rite", "pit_lord", "old_river")
     return game
 def laid(self, setup):
-    if setup.seed < 9000: return real(self, setup)
+    if not 9010 <= setup.seed < 9030: return real(self, setup)
     dealt = real(self, setup); ME[0] = setup.you or 0
     return Dealt(scene(setup.seed - 9000), dealt.seats, dealt.bots)
 H.Hearthstone.deal = laid

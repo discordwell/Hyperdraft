@@ -21,5 +21,5 @@ async function once(ms, seed) {
   console.log(`wait ${ms} seed ${seed}: watched ${t1 - t0} ms, ${(await now()).last !== s.last ? 'PLAYED' : 'LOST'}`, JSON.stringify(st), JSON.stringify(await p.evaluate(() => window.__log.slice(-6))));
   await c.close();
 }
-await once(400, 3).catch((e) => console.log(String(e).slice(0,300)));
+await once(1500, 3).catch((e) => console.log(String(e).slice(0,300)));
 await b.close();

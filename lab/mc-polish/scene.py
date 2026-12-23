@@ -1,0 +1,31 @@
+"""A server on which a Minecraft match starts from a position made by hand, by its seed. Test only. dev.py and the scenes of the builders before are beside it."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.getcwd())
+os.environ.setdefault("HYPERDRAFT_PICTURES", os.path.expanduser("~/pictures")); os.environ["HYPERDRAFT_PICTURES_MADE"] = "/tmp/hd-pictures"
+from dev import *
+import dev
+def plain(w, *names):
+    me = w.me; w.seats[me].mats[:] = [4, 4, 4, 3, 2]; w.seats[1 - me].mats[:] = [2, 1, 3, 2, 1]; hand(w, me, *names)
+def kill(w):
+    """Three of theirs in the hills, my Iron Golem and a Wolf Pack before them: the one in the middle falls and the others close up."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall", "Creeper", "Iron Golem", "Blaze")
+    add(w, me, "Iron Golem", "lane1"); add(w, me, "Wolf Pack", "lane1"); add(w, me, "Skeleton Archer", "lane0"); add(w, me, "Creeper", "lane2")
+    add(w, foe, "Zombie", "lane1"); add(w, foe, "Village Guard", "lane1"); add(w, foe, "Spider", "lane1"); add(w, foe, "Zombie", "lane0"); add(w, foe, "Iron Golem", "lane2")
+def theirs(w):
+    """Their turn next: big ones of theirs, small ones of mine, and me at five."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); w.seats[me].hp = 9; w.seats[foe].hp = 9
+    add(w, me, "Zombie", "lane1"); add(w, me, "Village Guard", "lane1"); add(w, me, "Spider", "lane1"); add(w, me, "Wall", "sq0")
+    add(w, foe, "Iron Golem", "lane1"); add(w, foe, "Ravager", "lane0"); add(w, foe, "Wolf Pack", "lane2"); add(w, foe, "Skeleton Archer", "lane1")
+def last(w):
+    """My Iron Golem before an open lane, them at three without a Bed."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, me, "Iron Golem", "lane0"); add(w, me, "Wolf Pack", "lane1"); w.seats[foe].hp = 4
+    b = C.bed(w, foe); w.grid[foe][b.sq] = None; del w.pieces[b.id]
+def lost(w):
+    """Me at two without a Bed, their Iron Golem and more before an open lane."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, foe, "Iron Golem", "lane0"); add(w, foe, "Wolf Pack", "lane1"); w.seats[me].hp = 2
+    b = C.bed(w, me); w.grid[me][b.sq] = None; del w.pieces[b.id]
+SCENES.clear(); SCENES.update({101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+if __name__ == "__main__":
+    port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
+    import src.server.main as S
+    uvicorn.run(S.socket_app, host="127.0.0.1", port=port, log_level="warning")

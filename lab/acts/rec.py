@@ -98,6 +98,12 @@ def make(lv,seed,dk):
         if ch: tune(b,ch)
         return b
     return at
+KEEP={}
+def hand(g,i):
+    if G=='hearthstone': return [c.d.name for c in g.core.sides[i].hand]
+    if G=='clankers': return [g.state.names[x].name for x in g.state.seats[i].hand]
+    if G=='minecraft': return [g.world.card(x).name for x in g.world.seats[i].hand]
+    if G=='yugioh': return [g.duel.name[x] for x in g.duel.hand[i]]
 class Rec:
     def __init__(s,b,rows,seat): s.b,s.rows,s.i=b,rows,seat
     def __getattr__(s,n): return getattr(s.b,n)
@@ -106,18 +112,21 @@ class Rec:
         a=s.b.decide(game,d,port); t=CUR[1]; r=s.rows[-1] if s.rows else None
         if r is None or r[0]!=s.i or r[1]!=t: r=[s.i,t,{},[],[]]; s.rows.append(r)
         r[2][d.kind]=r[2].get(d.kind,0)+1
+        if d.kind=='main' and s.i not in KEEP:
+            try: KEEP[s.i]=hand(game,s.i)
+            except Exception: KEEP[s.i]=None
         for k in ks:
             if k not in r[3]: r[3].append(k)
         r[4].append(key(game,a)); return a
 def one(j):
     n,x,y,ls=j; rows=[]; t=time.process_time()
     try:
-        made=[]
+        made=[]; KEEP.clear()
         for i,(lv,dk) in enumerate(zip(ls,(x,y))):
             m=make(lv,seed_for(o.seed,f'{x}|{y}:{i}',n),dk)
             made.append((lambda m,i: (lambda seat: Rec(m(seat) if callable(m) and not hasattr(m,'decide') else m,rows,i)))(m,i))
         M=R.build_match(seed_for(o.seed,f'{x}|{y}',n),x,y,*made); w=Watch(); p=R.play(M,R.CAPS,w)
-        return dict(n=n,a=x,b=y,la=ls[0],lb=ls[1],w=p.winner,turn=p.turns,how=p.cause,first=w.first,t=round(time.process_time()-t,2),turns=rows)
+        return dict(n=n,a=x,b=y,la=ls[0],lb=ls[1],w=p.winner,turn=p.turns,how=p.cause,first=w.first,keep=[KEEP.get(0),KEEP.get(1)],t=round(time.process_time()-t,2),turns=rows)
     except (Exception,SystemExit): return dict(n=n,a=x,b=y,err=traceback.format_exc()[-900:])
 def jobs():
     l2=o.level2 or o.level; k=0

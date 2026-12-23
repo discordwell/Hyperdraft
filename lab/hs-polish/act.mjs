@@ -19,7 +19,7 @@ let frames = []; const F = [], M = [], H = []; let n = 0, clock = 0
 cdp.on('Page.screencastFrame', async (f) => { frames.push(f); await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
 for (const act of acts) {
   const b = (await state()).steps.at(-1).board, [from, onto] = act.split(':')
-  const spot = async (w) => { const [k, i] = w.split('.'); if (w === 'foe.hero') return at(b.foe.hero); if (w === 'you.hero') return at(b.you.hero); if (w === 'power') return at(b.you.power); if (k === 'mine') return at(b.you.minions[i]); if (k === 'foe') return at(b.foe.minions[i]); if (k === 'hand') return at(b.you.hand.find((x) => b.cards[x].name === i.replace(/_/g, ' ')) ?? b.you.hand[i]); return place(w) }
+  const spot = async (w) => { const [k, i] = w.split('.'); if (w === 'foe.hero') return at(b.foe.hero); if (w === 'you.hero') return at(b.you.hero); if (w === 'power') return at(b.you.power); if (k === 'mine') return at(b.you.minions[i]); if (k === 'foe') return at(b.foe.minions[i]); if (k === 'stone') return at(b.you.hearth[i]); if (k === 'hand' && i) return at(b.you.hand.find((x) => b.cards[x].name === i.replace(/_/g, ' ')) ?? b.you.hand[i]); return place(w) }
   let go
   if (from === 'tap') { const e = page.locator(onto).first(); go = () => e.click({ force: true, noWaitAfter: true }) }
   else { const a = await spot(from), z = await spot(onto); if (!a || !z) { console.log('no', act, a, z, JSON.stringify(b.you.hand.map((x) => b.cards[x].name)), Object.keys(b.you)); continue }

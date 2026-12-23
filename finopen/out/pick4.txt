@@ -1,0 +1,103 @@
+4087 matches; 2756 of hard:tries=60 (main), 1331 of hard:tries=16,nodes=160,worlds=1,ahead=3,lines=6,sure=1500
+a change is worth +-1.2 points against all, +-0.5 more against one deck (what the rows say of changes as a whole)
+of what a change is worth at newreg, 0.97 +-0.32 holds here (against all; against one deck 1.31 +-0.63); evidence -2775.3
+who begins: +1.2 +-1.6
+
+#### price 0.001: 6 changes: Bull Run: +1 Night Owl, -1 Charging Bull; Bear Raid: +1 Audit, +1 Compound Interest, -1 Black Swan, -1 Bear Cub; Old Money: +1 Day Trader, -1 Cash Cow; Vulture Fund: +1 Day Trader, -1 Crash; Quick Money: +1 Cheetah, -1 Grasshopper
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   50 +-9     53 +-10    55 +-8     56 +-8     42 +-9     51.3
+Bear Raid         50 +-9            -   44 +-10    41 +-8     52 +-8     53 +-8     47.8
+Old Money         47 +-10    56 +-10           -   48 +-8     44 +-9     56 +-9     50.1
+Vulture Fund      45 +-8     59 +-8     52 +-8            -   54 +-7     58 +-7     53.9
+Quick Money       44 +-8     48 +-8     56 +-9     46 +-7            -   46 +-8     48.0
+The Deep End      58 +-9     47 +-8     44 +-9     42 +-7     54 +-8            -   49.0
+worst pairing: 59 to 41 if the fit is right; 63 expected; all within 60 to 40: 9 in 100; pairings beyond it: 2.3
+   and at newreg
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   40 +-7     57 +-5     61 +-6     57 +-6     42 +-4     51.3
+Bear Raid         60 +-7            -   52 +-6     51 +-7     57 +-7     57 +-6     55.5
+Old Money         43 +-5     48 +-6            -   57 +-6     53 +-5     41 +-4     48.5
+Vulture Fund      39 +-6     49 +-7     43 +-6            -   52 +-5     42 +-5     45.3
+Quick Money       43 +-6     43 +-7     47 +-5     48 +-5            -   43 +-4     44.7
+The Deep End      58 +-4     43 +-6     59 +-4     58 +-5     57 +-4            -   54.8
+worst pairing: 61 to 39 if the fit is right; 63 expected; all within 60 to 40: 6 in 100; pairings beyond it: 2.5
+
+#### price 0.002: 6 changes: Bull Run: +1 Night Owl, -1 Charging Bull; Bear Raid: +1 Audit, +1 Compound Interest, -1 Black Swan, -1 Bear Cub; Old Money: +1 Day Trader, -1 Cash Cow; Vulture Fund: +1 Day Trader, -1 Crash; Quick Money: +1 Cheetah, -1 Grasshopper
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   50 +-9     53 +-10    55 +-8     56 +-8     42 +-9     51.3
+Bear Raid         50 +-9            -   44 +-10    41 +-8     52 +-8     53 +-8     47.8
+Old Money         47 +-10    56 +-10           -   48 +-8     44 +-9     56 +-9     50.1
+Vulture Fund      45 +-8     59 +-8     52 +-8            -   54 +-7     58 +-7     53.9
+Quick Money       44 +-8     48 +-8     56 +-9     46 +-7            -   46 +-8     48.0
+The Deep End      58 +-9     47 +-8     44 +-9     42 +-7     54 +-8            -   49.0
+worst pairing: 59 to 41 if the fit is right; 63 expected; all within 60 to 40: 9 in 100; pairings beyond it: 2.3
+   and at newreg
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   40 +-7     57 +-5     61 +-6     57 +-6     42 +-4     51.3
+Bear Raid         60 +-7            -   52 +-6     51 +-7     57 +-7     57 +-6     55.5
+Old Money         43 +-5     48 +-6            -   57 +-6     53 +-5     41 +-4     48.5
+Vulture Fund      39 +-6     49 +-7     43 +-6            -   52 +-5     42 +-5     45.3
+Quick Money       43 +-6     43 +-7     47 +-5     48 +-5            -   43 +-4     44.7
+The Deep End      58 +-4     43 +-6     59 +-4     58 +-5     57 +-4            -   54.8
+worst pairing: 61 to 39 if the fit is right; 63 expected; all within 60 to 40: 6 in 100; pairings beyond it: 2.5
+
+#### price 0.004: 6 changes: Bull Run: +1 Night Owl, -1 Charging Bull; Bear Raid: +1 Audit, +1 Compound Interest, -1 Black Swan, -1 Bear Cub; Old Money: +1 Day Trader, -1 Cash Cow; Vulture Fund: +1 Day Trader, -1 Crash; Quick Money: +1 Cheetah, -1 Grasshopper
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   50 +-9     53 +-10    55 +-8     56 +-8     42 +-9     51.3
+Bear Raid         50 +-9            -   44 +-10    41 +-8     52 +-8     53 +-8     47.8
+Old Money         47 +-10    56 +-10           -   48 +-8     44 +-9     56 +-9     50.1
+Vulture Fund      45 +-8     59 +-8     52 +-8            -   54 +-7     58 +-7     53.9
+Quick Money       44 +-8     48 +-8     56 +-9     46 +-7            -   46 +-8     48.0
+The Deep End      58 +-9     47 +-8     44 +-9     42 +-7     54 +-8            -   49.0
+worst pairing: 59 to 41 if the fit is right; 63 expected; all within 60 to 40: 9 in 100; pairings beyond it: 2.3
+   and at newreg
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   40 +-7     57 +-5     61 +-6     57 +-6     42 +-4     51.3
+Bear Raid         60 +-7            -   52 +-6     51 +-7     57 +-7     57 +-6     55.5
+Old Money         43 +-5     48 +-6            -   57 +-6     53 +-5     41 +-4     48.5
+Vulture Fund      39 +-6     49 +-7     43 +-6            -   52 +-5     42 +-5     45.3
+Quick Money       43 +-6     43 +-7     47 +-5     48 +-5            -   43 +-4     44.7
+The Deep End      58 +-4     43 +-6     59 +-4     58 +-5     57 +-4            -   54.8
+worst pairing: 61 to 39 if the fit is right; 63 expected; all within 60 to 40: 6 in 100; pairings beyond it: 2.5
+
+#### price 0.008: 6 changes: Bull Run: +1 Night Owl, -1 Charging Bull; Bear Raid: +1 Audit, +1 Compound Interest, -1 Black Swan, -1 Bear Cub; Old Money: +1 Day Trader, -1 Cash Cow; Vulture Fund: +1 Day Trader, -1 Crash; Quick Money: +1 Cheetah, -1 Grasshopper
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   50 +-9     53 +-10    55 +-8     56 +-8     42 +-9     51.3
+Bear Raid         50 +-9            -   44 +-10    41 +-8     52 +-8     53 +-8     47.8
+Old Money         47 +-10    56 +-10           -   48 +-8     44 +-9     56 +-9     50.1
+Vulture Fund      45 +-8     59 +-8     52 +-8            -   54 +-7     58 +-7     53.9
+Quick Money       44 +-8     48 +-8     56 +-9     46 +-7            -   46 +-8     48.0
+The Deep End      58 +-9     47 +-8     44 +-9     42 +-7     54 +-8            -   49.0
+worst pairing: 59 to 41 if the fit is right; 63 expected; all within 60 to 40: 9 in 100; pairings beyond it: 2.3
+   and at newreg
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   40 +-7     57 +-5     61 +-6     57 +-6     42 +-4     51.3
+Bear Raid         60 +-7            -   52 +-6     51 +-7     57 +-7     57 +-6     55.5
+Old Money         43 +-5     48 +-6            -   57 +-6     53 +-5     41 +-4     48.5
+Vulture Fund      39 +-6     49 +-7     43 +-6            -   52 +-5     42 +-5     45.3
+Quick Money       43 +-6     43 +-7     47 +-5     48 +-5            -   43 +-4     44.7
+The Deep End      58 +-4     43 +-6     59 +-4     58 +-5     57 +-4            -   54.8
+worst pairing: 61 to 39 if the fit is right; 63 expected; all within 60 to 40: 6 in 100; pairings beyond it: 2.5
+
+#### price 0.015: 2 changes: Bear Raid: +1 Day Trader, -1 Bear Cub; Quick Money: +1 Cheetah, -1 Day Trader
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   49 +-8     56 +-8     55 +-7     58 +-7     42 +-8     52.3
+Bear Raid         51 +-8            -   34 +-7     35 +-7     53 +-7     56 +-7     45.8
+Old Money         44 +-8     66 +-7            -   41 +-7     41 +-7     52 +-8     48.8
+Vulture Fund      45 +-7     65 +-7     59 +-7            -   55 +-6     63 +-6     57.1
+Quick Money       42 +-7     47 +-7     59 +-7     45 +-6            -   51 +-8     48.7
+The Deep End      58 +-8     44 +-7     48 +-8     37 +-6     49 +-8            -   47.3
+worst pairing: 66 to 34 if the fit is right; 68 expected; all within 60 to 40: 0 in 100; pairings beyond it: 4.7
+   and at newreg
+                  Bull Run  Bear Raid  Old Money Vulture Fu Quick Mone The Deep E    all
+Bull Run                 -   39 +-5     60 +-3     60 +-4     57 +-3     41 +-3     51.3
+Bear Raid         61 +-5            -   44 +-5     45 +-5     58 +-6     60 +-5     54.0
+Old Money         40 +-3     56 +-5            -   51 +-4     51 +-3     39 +-3     47.4
+Vulture Fund      40 +-4     55 +-5     49 +-4            -   53 +-4     47 +-4     48.6
+Quick Money       43 +-3     42 +-6     49 +-3     47 +-4            -   47 +-3     45.6
+The Deep End      59 +-3     40 +-5     61 +-3     53 +-4     53 +-3            -   53.1
+worst pairing: 61 to 39 if the fit is right; 63 expected; all within 60 to 40: 0 in 100; pairings beyond it: 3.4
+
+real	1m4.578s
+user	1m3.202s
+sys	0m2.861s

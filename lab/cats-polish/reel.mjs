@@ -26,6 +26,7 @@ for (let k = 1; k < 60; k++) {
   m = await deal(k); await mine()
 }
 const phone = size === 'phone'
+if (o.still) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(([intro, pace]) => { try { if (!intro) localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['cats'])); localStorage.setItem('hyperdraft:table:pace', JSON.stringify(pace)) } catch {} }, [!!o.intro, o.pace])
 await page.clock.install()
 await page.goto(`${base}/play/${m.id}`)
@@ -68,7 +69,7 @@ else { // take it up, carry it, and let go when `do=play`
     t0 = await run()
   }
 }
-const sounds = (await heard()).filter((s) => s.ms >= t0 - 60).map((s) => `${Math.round(s.ms - t0)} ${s.name} x${s.gain}`)
+const sounds = (await heard()).filter((s) => s.ms >= t0 - 700).map((s) => `${Math.round(s.ms - t0)} ${s.name} x${s.gain}`)
 console.log(m.id, 'takes', b?.cards[id]?.key, b?.cards[id]?.breed, 'phase', b?.phase, JSON.stringify(b?.trick)?.slice(0, 200)); console.log('heard:', sounds.join(' | '))
 writeFileSync(`${dir}/list.json`, JSON.stringify({ frames, w: Number(o.w), cols: Number(o.cols), sounds }))
 execFileSync(`${process.env.HOME}/venv/bin/python`, ['~/lab/cats-polish/sheet.py', dir])

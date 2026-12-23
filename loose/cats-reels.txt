@@ -1,1 +1,2 @@
-desk 8631 deck=snack foe=greg phase=answer.bowl.*b[67] wins=1 do=play from=2300 to=4600 dt=80 w=420 cols=6 clip=0,350,1300,440 prefix=sick
+desk 8631 prefix=still still=1 do=play to=2600 dt=200 w=420 cols=5
+desk 8631 prefix=beg do=open to=4000 dt=250 w=420 cols=5

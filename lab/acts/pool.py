@@ -38,9 +38,9 @@ def rows():
             if k==L and r['w'] in(0,1) and 'hand' in r and 'used' in r: yield (r['a'],r['b']),r['w'],[set(x) for x in r['hand']],[set(x) for x in r['seen']],[{y[0] for y in x} for x in r['used']]
     if g=='mtg':
         for r in rd('~/lab/mtg-design/out/*.jsonl'):
-            if r.get('w') in(0,1) and 'casts' in r: yield (r['a'],r['b']),r['w'],None,[set(x) for x in r['seen']],[set(x) for x in r['casts']]
+            if r.get('w') in(0,1) and 'casts' in r and 'seen' in r: yield (r['a'],r['b']),r['w'],None,[set(x) for x in r['seen']],[set(x) for x in r['casts']]
         for r in rd('/tmp/mtgb/f/*.jsonl'):
-            if r.get('win') in(0,1) and r.get('A')=='hard' and r.get('B')=='hard' and 'casts' in r: yield (r['a'][:24],r['b'][:24]),r['win'],None,[set(x) for x in r['seen']],[set(x) for x in r['casts']]
+            if r.get('win') in(0,1) and r.get('A')=='hard' and r.get('B')=='hard' and 'casts' in r and 'seen' in r: yield (r['a'][:24],r['b'][:24]),r['win'],None,[set(x) for x in r['seen']],[set(x) for x in r['casts']]
     if g=='draft':
         for r in rd('/tmp/db/out/*.jsonl'):
             lv=r.get('levels') or ['?']; k='hard' if lv[0].startswith('hard') and lv[1].startswith('hard') else 'regular' if lv==['regular','regular'] else 'x'

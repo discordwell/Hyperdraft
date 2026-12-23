@@ -48,6 +48,8 @@ def scene(mine, theirs, *, hand=(), bench=(), foe_bench=(), pile=(), foe_pile=()
 E, R, L, S, M = "ember", "rain", "leaf", "sun", "moon"
 
 SCENES = {
+    # Nothing in it: a blow for 0.
+    920018: lambda: scene(("windup", ()), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper", "mending", "firecracker"], decks=("storm", "fen")),
     # A vast blow that does not kill; a small creature waits behind on each side.
     920002: lambda: scene(("twinblade", (E, E, S, S), 2), ("nobody", (R, R, M, M), 1), bench=["emberchick", ("downy", (E, S)), "musketeer"], foe_bench=[("quillkit", (S,)), "snitch"], hand=["mending", "temper", "emberchick"], decks=("dawn", "thieves")),
     # A small blow.

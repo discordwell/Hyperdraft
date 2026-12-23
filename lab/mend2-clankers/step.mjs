@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 const [, , port, size, seed, deck, foe_deck, pace, every, count, out, acts = ''] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms)), DT = Number(every)
 const api = async (path, body) => (await fetch(base + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})).json()
 const { page, problems, close } = await open({ size, delay: 0, dir: './shots' })
+if (process.env.RM) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.context().addInitScript(() => {
   const real = performance.now.bind(performance), rst = window.setTimeout.bind(window)
   let V = 0, live = true, last = real(), ids = 1, frames = []

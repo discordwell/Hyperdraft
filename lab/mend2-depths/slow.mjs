@@ -6,7 +6,7 @@ const wait = (n) => new Promise((r) => setTimeout(r, n))
 const { page, problems, close } = await open({ size, delay: 0 })
 const base = `http://127.0.0.1:${port}`, phone = size === 'phone'
 const dir = `~/lab/mend2-depths/shots/slow-${tag}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
-const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'], guarded: [9207, 'deep', 'wolfpack'], guard: [9204, 'carrier', 'wolfpack'], launch: [9201, 'carrier', 'wolfpack'], end: [9201, 'carrier', 'wolfpack'], dive: [9202, 'deep', 'wolfpack'], last: [9208, 'deep', 'wolfpack'], charges: [9209, 'carrier', 'wolfpack'], look: [9202, 'deep', 'wolfpack'] }
+const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'], guarded: [9207, 'deep', 'wolfpack'], guard: [9204, 'carrier', 'wolfpack'], launch: [9201, 'carrier', 'wolfpack'], end: [9201, 'carrier', 'wolfpack'], dive: [9202, 'deep', 'wolfpack'], last: [9208, 'deep', 'wolfpack'], charges: [9209, 'carrier', 'wolfpack'], look: [9202, 'deep', 'wolfpack'], rest: [9201, 'carrier', 'wolfpack'] }
 const [seed, deck, foe_deck] = SCENE[what]
 if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(() => { window.__heard = [] })

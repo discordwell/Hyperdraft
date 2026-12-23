@@ -1,0 +1,13 @@
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 30,
+ "over": null,
+ "pressed": 18,
+ "previews": 29,
+ "preview_ms": {
+  "median": 98,
+  "worst": 147
+ },
+ "wrong": {}
+}

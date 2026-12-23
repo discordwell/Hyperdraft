@@ -17,8 +17,9 @@ for (let seed = Number(first); seed < Number(first) + 60 && !found; seed++) {
     if (s.turn !== 'you') { await wait(40); continue; }
     const page = await api(`/api/table/${id}?since=${s.last - 1}`), b = page.steps[page.steps.length - 1].board, can = s.moves.filter((m) => !m.why_not);
     const hit = can.find((m) => m.kind === 'attack' && b.cards[b.you.active]?.attacks?.[Number(m.id.split('|')[1])]?.knocks_out);
-    if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed }; break; }
-    if (how === 'lost' && b.foe.prizes_left <= 2 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed }; break; }
+    if (how === 'won' && hit && ((b.cards[b.foe.active]?.prizes ?? 1) >= b.you.prizes_left || (!b.foe.bench.length && b.turn > 2))) { found = { id, move: hit, seed, foe: b.foe.active }; break; }
+    if (how === 'won' && b.foe.deck === 0 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed, foe: b.foe.active }; break; }
+    if (how === 'lost' && b.foe.prizes_left <= 1 && b.turn > 6 && can.some((m) => m.kind === 'end')) { found = { id, move: can.find((m) => m.kind === 'end'), seed }; break; }
     const done = how === 'lost' ? can.filter((m) => m.kind !== 'attack') : can;
     const near = (x) => (x.kind === 'energy' && !x.targets.includes(b.you.active) ? 0.5 : 0);
     const m = (done.length ? done : can).slice().sort((x, y) => (RANK[x.kind] ?? 5) + near(x) - (RANK[y.kind] ?? 5) - near(y) || (x.kind === 'attack' ? Number(y.id.split('|')[1]) - Number(x.id.split('|')[1]) : 0))[0];
@@ -33,7 +34,15 @@ await page.goto(`${base}/play/${found.id}`); await page.waitForSelector('.t-play
 await page.mouse.click(size === 'phone' ? 195 : 860, 20); await wait(2500);
 const reel = await film(page, `./shots/film-end-${size}-${how}`);
 reel.mark(found.move.label);
-await page.evaluate(async ([id, move]) => { const s = await (await fetch(`/api/table/${id}?since=999999`)).json(); await fetch(`/api/table/${id}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move, at: s.last }) }); }, [found.id, found.move.id]);
+const now = async () => api(`/api/table/${found.id}?since=999999`);
+if (found.move.kind === 'attack') {
+  const row = page.locator(`.pk-strike[aria-label="${found.move.label}"]`).first(), r = await row.boundingBox(), t = await page.locator(`.t-play [data-thing="${found.move.targets[0] ?? found.foe}"]`).first().boundingBox();
+  const from = { x: r.x + r.width / 2, y: r.y + r.height / 2 }, to = { x: t.x + t.width / 2, y: t.y + t.height / 2 };
+  if (size === 'phone') { const cdp = await page.context().newCDPSession(page), f = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+    await f('touchStart', from); for (let i = 1; i <= 12; i++) { await f('touchMove', { x: from.x + (to.x - from.x) * i / 12, y: from.y + (to.y - from.y) * i / 12 }); await wait(20); } await f('touchEnd');
+  } else { await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 12, from.y + (to.y - from.y) * i / 12); await wait(20); } await page.mouse.up(); }
+} else for (let i = 0; i < 4 && (await now()).turn === 'you'; i++) { await page.locator('.t-end').click(); await wait(900); }
+console.log('after the move:', (await now()).turn, !!(await now()).over);
 for (let i = 0; i < 160 && !(await page.locator('.t-over').count()); i++) await wait(250);
 reel.mark('the page of the end is there'); await wait(3500);
 console.log(JSON.stringify(await reel.end()), await problems()); await close();

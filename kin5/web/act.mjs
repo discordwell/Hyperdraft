@@ -1,7 +1,7 @@
 // node act.mjs <desk|phone> <seed> <name> act...   acts on a scene (or a seeded match) with a real pointer
 import { open } from '~/tools/browse.mjs'
 const [, , size, seed, name, ...acts] = process.argv
-const DECKS = { 920002: ['dawn', 'thieves'], 920004: ['dawn', 'storm'], 920006: ['storm', 'fen'], 920008: ['orchard', 'storm'], 920010: ['storm', 'fen'], 920012: ['storm', 'fen'], 920014: ['dawn', 'storm'], 920016: ['dawn', 'storm'] }[seed] ?? (process.env.DECKS?.split(',') ?? ['storm', 'fen'])
+const DECKS = { 920018: ['storm', 'fen'], 920002: ['dawn', 'thieves'], 920004: ['dawn', 'storm'], 920006: ['storm', 'fen'], 920008: ['orchard', 'storm'], 920010: ['storm', 'fen'], 920012: ['storm', 'fen'], 920014: ['dawn', 'storm'], 920016: ['dawn', 'storm'] }[seed] ?? (process.env.DECKS?.split(',') ?? ['storm', 'fen'])
 const base = `http://127.0.0.1:${process.env.PORT ?? 8291}`, touch = size === 'phone'
 const { page, shot, problems, close } = await open({ size, delay: 60 }), wait = (ms) => new Promise((r) => setTimeout(r, ms))
 page.setDefaultTimeout(60000)
