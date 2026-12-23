@@ -135,7 +135,8 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
   const celled = (uid: number) => Math.max(.9, width(uid) + .15);
-  const bank = !script ? Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
+  // A pixel over a tap each: their columns are whole pixels wide.
+  const bank = !script ? Math.max(past.length * (tap && tap + 1), Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
   const slot = bank / Math.max(1, past.length);
   const back = !script ? ground : short ? ground - desk - .035 * h : top + Math.min(h * .35, (h - 110) * .65);
   past.forEach((uid, k) => {

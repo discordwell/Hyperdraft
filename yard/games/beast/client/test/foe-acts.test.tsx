@@ -26,6 +26,7 @@ import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import client from "../index.tsx";
+import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
@@ -346,6 +347,36 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
     expect(far(at(goes, 5), at(built, 5))).toBeLessThan(0.001);
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
+  });
+
+  it("opens the door of SCP-3125's room, and unfolds what is in it, over the time each has, from the moment it is let", () => {
+    const wide = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      let most = 0;
+      f.root.traverse((x) => void (most = Math.max(most, Math.abs(x.rotation.y) % 3.1)));
+      return most;
+    };
+    const small = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      let least = Number.POSITIVE_INFINITY;
+      f.root.children[0]!.children[0]!.traverse((x) => void (least = Math.min(least, x.scale.y)));
+      return least;
+    };
+    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS], ["enemy/scp_3125", "folded", small, UNFOLDS]] as const) {
+      const f = makeCast(stanced(key, so));
+      const shut = [0.016, 1, 5].map((t) => of(f, t));
+      expect(shut[0], `${key}: shut from the first frame on`).toBeCloseTo(shut[2]!, 5);
+      expect(shut[1], key).toBeCloseTo(shut[2]!, 5);
+      expect(f.becomes!(key)).toBe(true);
+      const s = ms / 1000;
+      const [first, begins, half, out, later] = [5.016, 5.032 + 0.1 * s, 5.032 + 0.5 * s, 5.1 + s, 5.1 + 2 * s].map((t) => of(f, t));
+      const far = (x: number | undefined): number => (x! - shut[2]!) / (later! - shut[2]!);
+      expect(far(first), key).toBeCloseTo(0, 1);
+      expect(far(begins), key).toBeLessThan(0.2);
+      expect(far(half), key).toBeGreaterThan(0.3);
+      expect(far(half), key).toBeLessThan(0.7);
+      expect(far(out), key).toBeGreaterThan(0.9);
+    }
   });
 
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {
