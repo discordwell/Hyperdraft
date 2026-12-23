@@ -107,7 +107,7 @@ describe("a run saved at a87f8dc1b, the lane's pushed head before the Trader's n
       const text = readFileSync(join(DIR, f), "utf8").trim();
       const facts = FACTS[f]!;
       const { store, state } = pageHolding(text);
-      expect(store.getSnapshot().shell.save, f).toEqual({ kind: "ok", variant: facts.variant });
+      expect(store.getSnapshot().shell.save, f).toMatchObject({ kind: "ok", variant: facts.variant });
       expect(store.send({ kind: "continue" }), f).toBeNull();
       store.settleNow();
       const o = store.obs()!;

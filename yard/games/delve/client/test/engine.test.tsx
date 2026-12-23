@@ -212,8 +212,10 @@ describe("a run's keys", () => {
 
 describe("the row", () => {
   it("every lay offered is a row the pack takes, and every refused spot says why in the course's words", () => {
-    // Hard deals Rubble, which the course never lays.
+    // Hard deals Rubble, which the course never lays: the first seed from 5 on whose opening hand holds one, whatever fight the run opens with.
+    const held = (x: DelveState): boolean => { const v = engine.observe(x).inner.screen; return v.view === "encounter" && v.hand.some((h) => h.name === "Rubble"); };
     let s = fightAt(5, "hard");
+    for (let seed = 6; !held(s) && seed < 60; seed++) s = fightAt(seed, "hard");
     for (let laid = 0; laid < 3; laid++) {
       const o = engine.observe(s);
       const g = gameForRun(game, s.inner.run);

@@ -91,7 +91,7 @@ ${fireInks}
 .shore:has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: ${u(116)}; }
 /* On the sea itself Pip stands at the left, and what is said of the lantern is said at his feet. */
 .shore[data-sea] { background: none; }
-.shore[data-sea]::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
+.shore[data-sea]::before { content: ""; position: absolute; inset: var(--window); pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
 .shore[data-sea] .shore-page:not([data-wide]) { grid-template-columns: var(--side) minmax(0, 1fr) var(--other); }
 .shore[data-sea] .shore-side:not([data-at]) { grid-area: 1 / 1 / -1 / -1; padding-bottom: 0; position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
