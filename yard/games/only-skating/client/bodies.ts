@@ -62,8 +62,8 @@ export const BODIES = {
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
-  // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts).
-  crawler: { falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, top: 1.02 },
+  // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
+  crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, top: 1.02 },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
