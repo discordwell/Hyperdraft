@@ -21,9 +21,12 @@ describe("the yard", () => {
 
   it("has one of each kind on its stones, and of its kind the one that goes down", () => {
     const card = (uid: number, name: string): Learner["was"] => ({ uid, card: name, tier: 0, name, type: "pel:follower", rarity: "common", cost: null, symbols: [], upgraded: false, tierMark: null, text: name, upgrade: null }) as unknown as Learner["was"];
-    const all = [card(4, "rockfish"), card(5, "bosun"), card(6, "rockfish"), card(7, "rockfish")].map((was) => ({ was, up: faceOf(was, 0), k: null }));
-    const kinds = kindsOf(all, (uid) => uid === 4);
-    expect(kinds.map((k) => [k.was.name, k.was.uid, k.n]).sort()).toEqual([["bosun", 5, 1], ["rockfish", 6, 3]]);
+    const deck = [card(4, "rockfish"), card(5, "bosun"), card(6, "rockfish"), card(7, "rockfish")];
+    const all = deck.map((was) => ({ was, up: faceOf(was, 0), k: null }));
+    const seen = (some: typeof all) => kindsOf(some, deck, (uid) => uid === 4).map((k) => [k.was.name, k.was.uid, k.n]).sort();
+    expect(seen(all)).toEqual([["bosun", 5, 1], ["rockfish", 6, 3]]);
+    // Regression (2026-12-23): the cleaners name one of each kind, and the page said nothing of the two others.
+    expect(seen(all.slice(1, 3))).toEqual([["bosun", 5, 1], ["rockfish", 6, 3]]);
   });
 
   it("is come to and gone from as every other page is, and a card practised there goes on as before", () => {
