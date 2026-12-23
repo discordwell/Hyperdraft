@@ -1059,8 +1059,8 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
-- **Says:** "He goes first, behind the best cover in your deck. Then he plays your next three cards at you: hits land on you, Block is his, and anything else he throws: 8."
-- **He goes first:** as T1 ends he plays the best cover left in your draw pile, and it stands in front of him through your T2. Beside End Turn all of T1: "First, your Case File".
+- **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next three cards at you, and any that neither hits nor covers he throws: 8."
+- **He goes first:** as T1 ends he takes the best cover left in your draw pile, and stands behind its Block through your T2. The card lies over his plate until he is put down, and then it is back in your hand, free. Beside End Turn all of T1: "First he takes your Run For It".
 - **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile.
 - **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Beat him.
 - **Pays:** an elite's prize.
@@ -1508,9 +1508,9 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 | Quiet Job | Two Drunks Swinging, The Ashworth Study, The Paddy Wagon, The Ice House, Visiting Hours | The Steward's Report, Rosa Hears Things, The Hill Account, The Raid Wagon, Going Up | The Last Car Up the Hill, Two Drunks Swinging, The Paddy Wagon |
 | Rush Job | The Packard on Pier Nine, A Truck Off Pier Nine, Down in the Wine Cellar, Cuffed to the Witness | Crates Off the Molly B., The Raid Wagon, Rye Under the Bread, The Powder Shed | Stop the Presses, A Truck Off Pier Nine, The League's Free Clinic |
 | Neighbor's Trouble | Ninth Street Shakedown, Down in the Wine Cellar, Smoke Over Tar Street, Rats in the Coal Cellar, Visiting Hours | Coffee on the Picket Line, Glass Plates, Rye Under the Bread, The Wake at the Anchor, One of Each | The New Lamp, The Dead Cart, Rats in the Coal Cellar |
-| Evidence | The Ashworth Study, Chalk on the Water Tower, No Name on the Tag, Coffee in the Jungle, The Ice House, Cuffed to the Witness | The Steward's Report, The Hill Account | Coffee in the Jungle, The League's Free Clinic |
+| Evidence | The Ashworth Study, Chalk on the Water Tower, Coffee in the Jungle, The Ice House, Cuffed to the Witness | The Steward's Report, The Hill Account | Coffee in the Jungle, The League's Free Clinic |
 | Crook's Errand | Sorkin Writes Everything Down, The Packard on Pier Nine | The Bag Man, Rosa Hears Things, The Breakwater Light, Knock Three Times | The Last Car Up the Hill, The Paddy Wagon |
-| Old File | The Ragman's Cart, Chalk on the Water Tower, No Name on the Tag, The Ice House, Nobody Touches Him | Coffee on the Picket Line, The Pit Mouth | The Dead Cart, The Man in the Rain, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
+| Old File | The Ragman's Cart, Chalk on the Water Tower, The Ice House, Nobody Touches Him | Coffee on the Picket Line, The Pit Mouth | The Dead Cart, The Man in the Rain, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
 | A Lesson | Dips on the Trolley, Rats in the Coal Cellar, Coffee in the Jungle, Nobody Touches Him | Last Call at the Gilded Bell, The Wake at the Anchor, The Pit Mouth, Rye on the Trolley, Knock Three Times, One of Each | The Man in the Rain, Rats in the Coal Cellar, Coffee in the Jungle, Dead Letter Office |
 | A Grudge | every hard case | every hard case | every hard case |
 

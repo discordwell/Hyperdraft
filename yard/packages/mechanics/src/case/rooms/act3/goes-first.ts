@@ -1,9 +1,9 @@
 // The Other Mr. Sloane (fights.md 58): he fights with your deck, and he has been here before you. As your first turn ends
-// he plays the best cover left in your draw pile, and stands behind it through your second. From then on his own move plays
-// the three that lie face up (core ops/playsYours.ts).
+// he takes the best cover left in your draw pile, and stands behind it through your second. It is his until he is put down,
+// and then yours again, free. From the second turn on his own move plays the three that lie face up (core ops/playsYours.ts).
 
 import type { CardUid, EncSim, EnemyId } from "@yard/core";
-import { addBlock, defOf, emitMech, toDiscard, turned } from "@yard/core";
+import { addBlock, defOf, emitMech, takeCard, turned } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -25,13 +25,13 @@ export const goesFirstRule: RoomRule = {
     turnEnd: (es) => {
       const [him, his] = [himOf(es), first(es)];
       if (him === undefined || his === null) return;
-      emitMech(es, "case", "goes_first", his.block, () => `He goes first. He plays your ${his.name}, and it covers him for ${his.block}.`);
-      toDiscard(es, his.card);
+      emitMech(es, "case", "goes_first", his.block, () => `He goes first. He has your ${his.name}, and it covers him for ${his.block}.`);
+      takeCard(es, his.card, him.uid);
       addBlock(es, { unit: "enemy", uid: him.uid }, his.block);
     },
   },
   observe: (es) => {
     const his = first(es);
-    return his === null ? null : { short: `First, your ${his.name}` };
+    return his === null ? null : { short: `First he takes your ${his.name}` };
   },
 };
