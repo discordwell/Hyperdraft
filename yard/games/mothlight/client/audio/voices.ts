@@ -379,10 +379,20 @@ export const VOICES = {
   // An hour of it gone: the wax gives way, a pin drops into the dish, and the flame stands up on what is left.
   "wax.sinks": fx("effects", 900, -7, 3, (s) =>
     room(s, 0.7, 1500, -13, (d) => {
-      d.tone({ type: "sine", freq: d.vary(170, 0.04), to: 62, at: 0, dur: 0.34, attack: 0.02, peak: 0.9 });
+      d.tone({ type: "sine", freq: d.vary(260, 0.04), to: 98, at: 0, dur: 0.34, attack: 0.02, peak: 0.9 });
       d.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 220, q: 0.7, attack: 0.03, peak: 0.8 });
       for (const [k, peak] of [[1, 0.34], [2.76, 0.16], [5.4, 0.07]] as const) d.tone({ type: "sine", freq: 1510 * k, at: 0.26, dur: 0.5 / k, attack: 0.002, peak });
       flame(d, 0.3, 0.5, 120, 0.7);
+    }),
+  ),
+  // The Sexton: he clears an old wet throat under his hat, and the passing-bell on his tail says one word after him.
+  "voice.sexton": fx("effects", 1500, -8, 2, (s) =>
+    room(s, 0.9, 1500, -11, (d) => {
+      grind(d, 0, 0.22, 150, 0.5);
+      sung(d, 0.05, hz("A2"), 0.42, 420, 1, 0.8);
+      sung(d, 0.3, hz("D2"), 0.46, 360, 1, 0.84);
+      for (const at of [0.1, 0.2, 0.37, 0.52]) bubble(d, at, d.between(260, 480), 0.6);
+      bell(d, 0.62, hz("D5"), 0.9, 0.5);
     }),
   ),
   // The Beadle's staff on the flags, and the beads on it.
@@ -701,6 +711,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_2_flow: as("voice.brother", FIFTH),
   moth_2_abbot: as("voice.abbot"),
   moth_2_candle: as("voice.candle"),
+  moth_2_sexton: as("voice.sexton"),
 
   moth_3_drop: as("voice.jelly", 1.7),
   moth_3_crab: as("voice.shell", 0.75),

@@ -56,6 +56,8 @@ it("shows on a foe's body what its rule asks of you", () => {
     "2_ebb": [{ calls: 1 }, { calls: 0, hushed: 1 }], "2_flow": [{ calls: 1 }, { calls: 0 }], "2_abbot": [{ drawn: 0 }, { drawn: 1 }],
     // It is as tall as it is well, and its flame as long as its Flame.
     "2_candle": [{ health: 1 }, { health: 0.4, flame: 12 }],
+    // A grave beside it for every card of yours it has buried.
+    "2_sexton": [{ buries: 1 }, { buries: 2 }],
     // It hangs lower the less health it has.
     "3_jelly": [{ health: 1 }, { health: 0.2 }],
     // Cornered at half its health, it strikes twice from there: its crest is up and the cloak no longer shuts.

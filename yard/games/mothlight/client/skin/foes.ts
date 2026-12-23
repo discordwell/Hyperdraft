@@ -40,6 +40,7 @@ import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
 import { rib } from "./foes/rib.ts";
 import { seal } from "./foes/seal.ts";
+import { sexton } from "./foes/sexton.ts";
 import { shipwright } from "./foes/shipwright.ts";
 import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
@@ -63,7 +64,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
   ebb: { build: ebb, inside: true }, flow: { build: flow, inside: true }, abbot: { build: abbot, inside: true },
-  candle: { build: candle, inside: true },
+  candle: { build: candle, inside: true }, sexton: { build: sexton, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
   weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },

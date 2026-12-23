@@ -10,6 +10,7 @@ import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HUSHED } from "./skin/quake.ts";
 import { COMES } from "./skin/rise.ts";
 import { beakOf } from "./outcome.tsx";
+import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
@@ -212,6 +213,10 @@ function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): Fi
   return foes;
 }
 
+/** One of yours goes under the earth: the word for it, that comes with it, says so (`mech`). */
+export const buriedIn = (e: Event<"cardMoved">, within: readonly Block<GameEvent>[]): boolean =>
+  e.to === "taken" && (within.at(-1)?.children ?? []).some((x) => "e" in x && x.e === "mech" && x.by === "foes" && x.ev === "buries" && x.about?.card === e.card);
+
 /** The beak a card comes back from: a thief drops what it took as it falls. */
 function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
@@ -288,6 +293,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       // The theatre has a foe go down with its blow itself (fell.ts), and a keeper after it.
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at), late: true, ...(fellInRow(e, cue, at) ? { by: { pose: "falls", ms: FELT_MS + SINK_MS, waits: 0 } } : {}) }];
     case "cardMoved": {
+      if (cue.t === "event" && buriedIn(e, cue.within)) return [];
       if (e.to === "taken" && e.by !== undefined && cue.t === "event") {
         // All it swallows at once goes down together.
         const all = (cue.within.at(-1)?.children ?? []).filter((x): x is typeof e => "e" in x && x.e === "cardMoved" && x.to === "taken" && x.by === e.by);
@@ -299,7 +305,9 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
-      return e.by === "foes" && e.ev === "steals" && e.about?.foe !== undefined ? [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }] : [];
+      if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
+      // It is under the earth before he takes his spade to you.
+      return [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }, ...(e.ev === "buries" ? [wait(TAKEN_MS + BURIED_MS, at)] : [])];
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
     case "triggered":

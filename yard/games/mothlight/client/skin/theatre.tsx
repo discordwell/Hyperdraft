@@ -21,7 +21,7 @@ import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
-import { TAKEN_MS } from "../pace.ts";
+import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Aims, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
 import { AHEAD, CATCHES, PAGE, addsOf, aimsOf, beaconAt, bringsOf, eclipseOf, say, struckOf } from "./light.ts";
@@ -180,7 +180,7 @@ function makeTold() {
     set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       // What it was seen to swallow or give up stands until the page says as much.
-      const kept = now.thief === undefined ? "belly" : "thief", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
+      const kept = now.thief !== undefined ? "thief" : now.buries !== undefined ? "buries" : "belly", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
       if (f !== undefined) f.holds = { said, own };
       if (f === undefined) {
         figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], holds: { said, own } }));
@@ -196,19 +196,19 @@ function makeTold() {
     },
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
-      const f = figures.get(id), had = f?.numbers.get("belly");
+      const f = figures.get(id), had = f?.numbers.get("belly") ?? (n === "up" ? f?.numbers.get("buries") : undefined);
       if (f === undefined || had === undefined || f.numbers.has("thief")) return;
       const down = n !== "up", late = down ? 520 : 60;
       f.holds = { ...f.holds, own: down ? had.to + n : 0 };
       had.send(t + late, f.holds.own!, 420);
       f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
     },
-    /** From `t` on it has one more card in its beak. */
+    /** From `t` on it has one more card in its beak, or puts it under the earth. */
     takes(t: number, id: string) {
-      const f = figures.get(id), had = f?.numbers.get("thief");
+      const f = figures.get(id), digs = f?.numbers.get("buries"), had = digs ?? f?.numbers.get("thief");
       if (f === undefined || had === undefined) return;
       f.holds = { ...f.holds, own: had.to + 1 };
-      had.send(t, f.holds.own!, 60);
+      had.send(t, f.holds.own!, digs === undefined ? 60 : BURIED_MS);
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */

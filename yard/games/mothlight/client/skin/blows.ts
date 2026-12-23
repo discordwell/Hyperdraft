@@ -121,12 +121,13 @@ export function blowOfDef(def: CardDef | undefined): Blow {
  * drinks the light, and dark puts it out. keys, doors, bolts and snuff are the Verger's, who never leaves his door;
  * whisk, roll, mud and barb are Grey Whiskers'. hold, low, notes, high and breath are sung by the Two Choirs; crook,
  * beads, kneel and penance are the Abbot's. topple, ribs and moths are the Whale's. drips, gutter and flare are the Great
- * Candle's.
+ * Candle's; spade, fills and
+ * knell the Sexton's.
  */
 export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff" | "topple" | "ribs" | "moths"
   | "hold" | "low" | "notes" | "high" | "breath" | "crook" | "beads" | "kneel" | "penance"
   | "whisk" | "roll" | "mud" | "barb"
-  | "drips" | "gutter" | "flare";
+  | "drips" | "gutter" | "flare" | "spade" | "fills" | "knell";
 export type FoeBlow = {
   readonly move: Move; readonly act: number; readonly power: number; readonly swing: Swing;
   /** Ms from the foe's beginning to draw back to the frame its first blow lands on, and how much of that what it sends is on its way. */
@@ -149,6 +150,7 @@ const NAMED: Readonly<Record<string, Move>> = {
 /** And those of a foe that shares a name with another's move, or goes about it in a way of its own. */
 const ITS: Readonly<Record<string, Readonly<Record<string, Move>>>> = {
   moth_2_candle: { Drip: "drips", Gutter: "gutter", Flare: "flare" },
+  moth_2_sexton: { Spade: "spade", "Fill in": "fills", Knell: "knell" },
 };
 /** The heaviest blow each act deals, in damage. */
 const HEAVIEST = [16, 21, 32] as const;
@@ -157,7 +159,7 @@ const DRAWS_MS = 300, DRAWS_LEAST = 150;
 /** How long a move that strikes nothing takes to get to Pip, in ms. */
 export const REACHES_MS = 240;
 /** How long what a move sends takes to come, in ms. */
-const FLIES: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460, whisk: 180, roll: 340, mud: 300, barb: 200, topple: 420, ribs: 240, moths: 220, drips: 220, gutter: 320, flare: 300 };
+const FLIES: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300, hold: 340, low: 300, notes: 200, high: 340, breath: 300, crook: 420, beads: 210, kneel: 380, penance: 460, whisk: 180, roll: 340, mud: 300, barb: 200, topple: 420, ribs: 240, moths: 220, drips: 220, gutter: 320, flare: 300, spade: 260, fills: 340, knell: 230 };
 
 export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: number, body = ""): FoeBlow {
   const ops = action.effect, hit = ops.find((o) => o.op === "attack");

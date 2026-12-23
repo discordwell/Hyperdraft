@@ -12,9 +12,10 @@ import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { actorOf, burnsDown, rowOf } from "../beats.tsx";
+import { actorOf, buriedIn, burnsDown, rowOf } from "../beats.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { deedOf } from "../road/deed.ts";
+import { TAKEN_MS } from "../pace.ts";
 import { HEAVY, holdOf } from "../skin/heft.ts";
 import { BEACON, aimsOf, say, struckOf } from "../skin/light.ts";
 import { HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
@@ -214,7 +215,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   const k = Math.max(0, alike.indexOf(e));
   if (e.to === "exhausted") return [{ sound: "card.burn", gain: -Math.min(6, 2 * k), after: Math.min(240, 60 * k) }];
   if (e.to === "habits") return [{ sound: "habit" }];
-  if (e.to === "taken") return [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
+  if (e.to === "taken") return buriedIn(e, within) ? [] : [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
   if (e.to === "hand" && e.from !== "resolving") return [{ sound: "card.draw", rate: semitones(Math.min(9, k)), gain: -Math.min(3, k / 2) }];
   if (e.from === "hand" && e.to === "discard") return k > 5 ? [] : [{ sound: "card.drop", rate: semitones(-k), gain: -k, after: 38 * k }];
   return [];
@@ -294,6 +295,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       // A room of the Nautilus lights up: each one deeper in is a note higher.
       if (e.by === "foes" && e.ev === "learns") return [{ sound: "foe.learns", rate: semitones([0, 5, 7, 12, 17, 19, 24][Math.min(6, e.n - 1)]!), gain: -Math.min(4, e.n - 1), after: 60 }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
+      if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
       return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];

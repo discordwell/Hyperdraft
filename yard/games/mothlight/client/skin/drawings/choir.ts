@@ -177,6 +177,20 @@ const abbot: Drawing = (strike, hurt) => {
     + repeat(8, i => oval(82 + i * 6, 188 + 14 * Math.sin((i / 7) * Math.PI), 4, i === 4 ? gold : "#eef2ff", 4, 2)) + star(105, 216, 10, gold) + limb(strike ? "M96 176Q58 180 30 160" : "M96 176Q58 182 16 158", skin, 13);
 };
 
+/** A horseshoe crab whose hat is a churchyard, his spade by him and the passing-bell on his tail; he puts his whole back into a blow. */
+const sexton: Drawing = (strike, hurt) => {
+  const horn = "#a9653f", rim = "#e0b27a", dark = "#4a2622", limbs = "#8a6d8f", pale = "#d9b48c", stone = "#9fa9c4", cut = "#4b5578", earth = "#6b4433";
+  const grave = (x: number, y: number, wide: number, high: number, lean: number) => turned(lean, x, y, path(`M${x - wide} ${y}V${y - high + wide}Q${x - wide} ${y - high} ${x} ${y - high}Q${x + wide} ${y - high} ${x + wide} ${y - high + wide}V${y}Z`, stone, 4) + path(`M${x - wide * 0.55} ${y - high * 0.62}q${wide * 0.3} -7 ${wide * 0.55} 2q${wide * 0.25} -9 ${wide * 0.55} -2q-${wide * 0.2} 8 -${wide * 0.55} 6q-${wide * 0.35} 2 -${wide * 0.55} -6Z`, cut, 0) + line(`M${x - wide * 0.5} ${y - high * 0.36}h${wide}M${x - wide * 0.3} ${y - high * 0.22}h${wide * 0.6}`, cut, 3));
+  const tail = path("M206 158Q236 150 240 112Q242 82 222 78Q206 78 206 92L212 94Q214 86 222 88Q232 92 228 114Q222 138 196 146Z", horn, 4) + turned(strike ? 30 : hurt ? -34 : 0, 209, 92, path("M196 122Q202 118 202 104Q203 95 209 95Q215 95 216 104Q216 118 222 122Z", gold, 3) + oval(209, 126, 4, brass, 4, 2) + line("M202 116H216", "#a8632f", 3));
+  const legs = repeat(3, (i) => limb(hurt ? `M${150 + i * 24} 168Q${166 + i * 26} 178 ${160 + i * 30} 242` : `M${146 + i * 24} 164Q${168 + i * 26} 170 ${160 + i * 28} 240`, limbs, 11) + path(`M${152 + i * 28} 238l-8 10h18l4 -10Z`, pale, 2.5));
+  const face = path("M70 156Q66 190 84 206Q108 216 128 202Q142 184 138 156Z", limbs, 4) + repeat(4, (i) => path(`M${78 + i * 14} 200q-6 14 2 24q4 -2 10 -22Z`, pale, 2.5)) + eye(88, 176, 11, light, hurt, 20) + eye(118, 178, 11, light, hurt, -14) + (hurt ? "" : path("M74 168L100 176V164H74ZM106 178L132 168V164H106Z", dark, 0));
+  const hat = path("M40 154Q58 98 138 92Q214 96 232 150Q212 170 136 170Q62 172 40 154Z", horn, 4) + line("M42 155Q62 170 136 169Q210 168 231 151", rim, 5) + path("M84 122Q92 96 138 90Q186 92 198 118Q188 122 178 114Q168 124 156 116Q142 128 128 116Q112 128 104 116Q96 124 84 122Z", earth, 3)
+    + grave(126, 98, 18, 52, -6) + grave(172, 102, 12, 32, 12) + repeat(5, (i) => limb(`M${[94, 104, 148, 156, 188][i]} ${[108, 102, 96, 98, 110][i]}q${i % 2 ? 4 : -4} -10 ${i % 2 ? 1 : -2} -${16 + (i % 3) * 5}`, i % 2 ? weed : "#2f7d63", 4)) + repeat(4, (i) => limb(`M${[62, 74, 186, 206][i]} ${[164, 167, 167, 163][i]}q-4 ${10 + i * 3} 1 ${16 + (i % 3) * 7}`, weed, 5)) + repeat(4, (i) => oval([70, 88, 178, 206][i]!, [144, 152, 152, 146][i]!, 4, ivory, 3, 2));
+  const spade = (x: number, y: number, lean: number) => turned(lean, x, y, limb(`M${x} ${y + 62}V${y - 70}`, "#b98552", 6) + limb(`M${x - 11} ${y - 72}H${x + 11}`, "#b98552", 6) + path(`M${x - 17} ${y + 54}Q${x} ${y + 60} ${x + 17} ${y + 54}V${y + 82}Q${x + 12} ${y + 102} ${x} ${y + 106}Q${x - 12} ${y + 102} ${x - 17} ${y + 82}Z`, "#cfdcf4", 4) + path(`M${x - 13} ${y + 86}Q${x} ${y + 78} ${x + 13} ${y + 86}Q${x + 8} ${y + 98} ${x} ${y + 101}Q${x - 9} ${y + 98} ${x - 13} ${y + 86}Z`, earth, 0));
+  const near = strike ? limb("M108 188Q84 196 62 176", limbs, 13) + spade(56, 172, 62) + oval(58, 174, 9, pale, 8, 3) : hurt ? limb("M112 190Q92 214 70 200", limbs, 13) + spade(66, 172, -26) + oval(66, 198, 9, pale, 8, 3) : limb("M106 190Q78 206 52 178", limbs, 13) + spade(46, 142, 0) + oval(47, 176, 9, pale, 8, 3);
+  return group("translate(5 -15)", tail) + legs + face + (hurt ? group("translate(4 14) rotate(4 136 160)", hat) : strike ? group("translate(-4 -4) rotate(-6 136 160)", hat) : hat) + near;
+};
+
 /** A pillar of wax with an old man's face in it, its hours marked with pins; bowed over its flame to strike. */
 const candle: Drawing = (strike, hurt) => {
   const wax = "#f0d59a", worn = "#c9a66f", low = "#8f86a6", cord = "#a8324a";
@@ -195,5 +209,5 @@ const candle: Drawing = (strike, hurt) => {
 };
 
 export const choir: Readonly<Record<string, Drawing>> = {
-  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot, candle,
+  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot, candle, sexton,
 };
