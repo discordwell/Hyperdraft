@@ -46,7 +46,7 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
-  const beside: Lies[] = phone === true || band.x + file.w + wide > backdrop.w - band.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
+  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
   return [...under, ...beside].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
 }
 

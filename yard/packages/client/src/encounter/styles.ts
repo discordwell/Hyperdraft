@@ -6,7 +6,32 @@
 import { PAYS } from "../shared/layout/encounter.ts";
 import { RAISED } from "./hand-places.ts";
 
+/** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
+const MANILA = "linear-gradient(170deg, #ebcb8a, #d9ae62)";
+
 export const ENCOUNTER_CSS = `
+/* What is written on the file is written in ink. */
+.enc-file { background: ${MANILA}; box-shadow: 4px 6px 0 rgb(24 10 4 / 0.5); }
+.enc-on-file { --paper: #1d1a19; --spot-on-ink: #1d1a19; --cut: #e0ba73; --panel: #e0ba73; color: #1d1a19; }
+.enc-paper-clip { position: absolute; width: 24px; height: auto; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; z-index: 4; }
+button.enc-undo { background: #f3ecda; color: #1d1a19; border: none; border-radius: 0; box-shadow: 3px 4px 0 rgb(20 14 12 / 0.5); }
+button.enc-undo:hover { background: #fffaf0; }
+/* His health, on a slip at his feet; on a phone under the file. */
+.enc-health { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.12em; min-width: 2.92em; height: 1.08em; padding: 0 0.2em; background: #f3ecda; color: #1d1a19; font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: 3px 4px 0 rgb(20 14 12 / 0.5); font-variant-numeric: tabular-nums; }
+.enc-health b { font-weight: 400; }
+.enc-health svg { color: var(--mark); }
+.enc-health small { font-size: 0.5em; line-height: 1; align-self: flex-end; margin-bottom: 0.28em; color: #6d5f52; }
+/* The cards he has yet to draw: the block with the rubber band, and how many on its slip. Beside it, loose, those done with. */
+button.enc-block { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; background-size: 102.5% auto; background-repeat: no-repeat; container-type: size; }
+button.enc-block:hover { filter: none; translate: 0 -2px; }
+button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: #1d1a19; line-height: 1; }
+button.enc-loose[data-pile-count="0"] { visibility: hidden; }
+button.enc-loose > i { position: absolute; inset: 0; background: #f3ecda; border: 2px solid #253140; border-radius: 5px; box-shadow: 2px 3px 0 rgb(20 14 12 / 0.4); }
+button.enc-loose > i:nth-of-type(1) { rotate: -13deg; translate: -5px 3px; }
+button.enc-loose > i:nth-of-type(2) { rotate: 9deg; translate: 3px 2px; }
+button.enc-loose > i:nth-of-type(3) { rotate: -3deg; }
+button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: #f3ecda; }
+button.enc-loose:hover > i { background: #fffaf0; }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
@@ -47,11 +72,12 @@ export const ENCOUNTER_CSS = `
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
 .enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* The row closes up behind a card that has left it. One on its way in is moved by its flight. */
-.enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-hand-card > .enc-lift { transform-origin: 50% 100%; transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1); }
-.enc-hand-card[data-up="true"] > .enc-lift { transform: translateY(-${RAISED.rise}px) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
+.enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Laid down by hand: none quite straight. */
+.enc-hand-card > .enc-lift { transform-origin: 50% 0; rotate: var(--tilt, 0deg); transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1), rotate calc(140ms * var(--pace)); }
+.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
 /* The strip that is clear under a risen card is still the card's. */
-.enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: ${RAISED.rise + 4}px; }
+.enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
 @keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
@@ -110,6 +136,7 @@ export const ENCOUNTER_CSS = `
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
+@media (hover: none) { .enc-cuff-link { pointer-events: none; } }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -135,10 +162,12 @@ export const ENCOUNTER_CSS = `
 .enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
-.enc-case { display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: var(--step-band); border-radius: calc(8 * var(--u)); box-shadow: var(--shadow-hard); white-space: nowrap; color: var(--on-step-wait); }
+.enc-case {
+  --step-band: #e0ba73; --step-join: #1d1a19; --step-join-done: #b3261e;
+  display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: ${MANILA}; border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); box-shadow: 0 calc(-14 * var(--u)) 0 #ebcb8a, 4px 6px 0 rgb(24 10 4 / 0.5); white-space: nowrap; color: #1d1a19; }
 .enc-case:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
-.enc-tray { padding: calc(4 * var(--u)); border: 2px solid var(--step-tray); border-radius: calc(8 * var(--u)); }
+.enc-tray { padding: calc(4 * var(--u)); border: 2px solid rgb(29 26 25 / 0.45); border-radius: calc(8 * var(--u)); }
 .enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
 .enc-join[data-join="or"] { padding: 0 calc(7 * var(--u)); }
 .enc-join[data-done="true"] { color: var(--step-join-done); }
@@ -166,10 +195,10 @@ export const ENCOUNTER_CSS = `
 /* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
    case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
 .enc-optional[data-control] { position: relative; cursor: pointer; }
-.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 16%, transparent); border-color: var(--paper); }
-.enc-optional[data-wanted="true"] { border-color: var(--spot); }
-.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--spot); }
-.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--spot); background: color-mix(in srgb, var(--spot) 26%, transparent); }
+.enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 12%, transparent); }
+.enc-optional[data-wanted="true"] { border-color: var(--step-join-done); }
+.enc-optional[data-selected="true"] { border-style: solid; border-color: var(--step-join-done); }
+.enc-optional[data-hot="true"] { border-style: solid; border-color: var(--step-join-done); background: color-mix(in srgb, var(--spot) 60%, transparent); }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
@@ -226,12 +255,12 @@ export const ENCOUNTER_CSS = `
 /* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
 /* Its cuts in the band's colour, as the joins have theirs. Regression (Her Mark 4a's look, finding 4): with --cut unset
    the cuts were not drawn, so the hot tip's card and clock read as one yellow blob, and the coin lost its sign. */
-.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: #1d1a19; font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
-button.enc-clip-slot { background: none; color: var(--paper); border: var(--stroke) dashed var(--paper); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+button.enc-clip-slot { background: none; color: rgb(29 26 25 / 0.75); border: var(--stroke) dashed rgb(29 26 25 / 0.62); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }

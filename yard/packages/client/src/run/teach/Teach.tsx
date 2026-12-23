@@ -97,7 +97,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const { lesson, right } = said;
   const r = panelRect(m, over && snap.obs?.screen.view !== "encounter");
-  const frame = { x: 0, y: 0, w: m.layout.runBar.w, h: m.layout.bottom.y + m.layout.bottom.h };
+  const frame = { x: 0, y: 0, w: m.layout.backdrop.w, h: m.layout.bottom.y + m.layout.bottom.h };
   const marks = guideMarks(snap);
   const cardUid = marks?.card ?? marks?.spend[0] ?? null;
   const from = cardUid === null ? null : handPlaces(store).of(m).get(cardUid as CardUid);
