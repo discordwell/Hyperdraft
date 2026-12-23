@@ -25,6 +25,7 @@ import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
+import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
@@ -327,7 +328,7 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
 
 /** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers, or rides one, over the hunt; for one that may do both, between the two. */
 export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full"> | null): number {
-  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return 4;
+  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 
@@ -342,8 +343,9 @@ export function PhoneLook(props: { readonly card: OneCard; readonly view: HandVi
   return (
     <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
       <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} textLeast={HAND_WORDS} wordsFirst />
+      {/* Over the card, not on it: there it lay on the card's own words. */}
       {card.why !== undefined && (
-        <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
+        <span data-words="why" className="display" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(100% + 4px)", padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
           {card.why}
         </span>
       )}

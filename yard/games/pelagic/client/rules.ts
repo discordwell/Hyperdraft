@@ -1,4 +1,4 @@
-// How RULES looks here. The panel, its pages and its search are the shell's (packages/shell/src/wiki); the skin's sheet
+// How RULES looks here, and the drawers that still are the shell's own (`DRAWER`). The panel, its pages and its search are the shell's (packages/shell/src/wiki); the skin's sheet
 // makes it a page of our paper, as a card is: an ink frame, the card's letters, a line to write on in the place of the
 // browser's white box, and each card it names a row with its picture, its name and its words.
 
@@ -10,13 +10,26 @@ const LINK = `${PAGE} [data-wiki-body] [data-wiki-link^="c:"]`;
 const WORDS = 16;
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 
+/** Her keepsakes, all of them on a phone, and the map over another page: on the same paper, a scrap of it at the page's side. */
+const DRAWER = `:is([data-region="drawer-keepsakes"], [data-region="drawer-map"])`;
+const DRAWER_SHEET = `
+${DRAWER} { --line: ${p.ink}; background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; top: 14px !important; right: 14px !important; bottom: 14px !important; font-family: var(--font-card); }
+[data-form="phone"] ${DRAWER} { top: 4px !important; right: 4px !important; bottom: 4px !important; border-width: 3px !important; border-radius: 16px; }
+${DRAWER} :is(h2, .display) { font-family: var(--font-display); color: ${p.ink}; }
+${DRAWER} > .row button { width: 46px; height: 46px; padding: 0 !important; color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 50%; font-size: 20px; box-shadow: none; }
+${DRAWER} [data-region="keepsakes"] [data-words="rules"] { font-size: 16px; line-height: 1.26; }
+${DRAWER} [data-region="keepsakes"] .display { font-size: 19px; line-height: 1.1; }
+${DRAWER} [data-scroll-more] { background: none !important; border: none !important; color: ${p.ink}; }
+${DRAWER} [data-scroll-more] button { background: ${p.paper}; border: 2.4px solid ${p.ink}; color: ${p.ink}; }
+`;
+
 export const RULES_SHEET = `
 [data-region="wiki"] > [data-wiki-scrim] { background: ${p.ink} !important; opacity: .5 !important; }
 ${PAGE} { background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; font-family: var(--font-card); padding: 16px 6px 0 24px !important; gap: 12px !important; }
 [data-form="desk"] ${PAGE} { top: 14px !important; right: 14px !important; bottom: 14px !important; width: min(540px, calc(100% - 28px)) !important; }
 [data-form="desk"] ${PAGE}[aria-label="Plan a run"] { width: min(1240px, calc(100% - 28px)) !important; padding-right: 20px !important; }
 [data-form="phone"] ${PAGE} { padding: 8px 4px 0 14px !important; gap: 6px !important; border-radius: 16px; border-width: 3px !important; }
-${PAGE} > .row, ${PAGE} > form { padding-right: 14px; }
+${PAGE} > .row, [data-form="desk"] ${PAGE} [data-wiki-ask] { padding-right: 14px; }
 [data-form="phone"] ${PAGE} > .row { padding-right: 6px; }
 ${PAGE} :is(h2, h3) { font-family: var(--font-display); color: ${p.ink}; }
 [data-form="desk"] ${PAGE} h2 { font-size: 34px !important; line-height: 1.1; }
@@ -49,4 +62,4 @@ ${PAGE} button:not(.kw-link):hover { background: ${p.leaf}; color: ${p.ink}; }
 ${LINK}:hover { background: none; }
 ${LINK}:hover [data-card] { background: ${p.leaf}; }
 }
-`;
+` + DRAWER_SHEET;

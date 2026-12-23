@@ -23,7 +23,7 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
-import { LINE_W, byHerCards } from "./frame.ts";
+import { LINE_W, PHONE_LINE_W, byHerCards } from "./frame.ts";
 import { useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
@@ -224,7 +224,7 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const phone = box.form === "phone";
   // A phone's row is a little lower at a stop, so that what a thing costs stands over it.
   const row = phone && !map ? lay.row - 2 : lay.row;
-  const x = phone ? (map ? PHONE.edge + 8 : 132) : byHerCards(view).left + (map ? 14 : 34);
+  const x = phone ? (map ? PHONE_LINE_W + PHONE.edge : 132) : byHerCards(view).left + (map ? 14 : 34);
   // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
   const room = (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask;
   const stands = standsIn(kinds, room, lay);
@@ -234,7 +234,7 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
-    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, { x: w * 0.68, y: 24 });
+    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, { x: PHONE_LINE_W / 2, y: h - 24 });
   }
   const high = h < 860 ? lay.row + 4 : lay.high;
   const from = map ? 0 : x - 60;
@@ -297,7 +297,7 @@ export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {
         </span>
       )}
       {/* Where it slides, it ends before the next one, which hangs 2 px to and fro. */}
-      <div ref={line} data-stays-row="" style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w - (slides ? 4 : 0), height: row.h, pointerEvents: over ? "none" : "auto", ...(slides ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", scrollSnapType: "x mandatory", overscrollBehavior: "contain" } : {}) }}>
+      <div ref={line} data-stays-row="" style={{ position: "absolute", left: row.x - bank.x, top: row.y - bank.y, width: row.w, height: row.h, pointerEvents: over ? "none" : "auto", ...(slides ? { overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", scrollSnapType: "x mandatory", overscrollBehavior: "contain", clipPath: "inset(0 3px 0 0)" } : {}) }}>
         {asked.map((kind, i) => <One key={kind.card.card} kind={kind} stand={standOf(kind.card.card)} lay={lay} high={row.h} phone={phone} points={points} style={way(i, standOf(kind.card.card), MOVES.first + i * MOVES.each, MOVES.comes)} />)}
         {leaves.all.map((x) => (
           <span key={`${leaves.n}:${x.i}`} data-one="" aria-hidden="true" style={{ left: standOf(x.card).x, zIndex: 1, pointerEvents: "none", ...way(x.i, standOf(x.card), x.to === "home" ? 0 : 40 * x.i, x.to === "home" ? MOVES.off : MOVES.back) }}>
