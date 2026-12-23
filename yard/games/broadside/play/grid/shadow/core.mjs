@@ -17,7 +17,7 @@ const MIDDLE = [W / 2, H / 2], ROOM = [5, 4] // so far she goes from the middle 
 export const RULES = {
   reach: 4, orders: 3, hand: 5, lights: 12, ahead: 2, full: 2, run: 3, told: 2, // told: so many turns before it comes a foe is seen coming
   seen: true, // when the wheel answers at once, they choose again where to go: only who cannot leave is caught
-  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, // a match: ./duel.mjs
+  armor: { port: 2, starboard: 2, bow: 4, stern: 0 }, ram: 6, ramCost: 1, bows: 3, lasts: 12, apart: 26, kept: 32, // a match: ./duel.mjs
   long: 8, // a fight that has no end of its own lasts so many turns: then they break off
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
@@ -49,7 +49,7 @@ export function grid(s, but = null) {
   if (s.him) {
     for (const f of s.mates) for (const [x, y] of cellsOf(f)) if (!g[y * W + x]) g[y * W + x] = 4
     for (let i = 0; i < s.him.ships.length; i++) { const p = s.him.ships[i], c = p.y * W + p.x; if (p.bay === null && g[c] !== 1 && !goesWith(p, but, 0)) g[c] = 55 + i }
-    const lies = lying(s.him).lies; for (let c = 0; c < g.length; c++) if (lies[c]) g[c] = 3
+    for (const c of lying(s.him).nums) g[c] = 3
   }
   return g
 }
@@ -246,8 +246,8 @@ export const none = new Uint8Array(W * H)
 const laid = new Map()
 export const lying = (s) => {
   const k = (s.y * W + s.x) * 4 + s.face; if (laid.has(k)) return laid.get(k)
-  const lies = new Uint8Array(W * H), cells = B.cells(her(s)), of = (i, f) => cells.reduce((m, c) => f(m, c[i]), cells[0][i]); for (const n of B.nums(her(s))) lies[n] = 1
-  const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
+  const lies = new Uint8Array(W * H), cells = B.cells(her(s)), of = (i, f) => cells.reduce((m, c) => f(m, c[i]), cells[0][i]); const nums = B.nums(her(s)); for (const n of nums) lies[n] = 1
+  const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, nums, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
 }
 
 /** What each of her bays brings as she sets out, and which side is a full one. Once they have fired, what the page says of her bays and of Fire is read here. */
@@ -330,7 +330,7 @@ function apart(s) {
 /** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim, and so does a ship of hers. */
 export function follow(s) {
   const h = s.him, one = (a, mid, room) => (Math.abs(a - mid) > room ? mid - a : 0)
-  if (h) { h.x = Math.max(s.x - RULES.apart, Math.min(s.x + RULES.apart, h.x)); h.y = Math.max(s.y - RULES.apart, Math.min(s.y + RULES.apart, h.y)) } // only the captain at the end of an act: he keeps up. With any other the match is over by then
+  if (h) { h.x = Math.max(s.x - RULES.kept, Math.min(s.x + RULES.kept, h.x)); h.y = Math.max(s.y - RULES.kept, Math.min(s.y + RULES.kept, h.y)) } // only a captain who stays: with any other the match is over by then
   const two = (a, b, n) => (Math.min(a, b) < 9 || Math.max(a, b) > n - 10 ? (n >> 1) - ((a + b) >> 1) : 0), dx = h ? two(s.x, h.x, W) : one(s.x, MIDDLE[0], ROOM[0]), dy = h ? two(s.y, h.y, H) : one(s.y, MIDDLE[1], ROOM[1]); if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))

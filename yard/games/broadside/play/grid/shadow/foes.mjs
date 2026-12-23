@@ -6,15 +6,17 @@ import { hurt, lure, stopper, trail } from './ships.mjs'
 // ---------------------------------------------------------------- what they are
 /** The war fleet that closed the gaps (../../../foes.md). size: what must reach it in one turn; less does nothing. wide: 2 by 2. go: spaces a turn. hits: hull, or what lies in the bay. every: turns between two of its shots. worth: for the players.
     sends: what comes out of it, a torpedo or a Flight, and at most `most` of those are out. leads: it wants its place by where she will lie so many turns on, not by where she lies when it is there. flight: small craft, nothing is in their way.
-    twice: each of its two rows fires, one after the other. long: its one shot is told so many turns before, down one line, and it stands until it has fired; then it goes up to `shifts`. What the shot meets takes off it what it has itself, and the rest goes on. lays: what a mine it leaves behind costs her. idle: it never fires, and holds nobody here alone. calls: whoever is with it goes when it is gone, and it does not go by itself. */
+    twice: each of its two rows fires, one after the other. long: its one shot is told so many turns before, down one line, and it stands until it has fired; then it goes up to `shifts`. through: what the shot meets takes off it what it has itself, and the rest goes on. shuts: the bay it lies at. tough: she cannot crush it, only shove it aside. lays: what a mine it leaves behind costs her. idle: it never fires, and holds nobody here alone. calls: whoever is with it goes when it is gone, and it does not go by itself. */
 export const FOES = {
   flight: { size: 1, wide: 1, go: 5, hits: 1, reach: 5, every: 1, worth: 6, flight: 1 },
   torpedoBoat: { size: 2, wide: 1, go: 4, hits: 4, reach: 10, every: 2, worth: 12, sends: 'torpedo', leads: 2 },
   gunboat: { size: 5, wide: 2, go: 3, hits: 2, twice: 1, reach: 3, every: 2, worth: 25 },
-  monitor: { size: 6, wide: 2, go: 2, hits: 6, reach: 12, every: 1, worth: 34, leads: 2, long: 3, shifts: 6 },
+  monitor: { size: 6, wide: 2, go: 2, hits: 6, reach: 12, every: 1, worth: 34, leads: 2, long: 3, shifts: 6, through: 1 },
   minelayer: { size: 3, wide: 1, go: 3, hits: 0, reach: 0, every: 2, worth: 14, leads: 1, lays: 3 },
   screen: { size: 4, wide: 2, go: 3, hits: 0, reach: 0, every: 1, worth: 12, idle: 1 },
   carrier: { size: 8, wide: 2, go: 1, hits: 0, reach: 0, every: 2, worth: 45, sends: 'flight', most: 3, calls: 1 },
+  boarder: { size: 2, wide: 1, go: 4, hits: 0, reach: 0, every: 1, worth: 14, idle: 1, shuts: 1 },
+  breaker: { size: 8, wide: 2, go: 2, hits: 4, reach: 1, every: 1, worth: 40, tough: 1, through: 1 },
   chaser: { size: 3, wide: 1, go: 3, hits: 3, reach: 3, every: 2, worth: 12 }, // 3 and not 4: it keeps up straight on, and a swing leaves it at her side for its next shot, where what lies in a bay takes it
 }
 
@@ -68,7 +70,7 @@ function shoot(s, f) {
 const friend = (v) => v === 3 || (v >= 55 && v < 70)
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {
-  if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].long)
+  if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), !!FOES[f.kind].through)
   else if (v >= 70) struck(s, s.torps[v - 70]); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
 }
 /** Which way a hit on her side cell [x, y] flies that comes from outside. */
@@ -187,8 +189,12 @@ const MINDS = {
   monitor: { place: (q) => -Math.abs(Math.abs(q.o) - 7.5) * 2 - Math.max(0, Math.abs(q.t) - 2) - (q.o * q.was < 0 ? 4 : 0), look: (q) => (q.hit && q.side ? 20 : 0) },
   minelayer: { place: (q) => -Math.abs(q.t - 6) * 2 - Math.max(0, Math.abs(q.o) - 1) * 3 - (Math.abs(q.o - q.was) < 1 ? 1 : 0), look: (q) => (q.rel === 0 ? 1 : 0) }, // from side to side before her bow
   screen: { goal: (s, f, to) => shield(s, f, to), place: (q) => (q.goal ? -Math.abs(q.mx - q.goal[0]) - Math.abs(q.my - q.goal[1]) : 0), look: (q) => toward(q, q.to.x, q.to.y) },
+  boarder: { place: (q, s) => -Math.abs(Math.abs(q.o) - 2) * 6 - Math.max(0, Math.abs(q.t) - 3) * 6 + wants(s, q), look: (q) => (q.d === q.face ? 1 : 0) }, // it lies at the bay with the most in it, and stays there
+  breaker: { place: (q) => -Math.abs(Math.abs(q.o) - 2.5) * 4 - Math.max(0, Math.abs(q.t) - 2) * 2, look: (q) => (q.hit && q.side ? 20 + q.hit * 4 : 0) },
   carrier: { place: (q) => MINDS.monitor.place(q), look: (q) => (q.d === q.face ? 1 : 0) }, // it kept away first, one space a turn, and nobody got there in twenty turns (23 December)
 }
+/** What the bay is worth at which a Boarder would lie there: a free one more, for nothing goes out of it then. */
+const wants = (s, q) => { const b = (q.o < 0 ? 0 : 3) + bayAt(q.t); return s.bays[b] ? 1 : 3 }
 const toward = (q, x, y) => D[q.d][0] * Math.sign(x - q.mx) * Math.abs(x - q.mx) + D[q.d][1] * Math.sign(y - q.my) * Math.abs(y - q.my) > Math.max(Math.abs(x - q.mx), Math.abs(y - q.my)) - 0.1 ? 1 : 0
 /** Where a Screen belongs: right before the largest of them, on the side toward her. */
 function shield(s, f, to) {
@@ -211,7 +217,7 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
     const c = LINE[q], k = SEEN[c] - 1, x = c % W, y = (c - x) / W; if (K.flight && !free(g, x, y, z, me)) continue
     let bad = 0; for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) bad += danger[(y + b) * W + x + a]
     Q.mx = x + half; Q.my = y + half; Q.t = (Q.mx - T.x) * hx + (Q.my - T.y) * hy; Q.o = -(Q.mx - T.x) * hy + (Q.my - T.y) * hx; Q.far = Math.abs(Q.mx - T.x) + Math.abs(Q.my - T.y)
-    const base = -bad * 40 - k * 0.1 + M.place(Q); if (base + 31 <= best) continue
+    const base = -bad * 40 - k * 0.1 + M.place(Q, s); if (base + 31 <= best) continue
     for (let d = 0; d < 4; d++) {
       const [dx, dy] = D[d]; Q.hit = 0
       const row = dx ? y <= y1 && y + z - 1 >= y0 : x <= x1 && x + z - 1 >= x0, gap = d === 0 ? x0 - (x + z - 1) : d === 1 ? y0 - (y + z - 1) : d === 2 ? x - x1 : y - y1
