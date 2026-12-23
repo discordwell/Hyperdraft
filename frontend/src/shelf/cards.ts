@@ -30,7 +30,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:12:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Polish: a spell flies to its place and works', at: '2026-12-23T08:43:00Z' } },
+    news: { said: 'Polish: Dark Hole opens the floor and takes them', at: '2026-12-23T09:56:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'Polish: a charm you play burns over the table', at: '2026-12-23T09:44:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
