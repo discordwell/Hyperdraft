@@ -42,6 +42,7 @@ import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
+import { Askew, Ground, Heaps, Hollows, Stone, riseOf, stands } from "./ground.tsx";
 import { Backs, PhoneLook, WhileHeld, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
@@ -58,12 +59,12 @@ import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { HAND_WORDS, TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { HAND_WORDS, TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
-import { DARK_WATER, lesson } from "./ends.ts";
+import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -78,6 +79,7 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 
 /** Which pile a pile is: the cards still to draw, the cards played and spent, the cards laid on the floor (`out`). */
 type PileKind = "unseen" | "spent" | "out";
+const PILES: readonly PileKind[] = ["unseen", "spent", "out"];
 
 /**
  * Each pile's own mark (LN617, LN2088, L74; the slice's fixer, 2026-12-20: the three drew one card back, told apart by
@@ -128,9 +130,12 @@ function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly 
   const tip = useTip({ title: props.title, line: props.line }, props.thing === undefined ? {} : { page: props.thing });
   const phone = useForm() === "phone";
   const mark = <PileMark kind={kind} size={Math.round(size * 1.3)} />;
-  if (onOpen === undefined) return <Count n={n} title={props.title} line={props.line} zone={props.zone} size={size} said={said} {...(props.thing === undefined ? {} : { thing: props.thing })}>{mark}</Count>;
+  // On a desk each is a stone in the ground; a phone's stand in the run's bar.
+  const stone = phone ? null : <Stone nth={PILES.indexOf(kind)} />;
+  if (onOpen === undefined) return <Count n={n} title={props.title} line={props.line} zone={props.zone} size={size} said={said} style={{ position: "relative", isolation: "isolate" }} {...(props.thing === undefined ? {} : { thing: props.thing })}>{stone}{mark}</Count>;
   return (
-    <button type="button" {...tip} onClick={onOpen} data-zone={props.zone} data-control={`pile-${kind}`} aria-label={said} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: size, lineHeight: 1, padding: 0, border: "none", background: "transparent", minWidth: phone ? PHONE.tap : 0, minHeight: phone ? PHONE.tap : 0, justifyContent: phone ? "center" : "flex-start" }}>
+    <button type="button" {...tip} onClick={onOpen} data-zone={props.zone} data-control={`pile-${kind}`} aria-label={said} className="display" style={{ position: "relative", isolation: "isolate", display: "inline-flex", alignItems: "center", gap: 4, fontSize: size, lineHeight: 1, padding: 0, border: "none", background: "transparent", minWidth: phone ? PHONE.tap : 0, minHeight: phone ? PHONE.tap : 0, justifyContent: phone ? "center" : "flex-start" }}>
+      {stone}
       {mark}
       {n !== null && <span>{n}</span>}
     </button>
@@ -265,8 +270,8 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly ph
   );
 }
 
-/** As Maren falls every number, mark and card goes out, and the floor they lie on goes into the dark of the water: what is left is those in it. */
-const LOST = `[data-lost] > [data-region="band"] { background: ${DARK_WATER} !important; border-color: transparent !important; transition: background .7s ease-in-out .2s, border-color .5s ease-in .2s; }
+/** As Maren falls every number, mark and card goes out, and the ground they stand in goes into the dark of the water: what is left is those in it. */
+const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s ease-in-out .2s; }
 [data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
@@ -314,6 +319,7 @@ function Hunt(props: Props) {
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
   const u = measureOf(l.stage, phone);
+  const backdrop = backdropOf(o, enc.enemies);
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = board.playing ? null : ((m.obs as PgObs | null)?.turn ?? null);
   const listed: ReadonlySet<string> = new Set(m.legal.map((x) => x.key as string));
@@ -354,6 +360,7 @@ function Hunt(props: Props) {
   const unseen = comes.length - brought.length;
   // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
   const slots = slotsOf(box, l, row.length + brought.length + (riser === null && unseen === 0 ? 0 : 1));
+  const askew = stands(slots, l.hand);
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const cards: readonly OneCard[] = [
     ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
@@ -364,9 +371,11 @@ function Hunt(props: Props) {
   const stood = slots.map((s, i) => {
     const c = cards[i];
     // A held card's light lies over the water down to the hand: under that the marked ones keep.
-    const by = c?.picked === true ? (phone ? 12 : 34) : c !== undefined && card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : 0;
+    const by = c?.picked === true ? (phone ? 12 : 34) : c !== undefined && card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : c !== undefined && askew ? riseOf(c.uid, phone) : 0;
     return by === 0 ? s : { ...s, y: s.y - by };
   });
+  // Where each lies in the ground, and lay before it was picked up.
+  const lain = !askew ? [] : slots.flatMap((s, i) => (cards[i] === undefined ? [] : [{ uid: cards[i].uid, rect: { ...s, x: l.hand.x + s.x, y: l.hand.y + s.y - riseOf(cards[i].uid, phone) } }]));
   const last = slots[row.length - 1];
   const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
@@ -410,7 +419,7 @@ function Hunt(props: Props) {
     <div data-region="fight" {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
       <style>{LOST}</style>
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
+      <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div inert={looking} style={{ display: "contents" }}>
@@ -455,6 +464,7 @@ function Hunt(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       {card !== null && <WhileHeld card={card} />}
+      <Hollows backdrop={backdrop} cards={lain} pace={paceOf(m.shell.settings)} />
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -481,6 +491,8 @@ function Hunt(props: Props) {
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
+      <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
+      {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
       {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
