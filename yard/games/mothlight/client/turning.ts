@@ -239,7 +239,7 @@ function go(over: HTMLElement | null): readonly Animation[] {
       const to = thing !== null && piece.contains(thing) ? chosenGoes(thing, copy) : null;
       if (to === null) {
         const drops = piece.matches(".deal > *, .things > *");
-        ends.push(piece.animate([{}, { opacity: 0, translate: drops ? "0 60px" : "0 0" }], { duration: TURNS.falls * pace, easing: "ease-in", fill: "both" }));
+        ends.push(piece.animate([{}, { opacity: 0, translate: drops ? "0 60px" : "0 0" }], { duration: TURNS.falls * pace, easing: drops ? "ease-in" : "ease-out", fill: "both" }));
         continue;
       }
       // A thing goes, and what was said of it stays behind.
