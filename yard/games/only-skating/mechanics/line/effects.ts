@@ -754,6 +754,7 @@ type MomentRow = { readonly trick: string; readonly style: string; readonly perP
 export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   play: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   ride: { trick: "Ride: ", style: "When you ride on, ", perPlay: 0.7, perFight: 1.5, terms: ["ride"] },
+  firstRide: { trick: "", style: "The first time you ride on in a fight, ", perPlay: 0, perFight: 0.8, terms: ["ride"] },
   secondRide: { trick: "", style: "When a line rides on a second time, ", perPlay: 0, perFight: 0.5, terms: ["ride", "line"] },
   land: { trick: "Land: ", style: "When you land, ", perPlay: 0.7, perFight: 1.5, terms: ["land"] },
   hurt: { trick: "In the line: ", style: "When you lose health, ", perPlay: 0.7, perFight: 2, terms: [] },
@@ -953,6 +954,8 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     { what: "cards", n: given, adds: given },
     // Two-Tone Deck's goes with what the kinds add for anybody.
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
+    // Training Wheels: she gets better at it each time round.
+    { what: "rides", n: s.ridden ?? 0, adds: holds(es, "training_wheels") ? lineTuning(es.game).parts.wheelsRide * (s.ridden ?? 0) : 0 },
     ...crowdPart(lineTuning(es.game), s, cards),
   ];
   // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
@@ -967,6 +970,9 @@ export function spendGrip(es: EncSim, s: LineState, n: number, now = false): voi
   s.grip = Math.max(0, s.grip - n);
   for (let i = 0; i < n; i++) fire(es, s, "gripSpent", { now });
 }
+
+/** What a part of hers does as a Grip is spent, for one it takes something else in place of: its own clauses alone, since no Grip went. */
+export const partGrips = (es: EncSim, s: LineState, by: PartKey): void => run(es, s, by, null, "gripSpent", { now: false });
 
 /** The word a card asks her to pick cards of her hand by, to go back on top of the draw pile (`later`), and the energy each one pays. */
 const LATER_PICK = "later";

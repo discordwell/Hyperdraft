@@ -33,6 +33,8 @@ import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bring
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
+import { partDid } from "../line/parts.ts";
+import { part } from "../../content/keys.ts";
 import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
 import { numberWord } from "../line/say.ts";
@@ -164,6 +166,7 @@ function yoursHit(es: EncSim, on: EnemyUid | null): void {
     if (n <= 0 || foe === undefined) continue;
     emitMech(es, DEBT, DEBT_EV.helps, his.debt, () => `${capital(bailiffName(his.god))} hits ${foeLabel(es, foe.uid)} for you.`, { foe: foe.uid });
     dealHit(es, { src: "module", id: DEBT }, null, { unit: "enemy", uid: foe.uid }, Math.min(n, hurtable(es, foe.uid) + foe.block), false);
+    if (es.run.relics.includes(part("crossed_ledger"))) partDid(es, "crossed_ledger", n);
   }
 }
 

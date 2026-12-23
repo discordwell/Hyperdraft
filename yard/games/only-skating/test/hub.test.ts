@@ -322,10 +322,14 @@ describe("the gods' offer", () => {
     // A blessing she holds is never shown again.
     const holding = boardAt(game3, REST, { seed: 7, debt: { ...debtRunInit(game3, s.run), blessings: [{ id: shown[0]!, god: blessingDef(shown[0]!).god, act: 1, debt: 1 }], nextId: 2 } });
     expect(shownAt(game3, holding.run, debtRunOf(holding), place)).not.toContain(shown[0]);
-    // Over seeds every god's blessings are shown (LN632: any god's in any act).
-    const seen = new Set<BlessingId>();
-    for (let n = 1; n <= 40; n++) for (const id of shownAt(game3, boardAt(game3, REST, { seed: n }).run, debtRunInit(game3, s.run), place)) seen.add(id);
-    expect([...seen].sort()).toEqual(blessingsOf(DEBT_TUNING).map((b) => b.id).sort());
+    // Over seeds each act shows every blessing it has, and it has some of every god's (LN632: any god's in any act).
+    for (const act of [1, 2, 3] as const) {
+      const seen = new Set<BlessingId>();
+      for (let n = 1; n <= 60; n++) for (const id of shownAt(game3, boardAt(game3, REST, { seed: n, act }).run, debtRunInit(game3, s.run), place)) seen.add(id);
+      const has = blessingsOf(DEBT_TUNING).filter((b) => b.from <= act);
+      expect([...seen].sort(), `Act ${act}`).toEqual(has.map((b) => b.id).sort());
+      expect(new Set(has.map((b) => b.god)).size, `Act ${act}`).toBe(4);
+    }
   });
 
   it("shows a searching player's public samples what the truth shows, so the lookahead may take what the menu lists", () => {

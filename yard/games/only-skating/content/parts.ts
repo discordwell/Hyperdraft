@@ -13,7 +13,7 @@
 // - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
 // - none of these: any shop or hard fight, or any boss for a boss's.
 
-import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
+import type { ActNo, EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
@@ -23,6 +23,8 @@ export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
   readonly from?: PartFrom;
+  /** The first act it is offered in (absent, any), for one that wins most fights by itself beside something Act 1 gives: the first half is found there and hoped with (docs/yard/only-skating/pairs.md). */
+  readonly since?: 2 | 3;
   /** The rules of the run it switches on, each with the number it sets. */
   readonly run?: Partial<Readonly<Record<EconomyField, number>>>;
   /** What it adds to her most health as she gets it, or takes from it. */
@@ -97,6 +99,9 @@ function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
   return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }
 
+/** The acts a part first offered in `since` may be offered in. */
+const actsFrom = (since: number): readonly ActNo[] => ([1, 2, 3, 4] as const).filter((a) => a >= since);
+
 /** The relic a part makes. Its words are the line's (`relicText`). */
 export function partDefOf(key: PartKey): RelicDef {
   const p = PARTS[key];
@@ -107,6 +112,7 @@ export function partDefOf(key: PartKey): RelicDef {
     rarity: p.from === "shop" ? "fence" : p.rarity,
     passives: { triggers: [], statics: Object.entries(p.run ?? {}).map(([field, set]) => ({ mod: "economy" as const, field: field as EconomyField, set })) },
     ...(place === undefined ? {} : { place }),
+    ...(p.since === undefined ? {} : { acts: actsFrom(p.since) }),
     ...(p.most === undefined ? {} : { maxHp: p.most }),
   };
 }

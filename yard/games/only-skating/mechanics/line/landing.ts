@@ -123,10 +123,10 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   if (s.plainPoints > 0) items.push({ what: "plain", n: s.plainPoints, words: `+ ${s.plainPoints}` });
   let sum = line.tricks * times + s.plainPoints;
 
-  if (holds(es, "trench_wheels") && s.ridden > 0) {
-    const n = t.parts.trenchWheels * s.ridden;
+  if (holds(es, "trench_wheels")) {
+    const n = t.parts.trenchFlat + t.parts.trenchWheels * s.ridden;
     sum += n;
-    items.push({ what: "part", n, words: `+ ${n} for the rides`, by: "trench_wheels" });
+    items.push({ what: "part", n, words: `+ ${n} for ${s.ridden > 0 ? "the rides" : "the Trench Wheels"}`, by: "trench_wheels" });
   }
   // The Best Trick Medal: her biggest trick is counted once more, at what the line multiplies by.
   const best = holds(es, "best_trick_medal") ? Math.floor(Math.max(0, ...s.cards.filter((c) => !c.plain && !line.framed.has(c)).map((c) => c.points)) * times) : 0;
