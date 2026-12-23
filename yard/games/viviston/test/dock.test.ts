@@ -22,7 +22,7 @@ it.each([["1296x700", 1440, 778], ["1280x720", 1422, 800], ["1440x900", 1440, 90
     const words = Array.from({ length: 7 }, (_, i) => ({ from: 40 + i * wide, to: 40 + (i + 1) * wide, deep: i === nth ? longest : 44 })), { high, stand } = clear({ form: "desk", size: { w, h } } as never, words);
     for (const { from, to, deep } of words) for (const [x, y] of FLANK.back) {
       // The bar, the row's own room, the hand, the station with a name, and the words.
-      const at = stand.x + (x / FLANK.w - 0.5 + SITS.x) * stand.w, arm = Math.max(0, ...CRANES.filter((q) => x > q.from && x < q.to).map((q) => q.high)); if (at > from && at < to) expect(54 + 6 + high + 58 + deep).toBeLessThanOrEqual(stand.y + (back + y / FLANK.w - arm) * stand.w);
+      const at = stand.x + (x / FLANK.w - 0.5 + SITS.x) * stand.w, top = Math.min(y, ...CRANES.filter((q) => x > q.from && x < q.to).map((q) => q.top)); if (at > from && at < to) expect(54 + 6 + high + 58 + deep).toBeLessThanOrEqual(stand.y + (back + top / FLANK.w) * stand.w);
     }
     expect(stand.y + UNDER_HER * stand.w).toBeLessThanOrEqual(h);
     expect(high).toBeGreaterThanOrEqual(150);
