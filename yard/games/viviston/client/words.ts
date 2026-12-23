@@ -20,10 +20,11 @@ export const TITLE_WORDS = {
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
-  waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
+  /** `start`: the way it set out, unless it is the usual one. */
+  waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   settings: { title: "Settings", line: "Speed, motion and sound." },
-  sure: "You have a run under way. Start over?",
+  sure: (which: string): string => `You have a run under way${which === "" ? "" : ` (${which})`}. Start over?`,
   yes: "Start over",
   no: "Keep it",
 } as const;
