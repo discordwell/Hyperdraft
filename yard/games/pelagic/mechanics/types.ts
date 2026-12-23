@@ -162,7 +162,7 @@ export type Follower = {
   toughness: number;
   growth: number;
   damage: number;
-  /** Toughness bitten out of it for the rest of the fight (`OwnRule` `bites`). */
+  /** Power and toughness bitten out of it for the rest of the fight (`OwnRule` `bites`). */
   holes?: number;
   /** Power and toughness of this turn alone; a doubling adds here. */
   pump: { power: number; toughness: number };
