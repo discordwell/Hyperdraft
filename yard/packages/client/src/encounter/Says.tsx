@@ -88,7 +88,12 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const { u, phone, band } = m.layout;
   const size = phone === true ? SLIP.phone : SLIP.size * u;
   const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
-  const at = slip === null ? null : lies(m, slip.line.length, size, drawn ?? band, top);
+  // Once out it stays where it lies, whoever moves, and goes back from there.
+  const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Lies } | null>(null);
+  const key = [slip?.line, drawn?.w, drawn?.h, u, m.layout.backdrop.w].join();
+  const was = kept.current?.out === true;
+  if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) kept.current = { key, out: slip.out, at: lies(m, slip.line.length, size, drawn ?? band, top) };
+  const at = slip === null ? null : (kept.current?.at ?? null);
   const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;
   return (
     <>
