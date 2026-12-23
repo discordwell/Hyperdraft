@@ -16,7 +16,7 @@ const LEVEL = {
   sings: -2, bed: 6.7, loads: 11.1, groan: -1,
   'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -2.6, 'lands wreck': 0.6, 'lands quiet': -4, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10, 'refit cut': 2, 'refit falls': 8, 'refit seam': 12, 'refit cools': 9, enters: -7,
   laid: 14.6, taken: 16.2, dead: 10.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
-  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 6, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 5.2, 'leaves torpedo': 1.2, home: 9.5, mends: 5.3,
   aims: 8.7, trains: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.9, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
@@ -372,10 +372,11 @@ const FAR = {
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard
   blunt: [['stopped', { k: 0.12, rate: 0.7, high: 200 }], ['torpedo', { at: 0.03, k: 0.06, low: 700, high: 110 }]], blown: [['torpedo', { k: 0.26, rate: 0.9, low: 1500, high: 60 }], ['torn', { at: 0.12, k: 0.09, rate: 0.9, high: 250 }], ['loose', { at: 0.4, k: 0.05, high: 400 }]],
   lost: [['inside', { k: 0.12, rate: 1.05, low: 1600, high: 110 }], ['torn', { at: 0.06, k: 0.06, rate: 1.3, high: 350 }], ['loose', { at: 0.25, k: 0.04, high: 500 }]], breaks: [['torn', { k: 0.05, rate: 1.7, high: 400 }], ['loose', { at: 0.05, k: 0.03, rate: 1.4, high: 600 }]],
+  // a ship of his that is hers now, in the seconds of the picture (../pieces/boats.js, home): a lock closes on it, its engines catch, and it goes
+  taken: [['shut', { at: 0.12, k: 0.12, rate: 1.3, high: 240 }], ['bolt', { at: 0.5, k: 0.1, rate: 0.95, high: 200 }], ['bolt', { at: 0.59, k: 0.13, rate: 0.8, high: 160 }], ['catches', { at: 0.62, k: 0.11, rate: 1.45, high: 130 }], ['catches', { at: 0.76, k: 0.15, rate: 1.65, high: 130 }], ['pushed', { at: 0.86, k: 0.09, rate: 1.5, low: 1200, high: 180 }]],
   bursts: [['split', { k: 0.34, rate: 1.25, low: 3200 }], ['inside', { at: 0.01, k: 0.34, rate: 1.15 }], ['torn', { at: 0.06, k: 0.22, rate: 1.45, high: 250 }], ['loose', { at: 0.22, k: 0.13, rate: 1.25, high: 400 }]],
 }
-/** something lands on her. through: it is not stopped */
-/** through: how many marks go with it, 0 if it is stopped */
+/** something lands on her. through: how many marks go with it, 0 if it is stopped */
 function blow(p, by, through) {
   frees()
   if (by === 'shots') { later(5, (i) => play('rap', { at: 0.055 * i + 0.03 * r(), k: (through ? 0.34 : 0.28) * (1 - 0.1 * i), rate: through ? 0.8 : 1, p, wet: 0.25 })); if (through) play('split', { k: 0.4, rate: 1.1, high: 300, p, wet: 0.3 }) }
