@@ -50,7 +50,7 @@ function Stage(props: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null), room = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(unavailable);
-  const update = useRef<() => void>(() => undefined);
+  const update = useRef<() => void>(() => undefined), placed = useRef<StageProps>(null);
   useLayoutEffect(() => {
     if (over.current === null) return;
     const numbers = numbersIn(over.current);
@@ -71,7 +71,7 @@ function Stage(props: StageProps) {
     }
     const time = new StageClock(clock, replay), company = new Company();
     const came = clock.now(), ground = GROUNDS[latest.current.scene.backdrop ?? ""];
-    let active = true, stood = Promise.resolve(), failed = false, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
+    let active = true, stood = Promise.resolve(), failed = false, renders = 0, drawn = -1000, facts: StageProbe | undefined, ids = "", told = Number.NEGATIVE_INFINITY;
     const tell = (now: number): void => {
       const here = company.present(now), key = here.join("|");
       if (key === ids) return;
@@ -170,7 +170,7 @@ function Stage(props: StageProps) {
     });
     const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask());
     update.current = () => {
-      const p = latest.current;
+      const p = (placed.current = latest.current);
       company.still = levelOf(p.motion()) === "off";
       company.gilt = fieldOf(p.scene.backdrop) === "gold";
       const on = groundAt(p.scene.backdrop, p.scene.rect.w, 0);
@@ -191,7 +191,8 @@ function Stage(props: StageProps) {
       const theirs = [...dirs].flatMap((d) => { const dir = `${d}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); }), stands = (pic: string): boolean => /\/(idle|rest)$/.test(pic);
       // As they stand first, and then her cards, before how anybody strikes: on a slow line forty at once left the leaf empty for half a minute (2026-12-23).
       for (const pic of theirs.filter(stands)) paint.want(pic);
-      safely();
+      // A page that comes is put in and laid out in one piece; its first picture waits for the frame (2026-12-23).
+      if (facts !== undefined || clock.frozen()) safely();
       const here = askFor("the stage"), moves = theirs.filter((pic) => !stands(pic));
       stood = (async () => {
         await paint.ready();
@@ -207,7 +208,7 @@ function Stage(props: StageProps) {
     update.current();
     // Another act's beasts, once the page has what it needs itself.
     void stood.then(() => active && ahead(Number(wordAt(latest.current.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[0]) || 1));
-    latest.current.onApi({ ready: () => stood, probe: () => { end.settle(); return facts; }, draw: safely });
+    latest.current.onApi({ ready: () => stood, probe: () => { end.settle(); if (facts === undefined) safely(); return facts!; }, draw: safely });
     clock.loop(() => {
       if (!active) return false;
       if (graphics?.gone() === true) { failed = true; setFlat(true); return false; }
@@ -216,7 +217,7 @@ function Stage(props: StageProps) {
       did.seen(clock.now());
       quiet.plays(replay.progress() !== null);
       if (replay.progress() !== null) { castNow.is(company.castIs(time.now())); climbs.set(company.climbs(time.now())); named.set(company.names(time.now())); }
-      if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
+      if (facts === undefined || company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });
     if (typeof window !== "undefined" && new URLSearchParams(location.search).has("hooks")) (window as unknown as { __moultStage?: unknown }).__moultStage = { work: () => paint.work(), told: () => company.told(), now: () => time.now() };
@@ -245,7 +246,7 @@ function Stage(props: StageProps) {
       paint.keeps(stays);
     };
   }, [flat]);
-  useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
+  useLayoutEffect(() => { if (placed.current !== props) update.current(); }, [props.scene, props.scale, props.form]);
   const { rect } = props.scene;
   return (
     <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: 0, width: rect.w, height: rect.h + rect.y, overflow: "hidden" }}>
