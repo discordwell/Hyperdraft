@@ -43,7 +43,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
-import { MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, stoppedBy, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
+import { MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { faceAcross } from "../skin/pictures.ts";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
@@ -1293,37 +1293,17 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
 }
 
 /**
- * What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the bars that break
- * (in place of the count that stays, which has no room beside it), the Doorman's own door, and what it costs in health
- * as one number, the same for both ends (cage.tsx `CostUnder`).
+ * What an end costs, as marks on its control: the bars that break and the health lost, one number (cage.tsx `CostUnder`),
+ * then the rare ones: the Doorman's own door, the key he comes back by, the run's end. What the door does is on the page
+ * already (the cage's bars over their push, in yellow where they are short) and in the control's own words. Regression (a
+ * first fight by finger, 2026-12-23): a phone's END TURN had a door with a 1, bars with a 6 and a price in one row, or a
+ * shield alone, and none of it was read at once.
  * Regression (2026-12-22): a phone's END TURN said "10" where five of it broke bars and 5 reached him.
  */
 function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
   const o = props.o;
-  const breaks = !o.clears && o.hits.bars > 0;
-  const stop = stoppedBy(o);
   const parts: ReactNode[] = [];
-  if (o.does === "none" && o.barsLeft > 0 && !breaks)
-    parts.push(
-      <span key="stay" data-bars-stay="" style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="bars" size={12} />
-        <span data-value-of={VALUE.stays(o.payload)}>{o.barsLeft}</span>
-      </span>,
-    );
-  if (o.does === "burst")
-    parts.push(
-      <span key="burst" data-door-does="burst" style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="burst" size={12} />
-        <span data-value-of={VALUE.lets(o.payload)}>{o.out.length}</span>
-      </span>,
-    );
-  if (o.does === "shut")
-    parts.push(
-      <span key="shut" data-door-does="shut" style={{ display: "inline-flex", alignItems: "center" }}>
-        <Glyph name="shut" size={12} />
-      </span>,
-    );
-  if (breaks)
+  if (!o.clears && o.hits.bars > 0)
     parts.push(
       <span key="breaks" data-door-breaks={String(o.hits.bars)} style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="bars" size={12} />−<span data-value-of={VALUE.breaks(o.payload)}>{o.hits.bars}</span>
@@ -1337,7 +1317,6 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
       </span>,
     );
   if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
-  if (stop !== null) parts.push(<Glyph key="stops" name={stop} size={12} />);
   if (o.endsRun) parts.push(<Glyph key="run-ends" name="runEnds" size={14} />);
   if (pricedEnd(o))
     parts.push(
