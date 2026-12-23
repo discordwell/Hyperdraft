@@ -110,7 +110,7 @@ export function Study(props: Props) {
               ask={<div ref={ask}><ActionButton actionKey={keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === on.uid)} tip={null} className="m-way m-main">Upgrade</ActionButton></div>}
             />
           ) : (
-            <div ref={every} className="m-every" onScroll={(e) => { lay.current = e.currentTarget.scrollTop; }} data-zone="study" data-runs={laid.runs ? "" : undefined} style={{ height: leaf.h, gridTemplateColumns: `repeat(${laid.cols}, ${laid.colW}px)`, columnGap: laid.gap, rowGap: laid.apart, ...sizes(laid) }}>
+            <div ref={every} className="m-every" onScroll={(e) => { lay.current = e.currentTarget.scrollTop; }} data-zone="study" data-runs={laid.runs ? "" : undefined} style={{ height: leaf.h, gridTemplateColumns: `repeat(${laid.cols}, ${laid.colW}px)`, columnGap: laid.gap, rowGap: laid.apart, ...sizes({ ...laid, apart: phone ? 8 : 20 * u }) }}>
               {cards.map((c) => <One key={c.uid as unknown as number} name={c.name} uid={c.uid as unknown as number} face={betterOf(c)} laid={laid} k={Math.max(0.5, laid.e / 30)} onPick={() => setPicked(c.uid)} />)}
             </div>
           )}
