@@ -57,7 +57,6 @@ function pays(kind: Kind): string {
 
 /** What a part that does nothing alone waits for, by its key: a run without it is never offered the part. */
 const WAITS_FOR: Readonly<Record<string, string>> = {
-  crossed_ledger: "a blessing",
   cracked_deck: "a blessing",
   gods_wheels: "a blessing",
   pro_model: "a Style in your deck",

@@ -116,7 +116,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
+| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. Never stale. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
 | **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
 | **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |
@@ -247,7 +247,7 @@ Where a part comes from is half of what it does.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, and Crossed Ledger, Cracked Deck and the Dark God's Wheels for a blessing.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, and Cracked Deck and the Dark God's Wheels for a blessing.
 
 ### Landing 1: the eight a player notices most
 
@@ -259,7 +259,7 @@ A part that only does something beside something else you have is not offered to
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn once a fight, for whoever doesn't land in it; a line held for two rides gets another. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -300,7 +300,7 @@ A part that only does something beside something else you have is not offered to
 | **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
 | **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere, from Act 2 on | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
-| **Crossed Ledger** | rare | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | dealt anywhere, while a debt is owed | Owe more, on purpose. Pay, and he hits twice as hard for her. |  |
+| **Crossed Ledger** | rare | What a foe hits you for, it owes you. Your next landing on it deals that much more. | dealt anywhere | Let the big one swing first, and land on him. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
 | **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
@@ -401,7 +401,7 @@ Cards: Push, Shrapnel, Easy Come, Powerslide, Bank It, Kitchen Sink, Too Easy, I
 Cards: Noise Complaint, Rot, Rail Burn, Axle Stall, Hurricane, Shrapnel, Ledge Hog, Let It Ride, Hangtime. Parts: Pit Pass, The Provost's Whistle, Training Wheels, Long Ride Home.
 
 **The crowd.** "Suet stands there alone, and that's no good to me. Say Yes: two Bailiffs walk in, and I have 2 more energy and two cards. Crowd Surf, Tough Crowd, Dominoes, Barricade for 18 Block, and I ride. Now a Kickflip, and Cannonball lands the lot on all three. Both Bailiffs go down, and Dominoes takes what each of them started with off Suet as well. That's 429 off him on my second turn."
-Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which turns the Bailiffs you owe on everyone else, and Pit Pass.
+Cards: Say Yes, Crowd Surf, Tough Crowd, Barricade, Dominoes, Cannonball, Come At Me, Chicken. Parts: Crossed Ledger, which has every one of them owe you for its hits, and Pit Pass.
 
 Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break a Leg, Sleep When You're Dead, Knee Pads and Blood Tape. **The Styles deck** is any three Styles with Steeze, Encore and Pro Model.
 
@@ -436,6 +436,15 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Cannonball gives each foe the whole landing, against that foe's own Block. Nothing carries on. It is one landing, and each foe it fells counts.
 - Hair Trigger lands once the third trick has done all it says. `third` fires before a card's own words today, so the landing has to wait for them.
 - Kick Out lands in the foes' turn. The line is gone, so the rest of that turn takes no Grip and causes no fall.
+
+**Done again** (`line/stale.ts`)
+
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
+- Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
+- A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
+- Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
+- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
 
 **What stays**
 
@@ -492,7 +501,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Pit Pass** hits after they do, through the foes' Block, and also where the closing-in hit is held or goes into the line.
 - **Heavy Wheels** puts its points on every trick's face. A plain card under Locals Only is a trick, so it has them too.
 - **No Skating Sign** goes by the cards filed under each kind, Styles too. Where two tie for fewest it is the first of them, in the order spin, grind, hand tricks, flip, and the reward page says which.
-- **Crossed Ledger** doubles the hits of a Bailiff she has paid. It sends the hit of one she owes to the foe with the most health who is not a Bailiff. While he does, a small ledger stands beside his next hit and says who gets it.
+- **Crossed Ledger** writes down the whole of a foe's hit, what her Block stopped of it too. A small ledger beside the foe says how much it owes. Her next landing on it takes the lot, and what is over carries on past it as any landing does.
 - **Kicker** multiplies again each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.

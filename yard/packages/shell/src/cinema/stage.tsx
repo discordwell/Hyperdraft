@@ -137,6 +137,7 @@ export function makeStage(style:Cinema) {
       const [right,down] = director.quakeAt(stamp);
       scene.draw(time,jolt,[right/width,down/height],current.scene.mood);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
+      told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
@@ -186,6 +187,7 @@ export function makeStage(style:Cinema) {
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
+      told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
     };

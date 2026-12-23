@@ -471,7 +471,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   private startBed(id: string, bed: AudioBed | undefined): void {
     const ctx = this.ctx!;
-    const fade = this.mix.crossfadeMs / 1000;
+    const fade = this.mix.riseMs / 1000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
     const way = id === this.ground ? null : this.wayIn();

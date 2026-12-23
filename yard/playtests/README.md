@@ -93,15 +93,17 @@ node packages/sim/bin/reading.ts --game <game> --minutes 35 --rows <a folder for
 ## Pairs: a list for a game's builders
 
 `packages/sim/bin/pairs.ts` tries every two things a run can own together, on a build, and lists the pairs that do together
-what neither does alone: nothing is lost however long the fight, the fight is won in a turn or two, or something comes back
-or grows without end. It is played by quick players that look one turn ahead, against single foes and bosses. The page says
-what they cannot see.
+what neither does alone: next to nothing is lost however long the fight, the fight is won in a turn or two, health or plays
+never run out, or damage grows without end. It is played by quick players that look one turn ahead, against single foes and
+bosses. The page says what they cannot see.
 
 ```
 node packages/sim/bin/pairs.ts --game <game> --out <file>.jsonl --page <file>.md
 ```
 
-There are two lists. PLAYS ITSELF holds the pairs with which the same acts are right every turn: those are worth a change.
-ABSURD AND FUN holds the strong pairs with which there is still something to decide: a strong pair is no fault, and being
-on that list is no reason to weaken one. `--tell <file>.jsonl` prints the fights behind each line, turn by turn. The same
-command with `--shuffles 1` says how sure a list is.
+There are two lists. PLAYS ITSELF holds the pairs with which a fixed order, blind to the foe, does as well as thinking, on
+boards drawn before anybody knew who would win on them: those are worth a change. ABSURD AND FUN holds the strong pairs with
+which there is still something to decide: a strong pair is no fault, and being on that list is no reason to weaken one. Each
+line says what the fights cost from the first turn on, and in which acts the starting deck did it. `--tell <file>.jsonl`
+prints a fight on those boards that did what the line says and one that did not, turn by turn. The same command with
+`--shuffles 1` says how sure a list is.
