@@ -19,8 +19,8 @@ import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
 import { url } from './art.ts';
-import type { At, Outline, Reach } from './dock-lay.ts';
-import { WRIST, clear, needOf, reachOf, standing } from './dock-lay.ts';
+import type { At, Shape } from './dock-lay.ts';
+import { WRIST, clear, needOf, shapeOf, standing } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
@@ -41,32 +41,32 @@ type Place = At & { readonly own: { readonly stands: Stands; readonly x: number;
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = {
   readonly key: string; readonly control: string; readonly who: string; readonly price: number; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** So far what is held out goes to both sides of the wrist, for its height. */ readonly reach?: Reach; /** How far that goes out at each height, for a row so high. */ readonly outline?: { readonly of: Outline; readonly size: (high: number) => number }; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** Somebody, who has a room of their own. */ readonly person?: string; /** How far what is held out goes to both sides of the wrist. */ readonly shape?: Shape; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; readonly name: string; readonly way?: string | null;
   /** Its words as they are measured, and as they are written. */ readonly says: readonly string[]; readonly words: ReactNode;
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
 
-/** How far the hands go that hold no part, as they are drawn (`station.tsx`): the drop lay on the fingers of the hand beside it (asked for so, 2026-12-23). */
-const BARE = { blood: { left: 0.3, right: 0.28 }, surgery: { left: 0.35, right: 0.21 }, home: { left: 0.29, right: 0.13 } } as const, /** and a thing between the fingers of one, whose picture is not known */ PLAIN: Reach = { left: 0.3, right: 0.3 };
+/** How far the hands go that hold no part, for their height, as they are drawn (`station.tsx`): the drop lay on the fingers of the hand beside it (asked for so, 2026-12-23). `plain`: a thing between the fingers of one, whose picture is not known. */
+const bare = (left: number, right: number): Shape => ({ reach: (high) => ({ left: left * high, right: right * high }), outline: null }), BARE = { blood: bare(0.3, 0.28), surgery: bare(0.35, 0.21), home: bare(0.29, 0.13), plain: bare(0.3, 0.3) } as const;
 function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean): Offer {
   const { goods } = d, paid: Will = { containers: obs.containers - d.price }, own = { key: d.key, control: d.key, who: nameOf(d.who), price: d.price, can: d, done: PORT.done };
   switch (goods.kind) {
     case 'part': {
       const face = faceOf(goods.card);
-      return { ...own, name: face.name, way: face.way, says: [face.text], words: <Does face={face} />, ...reachOf(goods.card.id), thing: (of) => <PartHeld card={goods.card} less={of.place.less} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
+      return { ...own, name: face.name, way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} less={of.place.less} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);
       return { ...own, name: nameOf(goods.id), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
-    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, reach: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
-    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, reach: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
+    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
+    case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, shape: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
   }
 }
 /** A part of hers that may stay here for good. */
 function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip>): Offer {
   const price = h.why === 'done' ? 0 : h.price;
-  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, reach: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, ...(price > 0 ? { will: { containers: obs.containers - price } } : {}) } };
+  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, ...(price > 0 ? { will: { containers: obs.containers - price } } : {}) } };
 }
 
 /** What it costs: the very containers it takes, the last of hers. What she has not got is only an outline. */
@@ -182,6 +182,8 @@ const NAMED = 1.1;
 const HIGH = 0.3;
 /** So wide is somebody at the most, and their words at the least; how wide what they cost is. */
 const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
+/** So wide a place is for its words at the least: a share of an equal one, or by its letters if those are few, and by the letters of its name. */
+const TELLS = { share: 0.9, least: 126, letter: 0.8, name: 10.6 } as const;
 /** Whoever comes in over a side of the page stands at that edge of it, and nobody hangs down into the second row of a phone. */
 function inOrder(all: readonly Offer[], across: number): readonly Offer[] {
   const which = (is: (shot: Shot) => boolean) => (o: Offer): boolean => { const by = o.person === undefined ? null : shotOf(o.person); return by !== null && is(by); };
@@ -197,8 +199,10 @@ function placed(row: readonly Offer[], high: number, box: DesignBox): readonly P
     if (phone) return { stands, x: 0, cost: 0, wide: Math.max(PHONE.hand, stands.wide) };
     const by = beside(stands, bw), wide = Math.max(words, by.wide), at = (wide - by.wide) * (stands.end === 'first' ? 0 : stands.end === 'last' ? 1 : 0.5); return { stands, x: at + by.from, cost: at + by.x, wide };
   });
-  const ways = ({ reach = PLAIN, outline, price }: Offer) => (phone ? [(less: number) => ({ left: reach.left * high * less, right: reach.right * high * less, cost: null })] : (['right', 'left'] as const).map((side) => needOf({ reach, outline: outline?.of ?? null, size: outline?.size(high) ?? 1, high, n: Math.max(1, price) }, side)));
-  return standing(row.map((o, i) => (own[i] === null ? { ways: ways(o) } : { room: own[i]!.wide })), { first: own[0]?.stands.end === 'first', last: own.at(-1)?.stands.end === 'last' }, { w, gap, side, beside: phone ? PHONE : null }).map((at, i) => ({ ...at, own: own[i]! }));
+  const ways = ({ shape = BARE.plain, price }: Offer) => (phone ? [(less: number) => { const { left, right } = shape.reach(high); return { left: left * less, right: right * less, cost: null }; }] : (['right', 'left'] as const).map((side) => needOf(shape, high, Math.max(1, price), side)));
+  // Whoever has little to say needs less room for it than an equal share.
+  const equal = (w - 2 * side - gap * (row.length - 1) - own.reduce((n, o) => n + (o?.wide ?? 0), 0)) / Math.max(1, own.filter((o) => o === null).length), least = ({ says, name }: Offer): number => Math.min(TELLS.share * equal, Math.max(TELLS.least + says.join('').length * TELLS.letter, name.length * TELLS.name));
+  return standing(row.map((o, i) => (own[i] === null ? { ways: ways(o), words: least(o) } : { room: own[i]!.wide })), { first: own[0]?.stands.end === 'first', last: own.at(-1)?.stands.end === 'last' }, { w, gap, side, beside: phone ? PHONE : null }).map((at, i) => ({ ...at, own: own[i]! }));
 }
 /** On a phone the words of each stand beside its hand, and every row is as high as the longest of them: in the largest letters in which both rows have room. */
 function byHand(rows: readonly (readonly Offer[])[], places: readonly (readonly Place[])[]): { readonly letters: number; readonly highs: readonly number[] } {
