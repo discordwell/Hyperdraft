@@ -105,6 +105,108 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  // The foe's life read 27 while one aimed, 30 again once one let go, and 27 when the blow landed (2026-12-23, Magic, Pokemon, Nine Fires).
+  describe('what is foreseen stays foreseen until the blow makes it true', () => {
+    /** What the foe's life says from now on, picture by picture: "9", with "(6)" while that is foreseen. */
+    const watch = () => {
+      const said: string[] = [], look = () => {
+        const [now, then] = ['.t-now', '.t-then:not([data-went])'].map((c) => document.querySelector(`.foe-life ${c}`)?.textContent);
+        const is = then === undefined ? `${now}` : `${now} (${then})`;
+        if (said[said.length - 1] !== is) said.push(is);
+      };
+      const by = new MutationObserver(look);
+      look();
+      by.observe(document.body, { childList: true, subtree: true, characterData: true });
+      return { said, end: () => by.disconnect() };
+    };
+    const hit = (life: number) => board({}, { life }), strike = MOVES[0];
+    const slowly = (ms: number) => {
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/move')) await new Promise((r) => { setTimeout(r, ms); });
+        return answer(url, init);
+      });
+    };
+    const aim = async (then: Board) => {
+      preview = { ok: true, sure: true, board: then };
+      await sit();
+      const seen = watch();
+      under(screen.getByLabelText('Imp'));
+      point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+      point('pointermove', window, 40, 100);
+      point('pointermove', window, 50, 20);
+      await waitFor(() => expect(document.querySelector('.foe-life .t-then')).not.toBeNull());
+      return seen;
+    };
+    const letGo = () => point('pointerup', window, 50, 20);
+    const is = (life: string) => waitFor(() => expect(document.querySelector('.foe-life .t-now')?.textContent).toBe(life));
+
+    it('through letting go, a slow answer and the wind-up', async () => {
+      moved = page([step(1, hit(6), { kind: 'attack', source: 'bolt', targets: ['imp'] })], { moves: [MOVES[2]] });
+      slowly(150);
+      const { said, end } = await aim(hit(6));
+      letGo();
+      await is('6');
+      end();
+      expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
+    });
+
+    it('through two blows in one move, to the last of them', async () => {
+      moved = page([step(1, hit(5), { source: 'bolt', targets: ['imp'], beats: [7, 5].map((left) => ({ kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'foe.life': left } })) })], { moves: [MOVES[2]] });
+      const { said, end } = await aim(hit(5));
+      letGo();
+      await is('5');
+      end();
+      expect(said.filter((s) => !/^[86]/.test(s))).toEqual(['9', '9 (5)', '7 (5)', '5']);
+    });
+
+    it('through their answer to a spell, until it does what it was to do', async () => {
+      moved = page([step(1, board()), step(2, hit(6), { by: 'foe', kind: 'pass' })], { moves: [MOVES[2]] });
+      const { said, end } = await aim(hit(6));
+      letGo();
+      await is('6');
+      end();
+      expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
+    });
+
+    it('and goes when it comes otherwise, or when the move is refused', async () => {
+      moved = page([step(1, board())], { moves: [strike, MOVES[2]] });
+      const { said, end } = await aim(hit(6));
+      letGo();
+      await waitFor(() => expect(document.querySelector('.foe-life .t-then')).toBeNull());
+      moved = page([], { last: 1, moves: [strike, MOVES[2]], refused: 'Not now' });
+      await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+      point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+      point('pointermove', window, 40, 100);
+      point('pointermove', window, 50, 20);
+      await waitFor(() => expect(document.querySelector('.foe-life .t-then')).not.toBeNull());
+      letGo();
+      await waitFor(() => expect(moves()).toHaveLength(2));
+      await waitFor(() => expect(document.querySelector('.foe-life .t-then')).toBeNull());
+      end();
+      expect(said).toEqual(['9', '9 (6)', '9', '9 (6)', '9']);
+    });
+
+    it('a skull stays on who will die until the fall', async () => {
+      const cards = { ...board().cards };
+      preview = { ok: true, sure: true, board: board({ cards }, { units: [] }) };
+      moved = page([step(1, board({ cards }, { units: [] }), { source: 'bolt', targets: ['imp'], beats: [{ kind: 'flash', source: 'bolt', targets: ['imp'] }, { kind: 'strike', source: 'bolt', targets: ['imp'], set: { 'imp.health': 0 } }] })], { moves: [MOVES[2]] });
+      await sit();
+      const imp = screen.getByLabelText('Imp'), gone: boolean[] = [];
+      under(imp);
+      point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+      point('pointermove', window, 40, 100);
+      point('pointermove', window, 50, 20);
+      await waitFor(() => expect(imp.dataset.fate).toBe('dies'));
+      const by = new MutationObserver(() => { if (screen.queryByLabelText('Imp') && !imp.querySelector('.t-fate')) gone.push(true); });
+      by.observe(document.body, { childList: true, subtree: true, attributes: true });
+      letGo();
+      await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
+      by.disconnect();
+      expect(gone).toEqual([]);
+    });
+  });
+
   it('Escape puts a dragged card back though the button is still down', async () => {
     await sit();
     const imp = screen.getByLabelText('Imp');
@@ -300,6 +402,28 @@ describe('a match in the page', () => {
       await waitFor(() => expect(screen.getByLabelText('Bee').dataset.can).toBe('use'));
       expect(screen.getByText('Your last move is not over yet')).toBeInTheDocument(); // long enough to be read
       expect(moves()).toEqual(['a']);
+    });
+
+    it('what could be used stays lit until the answer says otherwise, and what was used does not', async () => {
+      first = hand(0, [move('a', { source: 'a' }), move('b', { source: 'b' }), move('c', { source: 'c' })]);
+      await sit('Ant');
+      under(document.querySelector('.t-board')!);
+      const seen: (string | undefined)[] = [], bee = screen.getByLabelText('Bee');
+      const watch = new MutationObserver(() => seen.push(bee.dataset.can));
+      watch.observe(bee, { attributes: true, attributeFilter: ['data-can'] });
+      point('pointerdown', screen.getByLabelText('Ant'), 10, 200);
+      point('pointermove', window, 50, 20);
+      point('pointerup', window, 50, 20);
+      expect(moves()).toEqual(['a']);
+      await waitFor(() => expect(bee.dataset.can).toBe('use'));
+      expect(document.querySelector('[data-thing=a]')).not.toHaveAttribute('data-can', 'use');
+      seen.length = 0;
+      moved = hand(1, [move('b', { source: 'b' }), move('c', { source: 'c', why_not: 'Costs 3, you have 0' })]);
+      await back();
+      await waitFor(() => expect(screen.getByLabelText('Cow').dataset.can).toBe('no'));
+      expect(bee.dataset.can).toBe('use');
+      expect(seen).toEqual([]);
+      watch.disconnect();
     });
 
     it('a card dragged then that cannot be used after it says why', async () => {

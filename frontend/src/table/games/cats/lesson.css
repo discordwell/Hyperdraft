@@ -6,3 +6,5 @@
   .t-table[data-game=cats] .t-lesson > p { margin-top: 2px; padding: 15px 20px 5px 25px; font-size: 17px; line-height: 1.02; }
   .t-table[data-game=cats] .t-lesson-steps { --t-panel-ink: #fff8ea; left: 33px; top: 10px; }
 }
+/* The cat the ribbon speaks of glows on the blanket, as the house's usable cats do. */
+.t-table[data-game=cats]:has(.t-lesson) .cats-thing[data-where=hand][data-can=use]:not([data-held]) .cats-act { filter: drop-shadow(0 0 3px #fff3bd) drop-shadow(0 0 9px #ffc93c); }

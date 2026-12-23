@@ -80,10 +80,12 @@
 .pk-hp[data-health=worn] { --hp: #e6a700; }
 .pk-hp[data-health=low] { --hp: #dc3a34; }
 .pk-hp b { min-width: 1.6em; font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.pk-hp s { min-width: 0; font-size: calc(14 * var(--u)); font-weight: 700; line-height: 1; opacity: .55; text-decoration-thickness: .14em; }
-.pk-hp em { font-size: calc(15 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; color: var(--t-bad); }
-.pk-hp[data-change=bad] b { color: var(--t-bad); }
-.pk-hp[data-change=good] b { color: var(--t-good); }
+.pk-hp[data-came] b { animation: t-counts .22s; }
+/* what it will be: beside the number until the blow */
+.pk-hp em { flex: none; padding: .08em .38em .1em; border-radius: .5em; background: var(--t-bad); color: #fff; font-size: calc(17 * var(--u)); font-weight: 800; font-style: normal; line-height: 1; font-variant-numeric: tabular-nums; }
+.pk-hp[data-change=good] em { background: var(--t-good); }
+.pk-hp em[data-last] { font-size: calc(21 * var(--u)); }
+.pk-hp em[data-went] { animation: t-goes-in .2s ease-in both; }
 .pk-hp-bar { position: relative; flex: 1; height: 38%; border-radius: 9px; background: #d9dfe6; overflow: hidden; }
 .pk-hp:not([data-change]) .pk-hp-bar i { transition-delay: .2s; } /* first the number, then what it takes */
 .pk-hp-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hp); transition: width .35s; }
@@ -97,8 +99,8 @@
 .pk-active[data-side=foe] > .pk-hp { left: 9%; }
 .pk-active > .pk-hp { bottom: calc(100% + 8 * var(--u)); height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); padding: 0 calc(16 * var(--u)); gap: calc(12 * var(--u)); }
 .pk-active > .pk-hp b { font-size: calc(39 * var(--u)); min-width: 1.7em; }
-.pk-active > .pk-hp s { font-size: calc(25 * var(--u)); }
-.pk-active > .pk-hp em { font-size: calc(26 * var(--u)); margin-left: calc(-6 * var(--u)); }
+.pk-active > .pk-hp em { font-size: calc(29 * var(--u)); }
+.pk-active > .pk-hp em[data-last] { font-size: calc(37 * var(--u)); }
 .pk-active > .pk-hp .pk-worth i { width: calc(15 * var(--u)); height: calc(22 * var(--u)); }
 
 .pk-beads { position: absolute; left: 0; right: 0; bottom: calc(-9 * var(--u)); display: flex; justify-content: center; gap: calc(3 * var(--u)); pointer-events: none; z-index: 2; }
@@ -339,6 +341,9 @@
 .pk-burst b, .pk-said, .pk-out { translate: -50% -50%; width: max-content; font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: .17em #c91f2b; paint-order: stroke fill; }
 .pk-burst b { font-size: max(44px, calc(var(--w) * .34 * var(--big, 1))); animation: pk-number .95s var(--late) both; }
 .pk-burst em { margin-left: .15em; font-size: .5em; font-style: normal; -webkit-text-stroke-color: var(--bead); vertical-align: .55em; }
+.pk-pane { left: calc(var(--w) * -.54); top: calc(var(--h) * -.52); width: calc(var(--w) * 1.08); height: calc(var(--h) * 1.04); border-radius: 5% / 3.6%; background: linear-gradient(112deg, rgb(255 255 255 / .85), rgb(196 226 255 / .4) 42%, rgb(255 255 255 / .2) 58%, rgb(255 255 255 / .7)); box-shadow: inset 0 0 0 4px rgb(255 255 255 / .95), 0 0 26px rgb(140 200 255 / .85); animation: pk-pane .6s both; }
+.pk-wave { left: calc(var(--w) * (.4 * var(--side) - .3)); top: calc(var(--w) * -.3); width: calc(var(--w) * .6); aspect-ratio: 1; box-sizing: border-box; border: 5px solid #fff; border-radius: 50%; animation: pk-wave .5s cubic-bezier(.1, .7, .3, 1) both; }
+.pk-guard b { -webkit-text-stroke-color: #51667f; }
 .pk-said { font-size: 46px; animation: pk-number .95s both; }
 .pk-said i { display: inline-block; width: .9em; height: .9em; margin-right: .1em; vertical-align: -.1em; color: var(--bead); }
 .pk-said[data-way=heal] { -webkit-text-stroke-color: var(--t-good); }
@@ -348,7 +353,7 @@
 .pk-fell > * { position: absolute; }
 .pk-ow { inset: 0; opacity: 0; animation: pk-ow .5s .05s ease-out; background: radial-gradient(75% 80% at 62% 45%, transparent 55%, rgb(214 40 40 / calc(.25 + .4 * var(--hard)))); }
 .pk-flying > div { position: absolute; left: 0; top: 0; width: 170px; will-change: transform; filter: drop-shadow(0 8px 14px rgb(20 35 60 / .45)); }
-.pk-flying img, .pk-shown img, .pk-shown .pk-back { display: block; width: 100%; border-radius: 4.6% / 3.3%; }
+.pk-flying img, .pk-shown img, .pk-shown .pk-back { display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; background-size: 100% 100%; }
 .pk-shown { left: 50%; top: 40%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; animation: pk-shown 1.12s both; }
 .pk-shown > div { display: flex; justify-content: center; gap: 10px; max-width: 92vw; }
 .pk-shown > div > * { width: 190px; min-width: 0; flex: 0 1 190px; box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
@@ -408,8 +413,7 @@
   .pk-front[data-who=foe] { right: calc(14 * var(--p)); }
   .pk-mon { --turn: 0deg !important; }
   .pk-disc { width: 112%; height: calc(58 * var(--p)); bottom: calc(-25 * var(--p)); }
-  .pk-active > .pk-hp s { font-size: calc(14 * var(--p)); }
-  .pk-active > .pk-hp em { font-size: calc(15 * var(--p)); }
+  .pk-active > .pk-hp em { font-size: calc(18 * var(--p)); } .pk-active > .pk-hp em[data-last] { font-size: calc(23 * var(--p)); }
   .pk-hp:is([data-change], :has(em)) .pk-worth { display: none; }
   .pk-benched .pk-hp:is([data-change], :has(em)) .pk-hp-bar { display: none; }
   .pk-active > .pk-hp { bottom: calc(100% + 4 * var(--p)); height: calc(29 * var(--p)); }
@@ -541,6 +545,13 @@
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }
+/* Who asked for less motion reads the numbers, the KO and the cards the other side shows where they stand, for as long as they last. */
+@media (prefers-reduced-motion: reduce) {
+  .pk-burst b, .pk-said, .pk-out, .pk-shown { animation: none !important; }
+  .pk-burst > :not(b) { display: none; }
+}
+@keyframes pk-pane { 0% { opacity: 0; transform: scale(1.1); } 10%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
+@keyframes pk-wave { from { opacity: 1; transform: scale(.15); } to { opacity: 0; transform: scale(1.5); } }
 @keyframes pk-star { 0% { transform: scale(.1) rotate(0); opacity: 1; } 45% { transform: scale(1) rotate(14deg); opacity: 1; } 100% { transform: scale(1.08) rotate(20deg); opacity: 0; } }
 @keyframes pk-spark { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * var(--w)), calc(-50% + var(--dy) * var(--w))) rotate(var(--r)) scale(.9); opacity: 0; } }
 @keyframes pk-number { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.25); } 36%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-34px); } }

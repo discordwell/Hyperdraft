@@ -235,6 +235,11 @@ export class Stage {
     this.raised = card;
   }
 
+  /** These come to be seen before long: painted one by one ahead of time, and not in the picture each is first drawn in. */
+  foresee(hulls: Hull[]): void {
+    for (const [i, hull] of [...new Set(hulls)].entries()) setTimeout(() => this.view && this.dresses.get(hull, this.view.m.boat * hull.long * this.scale), i * 120);
+  }
+
   start(): void {
     const loop = (ms: number) => {
       this.step(ms);
@@ -356,8 +361,8 @@ export class Stage {
     else if (b.goal && b.goal.depth !== berth.depth && b.born === 1) b.vents = 0.55 * (berth.depth > b.goal.depth ? 1 : -1);
     if (b.away && !this.torpedoes.some((o) => o.from === id)) b.away = false;
     Object.assign(b, { who: berth.who, hull, card: berth.card, ghost: false });
-    if (berth.seen !== 'dark') b.known = true;
-    else if (b.veil > 0.98) b.known = false;
+    if (berth.seen === 'shade') b.known = true; // one that is found comes out of the shape it was taken for
+    else if (berth.seen === 'dark' && b.veil > 0.98) b.known = false;
     return b;
   }
 
@@ -826,10 +831,11 @@ export class Stage {
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
       b.tube = Math.min(pose?.tube ?? 0, b.tube + dt * 1.9);
-      b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * 1.6, 0, 1);
       const ring = this.rings.find((r) => r.id === b.id);
+      const yet = !!ring && ring.t < ring.dur; // the sound is still on its way: it stays as it was
+      if (!yet) b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * (ring ? 5 : 1.6), 0, 1);
       const veiled = pose && !b.ghost ? pose.berth.seen !== 'hull' : false;
-      if (ring && ring.t < ring.dur) b.veil = 1;
+      if (yet && b.who === 'foe') b.veil = 1;
       else b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
         if (Math.random() < dt * 70) this.bubble(b);
@@ -1483,7 +1489,7 @@ export class Stage {
     const z = m.phone ? 0.55 : 1;
     const R = rng(4);
     const rise = (1 - left) * 16;
-    const n = this.slow > 40 ? 40 : m.phone ? 60 : 110;
+    const n = (this.slow > 40 ? 40 : m.phone ? 60 : 110) * (0.3 + 0.7 * left); // it thins out as it goes
     const at = (f: number, s: number): [number, number] => {
       const p = curve(o.a, o.b, o.c, t1 * f);
       const old = 1 - f;
@@ -1506,13 +1512,14 @@ export class Stage {
       g.stroke();
     }
     g.fillStyle = '#fbfdf0';
+    const D = rng(5);
     for (let i = 0; i < n * 2; i++) {
-      const f = Math.sqrt(R());
+      const f = Math.sqrt(D());
       const old = 1 - f;
-      const [x, y] = at(f, (R() + R() + R() - 1.5) * 1.7);
-      g.globalAlpha = (1 - old * 0.7) * (0.25 + R() * 0.7) * left;
+      const [x, y] = at(f, (D() + D() + D() - 1.5) * 1.7);
+      g.globalAlpha = (1 - old * 0.7) * (0.25 + D() * 0.7) * left;
       g.beginPath();
-      g.arc(x, y - R() * old * 20 * z, (0.5 + R() * R() * 2.6) * z, 0, 7);
+      g.arc(x, y - D() * old * 20 * z, (0.5 + D() * D() * 2.6) * z, 0, 7);
       g.fill();
     }
     g.restore();

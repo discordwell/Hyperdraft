@@ -46,7 +46,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
         return (
           <Thing
-            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
+            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-own={s.id} style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
             data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}

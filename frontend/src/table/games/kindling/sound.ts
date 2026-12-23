@@ -61,7 +61,7 @@ const voices: Record<string, Voice> = {
     paper(s, 0, 0.07, 2700, 1300, 0.7);
     s.burst({ at: 0, dur: 0.03, type: 'lowpass', freq: 900, attack: 0.001, peak: 0.4 });
   }),
-  back: v(200, -14, (s) => {
+  back: v(270, -14, (s) => {
     paper(s, 0, 0.15, 2500, 1000);
     cloth(s, 0.12, 0.4);
   }),
@@ -211,7 +211,8 @@ const voices: Record<string, Voice> = {
   zap: v(260, -7, (s) => {
     s.burst({ at: 0, dur: 0.03, type: 'highpass', freq: 2600, attack: 0.0004, peak: 1.2 });
     s.grains({ at: 0, span: 0.2, count: 20, dur: [0.002, 0.006], freq: [1500, 6000], q: 2.2, db: [-12, -1], accel: 1.4 });
-    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.12, attack: 0.001, peak: 0.2 });
+    s.tone({ type: 'sawtooth', freq: 900, to: 180, at: 0, dur: 0.12, attack: 0.001, peak: 0.25 });
+    thud(s, 0, 190, 0.14, 0.6);
   }, 2),
   rustle: v(300, -9, (s) => {
     crumple(s, 0, 0.24, 20, 1, 1500);
@@ -410,10 +411,10 @@ export default {
       farBox(s, ['D5', 'A4', 'E5', 'B4', 'F#5'], 0.09);
     } },
     /** Over it when somebody has two candles left. */
-    tight: { seconds: 43, level: -22, draw: (s) => {
-      s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.05, sways: { times: 9, by: 0.7, moves: 0.4 } }); // the wind gets in
-      s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.04));
-      s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.12))); // a flame lies down in it
+    tight: { seconds: 43, level: -24, draw: (s) => {
+      s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.09, sways: { times: 9, by: 0.45, moves: 0.4 } }); // the wind gets in
+      s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.03));
+      s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.05))); // a flame lies down in it
     } },
     door: { seconds: 41, level: -16, draw: (s) => {
       house(s, 11, 2);

@@ -51,7 +51,11 @@ export interface Play<B extends Board = Board> {
   aim: Spot | null;
   /** The move that letting go now would make. */
   aimed: Move | null;
+  /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
   preview: Preview | null;
+  /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
+   * follow from the one before (one looks back), and all of it is there at once. */
+  lands: number | null;
   /** Several things to do with what is held, or several ways to do it: the person is asked which. */
   ways: Move[] | null;
   /** Things to do with it beside aiming it at what is lit. */
