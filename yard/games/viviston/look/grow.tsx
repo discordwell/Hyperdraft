@@ -79,8 +79,8 @@ export function GrowPage(props: Props) {
             </Over>
           );
         })}
+        {!page.take.overboard && <Room on={near !== null && near !== 'none'} cubicle={nextOf(obs.racks.all, obs.racks.parts)} seat={obs.racks.parts} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Room>}
       </div>
-      {!page.take.overboard && <Room on={near !== null && near !== 'none'} cubicle={nextOf(obs.racks.all, obs.racks.parts)} seat={obs.racks.parts} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Room>}
     </Page>
   );
 }

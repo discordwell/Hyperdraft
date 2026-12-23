@@ -7,6 +7,7 @@ export const LOOK_PICKED_CSS = `
 /* A name that is itself what is done stands where it stood, and only its ground comes. */
 .hf-named[data-picked="name"] > .hf-press { position: absolute; z-index: -1; inset: -.24em -2.1em -.16em -.66em; } .hf-named[data-picked="name"] > .hf-press > svg { position: absolute; right: .62em; top: 50%; translate: 0 -50%; } .hf-named[data-picked="name"] > .hf-press[data-short] { right: -.5em; } .hf-named[data-picked="name"] > .hf-press[data-short] > svg { display: none; }
 .hf[data-form="phone"] .hf-named[data-picked="deed"] > .hf-press { --up: 1px; padding: .06em .7em .1em; } .hf[data-form="phone"] .hf-named[data-picked="name"] > .hf-press { top: -.06em; bottom: -.14em; }
+/* Over the name stand the hands that it takes. */ .hf .lk-answer { --up: 0px; }
 /* Where words begin at the left, so does it. */
 :is(.lk-answer, .hf[data-form="phone"] .lk-offer) .hf-named[data-picked="deed"] > .hf-press { left: -.5em; translate: 0 calc(-50% - var(--up, 3px)); } .lk-find .lk-answer .hf-named[data-picked="deed"] > .hf-press { left: 50%; translate: -50% calc(-50% - var(--up, 3px)); }
 .hf .hf-foot button, .hf .lk-place, .hf .lk-spine, .hf .lk-answer { transition: filter .2s, opacity .2s; }
