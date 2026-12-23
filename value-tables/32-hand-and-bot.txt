@@ -1,0 +1,27 @@
+32. THE HAND AND THE BOT, and the ink engine. Hard. Every number is from seeds not tuned on, unless it says so.
+
+A. The four hand runs (5101 to 5104), rules fd66a6655, bot 6283df731, the same start and the same draws of all 81 fights
+   hand 4.7 turns, 7.7 health; bot 6.1 turns, 5.9 health, 2 lost
+   ten other shuffles of their decks: Glim 6.0 health in 6.2 turns, Carmine 13.3 in 6.5, none of 80 lost
+
+B. At Auntie Glim, 48 seeds a line, same rules: what the difference is made of
+   hand's cards, hand's keepsakes                        5.5 +-1.0
+   hand's cards, as many keepsakes as the bot has       16.0 +-1.7
+   hand's cards unpractised, hand's keepsakes            6.6 +-1.1
+   bot's cards, hand's keepsakes                         4.7 +-0.8
+   bot's cards, bot's keepsakes                         20.6 +-2.5
+   keepsakes held at Glim: hand 4, 8, 6, 9; bot 3.0. At Carmine: hand 10, 12, 8, 11; bot 5.4. Hard hunts a run: hand 4 to 6; bot 1.
+
+C. The bosses on 8053f23db7 with the hands' decks, 80 health, ten shuffles a deck, the bot before the ink mend
+                       hand-x.1   x.2   x.3   x.4   all 40
+   Glim 116, light 58    21.8     2.8   4.9   9.8    9.8 +-1.7   7.2 turns
+   Glim 140, light 70    29.5     7.5   7.4  11.1   13.9 +-2.3   7.7 turns (1 lost)
+   Carmine               43       5     7    17     18.0 +-3.1   7.3 turns
+
+D. The ink mend (pelagic/value 202fab8b8d; measured on 8053f23db7 with and without it, same seeds). The seeds of Glim are those the mend was tried on (two tries before this one); the others were not looked at in between, but Carmine's had been seen once with the second try.
+                                      pairs  before  after
+   Glim, hand-2.1                        20    21.4    7.5   (-13.9 +-3.4)
+   Carmine, hand-3.1                     10    43.4   23.9   (-19.5 +-7.5)
+   Lizardfish, hand-3.1                  10     6.6    6.2   (-0.4 +-2.4)
+   Oarfish and Seal, hand-2.1 to 2.4     32     1.4    0.5
+   Oarfish and Seal, mid-2.1 to 2.6      48     3.6    3.6   (every fight the same: no ink words in those decks)

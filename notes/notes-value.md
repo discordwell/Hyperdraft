@@ -313,3 +313,11 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - ~/coordinator/boss-tools/mkdecksbold.py writes decksbold.json. Found: decksmix/decksall/decks30 had the sim kit's hash as "kit", so no allies at Carmine (the lead has mended his files).
 - Ink: on pelagic/value (merged with screen 9d7ffec078), not landed, not pushed. ink3 at Glim, hand-2.1: 7.5 +-2.1 on 20. Queue /tmp/a1/inkq3.sh on w2 with 4 processes, /tmp/inkq3.out: ink0, ink0c, ink3c, ink3m, ink0m. Then the suite, then land.
 - ~/wt/value-old = 8053f23db7 (the bot before), ~/wt/value-ink = the same rules with the ink mend.
+
+## 04:15 Ink mend ready, not landed
+- pelagic/value 149bbe57ac (pushed), merged with pelagic/screen 3af6d322, rules' tests 1503 of 1503 on w2. A landing on pelagic/screen is a fast-forward as of now; asked the lead, waits for his word.
+- Numbers in value-tables/32-hand-and-bot.txt; pairs with value-tools/mpair.py <before.json> <after.json>.
+- The bold road is on the strongest player already (0e600ba33f, 28 of 30 against 20): nothing to land there.
+- Left open: worthOf (the draft) does not price inks; INKS counts only for a card in the hand.
+- Rules for the workers since 04:01: 4 processes a lane, one job at a time, --steps 6000, no whole runs.
+- Next: ks.sh at the bosses with 4 processes; read against the inert ones (2.8).
