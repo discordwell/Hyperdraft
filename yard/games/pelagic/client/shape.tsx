@@ -531,6 +531,8 @@ export const ART = {
   },
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** The same small in a row of marks and numbers, in the middle of its box where the others stand at its foot: `among/<enemy id>`. */
+  among: (enemy: string) => `among/${enemy}`,
   /** A follower's figure, by its card: `crew/<card id>`. */
   crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */

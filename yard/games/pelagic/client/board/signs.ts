@@ -1,7 +1,7 @@
 // A hunter's own rule as a sign: what brings it at the left, what comes of it at the right, each a mark or a picture with
 // the number as it is now and as the plan leaves it (the owner, 2026-12-23: "an icon with numbers is all you need").
 // The right side says what kind of rule it is, and in whose colour: a strike of the hunt's, more or harder; a strike of
-// hers, held down; one of hers, tapped or bitten or gone; its life, longer; or the hunter itself, away.
+// hers, held down; one of hers, tired or bitten or gone; its life, longer; or the hunter itself, away.
 //
 // A mark is the same thing here as wherever else it stands, and every number is the board's (own.ts, board.ts). A rule the
 // page has no sign for is null: a boss's stands in words, and the Snake Mackerel's is in the beads of its turns (`beadsOf`).
@@ -13,13 +13,14 @@ import { eatSaid } from "../../mechanics/fall/observe.ts";
 import { reachOf } from "../../mechanics/fall/own.ts";
 import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
-import { figureOf } from "../../skin/roster.ts";
 import type { GlyphName } from "../shape.tsx";
+import { ART } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
 import type { Own } from "./own.ts";
 
 export type Part = {
-  readonly mark: GlyphName | { readonly art: string };
+  /** A mark, or a figure's picture with how wide it is for its letters. */
+  readonly mark: GlyphName | { readonly art: string; readonly wide: number };
   readonly of: "hers" | "hunt";
   /** What stands beside it now, and by the plan where that is something else; and of how many. */
   readonly n?: string | undefined;
@@ -38,7 +39,7 @@ type At<R> = { readonly b: Board; readonly h: Hunter; readonly own: Own; readonl
 const names = (fish: readonly Fish[]): string => andList(fish.map((f) => f.name));
 const hers = (mark: GlyphName, x: Partial<Part> = {}): Part => ({ mark, of: "hers", ...x });
 const its = (mark: GlyphName, x: Partial<Part> = {}): Part => ({ mark, of: "hunt", ...x });
-const kin = (key: string, x: Partial<Part> = {}): Part => ({ mark: { art: figureOf("foe", idOf(key)) }, of: "hunt", ...x });
+const kin = (key: string, x: Partial<Part> = {}, wide = 2.2): Part => ({ mark: { art: ART.among(idOf(key)), wide }, of: "hunt", ...x });
 /** A number as it is, and as it will be where that is another. */
 const goes = (n: number, to: number, say: (n: number) => string = String): Pick<Part, "n" | "then"> => ({ n: say(n), then: to === n ? undefined : say(to) });
 const times = (n: number): string => `×${n}`;
@@ -157,7 +158,7 @@ const TOLD: { readonly [T in Tells]: (at: At<Of<"told">>) => Sign | null } = {
     return b.turn > on ? null : { left: [its("eat", { n: String(n) })], right: [its("strike", { n: plus(n) })], lit: h.eats !== null && n > 0, now: h.eats === null ? null : eatSaid(h.eats, h.uid).replace(`${h.eats.name} ${h.eats.foe}`, h.eats.name) };
   },
   rest: () => null,
-  kin: () => ({ left: [], right: [kin("kin-gannet-1", { n: "+1" })], lit: false, now: null }),
+  kin: () => ({ left: [], right: [kin("kin-gannet-1", { n: "+1" }, 1.1)], lit: false, now: null }),
 };
 
 const ruleOf = (h: Pick<Hunter, "foe">): OwnRule | null => foeOf(game, h.foe.enemy)?.own ?? null;

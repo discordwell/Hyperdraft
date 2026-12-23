@@ -22,7 +22,7 @@ function PartView(props: { readonly part: Part; readonly size: number; readonly 
   return (
     <span data-part={typeof p.mark === "string" ? p.mark : p.mark.art} data-of={p.of} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
       <span style={{ position: "relative", display: "inline-flex", color: lit ? "var(--ink)" : COLOUR[p.of] }}>
-        {typeof p.mark === "string" ? <Glyph name={p.mark} size={mark} /> : <Art artKey={p.mark.art} w={Math.round(size * 1.9)} h={Math.round(size * 1.44)} fit="contain" />}
+        {typeof p.mark === "string" ? <Glyph name={p.mark} size={mark} /> : <Art artKey={p.mark.art} w={Math.round(size * p.mark.wide)} h={Math.round(size * 1.5)} fit="contain" />}
         {p.not === true && <span data-not="" style={{ position: "absolute", left: "-12%", right: "-12%", top: "50%", height: 2.6, marginTop: -1.3, borderRadius: 2, background: lit ? "var(--ink)" : "var(--paper)", boxShadow: `0 0 0 1.2px ${lit ? COLOUR[p.of] : "var(--ink)"}`, transform: "rotate(-38deg)" }} />}
       </span>
       {p.n !== undefined && <span data-n="" data-value-of={p.field}>{p.n}</span>}
@@ -56,6 +56,8 @@ export function RuleSign(props: { readonly h: Hunter; readonly sign: Sign | null
   const tip = useTip({ title: "Its own rule", line: sign?.now == null ? says : `${says} ${sign.now}` }, { page: THING.foe(h.foe.enemy as string) });
   // Its words are gone once they have drawn together.
   const [said, over] = useState(!words);
+  // One hunt may follow another in the same water.
+  if (words && said) over(false);
   useEffect(() => {
     if (words || said) return;
     const t = setTimeout(() => over(true), 900);
