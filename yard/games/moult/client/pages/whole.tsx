@@ -22,29 +22,32 @@ import { onPhone, pictureOf, roomOf, sized, unitOf } from "./page.tsx";
 import { Becomes, saidAt } from "./said.tsx";
 
 /** One of them: how it looks, and how many alike there are. */
-export type One = { readonly uid: number; readonly face: CardFace; readonly n: number };
+export type One = { readonly uid: number; readonly face: CardFace; readonly n: number; /** Said of it in red. */ readonly note?: string | null };
 type Run = Observation["run"];
 type Room = { readonly w: number; readonly h: number };
 /** How they are laid, px: in how many columns how wide, what is between them, and how large the words, the names (in the size of the words) and the pictures are. `runs`: there is more of it than the leaf has room for. */
 export type Laid = { readonly cols: number; readonly colW: number; readonly gap: number; readonly apart: number; readonly e: number; readonly title: number; readonly mini: number; readonly runs: boolean };
 
 /** How wide a letter of the words is, and one of a name, in their own size; how high the line of a name is, and the space beside the words, in that of the words; and how many letters of a name the number of copies takes. */
-const LETTER = 0.51, NAMED = 0.5, NAME = 1.75, BESIDE = 0.62, MANY = 4.2;
-const letters = ({ face, n }: One): number => nameOf(face).length + (n > 1 ? MANY : 0);
+const LETTER = 0.51, NAMED = 0.5, NAME = 1.75, MANY = 4.2;
+export const BESIDE = 0.62;
+/** How many letters of its words go on a line, under its picture and beside it; and how few beside it are still read well. */
+const lineOf = ({ colW, e, mini }: Pick<Laid, "colW" | "e" | "mini">): { readonly wide: number; readonly round: number } => { const wide = (colW - (INITIAL + BESIDE) * e) / (LETTER * e); return { wide, round: wide - (mini + BESIDE * e) / (LETTER * e) }; };
+const FEW = 12;
 /** How high one stands, its words going round the picture and on under it. */
-function highOf({ face }: One, { colW, e, mini }: Pick<Laid, "colW" | "e" | "mini">): number {
-  const wide = (colW - (INITIAL + BESIDE) * e) / (LETTER * e), round = wide - (mini + BESIDE * e) / (LETTER * e), beside = Math.ceil((mini / 1.5 + 0.2 * e) / (LINE * e)), n = face.text.length;
-  const lines = n <= beside * round ? Math.ceil(n / round) : beside + Math.ceil((n - beside * round) / wide);
+function highOf({ face, note }: One, laid: Pick<Laid, "colW" | "e" | "mini">): number {
+  const { e, mini } = laid, { wide, round } = lineOf(laid), beside = Math.ceil((mini / 1.5 + 0.2 * e) / (LINE * e)), n = face.text.length;
+  const lines = (note == null ? 0 : 1) + (n <= beside * round ? Math.ceil(n / round) : beside + Math.ceil((n - beside * round) / wide));
   return Math.max(NAME * e + Math.max(lines * LINE * e, mini / 1.5 + 3), (INITIAL + 1.6) * e);
 }
 /** All of them on the leaf, as large as they go; or as small as is still well read, and what is too much runs on. */
 export function layWhole(cards: readonly One[], room: Room, k: number, phone: boolean, foot: number): Laid {
   const gap = phone ? 20 : 48 * k, apart = phone ? 10 : 20 * k, [most, least] = phone ? [18, 15.5] : [28 * k, 22 * k];
-  const long = Math.max(1, ...cards.map(letters));
+  const long = Math.max(1, ...cards.map(({ face, n }) => nameOf(face).length + (n > 1 ? MANY : 0)));
   const at = (cols: number, e: number, mini: number, runs = false): Laid => { const colW = (room.w - (cols - 1) * gap) / cols; return { cols, colW, gap, apart, e, mini: mini * e, runs, title: Math.min(TITLE, (colW - (INITIAL + BESIDE) * e) / (long * NAMED * e)) }; };
   const high = (l: Laid): number => { let sum = -apart; for (let i = 0; i < cards.length; i += l.cols) sum += apart + Math.max(...cards.slice(i, i + l.cols).map((c) => highOf(c, l))); return sum; };
   const cols = phone ? [2] : [2, 3], minis = phone ? [5.6, 4.6] : [8.6, 7, 5.6];
-  for (let e = most; e >= least; e -= (most - least) / 8) for (const mini of minis) for (const c of cols) { const l = at(c, e, mini); if (high(l) <= room.h + foot) return l; }
+  for (let e = most; e >= least; e -= (most - least) / 8) for (const mini of minis) for (const c of cols) { const l = at(c, e, mini); if (lineOf(l).round >= FEW && high(l) <= room.h + foot) return l; }
   return at(cols.at(-1)!, least, minis.at(-1)!, true);
 }
 
@@ -52,7 +55,7 @@ export function layWhole(cards: readonly One[], room: Room, k: number, phone: bo
 const FOOT = 46;
 
 /** `head`: what stands at the head of the leaf, its rubric first. `draw`: an entry as it stands in the list, where it is more than to be read. */
-export function Whole(props: { readonly box: Props["box"]; readonly cards: readonly One[]; readonly zone: string; /** Her relics, which change what a card does. */ readonly relics: readonly string[]; readonly head: ReactNode; readonly draw?: (card: One, entry: ReactNode) => ReactNode }) {
+export function Whole<C extends One>(props: { readonly box: Props["box"]; readonly cards: readonly C[]; readonly zone: string; /** Her relics, which change what a card does. */ readonly relics: readonly string[]; readonly head: ReactNode; readonly draw?: (card: C, entry: ReactNode) => ReactNode }) {
   const { box, cards, zone } = props, phone = onPhone(box), u = unitOf(box), k = phone ? 0.46 : u, room = roomOf(box);
   const top = phone ? 4 : 44 * u, side = phone ? 12 : 30 * u, head = phone ? 44 : 84 * u, h = room.h - top - (phone ? 2 : 14 * u);
   const w = room.w - 2 * side - MARGIN * k - (phone ? 6 : 30 * u), tall = h - head - FOOT;
@@ -77,7 +80,7 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
             style={{ height: laid.runs ? tall : tall + FOOT, gridTemplateColumns: `repeat(${laid.cols}, ${laid.colW}px)`, columnGap: laid.gap, rowGap: laid.apart }}
           >
             {cards.map((c, i) => {
-              const entry = <EntryFace face={c.face} n={c.n} h={highs[i] ?? highOf(c, laid)} e={laid.e} k={Math.max(0.5, laid.e / 30)} zone={zone} />;
+              const entry = <EntryFace face={c.face} n={c.n} note={c.note ?? null} h={highs[i] ?? highOf(c, laid)} e={laid.e} k={Math.max(0.5, laid.e / 30)} zone={zone} />;
               return <div key={c.uid} className="m-of">{props.draw === undefined ? <Read face={c.face} relics={props.relics}>{entry}</Read> : props.draw(c, entry)}</div>;
             })}
           </div>
@@ -88,12 +91,13 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
   );
 }
 
-/** What is said of the one pointed at lies at it, in its column. */
+/** What is said of the one pointed at lies at it in its column, or in the next. */
 function says(e: { readonly target: EventTarget; readonly currentTarget: HTMLElement }): void {
-  const slip = (e.target as Element).closest(".m-of")?.querySelector(".m-slip"), app = e.currentTarget.closest<HTMLElement>('[data-region="app"]');
-  if (slip == null || app === null) return;
-  const a = app.getBoundingClientRect(), r = slip.getBoundingClientRect(), k = a.width / app.offsetWidth || 1, size = parseFloat(getComputedStyle(slip).fontSize);
-  saidAt(app, { x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k }, Math.max(15, 0.92 * size));
+  const entry = (e.target as Element).closest(".m-of")?.querySelector<HTMLElement>(".m-entry"), slip = entry?.querySelector(".m-slip"), app = e.currentTarget.closest<HTMLElement>('[data-region="app"]');
+  if (entry == null || slip == null || app === null) return;
+  const a = app.getBoundingClientRect(), r = slip.getBoundingClientRect(), k = a.width / app.offsetWidth || 1, { fontSize } = getComputedStyle(entry), { columnGap } = getComputedStyle(e.currentTarget);
+  const x = (r.left - a.left) / k, on = ((entry.offsetWidth + parseFloat(columnGap)) * r.height) / k / (slip.clientHeight || 1), last = e.currentTarget.getBoundingClientRect().right - r.right < r.width / 2;
+  saidAt(app, { x, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k, e: Math.max(15, 0.92 * parseFloat(fontSize)), beside: last ? x - on : x + on });
 }
 
 /** How high each of them came out, for its bar; nothing before it is there. */
@@ -150,11 +154,9 @@ function useRuns(list: RefObject<HTMLDivElement | null>, runs: boolean, highs: r
   return { below, on, drags };
 }
 
-/** One to read: pointed at, or held by a finger, it says what its words mean and what it becomes. */
-function Read(props: { readonly face: CardFace; readonly relics: readonly string[]; readonly children: ReactNode }): ReactNode {
-  const { face } = props, tip = useTipOn({ title: face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text);
-  return <span {...tip} className="m-read">{props.children}</span>;
-}
+/** Pointed at, or held by a finger, one says what its words mean and what it becomes. */
+export const useSays = (face: CardFace, relics: readonly string[]): ReturnType<typeof useTipOn> => useTipOn({ title: face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={relics} /> } }, face.text);
+const Read = (props: { readonly face: CardFace; readonly relics: readonly string[]; readonly children: ReactNode }): ReactNode => <span {...useSays(props.face, props.relics)} className="m-read">{props.children}</span>;
 
 const KINDS = [["attack", "attack", "attacks"], ["skill", "skill", "skills"], ["habit", "habit", "habits"], ["junk", "junk", "junk"]] as const;
 /** What is written in it: how many of each kind, in the kind's colour. */
@@ -163,7 +165,7 @@ const Kinds = (props: { readonly cards: readonly Owned[] }): ReactNode => (
 );
 
 /** A card as her relics have it, what they change on it marked. */
-function changed(face: CardFace, relics: readonly string[]): CardFace {
+export function changed(face: CardFace, relics: readonly string[]): CardFace {
   const { by, printed } = underRelics(face, relics);
   return by.length === 0 ? face : { ...face, was: { text: printed, cost: face.cost } };
 }
@@ -186,11 +188,11 @@ ${DRAWER} > .row:first-child { position: absolute; z-index: 1; right: 10px; top:
 .m-each[data-more] { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
 .m-of { scroll-snap-align: start; } .m-of > * { display: block; width: 100%; }
 /* What her relics have changed on a card is in red; which they are is said on pointing at it. */
-.m-each .card-new { background: none; box-shadow: none; color: ${INK.hornDark}; font-weight: 700; }
+.m-whole .card-new { background: none; box-shadow: none; color: ${INK.hornDark}; font-weight: 700; }
 /* The words go round the picture and on under it. */
-.m-each .m-entry { display: flow-root; height: auto !important; min-height: calc(${INITIAL + 1.6} * var(--e)); box-sizing: border-box; padding-left: calc(${INITIAL + BESIDE} * var(--e)); } .m-each .m-entry > .m-initial { position: absolute; left: 0; top: 0; }
-.m-each .m-entry-name { justify-content: space-between; white-space: nowrap; } .m-each .m-entry-name > i { font-style: normal; font-weight: 600; }
-.m-each .m-entry-mini { float: right; width: var(--mini); height: calc(var(--mini) / 1.5); margin: 2px 0 calc(.2 * var(--e)) calc(${BESIDE} * var(--e)); } .m-each .m-entry-says { display: block; }
-.m-of:hover .m-slip, .m-read[aria-describedby] .m-slip { opacity: 1; }
+.m-whole .m-entry { display: flow-root; height: auto !important; min-height: calc(${INITIAL + 1.6} * var(--e)); box-sizing: border-box; padding-left: calc(${INITIAL + BESIDE} * var(--e)); } .m-whole .m-entry > .m-initial { position: absolute; left: 0; top: 0; }
+.m-whole .m-entry-name { justify-content: space-between; white-space: nowrap; } .m-whole .m-entry-name > i { font-style: normal; font-weight: 600; } .m-whole .m-entry-name s { text-decoration: none; } .m-whole .m-entry-says > .m-not { display: block; font-size: var(--e); }
+.m-whole .m-entry-mini { float: right; width: var(--mini); height: calc(var(--mini) / 1.5); margin: 2px 0 calc(.2 * var(--e)) calc(${BESIDE} * var(--e)); } .m-whole .m-entry-says { display: block; }
+.m-of:hover .m-slip, .m-of > [aria-describedby] .m-slip { opacity: 1; }
 ${P} .m-all > header { gap: 18px; padding: 0 60px 6px 0; } ${P} .m-rubric { font-size: 24px; } ${P} .m-kinds { font-size: 15.5px; gap: 14px; }
 `;

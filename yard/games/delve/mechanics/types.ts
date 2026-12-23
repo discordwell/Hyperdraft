@@ -715,7 +715,7 @@ export type FoeState = {
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
-  /** The wall of hers it digs under, by its uid; or `next`, that it digs under one next turn. */
+  /** The wall of hers it is under, by its uid: a Miner digs there, and a Hound goes in after him. Or `next`, that he digs under one next turn. */
   mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
