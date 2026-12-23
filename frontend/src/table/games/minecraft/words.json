@@ -35,6 +35,102 @@
   "redstone": "Mined in the cave.",
   "diamond": "Mined in the cave, from the third time on."
  },
+ "signs": {
+  "Torch": [
+   "Glows"
+  ],
+  "Steve's Helper": [
+   "Worker"
+  ],
+  "Allay Courier": [
+   "Worker",
+   "Flies"
+  ],
+  "Panda Forager": [
+   "Worker"
+  ],
+  "Alex's Scout": [
+   "Worker",
+   "Quick"
+  ],
+  "Villager Mason": [
+   "Worker"
+  ],
+  "Snow Golem": [
+   "Reach"
+  ],
+  "Wolf Pack": [
+   "Quick"
+  ],
+  "Shulker Sentry": [
+   "Reach"
+  ],
+  "Compleated Villager": [
+   "Worker"
+  ],
+  "Hollowed Villager": [
+   "Worker"
+  ],
+  "Zombie": [
+   "Burns"
+  ],
+  "Compleated Steve": [
+   "Oil"
+  ],
+  "Skeleton Archer": [
+   "Ranged",
+   "Reach"
+  ],
+  "Spider": [
+   "Climbs"
+  ],
+  "Whispering Wraith": [
+   "Flies"
+  ],
+  "Creeper": [
+   "Digs"
+  ],
+  "Phyrexian Crusader": [
+   "Oil"
+  ],
+  "Phantom": [
+   "Flies"
+  ],
+  "Cave Dweller": [
+   "Quick"
+  ],
+  "Ravager": [
+   "Digs"
+  ],
+  "Blaze": [
+   "Ranged"
+  ],
+  "Vorinclex, Voice of Hunger": [
+   "Reach"
+  ],
+  "Wither": [
+   "Flies"
+  ],
+  "Atraxa, Grand Unifier": [
+   "Reach",
+   "Flies"
+  ],
+  "Ender Dragon": [
+   "Flies"
+  ],
+  "Hidden Creeper": [
+   "Digs"
+  ],
+  "Zombie Child": [
+   "Burns"
+  ],
+  "Furnace": [
+   "Glows"
+  ],
+  "Beacon": [
+   "Glows"
+  ]
+ },
  "decks": {
   "builder": [
    "Steve's Helper",
