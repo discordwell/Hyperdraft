@@ -15,6 +15,7 @@ import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
+import { SIGHT_GOES, sightGoes } from "./ahead.tsx";
 import { kindOf } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
@@ -50,15 +51,17 @@ function beatSound(b: Beat): Sound | null {
  * What a change of the page says with no cue to tell it. A stop's page gives way to the chart, or the chart to it. In a
  * fight that goes on, the turn has played out and the lever falls home: the drop it was pulled with, smaller. The
  * lesson's ticket is punched as its step is done, and the next is heard as it is seen to come (shape.tsx `COMES`); one
- * skipped goes without a sound.
+ * skipped goes without a sound. The sight shuts on another foe with the click of a ratchet, once it is there (ahead.tsx).
  */
 function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
   if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
+  const sights = from.obs?.fight != null && from.obs.inner.run.day === to.obs.inner.run.day && from.obs.fight.aim !== to.obs.fight.aim && from.obs.fight.aim !== null && to.obs.fight.aim !== null;
   const [was, now] = [from.lesson?.step ?? null, to.lesson?.step ?? null];
   return [
     ...(from.ending !== undefined && to.ending === undefined ? [{ sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 }] : []),
+    ...(sights ? [{ sound: "lever.notch" satisfies Sound, after: sightGoes(to.shell.settings) * (1 - SIGHT_GOES.shuts), real: true as const, gain: -8, rate: 1.5 }] : []),
     ...(was !== null && was !== now && to.lesson?.done.includes(was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
     ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
   ];

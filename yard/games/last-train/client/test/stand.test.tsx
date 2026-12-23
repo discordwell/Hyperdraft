@@ -12,6 +12,7 @@ import type { FoeData } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { art, aspectOf } from "../art.tsx";
 import { trainLayout } from "../layout.tsx";
+import { phoneTrainLayout } from "../phone/fight.tsx";
 import { Handcars } from "../rail/handcar.ts";
 import type { Going } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
@@ -161,18 +162,18 @@ describe("a carriage a foe comes aboard", () => {
   });
 });
 
+/** Each kind's feet and its picture's two sides at rest, in the picture's own px, as measured on the pictures. */
+const drawnFrom = (kind: string, x: number, height: number, flipped: boolean): readonly [number, number] => {
+  const id = drawnAs(kind);
+  const [left, top, right, bottom] = SIZES[`char.${id}.idle`]!.box;
+  const feet = STANDS.feet[id]!["idle"]!;
+  const k = height / (bottom - top);
+  return flipped ? [x - (right - feet) * k, x + (feet - left) * k] : [x - (feet - left) * k, x + (right - feet) * k];
+};
+
 // Regression (2026-12-23): the first foe on the line ahead stood half out of the page, cut by the window's left edge: it was
 // placed by its picture's middle, and it stands by its feet.
 describe("the first foe on the line ahead", () => {
-  /** Each kind's feet and its picture's two sides at rest, in the picture's own px, as measured on the pictures. */
-  const drawnFrom = (kind: string, x: number, height: number, flipped: boolean): readonly [number, number] => {
-    const id = drawnAs(kind);
-    const [left, top, right, bottom] = SIZES[`char.${id}.idle`]!.box;
-    const feet = STANDS.feet[id]!["idle"]!;
-    const k = height / (bottom - top);
-    return flipped ? [x - (right - feet) * k, x + (feet - left) * k] : [x - (feet - left) * k, x + (right - feet) * k];
-  };
-
   it("is drawn whole, 24 px inside the window or more, alone or with others behind it", () => {
     for (const size of [...SIZES_SEEN, [844, 640]] as const)
       for (const kind of AHEAD)
@@ -195,5 +196,20 @@ describe("the first foe on the line ahead", () => {
       expect(l.hero.plate.x, kind).toBeGreaterThanOrEqual(Math.min(under, box.x + box.w) - 1);
       expect(l.hero.plate.x, kind).toBeLessThanOrEqual(l.engine.box.x + l.engine.box.w);
     }
+  });
+});
+
+describe("a foe ahead on a phone", () => {
+  it("is drawn whole inside the page, by its feet", () => {
+    for (const size of [[844, 390], [932, 430], [667, 375]] as const)
+      for (const kind of AHEAD)
+        for (const n of [1, 2]) {
+          const foes = Array.from({ length: n }, (_, i) => ({ uid: i + 1, kind, place: { at: "ahead" } as FoePlace }));
+          const l = phoneTrainLayout({ size: { w: size[0], h: size[1] } } as Parameters<typeof phoneTrainLayout>[0], { flatcars: 4, cars: {}, foes }, aspectOf);
+          for (const f of figuresOf(l, foes).filter((x) => /^e\d/.test(x.id))) {
+            const [from] = drawnFrom(kind, f.feet.x, f.height, turnsAbout(art, f.art, "idle", f.faces));
+            expect(from, `${n} ${kind} at ${size.join("x")}: ${f.id}`).toBeGreaterThanOrEqual(0);
+          }
+        }
   });
 });
