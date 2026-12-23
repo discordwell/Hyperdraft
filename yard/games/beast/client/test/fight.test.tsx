@@ -709,6 +709,18 @@ describe("his dare", () => {
   });
 });
 
+describe("his plate", () => {
+  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
+  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+    const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
+    const bare = foeFight(["bear"], []).s as BeastState;
+    expect(row(bare)).toBe(false);
+    const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
+    expect(row(marked)).toBe(true);
+    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
+  });
+});
+
 describe("the draw and discard piles", () => {
   /** A drawer of the client's drawn alone over a fight's model, in the store of `state`. */
   function withDrawer(state: BeastState, drawer: string): { readonly markup: string } {
