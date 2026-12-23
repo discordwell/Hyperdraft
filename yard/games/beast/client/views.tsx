@@ -55,7 +55,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { BackIn, PhoneBackIn, useCaughtPictures, whoIsIn } from "./back_in.tsx";
-import { Cover } from "./cover.tsx";
+import { Cover, LETTERS, NAME } from "./cover.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { useLights } from "./lights-up.tsx";
 import { WallLine } from "./wall-line.tsx";
@@ -74,7 +74,7 @@ import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
 import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, DeckItem, bagWords, deckCount, deckSays, planNote } from "./bag.tsx";
+import { BagLine, DeckItem, bagMatters, bagWords, deckCount, deckSays, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { Finder } from "./finder.tsx";
 import { LOOK, underCorners } from "./look.ts";
@@ -87,11 +87,12 @@ import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
-import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
+import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene, wonModel } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
 import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
+import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, StillBar, StillLook, besideHim } from "./end-screen.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -338,13 +339,13 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where the Shop's
  * deck row took one card more or fewer moved LEAVE 141 to 169 px in one frame.
  */
-export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
   if (props.legal.length === 0) return null;
   const many = (props.offered ?? 0) > 1;
   return (
     <div className="row" data-glide="" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
       {props.legal.map((l) => (
-        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} />
       ))}
     </div>
   );
@@ -353,14 +354,16 @@ export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly
 /** What leaving a trophy offer says behind its hover (G2: a boss's trophies). */
 export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "" });
 
-export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords> }) {
+/** One of them. `next`: how it looks over a won fight's picture, where it has the arrow and the bar of every video's way on (end-screen.tsx). */
+export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
   const l = props.l;
   const leave = useTip(leaveTip(props.many));
   const rest = useTip(props.finish?.tip ?? { title: "", line: "" });
   const tip = l.action.t === "leaveRelic" ? leave : props.finish !== null ? rest : undefined;
   return (
-    <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(tip === undefined ? {} : { tip })}>
+    <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(tip === undefined ? {} : { tip })} {...(props.next === undefined ? {} : { style: props.next })}>
       <span data-action-label={l.key}>{props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
+      {props.next !== undefined && <NextMark size={20} />}
     </ActionButton>
   );
 }
@@ -392,7 +395,7 @@ const TALL = 1.56;
  * first-timer, T7 r1 p1, 2026-12-11): with 22 prize money a 30 card looked like the 10 one, and a click on it did nothing
  * and said nothing. G2: its raised face opens over it (raised.tsx), by the uid its drawing goes by.
  */
-function CardButton(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode }) {
+function CardButton(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode; /** It stands as a still on a won fight's end screen (end-screen.tsx). */ readonly still?: boolean }) {
   const face = faceOf(props.card, props.uid, props.o);
   // A card won names itself once: the engine's name for the take said "Take Take Cover" (the looker-rules, T7 r5,
   // 2026-12-12). A card for sale keeps the engine's "Buy ..., for ...".
@@ -402,12 +405,13 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
   // 2026-12-12): a thing he could not afford said only "Not enough prize money." and never what it does.
   const notNowTip = useTip({ title: face.title, line: `${props.reason ?? ""} ${face.text}`.trim() });
   const button = (
-    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: STILL_ATTRS } : {})}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
         <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
           <Card face={small(face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
         </LoudOver>
       </RaisedFace>
+      {props.still === true && <StillBar h={STILL.bar} />}
       {props.under}
     </ActionButton>
   );
@@ -561,8 +565,16 @@ export function fitCards(n: number, w: number, h: number, most: number, gap = 8,
 export const evenRow = (n: number, most: number): number => (n <= 0 ? 0 : Math.ceil(n / Math.ceil(n / Math.max(1, most))));
 
 /** Cards laid in rows of a fixed count, each the control `k` gives it. */
-function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number } }) {
+function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly still?: boolean }) {
   const { w, h, perRow } = props.size;
+  if (props.still === true)
+    return (
+      <div className="row" data-zone={props.zone} data-glide="" style={{ gap: STILL.gap, flex: "none" }}>
+        {props.cards.map((c) => (
+          <CardButton key={c.uid} card={c.card} uid={c.uid} o={props.o} k={c.k} zone={props.zone} w={w} h={h} still />
+        ))}
+      </div>
+    );
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
       {props.cards.map((c) => (
@@ -894,6 +906,8 @@ export function paidLine(p: Paid): string {
   return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.${tier}`;
 }
 
+/** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
+const PAID_ALL = 36;
 /** How each part of a won fight's pay comes into its sum: dropped in, and down as its sound is heard, `lead` ms after it first shows. */
 const PAYS_IN = { lead: 90, ms: 220, frames: "@keyframes beast-pays { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; transform: translateY(3px); } }" } as const;
 
@@ -934,9 +948,10 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
       ))}
       {(p.cells.length > 0 || parts.length > 0) && <span style={comes(PAYS.coins)}>=</span>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK, ...comes(PAYS.coins) }}>
-        <Glyph name="prize" size={22} />
-        <span>+</span>
-        <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
+        <Glyph name="prize" size={PAID_ALL} />
+        <span style={{ fontSize: PAID_ALL, lineHeight: 1 }}>
+          +<span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
+        </span>
       </span>
     </div>
   );
@@ -959,67 +974,97 @@ export function WonHeal(props: { readonly heal: number; readonly hp: number; rea
   );
 }
 
-/** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
+/** The widest a card offered after a fight is drawn, and what stands over and under the cards: the pay, and SKIP at the page's foot. */
 const REWARD_W = 272;
-const REWARD_REST = 200;
+const REWARD_REST = 2 * (52 + GAP) + STILL.edge * 2 + STILL.bar;
 /** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
-const PAID_H = 34;
+const PAID_H = 40;
 const BONUS_H = 56;
+/** The way on, at the lower right. */
+const NEXT_H = 52;
 /** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
-export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(170, (room.h - REWARD_REST) * 0.27)));
+export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(120, (room.h - REWARD_REST) * 0.2)));
 
 /**
  * The cards a fight offers, in one row, as large as the page's room holds up to `REWARD_W`. Regression (seen on the
  * pages, 2026-12-22): they stood 152 px wide on a page 1440 wide, their words at 11 to 13 px, with nothing else on it.
  */
 export function rewardSize(n: number, room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number; readonly perRow: number } {
-  const across = (room.w - (n - 1) * 8) / Math.max(1, n);
+  const across = (room.w - (n - 1) * STILL.gap) / Math.max(1, n) - 2 * STILL.edge;
   const w = Math.floor(Math.min(REWARD_W, across, (room.h - REWARD_REST) / ASPECT));
   return { w, h: Math.round(w * ASPECT), perRow: n };
 }
+/** The narrowest a card beside his picture is; where they would be narrower, they stand over it. */
+const BESIDE_LEAST = 200;
 
+/**
+ * What a won fight pays, over the picture he won it in (end-screen.tsx): the pay, the cards as stills or the trophies in
+ * their lockers, beside him, and the way on at the lower right. A page with no fight behind it stands in the middle.
+ */
 function Reward(props: Dressed) {
   const parts = useStood(props.model, rewardParts(props.model)), stop = stopNow(props.model);
   const cards = useRef<HTMLDivElement>(null);
   useCardComes(cards, stop);
+  const moves = useMoves();
   const o = pageObs(props.model);
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
   const healed = props.model.won?.healed ?? 0;
+  const win = windowOf(props.dress, props.box, o);
+  const him = besideHim(wonModel(props.model), props.box, win);
+  const all = parts.cards.length > 0 ? rewardSize(parts.cards.length, { w: win.w - him - PAD, h: win.h - 2 * PAD }).w : win.w - him;
+  const left = him > 0 && all >= Math.min(BESIDE_LEAST, rewardSize(parts.cards.length, inner(win)).w) ? him : PAD;
+  // More than one of them is his: the page cannot be read without that.
+  const more = o?.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1 ? head : null;
   return (
-    <Page {...props} region="reward">
-      {(room) => {
+    <Page {...props} region="reward" style={{ paddingLeft: left, alignItems: left > PAD ? "flex-end" : "center", paddingBottom: PAD + NEXT_H + GAP }}>
+      {() => {
+        const room = { w: win.w - left - PAD, h: win.h - 2 * PAD };
         const bonusH = parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0;
         const cellH = shut.length === 0 ? 0 : rewardCellH({ h: room.h - bonusH });
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - bonusH - cellH });
+        const across = parts.cards.length * (size.w + 2 * STILL.edge + STILL.gap) - STILL.gap;
+        // The cells he filled, and what they paid, side by side over the cards they gave.
+        const heads = shut.flat().length, aside = cellH > 0 && across >= 760;
+        const cellW = aside ? Math.min(across - 460, Math.round(heads * cellH * 1.15) + shut.length * 12) : across;
+        const pay = o !== null && (o.paid !== undefined || healed > 0 || more !== null) && (
+          <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: aside ? "flex-end" : "center", flexWrap: "wrap", gap: 12, maxWidth: aside ? across - cellW - GAP : "100%" }}>
+            {more !== null && <span style={{ ...ON_PICTURE, padding: "6px 16px" }}><Heading glyph={more.glyph} words={more.words} /></span>}
+            {o.paid !== undefined && <span style={{ ...ON_PICTURE, padding: "8px 18px" }}><CellsPaid paid={o.paid} told={justPaid(props.model)} /></span>}
+            {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
+          </div>
+        );
         return (
         <>
-          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - bonusH} form="desk" />}
-          {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
-          {o !== null && (o.paid !== undefined || healed > 0) && (
-            // The heal has a column of its own, so the pay stands still as it comes in.
-            <div style={{ flex: "none", alignSelf: "stretch", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", columnGap: 20 }}>
-              <span style={{ gridColumn: 2 }}>{o.paid !== undefined && <CellsPaid paid={o.paid} told={justPaid(props.model)} />}</span>
-              {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
-            </div>
-          )}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - NEXT_H - GAP - (o.paid === undefined ? 0 : PAID_H + 16 + GAP) - bonusH} form="desk" />}
+          {/* With the pay beside the cells there is room for the page to stand in its middle, and not over the way on. */}
+          {aside && <span aria-hidden="true" style={{ flex: "none", height: NEXT_H }} />}
+          {!aside && pay}
           {parts.cards.length > 0 && (
-            <div ref={cards} className="col" style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
-              {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
-              <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} />
+            <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
+              <StillLook moves={moves} />
+              {cellH > 0 && (
+                <div style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <CardsCell shut={shut} cards={parts.cards.length} w={cellW} h={cellH} />
+                  {aside && pay}
+                </div>
+              )}
+              <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
             </div>
           )}
-          {o !== null && parts.cards.length > 0 && <BagLine o={o} by={1} said style={{ maxWidth: 560, flex: "none" }} />}
           {(parts.bonus.length > 0 || taken !== null) && (
-            <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+            <div data-region="bonus" className="row" style={{ ...ON_PICTURE, justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}
               {parts.bonus.map((b) => (
                 <BonusOffer key={b.k ?? b.name} b={b} />
               ))}
             </div>
           )}
-          <Plain legal={parts.plain} offered={parts.trophies.length} />
+          <div style={{ position: "absolute", right: PAD, bottom: PAD }}>
+            <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
+          </div>
+          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} said style={{ ...ON_PICTURE, position: "absolute", left, bottom: PAD, maxWidth: win.w - left - 220, minHeight: 36, padding: "4px 14px" }} />}
         </>
         );
       }}
@@ -1663,6 +1708,8 @@ function Ending(props: Dressed) {
   // On a phone the deals he holds out take the window, and the ways on stand in one row under them with what the win did.
   // Regression (webkit, 712 by 300, 2026-12-22): the ways stood in two rows, and a deal lay over TITLE SCREEN.
   const under = offer && phone;
+  // That the run is won stands over them, so high.
+  const overDeals = props.box.size.h < 320 ? 20 : 26;
   // The contract a run lost in Act 3 brought him, on both pages in one place: by the ways on, left of where his block is
   // pinned; on a phone over the picture's left, what beat him at its right.
   const fresh = useFreshDeal();
@@ -1770,7 +1817,13 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
+      {/* Regression (the maker's own look, 2026-12-23): on a phone the deals took the picture whole, and nothing said the run was won. */}
+      {under && (
+        <div data-ending="won" style={{ position: "absolute", left: rect.x, width: rect.w, top: rect.y + 3, display: "flex", justifyContent: "center" }}>
+          <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", borderRadius: 8, background: "var(--ground)" }}>{WON_WORDS}</span>
+        </div>
+      )}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }

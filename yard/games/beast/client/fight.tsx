@@ -2723,6 +2723,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22), until it is home.
                 style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...((drag ?? back)?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
+                // With words open, the press that closes them is the card's too, which it only lifts (phone/play.tsx).
+                {...(choice === null ? { "data-tip-through": "" } : {})}
                 // A spine's name and numbers are drawn beside its card, and fly with it.
                 {...(r.spine ? { "data-flies": "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it

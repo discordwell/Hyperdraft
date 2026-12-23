@@ -943,6 +943,11 @@ export type StageScene = {
    * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
    */
   readonly quiet?: { readonly alive: readonly FigureId[] };
+  /**
+   * How far the place goes on under the stage's foot, in stage px, on a stage drawn in 3D (cinema/): the same picture
+   * from the same place, with more of its ground, for a page that has room where the fight has its hand. Absent: 0.
+   */
+  readonly below?: number;
   /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
   readonly shot?: Shot;
 };
