@@ -13,7 +13,7 @@ import { useMeanings } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { roomOf } from "./page.tsx";
 
-export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode };
+export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The gold she lacks for it. */ readonly short: number };
 
 export function Wares(props: { readonly box: Props["box"]; readonly wares: readonly Ware[] }) {
   const [at, setAt] = useState<string | null>(null), { wares } = props, seen = wares.find((w) => w.id === at && !w.gone);
@@ -58,6 +58,7 @@ function Large(props: { readonly box: Props["box"]; readonly ware: Ware; readonl
       {/* Bought, it goes from its own place among the others. */}
       <div className="m-large-buys" onClick={onShut}>
         {w.price}
+        {w.short > 0 && !w.gone && <p>{w.short} gold short</p>}
         {w.k !== null && <ActionButton actionKey={w.k} tip={null} className="m-way m-main">Buy</ActionButton>}
         <button type="button" className="m-way" data-control="ware-back">Back</button>
       </div>
