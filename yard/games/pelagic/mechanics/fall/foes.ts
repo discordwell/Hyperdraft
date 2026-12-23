@@ -188,21 +188,21 @@ const ATE = "turn.ate";
 
 /** The flag of a kin that has eaten before the hunt's turn, by its uid. */
 const FED_FIRST = "turn.fedfirst ";
-/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. A Dazzled one does nothing. */
+/** Each kin that goes for the food eats now, as her turn ends, and does not again in the hunt's. It is as quick as that, and is not tapped by it. A Dazzled one does nothing. */
 export function kinFeed(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const a = isKin(es, e) && e.hp > 0 && foeRead(s, e.uid).dazzled <= 0 ? shownAction(es, e) : null;
     for (const op of a?.effect ?? []) {
       if (op.op !== "mech" || !isFall(op, "eat")) continue;
       s.flags[`${FED_FIRST}${e.uid}`] = 1;
-      eats(es, s, e, Number(op.n));
+      eats(es, s, e, Number(op.n), false);
     }
   }
 }
 
-function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
+function eats(es: EncSim, s: FallState, e: EnemyState, n: number, taps = true): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
-  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
+  if (taps && isKin(es, e)) foeMark(s, e.uid).tapped = true;
   const took = Math.min(n, s.fall);
   if (took <= 0) return;
   if (blotted(es, s)) return goesWithout(es, s, e);
@@ -256,11 +256,9 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     acts(s, e.uid);
     const own = { who: { e: e.uid }, cause: foeCause(es, e.uid) } as const;
     if (ev === "eat") {
-      // One that went to eat before her followers did has been, whatever has sunk since: its going taps it, as any other's.
-      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) {
-        foeMark(s, e.uid).tapped = true;
-        tell(es, s, FALL_EV.fed, 0, own);
-      } else eats(es, s, e, n);
+      // One that went to eat before her followers did has been, whatever has sunk since.
+      if (s.flags[`${FED_FIRST}${e.uid}`] === 1) tell(es, s, FALL_EV.fed, 0, own);
+      else eats(es, s, e, n);
     } else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);

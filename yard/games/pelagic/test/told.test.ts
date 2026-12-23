@@ -29,6 +29,7 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play that costs mana costs nothing."],
   "the mana of a source as it is laid": [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), "Whale Ribs is laid and gives 1 mana of any colour."],
   "a source that gives none yet": [{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), "Drop-off is laid, and gives no mana this turn."],
+  "what the rope gives a guard": [{ floor: ["rockfish^3"], keepsakes: ["mooring-rope"] }, (w) => w.end([["rockfish", "g>h"]]), "Mooring Rope: Rockfish 100 has +1 toughness this turn."],
   "what a card grows for the run": [{ floor: ["greenland-shark"], health: 3 }, (w) => w.end([["greenland-shark", "s"]]), "Greenland Shark 100 grows 2 for the rest of the run, and joins as 5/7."],
   "a kin swallowed": [{ hand: ["black-swallower"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }), "Black Swallower 200 swallows Squid 2."],
   "what a copy of a young one still needs": [{ hand: ["ocean-sunfish", "mimic-octopus"] }, (w) => w.cast("ocean-sunfish", { young: true }).cast("mimic-octopus", { name: ["ocean-sunfish"] }), "Mimic Octopus 201 becomes Ocean Sunfish 201, 1/1, and is young until it has eaten 2 more food."],

@@ -220,8 +220,17 @@ export function has(es: EncSim, s: FallState, f: Follower, kw: KeywordName): boo
   if (kw === "gulp") return gulpOf(es, s, top) > 0;
   if (wordsNow(es, top).keywords.has(kw) || (borrows(es, top) && borrowed(es, s, top).has(kw))) return true;
   for (const g of top.guests) if (wordsNow(es, g).keywords.has(kw) || (borrows(es, g) && borrowed(es, s, g).has(kw))) return true;
-  return kw === "shoal" && floorStatic(es, s, "all_shoal") > 0;
+  if (kw === "rise") return allIn(top).some((x) => s.flags[`${PULLEY}${x.card}`] === 1);
+  return kw === "shoal" && (floorStatic(es, s, "all_shoal") > 0 || bigGets(es, s, top, "big_shoal") > 0);
 }
+const allIn = (top: Follower): readonly Follower[] => [top, ...top.guests];
+/** The flag of the follower card that has Rise for the fight (Brass Pulley), by its uid. */
+export const PULLEY = "pulley ";
+/** What a keepsake gives her biggest follower alone; 0 for any other. */
+const bigGets = (es: EncSim, s: FallState, top: Follower, name: string): number => {
+  const n = keepsakeStatic(es, s, name);
+  return n > 0 && biggest(es, s) === top ? n : 0;
+};
 
 /** Its Gulp now, 0 without: its own, a guest's, a keepsake's, whichever is said to be. */
 export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
@@ -238,7 +247,7 @@ export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
-  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"));
+  n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"), bigGets(es, s, top, "big_gulp"));
   return n > 0 ? n + keepsakeStatic(es, s, "gulp_more") : 0;
 }
 
@@ -255,7 +264,7 @@ export function strikesOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
-  if (top.guests.length >= 2) n += keepsakeStatic(es, s, "two_guests");
+  n += top.guests.length >= 2 ? keepsakeStatic(es, s, "two_guests") : bigGets(es, s, top, "big_strikes");
   return Math.min(99, Math.max(0, n + top.more));
 }
 

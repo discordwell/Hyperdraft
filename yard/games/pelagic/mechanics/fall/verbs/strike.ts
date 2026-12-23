@@ -56,7 +56,8 @@ export function pump(es: EncSim, s: FallState, who: Follower, power: number, tou
   const f = topOf(s, who);
   f.pump.power = Math.min(MOST, f.pump.power + power);
   f.pump.toughness = Math.min(MOST, f.pump.toughness + toughness);
-  tell(es, s, FALL_EV.pump, power, { who: { f: f.id }, cause });
+  if (power === 0 && toughness > 0) tell(es, s, FALL_EV.given, toughness, { who: { f: f.id }, cause, gives: "toughness" });
+  else tell(es, s, FALL_EV.pump, power, { who: { f: f.id }, cause });
 }
 /** Its power doubles this turn: the power it has at this moment is added (Shoal comes later, as it strikes). */
 export const double = (es: EncSim, s: FallState, f: Follower, cause: Cause): void => pump(es, s, f, powerOf(es, s, f), 0, cause);

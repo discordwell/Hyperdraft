@@ -59,6 +59,7 @@ const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r])
   passives: { triggers: [], statics: [] },
   mech: r.data as unknown as Json,
   ...keepsakeCore(r.data),
+  ...(r.acts === undefined ? {} : { acts: r.acts }),
   ...(r.of === undefined ? {} : { place: { at: "case", cases: [fightId(r.of)] } }),
 }));
 

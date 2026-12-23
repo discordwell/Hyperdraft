@@ -7,6 +7,8 @@ import { observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endAhead } from "../mechanics/fall/observe.ts";
+import { costNow } from "../mechanics/fall/mana.ts";
+import { wholeCost } from "../mechanics/fall/data.ts";
 import { FALL } from "../mechanics/types.ts";
 import { endTurn, fallIn, packWith, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
@@ -128,4 +130,15 @@ describe("a card in her hand", () => {
       expect(view(one.game, one.state).hand[0]!.aims.followers, card).toEqual([]);
     }
   });
+});
+
+// Three fights by hand (2026-12-23): the Wreckfish said it would rise to cost 3, and rose to cost 2, the Pulley's 1 left out.
+it("a follower says what it will cost once it has risen, all that changes it counted", () => {
+  const w = new Water({ floor: ["lanternfish", "nautilus"], keepsakes: ["brass-pulley"] });
+  const said = (key: string): number => view(w.game, w.state).followers.find((f) => f.id === w.follower(key).id)!.rise!.costs;
+  for (const key of ["nautilus", "lanternfish"]) {
+    const [before, card] = [said(key), w.follower(key).card!];
+    w.rise(key);
+    expect(wholeCost(costNow(w.es, w.s, card)), key).toBe(before);
+  }
 });

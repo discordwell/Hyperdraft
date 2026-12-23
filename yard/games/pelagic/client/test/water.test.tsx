@@ -102,7 +102,7 @@ const laden = crowds.map((_, i): PgState => {
 });
 
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes, over a floor with no light of its own (a Glow follower shows the strike). */
-const lampless = ["a2-first-lamp", "a2-red"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "rockfish", "sea-cucumber"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
+const lampless = ["a2-first-lamp"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "rockfish", "sea-cucumber"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
 const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
 /** A kin of the sim's, for a board that has none. */

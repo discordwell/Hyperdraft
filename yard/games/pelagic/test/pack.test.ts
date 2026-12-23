@@ -29,12 +29,15 @@ function typist(n: number): () => number {
 
 /** The pack with health enough that no fight is lost, and hunters a player who picks at random can sink, the body that rises
  *  too, so that he still sees every act: a frenzied hunter takes every body he has each turn, which would end the fight for
- *  anybody else. */
+ *  anybody else. A rule that small strikes never get past has the same answer, and is left off. */
+const SHUTS: ReadonlySet<string> = new Set(["wards", "lights", "tall"]);
 const sturdy = (g: Game): Game => {
   const enemies = Object.fromEntries(
     Object.entries(g.content.enemies).map(([k, e]) => {
       const foe = e.mech?.[FALL] as FallFoe | undefined;
-      const mech = foe?.second === undefined ? e.mech : { ...e.mech, [FALL]: { ...foe, second: { health: 10, each: 0 } } };
+      const { own, ...rest } = foe ?? {};
+      const open = own !== undefined && SHUTS.has(own.word) ? rest : foe;
+      const mech = open === undefined ? e.mech : { ...e.mech, [FALL]: foe?.second === undefined ? open : { ...open, second: { health: 10, each: 0 } } };
       return [k, { ...e, hp: Math.min(e.hp, 40), hardBaseHp: Math.min(e.hardBaseHp ?? e.hp, 40), ...(mech === undefined ? {} : { mech }) }];
     }),
   );
