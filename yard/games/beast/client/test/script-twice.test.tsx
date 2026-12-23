@@ -16,6 +16,7 @@ import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { audio } from "../audio.ts";
+import { BOSSES_LATER } from "../acts.ts";
 import { DRESS } from "../dress.tsx";
 import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
@@ -32,18 +33,26 @@ import { openDocument } from "./small-dom.ts";
 
 const FRAME = 50;
 
+const press = (s: BeastState, start: string): BeastState => {
+  const e = client.engine;
+  const r = e.step(s, e.legal(e.observe(s)).find((l) => (l.key as string).startsWith(start))!.key);
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+};
+
 /** SCP-3125's part caught, the turn that shuts it in still to end, and he strong enough to stand through the script whatever hits him. */
 function caughtPart(): BeastState {
-  const e = client.engine;
-  const press = (s: BeastState, start: string): BeastState => {
-    const r = e.step(s, e.legal(e.observe(s)).find((l) => (l.key as string).startsWith(start))!.key);
-    if (!r.ok) throw new Error(r.reason);
-    return r.state;
-  };
   const caught = (s: BeastState): BeastState => edit(s, (es, c) => { es.run.hp = es.run.maxHp = 9999; for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
   let s = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "travel:")), "endTurn:press");
   s = press(caught(press(s, "endTurn:press")), "endTurn:press");
   return caught(press(s, "endTurn:enter"));
+}
+
+/** The script's seventh turn, with every spider in a cage that will not hold them. */
+function cageBursts(from: BeastState): BeastState {
+  let s = from;
+  for (let turn = 1; turn < 8; turn++) s = press(s, "endTurn:press");
+  return edit(s, (es, c) => { for (const x of es.enc.enemies) if (x.enemy === BOSSES_LATER.enemies.spider) putIn(es, c, x.uid); c.bars = 0; }, game) as BeastState;
 }
 
 /** What the script shows at a moment: its words, the lid, their mouths and the key, and the room as the stage is told to draw it. */
@@ -55,7 +64,7 @@ if (!box.ok) throw new Error("no box");
 
 describe("the last room's script, played through", () => {
   const from = caughtPart();
-  let page!: { readonly play: (hurries?: boolean) => Promise<{ readonly shown: readonly Shown[]; readonly heard: readonly Heard[] }> };
+  let page!: { readonly play: (hurries?: boolean, start?: BeastState, first?: number) => Promise<{ readonly shown: readonly Shown[]; readonly heard: readonly Heard[] }> };
   let first!: Awaited<ReturnType<typeof page.play>>;
 
   beforeAll(async () => {
@@ -72,7 +81,7 @@ describe("the last room's script, played through", () => {
         const things = standing(m).map((x) => ({ uid: x.uid, enemy: x.enemy }));
         root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ScriptOver, { m, cut, l, things, room: l.window })));
       });
-    const play = async (hurries = false) => {
+    const play = async (hurries = false, start = from, opens = 1) => {
       const shown: Shown[] = [], heard: Heard[] = [];
       let turn = 0, began = clock.now();
       const stop = store.replayer.subscribe((d: Delivered<Shape["event"]>) => {
@@ -87,10 +96,10 @@ describe("the last room's script, played through", () => {
         last = m;
         shown.push({ sounds, turn, at: clock.now() - began, says: at.having("data-script-line").map((x) => x.textContent), lid: JSON.stringify(lidNow()), key: enterDown(), mouths: mouthOf("him", 1) + mouthOf("her", 1), room: JSON.stringify(sceneWith(DRESS)(m, box.box)) });
       };
-      store.loadFixture(JSON.parse(JSON.stringify(from)) as BeastState);
+      store.loadFixture(JSON.parse(JSON.stringify(start)) as BeastState);
       await draw();
       look();
-      for (turn = 1; turn <= 8; turn++) {
+      for (turn = opens; turn <= 8; turn++) {
         began = clock.now();
         store.send({ kind: "act", key: "endTurn:press" as never });
         // Its lines go on beside his cards once the replay is done, and are over in ten seconds.
@@ -132,14 +141,18 @@ describe("the last room's script, played through", () => {
   });
 
   // Regression (the last fight, filmed whole, 2026-12-23): they stood whole in the room it came back to, and were all half gone at
-  // once, unheard, when his hand had been dealt.
-  it("has the spiders thin as the close is over, heard once, and before his hand is dealt", () => {
-    const at8 = first.shown.filter((x) => x.turn === 8), thin = stanced("", "thins");
-    const closes = when(first.heard, 8, (e) => e.e === "mech" && e.ev === "script");
-    const begins = at8.find((x) => x.room.includes(thin))!.at;
-    expect(begins).toBeGreaterThan(closes + CLOSE.down + NOTHING - FRAME);
-    expect(begins).toBeLessThanOrEqual(when(first.heard, 8, (e) => e.e === "cardMoved" && e.to === "hand") + FRAME);
-    expect(first.shown.filter((x) => x.sounds.includes("spider.gone")).map((x) => [x.turn, x.at])).toEqual([[8, begins]]);
+  // once, unheard, when his hand had been dealt; and still were where they had just burst out of the cage.
+  it("has the spiders thin as the close is over, heard once, and before his hand is dealt, also where they have just burst out", async () => {
+    const burst = await page.play(false, cageBursts(from), 8);
+    expect(burst.heard.some((x) => x.event.e === "mech" && x.event.ev === "burst")).toBe(true);
+    for (const { shown, heard } of [first, burst]) {
+      const at8 = shown.filter((x) => x.turn === 8), thin = stanced("", "thins");
+      const closes = when(heard, 8, (e) => e.e === "mech" && e.ev === "script");
+      const begins = at8.find((x) => x.room.includes(thin))!.at;
+      expect(begins).toBeGreaterThan(closes + CLOSE.down + NOTHING - FRAME);
+      expect(begins).toBeLessThanOrEqual(when(heard, 8, (e) => e.e === "cardMoved" && e.to === "hand") + FRAME);
+      expect(shown.filter((x) => x.sounds.includes("spider.gone")).map((x) => [x.turn, x.at])).toEqual([[8, begins]]);
+    }
   });
 
   it("goes on at once where he presses while a line is typed, with the line whole", async () => {

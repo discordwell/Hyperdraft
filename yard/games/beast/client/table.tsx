@@ -987,7 +987,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       switch (keyOf(enemy)) {
         // The script's last turn, from its close on: they are hardly there any more, and make no move.
         case "spider":
-          return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !x.inCage ? "thins" : null;
+          return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : null;
         case "patient":
           return x.inCage ? "lies" : null;
         case "head":
