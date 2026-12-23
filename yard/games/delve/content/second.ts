@@ -3,9 +3,9 @@
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
 // room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
-// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf and Crawlers name nobody,
-// where one more of the kind at once was too many. He is named from turn one, comes in after the Work, and stands all of turn two with his
-// move in sight. He is the fight's own: it ends once he has fallen too.
+// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf names nobody, where one more of the kind
+// at once was too many, and in Crawlers, where it was too many on turn two, it comes on turn four. He is named the turn
+// before, comes in after the Work, and stands all of his first turn, turn two but there, with his move in sight. He is the fight's own: it ends once he has fallen too.
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 
@@ -15,4 +15,4 @@ import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
  */
 export const HARD_SAYS = "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.";
 
-export const second = (enemies: readonly EnemySlot[]): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn: 2, afterTurnEnd: true });
+export const second = (enemies: readonly EnemySlot[], turn = 2): WaveDef => ({ enemies: enemies as [EnemySlot, ...EnemySlot[]], turn, afterTurnEnd: true });
