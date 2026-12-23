@@ -1,14 +1,14 @@
 {
- "commit": "584547eeef211d4d7b755a22f0acc238c7952a2e",
+ "commit": "993ab87b786324c9909a23593d6cd89b63699eb4",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T16:55:40Z",
+ "moved": "2026-12-23T17:29:33Z",
  "news": {
-  "said": "His camera's own menu",
-  "at": "2026-12-23T16:55:40Z"
+  "said": "Every number readable",
+  "at": "2026-12-23T17:29:33Z"
  }
 }
