@@ -32,6 +32,7 @@ import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
+import { UnderCart } from "../stall-life.tsx";
 import { GOES, Morning, rises } from "../nightfall.tsx";
 import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
@@ -636,6 +637,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
       <HandedOver paid={props.model.paid ?? null} o={o} />
       {FRAMED && <HereToo model={props.model} o={o} size={props.box.size} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
+        <UnderCart cart={l.cart} h={props.box.size.h - BAR_H} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (

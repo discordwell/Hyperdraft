@@ -35,7 +35,8 @@ describe("Room 9", () => {
       clock.advance(400);
     }
     expect(store.getSnapshot().screen).toBe("room9");
-    const markup = render(store);
+    // The room, Strand and what he says; the pictures of the run's days, which lie on his table, have their own colours.
+    const markup = render(store).split('data-region="account"')[0]!;
     const images = [...markup.matchAll(/src="data:image\/svg\+xml;charset=utf-8,([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!.replaceAll("&amp;", "&")).toLowerCase());
     expect(markup).toContain('data-asset="bust/strand"');
     expect(images.length).toBeGreaterThan(0);
@@ -48,7 +49,8 @@ describe("Room 9", () => {
   });
 
   // The words build (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over Strand's line, his face beside
-  // it, and each scene one thing on the table, its own painting (W13's five).
+  // it, and each scene one thing on the table, its own painting (W13's five). It is the only page after a loss: the days
+  // of the run lie on it, the last one stamped, and the way on.
   it("shows each scene as one thing on the table, with Strand's face beside his line and no heading", async () => {
     await assets();
     expect(Object.fromEntries(ROOM9_SCENES.map((s) => [s.id, s.thing]))).toEqual({ "told-different": "face_down", "strands-pen": "statement", "toe-tag": "tag", "from-the-top": "coffee" });
@@ -68,6 +70,11 @@ describe("Room 9", () => {
     expect(markup).not.toMatch(/<h[1-3]/);
     expect(markup).toContain('data-room9-line="from-the-top"');
     expect(markup).toMatch(/data-face="strand"/);
-    expect(markup.replace(/<[^>]+>/g, " ")).toContain("ROOM 9, FOURTH PRECINCT");
+    const days = markup.match(/data-day-tile="\d+"/g) ?? [];
+    expect(days.length).toBeGreaterThan(0);
+    expect(markup.match(/data-fatal="true"/g)).toHaveLength(1);
+    expect(markup.replace(/<[^>]+>/g, " ")).toContain("You lost.");
+    for (const c of ["again", "title"]) expect(markup).toContain(`data-control="${c}"`);
+    expect(markup).not.toContain('data-control="statement"');
   });
 });
