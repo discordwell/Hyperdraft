@@ -77,7 +77,7 @@ const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.
  * A page of the run on a phone: the bar, and under it the page's own part in a column that scrolls down where it holds
  * more than the box shows, with the gods' offer in a column of its own at its right while it stands.
  */
-function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode }) {
+function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, held at the column's foot out of the list that scrolls, so it is in sight on every phone. */ readonly foot?: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.model);
   const offer = offerStands(o, props.model);
@@ -91,6 +91,7 @@ function Page(props: Props & { readonly region: string; readonly map?: boolean; 
           {props.children}
         </div>
         <ScrollMore list={list} name={props.region} />
+        {props.foot !== undefined && <div style={{ flex: "none", padding: PHONE.edge, paddingTop: 0 }}>{props.foot}</div>}
       </div>
       {offer && o !== null && <OfferColumn {...props} o={o} w={side} />}
     </>
@@ -442,7 +443,7 @@ function PhoneReward(props: Props) {
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
   // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
-  const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice.all === true) : 0;
+  const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
@@ -450,12 +451,15 @@ function PhoneReward(props: Props) {
   // One under another, their pictures as small as lets every part and Leave stand in the page at once.
   const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
+  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
+  // Parts one under another run past the page's foot: Leave is not among what is scrolled to.
+  const footed = relics.length > 1 && !across;
   return (
-    <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
+    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
-      {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
-      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+      {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
+      {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {choice?.choice === "thing" && (
         <h2 data-region="stash-title" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", flexShrink: 0 }}>
           {STASH_WORD}
@@ -470,7 +474,7 @@ function PhoneReward(props: Props) {
           ))}
         </div>
       )}
-      <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+      {!footed && ways}
     </Page>
   );
 }
@@ -494,7 +498,7 @@ function PhoneShop(props: Props) {
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
             <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
-            <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
+            {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}
             <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
           </div>
         </>

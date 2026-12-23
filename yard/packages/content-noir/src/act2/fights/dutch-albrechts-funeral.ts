@@ -1,5 +1,6 @@
 // Dutch Albrecht's Funeral (docs/yard/four-dollars/fights.md, 46): every gun in Harrow is in one chapel, in black, and
-// nobody will go first until the service is over. A man with enough on his mind blames the one beside him.
+// nobody will go first. Dutch's cousin says it was you. A man with enough on his mind blames the one beside him, and so
+// does everybody when one of them drops and nobody saw who did it.
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -13,8 +14,8 @@ const OTTO = enemyId("cousin_otto");
 
 /** How much Shaken and Exposed on one man starts it. */
 const BLAME = 3;
-/** How many turns the service lasts. */
-const SERVICE = 4;
+/** How often Cousin Otto has to say it was you. */
+const SAYS = 3;
 
 /** Both gangs, sitting turn about: each man has a name, so that each can be swung at. */
 const DUTCHS = ["Lefty", "Mr. Schultz"] as const;
@@ -40,9 +41,9 @@ const comesSwinging = action("comes_for_you_swinging", "Comes for You", [attack(
 export const dutchAlbrechtsFuneral: Fight = {
   kase: {
     id: FUNERAL, name: "Dutch Albrecht's Funeral", act: 2, tier: "normal", street: false,
-    mech: says(`They all come for you if you hit a mourner, or once the service ends on turn ${SERVICE}. ${BLAME} Shaken or Exposed on one, and the two gangs go for each other.`, "Don't hit a mourner", {
+    mech: says(`Hit a mourner, or let Otto blame you ${SAYS} times, and they all come. Drop one with one card, and the gangs go for each other.`, "Don't hit a mourner", {
       rule: {
-        id: "blame", blame: BLAME, service: SERVICE, comes: { [DUTCHS_MAN]: comesShooting.id, [NARROWS_MAN]: comesSwinging.id },
+        id: "blame", blame: BLAME, talks: OTTO, says: SAYS, comes: { [DUTCHS_MAN]: comesShooting.id, [NARROWS_MAN]: comesSwinging.id },
         sides: [
           { who: DUTCHS_MAN, against: [NARROWS_MAN], at: movesOf(NARROWS, lets), alone: stands.id },
           { who: NARROWS_MAN, against: [DUTCHS_MAN], at: movesOf(DUTCHS, kneeler), alone: stands.id },
@@ -57,7 +58,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     scene: { name: "The Chapel", pattern: null },
     beats: inOrder(
       step("pay_your_respects", "Pay your respects", [symbols(3, "lips", "book")], { at: 0.28, pose: "lips" }),
-      step("look_in_the_coffin", "Look in the coffin", [symbols(4, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
+      step("look_in_the_coffin", "Look in the coffin", [symbols(3, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
       step("walk_out_slow", "Walk out slow", [symbols(3, "boot", "key")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the chapel door", at: 0.04 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
@@ -68,8 +69,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     mourner(NARROWS_MAN, "Narrows Man", 28, comesSwinging, kneeler),
     {
       id: OTTO, name: "Cousin Otto", named: true, acts: [2], role: "bruiser", hp: 34, triggers: [],
-      traits: [{ id: "nobody_minds", name: "Nobody minds", says: "He's drunk, and he doesn't know the rules. Hit him all you like." }],
-      pattern: always("sings_and_swings", "Sings and Swings", [attack(10)], "bottle"),
+      pattern: always("sings_and_swings", "Sings and Swings", [attack(8)], "bottle"),
     },
   ],
   leads: [

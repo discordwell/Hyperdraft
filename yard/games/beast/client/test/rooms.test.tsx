@@ -1,7 +1,7 @@
 // The rooms between fights on G2's whole screen list (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md):
 // a boss's trophies under its room's name, with a leave of their own; the Rest room while Ruth is held, his own
 // reading; Nan's line at Act 2's first hatch, once; the ending, the last act's own pictures or Act 1's close, then the
-// video's end card, and his block pinned on either ending's last page; the deck drawer sorted, with the raised faces on
+// video's end card, which is his block, and his block pinned on a lost run's last page; the deck drawer sorted, with the raised faces on
 // a toggle and no mark for where a copy lies; and every card these pages draw open to its raised face.
 //
 // raised.tsx is the fight unit's: here it stands in as a wrapper that marks each card it is given, and a raised face for
@@ -28,6 +28,8 @@ import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
 import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
+import { foeId } from "../../content/act3/index.ts";
+import { seats } from "../skin/back_in.ts";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
@@ -313,6 +315,38 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(count(card, "data-block-cell=")).toBe(BLOCK.length);
     expect(card).toContain(`data-value-of="cell-days:1">${BLOCK[1]!.days}<`);
     expect(card).not.toMatch(/score/i);
+  });
+
+  // The last picture is the run's own block (the coordinator, 2026-12-23): the very things he shut in, each cell theirs.
+  it("shows a won run's last picture with the very things he shut in, and nobody who is elsewhere by then", () => {
+    const caught = (block: readonly BlockCell[]) => [...draw(over("won", DAY_ONE, block), 2).matchAll(/data-caught="([a-z0-9_]+)"/g)].map((m) => m[1]!);
+    expect(caught(BLOCK)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    const boss = (kind: string): BlockCell => ({ heads: 1, kinds: [kind], classes: ["keter"], days: 0, hundred: false });
+    // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
+    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("scp_3125"))];
+    for (const e of ["gate_one", "gate_two", "scp_3125"]) expect(game.content.enemies[foeId(e) as never], e).toBeDefined();
+    expect(caught(more)).toEqual(BLOCK.flatMap((c) => c.kinds));
+    expect(count(draw(over("won", DAY_ONE, more), 2), "data-block-cell=")).toBe(BLOCK.length);
+    // The things themselves, not a picture of his block that is the same for every run; none pinned over it.
+    expect(caught([])).toEqual([]);
+    expect(draw(over("won", DAY_ONE, []), 2)).toContain('data-back-in="0"');
+  });
+
+  it("finds every cell of a block a place of its own round his, at the desk and on a phone, however many he shut", () => {
+    for (const size of [{ w: 1705, h: 699 }, { w: 1259, h: 508 }, { w: 488, h: 340 }, { w: 420, h: 250 }])
+      for (let count = 0; count <= 60; count++) {
+        const { his, cells, spare } = seats(count, size);
+        const at = `${count} at ${size.w} by ${size.h}`;
+        expect(cells.length, at).toBe(count);
+        const all = [his, ...cells, ...spare];
+        for (const s of all) expect(s.x >= -0.01 && s.y >= 0 && s.x + s.w <= size.w + 0.01 && s.y + s.h <= size.h + 0.01, at).toBe(true);
+        for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, at).toBe(true);
+        // Those beside his fill first: on the end card a won run's deals lie over the ones under it.
+        const under = (s: { readonly y: number }): boolean => s.y >= his.y + his.h - 0.01;
+        if (cells.some(under)) expect(spare.every(under), at).toBe(true);
+        // His own stays the largest.
+        for (const s of cells) expect(s.h, at).toBeLessThan(his.h);
+      }
   });
 
   it("stops a lost run's video before its end card, his block pinned on its last page where it caged something", () => {

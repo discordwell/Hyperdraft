@@ -11,7 +11,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { mulBps } from "../math.ts";
 import { deckCards, relicDef } from "../engine/lookup.ts";
-import { favorsOf } from "../engine/favors.ts";
+import { favorsOf, rackOf } from "../engine/favors.ts";
 import { callerNow, callersHub, give, giftWords, giftWorth } from "./callers.ts";
 import { removable, removalPrice } from "./fence.ts";
 import { lastOpenDay } from "./leads.ts";
@@ -56,7 +56,7 @@ function relicFor(game: Game, run: RunState): Offer | null {
 function useful(game: Game, run: RunState, g: CallerGift): boolean {
   if ("work" in g) return g.work === "upgrade" ? upgradable(game, run).length > 0 : g.work !== "remove" || removable(game, run).length > 0;
   if ("betters" in g) return upgradable(game, run).some((c) => g.betters.includes(c.card));
-  if ("favors" in g) return favorsOf(run).length < 3 && !g.favors.every((f) => favorsOf(run).includes(f));
+  if ("favors" in g) return favorsOf(run).length < rackOf(game) && !g.favors.every((f) => favorsOf(run).includes(f));
   if ("heal" in g) return run.hp * 5 <= run.maxHp * 3;
   if ("waits" in g) return run.leads.some((l) => lastOpenDay(game, run, l.lastDay + g.waits) > l.lastDay);
   return true;

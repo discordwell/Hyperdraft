@@ -41,7 +41,7 @@ export const manInTheRain: CaseDef = {
   id: MAN_IN_THE_RAIN, name: "The Man in the Rain", act: 3, tier: "normal", street: false,
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
-  people: [{ who: TUESDAY, at: 0.03 }],
+  people: [{ who: TUESDAY, at: 0.07 }],
   // Everybody is here when you walk in, the hearse man too, and nobody comes later.
   enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut],
@@ -188,7 +188,7 @@ export const athenaeumChoir: CaseDef = {
 // ---------------------------------------------------------------------------
 // A3-6. Every Death in Harrow (elite, Hard; hint book)
 
-/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn. */
+/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
