@@ -71,7 +71,7 @@ export type Scene = { readonly cast: Cast; readonly steps: readonly [Step, Step,
 export type Scenes = { readonly as: Scene } & { readonly [W in Way]?: Scene };
 
 const swing = { b: "palm", f: [24, 9], box: 6 } as const satisfies Cast;
-const pair = { b: "palm", c: "palm", f: [24, 9], g: [24, 9], box: 7 } as const satisfies Cast;
+const line = { c: "palm", f: [24, 9], g: [24, 9], box: 7 } as const satisfies Cast;
 
 export const SCENES: Readonly<Record<string, Scenes>> = {
   somebodysAnchor: {
@@ -92,12 +92,12 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     ] },
   },
   halfABridge: {
-    as: { cast: pair, steps: [
-      { says: "Hold two ships", acts: ["grab:c:box", "grab:b:g", "grab:me:f"] },
-      { says: "Hit the other", acts: ["end", "throw:box:g"], during: true, hits: ["g"] },
-      { says: "Both are hurt", acts: [], arrow: ["g", "f"], hits: ["f"] },
+    as: { cast: line, steps: [
+      { says: "Hold one ship", acts: ["grab:c:box", "grab:me:f"] },
+      { says: "Hit that ship", acts: ["end", "throw:box:f"], during: true, hits: ["f"] },
+      { says: "The next is hurt", acts: [], arrow: ["f", "g"], hits: ["g"] },
     ] },
-    own: { cast: { c: "palm", f: [24, 9], g: [24, 9], box: 7 }, steps: [
+    own: { cast: line, steps: [
       { says: "Hold one ship", acts: ["grab:c:box", "grab:me:f"] },
       { says: "Hit any other", acts: ["end", "throw:box:g"], during: true, hits: ["g"] },
       { says: "Both are hurt", acts: [], arrow: ["g", "f"], hits: ["f"] },

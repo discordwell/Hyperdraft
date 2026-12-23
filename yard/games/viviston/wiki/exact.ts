@@ -214,8 +214,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, rare.
   halfABridge: {
-    as: "The same number again, once. It is not carried on a second time. With two of them on two ships, each carries what has not been carried yet.",
-    own: "Every other ship.",
+    as: "After the last ship on the right comes the first. The same number again, once: it is not carried on from there. With no other ship it does nothing.",
+    own: "Held by a hand or not. What hurts the ship it holds still goes on to the right.",
     metal: "For as long as that other ship is caught.",
   },
   somebodysAnchor: {

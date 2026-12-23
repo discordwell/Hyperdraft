@@ -175,9 +175,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Pair Line (`halfABridge`), off an Albatross
 - **Was:** the line between two Albatrosses, along which the sound one kept the hurt one going.
 - **Joined:** two bowed spars, each with a foot of her bone, the line drawn between their tips. Filaments go in at both ends.
-- **Moves:** another ship she holds is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the ship at this end.
+- **Moves:** the ship in this hand is hurt. The spar on that side is pulled in, the pull runs along the line, and the same dent opens in the next ship to the right.
 - **Outline:** two spars bowed towards each other, one straight line between their tips.
-- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach ships no hand holds.
+- **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach every ship, and what hurts one of them comes back along the line to the ship in this hand.
 - **Metal, Caught Together:** a slate clamp at each end shuts whenever the other one does.
 
 ### Swing Spar (`somebodysAnchor`), off an Albatross

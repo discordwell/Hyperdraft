@@ -26,9 +26,8 @@ const topCrate = (c: C): SeenThing | undefined => {
 // Taken rares.
 
 /** What it carries over is not carried again, by it or by another. */
-const bridges = (c: C, a: Hand, x: number): void => {
-  const f = c.foe(a.on);
-  if (!f || c.s.arms.some((b) => b.memo["carrying"] === 1)) return;
+const bridges = (c: C, a: Hand, f: SeenFoe, x: number): void => {
+  if (c.s.arms.some((b) => b.memo["carrying"] === 1)) return;
   c.memo(a, "carrying", 1);
   c.hurt(f, x, a);
   c.memo(a, "carrying", 0);
@@ -37,10 +36,10 @@ const bridges = (c: C, a: Hand, x: number): void => {
 const asked = new Set<string>();
 export const halfABridge = part({
   id: "halfABridge", name: "Pair Line", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
-  text: "When another held ship is hurt, the ship it holds is hurt as much.",
+  text: "When the ship it holds is hurt, the next ship to the right is hurt as much.",
   job: "makes two of them one",
-  on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on && c.holders(f.id).length > 0) bridges(c, a, x); } },
-  own: { name: "Open Pair", grip: 4, text: "So it is when a ship no hand holds is hurt, too.", on: { anyHurt: (c, a, _n, f, x) => { if (f.id !== a.on) bridges(c, a, x); } } },
+  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id); if (next) bridges(c, a, next, x); } },
+  own: { name: "Open Pair", grip: 4, text: "When any other ship is hurt, the ship it holds is hurt as much.", on: { anyHurt: (c, a, _n, f, x) => { const held = c.foe(a.on); if (held && f.id !== a.on) bridges(c, a, held, x); } } },
   metal: {
     name: "Caught Together", grip: 4, text: "When another held ship is caught, the ship it holds is caught, too.",
     on: {
