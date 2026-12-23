@@ -57,9 +57,9 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
   store.replayer.subscribe((d) => {
     try {
-      const p = store.replayer.progress();
-      const late = p === null || p.replay !== d.replay ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01);
-      player.onCue(d, soundsOf(audio, d), late);
+      const now = store.replayer.progress();
+      const p = now?.replay === d.replay ? now : null;
+      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01), p === null ? 1 : p.factor / (p.rate ?? 1));
     } catch (e) {
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }

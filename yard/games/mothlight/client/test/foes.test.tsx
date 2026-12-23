@@ -64,6 +64,14 @@ it("shows on a foe's body what its rule asks of you", () => {
   expect(reach(1)).toBeGreaterThan(reach(0) * 1.15);
 });
 
+it("shows a foe that is down on its knees, and up again for its last move", () => {
+  const tall = (key: string, down: number, blow = 0) => { const foe = makeFoe(key); foe.animate(4, blow, 0, null, { down }); return new THREE.Box3().setFromObject(foe.root, true).max.y; };
+  for (const key of keys.filter((k) => game.content.enemies[k as EnemyId]!.name.match(/^(Gloam|The Mourner)$/))) {
+    expect(tall(key, 1), key).toBeLessThan(tall(key, 0) - 0.2);
+    expect(tall(key, 1, 1), key).toBeGreaterThan(tall(key, 1));
+  }
+});
+
 it("hangs the two harbour lamps on one chain, whole while either lunges, and lets it go when one stands alone", () => {
   const ends = (company: number, blow: number) => {
     const two = ["moth_1_port", "moth_1_star"].map((key, i) => {
