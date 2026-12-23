@@ -14,7 +14,7 @@ const HIS = 5;
 
 function behind(r: Raster) {
   level(r, 0, r.h, GROUND.salt.sky, (x, up) => -1-6*ease(x, .3, .62)-2*up, 26, 4);
-  const high = (r.h-UP-15)/HIS, wide = Math.round(high*2.05);
+  const high = (r.h-UP-15)/HIS, wide = Math.round(r.w*.045);
   r.layer();
   for (let n = 30; n >= 1; n--) {
     const u = r.w*FOOT-n*wide, { x, z } = groundAt(r, u, UP, 1), top = Math.round(n*high), seed = noise(n, 71), dim = n > HIS+1 ? 2 : 0;
