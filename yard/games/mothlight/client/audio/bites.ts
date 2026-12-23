@@ -202,14 +202,14 @@ const BY_FOE: Readonly<Record<string, Bitten>> = {
   moth_2_candle: as("wax", 0.72),
   moth_2_sexton: as("earth"),
   moth_3_drop: as("slap", 1.5), moth_3_crab: as("claw", 0.75), moth_3_gull: as("bill", 0.72), moth_3_angler: as("teeth", 0.66), moth_3_gloam: as("dark", 1.2), moth_3_urchin: as("quills"), moth_3_weight: as("iron", 0.75), moth_3_lamprey: as("teeth", 0.85),
-  moth_3_ray: as("slap", 0.66), moth_3_dial: as("iron", 1.5), moth_3_mourner: as("sung", 0.67), moth_3_nautilus: as("shell", 0.72), moth_3_jelly: as("star"), moth_3_last: as("dark", 0.8), moth_3_boss: as("dark", 0.9), moth_3_ring: as("star", 0.84),
+  moth_3_ray: as("slap", 0.66), moth_3_dial: as("iron", 1.5), moth_3_mourner: as("sung", 0.67), moth_3_nautilus: as("shell", 0.72), moth_3_fallen: as("stone", 0.62), moth_3_jelly: as("star"), moth_3_last: as("dark", 0.8), moth_3_boss: as("dark", 0.9), moth_3_ring: as("star", 0.84),
   moth_3_total: as("dark", 0.72), moth_3_lit: as("flame", 0.72), moth_3_light: as("stone", 0.72), moth_3_keeper: as("claw", 0.67), moth_3_rib: as("wood", 1.15), moth_3_heart: as("beat"), moth_3_whale: as("slap", 0.6),
 };
 /** The moves that strike with something else than the body they are of. */
 const BY_MOVE: Readonly<Partial<Record<Move, Bitten>>> = {
   wave: as("wave"), jet: as("wave", 1.2), launch: as("wave", 0.9), roll: as("wave", 0.8), wreck: as("wood", 0.8), topple: as("wood", 0.62), tacks: as("quills", 1.25), lash: as("sting"), barb: as("sting", 0.8), stars: as("star"), burn: as("flame", 1.2),
   maw: as("dark"), dark: as("dark", 0.8), doors: as("wood", 0.7), snuff: as("air", 0.8), breath: as("air", 0.75), beak: as("bill", 0.6), beads: as("staff", 1.6), kneel: as("stone", 0.8), penance: as("bell", 0.75), moths: as("bill", 1.4),
-  gutter: as("air", 0.62), flare: as("flame", 0.66), fills: as("earth", 0.8), knell: as("bell", 0.84),
+  gutter: as("air", 0.62), flare: as("flame", 0.66), fills: as("earth", 0.8), knell: as("bell", 0.84), springs: as("wave", 0.72), coldface: as("glass", 0.55), sickle: as("glass", 1.12), farside: as("stone", 0.7),
 };
 const SCREAMS: Readonly<Record<string, Bitten>> = { moth_1_gull: as("scream"), moth_2_gull: as("scream", 0.84), moth_3_gull: as("scream", 0.72) };
 

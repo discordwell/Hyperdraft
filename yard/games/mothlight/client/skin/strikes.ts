@@ -1491,8 +1491,126 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 760,
   },
+  // The sea itself, drawn up: it stands higher and higher on its way, smooth as glass, the moon's lane lying up its face.
+  springs: {
+    come(c, u) {
+      const g = c.spots.ground, v = into(u) * 0.55 + u * 0.45, x = mix(c.from[0] - 0.4, c.to.x + 0.35, v), high = (0.7 + 1.5 * c.power) * out(u * 1.6);
+      crest(c, x + 0.95, high * 0.6, 3, 0.75, SWELL, C.moon, -1, -1);
+      crest(c, x, high, 3.2, 1.05, SWELL, C.foam, 3, -1);
+      for (let i = 0; i < 9; i++) { const q = (i + 0.5) / 9, y = g + high * q * 0.86; c.pen.put("streak", x + 0.42 - 0.2 * q + 0.05 * sin(i * 2.7 + c.spots.time * 9), y, (0.5 - 0.3 * q) * (0.7 + 0.5 * rnd(i, 3)), 0.07, 0, C.pale, 0.75 * v); }
+      // What it lets go of falls up.
+      for (let i = 0; i < 12; i++) { const q = (u * 2.4 + rnd(i, 5)) % 1; c.pen.put("drop", x + 1.3 * (rnd(i, 6) - 0.35), g + high * 0.9 + 0.9 * q, 0.12, 0.06, 1.57, C.foam, 0.8 * (1 - q) * v); }
+      shine(c, [x, g + high], 2.2, 0.8, C.moon);
+      ripple(c, x, 240, 1);
+    },
+    land(c, ms) {
+      const p = ms / 620, g = c.spots.ground, x = c.to.x;
+      if (p < 1) crest(c, x + 0.1 - 1.3 * out(p), (0.7 + 1.5 * c.power) * (1 - soft(p)), 3.1, 1.05 * fade(p * 0.7), SWELL, C.foam, 3, -1);
+      splash(c, x + (c.k % 2 ? 0.25 : -0.15), ms, 1.5 + 1.1 * c.power, C.moon);
+      splash(c, x + (c.k % 2 ? -0.5 : 0.6), ms - 80, 0.9 + 0.8 * c.power, SWELL);
+      for (let i = 0; i < 14; i++) { const t = (ms - 26 * i) / 700; if (t > 0 && t < 1) c.pen.put("drop", x + 1.9 * (rnd(i, c.k + 3) - 0.5), g + 0.3 + 2.4 * t * t + rnd(i, 4), 0.2, 0.085, 1.57, i % 3 ? C.foam : C.moon, 0.9 * (1 - t)); }
+      struck(c, ms, 1 + 0.6 * c.power, C.moon);
+    },
+    lasts: 1100,
+  },
+  // It turns its face full on you, and that is all it does.
+  coldface: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] + 0.1, c.from[1] + 0.12], v = into(u) * 0.45 + u * 0.55, wide = (q: number) => (0.2 + 1.05 * q) * (0.35 + 0.65 * soft(u * 1.4));
+      c.sky.dark = max(c.sky.dark, 0.62 * soft(u * 1.6));
+      gather(c, a, part(u, 0, 0.5), 22, 2, C.moon);
+      c.pen.put("orb", a[0], a[1], 1.1 * soft(u * 2), 1.1 * soft(u * 2), 0, C.moon, 0.7);
+      if (v > 0.03) {
+        const line = trail(12, (q) => lerp(a, m, q * v));
+        c.pen.band(line, (q) => wide(q * v), C.deep, (q) => 0.5 * min(1, q * 5), "light", 1);
+        c.pen.band(line, (q) => wide(q * v) * 0.6, C.moon, (q) => 0.62 * min(1, q * 5), "light", 1);
+        c.pen.band(line, (q) => wide(q * v) * 0.2, C.white, (q) => 0.8 * min(1, q * 5), "light", 1);
+        // The air in it freezes.
+        for (let i = 0; i < 26; i++) { const q = rnd(i, 2) * v, p = lerp(a, m, q), off = (rnd(i, 3) - 0.5) * 1.7 * wide(q), glints = sin(c.spots.time * 21 + i * 2.1); c.pen.put(i % 4 ? "star" : "shard", p[0], p[1] + off, 0.2 + 0.16 * rnd(i, 4), 0.2 + 0.16 * rnd(i, 4), i, i % 3 ? C.white : C.moon, 0.5 + 0.5 * glints); }
+        shine(c, lerp(a, m, v), 3, 1.3, C.moon);
+        shine(c, a, 2.4, 1, C.moon);
+      }
+    },
+    land(c, ms) {
+      const m = mark(c), p = ms / 980, { x, y, size } = c.to, a: P = [c.from[0] + 0.1, c.from[1] + 0.12], g = c.spots.ground;
+      c.sky.dark = max(c.sky.dark, 0.62 * (1 - soft(p * 1.3)));
+      const line = trail(10, (q) => lerp(a, m, q)), holds = fade(ms / 420);
+      c.pen.band(line, (q) => 0.2 + 1.05 * q, C.deep, () => 0.5 * holds, "light", 1);
+      c.pen.band(line, (q) => (0.2 + 1.05 * q) * 0.55, C.moon, () => 0.75 * holds, "light", 1);
+      // Rime runs out over the water from where he stands, and up round him in spines; then they break.
+      const grown = out(ms / 170), gone = part(p, 0.42, 0.95);
+      for (let i = 0; i < 15 && gone < 1; i++) {
+        const f = (i - 7) / 7, h = size * (0.34 + 0.5 * rnd(i, 7)) * (1.15 - 0.7 * abs(f)) * grown, lean = f * 0.75, foot: P = [x + f * 0.62 * size, g - 0.04], tip: P = [foot[0] + sin(lean) * h, foot[1] + cos(lean) * h];
+        c.pen.band([foot, lerp(foot, tip, 0.5), tip], (q) => 0.13 * (1 - q * 0.96) * (0.7 + 0.6 * rnd(i, 8)), i % 2 ? C.moon : C.pale, (q) => (0.62 + 0.3 * q) * (1 - gone), "solid", 0.35);
+        c.pen.band([foot, tip], (q) => 0.03 * (1 - q), C.white, () => 0.9 * (1 - gone), "light", 0.8);
+      }
+      c.pen.put("ring", x, y, 1.4 + 2.6 * out(p * 1.6), 1.4 + 2.6 * out(p * 1.6), 0, C.pale, 0.9 * fade(p * 1.2), 1, 0.2);
+      scatter(c, "shard", [x, g + 0.5 * size], ms - 400, { n: 26, far: 1.5, size: 0.17, tint: C.moon, up: 1.3, fall: 4.4, life: 640, add: 0.4 });
+      scatter(c, "star", m, ms, { n: 18, far: 1.5, size: 0.22, tint: C.white, up: 0.5, fall: 0.4, life: 900 });
+      burst(c, m, ms, 1.5 + 0.7 * c.power, C.moon);
+      shine(c, m, 3.6, 1.8 * fade(ms / 620), C.moon);
+      struck(c, ms, 1.1 + 0.6 * c.power, C.moon);
+      ripple(c, x, ms, 1);
+    },
+    lasts: 1100,
+  },
+  // What is left of it, thrown: a sickle, its bright edge forward.
+  sickle: {
+    come(c, u) {
+      const m = mark(c), v = into(u) * 0.6 + u * 0.4, p = over([c.from[0] - 0.1, c.from[1] + 0.2], m, v, 0.5), size = 0.95 + 0.5 * c.power, turn = Math.PI + 0.5 - 1.1 * v;
+      c.sky.dark = max(c.sky.dark, 0.4 * soft(u * 1.5));
+      moonblade(c, p, size, turn, 1);
+      for (let i = 1; i < 5; i++) { const q = over([c.from[0] - 0.1, c.from[1] + 0.2], m, max(0, v - 0.06 * i), 0.5); moonblade(c, q, size, turn + 0.09 * i, 0.3 - 0.06 * i); }
+      shine(c, p, 1.9, 0.9, C.moon);
+      ripple(c, p[0], 260, 0.5);
+    },
+    land(c, ms) {
+      const m = mark(c), p = ms / 520;
+      c.sky.dark = max(c.sky.dark, 0.4 * (1 - soft(p)));
+      if (p < 0.6) moonblade(c, [m[0] - 0.9 * out(p * 2), m[1] - 0.25 * out(p * 2)], 1.1 + 0.5 * c.power, Math.PI - 0.6 - 0.9 * out(p * 2), 1 - p / 0.6);
+      slash(c, m, 2 + 0.7 * c.power, 2.5, ms, C.white);
+      slash(c, [m[0] + 0.1, m[1] - 0.12], 1.7 + 0.6 * c.power, 2.5, ms - 34, C.moon);
+      scatter(c, "shard", m, ms, { n: 14, far: 1.1, size: 0.13, tint: C.moon, up: 1, fall: 3.4, life: 600, add: 0.6 });
+      for (let i = 0; i < 5 && p < 1; i++) smoke(c, m[0] + (i - 2) * 0.28, m[1] - 0.2 + 0.5 * p, 0.8 + 0.6 * p, 0.6 * (1 - p), i, SHADOW);
+      struck(c, ms, 0.9 + 0.5 * c.power, C.moon);
+    },
+    lasts: 850,
+  },
+  // Its other side has never had a light on it. What lies in the hollow there comes over the water in lumps.
+  farside: {
+    come(c, u) {
+      const from: P = [c.from[0] + 0.35, c.from[1] + 0.1];
+      c.sky.dark = max(c.sky.dark, 0.7 * soft(u * 1.5));
+      for (let i = 0; i < 6; i++) smoke(c, from[0] + 0.5 * cos(i + u * 5), from[1] + 0.4 * sin(i * 1.7 + u * 4), 1.1 * soft(u * 2), 0.85, i, SHADOW);
+      for (let i = 0; i < 13; i++) {
+        const to: P = [c.to.x + 1.1 * (rnd(i, 2) - 0.5), c.to.y + 0.9 * (rnd(i, 3) - 0.45) * c.to.size], q = clamp(u * 1.3 - 0.3 * rnd(i, 4)), v = into(q) * 0.5 + q * 0.5, lift = 0.5 + 1.1 * rnd(i, 5), p = over(from, to, v, lift), size = 0.24 + 0.34 * rnd(i, 6);
+        if (q <= 0) continue;
+        c.pen.band(trail(7, (w) => over(from, to, max(0, v - 0.16 * (1 - w)), lift)), (w) => size * 0.42 * w, SHADOW, (w) => 0.8 * w, "smoke", 0);
+        c.pen.put("clod", p[0], p[1], size, size * 0.92, u * 7 + i, i % 3 ? SHADOW : VIOLET, 1, 0, rnd(i, 9));
+        c.pen.put("ring", p[0], p[1], size * 1.02, size * 0.95, 0, eyes(c), 0.5, 1, 0.12);
+      }
+      shine(c, over(from, mark(c), u, 0.9), 1.4, 0.5, eyes(c));
+    },
+    land(c, ms) {
+      const p = ms / 860, m = mark(c), g = c.spots.ground;
+      c.sky.dark = max(c.sky.dark, 0.7 * (1 - soft(p)));
+      for (let i = 0; i < 13; i++) { const t = (ms - 18 * i) / 420, x = c.to.x + 1.1 * (rnd(i, 2) - 0.5), y = c.to.y + 0.9 * (rnd(i, 3) - 0.45) * c.to.size; if (t > 0 && t < 1) { c.pen.put("clod", x + (rnd(i, 8) - 0.6) * 0.8 * t, mix(y, g, t * t), (0.3 + 0.24 * rnd(i, 6)) * (1 - 0.5 * t), 0.3 * (1 - 0.5 * t), i + t * 6, i % 3 ? SHADOW : VIOLET, 1, 0, rnd(i, 9)); c.pen.put("ring", x, y, 0.3 + 1.1 * out(t), 0.3 + 1.1 * out(t), 0, eyes(c), 0.55 * (1 - t), 1, 0.1); } }
+      for (let i = 0; i < 8 && p < 1; i++) { const a = i * 0.8 + p * 2; smoke(c, m[0] + cos(a) * (0.4 + 0.5 * p), m[1] + sin(a) * 0.45 + 0.3 * p, 1 + 0.6 * p, 0.85 * (1 - p), i, SHADOW); }
+      struck(c, ms, 1 + 0.6 * c.power, eyes(c));
+      splash(c, c.to.x + 0.1, ms - 40, 0.8 + 0.6 * c.power, VIOLET);
+    },
+    lasts: 950,
+  },
 };
-const SWELL = tint("#24598c"), SILT = tint("#1f3f4b"), SILT_LIT = tint("#7fa9b4"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2"), WAX = tint("#f3d9a0"), SOOT = tint("#77739a"), EARTH = tint("#a8653f"), LOAM = tint("#6b3f3a"), STEEL = tint("#6f83a6"), BRASS = tint("#ffb54a");
+/** The last of a moon, `turn` the way its edge looks. */
+function moonblade(c: Cut, [x, y]: P, size: number, turn: number, alpha: number) {
+  const on = (a: number, r: number, back: number): P => { const px = cos(a) * r - back, py = sin(a) * r; return [x + px * cos(turn) - py * sin(turn), y + px * sin(turn) + py * cos(turn)]; };
+  const edge = trail(24, (q) => on((q - 0.5) * 2.7, size * 0.62, 0.34 * size));
+  c.pen.band(edge, (q) => size * 0.34 * sin(q * Math.PI) ** 0.8, C.deep, () => 0.4 * alpha, "light", 1);
+  c.pen.sheet(trail(24, (q) => on((q - 0.5) * 2.7, size * (0.62 - 0.2 * sin(q * Math.PI)), 0.34 * size)), edge, C.moon, () => alpha, "solid", 0.2);
+  c.pen.band(edge, (q) => 0.045 * size * sin(q * Math.PI) ** 0.5, C.white, () => alpha, "light", 0.9);
+}
+const SWELL = tint("#24598c"), SILT = tint("#1f3f4b"), SILT_LIT = tint("#7fa9b4"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2"), WAX = tint("#f3d9a0"), SOOT = tint("#77739a"), EARTH = tint("#a8653f"), LOAM = tint("#6b3f3a"), STEEL = tint("#6f83a6"), BRASS = tint("#ffb54a"), SHADOW = tint("#221a44"), VIOLET = tint("#5a4a9a");
 /** A place on Grey Whiskers, out from its middle by so much of its size. */
 const upon = (c: Cut, dx: number, dy: number): P => { const size = c.spots.list.find((s) => s.foe && s.x === c.from[0])?.size ?? 2.1; return [c.from[0] + dx * size, c.from[1] + dy * size]; };
 /** Grey Whiskers' long whisker, `v` of the way to Pip, from over and from under by turns; its end curls till it is there. */

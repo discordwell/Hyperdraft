@@ -395,6 +395,25 @@ export const VOICES = {
       bell(d, 0.62, hz("D5"), 0.9, 0.5);
     }),
   ),
+  // The Fallen Moon: one low cold note that has no breath in it, glass singing far over it, and the sea drawn up a beach.
+  "voice.fallen": fx("effects", 2100, -7, 2, (s) =>
+    room(s, 1.4, 1100, -8, (d) => {
+      sung(d, 0, hz("D2"), 1.35, 210, 1.1, 0.94);
+      sung(d, 0.06, hz("A1"), 1.4, 170, 0.8, 0.94);
+      for (const [note, at, peak] of [["A5", 0.12, 0.26], ["D6", 0.4, 0.2], ["G6", 0.72, 0.11]] as const) warmth(d, at, hz(note), 0.3, 0.9, peak, 3);
+      d.burst({ at: 0.1, dur: 1.2, type: "bandpass", freq: 380, to: 1500, q: 0.7, attack: 0.95, peak: 0.55 });
+      thud(d, 0, 52, 0.4, 0.5);
+    }),
+  ),
+  // Everything stops, and is ice.
+  "cold.falls": fx("effects", 1300, -6, 2, (s) =>
+    room(s, 1, 3400, -10, (d) => {
+      d.burst({ at: 0, dur: 0.42, type: "bandpass", freq: 700, to: 4200, q: 0.9, attack: 0.38, peak: 0.7 });
+      d.grains({ at: 0.3, span: 0.5, count: 30, dur: [0.002, 0.008], freq: [2600, 7200], q: 3, db: [-17, -7], accel: 0.7 });
+      for (const [note, at] of [["D6", 0.36], ["A6", 0.4], ["D7", 0.46]] as const) lampglass(d, at, hz(note), 0.6, 0.34);
+      thud(d, 0.36, 62, 0.3, 0.7);
+    }),
+  ),
   // The Beadle's staff on the flags, and the beads on it.
   "voice.staff": fx("effects", 720, -6, 2, (s) =>
     room(s, 0.8, 1200, -11, (d) => {
@@ -725,6 +744,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_dial: as("voice.clock"),
   moth_3_mourner: as("voice.sob"),
   moth_3_nautilus: as("voice.rooms"),
+  moth_3_fallen: as("voice.fallen"),
   moth_3_jelly: as("voice.jelly", 0.84),
   moth_3_boss: as("voice.eclipse"),
   moth_3_ring: as("voice.ring"),
@@ -739,7 +759,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
 };
 
 /** The few moves that have a sound of their own, laid under the voice. */
-export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads", moth_2_candle_2: "fire.flung" };
+export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads", moth_2_candle_2: "fire.flung", moth_3_fallen_1: "cold.falls" };
 /** The clam's bite: its own voice, and the clap of it is the blow. */
 export const BITE = "moth_1_clam_0";
 /** Whose Block is planks: heard going on, and coming off. */

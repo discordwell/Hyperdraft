@@ -34,6 +34,7 @@ import { leech } from "./foes/leech.ts";
 import { master } from "./foes/master.ts";
 import { moonDrop } from "./foes/moondrop.ts";
 import { mourner } from "./foes/mourner.ts";
+import { fallen } from "./foes/fallen.ts";
 import { nautilus } from "./foes/nautilus.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
@@ -66,7 +67,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   ebb: { build: ebb, inside: true }, flow: { build: flow, inside: true }, abbot: { build: abbot, inside: true },
   candle: { build: candle, inside: true }, sexton: { build: sexton, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
-  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
+  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true }, fallen: { build: fallen, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
   whale: { build: whale, inside: true }, rib: { build: rib, inside: true, place: "belly" }, heart: { build: heart, inside: true, place: "belly" },
