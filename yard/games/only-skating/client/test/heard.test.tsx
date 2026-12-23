@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { ActionKey, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameAudio } from "../../../../packages/shell/src/game.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -15,6 +15,32 @@ import { CROWD_SOUNDS } from "../sounds.ts";
 
 const audio = client.audio as GameAudio<Shape>;
 
+const DECK = ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"] as const;
+type Asked = { readonly sound: string; readonly at: number };
+
+/** Every sound a fight asks for as its turns are played, each action by the start of its key, and when. */
+async function askedIn(state: ReturnType<typeof fightOf>, wants: readonly string[]): Promise<readonly Asked[]> {
+  const clock = new ManualClock();
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+  store.loadFixture(state as Shape["state"]);
+  store.settleNow();
+  const asked: Asked[] = [];
+  store.replayer.subscribe((d) => {
+    for (const b of d.beats) if (b.beat === "sound") asked.push({ sound: b.sound, at: d.at + (b.after ?? 0) });
+  });
+  for (const want of wants) {
+    const key = store.getSnapshot().legal.map((l) => String(l.key)).find((k) => k.startsWith(want));
+    expect(key, want).toBeDefined();
+    expect(store.press(key as ActionKey)).toBeNull();
+    for (let i = 0; i < 4000 && store.getSnapshot().shell.busy; i++) {
+      clock.advance(16);
+      if (i % 4 === 0) await Promise.resolve();
+    }
+    clock.advance(400);
+  }
+  return asked;
+}
+
 describe("the fight, heard", () => {
   // A level is added to the bus's: the crowd's were written the other way round, and three people cheering were 14 dB louder
   // than all of them.
@@ -24,29 +50,20 @@ describe("the fight, heard", () => {
   });
 
   it("asks for sounds there are: her tricks, the line's notes, a ride, their blows, and a landing with its way up to it", async () => {
-    const clock = new ManualClock();
-    const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
-    store.loadFixture(fightOf(game, fight("a1-first-boots"), ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"], { act: 1 }) as Shape["state"]);
-    store.settleNow();
-    const asked: (Pick<SoundAsk, "after"> & { readonly sound: string; readonly at: number })[] = [];
-    store.replayer.subscribe((d) => {
-      for (const b of d.beats) if (b.beat === "sound") asked.push({ sound: b.sound, at: d.at + (b.after ?? 0) });
-    });
-    for (const want of ["play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"]) {
-      const key = store.getSnapshot().legal.map((l) => String(l.key)).find((k) => k.startsWith(want));
-      expect(key, want).toBeDefined();
-      expect(store.press(key as ActionKey)).toBeNull();
-      for (let i = 0; i < 4000 && store.getSnapshot().shell.busy; i++) {
-        clock.advance(16);
-        if (i % 4 === 0) await Promise.resolve();
-      }
-      clock.advance(400);
-    }
+    const asked = await askedIn(fightOf(game, fight("a1-first-boots"), DECK, { act: 1 }), ["play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"]);
     for (const a of asked) expect(audio.sounds, a.sound).toHaveProperty([a.sound]);
     const names = new Set(asked.map((a) => a.sound));
     for (const id of ["board.pop", "board.down", "line.note", "board.push", "foes.boots", "foe.comes.2", "land.breath"]) expect(names, id).toContain(id);
     // The way up ends as the blow lands.
     const rise = asked.find((a) => a.sound.startsWith("land.rise"))!, hit = asked.find((a) => a.sound.startsWith("land.hit"))!;
     expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms - hit.at)).toBeLessThanOrEqual(20);
+  });
+
+  // The least blow that ends her was heard as the least blow, and nothing at all until the page after it.
+  it("hears her go down as the blow that ends her lands, and once", async () => {
+    const asked = await askedIn(fightOf(game, fight("a1-first-boots"), DECK, { act: 1, hp: 4 }), ["endTurn:ride"]);
+    const blow = asked.find((a) => a.sound === "her.hurt.3")!, falls = asked.filter((a) => a.sound === "her.falls");
+    expect(falls).toHaveLength(1);
+    expect(falls[0]!.at - blow.at).toBeLessThan(400);
   });
 });
