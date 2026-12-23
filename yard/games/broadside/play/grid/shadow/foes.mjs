@@ -55,7 +55,7 @@ function shoot(s, f) {
   }
   const ice = K.throws && f.thrown++ < K.throws ? K.ice : 0, stops = stopper(s, f)
   if (stops) { say({ t: 'shot', id: fid(f), cells: [], at: [stops.x, stops.y] }); hurt(s, stops, ice || K.hits, fid(f)); return }
-  let lines = lineOf(f, grid(s)); if (!K.both && lines.length > 1) lines = [lines.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0]]
+  let lines = lineOf(f, grid(s)).filter((l) => l.v !== 3 && !(l.v >= 55 && l.v < 70)); if (!K.both && lines.length > 1) lines = [lines.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0]]
   for (const { v, x, y, cells } of lines) {
     say({ t: 'shot', id: fid(f), cells, at: v ? [x, y] : null })
     if (v === 1) hitHer(s, x, y, f.face, ice || K.hits, fid(f), { ice })
@@ -83,14 +83,14 @@ export function tight(s) {
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` })
     for (const p of s.ships.slice()) if (p.bay === null && c.cells.some(([x, y]) => x === p.x && y === p.y)) hurt(s, p, c.n, `f${c.by}`)
     if (!at) continue
-    const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
+    const { n } = c; if (s.him) { hitHer(s, ...at, (s.face + (B.dirs[s.face][0] * (at[0] - s.x) + B.dirs[s.face][1] * (at[1] - s.y) > 0 ? 2 : 0)) % 4, n, `f${c.by}`); continue } s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
 }
 
 // ---------------------------------------------------------------- they go, and aim
 /** Whoever has come to lie on a mine sets it off. */
 export function trips(s, f) {
-  for (const p of s.torps.filter((q) => q.kind === 'mine')) if (s.foes.includes(f) && s.torps.includes(p) && cellsOf(f).some(([x, y]) => x === p.x && y === p.y)) {
+  for (const p of s.torps.filter((q) => q.kind === 'mine' && (q.mine || !s.him))) if (s.foes.includes(f) && s.torps.includes(p) && cellsOf(f).some(([x, y]) => x === p.x && y === p.y)) {
     const K = CARDS[p.card ?? 'mine']; sunk(s, p, 'spent'); reach(s, f, p.n, 'mine', [p.x, p.y]); if (K.holds && s.foes.includes(f)) { f.held = Math.max(f.held, K.holds); say({ t: 'state', id: fid(f), is: 'held' }) }
   }
 }

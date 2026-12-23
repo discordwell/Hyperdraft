@@ -214,3 +214,9 @@ export const FIGHTS = Object.entries(plain).map(([id, f]) => ({ id: `road.${id}`
 export const FIRST = ['channel', 'old', 'tail'], TRADES = [['row', 'behind', 'breaker'], ['open', 'boats', 'reach'], ['pocket', 'ferry', 'frozen']]
 export const HARD = ['laden', 'berth', 'lines']
 export const LAST = ['wall', 'works']
+
+/** The matches: a captain in the other chair, by the same rules (../../../duel.md). Names, decks and tempers are the foes' hand's; this first one is here so that a match can be played. at: ahead of her, to her starboard, face against hers. */
+const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
+export const MATCHES = [
+  { id: 'match.first', name: 'The First Match', about: 'A captain with the same ship and the same cards.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 3, bombers: 1, torpedo: 3, gun: 3 }), parts: [], temper: 'plain', at: [17, 5, 2] }, foes: [] },
+]
