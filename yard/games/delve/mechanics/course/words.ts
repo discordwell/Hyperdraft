@@ -284,8 +284,8 @@ function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say:
   let alone = false;
   for (const op of inOrder(ops)) {
     if (idleAt(op, say.own)) continue;
-    const turned = before === null || !alone ? null : hitFirst(before, op, say);
-    const added = before === null || turned !== null ? null : addedTo(before, op, say);
+    const turned: string | null = before === null || !alone ? null : hitFirst(before, op, say);
+    const added: string | null = before === null || turned !== null ? null : addedTo(before, op, say);
     if (turned !== null) out.splice(-1, 1, cap(turned));
     else if (added === null) out.push(cap(opText(op, tier, t, say)));
     else out.push(`${out.pop()!}${added}`);
