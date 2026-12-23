@@ -12,6 +12,7 @@ import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { late } from "./skin-paint.ts";
+import { animal } from "./stand.ts";
 
 /** A blow where it has landed: which way it went, how hard, and how long the water stood still for it. */
 export type Contact = Pt & { readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
@@ -45,7 +46,7 @@ const STRIKES: Readonly<Record<string, Strikes>> = {
   thresher: "sweeps",
   gannets: "own", holdfast: "own",
 };
-export const strikesOf = (art: string): Strikes => STRIKES[art] ?? "darts";
+export const strikesOf = (art: string): Strikes => STRIKES[animal(art)] ?? "darts";
 
 /** How long a contact, and a mark, are seen. */
 const SEEN = 0.7;
@@ -157,6 +158,8 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, l: LaneNow | un
   const q = reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? "darts" : strikesOf(by.art);
+  // What the blow before it took makes room for it.
+  if (n > 0) for (const d of s.drops) if (d.hard !== undefined && Math.abs(d.x - p.x) < 90 && Math.abs(d.y - p.y) < 46) d.y -= 40;
   if (n > 0) s.drops.push({ x: p.x + 10, y: p.y - 22, s: `−${n}`, good: !hers, age: 0, hard: k });
   if (l !== undefined && on === null) Object.assign(l, { done: true, surge: -1, came: 0 });
   const stroke = (now.stroke = {});

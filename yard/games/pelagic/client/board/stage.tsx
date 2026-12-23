@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { depthOf } from "../../skin/places.ts";
@@ -75,6 +76,7 @@ export function WaterStage(props: StageProps) {
 
     const telling = (): boolean => replay.progress() !== null;
     const draw = (): void => {
+      end.drew();
       const p = latest.current;
       const s = live.scene;
       const now = time.now();
@@ -143,6 +145,8 @@ export function WaterStage(props: StageProps) {
         p.onPresent(ids);
       }
     };
+    // Once a frame, at its end: a blow is seen in the frame its number changes in, not in the next.
+    const end = frameEnd(draw);
     live.onStage(() => {
       if (latest.current.frozen) draw();
     });
@@ -162,6 +166,7 @@ export function WaterStage(props: StageProps) {
         for (const b of d.beats) s.play(b, d.dur / (factor || 1) / 1000);
       }
       if (latest.current.frozen) draw();
+      else end.ask();
     });
     draw();
     latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
@@ -171,7 +176,7 @@ export function WaterStage(props: StageProps) {
       if (s !== null && !(latest.current.frozen && latest.current.holding?.() !== true)) {
         const quick = s.hand !== null || replay.progress() !== null || s.moving() || s.clock - s.touched < 1.2;
         if (quick || clock.now() - shown >= IDLE_MS) {
-          draw();
+          end.ask();
           shown = clock.now();
         }
       }

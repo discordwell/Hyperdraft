@@ -456,7 +456,7 @@ export function strand(A: Pt, B: Pt, o: { readonly sag?: number; readonly wave?:
 const LIMP = { skin: "#dfe4cd", shade: "#b3bba4", dot: "#a8a59a" } as const;
 
 /** The line itself, cased in the animals' own ink; what is on it draws apart as it stretches. `limp`: its thrower dies of this. */
-export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind: Arm, alpha = 1, bright = 0, limp = false): void {
+export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind: Arm, alpha = 1, bright = 0, limp = false, /** How much broader its end is than the arm before it. */ club = 3.2): void {
   if (alpha < 0.02) return;
   const K = limp ? { ...ARMS[kind], ...LIMP } : ARMS[kind];
   const n = pts.length;
@@ -465,7 +465,7 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
     const b = pts[Math.min(n - 1, i + 1)]!;
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const u = i / (n - 1);
-    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.7, u)) * lerp(0.42, 1, smooth(0, 0.1, u)) + (kind === "feeler" ? 0 : 3.2 * smooth(0.8, 0.97, u))) * K.thick) / 2 };
+    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.7, u)) * lerp(0.42, 1, smooth(0, 0.1, u)) + (kind === "feeler" ? 0 : club * smooth(0.8, 0.97, u))) * K.thick) / 2 };
   });
   const body = new Path2D();
   way.forEach(({ q, nx, ny, w }, i) => (i > 0 ? body.lineTo(q.x + nx * w, q.y + ny * w) : body.moveTo(q.x + nx * w, q.y + ny * w)));
@@ -473,6 +473,9 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
   body.closePath();
   body.moveTo(pts[0]!.x + way[0]!.w, pts[0]!.y);
   body.arc(pts[0]!.x, pts[0]!.y, way[0]!.w, 0, TAU);
+  const end = way[n - 1]!;
+  body.moveTo(end.q.x + end.w, end.q.y);
+  body.arc(end.q.x, end.q.y, end.w, 0, TAU);
   g.save();
   g.globalAlpha *= alpha;
   g.lineJoin = "round";

@@ -127,19 +127,26 @@ export function paintLimb(g: G, s: Scene): void {
   const root: Pt = { x: a.x - a.w * 0.12 * (a.f < 0 ? 1 : -1), y: a.y + a.h * 0.08 };
   const first = along(way, 0);
   const lead = Math.hypot(first.x - root.x, first.y - root.y);
-  const n = 44;
-  const pts = Array.from({ length: n + 1 }, (_, i): Pt => {
-    const at = (i / n) * (lead + q.tip) - lead;
-    const w = Math.sin(Math.PI * (i / n)) * 9 * Math.sin(i * 0.42 - s.clock * 16);
-    if (at >= 0) {
-      const p = along(way, at);
-      return { x: p.x - p.dy * w, y: p.y + p.dx * w };
-    }
-    const u = 1 + at / lead;
-    return { x: lerp(root.x, first.x, u), y: lerp(root.y, first.y, u ** 1.7) + w };
-  });
+  const kind = armOf(a.art);
   const thick = clamp(q.l.way.wide / 24, 0.8, 1.7);
-  tentacle(g, pts, 30 * thick, 15 * thick, armOf(a.art));
+  const n = 44;
+  // An arm goes alone; threads go several together, each on its own wave, and close on one another where they sting.
+  const strands = kind === "thread" ? [-1, 1, 0] : [0];
+  for (const side of strands) {
+    const pts = Array.from({ length: n + 1 }, (_, i): Pt => {
+      const u = i / n;
+      const at = u * (lead + q.tip + 26 * smooth(0, 200, q.tip)) - lead;
+      const w = Math.sin(Math.PI * u) * ((strands.length > 1 ? 7 : 9) * Math.sin(i * 0.42 - s.clock * 16 + side * 2.1) + side * 13);
+      if (at >= 0) {
+        const p = along(way, at);
+        return { x: p.x - p.dy * w, y: p.y + p.dx * w };
+      }
+      const v = 1 + at / lead;
+      return { x: lerp(root.x + side * a.w * 0.12, first.x, v), y: lerp(root.y, first.y, v ** 1.7) + w };
+    });
+    if (strands.length > 1) tentacle(g, pts, (side === 0 ? 17 : 11) * thick, (side === 0 ? 10 : 6) * thick, kind);
+    else tentacle(g, pts, 28 * thick, 13 * thick, kind, 1, 0, false, 13 * thick);
+  }
 }
 
 /** Everything of the blows that goes over the animals. */
