@@ -306,8 +306,8 @@ type Said =
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; it has just got up; it is going down. */
-  | "stops" | "fed" | "fresh" | "fallen";
+  /** It has lost its move; it has just fed; it has just gained Block; it has just got up; it is going down. */
+  | "stops" | "fed" | "braced" | "fresh" | "fallen";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;

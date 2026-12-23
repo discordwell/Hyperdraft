@@ -3,7 +3,7 @@
 // off it again. Down the slip, it launches itself.
 
 import type { Build, Finish, Paint, Part } from "./kit.ts";
-import { TAU, bronze, clamp, fade, gold, ink, ivory, max, mix, ramp, red, sides, silver, times } from "./kit.ts";
+import { EYES, TAU, bronze, clamp, fade, gold, ink, ivory, max, mix, ramp, red, sides, silver, times } from "./kit.ts";
 
 const { sin, cos, abs, sign, PI } = Math;
 /** Block to a plank. */
@@ -114,22 +114,22 @@ export const shipwright: Build = (kit) => {
     return { plank, x: lies * sin(round), y: high, z: 0.92 * lies * cos(round), round, tilt: -slope * 0.8, askew };
   });
 
-  kit.moves(({ time, wind, strike, hit, move, blow, tell }) => {
+  kit.moves(({ time, wind, strike, hit, move, tell }) => {
     const has = tell("block"), fallen = tell("fallen"), slip = move === 2 ? strike : 0;
-    let busy = 0;
     planks.forEach(({ plank, x, y, z, round, tilt, askew }, i) => {
       const off = max(1 - clamp(has - EACH * i), ramp(fallen, 0.05 * (i % 5), 0.8)), way = i % 2 ? 1 : -1;
-      busy = max(busy, sin(PI * off));
       plank.visible = off < 0.98;
       plank.position.set(x + (sin(round) * 20 + way * 14) * off, y + 12 * off - 30 * off * off, z + 30 * off);
       plank.rotation.set(tilt - 1.2 * off, round, askew + 2.4 * way * off);
       plank.scale.setScalar(plank.visible ? 1 - 0.5 * off * off : 0.001);
     });
-    // It nails on whatever goes on, and now and then gives what is there another knock.
-    const fuss = has < 1 ? 0 : ramp(sin(time * 0.8), 0.55, 0.8), knock = max(busy * (1 - clamp(hit * 2)), fuss * (move < 0 ? 1 : 0)), beat = knock * abs(sin(time * 7));
+    // It nails on whatever goes on, quick knocks one after another, and now and then gives what is there a slower one.
+    const braced = tell("braced"), fuss = has < 1 || move >= 0 ? 0 : ramp(sin(time * 0.8), 0.55, 0.8), knock = max(braced, fuss) * (1 - clamp(hit * 2)), beat = knock * abs(sin(time * (braced > 0 ? 26 : 7)));
     const high = tell("next0") * (1 - knock), breath = sin(time * 1.5), swing = move === 0 || move === 1 ? strike : 0, back = move === 0 || move === 1 ? wind : 0;
-    near.rotation.set(0, knock + 0.35 * swing + 0.5 * slip, 0.16 - 0.3 * high - 0.06 * breath + 0.1 * knock - 0.7 * back + 0.05 * swing + 0.4 * hit + 0.8 * fallen - 0.5 * slip);
-    hand.rotation.set(0.5 * knock, 0, 0.62 - 0.1 * high + 0.05 * sin(time * 1.5 + 0.7) - knock * (0.9 + 0.7 * beat) - 0.1 * back + 1.05 * swing + 0.5 * hit + 0.6 * fallen + 0.4 * slip);
+    near.rotation.set(0, knock + 0.35 * swing + 0.5 * slip, 0.16 - 0.3 * high - 0.06 * breath + 0.62 * knock - 0.7 * back + 0.05 * swing + 0.4 * hit + 0.8 * fallen - 0.5 * slip);
+    hand.rotation.set(0.5 * knock, 0, 0.62 - 0.1 * high + 0.05 * sin(time * 1.5 + 0.7) - knock * (0.55 + 0.95 * beat) - 0.1 * back + 1.05 * swing + 0.5 * hit + 0.6 * fallen + 0.4 * slip);
+    // Tipped over, one eye is behind the other: they would burn the head out.
+    kit.lamps[EYES]! *= 1 - 0.85 * slip;
     const plankUp = tell("next1") * (1 - (move === 1 ? strike : 0));
     far.rotation.set(0, -0.3 * plankUp - 0.2 * slip, 0.75 * plankUp + 0.05 * breath - 0.4 * hit - 0.6 * fallen + 0.5 * wind);
     spare.visible = plankUp > 0.02; spare.scale.setScalar(max(0.001, plankUp)); spare.rotation.set(0, -0.2, 1.25 - 0.5 * plankUp + 0.06 * breath);
@@ -138,7 +138,7 @@ export const shipwright: Build = (kit) => {
     head.position.set(-2 - 6 * spit, 36 + 0.8 * breath - 3 * hit - 5 * tell("next2") * (1 - slip) - 6 * fallen, 3 + 3 * spit);
     jaw.position.y = -4 - 2.6 * max(spit, slip, swing * 0.7) - 1.2 * hit;
     nails.scale.setScalar(max(0.001, (1 + 0.45 * full) * (1 - spit) * (1 - 0.6 * hit))); nails.rotation.z = 0.12 * sin(time * 2.2) + 0.2 * sin(time * 9) * full * 0.4;
-    pencil.rotation.z = 0.05 * sin(time * 3) - 0.3 * strike; eyes.position.x = -1.2 * abs(sin(time * 0.6)); void blow;
+    pencil.rotation.z = 0.05 * sin(time * 3) - 0.3 * strike; eyes.position.x = -1.2 * abs(sin(time * 0.6));
     tail.rotation.z = 0.1 * sin(time * 1.5) + 0.16 * wind - 0.2 * strike + 0.25 * hit; tail.rotation.y = 0.14 * sin(time * 1.1);
     fin.rotation.z = 0.05 * sin(time * 1.5 + 1) + 0.14 * hit;
   });
@@ -146,7 +146,7 @@ export const shipwright: Build = (kit) => {
   body.rotation.order = "ZXY";
   kit.stance = ({ time, wind, strike, hit, move, tell }) => {
     const slip = move === 2 ? strike : 0, crouch = tell("next2") * (1 - slip), blow = move === 2 ? 0 : strike, fallen = tell("fallen"), roll = sin(time * 1.3);
-    body.rotation.set(0.05 - 0.05 * wind, -0.33 + 0.035 * sin(time * 0.9) - 0.9 * slip - 0.12 * blow, 0.02 * roll * (1 + 1.6 * crouch) - 0.1 * wind - 0.09 * crouch + 0.2 * blow + 1.3 * slip - 0.14 * hit - 0.5 * fallen);
+    body.rotation.set(0.05 - 0.05 * wind, -0.33 + 0.035 * sin(time * 0.9) - 0.62 * slip - 0.12 * blow, 0.02 * roll * (1 + 1.6 * crouch) - 0.1 * wind - 0.09 * crouch + 0.2 * blow + 1.3 * slip - 0.14 * hit - 0.5 * fallen);
     body.position.set(4 * wind - 9 * blow - 12 * slip + 3 * hit, 0.9 * abs(sin(time * 1.5)) - 2 * crouch - 10 * slip, 0);
     body.scale.set(1 + 0.012 * roll + 0.03 * crouch, 1 - 0.012 * roll - 0.05 * crouch + 0.04 * wind * (1 - crouch), 1);
   };

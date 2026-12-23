@@ -639,7 +639,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.rising = [];
       for (const e of es.enc.enemies) e.justIn = false;
     },
-    // As much, and not half: with half, a player who took no notice of it lost 2 health more than one who did; with as much, 24 (test players, 2026-12-23).
+    // As much, and not half: with half, a player who took no notice of it lost 2 health more than one who did; with as much, 26 (test players, 2026-12-23).
     blockGained(es, _s, n) {
       for (const e of es.enc.enemies) if (traitOf(es, e, "nails") !== undefined) addBlock(es, { unit: "enemy", uid: e.uid }, n);
     },

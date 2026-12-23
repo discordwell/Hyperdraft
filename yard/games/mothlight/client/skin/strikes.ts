@@ -871,11 +871,11 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
   // A hull let go: the water stands up on both sides of it all the way to Pip, and breaks over him.
   launch: {
     come(c, u) {
-      const x = mix(c.from[0] + 0.3, c.to.x + 0.7, into(u) * 0.6 + u * 0.4), h = (0.45 + 0.85 * c.power) * out(u * 2.4), g = c.spots.ground;
+      const x = mix(c.from[0] - 0.2, c.to.x + 0.5, into(u) * 0.5 + u * 0.5), h = (0.45 + 0.85 * c.power) * out(part(u, 0.2, 0.65)), g = c.spots.ground;
       crest(c, x + 0.5, h * 0.8, 2, 0.7, C.deep, C.foam, -1, -1);
-      c.pen.band(trail(14, (q) => [mix(x + 0.2, c.from[0] + 0.7, q), g + 0.05 * sin(q * 17 + u * 9)]), (q) => 0.09 * (1 - 0.4 * q) * u, C.foam, (q) => 0.75 * (1 - q), "water", 0.5);
+      c.pen.band(trail(14, (q) => [mix(x + 0.2, c.from[0] + 0.7, q), g + 0.05 * sin(q * 17 + u * 9)]), (q) => 0.09 * (1 - 0.4 * q) * h, C.foam, (q) => 0.75 * (1 - q), "water", 0.5);
       crest(c, x, h * 0.62, 1.5, 0.95, C.sea, C.foam, 3, -1);
-      scatter(c, "drop", [x - 0.2, g + 0.5 * h], u * 420, { n: 12, far: 0.7, size: 0.09, tint: C.foam, up: 2, fall: 4.4, life: 520, way: 2.4, spread: 1.4 });
+      if (h > 0) scatter(c, "drop", [x - 0.2, g + 0.5 * h], u * 420, { n: 12, far: 0.7, size: 0.09, tint: C.foam, up: 2, fall: 4.4, life: 520, way: 2.4, spread: 1.4 });
       ripple(c, x, 200, 0.9);
     },
     land(c, ms) {
