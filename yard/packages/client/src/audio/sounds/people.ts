@@ -60,13 +60,15 @@ export const PEOPLE = {
     coin(s, 0.36, 1500, 0.12);
     coin(s, 0.47, 1430, 0.08);
   }, 2),
-  // Somebody the room has been waiting for.
-  "boss.step": fx(1500, -3, (s) => {
+  // Somebody the room has been waiting for: three steps in the dark, 260 ms apart, each nearer, and a low note as there is light on him.
+  "boss.step": fx(2500, -3, (s) => {
     const hall = room(s, { long: 1.3, wet: 0.6, bright: 1300, near: 0.024 });
-    boot(hall, 0, 1.3);
-    push(hall, 0, 90, 36, 0.3, 1);
-    bass(hall, 0.02, 55, 1.2, 0.7);
-    bass(hall, 0.02, 58.3, 1.2, 0.3);
+    for (const [i, loud] of [0.55, 0.8, 1.3].entries()) {
+      boot(hall, 0.26 * i, loud);
+      push(hall, 0.26 * i, 90, 36, 0.24, 0.75 * loud);
+    }
+    bass(hall, 0.78, 55, 1.5, 0.75);
+    bass(hall, 0.78, 58.3, 1.5, 0.3);
   }, 2),
   "boss.end": fx(2800, 0, (s) => {
     const hall = room(s, { long: 1.8, wet: 0.6, bright: 1300, near: 0.03 });
