@@ -3,6 +3,7 @@
 // no surface of its own, and paper or enamel with something drawn on it.
 
 import * as T from 'three';
+import { lettered } from './lettering.ts';
 import { box, canvas, cord, egg, loft, mesh, plate, rod, soot, type Paint, type Pt, type XY } from './materials.ts';
 import { P, random } from './palette.ts';
 
@@ -112,6 +113,7 @@ const STROKES: Readonly<Record<string, readonly (readonly number[])[]>> = {
 /** Words in paint on a face at `z`, `h` high, from their middle; a stroke is `thick` wide. */
 export function letters(p: Group, dye: Paint, words: string, x: number, y: number, z: number, h: number, thick = h*.17): void {
   const u = h/6, step = 5.6*u, from = x-(words.length*step-1.6*u)/2;
+  lettered(p, x, y, z, words.length*step-1.6*u, h);
   [...words].forEach((c, i) => {
     for (const line of STROKES[c] ?? []) for (let j = 2; j<line.length; j += 2) {
       const a = line[j-2]!*u, b = line[j-1]!*u, d = line[j]!*u, e = line[j+1]!*u;
