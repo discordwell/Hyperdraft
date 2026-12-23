@@ -187,12 +187,12 @@ const HALT = 0.09;
 const SHAKES = 7;
 /** So many milliseconds the board takes to go out. */
 const EBBS = 260;
-/** How much lower than the others a great one hangs, and how far left of its middle what is said of it stands. */
 /** Seconds from one jerk of a great one in her hands to the next. */
 const JERKS = 2.9;
 /** How far a great one leans down over her as it comes. */
 const LEANS = 92;
-const LOW = 24, BESIDE = 172;
+/** How much lower than the others a great one hangs, and how far left of its middle and over it what is said of it stands. */
+const LOW = 24, BESIDE = 196, OVER = 110;
 /** Seconds from the first to the last of her hands as a turn's end goes over her from left to right; for how long each of them draws back, and comes. */
 const SWEEP = 0.28, GOES = 0.2, COMES = 0.24;
 /** They strike from where they are: what they strike with goes all the way. */
@@ -536,7 +536,7 @@ export class Stage {
   /** Where a ship's number stands: off its hull, in one line with its catch, which stands on the top of its ring; what this turn leaves of it is between the two, what it burns is under it. All of that lay on the ship, and with two hands on it there was no ship left (asked for so, 2026-12-23). Before a rib it is over its shoulder, for the bows point down to the left. What is no ship has it in its middle. */
   private mark(f: Foe): Spot {
     const r = this.radius(f.id), p = this.nudged(f), out = this.leftOf(f);
-    if (out !== null && this.great(f)) return { x: p.x - BESIDE * this.z, y: p.y - 66 * this.z };
+    if (out !== null && this.great(f)) return { x: p.x - BESIDE * this.z, y: /* its name too stands over the fingers of the hands on it (asked for so, 2026-12-23) */ Math.max(this.bar + 26 * this.z, p.y - OVER * this.z) };
     if (out !== null) return { x: p.x - out * this.z, y: Math.max(this.bar + 26 * this.z, p.y - r - 11 * this.z) };
     if (DRAWN.has(f.kind)) return p;
     return f.kind.startsWith("turret") ? { x: p.x + r * 0.36, y: p.y - r * 0.5 } : this.inRow(f) ? { x: p.x - r * 0.72, y: Math.max(p.y - r * 0.8, this.catchAt(f).y + (this.phone ? 33 : 27) * this.z) } : { x: p.x - r * 0.56, y: p.y - r * 0.66 };
@@ -592,7 +592,7 @@ export class Stage {
   /** The ship that this is, where each hand on a ship has a place of its own. */
   private grasped(id: string | null): Foe | undefined { const f = this.o.her.grasps === true ? foeOf(this.view as Fight, id) : undefined; return f === undefined || DRAWN.has(f.kind) ? undefined : f; }
   /** From the middle of a ship to its bow. Until it has been drawn, and where its weapon is made fast elsewhere, where all bows are: on the left, and down. */
-  private keel(f: Foe): Spot { const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
+  private keel(f: Foe): Spot { const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); /* the bow of a great one is high over its middle: along that line the last hand lay beside its hull */ if (this.great(f)) return { x: -far, y: -0.085 * far }; return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
   /** How this hand holds the ship it is on. The hands lie along the hull in the order they are in, and each has the next of the places from left to right: in any other order two of them changed places without end, and lay on one another in the middle (asked for so, 2026-12-23). */
@@ -664,6 +664,12 @@ export class Stage {
       at.set(f.id, f.rib !== null && moved(f) ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 - (this.trial ? /* on trial it is held over her back, so that the ribs are free and the hands reach up to it */ 0.15 * r + 104 * this.k : 0) + lower(f) } : { x: x + r, y: Math.min(y + r * (this.phone ? 0.2 : 0.24) + (caught ? (this.o.her.rests === true ? 116 : 34) * this.k : this.great(f) ? LOW * this.z : 0), caught && this.trial && !this.great(f) ? (this.o.her.under(x + r)?.y ?? Infinity) - (HELD + /* the more hands, the higher: they need the room below it */ 32 * Math.max(0, Math.min(6, handsOn(v, f.id).length) - PLACED)) * this.k : Infinity) + sway });
       x += 2 * r + gap;
     });
+    // Before a rib a ship hangs as high as those over it leave room, so that her arms can stand under it (asked for so, 2026-12-23).
+    if (this.trial) for (const f of off) {
+      const p = at.get(f.id) as Spot; if (f.rib === null || !moved(f) || this.great(f)) continue;
+      const low = off.flatMap((o) => { const q = at.get(o.id) as Spot, r = this.bulk(o), near = r + this.bulk(f), dx = p.x - q.x; return o === f || (o.rib !== null && moved(o)) ? [] : this.great(o) ? (dx > -near ? [q.y + (dx < near ? 1 : /* its hull goes up from there */ -0.2) * r] : []) : Math.abs(dx) < near + 20 * this.k ? [q.y + r + 34 * this.k] : []; });
+      at.set(f.id, { x: p.x, y: Math.min(p.y, Math.max(p.y - 84 * this.k, ...low.map((y) => y + this.bulk(f) + 26 * this.k))) });
+    }
     // While a hand is up nothing that could take it moves.
     if (this.grab !== null) for (const f of off) { const p = this.still.get(f.id); if (p !== undefined && !moved(f) && f.id !== this.grab.id && at.has(f.id)) at.set(f.id, { ...p }); }
     // The ship on the cable is hauled in with it.
@@ -2470,7 +2476,7 @@ export class Stage {
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
       // On a ship it holds the place on the hull that is its own, and its number stands on its wrist.
       const g = on === null ? null : this.grip(v, a), free = this.z * Math.min(38, 25 + 1.6 * a.grip), size = g === null ? this.palm(a.id) : free + (this.palm(a.id) - free) * next, hull = on !== null && this.hung(v, a.on) !== null && handsOn(v, a.on as string)[0] === a ? { ...on, hull: "box" as const } : g === null || on === null ? on : { ...on, ...this.onPlates(a.on as string, on, g.at), r: g.thick, hull: g.under ? "under" as const : "over" as const };
-      if (!this.pushing.has(a.id) && Math.hypot(p.x - slot.x, p.y - slot.y) < 40 * this.k) this.pushed.delete(a.id); const pushes = this.pushed.has(a.id);
+      const goes = this.home.get(a.id) ?? slot; if (!this.pushing.has(a.id) && Math.hypot(p.x - goes.x, p.y - goes.y) < 90 * this.k) this.pushed.delete(a.id); const pushes = this.pushed.has(a.id);
       const below = this.guards(v, a), gone = g === null || hull === null ? 0 : (g.number - g.palm) * next, far = hull === null ? 1 : Math.hypot(hull.x - p.x, hull.y - p.y) || 1, palm = gone === 0 || hull === null ? p : { x: p.x + ((hull.x - p.x) / far) * gone, y: p.y + ((hull.y - p.y) / far) * gone };
       return { id: a.id, ...look, ...(this.trial ? { part: a.card, close: this.close() } : {}), ...(sits === null ? {} : { arm: sits.kind }), root: below ? { x: p.x + BELLY.x * this.k, y: rib.y + BELLY.y * this.k } : side ?? { x: near, y: low }, ...(below ? { below, out: { x: 0, y: 0 } } : side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm, on: hull, ...(many > PLACED && this.trial ? { crowd: true } : {}), ...(this.trial && slips.has(a.id) && a.on !== null && !dragged ? { loose: true } : {}), ...(fist ? { fist } : {}), ...(g?.slim === true ? { round: true } : {}), ...(pushes ? { pushes } : {}), size: size * (1 - 0.2 * this.trailed.how) * (0.35 + 0.65 * this.come(a.id)) * (1 + (this.phone ? 0.05 : 0.12) * (benched(a) ? 0 : this.risen(a))) * (1 + 0.1 * Math.max(0, this.widens.get(a.id) ?? 0)) * (1 + 0.1 * Math.max(0, this.clasps.alone(a.id) ? this.pressing(a) : 0)), spread: Math.max(0, this.widens.get(a.id) ?? 0, benched(a) ? 0 : (this.phone ? 0.3 : 0.75) * this.risen(a)), shut: this.closes(a.id) + 0.85 * Math.max(0, -(this.widens.get(a.id) ?? 0)) + next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.pressing(a))), tremble: slips.has(a.id) || this.pushing.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, strains(a), Math.min(1, 0.7 * this.pressing(a))), ...this.wilts(a.id, a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged || this.off.has(a.id) ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
     };
