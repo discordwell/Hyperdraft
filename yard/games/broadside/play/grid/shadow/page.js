@@ -237,7 +237,7 @@ const BESIDE = [1.35, 2.1] // spaces from his bay to its line: past his rail, an
 function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   const his = tone === THEIRS, asked = t.focus === (his ? 'him' : 'me') || !his && t.focus === `bay:${c.bay}`
-  if (shot || asked && !his) t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
+  if (shot || asked && !his) t.outline(sc.high, c.cells, !shot || his ? '#ffffff' /* what is done to him is white, as its number is: a red frame on his bay beside the red −1 over her own Corvette read as one thing (act 1 by hand, 2026-12-23) */ : HARM, shot ? 1 : 0.75, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   const aside = () => { const at = (k) => [c.at[0] - o * me.facing[1] * k, c.at[1] + o * me.facing[0] * k], lane = c.cells.map(([x, y]) => String([x - o * me.facing[1], y + o * me.facing[0]])); return sc.flat(c.side === 'bow' ? c.at.map((n, i) => n + me.facing[i] * 2.2) : at(BESIDE[+bodies(t.seen).some((q) => q.id !== 'him' && q.cells.some((p) => lane.includes(String(p))))])) }
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { if (!lies?.load && !asked) return // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
@@ -282,7 +282,7 @@ const flies = (t, id) => { const p = t.state.torps?.find((q) => `s${q.id}` === i
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
   const { high, UP } = t.scene; pane(t, him, PLATE, HISPANE, 1.25)
-  const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
+  const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost }) // what his armor stops marks no bay
   if (t.focus === 'him') for (const c of [...him.bays, him.tube]) if (c.run) courses(t, him, c, false)
   for (const c of [...him.bays, him.tube]) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side] || him.fires && him.bays.some((c) => c.side === side && c.holds === 'gun')) for (let k = -3; k <= 3; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], him.fires ? 10 : 5, him.fires ? HARM : THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 })
