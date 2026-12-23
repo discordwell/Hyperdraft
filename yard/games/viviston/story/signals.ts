@@ -225,7 +225,7 @@ export const SIGNALS = {
     says: ["He's up four degrees now, he says, and he says it quite quickly.", "He's been told to stop us. He wondered how we'd feel about that."],
     choices: [
       { id: "stop", label: "Be stopped, so that he can say he did it", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
-      { id: "seize", label: "Give him something to say he's seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }], then: "He held it for a while first. He said it was warm." },
+      { id: "seize", label: "Give him something he can say he's seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }], then: "He held it for a while first. He said it was warm." },
     ],
   },
   usherLast: {
