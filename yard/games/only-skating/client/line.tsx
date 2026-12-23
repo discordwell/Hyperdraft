@@ -33,6 +33,7 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { ATTR, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -268,7 +269,7 @@ type Sum = ReturnType<typeof sumOf>;
  * never under `SUM_W`, so what a card looked at would add (would.ts) comes without moving what stands beside it.
  */
 const sumW = (sum: Sum): number => {
-  const parts = [GLYPH_W + figure(sum.points).length * 15, ...(sum.times === 1 ? [] : [SIGN_W + wide(sum.times)]), ...(sum.plain > 0 ? [SIGN_W + wide(sum.plain)] : [])];
+  const parts = [GLYPH_W + figure(sum.points).length * 18, ...(sum.times === 1 ? [] : [SIGN_W + wide(sum.times)]), ...(sum.plain > 0 ? [SIGN_W + wide(sum.plain)] : [])];
   return Math.max(SUM_W, parts.reduce((n, w) => n + w + GAP, 27 - GAP));
 };
 const SUM_W = 156;
@@ -297,11 +298,9 @@ export function countsW(v: Pick<LineView, "bar" | "held" | "marks" | "missing" |
 const CHIP_GAP = 4;
 const CHIP_MOST = 54;
 const CHIP_LEAST = 24;
-/** A figure's width on a chip: one too narrow for its number shows its kind alone. */
-const CHIP_FIGURE = 10;
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -328,7 +327,7 @@ const MORE_LEAST = 30;
 const MORE_PAD = 10;
 const MORE_CHAR = 10.5;
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, flex: "none", transition: "width var(--short) var(--ride-ease)", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 };
+const CHIP = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 40, flex: "none", transition: "width var(--short) var(--ride-ease)", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 } as const satisfies CSSProperties;
 
 /** The newest cards the row has no room for, as one dashed chip: their points together, their names behind the hover. */
 function MoreChip(props: { readonly cards: readonly LineChip[] }) {
@@ -366,7 +365,7 @@ function Plain(props: { readonly n: number; readonly would?: string | undefined 
   );
 }
 
-/** The multiplier beside the line's points, "×3.5", and under it what it is made of, in symbols; in words behind the hover. */
+/** The multiplier beside the line's points, "×3.5", and over the iron above it what it is made of, in symbols; in words behind the hover. */
 function Times(props: { readonly ink?: string; readonly line: LineView; readonly would?: string | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
@@ -374,7 +373,7 @@ function Times(props: { readonly ink?: string; readonly line: LineView; readonly
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={props.would} by={OVER} takes={TIMES} {...(props.ink === undefined ? {} : { ink: props.ink })} holds />
-      <SumParts parts={parts} glyph={15} style={{ position: "absolute", top: LINE_ROW_H - 9, left: "50%", transform: "translateX(-50%)", fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <SumParts parts={parts} glyph={15} style={{ position: "absolute", bottom: LINE_ROW_H - 8, right: -8, fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -423,17 +422,32 @@ export function useKnock(cards: number): { readonly current: HTMLDivElement | nu
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is, with its edge broken. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, borderStyle: "dashed", backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
 
-/** One card in the line: its kind's symbol and its points, its name behind the hover. */
+/** A card in the line, stuck on the iron: its picture, askew, with its kind's symbol and its points at the foot of it. */
+export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
+  const { card: t, w, h } = props, adds = `+${figure(t.points)}`, glyph = w >= 40 ? 15 : 13;
+  return (
+    <>
+      {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={w} h={h} fit="cover" /></span>}
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.round(h * 0.46), display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "color-mix(in srgb, var(--ink) 78%, transparent)", color: "var(--paper)", fontSize: Math.round(h * 0.42), textShadow: "none" }}>
+        <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
+        {w >= glyph + 6 + adds.length * STUCK_FIGURE && <span>{adds}</span>}
+      </span>
+    </>
+  );
+}
+/** How a card stuck on the iron lies: its edge, and which way it leans. */
+export const stuckLook = (t: LineChip, w: number, h: number): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)) });
+/** A figure's width at a stuck card's foot: one too narrow for its number shows its kind alone. */
+const STUCK_FIGURE = 7.5;
+
+/** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
-  const adds = `+${figure(t.points)}`;
-  const glyph = props.w >= 40 ? 18 : 14;
   const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
   const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE, ...(t.stale === undefined ? {} : wornLook(t.stale)) }} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
-      <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
-      {props.w >= glyph + 4 + adds.length * CHIP_FIGURE && <span>{adds}</span>}
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={stuckLook(t, props.w, CHIP.height)} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
+      <Stuck card={t} w={props.w} h={CHIP.height} />
     </span>
   );
 }
@@ -535,6 +549,8 @@ export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color:
 
 /** The row's height and the counter's under it. */
 export const LINE_ROW_H = 40;
+/** How much larger it stands on an iron `h` high. */
+export const lineScale = (h: number): number => Math.max(1, Math.min(1.2, (h - 6) / LINE_ROW_H));
 
 /**
  * What the counter's "more" are, where its words name no kind: each missing kind's own symbol where only those would do,
@@ -551,11 +567,11 @@ export function missingKinds(v: Pick<LineView, "bar" | "missing">): readonly Gly
  * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, the kinds it is short of drawn
  * after "more" where the words name none, anchoring the term of the feat it counts toward (`feat`, `featTerm`).
  */
-function Counter(props: { readonly words: string; readonly what: readonly GlyphName[]; readonly feat: string | null; /** Fewer of them once the card looked at is played, or none. */ readonly nearer: boolean }) {
+function Counter(props: { /** Where its words start, from the line's own start. */ readonly from: number; readonly words: string; readonly what: readonly GlyphName[]; readonly feat: string | null; /** Fewer of them once the card looked at is played, or none. */ readonly nearer: boolean }) {
   const { tip, attrs } = useTermTip(props.feat, (t) => ({ title: t?.name ?? "The next debt", line: t?.short ?? props.words }));
   const [head, tail] = props.words.split(/(?<= more)(?= to clear)/);
   return (
-    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: 10, top: LINE_ROW_H + 2, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", transition: "opacity var(--would-ms, 0ms)", ...(props.nearer ? { opacity: 0.45 } : {}) }}>
+    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: props.from, bottom: "calc(100% + 4px)", fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", transition: "opacity var(--would-ms, 0ms)", ...(props.nearer ? { opacity: 0.45 } : {}) }}>
       {tail === undefined || props.what.length === 0 ? (
         <Words text={props.words} />
       ) : (
@@ -576,7 +592,7 @@ function Counter(props: { readonly words: string; readonly what: readonly GlyphN
  * else springs back. With nothing open to land it on, it is not lifted. `held` says it is being dragged, so the page rings
  * every foe it can land on (LN503). `feat`: the term of the feat the counter counts toward (`featTerm`), or none.
  */
-export function Line(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null }) {
+export function Line(props: { readonly line: LineView; /** How far along the page what the next debt asks is said, over the iron. */ readonly asksAt: number; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; readonly feat?: string | null; /** What it would be with the card looked at, and the place that card would take. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -609,15 +625,16 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
   const tricks = then !== null && sum.points > 0 && v.points.tricks === 0 && typeof then.points === "number" && typeof then.plain === "number" && then.plain > 0;
   const gets = props.gets ?? null;
   const next = gets?.open === true && !props.cards.some((c) => c.uid === gets.uid) ? [NO_CHIP] : [];
-  const { shown, more } = chipsIn(Math.max(CHIP_LEAST, props.rect.w - countsW(v, props.dealt)), [...props.cards, ...next]);
+  const r = props.rect, k = lineScale(r.h);
+  const { shown, more } = chipsIn(Math.max(CHIP_LEAST, r.w / k - countsW(v, props.dealt)), [...props.cards, ...next]);
   const chips = shown.cards.filter((t) => t !== NO_CHIP);
   const piled = more.filter((t) => t !== NO_CHIP);
   // The bar and the multiplier are with the card a moment after its points are.
   const late = useLater(v, `${v.times.n}|${KINDS.map((k) => `${v.bar[k]}/${v.missing[k]}`).join()}`, THEN_THE_KIND);
   const row = useKnock(v.cards.length);
-  const r = props.rect;
   return (
     <div data-goes="" style={{ ...at(r), zIndex: "var(--z-live)" }}>
+      <div style={{ position: "absolute", left: 0, top: (r.h - LINE_ROW_H * k) / 2, transform: `scale(${k})`, transformOrigin: "0 0" }}>
       <div
         {...tip}
         ref={row}
@@ -627,7 +644,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         data-tip-clear="others"
         role="group"
         aria-label={named}
-        style={{ position: "absolute", left: 0, top: 0, width: r.w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", ...LINE_LOOK, borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
+        style={{ position: "absolute", left: 0, top: 0, width: r.w / k, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
@@ -641,7 +658,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
           <span style={{ display: "inline-flex", alignItems: "center", gap: GAP, flex: "none", minWidth: sumW(sum), paddingLeft: sumPad(sum), boxSizing: "content-box" }}>
             {tricks && <Comes n={then!.points} not={0} sign="" />}
             {tricks && <Comes n={then!.times} not={1} sign="×" />}
-            <Count glyph="line" n={sum.points} takes={RUNS_UP} would={tricks ? (then!.plain === sum.points ? undefined : written(then!.plain, "+")) : written(then?.points)} by={BESIDE} {...(tricks ? {} : lessInk(sum.points, then?.points))} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
+            <Count glyph="line" n={sum.points} takes={RUNS_UP} would={tricks ? (then!.plain === sum.points ? undefined : written(then!.plain, "+")) : written(then?.points)} by={BESIDE} {...(tricks ? {} : lessInk(sum.points, then?.points))} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: 31 }} />
             {sum.times !== 1 ? <Times line={v} {...lessInk(sum.times, then?.times)} would={written(then?.times, "×")} /> : !tricks && <Comes n={then?.times} not={1} sign="×" />}
             {sum.plain > 0 ? <Plain n={sum.plain} would={written(then?.plain, "+")} /> : !tricks && <Comes n={then?.plain} not={0} sign="+" />}
           </span>
@@ -658,7 +675,8 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         {v.held > 0 && <Count glyph="held" n={v.held} would={written(then?.held)} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight, and as soon as it is more than your health.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} would={written(then?.sand, "−")} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
-      {v.counter !== null && <Counter words={v.counter} what={missingKinds(v)} feat={props.feat ?? null} nearer={then !== null && KINDS.some((k) => then.missing[k] !== UNSURE && then.missing[k] < v.missing[k])} />}
+      </div>
+      {v.counter !== null && <Counter from={props.asksAt - r.x} words={v.counter} what={missingKinds(v)} feat={props.feat ?? null} nearer={then !== null && KINDS.some((k) => then.missing[k] !== UNSURE && then.missing[k] < v.missing[k])} />}
     </div>
   );
 }
@@ -862,10 +880,10 @@ export function landSizes(wide: number, deals: number, from: number, to: number,
   return { deals: written(word ? beside : 0), word, leaves: both >= LEAST ? both : Math.max(LEAST, fits(after)), before: both >= LEAST };
 }
 
-/** Where a foe's landing button stands: under its feet as far as its plate leaves room, within the plate's width. */
-export function landRect(f: Pick<FightLayout["foes"][number], "land" | "plate">, w: number = LAND_W, h: number = LAND_H): Rect {
+/** Where a foe's landing button stands: under its feet as far as the kerb leaves room (`ground`, its top), within its part of the stone. */
+export function landRect(f: Pick<FightLayout["foes"][number], "land" | "plate">, ground: number, w: number = LAND_W, h: number = LAND_H): Rect {
   const wide = Math.min(w, f.plate.w);
-  return { x: Math.round(Math.min(Math.max(f.land.x - wide / 2, f.plate.x), f.plate.x + f.plate.w - wide)), y: Math.round(Math.min(f.land.y + h / 2 + 30, f.plate.y - 6) - h), w: wide, h };
+  return { x: Math.round(Math.min(Math.max(f.land.x - wide / 2, f.plate.x), f.plate.x + f.plate.w - wide)), y: Math.round(Math.min(f.land.y + h / 2 + 30, ground - 6) - h), w: wide, h };
 }
 
 /**

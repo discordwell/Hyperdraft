@@ -6,21 +6,21 @@ import type { ComponentProps } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { GETS_UP_MS } from "../../../packages/shell/src/stage/timing.ts";
-import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { UP_SAYS } from "../mechanics/line/habits.ts";
 import { HOLD } from "./beats.tsx";
+import { StonePlate } from "./kerb-fight.tsx";
 import type { Fallen } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { INK_EDGE, clamp01, slam, useSince } from "./sum.tsx";
 
 /** A foe's plate; while he gets up its health runs up to what he rises with. `rising`: he has a second part, so an empty bar is not the end of him. */
-export function FoePlate(props: ComponentProps<typeof Plate> & { readonly fallen: Fallen | null; readonly rising: boolean }) {
+export function FoePlate(props: ComponentProps<typeof StonePlate> & { readonly fallen: Fallen | null; readonly rising: boolean }) {
   const { fallen, rising, ...rest } = props;
   const rises = fallen !== null && fallen.up !== null && rest.plate.figure === FIG.foe(fallen.uid) ? fallen : null;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(rises);
   const hp = rises === null || t === null || still ? rest.plate.hp : Math.min(rest.plate.hp, Math.round(rises.up! * clamp01(t / GETS_UP_MS)));
-  return <Plate {...rest} plate={hp === rest.plate.hp ? rest.plate : { ...rest.plate, hp }} over={rest.plate.hp <= 0 && !rising} />;
+  return <StonePlate {...rest} plate={hp === rest.plate.hp ? rest.plate : { ...rest.plate, hp }} over={rest.plate.hp <= 0 && !rising} />;
 }
 
 const GOES_MS = 160;

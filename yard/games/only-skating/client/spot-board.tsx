@@ -27,6 +27,7 @@ import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Sha
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { foesPart } from "./phone/table.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
@@ -102,10 +103,10 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 /** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
 const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
-/** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
-const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
-/** Under it, where a kind has its own pay: between the end of her line's counts and the number over the first foe. */
-const TAB = { x: 380, w: 93, text: 12 } as const;
+/** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
+const TOUCH = { from: 8, text: 13, line: 14 } as const;
+/** Under its left end, where a kind has its own pay. */
+const TAB = { w: 93, text: 12 } as const;
 const CHAIN = 9;
 /** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
 const WORDED = 2;
@@ -116,7 +117,7 @@ const WORDED = 2;
  * bar, and under the gods' feats, which stand along the top there. (By the last boss it hung behind them.)
  */
 export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number; readonly drop: number } {
-  if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right, drop: 0 };
+  if (phone) return { x: TOUCH.from, w: foesPart(w).from - 2 * TOUCH.from, drop: 0 };
   const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)), drop: 0 };
   const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
   if (high.length === 0) return at;
@@ -180,12 +181,12 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   ));
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN + r.drop, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
-    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN) + r.drop, width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
+    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN) + r.drop, width: r.w, display: "flex", justifyContent: p ? "flex-start" : "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
       <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: gone || spoilt ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         {under && (
-          <span aria-hidden="true" data-spot-pays-tab="" className="display" style={{ ...LINE_LOOK, position: "absolute", left: TAB.x - r.x, top: "100%", boxSizing: "border-box", width: TAB.w, display: "grid", gridTemplateColumns: "auto auto", justifyContent: "start", columnGap: 4, padding: "1px 4px 2px", borderTop: "none", borderRadius: "0 0 6px 6px", borderColor: "var(--game-iron-edge)", fontSize: TAB.text, lineHeight: "15px" }}>
+          <span aria-hidden="true" data-spot-pays-tab="" className="display" style={{ ...LINE_LOOK, position: "absolute", left: -1, top: "100%", boxSizing: "border-box", width: TAB.w, display: "grid", gridTemplateColumns: "auto auto", justifyContent: "start", columnGap: 4, padding: "1px 4px 2px", borderTop: "none", borderRadius: "0 0 6px 6px", borderColor: "var(--game-iron-edge)", fontSize: TAB.text, lineHeight: "15px" }}>
             {marks}
           </span>
         )}
@@ -243,8 +244,8 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
   if (s !== null) {
     return { at: { x: Math.round(l.stage.x + s.x * l.stage.w), y: Math.round(l.stage.y + s.y * l.stage.h) }, own: true };
   }
-  const first = l.foes.reduce((x, f) => Math.min(x, f.plate.x), l.stage.x + l.stage.w);
-  return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
+  const first = l.foes.reduce((x, f) => Math.min(x, f.feet.x), l.stage.x + l.stage.w);
+  return { at: { x: Math.round((l.hero.feet.x + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
 /** The Block the boss of this place has as the page shows it, or null where the place has none (spots-bosses.ts `boss`). */
@@ -366,15 +367,14 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
   // The numbers stand on the thing, so they wait for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
-  const hers = props.l.hero.plate;
-  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_LINE), to.x < hers.x + hers.w + OVER_PLATE ? hers.y - OVER_PLATE : Infinity) } : to;
+  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_RULE), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!own || !drawn) return null;
@@ -397,10 +397,10 @@ function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; re
 
 const THING = { w: 156, h: 76 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
-/** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
-const UNDER_THE_LINE = 136;
-/** On a phone her plate covers the foot of the stage: the button's middle stands this far over it. */
-const OVER_PLATE = 17;
+/** On a phone the place's rule hangs over the top of the stage: the button and the name of what it does stay under it. */
+const UNDER_THE_RULE = 88;
+/** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
+const OVER_KERB = 24;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
 function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {

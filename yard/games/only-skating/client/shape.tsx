@@ -726,11 +726,13 @@ export type FightLayout = {
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
-  /** Scuff: her feet, idle height, plate. */
+  /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, plate, its intent's anchor and its landing mark's. */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's. */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point }[];
-  /** The line under her feet: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
+  /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
   readonly hand: Rect;

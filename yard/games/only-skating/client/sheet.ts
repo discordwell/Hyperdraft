@@ -108,7 +108,7 @@ button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
  * The kerb (kerb.tsx, kerb-bar.tsx). The rules' and the settings' buttons are the shell's own: they stand after the map in
  * the row's order, bare, and the radio lies on the settings' sign. The way on is the whole of its tail.
  */
-const RUN = '[data-region="kerb"] > [data-region="run-bar"]', ON = '[data-region="tail"] > button';
+const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
 const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
 ${RUN} > [data-control="rules"] { order: 1; font-size: 44px !important; line-height: 1; padding: 0 4px !important; }
@@ -119,6 +119,12 @@ ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
+@keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
+[data-region="fight"] .plate { border-color: transparent; background: none; }
+[data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
+[data-region="fight"] .plate [data-hp-bar] { height: 20px !important; }
+[data-form="phone"] [data-region="fight"] .plate [data-hp-bar] { height: 15px !important; }
+[data-form="phone"] [data-region="fight"] .plate:has([data-status-row]) [data-hp-bar] { order: 1; flex: 1 0 100% !important; height: 8px !important; }
 `;
 
 /**
