@@ -69,6 +69,7 @@ const felled = Object.values(game.content.cases).filter((c) => c.tier === "boss"
   return act(state, engine.legal(engine.observe(state)).find((l) => l.action.t === "play")!.key)!;
 });
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
+const nameOf = new Map<unknown, string>(Object.entries(audio.sounds).map(([id, x]) => [x, id]));
 /** When a page at Normal or at Fast starts the sounds of a step that `want` names, ms after the first of them, in order. `frame`: how long each of its frames takes, ms. */
 async function apart(s: Step, speed: "normal" | "fast", want: (sound: string) => boolean, frame = 20): Promise<readonly number[]> {
   const [world, clock] = [new RecordingWorld(), new ManualClock()];
@@ -85,7 +86,6 @@ async function apart(s: Step, speed: "normal" | "fast", want: (sound: string) =>
     for (let i = 0; i < 20; i++) await Promise.resolve();
     world.now += frame / 1000;
   }
-  const nameOf = new Map<unknown, string>(Object.entries(audio.sounds).map(([id, x]) => [x, id]));
   const at = world.started.flatMap((x) => (x.heard && x.drawn !== null && "sound" in x.drawn && want(nameOf.get(x.drawn.sound) ?? "") ? [1000 * x.at] : [])).sort((a, b) => a - b);
   return at.map((x) => Math.round(x - at[0]!));
 }
