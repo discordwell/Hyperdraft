@@ -20,7 +20,7 @@ export const CAPTAINS = [[
     does: 'He comes straight at you, to ram.',
     asks: 'Get out of the way late, so that he goes past and shows his back. Or hit his bow as he comes: it has two plates, and one goes with every turn you hit it.',
     deck: [...n(2, 'grapple', 'tug', 'gun', 'fighters', 'corvette'), ...n(1, 'ahead', 'boat')] },
-  { id: 'fuse', name: 'Long Fuse', hull: 10, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
+  { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He stays far off and sends torpedoes, the slow ones first.',
     asks: 'Keep flights at home for his torpedoes: they can turn toward you. One a turn leaves his bow, straight ahead: do not stay before it.',

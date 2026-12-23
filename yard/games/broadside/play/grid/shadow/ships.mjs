@@ -447,13 +447,15 @@ export function bays(s) {
   for (const p of s.ships) { p.sent = 0; p.back = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
+/** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */
+const fellow = (s, p, v) => { const q = v >= 70 ? s.torps[v - 70] : null; return q?.kind === 'torpedo' && !!q.mine === !!p.mine }
 export function heading(s, p, left = p.run, gone = 0) {
   const h = p.mine ? s.him : s, [ax, ay] = D[h.face]; let g = null
   const meets = (face) => {
     const [dx, dy] = D[face]
     for (let i = 1; i <= left + 2 * p.run; i++) {
       const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + (k - 1) * h.speed : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (Math.abs(t) > 3 || Math.abs(o) > 1) continue
-      g ??= grid(s); for (let j = 1; j < i; j++) { const a = p.x + dx * j, b = p.y + dy * j, v = IN(a, b) ? g[b * W + a] : 1; if (v && v !== (p.mine ? 3 : 1)) return 99 } // somebody or something stands before him
+      g ??= grid(s); for (let j = 1; j < i; j++) { const a = p.x + dx * j, b = p.y + dy * j, v = IN(a, b) ? g[b * W + a] : 1; if (v && v !== (p.mine ? 3 : 1) && !fellow(s, p, v)) return 99 } // somebody or something stands before him
       return i
     }
     return 99
@@ -461,13 +463,17 @@ export function heading(s, p, left = p.run, gone = 0) {
   if (meets(p.face) < 99) return p.face
   const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; return far < 99 ? face : p.face
 }
-/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */
+/** One torpedo goes n spaces. It hits the first thing in its way, whosever it is; only a torpedo of its own side it flies past. */
 export function run(s, p, n = p.run) {
   for (let left = n; left > 0 && s.torps.includes(p) && !s.over; left--) {
     if (p.turns && s.him) { const face = heading(s, p, left); if (face !== p.face) { say({ t: 'turn', id: sid(p), at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns-- } }
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
     if (blocked(s, x, y)) { breaks(s, (n) => n === y * W + x); sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it, and that block of rubble with it: the next one comes through (the lead, 2026-12-23: an act that does nothing leaves something behind)
-    const v = grid(s)[y * W + x]; const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
+    const g = grid(s), v = g[y * W + x]; if (fellow(s, p, v)) { // past it, if there is a place behind it this turn; if not, it waits here
+      let k = 2; while (IN(p.x + dx * k, p.y + dy * k) && fellow(s, p, g[(p.y + dy * k) * W + p.x + dx * k])) k++; if (k > left) break
+      for (let i = 1; i < k; i++) { p.x += dx; p.y += dy; say({ t: 'go', id: sid(p), at: [p.x, p.y] }) } left -= k - 2; continue
+    }
+    const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); continue }
     const meets = () => { const c = parry(s, bayHit(s, x, y, p.face)); if (c >= 0) { parries(s, c, [p.x, p.y]); sunk(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })

@@ -27,7 +27,7 @@ export const VALUES = {
   close: -0.2, boat: -0.2, gundeck: -0.3, rerun2: -0.3, close2: -0.3, layer: -0.3, tug: -0.3, layer2: -0.5,
   // guesses, until the players hand has counted what got another job on 23 December
   magazine: 1, telegraph: 0.8, bowTugs: 0.6, torpedo2: 0.5, guard: 0.5, guard2: 0.7,
-  crew: 0.7, bulkheads: 0.7, deck2: 0.7, bunkers: 0.6, escort: 0.6, spread: 0.3, spread2: 0.4,
+  crew: 0.7, bulkheads: 0.7, deck2: 0.7, bunkers: 0.6, escort: 0.6, spread: 0.8, spread2: 0.9,
 }
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
 const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }

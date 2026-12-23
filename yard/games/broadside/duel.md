@@ -149,7 +149,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Decoy | 0 | denies: a turn of his fire goes into it | 0.9 | no hits |
 | Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
 | Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
-| Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
+| Spread | 1 | gives: three torpedoes side by side for one order; with a Magazine each brings 4 and turns | two of them against two blanks in a mixed deck, hull margin a match: +1.4, +3.4, +1.7 in acts 1, 2, 3; in the finished torpedo deck with a Magazine, act 3, 6.9 for −1.4 (48 to 56 matches, 23 December) | |
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
 | Close Gun | 1 | saves: it stays loaded, needs no Fire, and keeps three spaces of a side | 1.1 | 1.1 (0.9) with a reach of one; 1.3 hull a match more with three, nothing more with two (the players hand, 23 December) |
