@@ -14,9 +14,15 @@ const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entrie
 /** Asked for on 2026-12-22: a part names the guns it is for. ("I chose half blind": the page did not say which guns are beside it, or across the passage.) */
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
-  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them.`,
-  passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
-  deck: 'Every fifth turn from the first, Fighters fly from it and cost no order. Small ships come home to your hand.',
+  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
+  ironbow: 'A Freighter that meets her bow is wrecked. A shot from ahead costs 1 district more.',
+  doors: 'Whoever knocks out a card is hit for 3. Loaded guns stop nothing of a hit.',
+  mast: `Each side counts 1 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
+  gallery: 'Five guns that fire together count 4 more. A side with fewer than three ready guns does not fire.',
+  bench: 'The first card knocked out in a fight is back in your hand next turn. Every fight begins with two orders.',
+  boatyard: 'Small ships cost no order. You draw four cards, not five.',
+  passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
+  deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
   anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
@@ -28,6 +34,26 @@ const LEE = 'Hides behind a Freighter on its side, and does not shoot from there
 export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
 export const LESSONS = given.lessons
+/** The road's more cards: names and texts are mine (2026-12-22) until the lead gives others; pic is a picture that is there already, until the artist has one. */
+const more = (name, tone, pic, text, goes = 'In an open gun', rest = {}) => ({ name, text, goes, tone, pic, ...rest })
+const MORE = {
+  allfive: more('All Five', RED, 'allHands', 'Counts 1, or 3 while all five guns of its side are loaded.'),
+  follow: more('Follow On', RED, 'echo', 'Counts 1. Costs no order on a side with three loaded guns.', undefined, { short: 'Follow' }),
+  runon: more('Straight Through', RED, 'doubleCharge', 'Counts 1. Its shot loses nothing in what it wrecks.', undefined, { short: 'Through' }),
+  reload: more('Quick Hands', RED, 'drill', 'Counts 1. When its side fires, those guns can be loaded again at once.', undefined, { short: 'Quick' }),
+  weight: more('Her Whole Weight', GOLD, 'longRoll', 'Counts as much as the rest of its side. Once a fight.', undefined, { short: 'Weight' }),
+  castoff: more('Cast Off', BLUE, 'volunteers', 'Costs no order. Draw a card for each small ship out. Small ships cost no order this turn.', 'On her'),
+  convoy: more('Convoy', RED, 'escort', 'Counts 1, and 1 more for each small ship out.'),
+  spotter: more('Spotter', BLUE, 'spotter', 'Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home.', 'On a foe'),
+  empty: more('Empty Boat', BLUE, 'beacon', 'Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost.', 'On a foe'),
+  allboats: more('All Boats', GOLD, 'bombers', 'Every small ship out hits one foe for 3, all together. Once a fight.', 'On a foe'),
+  plate: more('Old Plate', GREEN, 'shutter', 'Takes three hits. Counts 1, and 2 more for each hit it has taken.', undefined, { short: 'Plate' }),
+  putback: more('Back in Place', VIOLET, 'volunteers', 'Costs no order. The last card knocked out comes back to your hand.', 'On her'),
+  gap: more('Fill the Gap', RED, 'scattershot', 'Counts 1, or 3 in a gun where a card was knocked out.', undefined, { short: 'Gap' }),
+  word: more('Last Word', RED, 'returnFire', 'Counts 1. When it is knocked out, it fires for the number of its side.', undefined, { short: 'Word' }),
+  reckon: more('Reckoning', RED, 'alarmBell', 'Counts 1, this turn too, and 3 more for each card knocked out last turn.'),
+  pays: more('Everybody Pays', VIOLET, 'trapdoor', 'This turn, whoever hits you is hit for 5. Once a fight.', 'On her'),
+}
 export const WORDS = {
   title: given.title, hull: 'districts', hullOne: 'district', size: true, first: given.first, offer: 'Two of one card, or none. You hold both when the next fight begins.', // the lead's words for Six Sides, 2026-12-22
  
@@ -41,9 +67,12 @@ export const WORDS = {
   // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
   astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   through: (n) => `The Gun Barge ahead fires in ${n}: 5 districts, and no gun stops it. The wheel answers one turn late.`, // the first line of a fight on Hard
+  chained: (n) => `The chain ahead: in ${n} she comes up against it, for 3 districts. Break it, and she is through.`, tied: 'A line holds her. The wheel waits',
   // why a small ship or the Winch cannot go to a foe. It: { torpedo, rams: comes on and does not shoot, has: one is there already, beside: her }
   not: {
     bombers: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'Bombers are on their way there' : 'A gun of hers faces it'),
+    spotter: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'A Spotter is there already' : 'Any shot wrecks it as it is'),
+    empty: () => 'Not at a torpedo', allboats: (it) => (it.torpedo ? 'Not at a torpedo' : 'No small ship is out'),
     fighters: (it) => (it.rams ? 'It does not shoot' : 'Fighters are there already'),
     tow: (it) => (it.beside ? 'No room to pull it to' : 'Only a foe beside you'),
   },
@@ -58,6 +87,7 @@ export const WORDS = {
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
+    ...MORE,
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   }, {
     // Drilled: what multiplies is another, never only a number. core.mjs, DRILLED
@@ -68,13 +98,18 @@ export const WORDS = {
     lamp: [' Once a fight.', ' As often as it is laid.'],
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
+    allfive: ['all five guns', 'four guns'], follow: ['Counts 1.', 'Counts 1, this turn too.'], runon: ['Its shot loses nothing', 'No shot of its side loses anything'],
+    reload: ['those guns can be loaded again at once.', 'you have one more order and can load those guns again at once.'], weight: ['Once a fight.', 'As often as it is laid.'],
+    castoff: ['this turn.', 'this turn or the next.'], convoy: ['small ship out.', 'small ship out or lost.'], spotter: ['Comes home.', 'Goes on to the next.'], empty: ['It is lost.', 'It comes home.'], allboats: ['Once a fight.', 'As often as it is played.'],
+    plate: ['it has taken.', 'its side has taken.'], putback: ['The last card knocked out comes back', 'The last two cards knocked out come back'], gap: ['in a gun where', 'in or beside a gun where'],
+    word: ['it fires for the number', 'all its side fires for the number'], reckon: ['last turn.', 'in the last two turns.'], pays: ['whoever hits you is hit for 5.', 'whoever hits you is hit for 5 first.'],
     barge: ['That gun cannot fire.', 'That gun fires past it.'],
     fighters: ['a torpedo of theirs. After a loss, the next cost 2 orders.', 'a torpedo of theirs, and come home.'],
     bombers: ['Next turn,', 'This turn,'],
     torpedo: ['the side it left.', 'the side it left, and runs on through a wreck.'],
     tow: ['a foe beside you one or two guns along, either way.', 'a foe beside you one or two guns along, either way, or one ahead or astern round to a side.'],
   }),
-  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }])),
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, pic: was, text: SITS[id] ?? given.parts[was].text }]).concat(Object.entries({ ironbow: ['Iron Bow', 'ironBow'], doors: ['Blast Doors', 'returnFire'], mast: ['Signal Mast', 'beacon'], gallery: ['Long Gallery', 'breech'], bench: ['Workshop', 'crew'], boatyard: ['Boat Yard', 'slipway'] }).map(([id, [name, pic]]) => [id, { name, pic, text: SITS[id] }]))), // the last six are mine (2026-12-23) until the lead gives others
   seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
@@ -83,6 +118,8 @@ export const WORDS = {
     // The two that have to be answered two turns early, on Hard only. (Asked for by the lead on 2026-12-22; the names and texts are mine until the lead gives others.)
     laden: foe('freighter', { name: 'Laden Freighter', who: 'Hauls cut ice for the harbor. If she goes, that work goes.', text: 'A Freighter with its holds full: it hits each gun for 3, on Hard a loaded one for 2. If it meets your bow, it glances off, 1 smaller, and comes again.' }),
     gunbarge: { name: 'Gun Barge', who: 'The harbor\'s one ice gun, on a barge.', text: 'Keeps ahead of her, where she has no gun. From there its shot costs 5 districts, and no gun stops it. After a swing it lies beside her for one turn.', piece: 'depot' },
+    tug: { name: 'Harbor Tug', who: 'Has brought her in for thirty winters. Today it holds her.', text: 'Makes a line fast to her on the side you load less. While the line holds, the wheel does not answer. It has no gun.', piece: 'tug' },
+    chain: { name: 'The Chain', who: 'Closes the mouth at night. The Harbormaster had it drawn at noon.', text: 'Lies across the mouth ahead of her. Coming up against it costs 3 districts, and then it is 2 smaller. After a swing it lies beside her for one turn. When it breaks she is through, and the others let her go.', piece: 'depot' },
     torpedo: { name: given.things['their torpedo'].name, who: given.things['their torpedo'].who, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
     barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },
   },
