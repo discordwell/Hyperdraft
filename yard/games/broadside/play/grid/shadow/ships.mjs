@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -265,9 +265,9 @@ export function fights(s, i) {
   doIt(both(() => {
     const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
     for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q) && !m.q.away) take(p, m.q, 'clear') }
-    for (const q of s.aim ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r))) : []) { // who strikes at a side of hers, under Hold Fire
-      const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at) : -1; if (c < 0) continue
-      cut.add(q.id); halted.add(q.id); const n = count(s, c); out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); them(s, () => hurt(s, q, n, 'gun')) })
+    for (const q of watches(s) ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r))) : []) { // who strikes at a side of hers, under Hold Fire or where a Close Gun lies
+      const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at, [[q.x, q.y]]) : -1; if (c < 0) continue
+      cut.add(q.id); halted.add(q.id); const n = count(s, c), { card } = s.bays[c]; out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); if (CARDS[card].hold) q.held = Math.max(q.held ?? 0, 2); them(s, () => hurt(s, q, n, card)) })
     }
     return out
   }))
@@ -481,7 +481,7 @@ export function run(s, p, n = p.run) {
     }
     const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); continue }
-    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face)); if (c >= 0) { parries(s, c, [p.x, p.y]); sunk(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
+    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face), [[p.x, p.y]]); if (c >= 0) { parries(s, c, [p.x, p.y]); sunk(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })
     const n = p.n + (p.mine ? s.ships : s.him?.ships ?? []).filter((r) => CARDS[r.card].torps && r.on === (v === 1 || v === 3 ? 'him' : v < 40 ? s.foes[v - 10].id : q?.id)).length // Lead Flights that are with it
     if (v === 1) hitHer(s, x, y, p.face, n, sid(p))

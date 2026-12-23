@@ -130,7 +130,7 @@ test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }
     if (K.go && K.ship) assert.equal(says(/Goe?s? (\d)/), K.go, id); if (K.fuel) assert.equal(says(/Fuel (\d)/), K.fuel, id); if (K.ship && !K.fly) assert.equal(says(/Hull (\d)/), K.hull, id)
-    if (K.run && !K.of) assert.equal(says(/run (\w+) spaces|Runs (\w+) spaces/) ?? COUNT[text.match(/Runs (\w+)/)[1]], K.run, id); if (K.brings) assert.ok(text.includes(`${K.brings} to the first foe`), id) }
+    if (K.run && !K.of) assert.equal(says(/run (\w+) spaces|Runs (\w+) spaces/) ?? COUNT[text.match(/Runs (\w+)/)[1]], K.run, id); if (K.brings) assert.match(text, new RegExp(`${K.brings} to the first (foe|thing)`), id) }
 })
 
 const MATCHES = Object.keys(rules.CAPTAIN_OF)
@@ -451,6 +451,20 @@ test('under Hold Fire each loaded gun stops one torpedo or small ship at its sid
 test('a Close Gun goes off by itself at three spaces, not at four, stays loaded, and waits like every gun under Hold Fire', () => { // the lead, 2026-12-23: with a reach of one it was worth nothing
   const at = (off, ...keys) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], hand: [{ uid: 'x', id: 'hold' }], waits: 1 }); s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, off); s.him.speed = s.speed; s.him.hand = []; s.bays[4] = { card: 'close', what: 'gun', hull: 1 }; const r = rules.step(press(s, 'his:', ...keys), 'end'); return [r.events.filter((e) => e.t === 'hit' && e.to === 'him' && e.by === 'close').length, r.state.bays[4]?.card] }
   assert.deepEqual(at(5), [1, 'close']); assert.deepEqual(at(6), [0, 'close']); assert.deepEqual(at(5, 'card:x:me'), [0, 'close'])
+})
+
+test('a Close Gun hits whoever strikes within three spaces of its bay before the strike, torpedoes, flights and ships, once a turn, with no order, hers and his; further along the side it does not', () => { // the lead, 23 December 2026: "hits the first thing that comes within three", torpedoes and flights too, before they strike
+  const close = (id = 'close') => ({ card: id, what: 'gun', hull: 1 }), begin = () => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 14); s.him.ships = []; s.him.hand = []; return s }
+  const torp = (s, own, mine, t) => { const [x, y] = cell(own, t, 4); s.torps.push({ id: s.next++, kind: 'torpedo', card: 'torpedo', mine, x, y, face: (own.face + 3) % 4, n: 4, run: 3, turns: 0, hull: 1 }) }, hits = (r, to) => r.events.filter((e) => e.t === 'hit' && e.to === to).map((e) => e.bay)
+  for (const [who, mine] of [['me', 0], ['him', 1]]) for (const [bay, left] of [[4, [3]], [3, [5]]]) { // from the middle bay it covers her side, from the bow bay not her stern bay
+    const s = begin(), own = mine ? s.him : s; own.bays[bay] = close(); torp(s, own, mine, bay === 4 ? 0 : 3); torp(s, own, mine, bay === 4 ? 3 : -3)
+    const r = rules.step(press(s, 'his:'), 'end'); assert.deepEqual(hits(r, who), left, `${who} ${bay}`); assert.equal((mine ? r.state.him : r.state).bays[bay]?.card, 'close')
+  }
+  for (const [card, id, hull] of [['fighters', 'close', null], ['frigate', 'close', CARDS.frigate.hull - 3], ['frigate', 'close2', CARDS.frigate.hull - 3]]) {
+    const s = begin(); s.bays[1] = close(id); them(s, () => shipIn(s, card, cell(s.him, 0, -2))); const now = press(s, 'his:'), bare = structuredClone(now); bare.bays[1] = null; assert.equal(hits(rules.step(bare, 'end'), 'me').length, 1, `${card} strikes`)
+    const r = rules.step(now, 'end'); assert.deepEqual(hits(r, 'me'), [], `${card} does not strike`); assert.equal(r.state.him.ships[0]?.hull ?? null, hull); if (id === 'close2') assert.ok(r.state.him.ships[0].held, 'held')
+  }
+  const s = begin(); s.bays[1] = close(); them(s, () => shipIn(s, 'fighters', cell(s.him, 0, -5))); s.him.ships[0].on = null; const [q] = s.him.ships, r = rules.step(press(s, 'his:'), 'end'); if (Math.abs(q.y - s.y) <= 4 && Math.abs(q.x - s.x) <= 1) assert.ok(r.events.some((e) => e.t === 'gone' && e.id === `s${q.id}`), 'a flight that only lies there')
 })
 
 test('with a Magazine every torpedo of hers brings 2 more, and his only if he has one', () => { // the lead, 2026-12-23
