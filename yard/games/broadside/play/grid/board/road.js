@@ -231,7 +231,7 @@ export function makeRoad(table, toy, words) {
   const trail = () => `<div class="trail">${ACTS.slice(0, s.act + 1).map((a, n) => `<p><b>${esc(a.name)}</b>${s.log.filter((q) => q.act === n).map((q) => `<span class="${q.left ? q.left < q.before ? 'down' : '' : 'gone'}" title="${esc(q.id ? fight(q.id).name : STOPS[q.kind])}">${mark({ ...q, act: n })}${q.left}</span>`).join('')}</p>`).join('')}</div>`
   /** The run is over: how far she came, what was left of her on the way, and what she had with her. */
   function ends() {
-    hide(); clearTimeout(guesser); const last = s.log.at(-1), fights = s.log.filter((q) => q.id && q.left).length, buttons = '<div class="row last"><button data-road="new" class="go">New run</button>' + (host ? '' : '<button data-road="same">The same run again</button>') + (table.review ? '<button data-do="review">Go back over the last match</button>' : '') + '<button data-do="menu">Menu</button></div>'
+    hide(); clearTimeout(guesser); const last = s.log.at(-1), fights = s.log.filter((q) => q.id && q.left).length, buttons = '<div class="row last"><button data-road="new" class="go">New run</button>' + (host ? '' : '<button data-road="same">The same run again</button>') + (table.review ? '<button data-do="review">Look back at the last match</button>' : '') + '<button data-do="menu">Menu</button></div>'
     table.open(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She has stopped'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${esc(where(s))}: ${esc(fight(s.fighting).name)}. She came to it with ${last.before} of ${s.of} hull.`} ${many(fights, 'fight')} won.</p>${trail()}${buttons}<div class="sailed"><h3>What she had</h3>${listed(s)}</div>`, 'voyage ends')
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
@@ -276,6 +276,8 @@ export function makeRoad(table, toy, words) {
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
     pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
+    /** The last match as the run has kept it, order by order: for looking back when the page was opened again since. */
+    tape: () => { const m = s?.log.at(-1)?.match; return m?.keys?.length ? R.replay(m) : null },
     /** The end of a fight has been seen. */
     landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
       s = host ? host.run() : R.stands(s, table.state, true); draws = s.at === 0; keep(); enter(); return true },
