@@ -1,2 +1,8 @@
 boss-1b mid-1.3 seed 101 (first meeting; not truly blind, the Gloves paragraph of rules.md had been printed to me): WON turn 6, 29 lost (80 to 51). Decided on turn 5: let the 10 through and crossed 34 with three strikers, so the mad pack finished him from 7 on turn 6 (6 bitten that turn, 14 in the fight).
 boss-1b end-1.2 seed 202: WON turn 7, 0 lost (80 to 80). Coelacanth back from the ink on turn 4 (Rib Cage). Decided on turn 6: a third ink (one Heat, two ghosts) sank all four of the mad pack at once, and his three strikes were all guarded.
+boss-1b end-1.5 seed 303: WON turn 7, 0 lost (80 to 80). Decided on turn 5: struck him with nothing, ate instead, Glow ink to still the pack, so he stayed at 39 and his turn 6 was mild; crossed 34 on 6 and a second Glow ink (three cards) kept the pack from blocking the kill on 7.
+boss-1b vent seed 404: WON turn 5, 1 lost (80 to 79). Decided on turn 5: crossed 34 on 4 with Boil Up, the mad pack of two were sunk by a Heat ink for 7 to him, then Down They Go on all five of mine (15) and the Kettle and Ventworm at END TURN.
+boss-1 mid-1.3 seed 101 (after the four; the one with a rival): WON turn 7, 12 lost (80 to 68). Sword taken turn 3 by the Wreckfish that rose (Whisk and a young Wreckfish before it), 12/4. Decided on turn 3.
+boss-1b, the pick between the two: Gloves again (decisions on turns 3, 5 and 6; Broadbill is one puzzle on turn 3 and then a race).
+boss-1b, small bot, ONE fight a deck, so rough: boss-1b 33.3 lost, 7.5 turns, 3 of 4 won; boss-1 24.0, 7.5, 4 of 4 (~/play/hand/mini-1b.ts). By hand: 29, 0, 0, 1 lost.
+boss-1b, unsaid on the plate: crossing 34 also starts his frenzy the next turn (three strikes for two). Orders in ~/play/hand/pb1b-1.json to pb1b-5.json (last state and three back).
