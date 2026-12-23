@@ -5,7 +5,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { subjectOf } from "../../skin/cast.ts";
 import type { StrikeRef } from "../shape.tsx";
-import type { Board, Fish, Hunter, Kin, Lane } from "./board.ts";
+import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -60,7 +60,7 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
  * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
-export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
   const kin: readonly Homed[] = [...b.kin, ...more];
   const under = !m.phone && lowKin(b);
   const at = new Map<number, Pt>();
@@ -83,10 +83,13 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
-  const near = deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
+  // The dark the small sharks still to come wait in is behind those that rest: they stand before it.
+  const dark = b.comes?.some((c) => c.kin.some(bites)) === true;
+  const right = dark ? W - 336 : W - 62;
+  const near = dark && n === 0 ? m.front - 300 : deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
-  const high = { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near };
-  const deeper = { x: W - 62, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
+  const high = { x: right, y: slept.length > 0 ? 430 : 412, to: near };
+  const deeper = { x: right, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
   const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
@@ -211,9 +214,15 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
-  for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) six.set(g.id, freed.shift()!);
+  const over = new Set<number>();
+  for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) {
+    six.set(g.id, freed.shift()!);
+    over.add(g.id);
+  }
+  // That one is there yet: whose place it will be floats higher, and neither's numbers are on the other's.
+  const lift = (g: Ghost, p: Pt): Pt => (over.has(g.id) ? { x: p.x, y: p.y - (letter(m, 20, 13) / m.k) * 1.9 } : p);
   let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
-  return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
+  return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : lift(g, berth(six.get(g.id), m))]));
 }
 
 /** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */

@@ -53,7 +53,7 @@ export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; rea
 export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure): Edge {
   const { comes } = b;
   if (atTheTop(b.hunter)) return skyOf(comes, m);
-  if (comes.some((c) => c.kin.some(bites))) return darkOf(comes, b.turn, m);
+  if (comes.some((c) => c.kin.some(bites))) return darkOf(comes, b.turn, m.phone ? 0 : ruleFoot(b, m) + (b.turn === 1 ? 30 : 0), m);
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
@@ -78,14 +78,17 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure):
   return { turns, kin };
 }
 
-/** Where the small sharks still to come are: a cluster for each turn, off in the dark behind the hunter's kin; the sooner its turn, the nearer and the wider apart, each cluster under its number. */
-function darkOf(comes: Board["comes"], turn: number, m: Measure): Edge {
+/** Where the small sharks still to come are: a cluster for each turn, off in the dark behind the hunter's kin; the sooner its turn, the nearer and the wider apart, each cluster under its number, and that under what is written of the hunter. */
+function darkOf(comes: Board["comes"], turn: number, foot: number, m: Measure): Edge {
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   comes.forEach((c, j) => {
     const near = [1, 0.5, 0.26, 0.12][Math.min(3, Math.max(0, c.turn - turn - 1))]!;
-    const at = { x: m.W - 118 - 60 * near, y: Math.min(m.y(500 + 104 * j), m.H - 40) };
+    const top = Math.max(m.y(500), foot + 54 + size);
+    const deep = top + 104 * j;
+    // Of four, the last two are as deep as one another, side by side.
+    const at = { x: m.W - 118 - 60 * near - (j > 2 ? 112 : 0), y: Math.min(deep, m.H - 40) };
     turns.push({ x: at.x, y: at.y - 24 - 26 * near - size / 2, turn: c.turn, kin: c.kin });
     c.kin.forEach((k, i) => kin.push({ x: at.x + (i - (c.kin.length - 1) / 2) * (30 + 50 * near), y: at.y + [5, -7, 9][i % 3]! * (0.4 + near), art: k.art, name: k.name, h: 30, turn: c.turn, i, near }));
   });
