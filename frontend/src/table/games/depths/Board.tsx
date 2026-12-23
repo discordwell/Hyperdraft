@@ -257,6 +257,15 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
+  const { notes } = play;
+  const lately = useRef<string | null>(null); // last in the hand
+  if (hold?.source) lately.current = hold.source;
+  useEffect(() => { // what a boat may not do shakes it
+    if (!notes?.at || /^(sonar|torpedoes)$/.test(notes.at)) return;
+    const id = /^thing:(.+)/.exec(notes.at)?.[1] ?? lately.current;
+    if (id !== null) stage.current?.no(id);
+  }, [notes]);
+
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
 
