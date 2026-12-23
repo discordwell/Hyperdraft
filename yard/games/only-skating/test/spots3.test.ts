@@ -205,16 +205,16 @@ describe("Next in Line", () => {
     const three = endTurn(game, s, `land:${bailiff}`).state;
     expect([waits(three, clown), waits(three, bailiff)]).toEqual([true, false]);
   });
-  it("has him hit once for each of them standing", () => {
+  it("has him hit once for each of them, the one still to come too", () => {
     const alone = edit(game, S, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => (e.uid as number) === clown)));
     const took = (s: GameState): number => 999 - endTurn(game, s, "ride").state.run.hp;
-    expect([took(alone), took(S)], "his hit once, and twice, beside the 2 they close in for").toEqual([17 + 2, 2 * 17 + 2]);
-    expect(viewOf(S).ride.takes).toBe(36);
+    expect([took(alone), took(S)], "beside the 2 they close in for").toEqual([2 * 17 + 2, 3 * 17 + 2]);
+    expect(viewOf(S).ride.takes).toBe(53);
   });
   it("has the next one act the turn the first falls", () => {
     const two = endTurn(game, lineFor(S, 0), "ride").state;
     const after = endTurn(game, lineFor(two, 211), `land:${clown}`).state;
-    expect(two.run.hp - after.run.hp).toBe(10);
+    expect(two.run.hp - after.run.hp, "his own 10, and one for the one still to come").toBe(20);
   });
 });
 

@@ -841,10 +841,10 @@ in the drain says nothing about them:
 > **The first in line hits once for each of them. Land on another: he's first.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine, its
   `number` seven figures long. It turns for each one who comes to the front, and the Bailiff looks at his watch.
-- **The rule:** the place's own, all fight: only the one at the front moves, and he hits as many times over as there are
-  of them standing. A landing named on somebody behind him, who is still up after it, puts that one at the front. When
-  the front one falls, the next is there at once, and acts. The Bailiff's hook doubles while he waits, and what he would
-  hit for stands over him.
+- **The rule:** the place's own, all fight: only the one at the front moves, and he hits once for each of them in the
+  queue, which is those standing and the one still to come. A landing named on somebody behind him, who is still up after
+  it, puts that one at the front. When the front one falls, the next is there at once, and acts. The Bailiff's hook
+  doubles while he waits, and what he would hit for stands over him.
 - **Why:** it is a queue, and whoever is served first is served for everybody.
 - **Pays:** say who hits her.
 - **There:** a Mummer (211), and a Bailiff who has come about grinds, of the room's own size (160 health, first hook 10:
@@ -855,8 +855,9 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 371, and there is no queue.
 - **Tried:** with the Bailiff at that size 4.6 health without the queue and 4.7 with it, and a turn longer. As he is it
   costs 46, and with the first mend 23.
-- **Changed:** with one of them hitting once, the fight cost nothing at all. Now the front of the queue is worth
-  choosing: the clown's 17 twice, or the Bailiff's 10 twice while it is still 10.
+- **Changed:** with one of them hitting once, the fight cost nothing at all, and once for each man standing cost hardly
+  more. So the one still to come is in the queue as well, and the front of it is worth choosing: the clown's 17 three
+  times, or the Bailiff, who waits his first turn out like any other, and then hits for 10 and doubles.
 
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
 > **Your first landing: the one you leave up pays what he bids, and goes.**

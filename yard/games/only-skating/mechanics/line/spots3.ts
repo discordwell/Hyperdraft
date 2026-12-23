@@ -71,6 +71,8 @@ function toFront(at: SpotAt, uid: number | null): void {
   }
 }
 
+/** How long it is: those who stand in it, and the one still to come. */
+const queue = (es: EncSim): number => theirs(es).length + es.enc.waves.filter((w) => w.came === 0).length;
 /** One waiting in it, with what he would hit for at the front; one who is just in says so himself. */
 function inLine({ es }: SpotAt, uid: number): readonly FoeTrait[] {
   if (enemyByUid(es, uid as EnemyUid)?.justIn === true) return [];
@@ -156,7 +158,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     does: ({ es, s }, end) => {
       if (end.t !== "land") return null;
       const left = lastReached(es, s, end);
-      return left === null ? null : { n: 1, step: true, foe: left, says: "He's roped off: he does nothing this turn, and you can't reach him next turn." };
+      return left === null ? null : { n: 1, step: true, foe: left, ...(left === end.foe ? {} : { name: "The other, roped off" }), says: "He's roped off: he does nothing this turn, and you can't reach him next turn." };
     },
     did: (at) => ropeOff(at),
     ended: (at, end) => {
@@ -265,7 +267,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-next": {
     says: "The first in line hits once for each of them. Land on another: he's first.",
-    rule: "The place does this by itself, all fight. Only the one at the front does anything, and he hits as many times over as there are of them standing. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead.",
+    rule: "The place does this by itself, all fight. Only the one at the front does anything, and he hits once for each of them, the one still to come too. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead.",
     name: "He's next",
     thing: "number",
     pays: [],
@@ -282,8 +284,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
     does: (at, end) => (end.t === "land" && end.foe !== front(at) && theirs(at.es).includes(end.foe) && leftUp(at.es, end).includes(end.foe) ? { n: at.now.n, step: true, foe: end.foe, says: "He's at the front now." } : null),
     did: (at, _, did) => toFront(at, did.foe!),
-    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * theirs(at.es).length } : null),
-    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them standing. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
+    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * queue(at.es) } : null),
+    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them, the one still to come too. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
     at: ({ now }) => Math.min(1, now.n / 2),
   },
   "a3-bids": {
