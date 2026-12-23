@@ -36,6 +36,7 @@ import { DARK, GOLD, STOWS, golden, letsGo, noted, sinks, wide } from "./ends.ts
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
+import { givesWay } from "./gives-way.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Thing, Told, Tried } from "./seam.ts";
 import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
@@ -137,6 +138,8 @@ const off = (p: Spot, a: Spot, b: Spot): number => {
 /** Where the i-th of n hands stands round what they hold: an angle, spread out under it. */
 /** Whose shield it is. Whoever is nobody's rides with the Melk. */
 const peopleOf = (kind: string): People => knownOf(kind) ?? "melk";
+/** How far from its palm an arm leaves her back that works there. */
+const NEAR = 205;
 /** So much larger is what bleeds next turn when it is half of what she has or more. */
 const GRAVE = 26 / 21;
 /** Seconds a turn may wait to begin its playing. */
@@ -335,9 +338,13 @@ export class Stage {
       const hers = her.boxes().flatMap((id) => { const p = her.place(id); return p === null ? [] : [{ id, ...p }]; }).sort((a, b) => (Math.abs(a.x - b.x) > 14 * this.k ? b.x - a.x : b.y - a.y));
       // On a new run she still has the containers of her last picture for a moment: tied to those, the others would lie on no rack of hers for the whole fight.
       if (hers.length === 0 || hers.length < her.boxes().length) return;
-      mine.forEach((q, i) => { const b = hers[i]; if (b !== undefined) { this.berths.set(q.id, b.id); this.paint(q.id); } });
+      // Each has the rack it was stacked in as the fight began, also one that is in a hand or gone when the page is opened: it changed its colour (asked for so, 2026-12-23).
+      const { stacks } = this.o.rules.crates, all = hers.map((_, i) => ({ id: `c${i}`, home: stacks[i % stacks.length] as number, i })).sort((a, b) => a.home - b.home || a.i - b.i);
+      all.forEach((q, i) => { this.berths.set(q.id, hers[i]!.id); this.paint(q.id); });
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
+    // One that held a blow before the page was opened is as it was.
+    if (this.playing === null) for (const q of v.things) if (q.kind === "crate" && q.n > 0 && q.n < this.o.rules.crates.n && !this.bends.struck(q.id)) this.bends.dent(q.id, 0, 1 - q.n / this.o.rules.crates.n, -99);
     const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
     if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
   }
@@ -452,6 +459,12 @@ export class Stage {
   private grip(v: Fight, a: Hand, i = handsOn(v, a.on as string).indexOf(a)): Grasp | null { const f = this.grasped(a.on); if (f === undefined) return null; const size = this.palm(a.id); if (this.o.her.rests !== true) return grasp(i, this.keel(f), size, this.figure(size)); /* on trial the second takes the stern, so that the bow is seen, and each reaches straight up over the hull */ const g = grasp(i === 1 || i === 2 ? 3 - i : i, this.keel(f), size, this.figure(size)); const from = Math.PI / 2 + (g.turn - Math.PI / 2) * 0.25; return { ...g, palm: g.palm * 0.72, number: g.number * 0.86, turn: from }; }
   /** The look on trial, with room for it. */
   private get trial(): boolean { return this.o.her.rests === true && !this.phone; }
+  /** Where the palm of a hand is that works close over her back, before a rib or on a wound; null: it is at something further off. */
+  private works(v: Fight, a: Hand, at: ReadonlyMap<string, Spot> = this.home): number | null {
+    const p = a.on === null ? undefined : (at.get(a.on) ?? this.home.get(a.on)); if (p === undefined || a.on === null) return null;
+    if (isWound(a.on)) { const { r, turn } = this.pressing(a.id, Math.max(0, handsOn(v, a.on).indexOf(a))); return p.x + r * Math.cos(turn); }
+    const q = thingOf(v, a.on); return q !== undefined && q.rib !== null ? p.x : null;
+  }
   private frontOf(rib: number, level = false): Spot { const r = this.rib(rib, level); return { x: r.x, y: r.y - 196 * this.k - (this.phone ? 6 : 0) }; }
   private layout(v: Fight): Map<string, Spot> {
     const at = new Map<string, Spot>(), { rules } = this.o, has = (f: Foe): Hand | undefined => (f.rib !== null ? undefined : v.arms.find((a) => a.stuck === f.id)), off = v.foes.filter((f) => has(f) === undefined).sort((a, b) => a.slot - b.slot);
@@ -515,6 +528,11 @@ export class Stage {
     const across = (seat: number, among: number): number => { const { step } = pitch(this.w, this.z, among, this.phone), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
     const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.ends());
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
+    // A resting hand never lies where another is at work: it moves along her back to a free place.
+    if (this.trial) {
+      const work = v.arms.flatMap((a) => { const x = a.on === null || this.drags(a.id) || this.drags(a.on) ? null : this.works(v, a, at); return x === null ? [] : [x]; }), rest = v.arms.filter((a) => a.on === null).map((a) => ({ id: a.id, x: across(row.seat(a.id), row.among) })).sort((a, b) => a.x - b.x), { step, name } = pitch(this.w, this.z, row.among, false);
+      const to = Math.min(this.pile(true).x - 40 * this.z, this.ends()) - name / 2; givesWay(rest.map((q) => q.x), work, { from: Math.min(352 * this.z, rest[0]?.x ?? Infinity), to: Math.max(to, rest.at(-1)?.x ?? 0), step, clear: 132 * this.k }).forEach((x, i) => at.set(`slot${rest[i]!.id}`, { x, y: low }));
+    }
     // A ship that clings to a hand is where that hand hangs.
     const cling = (f: Foe, p: Spot): void => void at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z });
     for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(`slot${a.id}`); if (p !== undefined) cling(f, p); }
@@ -2005,7 +2023,7 @@ export class Stage {
       this.shut.set(a.id, next);
       // It leaves her above its own place, and stays there whatever it reaches for; never through a wound.
       const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = this.trial ? slot.x - 172 * this.k : Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, slot.x * 0.9 + rib.x * 0.1));
-      const open = v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
+      const work = this.trial && !dragged ? this.works(v, a) : null, first = this.trial ? (this.o.her.under(-1e5)?.x ?? 0) : 0, open = this.trial ? -1 : v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 72 * this.k), clear = /* one that works at her back comes from close by, and not from its own place across all that lies between (asked for so, 2026-12-23) */ work !== null ? work + (work - NEAR * this.k < first - 30 * this.k ? NEAR : -NEAR) * this.k : open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -72 : 72) * this.k;
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on), is: isWound(a.on) ? "wound" as const : foeOf(v, a.on) !== undefined ? "ship" as const : "thing" as const };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
