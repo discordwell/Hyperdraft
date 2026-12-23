@@ -11,8 +11,9 @@ const left = torn.map(([x, y]) => [x - gap(y), y]), right = torn.map(([x, y]) =>
 const path = (points: readonly (readonly number[])[]): string => points.map(([x, y]) => `${x.toFixed(1)} ${y}`).join('L');
 const HOLE = `M${path([...left, ...right])}Z`, EDGE = `M${path(left)}L${path(right)}`;
 
-export const Rip = () => (
-  <svg className="mx-rip" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="It will fall" role="img">
+/** `after`: nobody was told, and it comes with the blow, so many ms from now. */
+export const Rip = ({ after }: { after?: number }) => (
+  <svg className="mx-rip" data-met={after === undefined ? undefined : ''} style={after === undefined ? undefined : { animationDelay: `${after}ms` }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="It will fall" role="img">
     <path className="mx-rip-edge" d={EDGE} /><path className="mx-rip-hole" d={HOLE} />
   </svg>
 );

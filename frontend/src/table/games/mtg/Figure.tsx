@@ -112,8 +112,8 @@ export function Called({ card, room = 0, phone }: { card: Card | undefined; room
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
 /** Power and what is left of toughness. What they will be stands above them until it has come, and a skull for one that dies. */
-export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
-  id: string; spot: Spot; ghost: boolean; fall: Fall | null; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
+export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, children }: {
+  id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
 }) {
   const { card: find, bind } = usePlay<MagicBoard>();
   const card = find(id), air = useAir(id);
@@ -134,7 +134,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
   const will = stays ? left(next!) : is;
   if (fall && !fall.dies && will.t !== undefined) will.t -= fall.hurt;
   const warped = (ghost ? then?.cards[id] : card)?.warped;
-  const changes = !ghost && !fall?.dies && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
+  const changes = !ghost && !fall?.dies && (told || !air) && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
   const [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, printed: number | undefined) => (v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
   const goes = (v: number | undefined, old: number | undefined) => (v === old ? undefined : v! > old! ? 'up' : 'down');

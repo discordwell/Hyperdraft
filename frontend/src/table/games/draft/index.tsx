@@ -1,5 +1,6 @@
 import { defineGame } from '../../module';
-import { MagicFace, magic, magicTable, type MagicBoard } from '../../magic';
+import { PACE_MS } from '../../pace';
+import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';
@@ -21,6 +22,12 @@ export default defineGame<MagicBoard>({
     '--t-font': "'Jost', 'Futura', 'Century Gothic', 'URW Gothic', sans-serif",
   },
   emptyDeck: 'Whoever has to draw from an empty library loses.',
+  outOf,
+  // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
+  leaves: ({ board }, before) => {
+    const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
+    return made ? (480 + 85 * made) / PACE_MS : 0;
+  },
   Board: magicTable(diningCar),
   Face: MagicFace,
   Ending,

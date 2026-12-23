@@ -3,9 +3,11 @@
  * from where it lay. While it is read it goes on toward what it is for (`drift.ts`).
  */
 import type { Play } from '../here';
+import { GONE, zonesOf } from './compare';
 import { still } from './motion';
 import { thing } from './acting';
 import type { Drifts, Point, Way } from './drift';
+import type { Board } from '../types';
 
 const DEEP = 'perspective(900px)';
 
@@ -15,20 +17,33 @@ export interface From {
   w: number;
   /** It was hidden there: it comes with its back up. */
   hidden: boolean;
+  /** A card was seen there, though not which (`data-leaves` in their hand, a deck): it goes from there, it does not come out of nothing. */
+  seen?: boolean;
 }
 
 /** Where the card lies that is about to be held up. `w`: how wide it will be. */
-export function comesFrom(play: Pick<Play, 'el' | 'landed'>, id: string, by: 'you' | 'foe', w: number): From {
+export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: string, by: 'you' | 'foe', w: number): From {
   const seen = (r: DOMRect | undefined): r is DOMRect => !!r?.width;
   const middle = (r: DOMRect, size: number, hidden: boolean): From => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: size, hidden });
   const letGo = play.landed.current;
-  if (letGo?.id === id && seen(letGo.rect)) return middle(letGo.rect, letGo.rect.width, false);
+  if (letGo?.id === id && seen(letGo.rect)) return { ...middle(letGo.rect, letGo.rect.width, !!letGo.hidden), ...(letGo.hidden && { seen: true }) };
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
+  const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
+  if (seen(pile)) return middle(pile, Math.min(pile.width, pile.height * 0.72), false);
+  const leaves = by === 'foe' ? document.querySelector('.t-table [data-leaves]')?.getBoundingClientRect() : undefined;
+  if (seen(leaves)) return { ...middle(leaves, Math.min(leaves.width, leaves.height * 0.72), true), seen: true };
   const holds = play.el(`zone:${by}.hand`) ?? (by === 'foe' ? document.querySelector('.t-table [data-their-hand]') : null);
   const hand = [holds, ...(holds?.children ?? [])].map((e) => e?.getBoundingClientRect()).find(seen); // a bunch may have no size of its own
   if (seen(hand)) return middle(hand, Math.min(hand.width, hand.height * 0.72), true);
   return { x: innerWidth / 2, y: by === 'foe' ? -60 : innerHeight + 60, w: w * 0.4, hidden: true };
+}
+
+/** The card as whoever uses it has it, where it lies and stays: what comes of it is seen on the board, when it happens. One that is played or
+ * turned up, or becomes another, is known only from what the step makes of it. */
+export function asPlayed(id: string, before: Board, after: Board): { card: Board['cards'][string] | undefined; board: Board } {
+  const was = before.cards[id], is = after.cards[id];
+  return was && (!is || (was.name === is.name && zonesOf(before).get(id) === zonesOf(after).get(id))) ? { card: was, board: before } : { card: is, board: after };
 }
 
 /** What is moved: the box that stands on the page, the card in it, and its back. */
@@ -72,7 +87,7 @@ export function comesUp({ box, face, back }: Parts, from: From | null, ms: numbe
     // About the middle of its face, which its words below it move away from the middle of the box.
     const b = box.getBoundingClientRect(), about = `${r.left + r.width / 2 - b.left}px ${r.top + r.height / 2 - b.top}px`;
     return [
-      { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden ? 0 : 1, easing: 'cubic-bezier(.25, .3, .2, 1)' },
+      { transformOrigin: about, transform: `translate(${dx}px, ${dy}px) scale(${grown}) rotate(${leans}deg)`, opacity: from.hidden && !from.seen ? 0 : 1, easing: 'cubic-bezier(.25, .3, .2, 1)' },
       { transformOrigin: about, opacity: 1, offset: 0.12 },
       { transformOrigin: about, transform: 'none', opacity: 1 },
     ];
