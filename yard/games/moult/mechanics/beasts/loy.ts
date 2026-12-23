@@ -117,6 +117,12 @@ function nextTurn(a: At): readonly FoeTrait[] {
   return is(blow(name, n, times));
 }
 
+/** What the shell he wears comes down for if she breaks it now: "Break the shell and it comes down on you", and nowhere for how much (a player, 2026-12-23). `as`: what he is then. */
+function downNow(a: At, as: string): readonly FoeTrait[] {
+  const { n, times } = a.turnsTo(as, comesDown({ ...a.s.beasts.loy!, falls: a.e.enemy as string })!), all = n * times;
+  return [{ id: "down", name: "Comes down for", n: all, says: `Broken now, it comes down for ${all}${times > 1 ? `, ${times} times ${n}` : ""}.` }];
+}
+
 /** The shells after the one he wears or runs for. */
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
@@ -130,7 +136,7 @@ export const LOY: Table<LoyRule> = {
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
     acted: (a) => void delete a.s.beasts.loy!.falls,
-    marks: (a) => (comesDown(a.s.beasts.loy) === null ? [] : nextTurn(a)),
+    marks: (a, r) => (comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true ? [] : downNow(a, r.stops === true ? SHELLS.hers : OPEN)),
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },

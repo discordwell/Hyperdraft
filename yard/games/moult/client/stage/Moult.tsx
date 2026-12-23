@@ -35,7 +35,11 @@ export function climbWords(v: MoultView, now: EncounterView, then: EncounterView
   if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   // What each of them does then stands over it while this is pointed at, as it will land.
-  const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => `${turned.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it.`).join(" ");
+  const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => {
+    const them = turned.filter((e) => e.name === n);
+    // One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
+    return `${them.length > 1 ? "Each " : ""}${n} smells it${them.some((e) => v.busy.includes(e.uid)) ? ", stops eating and comes" : ""}.`;
+  }).join(" ");
   const cost = hit?.costs ?? coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
   return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`} End the turn then and you lose ${cost} health${was === cost ? "" : `, not ${was}`}.`;
