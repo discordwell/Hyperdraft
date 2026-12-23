@@ -255,6 +255,17 @@ describe("Knock Three Times", () => {
     expect(filled(pitch(last, "snoop"))).toBe(filled(last) + 1);
   });
 
+  // A Stool Pigeon filled 6 and had the door open on turn 1 (played 2026-12-23).
+  it("takes a card that fills as the turn's one knock, however much it fills", () => {
+    const s = start(noir, { case: "knock_three_times", deck: Array<string>(14).fill("stool_pigeon") });
+    const one = play(noir, s, uidOf(s, "stool_pigeon"));
+    expect(filled(one)).toBe(1);
+    expect(filled(play(noir, one, uidOf(one, "stool_pigeon")))).toBe(1);
+    expect(filled(pitch(one, "stool_pigeon"))).toBe(1);
+    const next = pitch(one);
+    expect(filled(play(noir, next, uidOf(next, "stool_pigeon")))).toBe(2);
+  });
+
   it("counts his head on the door as the knock that is open, sends out the next man, and opens on the third", () => {
     const jabs = Array<string>(14).fill("jab");
     const beat = (x: GameState): GameState => play(noir, weak(x, "the_owls_doorman"), uidOf(x, "jab"), man(x, "the_owls_doorman")!.uid as number);

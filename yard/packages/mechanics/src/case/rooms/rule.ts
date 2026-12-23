@@ -42,6 +42,8 @@ export type RoomRule<S extends Json = Json> = {
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
   /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
   readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
+  /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. */
+  readonly fills?: (es: EncSim, s: S, n: number) => number;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
