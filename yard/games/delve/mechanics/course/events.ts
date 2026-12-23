@@ -21,6 +21,7 @@ import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
 import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
+import { standsAt } from "./hard-rooms.ts";
 import { kindId } from "./kinds.ts";
 
 /** The events the run has come to (`CourseRun.met`). */
@@ -280,4 +281,5 @@ export const courseHub: HubActs = {
     return night === null ? forgeApply(sim, r, payload) : nightDug(bunkApply(sim, r, payload), night[1] as "sit" | "burn");
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
+  stands: (game, run, _r, stop) => standsAt(game, run, stop),
 };

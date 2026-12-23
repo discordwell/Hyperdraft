@@ -87,6 +87,8 @@ export type RunMapProps = {
    * open). The shell then draws no road but the course planned, and of a stop its sign alone, where and as the game says.
    */
   readonly drawn?: MapDrawn;
+  /** Who waits at a stop, by stop id, where the game shows it before the stop is chosen. Absent: its kind's glyph and words. */
+  readonly who?: Readonly<Record<string, StopWho>>;
   readonly style?: CSSProperties;
 };
 
@@ -98,6 +100,13 @@ export type MapDrawn = {
   readonly glyph: number;
   readonly look: (stop: MapStopFacts, how: { readonly open: boolean; readonly planned: boolean }) => CSSProperties;
 };
+
+/**
+ * Who waits at a stop (2026-12-23, from a first player: "The map shows what each room pays before you go in, but not who is
+ * in it"): `head` fills the stop at the size it is asked for, his kind's glyph stands small on its rim, and his name is the
+ * first word of its tooltip, before what the stop pays.
+ */
+export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
 export type MapDirection = "up" | "down" | "across";
@@ -271,7 +280,7 @@ export function RunMap(props: RunMapProps) {
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} drawn={drawn} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} hereOver={across} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} who={props.who?.[s.id]} ink={ink} drawn={drawn} />;
       })}
       {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
       {(map.shut ?? []).map((r) => {
@@ -439,6 +448,7 @@ function Stop(props: {
   readonly planned: boolean;
   readonly plot: (id: string) => void;
   readonly glyph: string;
+  readonly who: StopWho | undefined;
   readonly ink: MapInks;
   readonly drawn: MapDrawn | undefined;
 }) {
@@ -451,9 +461,13 @@ function Stop(props: {
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
   // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story; a stop a
   // press marks on the way planned says so, and a marked one that a press takes it off (ask G2-plot-tip).
-  const line = [stopLine(s), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   const says = stopSays(s);
-  const tip = useTip({ title: says === "" ? word : `${word}: ${says}`, line });
+  const what = says === "" ? word : `${word}: ${says}`;
+  const { who } = props;
+  const { name: _, ...unnamed } = s;
+  const line = [who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
+  const tip = useTip({ title: who?.name ?? what, line });
+  const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
     position: "absolute",
@@ -476,7 +490,8 @@ function Stop(props: {
     ...props.drawn?.look(s, { open, planned: props.planned }),
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const glyph = <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={word} />;
+  // On a map the game draws, who waits stands in his room, not on its sign.
+  const glyph = who === undefined || props.drawn !== undefined ? <Glyph name={props.glyph} size={Math.round(props.size * (props.drawn?.glyph ?? 0.54))} title={label} /> : <StopHead who={who} glyph={props.glyph} label={label} size={size - 2 * (props.here ? 4 : 2)} />;
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = !props.here ? null : props.hereOver ? (
@@ -500,16 +515,30 @@ function Stop(props: {
   return (
     <>
       {ahead ? (
-        <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={word} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
+        <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={label} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
           {glyph}
         </UiButton>
       ) : (
-        <div {...attrs} {...tip} role="img" aria-label={word} style={look}>
+        <div {...attrs} {...tip} role="img" aria-label={label} style={look}>
           {glyph}
         </div>
       )}
       {marker}
     </>
+  );
+}
+
+/** Who waits at a stop, in its circle of `size`, and its kind's glyph on the rim, as the key names it. */
+export function StopHead(props: { readonly who: StopWho; readonly glyph: string; readonly label: string; readonly size: number }) {
+  const { size } = props;
+  const badge = Math.max(18, Math.round(size * 0.36));
+  return (
+    <span role="img" aria-label={props.label} data-stop-who={props.who.name} style={{ position: "relative", display: "block", width: size, height: size }}>
+      <span style={{ position: "absolute", inset: 0, borderRadius: "50%", overflow: "hidden", display: "grid", placeItems: "center" }}>{props.who.head(size)}</span>
+      <span aria-hidden="true" style={{ position: "absolute", right: -badge * 0.3, top: -badge * 0.3, width: badge, height: badge, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--line)" }}>
+        <Glyph name={props.glyph} size={Math.round(badge * 0.66)} />
+      </span>
+    </span>
   );
 }
 

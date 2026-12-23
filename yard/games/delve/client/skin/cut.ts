@@ -131,14 +131,13 @@ export function foes(r: Raster, s: Seat, o: { readonly stop: Stop; readonly fell
   }
 }
 
-/** A closed room: the rock over it is thin in places, and `dim`, what waits there, is a shape in the dark behind it, `up` steps the lighter. */
-export function thinRock(r: Raster, s: Seat, bed: string, dim: Raster, up = 0) {
-  // The thin places: more of them in the middle, none at the rim.
+/** A closed room: the rock over it is thin in places, more of them in the middle and none at the rim; and what waits there, `dim`, is a darker shape behind it. */
+export function thinRock(r: Raster, s: Seat, bed: string, dim: Raster | null = null) {
   const thin = (x: number, y: number): boolean => {
     const a = Math.floor((x - s.x) / B), b = Math.floor((y - s.y) / B), u = (a + 0.5) / (s.w / B) - 0.5, v = (b + 0.5) / (s.h / B) - 0.45;
     return hollowed(s, s.x + a * B, s.y + b * B) && noise(s.x + a, s.y + b, 41) % 100 < 128 - 330 * (u * u + v * v);
   };
   for (let y = s.y; y < s.y + s.h; y += B) for (let x = s.x; x < s.x + s.w; x += B) if (thin(x, y)) r.fill(x, y, B, B, tone(bed, -8));
   // One dark ink in three steps: enough for horns or a tail, too little for a name.
-  stamp(r, dim, s.x, s.y, (ink, x, y) => (thin(x, y) ? tone(bed, up - 5 + Math.min(2, Math.floor(lightOf(ink) * 3.4))) : null));
+  if (dim !== null) stamp(r, dim, s.x, s.y, (ink, x, y) => (thin(x, y) ? tone(bed, -5 + Math.min(2, Math.floor(lightOf(ink) * 3.4))) : null));
 }

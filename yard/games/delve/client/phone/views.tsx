@@ -24,7 +24,8 @@ import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
-import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
+import { WaysOn, placeOfAct } from "../grid.tsx";
+import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
@@ -118,7 +119,7 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
   );
 }
 
-/** The run page on a phone: the place's name, the act's map across, its key, the forge in the column. */
+/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
 export function PhoneRun(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -130,13 +131,19 @@ export function PhoneRun(props: Props) {
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   const l = phoneRunLayout(size, { tiles: tiles.length, leftover: rest.length, rows, widest });
+  // The rooms in page coordinates, for the signs, and under the bar, for the rock.
+  const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
+  const placesFrom = (top: number) => {
+    const box = { ...l.map, y: l.map.y - top };
+    return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
+  };
   return (
     <PhonePage {...props} region="run">
       <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H }}>
-        <RunSection act={o.inner.run.act} room={{ w: size.w, h: size.h - BAR_H }} clear={size.w - l.map.x - l.map.w} />
+        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: size.w, h: size.h - BAR_H }} form="phone" />
       </div>
-      <PlaceHead o={o} r={rectOf(l, "place")!} />
-      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
+      <PlaceHead o={o} r={head} />
+      <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -274,7 +281,7 @@ export function PhoneRest(props: Props) {
       )}
       {layer.map !== undefined && (
         <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px" }}>
-          <WaysOn map={layer.map} open={stops} />
+          <WaysOn map={layer.map} open={stops} heads={o.heads} />
         </div>
       )}
       {beside}

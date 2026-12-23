@@ -11,8 +11,10 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
+import type { MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
 import { Painted, cellOf } from "./painted.tsx";
+import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
@@ -27,6 +29,7 @@ type Open = Readonly<Record<string, ActionKey>>;
 export type HillPlaces = {
   /** Each stop's sign: its middle, and how large the signs are. */
   readonly signs: ReadonlyMap<string, Point>;
+  readonly goes: Hill["goes"];
   readonly size: number;
   /** Each stop's room in the rock. */
   readonly rooms: ReadonlyMap<string, Rect>;
@@ -35,9 +38,12 @@ export type HillPlaces = {
   readonly beside: Rect;
   /** How far down the act's ground starts: the grass, or the ground of the act before. */
   readonly top: number;
-  /** From where the sky over it is clear of the page's words. */
-  readonly clear: number;
+  /** From where the sky over it is clear of the page's words, for her house; null where it has no room. */
+  readonly clear: number | null;
 };
+
+/** Her house and the lamp by it, on the grass, in px at the most. */
+export const HOUSE_W = 130;
 
 /** The rock between one row's rooms and the next, the boss's hall beside a room's row, and the ground over the first. */
 const DESK = { gap: 16, hall: 1.55, over: 24 } as const;
@@ -53,31 +59,32 @@ export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
   const pitch = (box.h - DESK.over) / (rows + DESK.hall), apart = box.w / (widest + 1);
   const size = Math.max(44, Math.min(60, pitch * 0.62, apart * 0.6)), high = pitch - DESK.gap, wide = Math.min(high * 2.3, apart * 0.8);
   const hall = { h: pitch * DESK.hall - 4, w: Math.min(box.w * 0.6, pitch * DESK.hall * 2.7) };
+  const hard = new Set(map.stops.filter((s) => stopOf(s) === "hard").map((s) => s.id));
   const signs = new Map<string, Point>(), rooms = new Map<string, Rect>(), middle = box.x + box.w / 2, foot = box.y + DESK.over + rows * pitch;
   const at: Rect = { x: middle - hall.w / 2, y: foot, ...hall };
   for (const [id, p] of lay) {
     const x = box.x + p.x * box.w, y = box.y + DESK.over + p.row * pitch + high / 2;
-    // A sign stands a little over its room's middle, for what hangs under it.
-    signs.set(id, id === last ? { x: at.x + hall.w * 0.17, y: at.y + hall.h / 2 } : { x, y: y - 5 });
+    // A sign stands a little over its room's middle, for what hangs under it, and in a hard room beside who waits there.
+    signs.set(id, id === last ? { x: at.x + hall.w * 0.17, y: at.y + hall.h / 2 } : { x: hard.has(id) ? x + wide * 0.12 : x, y: y - 5 });
     rooms.set(id, id === last ? at : { x: x - wide / 2, y: y - high / 2, w: wide, h: high });
   }
   return {
-    signs, size, rooms, top: box.y + DESK.over - 14, clear: middle - 290,
+    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, clear: middle - 290,
     boss: { x: at.x + hall.w * 0.29, y: at.y + 6, w: hall.w * 0.42, h: hall.h - 10 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
   };
 }
 
-/** Across a phone's page, in `box`: a column of rooms after each other and the boss's hall at the end, where he stands over his sign and whoever waits with him is under it. */
-export function phonePlaces(map: MapFacts, box: Rect, c: { readonly stop: number; readonly at: ReadonlyMap<string, Point> }, clear: number): HillPlaces {
+/** Across a phone's page, in `box`, its signs where `c` stands them (phone/map.tsx `acrossCentres`): a column of rooms after each other and the boss's hall at the end, where he stands over his sign and whoever waits with him is under it. */
+export function phonePlaces(map: MapFacts, box: Rect, c: { readonly stop: number; readonly at: ReadonlyMap<string, Point> }, clear: number | null): HillPlaces {
   const lay = mapLayout(map), last = map.stops.find((s) => s.kind === LAST_STOP)?.id;
   const rows = Math.max(0, ...[...lay.values()].map((p) => p.row)) + 1;
   const widest = Math.max(1, ...[...lay.values()].map((p) => [...lay.values()].filter((q) => q.row === p.row).length));
-  const wide = box.w / rows - 8, high = Math.min(box.h / widest - 8, wide), rooms = new Map<string, Rect>(), foot = last === undefined ? undefined : c.at.get(last);
+  const pitch = box.w / (rows + HALL_MORE), wide = pitch - 10, high = Math.min(box.h / widest - 8, wide), rooms = new Map<string, Rect>(), foot = last === undefined ? undefined : c.at.get(last);
   for (const [id, p] of c.at) rooms.set(id, { x: p.x - wide / 2, y: p.y - high / 2, w: wide, h: high });
-  const sign = foot ?? { x: box.x + box.w, y: box.y + box.h / 2 }, over = Math.min(sign.y - c.stop / 2 - box.y, wide * 1.1);
-  const at: Rect = { x: sign.x - wide / 2 - 2, y: sign.y - c.stop / 2 - over, w: wide + 4, h: over + c.stop + Math.min(44, box.y + box.h - sign.y - c.stop / 2) };
+  const sign = foot ?? { x: box.x + box.w, y: box.y + box.h / 2 }, hall = pitch * (1 + HALL_MORE) - 6, over = Math.min(sign.y - c.stop / 2 - box.y, hall);
+  const at: Rect = { x: sign.x - hall / 2, y: sign.y - c.stop / 2 - over, w: hall, h: over + c.stop + Math.min(44, box.y + box.h - sign.y - c.stop / 2) };
   if (last !== undefined) rooms.set(last, at);
-  return { signs: c.at, size: c.stop, rooms, top: box.y - 10, clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
+  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
 }
 
 // ---- what the rooms are ----------------------------------------------------------------------------------------------
@@ -99,24 +106,24 @@ export function roomStates(map: MapFacts, open: Open): ReadonlyMap<string, RoomS
   return new Map(map.stops.map((s) => [s.id, s.been === "taken" ? "dug" : open[s.id] !== undefined ? "next" : s.been === undefined && ahead.has(s.id) ? "ahead" : "passed"] as const));
 }
 
-/** The map as its picture draws it, in cells of `cell` px. `dug`: the stops she has made in the act; `waits`: who waits at a stop, by its id, where the map tells it. */
-export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], waits: Readonly<Record<string, string>>, places: HillPlaces, room: Size, cell: number): Hill {
+/** The map as its picture draws it, in cells of `cell` px. `dug`: the stops she has made in the act; `heads`: who waits at a stop, by its id, where the map tells it. */
+export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly DugStop[], heads: MapHeads, places: HillPlaces, room: Size, cell: number): Hill {
   const w = Math.ceil(room.w / cell), h = Math.ceil(room.h / cell), at = new Map(map.stops.map((s, i) => [s.id, i])), states = roomStates(map, open);
   const about = (r: Rect): About => ({ x: Math.round((r.x + r.w / 2) / cell), y: Math.round((room.h - r.y - r.h / 2) / cell), w: Math.round(r.w / cell), h: Math.round(r.h / cell) });
   const rooms = map.stops.map((s): Room => {
-    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = waits[s.id];
-    // In a room beside its sign, where there is as much room as he is wide; in the hall where the page has him.
-    const beside = { ...box, w: (box.w - places.size) / 2 - 4, x: box.x + 2 };
+    const been = s.been === "taken" ? dug.find((x) => x.row === s.row) : undefined, box = places.rooms.get(s.id)!, who = heads[s.id]?.foe;
+    // In a room left of its sign, where there is as much room as he is wide; in the hall where the page has him.
+    const beside = { ...box, x: box.x + 3, w: places.signs.get(s.id)!.x - places.size * 0.56 - box.x - 5, h: box.h - 3 };
     return {
       ...about(box), stop: stopOf(been ?? s), state: states.get(s.id)!, felled: (been?.felled ?? []).map(artOf), ...(been?.event === undefined ? {} : { event: been.event }),
-      ...(who === undefined || (s.kind !== LAST_STOP && beside.w < 24) ? {} : { waits: { art: artOf(who), box: about(s.kind === LAST_STOP ? places.boss : beside) } }),
+      ...(who === undefined || (s.kind !== LAST_STOP && beside.w < 30) ? {} : { waits: { art: artOf(who), box: about(s.kind === LAST_STOP ? places.boss : beside) } }),
     };
   });
   const ways = map.paths.map(([a, b]) => {
     const p = states.get(a)!, q = states.get(b)!;
     return { from: at.get(a)!, to: at.get(b)!, state: p === "dug" && q === "dug" ? "dug" : a === map.at ? q : p === "dug" || p === "passed" || q === "passed" ? "passed" : "ahead" } as const;
   });
-  return { w, h, act: act - 1, top: h - Math.round(places.top / cell), clear: Math.round(places.clear / cell), rooms, ways, at: map.at === null ? null : (at.get(map.at) ?? null) };
+  return { w, h, goes: places.goes, act: act - 1, top: h - Math.round(places.top / cell), clear: places.clear === null ? null : Math.round(places.clear / cell), rooms, ways, at: map.at === null ? null : (at.get(map.at) ?? null) };
 }
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
@@ -125,9 +132,9 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
 const CELLS = { desk: 440, phone: 320 } as const;
 
 /** The act's rock over `room`, the whole of the page under its bar. */
-export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly waits: Readonly<Record<string, string>>; readonly places: HillPlaces; readonly room: Size; readonly form: Form }) {
+export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form }) {
   const { room, places, act } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
-  const hill = hillOf(props.map, props.open, act, props.dug, props.waits, places, room, cell);
+  const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? RUN.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>

@@ -9,7 +9,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { onGrid, tallOf } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
-import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
+import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { implement } from "./equipment.ts";
 import { fir, house, lampPost } from "./land.ts";
 import { Raster, noise } from "./voxels.ts";
@@ -25,7 +25,7 @@ export type Room = About & {
   readonly felled: readonly string[];
   /** Which event it was, where she has been. */
   readonly event?: string;
-  /** Who waits there, by his art's key, and the box he stands in, clear of the room's sign. */
+  /** Who waits there, by his art's key, and the box he stands in, clear of the room's sign. He is drawn as himself, in the dark. */
   readonly waits?: { readonly art: string; readonly box: About };
 };
 /** A way from a room to one it leads to, by their places in `rooms`. */
@@ -36,12 +36,14 @@ export type Hill = {
   /** The act, from 0, and how high its ground reaches: grass and sky are over the first, the ground of the act before over the others. */
   readonly act: number;
   readonly top: number;
+  /** Whether the act goes down the picture or across it, to the right. */
+  readonly goes: "down" | "across";
   readonly rooms: readonly Room[];
   readonly ways: readonly Way[];
   /** The room Wren stands in; null before the act's first. */
   readonly at: number | null;
-  /** Where the sky is clear of the page's words, from the picture's left: her house stands there, where it has the height. */
-  readonly clear: number;
+  /** Where the sky is clear of the page's words, from the picture's left: her house stands there, where it has the height; null where it has no room. */
+  readonly clear: number | null;
 };
 
 /** A length in whole blocks about a middle, of two lengths the one that lies nearer to it. */
@@ -68,11 +70,12 @@ function lineOf(a: Seat, b: Seat): Line {
   const x0 = mid(a) + aside, y0 = a.y + a.h * 0.42, x1 = mid(b) + aside, y1 = b.y + b.h * 0.42;
   return { x0, y0, x1, y1, steep: Math.abs(x1 - x0) < Math.abs(y1 - y0) };
 }
-/** Whether a block at (x, y) lies in the tunnel along a line, which is two blocks wide. */
+/** Whether a block at (x, y) lies in the tunnel along a line: about two blocks wide, square across the line, and in whole blocks where it goes straight down. */
 function bored(l: Line, x: number, y: number): boolean {
-  const u = x + B / 2, v = y + B / 2;
-  if (l.steep) return v > Math.min(l.y0, l.y1) && v < Math.max(l.y0, l.y1) && Math.abs(u - grid(l.x0 + ((l.x1 - l.x0) * (v - l.y0)) / (l.y1 - l.y0))) < B;
-  return u > Math.min(l.x0, l.x1) && u < Math.max(l.x0, l.x1) && Math.abs(v - (l.y0 + ((l.y1 - l.y0) * (u - l.x0)) / (l.x1 - l.x0))) < B * 1.25;
+  const u = x + B / 2, v = y + B / 2, a = l.x1 - l.x0, b = l.y1 - l.y0;
+  if (Math.abs(a) < B) return v > Math.min(l.y0, l.y1) && v < Math.max(l.y0, l.y1) && Math.abs(u - grid(l.x0)) < B;
+  const done = ((u - l.x0) * a + (v - l.y0) * b) / (a * a + b * b);
+  return done > 0 && done < 1 && Math.abs((u - l.x0) * b - (v - l.y0) * a) / Math.hypot(a, b) < B * 1.25;
 }
 
 /** The bed of rock at a place: the act's three over each other, stepped a little where the ground has slipped. */
@@ -83,19 +86,24 @@ function bedAt({ act, top: high }: Hill, x: number, y: number): string {
   return bedsOf(act)[((down % 3) + 3) % 3]!;
 }
 
-/** A seam of pale stone from room to room: how the ways ahead lie in the rock. One she can no longer take is a dark crack, broken off. */
-function seam(r: Raster, l: Line, inks: readonly [string, string], gone: boolean, clear: (x: number, y: number) => boolean) {
-  const long = Math.max(Math.abs(l.x1 - l.x0), Math.abs(l.y1 - l.y0)), step = 8, own = Math.round(l.x0 + 3 * l.x1), at: { x: number; y: number; thick: number }[] = [];
+/** A seam of pale stone from one room's rim to the next one's: how the ways ahead lie in the rock. One she can no longer take is a dark crack, broken off. */
+function seam(r: Raster, l: Line, a: Seat, b: Seat, inks: readonly [string, string], gone: boolean, shut: (x: number, y: number) => boolean) {
+  const long = Math.round(Math.max(Math.abs(l.x1 - l.x0), Math.abs(l.y1 - l.y0))), step = 8, own = Math.round(l.x0 + 3 * l.x1), on: { x: number; y: number; thick: number }[] = [];
   const off = (k: number): number => (noise(k, own, 13) % 7) - 3;
-  for (let i = 0; i <= long; i++) {
-    const t = i / long, k = Math.floor(i / step), u = (i % step) / step;
+  // It reaches a block into either room, whose edge is ragged.
+  const inside = (s: Seat, i: number): boolean => within({ x: s.x + B, y: s.y + B, w: s.w - 2 * B, h: s.h - 2 * B }, l.x0 + ((l.x1 - l.x0) * i) / long, l.y0 + ((l.y1 - l.y0) * i) / long);
+  let from = 0, to = long;
+  while (from < long && inside(a, from)) from++;
+  while (to > from && inside(b, to)) to--;
+  for (let i = from; i <= to; i++) {
+    const k = Math.floor(i / step), u = (i % step) / step;
     if (gone && noise(k, own, 19) % 3 === 0) continue;
-    const jag = Math.round(off(k) + (off(k + 1) - off(k)) * u), x = Math.round(l.x0 + (l.x1 - l.x0) * t) + (l.steep ? jag : 0), y = Math.round(l.y0 + (l.y1 - l.y0) * t) + (l.steep ? 0 : jag);
-    if (clear(x, y)) at.push({ x, y, thick: gone ? 1 : 2 + (noise(k, own, 29) % 2) });
+    const jag = Math.round(off(k) + (off(k + 1) - off(k)) * u), x = Math.round(l.x0 + ((l.x1 - l.x0) * i) / long) + (l.steep ? jag : 0), y = Math.round(l.y0 + ((l.y1 - l.y0) * i) / long) + (l.steep ? 0 : jag);
+    if (shut(x, y)) on.push({ x, y, thick: gone ? 1 : 2 + (noise(k, own, 29) % 2) });
   }
   const [ink, shade] = inks;
-  for (const { x, y, thick } of at) r.fill(x - 1, y - 2, thick + 2, thick + 3, shade);
-  for (const { x, y, thick } of at) r.fill(x, y, thick, thick, ink);
+  for (const { x, y, thick } of on) r.fill(x - 1, y - 2, thick + 2, thick + 3, shade);
+  for (const { x, y, thick } of on) r.fill(x, y, thick, thick, ink);
 }
 
 /** The picture, a part at each step. */
@@ -105,7 +113,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   const lines = hill.ways.map((o) => lineOf(seats[o.from]!, seats[o.to]!));
   // The way in: down from the grass, or from the act before, into the first room; before she has dug any, to each it may be.
   const mouths = seats.filter((_, i) => (dug(i) || hill.rooms[i]!.state === "next") && !hill.ways.some((o) => o.to === i));
-  const shafts = mouths.map((s): Seat => ({ x: grid(mid(s) + asideOf(s)) - B, y: s.y + s.h - B, w: 2 * B, h: (act === 0 ? top : h) - s.y - s.h + 2 * B }));
+  const shafts = mouths.map((s): Seat => ({ x: grid(mid(s) + (hill.goes === "down" ? asideOf(s) : 0)) - B, y: s.y + s.h - B, w: 2 * B, h: (act === 0 ? top : h) - s.y - s.h + 2 * B }));
   // A tunnel ends as it breaks into a room still closed: one block of the room is open.
   const broken = (s: Seat, x: number, y: number): boolean => x >= s.x + B && x + B <= s.x + s.w - B && y + B <= s.y + s.h - B;
   const isOpen = (x: number, y: number): boolean =>
@@ -126,24 +134,12 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     }
     if (j % 2) yield;
   }
-  // The ways ahead, then the rooms over their ends.
-  const inner = seats.map((s): Seat => ({ x: s.x + 2 * B, y: s.y + 2 * B, w: s.w - 4 * B, h: s.h - 4 * B }));
-  const free = (x: number, y: number): boolean => !isOpen(Math.floor(x / B) * B, Math.floor(y / B) * B) && !inner.some((s) => within(s, x, y));
-  hill.ways.forEach((o, i) => {
-    if (o.state === "ahead") seam(r, lines[i]!, [tone(g.course, -1), tone(g.under, -5)], false, free);
-    else if (o.state === "passed") seam(r, lines[i]!, [tone(g.under, -6), tone(g.under, -3)], true, free);
-  });
+  // The closed rooms, and the ways ahead from rim to rim.
   for (const [i, s] of seats.entries()) {
     const o = hill.rooms[i]!;
     if (o.state === "dug" || o.state === "passed") continue;
-    const dim = new Raster(s.w, s.h), bed = bedAt(hill, mid(s), s.y + s.h / 2);
-    if (o.waits !== undefined) {
-      const { art, box } = o.waits, tall = Math.min(box.h, Math.round((tallOf(art) * box.h) / (o.stop === "boss" ? 58 : 48)));
-      let pic = onGrid(art, "idle", Math.max(8, tall));
-      if (pic.w > box.w) pic = onGrid(art, "idle", Math.max(8, Math.floor((tall * box.w) / pic.w)));
-      stamp(dim, pic, box.x - pic.w / 2 - s.x, box.y - box.h / 2 - s.y);
-    }
-    thinRock(r, s, bed, dim, 3);
+    const bed = bedAt(hill, mid(s), s.y + s.h / 2);
+    thinRock(r, s, bed);
     // Where a tunnel breaks in, its light falls into the dark.
     hill.ways.forEach((q, k) => {
       if (q.state !== "next" || seats[q.to] !== s) return;
@@ -153,6 +149,21 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
         if (near > 0 && hollowed(s, x, y)) r.fill(x, y, B, B, tone(g.course, -10 + near));
       }
     });
+  }
+  yield;
+  const shut = (x: number, y: number): boolean => !isOpen(Math.floor(x / B) * B, Math.floor(y / B) * B);
+  hill.ways.forEach((o, i) => {
+    const ends = [lines[i]!, seats[o.from]!, seats[o.to]!] as const;
+    if (o.state === "ahead") seam(r, ...ends, [tone(g.course, -1), tone(g.under, -5)], false, shut);
+    else if (o.state === "passed") seam(r, ...ends, [tone(g.under, -6), tone(g.under, -3)], true, shut);
+  });
+  // Who waits where the map tells it: himself, in the dark of his room.
+  for (const { waits, state, stop } of hill.rooms) {
+    if (waits === undefined || (state !== "next" && state !== "ahead")) continue;
+    const { art, box } = waits;
+    let tall = stop === "boss" ? box.h : Math.min(box.h, Math.max(Math.round(box.h * 0.7), tallOf(art))), pic = onGrid(art, "idle", tall);
+    if (pic.w > box.w) pic = onGrid(art, "idle", (tall = Math.max(8, Math.floor((tall * box.w) / pic.w))));
+    stamp(r, pic, box.x - pic.w / 2, box.y - box.h / 2, darker(state === "next" ? 2 : 3));
   }
   yield;
   // Her lamp is the brightest; the rooms behind her keep a little of theirs, and each tunnel's end has light on it.
@@ -181,11 +192,12 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     if (mouth !== undefined) {
       for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);
     }
-    if (h - top >= 28) {
-      house(r, hill.clear, top + 2, 6, 1);
-      lampPost(r, hill.clear + 48, top + 2, 6, 1);
+    const { clear } = hill;
+    if (clear !== null && h - top >= 28) {
+      house(r, clear, top + 2, 6, 1);
+      lampPost(r, clear + 48, top + 2, 6, 1);
     }
-    for (const [i, a] of [0.04, 0.065, 0.13, 0.56, 0.62, 0.7].entries()) if (Math.abs(w * a - hill.clear - 24) > 50) fir(r, Math.round(w * a), top + 1, 10, 1, i, 0);
+    for (const [i, a] of [0.04, 0.065, 0.13, 0.56, 0.62, 0.7].entries()) if (clear === null || Math.abs(w * a - clear - 24) > 50) fir(r, Math.round(w * a), top + 1, 10, 1, i, 0);
     yield;
   }
   // Ladders down what is steep, steps of planks down the rest.

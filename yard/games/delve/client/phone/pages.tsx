@@ -196,6 +196,8 @@ const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: BAR_H + GAP, 
 /** The map's stops on a phone: a finger's size at least, the desk's 60 at most; a stop's own marks under it. */
 export const MAP_STOP = { least: TAP, most: 56 } as const;
 export const UNDER_H = 16;
+/** How much wider the boss's column is than another's, in columns. */
+export const HALL_MORE = 0.6;
 
 /**
  * The act's map drawn across (the shell's RunMap draws it up or down: ask the shell for "across", or the game draws its
@@ -203,23 +205,21 @@ export const UNDER_H = 16;
  * Seven rows of 44 px stops do not stand down a phone's 230 px map, but stand across its 470 to 760.
  */
 export function phoneMapGeometry(rows: number, widest: number, box: Rect): { readonly stop: number; readonly under: boolean; at(row: number, i: number, n: number): { readonly x: number; readonly y: number } } {
-  const cw = box.w / Math.max(1, rows);
+  // The boss's column is the wider one, for his hall.
+  const cw = box.w / (Math.max(1, rows) + HALL_MORE), mid = (row: number): number => (row + 0.5 + (row === rows - 1 ? HALL_MORE / 2 : 0)) * cw;
   const ch = box.h / Math.max(1, widest);
   // A map too short for a stop and its marks under it (a phone's Chrome, 300 tall) drops the marks: a harder stop wears
   // its mark on its corner and says what it pays in its words, a tap away.
   const under = ch >= MAP_STOP.least + UNDER_H + 4;
   const stop = Math.max(MAP_STOP.least, Math.min(MAP_STOP.most, cw * 0.6, under ? ch - UNDER_H - 4 : ch - 2));
   const lift = under ? UNDER_H / 2 : 0;
-  return { stop, under, at: (row, i, n) => ({ x: box.x + (row + 0.5) * cw, y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - lift }) };
+  return { stop, under, at: (row, i, n) => ({ x: box.x + mid(row), y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - lift }) };
 }
-
-/** The map's key under it: the kinds in one line where the map is wide enough for six, else two. */
-export const keyH = (w: number): number => (w >= 540 ? lineH(12) + 12 : 2 * lineH(12) + 14);
 
 /** The run page's needs: the forge's tiles, the leftover actions, and the map's rows and widest row. */
 export type RunNeeds = { readonly tiles: number; readonly leftover: number; readonly rows: number; readonly widest: number };
 
-/** The run page: the place's name, the act's map across under it, its key, the forge in the column. */
+/** The run page: the place's name, the act's map across under it, the forge in the column. */
 export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly map: Rect; readonly stop: number; readonly under: boolean; readonly at: (row: number, i: number, n: number) => { readonly x: number; readonly y: number }; readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
@@ -227,11 +227,9 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
   const c = content(size, true);
   // The place's name on its slab with its dark's line, a tap's height: its words (what the digging is for) are a tap away (rule 1).
   const head: Rect = { x: c.x, y: c.y, w: Math.min(430, c.w), h: TAP };
-  const kh = keyH(c.w);
-  const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - kh - 4 - (head.y + head.h + 4) };
-  const key: Rect = { x: c.x, y: map.y + map.h + 4, w: c.w, h: kh };
+  const map: Rect = { x: c.x, y: head.y + head.h + 4, w: c.w, h: c.y + c.h - (head.y + head.h + 4) };
   const g = phoneMapGeometry(need.rows, need.widest, map);
-  const parts: Part[] = [...forge.parts, ...ways.parts, part("place", "explain", head, { px: 16 }), part("map", "area", map), part("key", "words", key, { px: 12 })];
+  const parts: Part[] = [...forge.parts, ...ways.parts, part("place", "explain", head, { px: 16 }), part("map", "area", map)];
   for (let r = 0; r < need.rows; r++) {
     const n = r === 0 || r === need.rows - 1 ? 1 : need.widest;
     for (let i = 0; i < n; i++) {
