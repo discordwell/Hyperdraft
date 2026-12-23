@@ -21,6 +21,8 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { Brought } from "./homing.tsx";
+import type { Told as ToldSoFar } from "./told.ts";
+import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
@@ -92,11 +94,13 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly stands?: true;
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -320,14 +324,18 @@ export type PgObs = Observation & {
   readonly deck: DeckView | null;
   /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
   readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
+  readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
+  /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
+  readonly beatBy: string | null;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
-export type PgView = View;
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
@@ -417,6 +425,9 @@ export type Shape = {
 /** The observation a page draws: the one presented now, else the newest. Every view reads this, never `obs` alone. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): PgObs | null => m.shown ?? m.obs;
 
+/** Whether a fight that still stands on the page is won or lost: only the lesson's does (`PgState.stands`). */
+export const endedHere = (o: PgObs): boolean => o.screen.view === "encounter" && (o.run.hp <= 0 || o.screen.enemies.length === 0);
+
 /** The fight's own view on a fight page, or null off one. */
 export function mechOf(o: Observation | null): { readonly fall: FallView } | null {
   if (o === null || o.screen.view !== "encounter") return null;
@@ -488,6 +499,8 @@ export const ART = {
   card: (card: string) => `card/${card}`,
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** A follower's figure, by its card: `crew/<card id>`. */
+  crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
