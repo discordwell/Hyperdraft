@@ -58,7 +58,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.work-order -----------------------------------------------------------------------------------------
   {
     id: "work-order",
-    title: "One Work fires every block from left to right, a wall that stood from the last Work and a wall built in this one alike",
+    title: "One Work activates every block from left to right, a wall that stood from the last Work and a wall built in this one alike",
     teaches: [],
     // The Great Tor: Slam 22, then Gather, which strikes nothing.
     setup: fight(7, [card("WallA", "wall"), card("WallB", "wall"), card("PickA", "pick"), card("BraceA", "brace"), card("BraceB", "brace"), card("BraceC", "brace")], {
@@ -117,7 +117,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.tier (stacks) ----------------------------------------------------------------------------------------
   {
     id: "tier-stacks",
-    title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
+    title: "One roots-metal Pick gains no level and the other gains three, past roots-metal, and in the next Work both activate at their own level",
     teaches: [],
     // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
@@ -141,7 +141,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   {
     id: "stands",
     // A3 r1: the Hone is a move now (it keeps a tier for the fight), so the Cairn, which lifts every card to its right, stands here.
-    title: "A Cairn is built when the Work reaches it, keeps its block, and fires again in the next Work",
+    title: "A Cairn is built when the Work reaches it, keeps its block, and activates again in the next Work",
     teaches: [],
     setup: fight(4, [card("PickA", "pick"), card("Cairn", "cairn"), card("PickB", "pick"), card("BraceA", "brace")], { enemies: { Bear: 1 } }),
     script: [
@@ -265,7 +265,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "fold-flat",
-    title: "Raise the Fold lies flat when it is broken, keeps its block, takes no hit while flat, and stands again when it next fires",
+    title: "Raise the Fold keeps its block when it is broken, takes no hit while it is down, and stands up again when it next activates",
     teaches: [],
     setup: fight(4, [card("Fold", "fold"), card("PickA", "pick")], { enemies: { Bear: 1 } }),
     script: [
@@ -342,7 +342,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.face ------------------------------------------------------------------------------------------------
   {
     id: "face-dig",
-    title: "A Pick on the meadow's face digs ore in place of its hit, and the ore goes to the pack when the fight is won",
+    title: "A Pick on the meadow's last block digs ore in place of its hit, and the ore goes to the pack when the fight is won",
     teaches: [],
     setup: fight(4, [card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock", 4)], { enemies: { Bear: 1 } }),
     script: [
@@ -357,7 +357,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
+    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
     // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
@@ -373,7 +373,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.face-covered ----------------------------------------------------------------------------------------
   {
     id: "face-covered",
-    title: "A Cairn built on the last block covers the face, so no card can be laid there to dig",
+    title: "A Cairn built on the last block stands on the seam, so no card can be laid there to dig",
     teaches: [],
     setup: fight(4, [card("PickA", "pick"), card("Cairn", "cairn"), card("PickB", "pick")], { enemies: { Bear: 1 } }),
     script: [
@@ -511,7 +511,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.used-up ---------------------------------------------------------------------------------------------
   {
     id: "used-up",
-    title: "Set a Prop is used up when it fires, so it leaves the fight and the next shuffle does not deal it",
+    title: "Set a Prop is used up when it activates, so it leaves the fight and the next shuffle does not deal it",
     teaches: [],
     setup: fight(4, [card("Prop", "prop"), card("PickA", "pick"), card("BraceA", "brace")], {
       shuffles: [["Prop", "PickA", "BraceA"], ["PickA", "BraceA"]],
@@ -533,7 +533,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.hand-stays, course.hand-fires, course.sand (2026-12-22) -----------------------------------------------
   {
     id: "hand-stays",
-    title: "Set Aside keeps the first two cards left in the hand: next turn they are there beside the whole draw of six, each a tier higher",
+    title: "Set Aside keeps the first two cards left in the hand: next turn they are there beside the whole draw of six, each a level higher",
     teaches: [],
     // The Great Tor: Slam 22 into Guard 5, then Gather.
     setup: fight(7, [card("Aside", "aside"), card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), ...(["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "BraceH"] as const).map((l) => card(l, "brace"))], {
@@ -555,7 +555,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "hand-fires",
-    title: "With one light lit Bright as Day fires the widest attack left in the hand, once the card on the last block has fired; the Tor snaps at the Chisel laid, and not at it",
+    title: "With one light lit Bright as Day activates the widest attack left in the hand, once the card on the last block has activated; the Tor snaps at the Chisel laid, and not at it",
     teaches: [],
     setup: fight(7, [card("Lamp", "lamp"), card("Noon", "noon"), card("Chisel", "chisel"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
     script: [
@@ -565,7 +565,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "sand",
-    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 tiers once, and a Pick where the Brace lay none",
+    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 levels once, and a Pick where the Brace lay none",
     teaches: [],
     setup: fight(7, [card("Salt", "salt"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
     script: [
@@ -579,7 +579,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.stone (2026-12-22) ------------------------------------------------------------------------------------
   {
     id: "stone",
-    title: "The Hod-carrier drops a stone on every block left empty: next turn a Mattock breaks two and digs, and a Brace breaks one and does not fire",
+    title: "The Hod-carrier drops a stone on every block left empty: next turn a Mattock breaks two and digs, and a Brace breaks one and does not activate",
     teaches: [],
     setup: { ...fight(9, [card("PickA", "pick"), card("BraceA", "brace"), card("Mattock", "mattock", 2)], { enemies: { Watch: 1, Hod: 2 } }), case: caseId("delve_a2_scaffold") },
     script: [

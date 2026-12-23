@@ -1088,7 +1088,7 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     const hook = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 1 }] satisfies MechEvent[];
     expect(workNoise(es, NOISE_TUNING, hook)).toEqual({ units: 0, rings: 0 });
     const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
-    expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
+    expect([/\bkeepsake\b/.test(says("felt")), says("cloth").includes("No other noise carries.")]).toEqual([true, true]);
     const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
     expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell, fight: 0 });
   });

@@ -63,14 +63,14 @@ describe("F2: a digger with no room before the face is not called too low a tier
     const s0 = fightOf("pack", ["mattock", "wall", ...BRACES]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 2, { health: 8 }));
     const line = seamLine(s);
-    expect(line).not.toMatch(/high enough tier/);
+    expect(line).not.toMatch(/high enough level/);
     expect(line).toMatch(/Mattock/);
   });
 
   it("F2: a Mattock with no room and a wood Pick too low a tier are each said for what they lack", () => {
     const s0 = fightOf("pack", ["mattock", ["pick", 0], "wall", "brace", "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 2, { health: 8 }));
-    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the face; no other digging card in your hand is a high enough tier for bluesilver.");
+    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the last block; no other digging card in your hand is a high enough level for bluesilver.");
   });
 });
 
@@ -123,8 +123,8 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
     // 2026-12-23, as asked for shorter words: the loose ore's noise is the tip's of "Shake 1 ore loose" (wiki/terms.ts),
     // so the card says none that a variant would make untrue.
-    expect(cardText(pack, lode, 1)).toContain("Shake 1 ore loose.");
-    expect(cardText(ring, lode, 1)).not.toMatch(/\bnoise\b/i);
+    // The same day, as asked for plain words: a spike's noise is on its card in one word and its number, the variant's own.
+    expect([pack, ring].map((g) => /Noise (\S+)\.$/.exec(cardText(g, lode, 1)!)?.[1])).toEqual(["1", "1.5"]);
     expect(cardText(ring, lode, 1)).not.toContain("as dug ore");
   });
 });
@@ -141,12 +141,12 @@ describe("F5: the tiers line holds for the cards in the hand", () => {
   });
 
   it("F5: with Temper in the hand, the screen does not say that a card's numbers grow with its tier", () => {
-    expect(screen(fightOf("noon", ["temper", ...BRACES]))).not.toMatch(/A card's numbers grow with its tier\./);
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).not.toMatch(/A card's numbers grow with its level\./);
   });
 
   it("F5: the tiers line names the cards in the hand whose numbers stay the same, and only those", () => {
-    expect(screen(fightOf("noon", ["temper", ...BRACES]))).toContain("A card's numbers grow with its tier, but Temper's do not.");
-    expect(screen(fightOf("noon", ["pick", ...BRACES]))).toContain("A card's numbers grow with its tier.");
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).toContain("A card's numbers grow with its level, but Temper's do not.");
+    expect(screen(fightOf("noon", ["pick", ...BRACES]))).toContain("A card's numbers grow with its level.");
   });
 });
 

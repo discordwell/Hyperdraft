@@ -25,7 +25,7 @@ describe("the hand in a wide window", () => {
   for (const names of [false, true])
     it(`stands nine blocks of cards at their largest side by side, and fourteen whole, clear of the course, Names ${names ? "on" : "off"}`, () => {
       const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, names);
-      const large = handCardOf(w, h, names);
+      const large = handCardOf(w, h);
       expect(large.w).toBeGreaterThanOrEqual(150);
       const parts: Rect[] = [...Array.from({ length: 8 }, (_, at) => cellAt(l.course, at)), l.work, l.beside, ...l.figures.map((f) => f.plate), l.piles.draw, l.piles.discard, l.piles.exhausted, l.undo];
       for (let n = 1; n <= 14; n++) {
@@ -36,7 +36,7 @@ describe("the hand in a wide window", () => {
           expect(parts.filter((r) => meet(r, s)), `card ${i + 1} of ${n} over a part of the page`).toEqual([]);
           if (n <= 9) expect({ w: s.w, h: s.h }).toEqual(large);
           // Its words are laid out at its own size, never at a wider card's and scaled down.
-          if (s.w >= HAND_LAID[1].w) expect(handFull(s, names)).toEqual({ w: s.w, h: s.h });
+          if (s.w >= HAND_LAID[1].w) expect(handFull(s)).toEqual({ w: s.w, h: s.h });
         }
       }
     });
@@ -62,6 +62,6 @@ describe("the hand in a wide window", () => {
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {
-    expect([boxAt(1024, 768), boxAt(1440, 900)].map((b) => handCardOf(b.size.w, b.size.h, false))).toEqual([{ w: 96, h: 134 }, { w: 112, h: 157 }]);
+    expect([boxAt(1024, 768), boxAt(1440, 900)].map((b) => handCardOf(b.size.w, b.size.h))).toEqual([{ w: 96, h: 134 }, { w: 112, h: 157 }]);
   });
 });

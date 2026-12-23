@@ -10,7 +10,7 @@ export const pebble: Foe = {
   more: [
     "The first rock faces the last block, the next the block before it, and so on. After each Roll its mark moves one block nearer to Wren, and from block 1 back to the last.",
     "A wall on that block takes the whole Roll, even if it falls. Anything else that stands there is thrown down to the discard pile, and the Roll is over. The Roll meets your Guard only when it comes for you.",
-    "Only what still stands after your Work stops it: a card that was just laid and fired is gone by then, and a thing lying flat stops nothing.",
+    "Only what still stands after your Work stops it: a card that was just laid and activated is gone by then, and a wall that is down stops nothing.",
   ],
   seen: [ROLL],
   enters: ({ me, c, nth }) => void (me.at = c.len - 1 - (nth % c.len)),

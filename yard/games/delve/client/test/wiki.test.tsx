@@ -188,11 +188,10 @@ describe("the wiki's pages of delve's things", () => {
 
 describe("the terms delve draws", () => {
   // Words that read as a term and are none: a fight's name after "Next:" (a heading, not the course's next block), a card's
-  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of, where a
-  // phone's breaks at a soft hyphen (2026-12-23: "wall" stood on no page but in Drystone Wall's name); an
+  // own name (names are no terms: the kit, 2026-12-19), known by its tile's mark or by the tip it is the title of; an
   // event's choice named in its button; and a line of the story ("Things that eat light come for your lamp."), which marks
-  // none (the kit, 2026-12-22).
-  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text.replaceAll("\u00ad", "")}"`) || / data-tip="Dig out/.test(t.in);
+  // none (the kit, 2026-12-22). And the first thing a card does on a phone's tab, which is pressed for the card itself.
+  const plainly = (t: { readonly text: string; readonly in: string }): boolean => /^Next: /.test(t.text) || / data-tile-name=| data-choice=| data-words="(?:line|story)"/.test(t.in) || t.in.includes(` data-tip="${t.text.replaceAll("\u00ad", "")}"`) || / data-tab-first=/.test(t.in) || / data-tip="Dig out/.test(t.in);
   it("marks every term it draws on at least one page", () => {
     const c = compileTerms(terms);
     const drawn = new Map<string, string>();
@@ -212,9 +211,9 @@ describe("the terms delve draws", () => {
   // word is a term wherever the card's words stand.
   it("marks each family word a card says, in every card's words and on every page that draws them", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
-      [/^Edge\./, "edge"], [/\bStays\./, "stays-on-its-block"], [/\bFrees its block\./, "beside-the-course"], [/\bOnce a fight\./, "used-up"], [/\bCairn\./, "cairn"],
-      [/\bLight\./, "light"], [/\bLies flat\./, "lies-flat"], [/\bDigs \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bWidth \d+\.$/, "width"], [/^Wall \d+/, "wall"],
-      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bbeyond the seam\b/, "beyond-the-seam"], [/\bJoins a hit\b/, "joins-a-hit"], [/\bThrow down\b/, "thrown-down"],
+      [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
+      [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bbeside walls\b/, "beside-walls"], [/\bbehind your walls\b/, "behind-your-walls"], [/\blevels?\b/, "level"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with the card beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"],
     ];
     const c = compileTerms(terms);
     const said = new Set<string>();

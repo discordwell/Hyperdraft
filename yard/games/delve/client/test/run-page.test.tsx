@@ -163,7 +163,7 @@ describe("the run page: the act's map", () => {
       const tiles = (forge.match(/data-forge-tiles="(\d+)"/)?.[1] ?? "0");
       if (Number(tiles) < 2) continue;
       // A tile with three prices has no room for the tier's mark, nor for its name (views.tsx `TileBody`).
-      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBeLessThanOrEqual(1);
+      expect(forge.split('data-label-of="tier"').length - 1, "Level").toBeLessThanOrEqual(1);
       expect(forge.split('data-label-of="ore"').length - 1, "Ore").toBeLessThanOrEqual(1);
     }
   });
@@ -463,7 +463,7 @@ describe("the reward", () => {
     if (s.view !== "reward") throw new Error("not a reward");
     const options = [
       { relic: "delve_relic_a" as RelicId, name: "A Horn", text: "Foes start with less Guard." },
-      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start mended." },
+      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start healed." },
     ];
     const legal: Legal<Shape>[] = options.map((r) => ({ key: `takeRelic:${r.relic}` as ActionKey, action: { t: "inner", action: { t: "takeRelic", relic: r.relic } } }));
     const o: DelveObs = { ...reward, inner: { ...reward.inner, screen: { ...s, hub: [], choice: { choice: "bossRelic", options } } }, legal };

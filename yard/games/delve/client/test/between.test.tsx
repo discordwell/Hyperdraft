@@ -203,7 +203,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return [f.card!.uid as unknown as number, Object.values(r.state.inner.run.deck).find((c) => c.uid === f.card!.uid)!.tier] as const;
     }));
     const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
-    expect(past.length, "a card that rises more than one tier is among them").toBeGreaterThan(0);
+    expect(past.length, "a card that rises more than one level is among them").toBeGreaterThan(0);
     const metal = (f: (typeof offers)[number]) => metalName(made.get(f.card!.uid as unknown as number)!);
     for (const f of offers) {
       const uid = f.card!.uid as unknown as number;
@@ -330,7 +330,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const o = engine.observe(withOre(s, { [String(r.ore!.metal)]: n }));
         return forgeOffers(o, o.legal).find((f) => f.card?.uid === r.card.uid)?.ore;
       };
-      expect([at(r.ore!.n - 1), at(r.ore!.n)], `${r.card.name} at tier ${r.card.tier}`).toEqual([undefined, r.ore]);
+      expect([at(r.ore!.n - 1), at(r.ore!.n)], `${r.card.name} at level ${r.card.tier}`).toEqual([undefined, r.ore]);
     }
     // Its own line names no other price.
     expect(forgeShort(none)).not.toBe("No card in your deck can go higher here.");
@@ -364,7 +364,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         return { places, still };
       };
       const first = row();
-      expect(new Set(first.places).size, `${name}: a place for each card and tier`).toBe(first.places.length);
+      expect(new Set(first.places).size, `${name}: a place for each card and level`).toBe(first.places.length);
       for (const want of ["pick", "brace", "pick", "wall"] as const) {
         const before = row();
         const o = store.obs()!;
@@ -514,7 +514,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 
   // 2026-12-23, asked for (of both games): "a first gift, a shop, a rest is a place and not a person". The names of
-  // keepsakes and cards (Keld's Mark) stay.
+  // keepsakes and cards (Keld's Mark) stay, and what a wall is to Wren, whom one plays, on the words of a card.
   it("is a place: no person in its picture, and none in a word of its pages, on the desk and on a phone", () => {
     const phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -533,7 +533,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       pages.push(page());
       for (const [i, p] of pages.entries()) {
         expect(p, `${box.form}, page ${i}`).not.toContain('data-art="bust/');
-        const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "");
+        const read = [textOf(p), ...[...p.matchAll(/(?:data-tip-line|data-tip|aria-label)="([^"]*)"/g)].map((x) => x[1]!)].join("\n").replace(/Keld(?:'|&#x27;)s [A-Z]/g, "").replaceAll("the hits on Wren after her Guard", "");
         expect(read.match(/.*\b(?:Keld|Tansy|Marl|[Ss]he|[Hh]er|[Hh]e|[Hh]is)\b.*/g), `${box.form}, page ${i}`).toBeNull();
       }
     }
@@ -751,7 +751,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(page.slice(0, page.indexOf('data-cinema="rest"')), `Act ${act}`).toContain(`data-place="${place}"`);
       const { r, of } = painted(place, { w: 1440, h: 864 }, { left: 0.06, pitch: 0.22, foot: 0.2 });
       expect(r.pixels.every(Boolean), `Act ${act}: no texel left bare`).toBe(true);
-      for (const [thing, ink] of [["the lamp", INK.lamp], ["the quilt", INK.scarf], ["the raised card", INK.bluesilver], ["the fires", INK.flame]] as const) expect(of(ink).length, `Act ${act}: ${thing}`).toBeGreaterThan(5);
+      for (const [thing, ink] of [["the lamp", INK.lamp], ["the quilt", INK.scarf], ["the raised card", INK.bluesilver], ["the activates", INK.flame]] as const) expect(of(ink).length, `Act ${act}: ${thing}`).toBeGreaterThan(5);
       return { place, turf: of(INK.hill).length, pixels: r.pixels.join() };
     });
     expect(new Set(grounds.map((g) => g.place)).size).toBe(3);
@@ -876,7 +876,7 @@ describe("a keepsake offered", () => {
     if (screen.view !== "reward") throw new Error("not a reward");
     const options = [
       { relic: "delve_relic_a" as RelicId, name: "A Horn", text: "Foes start with less Guard." },
-      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start mended." },
+      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start healed." },
     ];
     const legal: Legal<Shape>[] = [...options.map((r) => ({ key: `takeRelic:${r.relic}` as ActionKey, action: { t: "inner" as const, action: { t: "takeRelic" as const, relic: r.relic } } })), { key: "leaveRelic" as ActionKey, action: { t: "inner", action: { t: "leaveRelic" } } }];
     const obs: DelveObs = { ...o, inner: { ...o.inner, screen: { ...screen, hub: [], choice: { choice: "prizeRelic", options } } }, legal };
@@ -890,7 +890,7 @@ describe("a keepsake offered", () => {
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
     // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
     expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
-    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the seam/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the

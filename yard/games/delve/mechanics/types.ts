@@ -1013,6 +1013,10 @@ export type BasePort = {
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
+  /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
+  readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
+  /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
+  readonly lifts?: (by: number, to: number, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
