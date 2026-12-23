@@ -192,7 +192,7 @@ export function ChartPage(props: Props) {
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
   // In the first act the city hangs under the planet, where no stop ever lies: beside its top there was one under the city on two charts of three (asked for so, 2026-12-23: clear of the planet).
   const low = obs?.act === 1 && !l.phone;
-  const cityX = low ? box.size.w - 120 : l.cityX, cityY = low ? box.size.h - 176 : l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
+  const cityX = low ? box.size.w - 120 : l.cityX, cityY = low ? box.size.h - 166 : l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const drawnOf = drawnIn(stops);
   const { place, spots, ways, moored, fine } = useMemo(() => {
