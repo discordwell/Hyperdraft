@@ -225,7 +225,7 @@ export function road(toy) {
     s.hull = left; s.steel += steel; jams(s, jammed)
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
-      s.act++; s.at = 0; s.way = []; s.ordered = null; s.hull = s.of; s.chart = null; lays(s)
+      s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
     const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { one: leaves(s, die, id, pays) }
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'

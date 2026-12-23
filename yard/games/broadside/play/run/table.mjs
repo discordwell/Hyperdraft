@@ -40,7 +40,7 @@ export const FIGHT = {
  *  Whoever has got away, he or she, leaves steel and no choice. (The lead, 2026-12-23: "By act 3 she owned all eight parts, so a part is no choice. A captain leaves ONE thing.") */
 export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { seldom: 3, old: 1 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
-export const END = { steel: 40, cards: 3, odds: { seldom: 1, old: 1 } }
+export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 } }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */

@@ -1,7 +1,7 @@
 // sound.js: what is heard of the small ships, of the rubble and of the page, by name. Whoever moves something says its name here and need not know how near it is: it is space, and she hears what touches her (../her/voice.js).
 import { there } from '../her/ship.js'
 import { voice, wait } from '../her/voice.js'
-export { hear } from '../her/voice.js'
+export { hear, loud, ready } from '../her/voice.js'
 
 const LEFT = 420 // how far from her the picture has its edge, about: what lies there is heard from there
 /** p: whose it is, or none; k: how large. A name that is not here has no sound of its own: the great ships say what happens to them themselves */

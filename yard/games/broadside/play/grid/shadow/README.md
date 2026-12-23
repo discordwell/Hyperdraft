@@ -129,7 +129,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `ships`: hers and then his. **`mine`: `true` or `false`.** Of his: `next`, `does`, `work`, `hit`, `ends`, `on` as for hers, and `cells`, `foes`, `bays` empty. `on` is `null`, `'him'`, `'me'`, `f7` or `s9`; with a great ship `at` its bay, `'bow'` or `'stern'`. `ends` can be `'crushed'` as well. `foes` of hers holds `'him'` and ids of his ships when it can get to them, and `him` the bays it can get to: `[0, 1, 'bow']`.
 - `small`: torpedoes and mines of both, `mine` as before.
 - `ram`: `null`, or what the two bows do this turn as things stand: `{ by: 'me' | 'him' | 'both', side: 'port' | 'starboard' | 'bow' | 'stern', to: n, cost: n }`.
-- `left`: turns until he gets away; `null` when he does not.
+- `left`: turns until he gets away; `null` when he does not. `chase`: the turn from which on he comes for her and makes one space more than she does (`cone` reckons with it the turn before); `null` for whoever does not.
 - `foes`: small foes that stand on his side.
 
 `WORDS.match`: what is new against a captain, in eight sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
