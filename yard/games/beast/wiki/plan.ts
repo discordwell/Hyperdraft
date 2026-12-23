@@ -30,6 +30,9 @@ const UNKNOWN_KINDS = new Set(Object.entries(map!.kinds).flatMap(([kind, k]) => 
 
 const CELLS = `Each cell you shut pays prize money by the heads in it: ${[1, 2, 3, 4, 5].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}. A Special Guest counts as more than one.`;
 
+/** What the sum of a way leaves out, which was read as the most it pays (a run planned from the page, 2026-12-23: 53 to 63 said, 171 and 300 earned). */
+const PAID_BY_CELL = "what the cells you shut pay";
+
 /**
  * How many Hard fights stand in a run, and how many of them one way passes. They are counted on the maps the plan's own
  * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/run-plan.test.ts holds the
@@ -137,12 +140,12 @@ const [first, second] = (["gate_one", "gate_two"] as const).map((k) => enemies[f
 export const own: OwnPlan = {
   steps: { card: ["As found", "Made better"] },
   stops: {
-    fight: { mayPay: true, gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
-    hard: { mayPay: true, gives: [CELLS, ...PAST] },
+    fight: { mayPay: PAID_BY_CELL, gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
+    hard: { mayPay: PAID_BY_CELL, gives: [CELLS, ...PAST] },
     odd: { gives: [ONE_HAND_ROOMS, "You see which it is when you reach it.", CELLS.replace(/^Each/, "In a fight, each")], hidden: drawers(true) },
     rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or Ruth makes ${numberWord(economy.studyUpgrades)} of your cards better.`] },
     stores: { gives: ["No fight. You may leave both."] },
-    boss: { mayPay: true, gives: [CELLS, BEFORE_LAST, BAG] },
+    boss: { mayPay: PAID_BY_CELL, gives: [CELLS, BEFORE_LAST, BAG] },
   },
   hidden: {
     [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, KEYS] }],

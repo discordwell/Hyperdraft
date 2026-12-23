@@ -155,8 +155,11 @@ export type Stop = {
   readonly like?: StopId;
   /** No one of `Act.who` stands at this kind of stop twice in an act. */
   readonly once?: true;
-  /** It may pay more than `Act.pays` counts of it, by what he does there or by what it turns out to be: what a way pays in all names it. */
-  readonly mayPay?: true;
+  /**
+   * It may pay more than `Act.pays` counts of it, by what he does there or by what it turns out to be: what a way pays in all
+   * names the stop, or, where the game has a name for what pays more, that: "what the cells you shut pay".
+   */
+  readonly mayPay?: true | string;
   /** What the page keeps shut of it. `offers`: those it makes that the page tells only there; the odds count them all the same. */
   readonly hidden?: readonly (Hidden & { readonly offers?: readonly Offer[] })[];
 };

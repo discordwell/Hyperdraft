@@ -688,7 +688,7 @@ const studyWords = (game: Game): string => {
 };
 const shopWords = (game: Game): string[] => {
   const { removal, fence } = game.content.economy;
-  return fence.removal === "none" ? [] : [`Takes a card out of your deck for ${removal.base} ${moneyWord(wordsOf(game))}, and ${removal.step} more each time.`];
+  return fence.removal === "none" ? [] : [`Takes one card a visit out of your deck: ${removal.base} ${moneyWord(wordsOf(game))}, and ${removal.step} more each time.`];
 };
 
 /** What every fight of a kind gives as it closes, where all give the same: the stop then says it once, and no foe's name does. */

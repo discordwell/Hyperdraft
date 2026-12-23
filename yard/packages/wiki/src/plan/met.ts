@@ -28,27 +28,30 @@ export const said = (p: number): string => {
   return n <= 0 ? "0%" : n < 0.05 ? "<0.1%" : n < 10 ? `${n.toFixed(1).replace(/\.0$/, "")}%` : n > 99.4 && n < 100 ? ">99%" : `${Math.round(n)}%`;
 };
 
-/** What the stops of a way pay in all, each thing on its own in the order he first meets it; `beside`: the stops on it, by name, that may pay what the plan cannot say (`Stop.mayPay`). */
-export type Paid = { readonly pays: readonly Pay[]; readonly beside: readonly string[] };
+/** What the stops of a way pay in all, each thing on its own in the order he first meets it; `beside`: the stops on it, by name, that may pay what the plan cannot say, and `without`: what else pays there, by the game's name for it (`Stop.mayPay`). */
+export type Paid = { readonly pays: readonly Pay[]; readonly beside: readonly string[]; readonly without: readonly string[] };
 export function paidAlong(plan: Pick<RunPlan, "acts" | "stops">, route: Route): Paid {
   const sums = new Map<string, Pay>();
   const beside = new Set<string>();
+  const without = new Set<string>();
   route.forEach((way, act) => {
     for (const { kind } of way.map(standsAt)) {
       const stop = plan.stops.find((s) => s.id === kind);
       if (stop?.mayPay === true) beside.add(stop.name);
+      else if (stop?.mayPay !== undefined) without.add(stop.mayPay);
       for (const p of plan.acts[act]?.pays?.[kind] ?? []) {
         const had = sums.get(p.what) ?? { what: p.what, least: 0, most: 0 };
         sums.set(p.what, { ...had, ...(p.but === undefined ? {} : { but: p.but }), least: had.least + p.least, most: had.most + p.most });
       }
     }
   });
-  return { pays: [...sums.values()].filter((p) => p.most > 0), beside: [...beside] };
+  return { pays: [...sums.values()].filter((p) => p.most > 0), beside: [...beside], without: [...without] };
 }
-/** That sum in a line or three: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all." */
-export function paidSays({ pays, beside }: Paid): string {
+/** That sum in a line or two, with what is not in it in the same breath: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all, and what you do there can pay more: Unknown." */
+export function paidSays({ pays, beside, without }: Paid): string {
   if (pays.length === 0) return "";
-  const all = pays.map((p) => `${p.least === p.most ? p.most : p.least === 0 ? `up to ${p.most}` : `${p.least} to ${p.most}`} ${p.what}`);
-  const sum = all.length === 1 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)!}`;
-  return [`Pays ${sum} in all.`, ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : []), ...(beside.length === 0 ? [] : [`What you do there can pay more: ${beside.join(", ")}.`])].join(" ");
+  const each = pays.map((p) => `${p.least === p.most ? p.most : p.least === 0 ? `up to ${p.most}` : `${p.least} to ${p.most}`} ${p.what}`);
+  const sum = each.length === 1 ? each[0]! : `${each.slice(0, -1).join(", ")} and ${each.at(-1)!}`;
+  const all = `Pays ${sum} in all${without.length === 0 ? "" : `, without ${without.join(" and ")}`}${beside.length === 0 ? "" : `, and what you do there can pay more: ${beside.join(", ")}`}.`;
+  return [all, ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : [])].join(" ");
 }
