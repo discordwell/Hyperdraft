@@ -270,6 +270,12 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
+  // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
+  "a3-boss": {
+    "": { sounds: [{ sound: "case.floor", rate: 0.72, gain: -3 }], ms: 420 },
+    sand1: { sounds: [{ sound: "mark.sanded", rate: 0.8 }, { sound: "case.floor", rate: 0.6, after: 520 }], ms: 900 },
+    sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
+  },
 };
 /** The place does something by itself: a boss's own move, else the floor under what came down. */
 function movedBeats(thing: string | undefined, at: At): readonly Beat[] {
