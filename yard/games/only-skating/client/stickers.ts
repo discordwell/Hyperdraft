@@ -54,6 +54,12 @@ export function cutPath(kinds: readonly Kind[], unit = "cqw"): string {
   return `polygon(${[...top, ...foot].join(", ")})`;
 }
 
+/** The outline of a sticker `w` by `h` px as a line to draw. */
+export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
+  const r = ROUND * w, top = topOf(kinds).map(([x, y]) => `${num(x * w)} ${num(Math.max(0, y) * w)}`);
+  return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
+}
+
 /** The cut's top alone, for the picture inside a fixed card's second edge. */
 const topPath = (kinds: readonly Kind[]): string => `polygon(${[...topOf(kinds).map(([x, y]) => `${num(x * 100)}% ${num(Math.max(0, y) * 100)}cqw`), "100% 100%", "0 100%"].join(", ")})`;
 
@@ -97,7 +103,7 @@ ${CARD} .card-window { order: 0; border: none; border-radius: 0 !important; marg
 ${CARD} .card-window img { width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 40%; }
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
-${CARD} .card-text > div { text-wrap: balance; }
+${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it. */
 ${CARD} .card-text .kw { font-variant-caps: normal; letter-spacing: normal; border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */

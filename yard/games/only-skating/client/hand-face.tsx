@@ -1,6 +1,6 @@
-// A card in the desk's hand. It is read without being pointed at, so its words are drawn large; but a wordy card then cut
-// its own picture to a strip (Hair Trigger's was 17 px high, 2026-12-22), and a strip is no picture. So the words of a card
-// whose picture falls under `PICTURE_LEAST` go down a step at a time until it does not.
+// A card in the desk's hand. It is read without being pointed at, so its words are drawn as large as leave it a picture
+// worth the name (`HAND_WORDS`, `pictureLeast`): a card of few words has them large, and a wordy one goes down a step
+// at a time. Regression (2026-12-22): Hair Trigger's words cut its picture to a strip of 17 px.
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -9,24 +9,27 @@ import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { askew, tallBy } from "./stickers.ts";
-import { HAND_WORDS, HAND_WORDS_LEAST, PICTURE_LEAST } from "./table.tsx";
+import { HAND_TALLEST, HAND_WORDS, pictureLeast } from "./table.tsx";
+
+/** The largest size the shell's face lays words out at (Card.tsx `TEXT_SIZES`); larger ones are that grown (stickers.ts `--words-grow`), and the face, asked for a hair less, fits itself again. */
+const FACE_WORDS = 16;
 
 export function HandFace(given: CardProps) {
   // The dearer it is the taller, standing on the same line as its neighbours.
-  const h = Math.round(given.h * tallBy(given.face.cost)), props = { ...given, h };
+  const h = Math.min(HAND_TALLEST, Math.round(given.h * tallBy(given.face.cost))), props = { ...given, h };
   const lies = { top: given.h - h, "--askew": given.zone === "peek" ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
   const id = `${props.face.title}|${props.face.upgraded}|${props.w}|${props.h}`;
-  const [fit, setFit] = useState({ id, words: HAND_WORDS });
-  const words = fit.id === id ? fit.words : HAND_WORDS;
+  const [fit, setFit] = useState({ id, words: HAND_WORDS[0] as number });
+  const words = fit.id === id ? fit.words : HAND_WORDS[0];
   const box = useRef<HTMLDivElement>(null);
   const fonts = useFontsIn();
   useLayoutEffect(() => {
     const picture = box.current?.querySelector<HTMLElement>(".card-window");
-    if (picture == null || props.spine === true || words <= HAND_WORDS_LEAST) return;
+    if (picture == null || props.spine === true || words <= HAND_WORDS.at(-1)!) return;
     let here = true;
     // The card fits itself as it is laid out: this comes right after that, before the page is painted, so nobody sees a step.
     queueMicrotask(() => {
-      if (here && picture.offsetHeight > 0 && picture.offsetHeight < PICTURE_LEAST) flushSync(() => setFit({ id, words: words - 1 }));
+      if (here && picture.offsetHeight > 0 && picture.offsetHeight < pictureLeast(words, h)) flushSync(() => setFit({ id, words: HAND_WORDS.find((n) => n < words)! }));
     });
     return () => void (here = false);
   }, [id, words, fonts, props.face.text, props.spine]);
@@ -34,8 +37,8 @@ export function HandFace(given: CardProps) {
   // ("HURRI-CANE") and a second line of title is a line off the picture.
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} style={{ display: "contents", ["--track-display" as string]: track }}>
-      <Card {...props} textLeast={words} style={{ ...lies, ...props.style }} />
+    <div ref={box} style={{ display: "contents", "--track-display": track, "--words-grow": Math.max(1, words / FACE_WORDS) } as CSSProperties}>
+      <Card {...props} textLeast={words > FACE_WORDS ? FACE_WORDS - words / 100 : words} style={{ ...lies, ...props.style }} />
     </div>
   );
 }

@@ -67,11 +67,12 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
  * the cards stand a little over the band, a dear one's (stickers.ts `tallBy`) up to the line.
  */
 export const SLOT_MOST = { w: 172, h: 204 } as const;
-/** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
-export const HAND_WORDS = 16;
-/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
-export const PICTURE_LEAST = 40;
-export const HAND_WORDS_LEAST = 14;
+/** The dearest reaches up to the line and not under it. */
+export const HAND_TALLEST = 226;
+/** The sizes the words of a hand card are drawn at, the largest that leaves it its picture first (hand-face.tsx): a hand is read without being pointed at. */
+export const HAND_WORDS = [20, 18, 16, 15, 14] as const;
+/** The least a hand card's picture is tall, in design px, beside words of a size on a card `h` high: large words take no more than half the card, the others all but a strip. */
+export const pictureLeast = (words: number, h: number): number => (words > 16 ? Math.round(h * 0.42) : 40);
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;

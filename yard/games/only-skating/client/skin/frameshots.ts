@@ -2,8 +2,8 @@ import { C, type Kit, type PartShot } from './partkit.ts';
 
 /**
  * What the frame round the game is made of (docs/yard/only-skating/frame.md), each cut out and laid under live words and
- * cards: her board turned over, on the reward's wall and in his glass; his plinth of dark stone; his brass plate. Drawn by
- * `render/parts.ts`, as wide as the owner's page has them.
+ * cards: her board turned over, on the reward's wall and in his glass; the wall, and the bolt a part hangs from on it; his
+ * plinth of dark stone; his brass plate. Drawn by `render/parts.ts`, as wide as the owner's page has them.
  */
 
 type XY = readonly [number, number];
@@ -33,7 +33,7 @@ function deckRim(k: Kit, colour: number, long: number, wide: number, outer: numb
 }
 
 const BOARD_LONG = 3;
-const BOARD_WIDE = BOARD_LONG / 5.1;
+const BOARD_WIDE = BOARD_LONG / 6.3;
 
 function boardTruck(k: Kit, x: number): void {
   const s = BOARD_WIDE / .92;
@@ -57,21 +57,13 @@ const BOARD: PartShot = {
   build(k) {
     // The visible face is maple.  The very slightly wider rings expose the ply edge.
     k.cut(C.wood, capsule(BOARD_LONG, BOARD_WIDE), .05, { at: [0, 0, 0] }, [], .03);
-    deckRim(k, C.ply, BOARD_LONG, BOARD_WIDE, 0, .022, .044);
-    deckRim(k, C.green, BOARD_LONG, BOARD_WIDE, .022, .042, .050);
-    deckRim(k, C.mud, BOARD_LONG, BOARD_WIDE, .042, .062, .056);
+    deckRim(k, C.ply, BOARD_LONG, BOARD_WIDE, 0, .010, .044);
+    deckRim(k, C.green, BOARD_LONG, BOARD_WIDE, .010, .019, .050);
+    deckRim(k, C.mud, BOARD_LONG, BOARD_WIDE, .019, .028, .056);
 
     // 16% and 84% from the nose.  The deck itself stays clear between them and at the right tail.
     boardTruck(k, -BOARD_LONG * .34);
     boardTruck(k, BOARD_LONG * .34);
-
-    // A few nearly rubbed-out grain lines and scrapes at the left nose only.
-    for (const [a, b, y] of [
-      [-1.42, -1.13, .16], [-1.38, -1.08, -.17], [-1.34, -1.18, .23],
-    ] as const) k.rod(C.mud, [a, y, .065], [b, y + .012, .065], .008, .006, 10);
-    for (const [a, b, y] of [[-1.48, -1.28, -.08], [-1.30, -1.15, .08]] as const) {
-      k.rod(C.stone, [a, y, .068], [b, y - .018, .068], .006, .004, 8);
-    }
   },
 };
 
@@ -127,4 +119,35 @@ const PLATE: PartShot = {
   },
 };
 
-export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.plinth': PLINTH, 'thing.brass_plate': PLATE };
+const WALL_W = 2.8;
+/** The courses of the wall, from the top: how tall each is, in shares of its width, and where its stones meet. */
+const COURSES: readonly (readonly [tall: number, joints: readonly number[]])[] = [[.168, [.34, .79]], [.175, [.14, .6]], [.22, [.42, .88]]];
+const JOINT = .012;
+
+const WALL: PartShot = {
+  from: [0, 0],
+  build(k) {
+    const high = COURSES.reduce((n, [tall]) => n + tall * WALL_W, 0);
+    k.box(C.black, WALL_W - .02, high - .02, .05, { at: [0, 0, -.06] });
+    let top = high / 2;
+    COURSES.forEach(([share, joints], row) => {
+      const tall = share * WALL_W, ends = [0, ...joints, 1];
+      for (let i = 1; i < ends.length; i++) {
+        const a = (ends[i - 1]! - .5) * WALL_W, b = (ends[i]! - .5) * WALL_W;
+        k.box(C.stone, b - a - JOINT, tall - JOINT, .08, { at: [(a + b) / 2, top - tall / 2, ((row * 2 + i) % 3) * .006] });
+      }
+      top -= tall;
+    });
+  },
+};
+
+const BOLT: PartShot = {
+  from: [0, 0],
+  build(k) {
+    k.rod(C.dark, [0, 0, 0], [0, 0, .03], .5, .5, 28);
+    k.ring(C.steel, .44, .03, { at: [0, 0, .035] });
+    k.rod(C.steel, [0, 0, .03], [0, 0, .2], .24, .22, 6);
+  },
+};
+
+export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.wall': WALL, 'thing.bolt': BOLT, 'thing.plinth': PLINTH, 'thing.brass_plate': PLATE };
