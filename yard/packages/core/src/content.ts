@@ -1632,6 +1632,31 @@ export type DoorDef = {
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
 export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
 
+/** One page of a draft: so many laid out at once, so many of them taken. */
+export type DraftPage = { readonly shows: number; readonly picks: number };
+
+/**
+ * What a deal changes that no number of the pack holds (deals.ts `DealFile.rules`): each field is one rule, read where the
+ * thing it changes happens. A game as it is has none of them.
+ */
+export type DealRules = {
+  /** The run starts in this act with this much gold and no starter deck, and drafts one before its first morning: the card pages, then the relics, then the boss relics. */
+  readonly opens?: { readonly act: ActNo; readonly gold: number; readonly cards: { readonly pages: number } & DraftPage; readonly relics: DraftPage; readonly bossRelics: DraftPage };
+  /** So many ordinary relics, drawn, as the run starts. */
+  readonly startRelics?: number;
+  /** A case pays this in place of its cards: an ordinary one a relic of two, a card its lead promised `gold` in its place. */
+  readonly casePays?: { readonly what: "relic"; readonly gold: number };
+  /** Whoever is beaten in a case that has steps gets up after so many of your turns with this part of his health, and beating everybody closes nothing. */
+  readonly everybodyGetsUp?: { readonly after: number; readonly healthBps: Bps };
+  /** A step that asks for two symbols or more asks this part of its number, rounded up. */
+  readonly stepsAsk?: Bps;
+};
+
+/** One rule of the deal the game is played under (content.ts `DealRules`), or undefined: no deal, or one that leaves this as it is. */
+export function dealRule<K extends keyof DealRules>(game: { readonly content: Pick<Content, "dealRules"> }, rule: K): DealRules[K] | undefined {
+  return game.content.dealRules?.[rule];
+}
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
@@ -1704,6 +1729,8 @@ export type Content = {
    * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
    */
   readonly deal?: string;
+  /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
+  readonly dealRules?: DealRules;
   /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
   readonly notOffered?: readonly string[];
   /**

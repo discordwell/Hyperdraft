@@ -10,6 +10,7 @@
 
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
 import { glossary } from "../../../packages/content-noir/src/wiki/glossary.ts";
+import { WITNESSES } from "../../../packages/content-noir/src/witnesses/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -168,6 +169,20 @@ const chances = tune.missByDrunk.map((_, d) => d).filter((d) => d >= MISS_FROM);
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(noir),
+  // Who tells the case another way after a win on Hard (content-noir witnesses/), each by what they say of it and its numbers.
+  pages: [
+    {
+      id: "deals",
+      title: "Witnesses",
+      text: [
+        "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
+        "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
+        "Whoever you win with signs the statement. The new-run page keeps them all, and anybody who's been called can tell it again.",
+        ...Object.values(WITNESSES).map((w) => `${w.name}: ${w.deal.face} ${w.exactly}`),
+      ].join("\n"),
+      asks: ["witness", "witnesses", "next witness", "after I win", "after I win on Hard", "won on Hard", "what do I do after winning", "the way she tells it", "how do I unlock more", ...Object.values(WITNESSES).map((w) => w.name)],
+    },
+  ],
   terms: [
     // ---- the symbols ------------------------------------------------------------------------------------------------------
     symbol("boot", "brute strength", ["A lead's hint counts a step that asks you to beat somebody as boot."]),

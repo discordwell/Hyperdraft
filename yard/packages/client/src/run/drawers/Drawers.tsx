@@ -6,12 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView, LeadView, RunView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
-import { noirStory } from "@yard/content-noir";
+import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { inCasebook, plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
 import { Drawer } from "../../shared/ui/Drawer.tsx";
 import { CardFace } from "../../shared/ui/CardFace.tsx";
+import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
@@ -57,6 +58,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   if (props.kind === "help") return <Help />;
   if (obs === null) return null;
   const act = obs.run.act;
+  const teller = witnessOf(obs.run.tuning?.name);
   const enc = snap.encounter;
   switch (props.kind) {
     case "deck":
@@ -77,7 +79,22 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
-            {obs.run.relics.length === 0 ? (
+            {teller !== null && (
+              <div className="relic paper" data-teller={teller.id} style={{ display: "flex", gap: 8, padding: 8, border: "var(--stroke) solid var(--spot)", maxWidth: 320 }}>
+                <div style={{ width: 64, height: 64, flex: "none", border: "var(--stroke-hair) solid var(--ink)", overflow: "hidden" }}>
+                  <Portrait art={teller.face} act={act} />
+                </div>
+                <div className="col" style={{ gap: 2 }}>
+                  <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
+                    {teller.name}
+                  </span>
+                  <span data-words="rules" style={{ fontSize: "var(--fs-md)" }}>
+                    <Words text={obs.run.tuning?.deal ?? ""} />
+                  </span>
+                </div>
+              </div>
+            )}
+            {obs.run.relics.length === 0 ? teller === null && (
               <p className="serif">
                 <Words text="No relics yet. A case can pay one, and the shop sells them." />
               </p>
