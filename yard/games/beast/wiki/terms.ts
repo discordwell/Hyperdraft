@@ -662,7 +662,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment it breaks.",
       page: [
         "A thing runs into the cage the moment it breaks, after the card that did it.",
-        "Some things make another wait, or wait themselves. A thing that waits stays out once broken and runs in the moment it's let go. More Fright on it is extra push, unless it waits until tomorrow.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out once broken and runs in the moment it's let go. More Fright on it is extra push, unless it waits until your next turn.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
@@ -764,7 +764,8 @@ export const terms: GameTerms = {
       name: "Quiet",
       kind: "keyword",
       forms: ["quiet"],
-      short: "A quiet card makes no noise: it frightens nothing but what its words say.",
+      // A quiet card wears no mark, so the word says how it is known (as asked, 2026-12-23).
+      short: "A card with no Loud number on it is quiet: it frightens nothing but what its words say.",
       page: ["A quiet card frightens nothing by its noise.", "A thing a quiet card breaks exactly runs in with no extra push."],
       rules: ["cage.loud"],
     }),

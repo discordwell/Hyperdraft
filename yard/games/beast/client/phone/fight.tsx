@@ -27,19 +27,20 @@
 // own parts beside it, so the wiring branches at the top of `layoutFrom` on the box's form.
 
 import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
-import type { Floor } from "../fallen.tsx";
+import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import { fallenLaid } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
-import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
-import { atSideDoor, sideDoor } from "../side-door.ts";
+import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { LOOK } from "../look.ts";
-import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { nameIn, setName } from "../names.ts";
+import type { NameSet } from "../names.ts";
+import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -114,6 +115,8 @@ export type PhoneFightParts = {
   /** Each thing's intent's room, by uid: over its head, in the top of its line in a crowd, over the cage for one in it, or
       over its own line where the cage is too narrow for the signs of all in it. */
   readonly intents: ReadonlyMap<number, Rect>;
+  /** The one height over every sign of those in the cage, where it stands and where it will once they are out; null in a crowd and with none in. */
+  readonly overSigns: number | null;
   /** Whether the things' lines stand in two rows (a crowd), and the floor the things stand on then. */
   readonly crowded: boolean;
   readonly thingsGround: number;
@@ -123,8 +126,6 @@ export type PhoneFightParts = {
   readonly mark: Rect;
   /** The rail the snapshots hang on: a strip under the feet, no words, no pointer. */
   readonly rail: Rect;
-  /** The floor the fallen are laid on (fallen.tsx `fallenPlaces`, `fallenCarried`). */
-  readonly floor: Floor;
   /** A hand tab's height. */
   readonly tabH: number;
 };
@@ -147,10 +148,9 @@ export function phoneFallenSpot(box: Rect): Rect {
 
 /**
  * The fight's layout on a phone, from what `layoutFrom` takes (its `framed` is the desk's window: the phone draws no
- * window round the page). `lay` lays the fallen on the floor (fallen.tsx: `fallenPlaces`, or `fallenCarried` with the
- * input's `fallenShares`); none are laid without it.
+ * window round the page).
  */
-export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly Placed[] = () => []): PhoneFightLayout {
+export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
@@ -274,10 +274,13 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
-    homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
+    homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), size(uid).right ?? 0)), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
-    if (waits !== null) doors.push(sideDoor(waits));
+    if (waits !== null) {
+      doors.push(sideDoor(waits));
+      homes.push(boxOf(waits, Math.max(size(uid).reach, SIDE_DOOR_HALF)));
+    }
     const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;
     // His signs are over him at the door too; in a crowd they are in his line, and stay there.
     if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
@@ -357,6 +360,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
       const line = lines.get(uid)!;
       intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });
     });
+  const overSigns = crowded || all.length === 0 ? null : Math.min(...all.flatMap((uid) => [intents.get(uid)!.y, Math.round(homeStands.get(uid)!.intent.y - INTENT_H)]));
   const plate: Rect = { x: cageFrom, y: plateTop, w: cageW, h: PLATE_H };
 
   // The columns a tap opens (rule 1), or plays a picked card on.
@@ -376,11 +380,8 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
   const rail: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
-  // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
-  // (the dares) over the ends.
-  const corner: Rect = { x: endsX, y: capBottom, w: endsW, h: ground - capBottom };
-  const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes, corner], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
-  const fallen = lay(floor);
+  // The fallen lie past the last home (fallen.tsx), on the floor over the ends.
+  const fallen = fallenLaid(i.fallen, { ground, tall: heroH, right: W - SIDE, standing: [cage, ...homes] });
 
   const bars = fightBarSlots(W);
   // Where his health stood under him, in the look with the battery in the corner: the two piles, beside the hand they feed.
@@ -418,94 +419,66 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, rail, floor, tabH },
+    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, mark, rail, tabH },
   };
 }
 
 /**
  * The corner his dares are read by; none where nothing of a finger's size is left of it. While a choice's DONE stands in
- * its foot it ends over DONE. Regression (Act 1 by finger, 2026-12-23): it lay on DONE in a fight with a dare, and a
+ * its foot it ends over DONE, and over whoever lies there. Regression (Act 1 by finger, 2026-12-23): it lay on DONE in a fight with a dare, and a
  * finger there opened the dares' words, all but on the last 32 px.
  */
-export function cornerOf(l: Pick<FightLayout, "dares" | "done">, done: boolean): Rect | null {
-  const h = done ? Math.min(l.dares.h, l.done.y - 2 - l.dares.y) : l.dares.h;
+export function cornerOf(l: Pick<FightLayout, "dares" | "done" | "fallen">, done: boolean): Rect | null {
+  const h = Math.min(l.dares.h, ...(done ? [l.done.y] : []).concat(l.fallen.map((p) => p.box.y)).map((y) => y - 2 - l.dares.y));
   return h < TAP ? null : { ...l.dares, h };
 }
 
-/** The desk's `slots(n)` on a phone: tabs of one width, a finger's at least, that scroll past the row (`phoneHandSlots` is the named row). */
-function equalTabs(count: number, hand: Rect): readonly HandSlot[] {
-  if (count === 0) return [];
-  const w = Math.max(TAP, Math.floor((hand.w - (count - 1) * TAB_GAP) / count));
-  return Array.from({ length: count }, (_, k) => ({ x: k * (w + TAB_GAP), y: 0, w, h: hand.h, spine: false, inSight: k * (w + TAB_GAP) + w <= hand.w + 0.5 ? 1 : 0 }));
-}
+/** The desk's `slots(n)` on a phone: tabs of one width, a finger's at least (`phoneHandSlots` is the row by its names). */
+const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandSlots({ hand }, Array.from({ length: count }, () => "")).slots.map((r) => ({ ...r, narrow: false, inSight: r.w }));
 
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
-/** A tab's words: the card's name at 12 px, its marks under it at 11 (its Loud number, what it mainly does and how much). */
-export const TAB_NAME_PX = 12;
-export const TAB_PAD = 4;
-/** What a tab's border and padding take of its width: a name measured without the border broke "DUCK" over two lines (2026-12-22). */
+/**
+ * A tab's name in the display face, 12 px high or 11, the least a phone's text is, and how high a line of it is. A word
+ * too wide for that is smaller, so that it is not broken and the whole hand stays in sight (2026-12-23).
+ */
+const TAB_NAME_PX = [12, 11.5, TEXT_LEAST, 10.5, 10, 9.5, 9, 8.5, 8] as const;
+export const TAB_NAME_LEAST = 8;
+export const TAB_LINE = 1.06;
+/** The room inside a tab's border, and at its top, where its name stands clear of the clip over it. */
+export const TAB_PAD = 1, TAB_TOP = 3;
+/** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
-/** Between two tabs: the shell's `PHONE.gap` (8) less what the hand's row cannot spare, so a finger between two finds one. */
-export const TAB_GAP = 6;
+/** Between two tabs. */
+export const TAB_GAP = 4;
+/** The row of a tab's marks at its foot, 11 px high. */
 const TAB_MARKS_H = 13;
+/** The widest a tab is, and the narrowest that says what its card does: a narrower one shows its name, his face and its noise (2026-12-23). */
+const TAB_WIDE = 140;
+export const TAB_SAYS_W = 84;
 
-/** The most lines a name takes on a tab of height `h`: what is left over the marks' row and the padding. */
-export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD - TAB_MARKS_H) / lineH(px));
+const tabRows = (h: number) => (px: number): number => Math.floor((h - 4 - TAB_TOP - TAB_PAD - TAB_MARKS_H) / (px * TAB_LINE));
+/** A card's name on its tab: whole over its marks, and no word of it broken. */
+export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST);
+const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST) !== null;
 
-/**
- * The width a name needs on a tab to stand whole in at most `lines` lines at `px` (its longest word at least), in the
- * face the tab draws it in: the display face, in capitals. Regression (beast-wiki, 2026-12-20): measured in the body
- * face, "Surprise!" was cut mid-glyph on a tab of a hand of nine at 750 by 340 in Chromium.
- */
-export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
-  const words = name.split(/\s+/).filter((x) => x !== "");
-  const longest = Math.max(0, ...words.map((x) => x.length));
-  let per = longest;
-  while (wrap(name, px, textW(per, px, "display") + 0.01, "display").lines > lines) per++;
-  return Math.ceil(textW(per, px, "display") + TAB_IN);
-}
-
-/** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
-export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly scrolls: boolean; readonly span: number };
+/** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
+export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
 
 /**
- * Each hand card's tab, by its name, left to right in the hand's rect (relative to it): every tab as wide as its name
- * needs to stand whole in two lines at 12 px, a finger's width at least; where the row is too short for that, at 11 px;
- * the room left over shared out evenly, up to a tab a raised face's width. A row still too short keeps the tabs at
- * their need and scrolls (`scrolls`), so no name is ever cut: a swipe along the hand shows the rest, and the desk's
- * fan of nameless spines past seven cards is gone.
+ * Each hand card's tab, left to right in the hand's rect (relative to it): all of one width, as asked, 2026-12-23. The
+ * row is laid for the most cards the hand had this turn and for all their names (`laid`), so a card played moves none
+ * before it. Where a name needs more than its share every tab is as wide as that name needs, and a row too long for its
+ * room scrolls.
  */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[]): HandTabs {
-  const n = names.length;
-  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, scrolls: false, span: 0 };
-  const room = l.hand.w - (n - 1) * TAB_GAP;
-  const tries = [
-    { px: TAB_NAME_PX, lines: tabLines(l.hand.h, TAB_NAME_PX) },
-    { px: TEXT_LEAST, lines: tabLines(l.hand.h, TEXT_LEAST) },
-  ].filter((t) => t.lines >= 1);
-  let pick = tries[tries.length - 1]!;
-  let need = names.map((x) => Math.max(TAP, nameNeed(x, pick.lines, pick.px)));
-  for (const t of tries) {
-    const w = names.map((x) => Math.max(TAP, nameNeed(x, t.lines, t.px)));
-    if (w.reduce((a, b) => a + b, 0) <= room) {
-      pick = t;
-      need = w;
-      break;
-    }
-  }
-  const total = need.reduce((a, b) => a + b, 0);
-  const scrolls = total > room + 0.5;
-  const extra = scrolls ? 0 : Math.min((room - total) / n, Math.max(0, 140 - Math.max(...need)));
-  const widths = need.map((w) => Math.floor(w + extra));
-  const span = widths.reduce((a, b) => a + b, 0) + (n - 1) * TAB_GAP;
-  let x = scrolls ? 0 : Math.round((l.hand.w - span) / 2);
-  const slots = widths.map((w) => {
-    const r = { x, y: 0, w, h: l.hand.h };
-    x += w + TAB_GAP;
-    return r;
-  });
-  return { slots, px: pick.px, lines: pick.lines, scrolls, span };
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], laid: { readonly n: number; readonly names: readonly string[] } = { n: names.length, names }): HandTabs {
+  const { w: room, h } = l.hand;
+  if (names.length === 0) return { slots: [], scrolls: false, span: 0 };
+  let w = Math.max(TAP, Math.min(TAB_WIDE, Math.floor((room + TAB_GAP) / laid.n) - TAB_GAP));
+  while (w < TAB_WIDE && laid.names.some((x) => !holdsName(x, w, h))) w++;
+  const wide = (count: number): number => count * (w + TAB_GAP) - TAB_GAP;
+  const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
+  return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
 
 // ---- a picked card's read band ------------------------------------------------------------------------------------

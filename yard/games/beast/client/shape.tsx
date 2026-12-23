@@ -124,6 +124,13 @@ export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">)
 /** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
 
+/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), and how tall a wall somebody in the room asks for (`Rods.wall`). */
+export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number } => ({
+  up: c?.bars ?? 0,
+  old: c?.counted?.bars ?? Infinity,
+  wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
+});
+
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => ((x.foe?.ask !== "white" && x.foe?.ask !== "kennel_dog") || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
@@ -249,8 +256,6 @@ export type Fallen = {
   /** How many of the Beast's videos they liked, and whether they were a subscriber (LN205). */
   readonly liked: number;
   readonly subscribed: boolean;
-  /** Where on the floor, as a share of the stage's width from its left (0 to 1), clear of the figures' places. */
-  readonly at: number;
 };
 /** `games/beast/art/fallen.ts`: the fallen in a fight's room, from the run's seed, the act, the plan's row and the case; the same every time. */
 export type FallenIn = (runSeed: number, act: number, row: number, caseId: string) => readonly Fallen[];
@@ -322,9 +327,10 @@ export type WasCut = { readonly card: number; readonly n: number };
  * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx). `chalks`, `lamps`:
  * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
  * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
- * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx).
+ * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx). `winds`, `halts`: a lost run's tape runs
+ * back, higher the faster it runs, and halts (rewind.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | "winds" | "halts" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -344,6 +350,8 @@ export type Local = {
   readonly heard?: Heard | null;
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
   readonly over?: Over | null;
+  /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
+  readonly play?: ActionKey | null;
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
@@ -363,6 +371,8 @@ export type Local = {
   readonly removing?: boolean;
   /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
   readonly won?: WonRoom;
+  /** The room the run was lost in, on its ending (rewind.tsx); absent: none, or a reload. */
+  readonly lost?: LostRoom;
   /** The turn of the last room's script a step brought up on this page; absent on one loaded in it, where nothing is told a second time (2026-12-23). */
   readonly script?: number;
 };
@@ -375,6 +385,14 @@ export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
 };
+
+/**
+ * How far a lost run's tape is, by what the page's stage shows of it (rewind.tsx): the blow that felled him; nothing, once
+ * that has run out of the picture; the run's first cage.
+ */
+export type TapeAt = "blow" | "between" | "first";
+/** The last a fight's page showed as the run was lost in it. */
+export type LostRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & { readonly tape: TapeAt };
 
 /** The signs of a machine that has worked on a card of his. */
 export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];
@@ -454,7 +472,9 @@ export type Msg =
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
-  | { readonly t: "over"; readonly on: Over | null }
+  | { readonly t: "over"; readonly on: Over | null; readonly play: ActionKey | null }
+  /** A lost run's tape has run so far back (rewind.tsx). */
+  | { readonly t: "tape"; readonly at: TapeAt }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
   /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
@@ -493,6 +513,8 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
   readonly over?: Over | null;
+  /** The play a card held or dragged would make where it is, by its key, for what the stage does before it (`PlayPreview`). */
+  readonly play?: ActionKey | null;
   readonly heard?: Heard | null;
   readonly rest: Healed | null;
   readonly scene: number;
@@ -508,8 +530,11 @@ export type Model = {
   readonly video?: number | null;
   /** A5: his deck open over the Shop for its take-out (`Local.removing`). */
   readonly removing?: boolean;
-  /** The room just won (`Local.won`). */
+  /** The room just won (`Local.won`), and the one the run was lost in (`Local.lost`). */
   readonly won?: WonRoom | null;
+  readonly lost?: LostRoom | null;
+  /** The plans of the acts the run has left (`Local.plans`). */
+  readonly plans?: readonly KeptPlan[];
   /** The script's turn that came up on this page (`Local.script`), or null. */
   readonly script?: number | null;
 };
@@ -858,7 +883,7 @@ export type ThingStand = "loose" | "cage" | "shut" | "coming";
  * between him and the room. A thing that reaches its nerve is laid inside it from the step that ran it in (the stage
  * walks it there: a re-laid figure moves, packages/shell/src/stage/director.ts), and the cage is drawn over it, bars in
  * front. A shut thing stays on the stage down in its own cage (its defeat pose is the thing sat in its cage; packet 9),
- * clear of the open cage and of every loose thing. The fallen lie on the floor clear of every figure.
+ * clear of the open cage and of every loose thing. The fallen lie on the floor beside the last figure, across none.
  */
 export type Layout = {
   readonly stage: Rect;
@@ -978,8 +1003,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 /** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
 export type CageBent = { readonly bow: number; readonly gate: number | null };
-/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. */
-export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number };
+/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). */
+export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number };
 
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
@@ -991,6 +1016,8 @@ export type Look = {
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent, bars?: Rods) => string;
+  /** A shut cell with no tag, its bars at `at` of its width (rewind.tsx). */
+  bareCell: (size: Size, at: readonly number[]) => string;
   /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
   hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
   /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */

@@ -4,7 +4,7 @@ import type { Foe } from "./foe.ts";
 import { waitsADay } from "./tomorrow.ts";
 
 export const white: Foe = {
-  says: () => "When it breaks, it waits until tomorrow and runs in with your next turn's first card.",
+  says: () => "When it breaks, it waits and runs in with your next turn's first card.",
   more: [
     "Until then it stays out of the cage, and it still makes its moves.",
     "No Fright adds to its push until it's in the cage: what goes past breaking before that is gone.",

@@ -187,6 +187,8 @@ export function Count(props: {
   readonly name?: string;
   readonly attrs?: Readonly<Record<string, string>>;
   readonly chip?: boolean;
+  /** Said and not in force yet. */
+  readonly pale?: boolean;
   /** Drawn before the number and outside its field: the minus of a price; and after it, "+?" where part of it is hidden. */
   readonly prefix?: string;
   readonly suffix?: string | undefined;
@@ -208,6 +210,7 @@ export function Count(props: {
         className="display"
         data-tone={tone === "plain" ? undefined : tone}
         style={{
+          ...(props.pale === true ? { opacity: 0.6 } : {}),
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -261,29 +264,33 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
   return `End the turn and either hold the door for ${d.hold} health, which Block does not stop, or ${burst}.`;
 }
 
-/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 /** How many bars the card held would put up, in its own play. */
-export const barsMore = (cage: Parameters<typeof barsDrawn>[0], pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, barsDrawn(pv) - barsDrawn(cage)));
+export const barsMore = (cage: Pick<CagePlateProps["cage"], "bars">, pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, pv.bars - cage.bars));
 
+/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
+type BarsAsk = { readonly key: string; readonly words: string; readonly met: boolean; readonly loose: boolean; readonly tip: TipWords };
 /**
- * What the things in the cage ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
+ * What the things in the room ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
  * ask, beside the bars and the push it is judged on: at most so many to spare, or a wall at least so tall. `met`: the door
- * at this turn's end would hold it. With a card held, as the cage stands after it, and those it runs in with them.
+ * at this turn's end would hold it. With a card held, as the cage stands after it. `loose`: whoever asks it is not in the
+ * cage yet, so it is said from the first turn and judged once it is in (2026-12-23).
  */
-export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }[] {
+export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly BarsAsk[] {
   const door = pv?.door ?? cage.door;
   const [bars, push] = [door.then?.bars ?? pv?.bars ?? cage.bars, door.then?.push ?? pv?.push ?? cage.push];
-  const out = new Map<string, { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }>();
+  const out = new Map<string, BarsAsk>();
   for (const x of cage.things) {
     const asked = x.foe?.bars;
     const inside = door.then?.inside.includes(x.uid) ?? pv?.things[String(x.uid)]?.inCage ?? x.inCage;
-    if (asked === undefined || !inside) continue;
+    if (asked === undefined) continue;
     const spare = "spare" in asked;
     const key = spare ? `spare-${asked.spare}` : `wall-${asked.wall}`;
+    // One that is in says it for its like outside.
+    if (!inside && out.has(key)) continue;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, loose: !inside, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }
@@ -339,7 +346,7 @@ export function CagePlate(props: CagePlateProps) {
       {asleep !== undefined && <Count glyph="asleep" chip tone={asleep.push > 0 ? "warn" : "plain"} n={asleep.push > 0 ? `+${asleep.push}` : asleep.heads} size={14} attrs={{ "data-stored": String(asleep.heads) }} tip={{ title: asleep.push > 0 ? "Awake" : "Asleep", line: storedSaid(asleep) }} />}
       {over !== undefined && <Count glyph="leftOver" chip tone="warn" n="×2" size={14} attrs={{ "data-left-over": String(over.uid) }} tip={tipOf(over.name, { title: MARKS.leftOver.name, line: MARKS.leftOver.tip })} />}
       {askedOfBars(c, pv).map((a) => (
-        <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
+        <Count key={a.key} glyph="bars" chip tone={a.met || a.loose ? "plain" : "warn"} pale={a.loose} n={a.words} size={14} attrs={{ "data-asked": a.key, ...(a.loose ? { "data-loose": "" } : { "data-met": String(a.met) }) }} tip={a.tip} />
       ))}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
@@ -438,13 +445,10 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
   return [...ruled, ...shut];
 }
 
-/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
-const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
+/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts), or take part of it away (gate_guard.ts). */
+const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder", "noBars"];
 
 const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
-
-/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
-export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
 
 const SHUT_IN = "The door shuts on it as soon as this card is done.";
 /** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */

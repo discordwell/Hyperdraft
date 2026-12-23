@@ -21,7 +21,7 @@ function last({ s, me, uid }: FoeSelf, row: readonly ThingView[]): boolean {
 const day = waitsADay(last);
 
 export const kennelDog: Foe = {
-  says: (hard) => `Your noise lands ${bark(hard)} harder on everything. The last of a pack waits until tomorrow to run in.`,
+  says: (hard) => `Your noise lands ${bark(hard)} harder on everything. The last of a pack waits until your next turn to run in.`,
   more: [
     // 2026-12-22, the players' boards: a loud deck shut the pack in on turn one, and Loose Dogs cost nothing in 47 of 100 and
     // The Kennels in 37. On the same boards they cost 12 health each on Hard now, where they cost 10 and 6.
