@@ -17,8 +17,6 @@ import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.t
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
@@ -48,12 +46,12 @@ import type { Found } from "./find.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { FindPlace, findLayout, findUnder } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
-import { Front, Moving, atRest, moves, painted, stagingOf } from "./staged.tsx";
+import type { StoryPicture } from "./scenes.tsx";
+import { WholeScene } from "./scenes.tsx";
+import { Front, atRest, painted } from "./staged.tsx";
 import { collecting, stopOf, stopPicture } from "./stop.tsx";
-import { PHONE_FACE, phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
+import { PHONE_FACE, phoneDrawerFace } from "./phone/pages.tsx";
 import { phoneFindUnder } from "./phone/views.tsx";
-import { PhoneScenePanel } from "./phone/scene.tsx";
-import { SilentPicture } from "./silent.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -297,19 +295,6 @@ function Find(props: { readonly model: Model; readonly box: DesignBox; readonly 
   );
 }
 
-/** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
-export function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
-  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  const ground: CSSProperties = { position: "absolute", bottom: 0, background: "var(--ground)" };
-  return (
-    <>
-      <div aria-hidden="true" style={{ ...ground, left: -left, right: -right, top: props.top }} />
-      {props.ends === true && <div aria-hidden="true" style={{ ...ground, left: -left, width: left, top: 0 }} />}
-      {props.ends === true && <div aria-hidden="true" style={{ ...ground, right: -right, width: right, top: 0 }} />}
-    </>
-  );
-}
-
 /** After a fight, on the land it was won on: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits; and a Find's fittings. */
 export function Reward(props: Props) {
   const { model: m, box, send } = props;
@@ -390,7 +375,7 @@ const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
  * look, 2026-12-21): a won run went from the last blow to one picture of a roaring firebox, with nobody in it, over the
  * words that the fire was going out.
  */
-export function endingPictures(flags: readonly string[] = []): readonly ScenePicture[] {
+export function endingPictures(flags: readonly string[] = []): readonly StoryPicture[] {
   const said: Said[][] = [];
   // A line only some runs hear (bible `Line.only`: Ezra's, once she has paid her way) opens the picture of the line after it.
   let first: Said[] = [];
@@ -406,20 +391,17 @@ export function endingPictures(flags: readonly string[] = []): readonly ScenePic
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
 
-/** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
-export function picturedOf(panel: string, lines: readonly Said[]): ScenePicture {
+/** A panel's picture with its lines. */
+export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture {
   const picture = panelKey(panel);
-  const own = picture === `panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`;
-  // A painted scene is laid again whole (staged.tsx `painted`): the window's own drawing of it is cut to the window.
-  const s = (own ? null : stagingOf(panel)) ?? (picture.startsWith("panel/") ? painted(picture) : null);
-  return s === null ? { picture, lines } : stagedAs(s, lines);
+  return picture.startsWith("panel/") ? stagedAs(painted(picture), lines) : { picture, lines };
 }
 
 /** The scene in whose last picture the Devil takes the carriages with his bills on. */
 const COLLECTS = "scene/a3-open";
 /** A picture's lines, each by who says it. */
 const saidOn = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }));
-const stagedAs = (s: Staging, lines: readonly Said[]): ScenePicture => ({ picture: s.picture, lines, front: <Front s={s} /> });
+const stagedAs = (s: Staging, lines: readonly Said[]): StoryPicture => ({ picture: s.picture, lines, front: <Front s={s} />, ...(s.low === undefined ? {} : { low: s.low }) });
 
 /** The train at rest in the field, on the last page of a run won. */
 export function TrainAtRest(props: { readonly cars: readonly string[]; readonly w: number; readonly h: number }) {
@@ -593,7 +575,7 @@ export function panelKey(panel: string): string {
  * The pictures the last step played, each with its lines by who says them: its act seam (the engine's `seam`), then the
  * scenes of the row it came to on the act's map (core `MapView.scenes`, shown until the player's next action).
  */
-export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
+export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
   if (o === null) return [];
   // What a stop says as the train comes to it is on its own page (stop.tsx).
   const here = o.road?.stop?.scenes ?? [];
@@ -618,40 +600,14 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
  * was, the pictures of the step before are behind the player. Regression (found in a played run, 2026-12-21): the first
  * switch's scene, seen and gone on from over the chart, stood over it whole again as the run travelled on.
  */
-export const picturesOver = (m: Model): readonly ScenePicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
+export const picturesOver = (m: Model): readonly StoryPicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
 export function SeamOver(props: Props) {
   const m = props.model;
   const pictures = picturesOver(m);
-  const n = Math.min(m.seamAt, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  const { w, h } = props.box.size;
-  const onGo = () => props.send({ kind: "local", msg: { t: "seam" } });
-  const phone = props.box.form === "phone";
-  const rect = phone ? phoneSeamPanel(props.box.size) : { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  if (picture.lines.length === 0)
-    return (
-      <Moving.Provider value={moves(m)}>
-        {!phone && <UnderStrip box={props.box} top={BAR_H} ends />}
-        <SilentPicture rect={rect} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
-      </Moving.Provider>
-    );
-  // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
-  if (phone)
-    return (
-      <Moving.Provider value={moves(m)}>
-        <PhoneScenePanel rect={rect} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
-      </Moving.Provider>
-    );
-  return (
-    <Moving.Provider value={moves(m)}>
-      {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
-      <UnderStrip box={props.box} top={BAR_H} ends />
-      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} oneRow />
-    </Moving.Provider>
-  );
+  if (pictures.length === 0) return null;
+  return <WholeScene model={m} box={props.box} pictures={pictures} n={Math.min(m.seamAt, pictures.length - 1)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
 }
 
 /**

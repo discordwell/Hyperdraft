@@ -13,7 +13,7 @@
 // With the motion off, at Instant and on a page that stands still for a picture nothing moves and every number is there.
 
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, ShellState } from "../../../packages/shell/src/game.ts";
@@ -418,26 +418,58 @@ function boltsTurn(box: HTMLElement, ms: number): void {
 }
 
 /**
- * A card taken from a scene that lies over the chart (gift.tsx) goes to the deck in the chart's bar as the scene gives way.
- * `offers`: each card the scene holds out, by its action's key and what it is.
+ * What lay over the page gives way to it: as `over` goes, a copy of it is left over the page, and `how` moves that away.
+ * Nothing of it where the page does not move.
  */
-export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: readonly { readonly key: string; readonly kind: string }[]): void {
+function useGivesWay(over: RefObject<HTMLElement | null>, how: (copy: HTMLElement, el: HTMLElement, app: HTMLElement, pace: number, m: Model) => Animation): void {
   const store = useStore();
+  const goes = useRef(how);
+  goes.current = how;
   useLayoutEffect(() => {
-    const el = scene.current;
+    const el = over.current;
     return () => {
       const m = store.getSnapshot().model as unknown as Model;
-      const [app, deck, to, pace] = [appOf(), valueAt(VALUE.deck), rollsWith(m), paceOf(m.shell)];
-      if (el === null || app === null || deck === null || to === null || pace === 0) return;
-      const took = gaveBy(m.before!.inner, to.inner).cards[0]!.card;
-      const card = el.querySelector<HTMLElement>(`[data-action-key="${offers.find((o) => o.kind === took)?.key}"] [data-card]`);
-      if (card === null) return;
+      const [app, pace] = [appOf(), paceOf(m.shell)];
+      if (el === null || app === null || pace === 0) return;
+      const { box } = held(el, app);
+      box.style.zIndex = "calc(var(--z-flight) - 1)";
+      box.style.overflow = "hidden";
+      app.append(box);
+      gone(box, goes.current(box, el, app, pace, m));
+    };
+  }, []);
+}
+
+/** A scene over the page goes by, as its pictures do (scenes.tsx). */
+export function useGoesBy(scene: RefObject<HTMLElement | null>): void {
+  useGivesWay(scene, (copy, _el, _app, pace) => copy.animate([{ clipPath: "inset(0)", translate: "0 0" }, { clipPath: "inset(0)", translate: "-100% 0" }], { duration: GOES.closes * pace, easing: "cubic-bezier(.45, .05, .35, 1)", fill: "both" }));
+}
+
+/**
+ * Buck's cab (gift.tsx) gives way to the chart, which unrolls from its wall: `wall`, where it hangs, in shares of the scene.
+ * The card taken goes from the floor to the deck in the chart's bar. `offers`: each card he holds out, by its action's key
+ * and what it is.
+ */
+export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: readonly { readonly key: string; readonly kind: string }[], wall: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): void {
+  useGivesWay(scene, (copy, el, app, pace, m) => {
+    const [deck, to] = [valueAt(VALUE.deck), rollsWith(m)];
+    const took = to === null ? undefined : gaveBy(m.before!.inner, to.inner).cards[0]?.card;
+    const nth = offers.findIndex((o) => o.kind === took);
+    const card = nth < 0 ? null : el.querySelector<HTMLElement>(`[data-action-key="${offers[nth]!.key}"] [data-card]`);
+    if (card !== null && deck !== null) {
       const { box, at } = held(card, app);
       app.append(box);
       gone(box, fly(box, at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace));
       gives(deck, 160 * pace, GOES.flies * pace);
+      const lay = copy.querySelectorAll<HTMLElement>("[data-lies-on-floor]")[nth];
+      if (lay !== undefined) lay.style.visibility = "hidden";
+    }
+    const hole = (x: number, y: number, w: number, h: number): string => {
+      const p = (a: number, b: number) => `${a * 100}% ${b * 100}%`;
+      return `polygon(evenodd, ${p(0, 0)}, ${p(1, 0)}, ${p(1, 1)}, ${p(0, 1)}, ${p(0, 0)}, ${p(x, y)}, ${p(x + w, y)}, ${p(x + w, y + h)}, ${p(x, y + h)}, ${p(x, y)})`;
     };
-  }, []);
+    return copy.animate([{ clipPath: hole(wall.x + wall.w / 2, wall.y, 0, wall.h) }, { clipPath: hole(wall.x, wall.y, wall.w, wall.h), offset: 0.3 }, { clipPath: hole(-0.02, -0.02, 1.04, 1.04) }], { duration: GOES.opens * pace, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "both" });
+  });
 }
 
 /** Where her engine stands on the chart, in `app`'s px; the middle of the page where there is none. */

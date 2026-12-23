@@ -44,7 +44,7 @@ import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, faceOf, pageObs } from "./shape.tsx";
 import type { Staging, Stood } from "./staged.tsx";
-import { Front, Moving, ON_RAIL, Standing, moves, trainWith } from "./staged.tsx";
+import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
 
@@ -104,26 +104,8 @@ function lyingBy(stop: Pick<StopNow, "kind">, span: { readonly from: number; rea
   ];
 }
 
-/** The part of a place's picture a box shows, as a share of the picture's width and height, when it is cut as `Front` cuts it. */
-export function shownOf(box: Size, low: number): { readonly from: number; readonly w: number; readonly top: number; readonly h: number } {
-  const ratio = 1672 / 941;
-  const pw = Math.max(box.w, box.h * ratio);
-  const ph = pw / ratio;
-  return { from: (1 - box.w / pw) / 2, w: box.w / pw, top: low * (1 - box.h / ph), h: box.h / ph };
-}
-
 /** Where a stop's page cuts its place: the sky goes first, and the ground keeps room for who stands on it. */
 export const STOP_LOW = { desk: 0.42, phone: 0.62 } as const;
-
-/** Where a painted scene is cut when whoever speaks in it stands near its top or its foot, so that he is seen, head and all: 0 keeps its top, 1 its foot. */
-const PAINTED_LOW: Readonly<Record<string, number>> = {
-  "panel/a1_deal": 0,
-  "panel/a2_deal": 0,
-  "panel/a1_points": 0,
-  "panel/a1_desk": 1,
-  "panel/a2_union": 0.3,
-  "panel/a3_auction": 0,
-};
 
 /**
  * The stop's place in `box`: the run's own train on the line, every carriage of it in the window, and what lies beside it. A painted
@@ -143,7 +125,7 @@ export function stopStaging(o: LtObs, stop: Pick<StopNow, "kind" | "key">, box: 
 /** The stop's own picture for what one of its choices is told, by its scene's id (`<the stop>/<the choice>`); null for a scene that is no stop's. */
 export function stopPicture(o: LtObs, id: string): Staging | null {
   const picture = STOP_SCENES[id] === undefined ? null : paintedStop(o.inner.run.act, id.split("/")[0]!);
-  return picture === null ? null : { picture, low: PAINTED_LOW[picture] ?? 0.5, stood: [] };
+  return picture === null ? null : painted(picture);
 }
 
 /** The train on its way, over the act's line. A narrow window keeps the engine, where some of the riders sit. */
