@@ -38,8 +38,13 @@ function drifting(t, cells, [dx, dy]) {
   for (const c of cells) { const [x, z] = flat(c); for (const [a, b] of face) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.8, { y: 1, dash: 7 })
     if (!all.has(String([c[0] + dx, c[1] + dy]))) low.tip([x + dx * S * 0.72, z + dy * S * 0.72], t.scene.face(face.findIndex(([a, b]) => a === dx && b === dy)), 13, THEN, 0.9) }
 }
+/** The mass of act 3 and the spaces from which it pulls: their rim, and nothing in them, for ships go there. */
+function pulls(t, m) {
+  const { low, flat, S } = t.scene, all = new Set([...m.pulls, ...m.cells].map(String))
+  for (const c of m.pulls) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.75, { y: 1 }) }
+}
 function ice(t, rubble, me) {
-  const { low } = t.scene
+  const { low } = t.scene; t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
   t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
   t.scene.opens(me.wake, me.shadow.filter((c) => !has(me.cells, c))) // her wake is the lane she leaves in the ice: the ice draws it, ../her/ring.js
   pane(t, me, EDGE, HERPANE, 1)

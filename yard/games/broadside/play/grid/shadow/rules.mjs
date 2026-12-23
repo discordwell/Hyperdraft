@@ -1,7 +1,7 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
-import { B, CARDS, FOES, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
+import { B, CARDS, FOES, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fromMass, fullSide, grid, inMass, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, quick, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
 import { also, cone, open as unsealed, sealed, them, turned, veiled } from './duel.mjs'
@@ -44,7 +44,7 @@ export const ROAD = {
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],
-  acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
+  acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), ground: WORDS.ground[i], captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
   next: ['tailed'],
 }
@@ -67,7 +67,7 @@ export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul
 
 // ---------------------------------------------------------------- places
 /** Every place told out of the window (core.mjs) as a place on the board, wherever it stands in v. */
-const PLACES = new Set(['cell', 'cells', 'from', 'line', 'shadow', 'sweeps', 'wake', 'rubble', 'own', 'beside', 'next'])
+const PLACES = new Set(['cell', 'cells', 'from', 'line', 'shadow', 'sweeps', 'wake', 'rubble', 'own', 'beside', 'next', 'pulls'])
 const told = (s, v, place = false) => (Array.isArray(v) ? (place && typeof v[0] === 'number' ? [v[0] + s.ox, v[1] + s.oy] : v.map((q) => told(s, q, place))) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, told(s, q, PLACES.has(k) || (k === 'at' && Array.isArray(q)))])) : v)
 const outer = (s, b) => ROWS[b % 3].map((t) => cell(s, t, b < 3 ? -1 : 1))
 const beside = (s, b) => [1, 2].flatMap((n) => ROWS[b % 3].map((t) => cell(s, t, (b < 3 ? -1 : 1) * (1 + n)))) // a ship goes out beside a bay: the ice there takes the press as well
@@ -114,7 +114,7 @@ export function legal(s) {
   if (s.waits && !s.chair && !s.over) return [{ key: 'his', kind: 'his', text: 'They give their orders' }]
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
-  if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Swing to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Swing to starboard', to: { wheel: 1 } })
+  if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: `Swing to port${quick(s, -1) ? ' now' : ''}`, to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: `Swing to starboard${quick(s, 1) ? ' now' : ''}`, to: { wheel: 1 } }) // near the mass the wheel answers at once
   if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Swing to port now', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Swing to starboard now', hot: 'E', to: { wheel: 1 } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
@@ -146,7 +146,8 @@ function act(s, key) {
 /** His orders, in his own chair: `his:<key>;<key>`, or `his` alone and minds.captain gives them. */
 function orders(s, key) {
   if (!s.waits) return false
-  const keys = key === 'his' ? minds.captain(veiled(turned(s)), s.captain.temper) : key.slice(4).split(';').filter(Boolean)
+  const thinks = () => { const was = listen(null); try { return minds.captain(veiled(turned(s)), s.captain.temper) } finally { listen(was) } } // what he only thinks of is not told (23 December: every turn he had played through in his head stood among the events)
+  const keys = key === 'his' ? thinks() : key.slice(4).split(';').filter(Boolean)
   for (const k of keys) if (k !== 'end') them(s, () => act(s, k))
   s.waits = 0; return true
 }
@@ -205,7 +206,9 @@ function reachedBy(a, f) {
 }
 
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
-const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
+/** The mass of act 3: its middle, its cells, and the cells from which it pulls. */
+const massOf = (s) => { if (!s.mass) return null; const near = (test) => cellsIn(Uint8Array.from({ length: W * W }, (_, c) => (test(c % W, Math.floor(c / W)) ? 1 : 0))); return { at: s.mass, cells: near((x, y) => inMass(s, x, y)), pulls: near((x, y) => !inMass(s, x, y) && fromMass(s, x, y) <= RULES.mass) } }
+const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.mass ? NOTES.mass : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
 const holds = (s, a, c, b, his) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
@@ -254,7 +257,7 @@ export function see(s) {
     me: greatOf(s, a), him: s.him ? himOf(s, a) : null, ...(s.him && { waits: !!s.waits, ram: ramOf(a), left: s.captain.stays ? null : RULES.lasts - s.turn + 1 }),
     foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.ships.map((p) => ({ ...shipOf(p), on: onOf(s, p, true), bay: p.bay })), ...(s.him?.ships ?? []).map((p) => ({ ...shipOf(p), mine: false, on: onOf(s, p, false), bay: p.bay })), ...s.torps.map((p) => ({ ...smallOf(p), ...(p.kind === 'torpedo' && !over(s) && { run: runOf(s, sid(p)) }) }))],
-    rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]), drift: s.drift,
+    rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]), drift: s.drift, mass: massOf(s),
     falls: fallsOf(s).map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
     comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })

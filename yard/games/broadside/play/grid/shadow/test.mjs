@@ -132,6 +132,11 @@ test('his sealed swing is nowhere in what anybody can see or know, and his chair
   assert.deepEqual(rules.turned(rules.turned(port.state)), port.state); assert.deepEqual(rules.turned(rules.step(rules.turned(port.state), 'end').state), rules.step(port.state, 'end').state); assert.deepEqual(rules.veiled(rules.turned(s)).him.hand, [])
 })
 
+test('what is told of his orders is what he orders, and not what he thought of', () => { // 23 December: thousands of events, his sealed swing among them
+  const s = rules.start(3, 'match.headlong'), keys = rules.minds.captain(rules.veiled(rules.turned(s)), s.captain.temper).filter((k) => k !== 'end')
+  assert.deepEqual(rules.step(s, 'his').events, rules.step(s, `his:${keys.join(';')}`).events)
+})
+
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
