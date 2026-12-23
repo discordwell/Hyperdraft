@@ -21,6 +21,8 @@ export const NUMBERS: Numbers = {
   // A way back for a run that has nearly bled out, which costs feed and a light and is not there for one that is well (asked for so, 2026-12-23).
   feed: { blood: 12, containers: 1, days: 1, upTo: 0.5 },
   weight: { common: 10, uncommon: 6, rare: 3 },
+  again: 0.3,
+  leaves: 2,
   furthered: [0, 0.15, 0.3],
   lifeboat: 3,
   port: {
@@ -33,6 +35,8 @@ export const NUMBERS: Numbers = {
     surgery: [1, 1],
     blood: [1, 1],
     each: 18,
+    // Sending parts home for nothing was right at every dock, and no choice: each one after the first takes one container more (asked for so, 2026-12-23).
+    home: 1,
   },
   graveyard: { parts: 3, salvage: 3, hands: { common: 1, uncommon: 2, rare: 4 } },
   noPerson: 2,

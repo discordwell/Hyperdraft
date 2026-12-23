@@ -10,6 +10,7 @@ import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { KINDS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
+import { RESTS } from "../content/parts/found.ts";
 import type { RunState } from "../rules/types.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
@@ -36,6 +37,16 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+});
+
+// Until 2026-12-23 a part went home from a dock for nothing.
+test("a run saved in the middle of a dock goes on, and what went home before is reckoned in", () => {
+  const port = old.saves["3 port"] as RunState, s = inTheSlot(port as unknown as Old), { page } = run.observe(s);
+  expect("at" in page && page.at === "port" && page.home).toEqual({ open: true, why: null, price: port.tally.home, next: port.tally.home + 1 });
+  // One who had been asked already which it is, and could not pay now, pays what there is.
+  const asked = inTheSlot({ ...port, containers: 1, asks: [{ ask: "home", back: true, then: [] }] }), r = run.step(asked, `home:${port.deck[0]!.uid}`);
+  if (!r.ok) throw new Error(r.why);
+  expect([r.state.containers, r.state.deck.length, r.state.place.at]).toEqual([0, port.deck.length - 1, "port"]);
 });
 
 /** What a state was made of until 2026-12-22, where people asked one at a time. */
@@ -184,4 +195,41 @@ test.each(["ngaire", "pim", "keepDry", "ifeoma"])("a run saved with %s aboard, w
     s = r.state;
   }
   expect(ended).toBeGreaterThan(1);
+});
+
+// Six parts rest since 23 December 2026, and every ship has another row. What had been laid out before that lies there as it was.
+test("parts that rest now stay where an older build had laid them, and in the deck of whoever has them", () => {
+  const card = (id: string) => ({ id, level: 0 as const, way: null }), [one, two] = RESTS as readonly [string, string];
+  const goes = (from: RunState, first: string): RunState => {
+    let s = from, dice = 7;
+    for (let i = 0; i < 80 && run.ended(s) === null; i++) {
+      const { legal } = run.observe(s);
+      dice = (dice * 48271) % 2147483647;
+      const r = run.step(s, i === 0 ? first : legal[dice % legal.length]!.key);
+      if (!r.ok) throw new Error(r.why);
+      s = r.state;
+      if (i === 0) expect(s.deck.map((c) => c.id)).toEqual(expect.arrayContaining([...RESTS]));
+    }
+    return s;
+  };
+  const joined = RESTS.map((id, i) => ({ uid: `rest${i}`, id, level: 0, way: null, from: "picket" }));
+  for (const what of ["3 ask wrecks", "3 graveyard", "3 port"]) {
+    const saved = structuredClone(old.saves[what]) as any;
+    saved.deck = [...saved.deck.filter((c: { from: string }) => c.from === "start"), ...joined];
+    saved.containers = 0;
+    delete saved.shown.left;
+    if (what === "3 ask wrecks") saved.asks[0].wrecks = saved.asks[0].wrecks.map((w: object) => ({ ...w, parts: [card(one), card(two)], fate: null }));
+    if (what === "3 graveyard") for (const t of saved.place.things) if (t.card) t.card = card(one);
+    if (what === "3 port") for (const d of saved.place.deals) if (d.goods.kind === "part") d.goods.card = card(two);
+    const s = inTheSlot(saved);
+    expect(s, what).toEqual(saved);
+    if (what === "3 ask wrecks") {
+      const after = goes(s, `graft:0:${one}`);
+      expect(after.shown.left).toBeDefined();
+    } else if (what === "3 port") {
+      const { legal } = run.observe({ ...s, containers: 9 }), deal = legal.find((a) => a.do === "deal" && s.place.at === "port" && s.place.deals[a.deal]?.goods.kind === "part");
+      const bought = goes({ ...s, containers: 9 }, deal!.key);
+      expect(bought.tally.paid).toBeGreaterThan(s.tally.paid);
+    } else goes(s, run.observe(s).legal[0]!.key);
+  }
 });

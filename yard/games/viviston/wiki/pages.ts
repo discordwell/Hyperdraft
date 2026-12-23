@@ -1,6 +1,7 @@
 // Everything the wiki has a page for, and how a sentence finds it: every part, person, arm, ship, stop, signal and rule.
 // A new one is here the day it is written. The pages themselves are drawn in client/handbook/.
 
+import { rests } from "../content/parts/found.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
 import type { Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
@@ -43,7 +44,7 @@ export const RULE_LIST: readonly Rule[] = [
   ...RULES({
     start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, feed: numbers.feed, mend: numbers.mend.hard, dark: numbers.dark, softer: 1 - numbers.foeHits.regular / numbers.foeHits.hard,
     crate: LAW.crate, shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
-    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
+    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
@@ -101,6 +102,7 @@ export const crewOf = (group: string): { readonly foe: string; readonly n: numbe
 export const groupName = (group: string): string => crewOf(group).map(({ foe, n }) => `${nameOf(foe)}${n > 1 ? ` ×${n}` : ""}`).join(", ");
 /** The parts that have a page: every one but the words a hand only learns from another (`content/parts/grown.ts`). */
 export const PART_IDS: readonly string[] = Object.keys(cards).filter((id) => id !== "itStuck");
+export { rests };
 export const carriersOf = (card: string): string[] => Object.keys(foes).filter((f) => foes[f]?.parts.includes(card));
 /** Signals that hand this very part over, or bring this very person, for a choice. */
 export const signalsWith = (id: string): string[] => Object.keys(signals).filter((sig) => signals[sig]?.choices.some((c) => [...c.price, ...c.gain].some((u) => (u.v === "card" || u.v === "gain") && u["id"] === id)));
@@ -110,7 +112,7 @@ export const ENTRIES: readonly Entry[] = [
   ...PART_IDS.map((id) => {
     const faces = [null, ...(tongue.more(id) ? (["own", "metal"] as const) : [])].map((way) => tongue.card(id, way).text);
     const c = cards[id] as (typeof cards)[string];
-    return entry({ id: `c:${id}`, kind: "part", shelf: "parts", title: nameOf(id), short: faces[0] ?? "", text: [...faces, exactly(EXACT_PARTS[id]), ...Object.values(RULED_PARTS[id] ?? {}).flat(), PARTS_SAY.rarity[c.rarity], c.family, ...carriersOf(id).map(nameOf)].join(" ") });
+    return entry({ id: `c:${id}`, kind: "part", shelf: "parts", title: nameOf(id), short: faces[0] ?? "", text: [...faces, exactly(EXACT_PARTS[id]), ...Object.values(RULED_PARTS[id] ?? {}).flat(), PARTS_SAY.rarity[c.rarity], c.family, ...carriersOf(id).map(nameOf), ...(rests(id) ? [PARTS_SAY.rests] : [])].join(" ") });
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? [])].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? [])].join(" ") })),

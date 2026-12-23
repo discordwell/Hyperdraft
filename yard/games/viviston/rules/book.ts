@@ -38,6 +38,10 @@ export type Numbers = {
   readonly heal: number;
   /** How likely each rarity is to be shown, against the others in the same list. */
   readonly weight: Readonly<Record<Shown, number>>;
+  /** What a part weighs on a wreck once she has one, against one she has not; with two of them, that share of it again. */
+  readonly again: number;
+  /** A part she has left lying on wrecks so often in an act is not shown on another in it. */
+  readonly leaves: number;
   /** The share of parts shown that are grown further already, by act. Ports have their own. */
   readonly furthered: readonly number[];
   readonly lifeboat: number;
@@ -55,6 +59,8 @@ export type Numbers = {
     readonly blood: Range;
     /** Blood given for each container. */
     readonly each: number;
+    /** Containers more that sending a part home costs, for each that has gone home already. */
+    readonly home: number;
   };
   readonly graveyard: {
     readonly parts: number;
@@ -82,6 +88,8 @@ export type Book = {
   readonly traders: Readonly<Record<string, Trader>>;
   /** The deck a run starts with, card ids. */
   readonly starter: readonly string[];
+  /** Other ways to set out, by name: what she has beside the starter. */
+  readonly starts: Readonly<Record<string, { readonly title: string; readonly parts: readonly string[] }>>;
   readonly numbers: Numbers;
   readonly door: FightDoor;
 };

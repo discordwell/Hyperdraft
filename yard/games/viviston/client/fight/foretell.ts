@@ -20,12 +20,12 @@ const DONE: Readonly<Record<string, (e: Ev, f: Foe, a: Act) => boolean>> = {
 /**
  * Whether an act of a foe is done at this end of the turn; `caught`: who is held as it comes. A foe that is held does only what it
  * does even caught, and what hangs on another ship is done only while that one is there and free (the Boatswain's second shots).
- * An act that only gets ready is done unless the foe is held or broken.
+ * An act that only gets ready is done unless the foe is broken, or held and not one that goes on even so.
  */
 export function does(f: Foe, a: Act, end: Tried, caught: (id: string) => boolean): boolean {
   if (caught(f.id) && a.always !== true) return false;
   if (a.if !== undefined && (caught(a.if) || foeOf(end.state, a.if) === undefined)) return false;
-  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return !caught(f.id) && foeOf(end.state, f.id) !== undefined;
+  if ((a.in ?? 0) > 0 || a.t === "load" || a.t === "none") return (a.always === true || !caught(f.id)) && foeOf(end.state, f.id) !== undefined;
   const done = DONE[a.t] ?? ((e: Ev) => e.by === f.id && e.t === "act" && e.act === a.t);
   return end.events.some((e) => done(e, f, a));
 }
@@ -56,6 +56,8 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }
+    // What a ship takes when another breaks is no act of its own: a wreck that is not there yet.
+    if (of("seize", (e) => e.by === foe.id && thingOf(f, e.id) === undefined).length > 0) acts.push("Takes the wreck.");
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
     return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);

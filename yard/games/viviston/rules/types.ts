@@ -20,7 +20,7 @@ export type Rules = Record<string, number> & {
   strip: number;
   /** What lying in quiet water heals, as a share of the usual. */
   heal: number;
-  /** Containers added to every price in a port (less than 0: cheaper; no price falls under 1). */
+  /** Containers added to the price of every deal in a port (less than 0: cheaper; no price falls under 1). */
   price: number;
   /** Grown parts to choose from in quiet water. */
   grown: number;
@@ -250,7 +250,7 @@ export type Ask =
   | { readonly ask: "room"; readonly card: CardOffer | null; readonly from: string }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
   | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
-  /** Who goes home: `home:<uid>`, `back` while `back` is true. */
+  /** Who goes home: `home:<uid>`, `back` while `back` is true. It is `back` at a dock, where it is paid for once it is said who. */
   | { readonly ask: "home"; readonly back: boolean; readonly then: readonly Use[] };
 
 /** Where she is. */
@@ -323,6 +323,8 @@ export type Tally = {
 
 export type RunState = {
   readonly difficulty: Difficulty;
+  /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
+  readonly start?: string;
   readonly dice: Dice;
   /** From 1. */
   act: number;
@@ -359,7 +361,7 @@ export type RunState = {
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[] };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;

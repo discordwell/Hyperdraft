@@ -17,6 +17,7 @@ import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 import type { Profile } from "../client/streak.ts";
 import { profiles } from "../client/streak.ts";
+import { book } from "../content/game.ts";
 import { pilot } from "../players/run.ts";
 import type { RunState } from "../rules/types.ts";
 
@@ -26,12 +27,12 @@ const dirs: string[] = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
 /** A run begun with this profile, and all its page sends from now on. */
-function begin(seed: number, difficulty: Difficulty, profile: Profile) {
+function begin(seed: number, difficulty: Difficulty, profile: Profile, variant: string | null = null) {
   const store = memoryStore(), sent: string[] = [];
   let ids = 0;
   const transport = { post: (_url: string, body: string) => { sent.push(body); return Promise.resolve(200); }, beacon: (_url: string, body: string) => { sent.push(body); return true; } };
   const box = new RunLogBox({ ns: game.ns, storage: store, url: "http://play.test/runlog", transport, commit: "abc12345", now: () => NOW, randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
-  const s = Session.newRun<Shape>(game, { seed, difficulty, variant: null }, { mode: "run", store, profile, runlog: box, client: { speed: "normal", input: "mouse", width: 1728, height: 934, dpr: 2 } });
+  const s = Session.newRun<Shape>(game, { seed, difficulty, variant }, { mode: "run", store, profile, runlog: box, client: { speed: "normal", input: "mouse", width: 1728, height: 934, dpr: 2 } });
   const state = (): RunState => { const slot = readSlot<Shape>(store, { game: game.ns, schema: engine.schema, contentHash: engine.contentHash }); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
   return { s, box, sent, state };
 }
@@ -50,8 +51,9 @@ describe("the record of a run", () => {
     expect(notAPerson(head as Parameters<typeof notAPerson>[0])).toBeNull();
   });
 
-  it("is taken by the store line for line, to the end, and plays again as it was played", async () => {
-    const { s, box, sent, state } = begin(7, "hard", wonOnce);
+  it.each([["the usual one", null, []], ["one that sets out another way", "wounds", ["nip", "takeThis", "cork"]]] as const)("is taken by the store line for line, to the end, and plays again as it was played: %s", async (_what, variant, more) => {
+    const { s, box, sent, state } = begin(7, "hard", wonOnce, variant);
+    expect(state().deck.map((c) => c.id)).toEqual([...book.starter, ...more]);
     const next = pilot();
     while (s.legal().length > 0) expect(s.act(next(state())).ok).toBe(true);
     await box.flush();
@@ -81,6 +83,12 @@ describe("the wins in a row", () => {
     expect(play(two, "hard", "lost")).toMatchObject({ runs: 3, won: 2, nowHard: 0, bestHard: 2 });
     expect(started(started(two, { difficulty: "hard" }), { difficulty: "regular" })).toMatchObject({ nowHard: 0, bestHard: 2, on: "regular" });
     expect(started(refused(started(two, { difficulty: "hard" })), { difficulty: "hard" })).toMatchObject({ nowHard: 2 });
+  });
+
+  it("know nothing of a run that sets out another way, begun, won or lost, nor of the one it took the place of", () => {
+    const two = play(play(fresh, "hard", "won"), "hard", "won"), toy = { difficulty: "hard", start: "wounds" } as const;
+    const begun = started(started(two, { difficulty: "hard" }), toy);
+    for (const p of [afterRun(begun, toy, "won"), afterRun(begun, toy, "lost"), begun]) expect(p).toEqual(two);
   });
 
   it("are read back as they were written, and as none from anything else", () => {
