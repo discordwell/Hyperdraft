@@ -245,6 +245,17 @@ def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_an
     assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
 
 
+def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():
+    # Hard stopped here (2026-12-23): it looked for its own win in what was their move, seven times in 4800 matches.
+    st = scene("furnace", "sizzle", bench=["sizzle"], foe_bench=["furnace"])  # theirs has an attack more than ours
+    st.sides[1].bench[0].lights = ("ember",) * 4
+    st.active, st.phase = 1, "promote"
+    st.sides[0].front = st.sides[1].front = None
+    assert C.to_move(st) == (0, "promote")
+    assert winning(st, 2000) is None
+    assert Bot("p0", HARD, random.Random(1)).move(st) in C.moves(st)
+
+
 def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_still_to_come():
     st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["windup"])
     st.sides[1].front.hurt = 2
