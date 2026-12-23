@@ -1847,6 +1847,8 @@ export class Scene {
       shed.fade = 0;
       return;
     }
+    // With motion off he is in his place at once, and so no longer at her.
+    if (isNew && this.calm && !kin && by.from === this.board.hunter?.fig && this.board.hunter?.fate?.word === "clasp") this.boss.hold.has = null;
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
       // Kin come from where they were seen to wait, at the water's edge.

@@ -366,7 +366,7 @@ export class Session {
     // The lead this step follows, or the one followed into the case it is in.
     const leadNow = legal.action.t === "follow" ? legal.action.lead : (this.followed()?.lead ?? null);
     const title = this.caseTitle(before, leadNow) ?? this.caseTitle(after, leadNow);
-    const lines = narrate(r.events, before, after, { turns: "rule", caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
+    const lines = narrate(r.events, before, after, { turns: "rule", content: this.game.content, caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
     const found = receiptOf(r.events, before, after);
     const receipt = found === null || title === null ? found : { ...found, caseName: title };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });

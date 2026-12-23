@@ -37,6 +37,7 @@ export type HookEvent =
   | { readonly on: "turnEnd" }
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
+  | { readonly on: "symbolLost" }
   | { readonly on: "drinkPlayed"; readonly card: CardUid }
   | { readonly on: "pairedPlayed"; readonly card: CardUid }
   /** V35: the card that missed, and the target it was played at. */

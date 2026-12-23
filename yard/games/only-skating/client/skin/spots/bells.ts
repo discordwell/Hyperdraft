@@ -45,6 +45,9 @@ const set: SpotSet = {
       box(deck, P.iron, (a[0]+b[0])/2, (a[1]+b[1])/2-7, -26, w+3, 13, 52, 0, tilt);
       box(deck, P.pewter, (a[0]+b[0])/2, (a[1]+b[1])/2-1.5, -13, w+2, 3, 27, 0, tilt);
     }
+    // Behind it the ringers' gallery, as deep as the tower: whoever comes along with her has boards under him.
+    box(deck, P.shadow, (x(-.06)+x(.236))/2, top-22, -860, x(.236)-x(-.06), 16, 1620);
+    for (let i = 0; i<13; i++) box(deck, i%3 ? P.hide : P.bark, x(-.045)+(x(.23)-x(-.045))*i/12, top-13, -860, (x(.23)-x(-.045))/12-4, 6, 1600);
     for (let u = .012; u<foot; u += .034) rod(deck, P.bronze, [x(u), line(u)-7, 1], [x(u), line(u)-7, 4], 3.4);
     // The bells stand on their lips on the course below the floor.
     [.018, .112, .208, .288, .34, .378, .404, .423].forEach((u, i) => {
