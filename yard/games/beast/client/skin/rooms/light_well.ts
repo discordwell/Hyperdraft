@@ -9,8 +9,8 @@ import { TAU, dusk } from "./strokes.ts";
 
 const { deep, light, signal } = ROOM_INKS.light_well;
 
-/** The lamp that burns, so far left that it swings beside a phone's first number and never behind it: where it hangs still, how wide its shade is; its chain goes up to what is over the picture. */
-const LAMP = { x: -580, y: 262, r: 178, up: 900 } as const;
+/** The lamp that burns, high in the middle (asked for, 2026-12-23: not behind the cage again), and over every head and number: where it hangs still, how wide its shade is; its chain goes up to what is over the picture. */
+const LAMP = { x: 40, y: 196, r: 164, up: 900 } as const;
 /** The galleries, from the top down: where each one's floor is, and how tall a cell's door on it. The lowest is ours. */
 const GALLERIES = [[96, 78], [246, 108], [430, 138]] as const;
 
@@ -78,15 +78,15 @@ function wall(pen: Pen): void {
   pen.fill();
   for (let k = 0; k < 40; k++) b.rect(-1920 + random() * 3840, 24 + random() * 420, 3, 3, "#a4b8f470");
   // Its light is yellow on the blue, to the galleries' ends: the Catcher's stair and the showers are lit cold (2026-12-23).
-  const warm = pen.createRadialGradient(LAMP.x, 300, 40, LAMP.x, 300, 640);
+  const warm = pen.createRadialGradient(LAMP.x, 210, 40, LAMP.x, 210, 640);
   for (const [at, a] of [[0, 0.82], [0.45, 0.6], [1, 0]] as const) warm.addColorStop(at, `rgb(190 122 40 / ${a})`);
   b.rect(LAMP.x - 640, 0, 1280, FLOOR, warm);
-  dusk(pen, "12 17 48", { x: LAMP.x, y: 330, w: 520, h: 330 }, { top: 0.38, low: 0.42, side: 0.26, most: 0.88 });
+  dusk(pen, "12 17 48", { x: LAMP.x, y: 220, w: 620, h: 230 }, { top: 0.34, low: 0.48, side: 0.2, most: 0.88 });
   // The ones that are out, dark in the dark.
-  hung(b, pen, 330, 210, 0.92, 0.05);
-  hung(b, pen, 1180, 300, 0.78, -0.16);
-  hung(b, pen, -1500, 226, 0.86, 0.1);
-  b.glow(LAMP.x, LAMP.y + 40, 640, 430, `${signal}58`);
+  hung(b, pen, 760, 236, 0.86, 0.05);
+  hung(b, pen, 1430, 292, 0.8, -0.16);
+  hung(b, pen, -690, 284, 0.84, 0.1);
+  b.glow(LAMP.x, LAMP.y + 20, 640, 330, `${signal}58`);
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}98`));
 }
 
@@ -101,16 +101,16 @@ export const light_well: Room = {
     float own = fract(sin(dot(vec2(floor(at.x+.5),floor(at.y+.5)),vec2(12.99,78.2)))*437.5);
     vec3 color = mix(stone*(.8+.3*own), joint, .7*seam) * (.07 + .14*near);
     float swing = sin(clock*1.45 + .5)*.62;
-    vec2 off = vec2(pos.x + 5.8 - swing*1.5, (pos.y + 4.3)*1.75);
+    vec2 off = vec2(pos.x - .4 - swing*1.5, (pos.y + 4.3)*1.75);
     float d = length(off);
     color += lamp * (.2*(1. - smoothstep(2.1,2.9,d)) + .07*exp(-d*d*.05)) * (1.-.5*seam);
     color += shine(pos, vec2(.01,.06)) * .1;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   lives({ patch, picture, soft }) {
-    const beam = patch({ x: 0, y: 0, w: 1000, h: 560 }, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: picture(250, 140, (pen) => {
+    const beam = patch({ x: 0, y: 0, w: 780, h: 380 }, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: picture(250, 140, (pen) => {
       const g = pen.createLinearGradient(0, 0, 0, 140);
-      for (const [at, a] of [[0, 0.42], [0.5, 0.2], [1, 0]] as const) g.addColorStop(at, `rgb(255 205 96 / ${a})`);
+      for (const [at, a] of [[0, 0.4], [0.4, 0.14], [1, 0]] as const) g.addColorStop(at, `rgb(255 205 96 / ${a})`);
       pen.fillStyle = g;
       pen.beginPath();
       for (const [x, y] of [[82, 0], [168, 0], [246, 140], [4, 140]] as const) pen.lineTo(x, y);
@@ -128,7 +128,7 @@ export const light_well: Room = {
       const a = 0.07 * Math.sin(time * 1.45 + 0.5);
       at(hangs, a, LAMP.up - (h / 2 - (h - 226)));
       at(chain, a, LAMP.up / 2 - 210);
-      at(beam, a, LAMP.up + 280);
+      at(beam, a, LAMP.up + 190);
       at(glow, a, LAMP.up + 20);
       glow.material.opacity = 0.2 + 0.02 * Math.sin(time * 9.1) * Math.sin(time * 2.3);
       beam.material.opacity = 0.7;

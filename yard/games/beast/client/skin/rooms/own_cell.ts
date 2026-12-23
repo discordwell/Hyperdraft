@@ -5,15 +5,16 @@ import { TAU, dusk } from "./strokes.ts";
 
 // The Drain (2026-12-23): his own cell, at night. It has a bed that was never made for him and gave way in the middle, and
 // no view; so he has drawn himself one in pink marker, from wall to wall, with a gate in it. The moon comes in by the window
-// at our backs and lies on the gate. His blanket has been pulled off the bed, toward the hole in the floor.
+// at our backs and lies on the gate, at the far end from his bed (asked for, 2026-12-23: on the right). His blanket has been
+// pulled off the bed, toward the hole in the floor.
 
 const { deep, light } = ROOM_INKS.own_cell;
 const PINK = "#ff4fb2", FAR = "#c9489c";
 
 /** The window's light on the wall: where its top left pane's corner lies, and how far a pane goes across and down. */
-const MOON = { x: -836, y: 96, across: [122, -17], down: [34, 206] } as const, PANES = [3, 2] as const;
-/** The gate he drew, its foot on the drawn hill; and the bed under it. */
-const GATE = { x: -590, y: 446 } as const, BED = { x0: -800, x1: -330, y: 508 } as const;
+const MOON = { x: 1080, y: 158, across: [122, -17], down: [30, 178] } as const, PANES = [3, 2] as const;
+/** The gate he drew, under the counters and over the last figure's number, its foot on the drawn hill; and his bed, behind the cage. */
+const GATE = { x: 1318, y: 458 } as const, BED = { x0: -800, x1: -330, y: 508 } as const;
 
 type Way = readonly (readonly [number, number])[];
 /** Lines by one marker, all in one stroke of the pen. */
@@ -27,19 +28,19 @@ function drawn(pen: Pen, color: string, width: number, lines: readonly Way[]): v
 }
 /** As a hand draws it that has never held anything so small: round the shape and a little past where it began. */
 const loop = (x: number, y: number, rx: number, ry: number, turns = 1.06, from = 0): Way => Array.from({ length: Math.ceil(26 * turns) + 1 }, (_, k) => { const a = from + (k / 26) * TAU, r = 1 + 0.05 * Math.sin(a * 3 + x) + 0.03 * Math.sin(a * 5 + y); return [x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r] as const; });
-const hill = (x: number): number => 452 + 34 * Math.sin(x / 310 + 0.6) + 14 * Math.sin(x / 131);
+const hill = (x: number): number => 452 + 34 * Math.sin(x / 310 + 2.3) + 14 * Math.sin(x / 131);
 
 /** What he has drawn: hills, trees like sweets on sticks, a house with smoke, a kite, clouds, birds; a road through all of it to the gate. */
 function view(pen: Pen): void {
   const lines: Way[] = [Array.from({ length: 129 }, (_, k) => { const x = -1920 + k * 30; return [x, hill(x)] as const; })];
-  for (const [x, size] of [[-1720, 1], [-1120, 0.8], [-240, 1.05], [330, 0.8], [1010, 1.15], [1560, 0.9]] as const) {
+  for (const [x, size] of [[-1720, 1], [-1120, 0.8], [-430, 1.05], [250, 0.8], [960, 1], [1760, 0.95]] as const) {
     const y = hill(x);
     lines.push([[x - 7 * size, y], [x - 5 * size, y - 86 * size]], [[x + 9 * size, y], [x + 6 * size, y - 86 * size]], loop(x, y - 140 * size, 62 * size, 58 * size, 1.05, 1), Array.from({ length: 34 }, (_, k) => { const a = k * 0.42, r = (4 + k * 1.25) * size; return [x + Math.cos(a) * r, y - 140 * size + Math.sin(a) * r] as const; }));
   }
   const h = hill(640);
   lines.push([[560, h], [558, h - 104], [724, h - 100], [722, h]], [[534, h - 96], [642, h - 178], [750, h - 92]], [[616, h], [618, h - 58], [660, h - 58], [660, h]], [[690, h - 134], [690, h - 176], [710, h - 176], [710, h - 118]], ...[0, 1, 2].map((k) => loop(712 + k * 22, h - 206 - k * 34, 15 + k * 5, 11 + k * 4, 0.96, 2)));
-  for (const [x, y, k] of [[-1420, 120, 1.1], [-60, 84, 0.9], [820, 110, 1.2], [1420, 84, 1]] as const) lines.push(Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * TAU, r = 1 + 0.2 * Math.abs(Math.sin(a * 2.5)); return [x + Math.cos(a) * 92 * k * r, y + Math.sin(a) * 36 * k * r] as const; }));
-  for (const [x, y] of [[-1230, 220], [-1160, 190], [80, 190], [160, 222], [226, 184], [1230, 214], [1300, 190]] as const) lines.push([[x - 26, y - 4], [x - 14, y - 16], [x, y], [x + 14, y - 17], [x + 28, y - 6]]);
+  for (const [x, y, k] of [[-1420, 120, 1.1], [-60, 84, 0.9], [944, 92, 1.1], [1830, 90, 1]] as const) lines.push(Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * TAU, r = 1 + 0.2 * Math.abs(Math.sin(a * 2.5)); return [x + Math.cos(a) * 92 * k * r, y + Math.sin(a) * 36 * k * r] as const; }));
+  for (const [x, y] of [[-1230, 220], [-1160, 190], [80, 190], [160, 222], [226, 184], [-700, 170], [-630, 140]] as const) lines.push([[x - 26, y - 4], [x - 14, y - 16], [x, y], [x + 14, y - 17], [x + 28, y - 6]]);
   // A kite, its string down to nobody.
   lines.push([[-1000, 96], [-958, 150], [-992, 216], [-1036, 152], [-1000, 96], [-992, 216]], [[-1036, 152], [-958, 150]], Array.from({ length: 16 }, (_, k) => [-992 + 16 * Math.sin(k * 0.9) + k * 3, 216 + k * 15] as const));
   for (let x = -1880; x < 1900; x += 74) { if (Math.abs(x - GATE.x) < 190) continue; const y = hill(x) + 34 + 40 * Math.abs(Math.sin(x)); lines.push([[x, y + 30], [x + 2, y]], loop(x + 2, y - 9, 8, 8, 1), [[x - 12, y + 10], [x, y + 25], [x + 13, y + 7]]); }
@@ -89,7 +90,8 @@ function wall(pen: Pen): void {
   pen.fill();
   for (let k = 0; k < 26; k++) b.oval(-1900 + random() * 3800, 40 + random() * 600, 20 + random() * 60, 8 + random() * 26, "#1c2f4018");
   view(pen);
-  dusk(pen, "12 22 38", { x: -580, y: 300, w: 470, h: 350 }, { top: 0.4, low: 0.44, side: 0.26, most: 0.86 });
+  bed(b);
+  dusk(pen, "12 22 38", [{ x: 1318, y: 320, w: 440, h: 270 }, { x: -580, y: 520, w: 420, h: 260, full: 0.6 }], { top: 0.4, low: 0.44, side: 0.2, most: 0.86 });
   // The moon, through two rows of three panes and what is between them.
   const { x, y, across, down } = MOON;
   for (const [grow, color] of [[7, "#cfeaff14"], [3, "#cfeaff1c"], [0, "#cfe4ff4c"]] as const) {
@@ -103,7 +105,6 @@ function wall(pen: Pen): void {
     pen.restore();
   }
   gate(pen);
-  bed(b);
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}90`));
 }
 
@@ -125,7 +126,7 @@ export const own_cell: Room = {
     float lid = length(off), bars = step(.32, fract((off.x*.9+off.y*.4)*3.6));
     float iron = max((1.-smoothstep(.72,.72+wide,lid))*bars, smoothstep(.6-wide,.6,lid)*(1.-smoothstep(.72,.72+wide,lid)));
     color = mix(color, moon*(.09+.05*near), iron);
-    float over = length(vec2(pos.x + 5.6, (pos.y + 5.4)*1.3));
+    float over = length(vec2(pos.x - 13.2, (pos.y + 5.4)*1.3));
     color += moon * .05 * exp(-over*over*.2);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
@@ -136,8 +137,8 @@ export const own_cell: Room = {
     const blanket = patch({ x: x1 - 190, y: y - 44, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => {
       const b = brush(pen, ROOM_INKS.own_cell);
       b.form("#07101a80", "M18 40C70 20 150 6 196 10C214 60 214 120 250 170C280 206 310 226 328 246H200C170 216 160 180 140 150C104 128 60 96 18 40Z", 6, 6, 1);
-      b.form(b.shade(0, 250, "#ff9ad6", "#d4489e", "#5c1c56"), "M18 34C70 16 150 0 196 6C214 56 214 116 250 166C280 202 306 226 326 250H196C170 212 160 176 140 146C104 124 60 92 18 34Z", 0, 0, 1);
-      for (const [a, c, d, e] of [[[60, 24], [96, 70], [152, 104], [190, 170]], [[112, 12], [142, 60], [186, 110], [226, 190]], [[158, 6], [180, 60], [204, 116], [262, 200]]] as const) b.stroke("#ffd9ef", 7, a, c, d, e);
+      b.form(b.shade(0, 250, "#c06a9e", "#97357a", "#451848"), "M18 34C70 16 150 0 196 6C214 56 214 116 250 166C280 202 306 226 326 250H196C170 212 160 176 140 146C104 124 60 92 18 34Z", 0, 0, 1);
+      for (const [a, c, d, e] of [[[60, 24], [96, 70], [152, 104], [190, 170]], [[112, 12], [142, 60], [186, 110], [226, 190]], [[158, 6], [180, 60], [204, 116], [262, 200]]] as const) b.stroke("#d9a3c4", 7, a, c, d, e);
     }) }));
     const still = blanket.position.clone(), flat = blanket.scale.clone();
     return (time) => {
