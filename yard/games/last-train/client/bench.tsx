@@ -163,7 +163,7 @@ export function Bench(props: {
           <NearCar r={L.car} />
         </div>
       )}
-      <div data-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
+      <div data-page-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
         <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
@@ -214,7 +214,7 @@ function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof
   if (back.key === null) return null;
   const r = back.onward === true ? L.on : L.back;
   const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? 18 : Math.round(27 * L.s), whiteSpace: "nowrap" };
-  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-head": "" };
+  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-page-head": "" };
   // On a phone the button that takes a card has the lower right corner: a way on goes to the left of it for as long.
   const side: CSSProperties = back.onward === true ? { ...style, left: "auto", right: `calc(100% - ${r.x + r.w}px)` } : style;
   return (

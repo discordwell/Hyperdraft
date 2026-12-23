@@ -125,7 +125,7 @@ function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly s
  */
 export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: number) {
   const out = plates(p.lines).map((said, i) => ({ ...said, ...plateAt(p, said, i, area, phone, s) }));
-  const gap = phone ? 4 : 6 * s;
+  const gap = phone ? 2 : 6 * s;
   const foot = phone ? 58 : 100 * s;
   for (let i = out.length - 2; i >= 0; i--) {
     const [own, later] = [out[i]!, out.slice(i + 1)];
