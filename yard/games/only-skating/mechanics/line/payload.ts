@@ -58,11 +58,15 @@ export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   return g !== null ? [g].filter((uid) => !spotOut(es, s, uid as number)) : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number) && !spotBehind(es, s, e.uid as number)).map((e) => e.uid);
 }
 
-/** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on, unless it is what he holds her over. */
-export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
+/** The thing in the row within her reach, whatever her line comes to, or null: none while a foe has her Grabbed, who is all she can land on, unless it is what he holds her over. */
+export const thingInReach = (es: EncSim, s: LineState): ThingNow | null => {
   const thing = targetNow(es, s);
-  if (thing === null || (thing.held !== true && grabber(es, s) !== null)) return null;
-  return thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
+  return thing === null || (thing.held !== true && grabber(es, s) !== null) ? null : thing;
+};
+/** The thing in the row she may land on now, or null: the one in reach, where her line comes to all it takes. */
+export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
+  const thing = thingInReach(es, s);
+  return thing === null || thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
 };
 
 /**

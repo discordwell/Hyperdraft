@@ -453,7 +453,7 @@ export function PhoneFight(props: Props) {
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peekUid, m.shell.replayKind === "own")} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
-      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} replay={m.shell.replayKind} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
+      {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
       {mech !== null && dealt && <NextIn line={mech.line} short style={{ left: NEXT_IN_X, top: PHONE.bar / 2, transform: "translateY(-50%)" }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
@@ -509,7 +509,7 @@ export function PhoneFight(props: Props) {
             const face = (
               <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} style={{ display: "contents" }}>
                 <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
-                {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
+                {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.05)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
               </div>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));

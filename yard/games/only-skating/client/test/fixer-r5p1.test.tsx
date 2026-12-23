@@ -36,7 +36,7 @@ import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
-import { fixWords, overPictures, storyEnding, views } from "../views.tsx";
+import { fixWords, overPictures, storyEnding, toldAs, views } from "../views.tsx";
 import { MapKey, keyFaces, layerOf } from "../grid.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
 
@@ -231,6 +231,19 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
       expect(under, box.form).not.toContain('data-control="to-title"');
       expect(under, box.form).not.toContain('data-ending="a4-free"');
     }
+  });
+
+  it("is told once in a browser on the road, and every time a run is won", () => {
+    const at = (id: string, told: ReadonlySet<string>) => {
+      const f = frameOf(id), m = storeOf(f.save as GameState, f.tags).getSnapshot().model;
+      return overPictures({ ...m, shell: { told } });
+    };
+    const none = new Set<string>();
+    const road = at("scene-a1-home", none), won = at("ending-secret", none);
+    expect([road.length > 0, won.length > 0]).toEqual([true, true]);
+    const told = new Set([...road, ...won].map(toldAs));
+    expect(at("scene-a1-home", told)).toEqual([]);
+    expect(at("ending-secret", told)).toEqual(won);
   });
 });
 

@@ -26,7 +26,7 @@ import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, apart as spread, scaleOf, spanOf } from "../table.tsx";
+import { CARD_W_LEAST, SLOT, apart as spread, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -318,7 +318,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch) };
   const floor = foes.filter((f) => f.uid !== perchedUid);
   const scale: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, scaleOf(f.enemy)]));
-  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, spanOf(look.figureArt(f.enemy))]));
+  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   const part = foesPart(box);
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);

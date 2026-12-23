@@ -58,8 +58,9 @@ small, how far the thing is where it takes more than one go ("two left"), what i
 and under them the sentence. Where each kind has a pay of its own, the pays stand as marks behind their kinds' signs,
 and one that has been had is dim.
 
-- *Desk, 1728 by 934:* from x 700, up to 690 wide, y 50 to 104: one line for the place and the pay, and one for the
-  sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420.
+- *Desk, 1728 by 934:* from x 665, up to 756 wide, y 50 to 104: one line for the place and the pay, and one for the
+  sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420. On a page too narrow for that it takes
+  two lines, and hangs left of whoever's intent would be under them.
 - *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
   count and the pays' marks after its last word. The place's name is left out.
 - So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
@@ -767,10 +768,11 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   it with 33 health and a debt that took 20 of them.
 
 ### 14. The Flyover (`a2-gap`, gap)
-> **One is across the gap. Land for 90 to 120: 6 health, and no more come.**
+> **The far one's across a gap. Land for 90 to 120: 6 health, no more come.**
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
-  she is over, and two men stand at the edge with their toes in the air.
+  she is over, and two men stand at the edge with their toes in the air. The man over there stands clear of the other
+  two, with the rope's sign on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
 - **The rule:** the last of the three stands on the far side. No landing reaches him, nor runs on to him, while another
   of the three is up. Once, before the next two come: a landed line worth 90 to 120 by itself, 60 to 80 on Regular, whose
   foes have two thirds of the health, and she is over. It is a long way down and costs her 6 health, Block or no Block;
