@@ -33,17 +33,19 @@ const set: SpotSet = {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), asleep = k.id === 'square-asleep', U = .4;
 
     // ---- the houses round it ----
+    // Wet slate by night; by day all of it is the one grey.
+    const DAY: Readonly<Record<number, number>> = { [P.shadow]: 0x67717a, [P.blue]: 0x7b868f, [P.boot]: 0x85807a, [P.stone]: 0x8d969d }, lit = (dye: number): number => asleep ? dye : DAY[dye] ?? dye;
     const back = k.back(-.9), base = -166, HOUSES = [[-1130, 250, 560, P.shadow, 0], [-900, 200, 470, P.blue, 1], [-690, 216, 590, P.shadow, 1], [-472, 214, 430, P.boot, 0], [-270, 186, 540, P.shadow, 1], [-84, 180, 400, P.blue, 0]] as const;
     const row = k.part(back, 0, base, 0), panes: (readonly [number, number])[] = [];
-    for (const [a, w, h, dye, roof] of HOUSES) panes.push(...front(row, a, w, h, dye, r, roof));
+    for (const [a, w, h, dye, roof] of HOUSES) panes.push(...front(row, a, w, h, lit(dye), r, roof));
     const right = k.part(back, 0, base, -120);
-    for (const [a, w, h, dye, roof] of [[1130, 230, 520, P.shadow, 1], [918, 190, 330, P.blue, 0]] as const) panes.push(...front(right, a, w, h, dye, r, roof));
+    for (const [a, w, h, dye, roof] of [[1130, 230, 520, P.shadow, 1], [918, 190, 330, P.blue, 0]] as const) panes.push(...front(right, a, w, h, lit(dye), r, roof));
 
     // ---- the bridge over the end of it, and who stands on it ----
     const bridge = k.back(-1.5), arch = (a: number, w: number) => round(a, -70, w, 18).filter(([, q]) => q >= -71);
-    pierced(bridge, P.shadow, [[0, -240], [0, 96], [1500, 96], [1500, -240]], [180, 440, 700, 960].map((a) => [[a-104, -239], ...arch(a, 104).reverse(), [a+104, -239]] as [number, number][]), -40, 60);
-    box(bridge, P.stone, 750, 94, 26, 1500, 14, 20); box(bridge, P.stone, 750, 40, 24, 1500, 8, 10);
-    for (let i = 0; i<30; i++) box(bridge, P.stone, 20+i*50, 66, 24, 10, 44, 12);
+    pierced(bridge, lit(P.shadow), [[0, -240], [0, 96], [1500, 96], [1500, -240]], [180, 440, 700, 960].map((a) => [[a-104, -239], ...arch(a, 104).reverse(), [a+104, -239]] as [number, number][]), -40, 60);
+    box(bridge, lit(P.stone), 750, 94, 26, 1500, 14, 20); box(bridge, lit(P.stone), 750, 40, 24, 1500, 8, 10);
+    for (let i = 0; i<30; i++) box(bridge, lit(P.stone), 20+i*50, 66, 24, 10, 44, 12);
     if (!asleep) for (let i = 0; i<11; i++) {
       // Elbows on the wall, hats on: the relief, with nothing to do till two.
       const a = 60+i*78+r()*26, h = 26+r()*10, g = k.part(bridge, a, 88, 6); g.scale.setScalar(1.4);

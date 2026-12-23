@@ -84,7 +84,7 @@ export const SPOTS = {
   // Twelve statues of the Unbending in a row, and one empty plinth.
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the toll bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.428, y: 0.4 }, moves: [] },
 
   // ---- The undercity.
 
@@ -116,7 +116,7 @@ export const SPOTS = {
   // A whole crater lifted out of the ground on four chains.
   crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.285, y: 0.42 }, moves: ["chains"] },
   // A tank gun pointing straight up, and a man floating over it.
-  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.352, y: 0.28 }, moves: ["floater"] },
+  gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.352, y: 0.34 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
   "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.387, y: 0.24 }, moves: ["letters"] },
   // A pot on a fire, and a ladle in it as big as a rowing boat.
