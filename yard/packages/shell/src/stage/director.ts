@@ -20,7 +20,7 @@ import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
 import { DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
-import { ACT_LEAD, FORCE_PAUSE, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
+import { ACT_LEAD, FORCE_PAUSE, KILL_GAP, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
 
@@ -159,8 +159,6 @@ export const FALL_MS = 120;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
-/** A killing blow's fall starts this long after the blow's own pause. */
-const KILL_GAP = 60;
 /** A figure with no defeat pose crumples over this long, from 60 ms past its fall's look (its squash and its lean). */
 const CRUMPLE_MS = 280;
 /** How far over one lies that will get up again, and how much of its light it keeps. */
@@ -1163,10 +1161,13 @@ export class Director {
       case "arrive":
         this.arrive(b.who, b.from, t, b.out, b.by);
         return;
-      case "defeat":
-        this.defeat(b.who, b.how, t, b.by);
-        this.jolt(b.who, t, b.force ?? 0);
+      case "defeat": {
+        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
+        const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
+        this.defeat(b.who, b.how, at, b.by);
+        this.jolt(b.who, at, b.force ?? 0);
         return;
+      }
       case "pose": {
         const play = () => {
           this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);

@@ -78,6 +78,9 @@ export function windowPause(amount: number, attacker: Weight | null, force = 0):
   return Math.max(hitStop(amount), hitPause(amount, attacker)) + FORCE_PAUSE * force;
 }
 
+/** A figure begins to fall this long after the pause of the blow that fells it. */
+export const KILL_GAP = 60;
+
 /** A fall (400 ms); a boss holds its defeat drawing before it goes, 800. A flight off the stage, 350. */
 export function defeatMs(how: Exclude<FallHow, "down">, w: Weight | null): number {
   return how === "flee" ? 350 : w === "boss" ? 800 : 400;

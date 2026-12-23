@@ -2,7 +2,7 @@
 // (skin/stops/rest.ts, one an act), and its two choices are two places in it: the bed Maren sleeps in, and the yard the gang
 // practises in. Each is lit as the pointer finds it, and has a plate beside it with its word and what it gives.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -19,6 +19,7 @@ import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { betterThan, faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
+import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
 import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
@@ -57,7 +58,9 @@ export function denLayout(r: { readonly w: number; readonly h: number }) {
     const from = Math.max(0, x(p.light[0]));
     return { press, plate: x(p.plate) - left, light: { x: from, w: Math.min(r.w, x(p.light[1])) - from } };
   };
-  return { rest: place(PLACES.rest), practise: place(PLACES.practise) };
+  // Where she lies in her bed (skin/stops/places.ts `sleeper`).
+  const her: CSSProperties = { left: x(380), top: y(380), width: 300 * k, height: 220 * k };
+  return { rest: place(PLACES.rest), practise: place(PLACES.practise), her };
 }
 
 const DRESS = `
@@ -66,6 +69,13 @@ button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
 [data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+/* A living den has its lights in it (skin/stops/rest.ts), under what moves there. */
+[data-part^="light-"] { opacity: 0; transition: opacity 120ms ease-out; }
+[data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(:hover, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(:hover, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
+[data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
+[data-asleep] { opacity: 0; }
+[data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }
+[data-asleep="now"] ~ button :is(.plate, [data-light]) { opacity: 0 !important; transition: opacity 200ms ease-in; }
 @keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 `;
 
@@ -88,12 +98,13 @@ function Den(props: Props) {
       <style>{DRESS}</style>
       <div data-region="rest" style={{ ...at(l.body), overflow: "hidden", background: den.ground[o.run.act as 1 | 2 | 3] }}>
         <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h }}>
-          <Art artKey={ART.stop(art)} w={body.w} h={body.h} />
+          <Place art={ART.stop(art)} w={body.w} h={body.h} level={levelOf(m.shell.settings.motion)} lit />
         </div>
         {/* Made ready here, unseen, for the moment after she lies down (`Slept`). */}
         {heal > 0 && (
-          <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h, opacity: 0, pointerEvents: "none" }}>
+          <div aria-hidden="true" data-asleep={m.local.slept === true && o !== m.obs ? "now" : ""} style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h, pointerEvents: "none" }}>
             <Art artKey={ART.stop(`${art}-asleep`)} w={body.w} h={body.h} />
+            <i data-she="" style={{ position: "absolute", ...d.her }} />
           </div>
         )}
         {rest !== null && (

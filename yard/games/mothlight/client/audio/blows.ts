@@ -129,6 +129,25 @@ export const BLOWS = {
       warmth(d, 0.05, hz("D2"), 0.03, 1.5, 0.4);
     }),
   ),
+  // A third of all you have, at one blow: the hull of the sea itself, under everything else, and the lantern swinging on its ring after it.
+  "hurt.4": blow(3000, 1, 1, (s) =>
+    room(s, 2.4, 700, -4, (d) => {
+      thud(d, 0, 54, 1.5, 1.2);
+      thud(d, 0.02, 81, 0.9, 0.9);
+      thud(d, 0.05, 122, 0.4, 0.5);
+      d.burst({ at: 0, dur: 0.12, type: "bandpass", freq: 1500, to: 500, q: 0.6, attack: 0.001, peak: 2 });
+      d.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 430, to: 210, q: 0.6, attack: 0.001, peak: 3.2 });
+      d.burst({ at: 0.03, dur: 1.5, type: "lowpass", freq: 520, to: 90, q: 0.7, attack: 0.02, peak: 0.8 });
+      slosh(d, 0.35, 1.5, 620, 190, 0.45, 9);
+      // The lantern, on its ring: once for each swing, and each one less (quake.ts `swing`).
+      for (const [at, f, peak] of [[0.16, 440, 0.18], [0.5, 560, 0.14], [0.83, 420, 0.1], [1.16, 540, 0.07], [1.49, 430, 0.045]] as const) glass(d, at, d.vary(f, 0.02), 0.2, peak);
+      warmth(d, 0.05, hz("A1"), 0.04, 2.2, 0.5);
+    }),
+  ),
+  // And what comes before it: the water drawn back from under you, and nothing else.
+  "hurt.hush": blow(210, -13, 1, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 260, to: 900, q: 0.5, attack: 0.19, peak: 1.2 });
+  }),
   // Your Block takes all of it: something hard on shell, stopped at once, and a crumb or two falling.
   "hurt.held": blow(340, -2, 3, (s) => {
     knock(s, 0, 330, 0.09, 0.9);
