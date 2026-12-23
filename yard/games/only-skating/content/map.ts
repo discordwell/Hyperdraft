@@ -110,7 +110,8 @@ export const STASH: { readonly shows: number; readonly of: readonly PrizeThing[]
   shows: 3,
   of: [
     { gives: "card", rarity: "rare" },
-    { gives: "deck", does: "remove", n: 2 },
+    // One card and not two. The owner, 2026-12-23: "Being able to trim your deck is *really* powerful".
+    { gives: "deck", does: "remove", n: 1 },
     { gives: "deck", does: "upgrade", n: 2 },
     { gives: "deck", does: "copy", n: 1 },
     { gives: "gold", n: 120 },

@@ -65,15 +65,13 @@ export const FOES3: readonly Foe[] = [
     key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
     cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(5), onLine("frame")])],
   },
-  // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
-  // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
+  // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18, the backswing of
+  // 14; every hit 3 more for each debt she owes. What asks something of a turn here is the hand he stands before
+  // (line/spots-hard.ts), so he has no trick of his own beside it.
   {
-    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats", getsUp: true, habit: { does: "learns", n: 5 } },
-    traits: [
-      { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
-      { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." },
-    ],
-    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })], 3), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
+    key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
+    traits: [{ id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." }],
+    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // sim `lord` (round 2's boss acts, T5 fixer's 125 health and one Attendant at a time): the floor heaves up (9, Block
   // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
@@ -112,7 +110,8 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-next": ["mummer", BAILIFF_OF.grind],
   // Two framers, two tricks taken: she can land on one.
   "a3-bids": ["framer", "framer"],
-  "a3-private": ["critic", "framer"],
+  // No Critic here: his patience counts her tricks too, and one count a fight is enough (line/spots-hard.ts).
+  "a3-private": ["mummer", "framer"],
   // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
   "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
   "a3-rewrite": ["mummer", "mummer"],
@@ -159,8 +158,11 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
 const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-rewrite", "a3-lost", "a3-famous"]);
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
 
+/** A share of that, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
+const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit * share), hard: swingsIn(foes, share) });
+
 /** The worst each of them does, by the move's name. */
-const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
+const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", mummer: "Slapstick", framer: "Hang It Up", lord: "Off the Floor, Please" };
 /** Those moves, the first time each is made: what whoever comes last opens on. */
 const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
@@ -172,11 +174,11 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
  * comes in, so the turn he is met on is the one that has to answer it.
  */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Three knights, one behind the other: the first calls the next with his pen, and a cleared room brings him too. She
-  // takes them one landing each, or rides until two stand there and pays with their swings.
-  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
-  // The guests are out, the gallery's own come for her with their staffs up, half a blow each since there are three, and then whoever has it to write up.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"], onIn: { regular: swingsIn(["deep_attendant"], REGULAR.hit / 2), hard: swingsIn(["deep_attendant"], 1 / 2) } }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
+  // Four knights, one behind the other: a cleared room brings the next, and the first calls one with his pen. Each has his
+  // sword half round as he steps in, so somebody hits her at the end of every turn but the last.
+  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 4) })),
+  // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer", "mummer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
   // Two Attendants with the carts, his guests, and then himself, with what he came down to say.
   "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
