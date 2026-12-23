@@ -35,7 +35,7 @@ export const takenForARide: Fight = {
     }),
     // Turned round: the driver sits at the front, on the right.
     place: { plate: "bg/case/taken_for_a_ride", mirror: true, ways: [] },
-    opening: { who: { by: "enemy", enemy: STITCH }, says: "Nice night for it." },
+    opening: null,
     people: [],
     enemies: [slot(STITCH), slot(LOU), slot(LESTER)],
     // Pier Six, and who is waiting there.
@@ -49,12 +49,11 @@ export const takenForARide: Fight = {
     id: leadId("a1_taken_for_a_ride"), act: 1, kind: "pool", title: "Taken for a Ride",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "There's a Packard at your curb with three men in it. They say you'll be glad of a ride, Mr. Sloane.", by: "bust/cobbler" },
+  card: { says: "There's a Packard at your curb with three men in it.", by: "bust/cobbler" },
   where: { district: "narrows", spot: [0.29, 0.83] },
   close: {
     speaker: "bust/cobbler", knows: ["street", "flats"],
-    cracked: ["You came home on the streetcar? You left in a Packard."],
-    passed: ["I heard that crash from my bench. I said to my wife, that's Mr. Sloane."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "cobbler", circles: ["street", "docks"] },

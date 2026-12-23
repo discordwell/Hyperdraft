@@ -13,9 +13,11 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { bailiffsYours, debtOf, debtRunOf, landedNow } from "../state.ts";
+import { bailiffsYours, blessingWorks, debtOf, debtRunOf, landedNow } from "../state.ts";
 import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
+import { part } from "../../content/keys.ts";
+import { lineTuning } from "../line/tuning.ts";
 import { debtTuning } from "./tuning.ts";
 
 /**
@@ -82,9 +84,9 @@ export function bailiffFor(game: Game, god: Kind, act: number, held: number): { 
 /** What a Bailiff on her side hits for in an act, for each trick of his god's kind she has landed this fight. */
 export const perTrick = (game: Game, act: number): number => debtTuning(game).yours.per[actAt(act)]!;
 
-/** What each Bailiff on her side hits for as this bar lands, counting those of the debts it pays (`paying`). */
+/** What each Bailiff on her side hits for as this bar lands, harder under the Crossed Ledger, counting those of the debts it pays (`paying`). */
 export function yoursHits(es: EncSim, bar: BarRead, paying: readonly number[] = []): readonly { readonly debt: number; readonly god: Kind; readonly per: number; readonly hits: number }[] {
-  const per = perTrick(es.game, es.run.act);
+  const per = perTrick(es.game, es.run.act) * (es.run.relics.includes(part("crossed_ledger")) ? lineTuning(es.game).parts.ledgerTimes : 1);
   const landed = landedNow(es);
   return bailiffsYours(es, paying).map((b) => ({ ...b, per, hits: per * (landed[b.god] + bar[b.god]) }));
 }
@@ -150,16 +152,15 @@ const opens = (es: EncSim, s: DebtState, e: EnemyState): boolean =>
 
 /**
  * A Bailiff who stands as a fight opens (`opens`) is just in, as anyone new is (core rule 54): turn 1 shows his hit and
- * waits, and he hits from turn 2. The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
+ * waits, and he hits from turn 2; under Loophole each of them waits longer (`hitsFrom`). The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
  * away". (2026-12-06)
  */
 export function waitsFirst(es: EncSim, s: DebtState): void {
-  if (es.enc.turn !== 1) return;
-  for (const e of es.enc.enemies) if (opens(es, s, e)) e.justIn = true;
+  for (const e of es.enc.enemies) if (firstHitOf(es, s, e) !== null && es.enc.turn < hitsFrom(es, s, e)) e.justIn = true;
 }
 
-/** The first turn a foe hits: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`). */
-const hitsFrom = (es: EncSim, s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, opens(es, s, e) ? 2 : 1);
+/** The first turn a foe hits: the one after he came in, and for a god's Bailiff never a fight's first (`waitsFirst`), and later still under Loophole. */
+const hitsFrom = (es: EncSim, s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, opens(es, s, e) ? 2 : 1) + (blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["bailiffs"] ?? 0) : 0);
 
 /** What a Bailiff's hit is on a turn: his first hit until the turn he first hits (`hitsFrom`), and doubled each turn after it; null for a foe the debt does not size. */
 function hitOn(es: EncSim, s: DebtState, e: EnemyState, turn: number): number | null {

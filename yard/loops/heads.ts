@@ -8,7 +8,8 @@
 //
 //   export const pilots = { looks: (seed) => (s) => key, knows: (seed) => (s) => key }
 //
-// and until then its one `pilot()` is `knows`, and a player that looks an action ahead by the pack's door is `looks`.
+// Until then a game whose run stands on packages/run has the two of that package, and any other one that looks an action
+// ahead by its pack's door for both. A `pilot()` in that file is `knows` where `pilots` names none, and the quick one.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +18,7 @@ import type { Manifest } from "../packages/core/node/manifest.ts";
 import { packUrl } from "../packages/core/node/manifest.ts";
 import type { Game, GameState, Observation } from "../packages/core/src/index.ts";
 import { gameForRun, observe } from "../packages/core/src/index.ts";
+import { packOf, pilotsOf } from "../packages/run/src/index.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
 import type { Bot } from "../packages/sim/src/index.ts";
 import { SKILLS, makeBot, parseFlags, publicModel, splitFlags } from "../packages/sim/src/index.ts";
@@ -26,8 +28,10 @@ import { anyPick, doorOf, doorPick } from "./own-player.ts";
 export type Head = "looks" | "knows";
 /** A player, made afresh for each run. */
 export type Make = (seed: number) => Pick;
-/** `quick`: the one of them that comes far in a second or two, for whoever wants a late moment of a run and no measure. */
-export type Heads = Readonly<Record<Head, { readonly said: string; readonly make: Make }>> & { readonly quick: Make };
+/** `blind`: it presses whatever is offered. */
+export type Player = { readonly said: string; readonly make: Make; readonly blind?: true };
+/** `quick`: one that comes far in a second or two, for whoever wants a late moment of a run and no measure. */
+export type Heads = Readonly<Record<Head, Player>> & { readonly quick: Make };
 
 /** Core's state inside a client's own, or null for a game with rules of its own. */
 export const coreIn = (e: E, s: S): GameState | null => {
@@ -69,13 +73,23 @@ export async function headsOf(m: Manifest, e: E): Promise<Heads> {
   type Key = (seed: number) => (s: S) => string;
   const file = join(m.root, "yard/games", m.id, "players/run.ts");
   const own = existsSync(file) ? ((await import(pathToFileURL(file).href)) as { readonly pilots?: Partial<Readonly<Record<Head, Key>>>; readonly pilot?: () => (s: S) => string }) : {};
+  const by = (said: string, key: Key): Player => ({
+    said,
+    make: (seed) => {
+      const next = key(seed);
+      return (s) => [next(s) as ActionKey];
+    },
+  });
+  const { pilots, pilot } = own;
+  const one = pilot && by("the game's one player, `pilot()`", () => pilot());
+  const on = packOf(pack);
+  const lent = on && (pilotsOf(on.content, on.rules) as Readonly<Record<Head, Key>>);
   const door = doorOf(pack);
-  const by = (make: Key) => (seed: number): Pick => {
-    const next = make(seed);
-    return (s) => [next(s) as ActionKey];
+  const ahead: Player = door === null ? { said: "whatever is offered", make: (seed) => anyPick(e, seed), blind: true } : { said: "one act ahead in a fight, anything between fights", make: (seed) => doorPick(e, door, seed) };
+  const knows = pilots?.knows ? by("the game's own player that knows", pilots.knows) : (one ?? (lent ? by("one act ahead in a fight, by worth between fights (packages/run)", lent.knows) : ahead));
+  return {
+    looks: pilots?.looks ? by("the game's own newcomer", pilots.looks) : lent ? by("one act ahead in a fight, the rarest card on offer (packages/run)", lent.looks) : ahead,
+    knows,
+    quick: (one ?? knows).make,
   };
-  const ahead = door === null ? { said: "whatever is offered", make: (seed: number) => anyPick(e, seed) } : { said: "one act ahead in a fight, anything between fights", make: (seed: number) => doorPick(e, door, seed) };
-  const { looks, knows } = own.pilots ?? {};
-  const best = knows !== undefined ? { said: "the game's own player that knows", make: by(knows) } : typeof own.pilot === "function" ? { said: "the game's one player, `pilot()`", make: by(() => own.pilot!()) } : ahead;
-  return { looks: looks === undefined ? ahead : { said: "the game's own newcomer", make: by(looks) }, knows: best, quick: best.make };
 }

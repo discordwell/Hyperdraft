@@ -19,7 +19,7 @@ export const glowCards: CardDef[] = [
     "With 0 energy left, gain #0.0. The wick catches #1 more times.", { burns: true, stays: (up) => up === 1 }),
   card("wisp", "Marsh Wisp", "common", 0, () => [oil(1), does("shadow")],
     "Gain $0. Put a Shadow on top of your draw pile.", { burns: true, stays: (up) => up === 1 }),
-  habit("pilotlight", "Pilot Light", "common", 1, () => [block(7)], (up) => [on("catch", [sweep(up ? scale(heat, 8) : 8)])],
+  habit("pilotlight", "Pilot Light", "common", 1, () => [block(7)], (up) => [on("catch", [sweep(up ? scale(heat, 6) : 6)])],
     "Gain $0. Whenever the wick catches, deal $t0.0."),
   card("cover", "Cover the Lamp", "common", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
@@ -46,6 +46,6 @@ export const glowCards: CardDef[] = [
   habit("everlamp", "Everburning Lamp", "rare", 2, () => [grit(3)], (up) => [on("catch", [does("burnTop"), oil(just(own("burnt")))], up ? null : exactly(own("nth"), 1))],
     ["Gain $0. The first time the wick catches each turn, burn the top card of your draw pile for 1 energy.",
     "Gain $0. Whenever the wick catches, burn the top card of your draw pile for 1 energy."]),
-  card("furnace", "White Flame", "rare", 1, (up) => [does("putOut", 99), grit(scale(own("out"), 5, 2 + up))],
+  card("furnace", "White Flame", "rare", 1, (up) => [does("putOut", 99), grit(scale(own("out"), 5, 4 + up))],
     "Put out every light in your lantern. Gain $1.", { burns: true }),
 ];

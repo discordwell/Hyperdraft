@@ -31,7 +31,7 @@ export const tenCards: Fight = {
     dealt: CARDS, shut: true,
     mech: says(`${CARDS} cards, no more to draw. In the dark each counts 1 on the lid, and so does ${PUSH} energy. He takes a card every turn.`, "A card is 1, and he takes 1", { energy: { price: PUSH }, rule: { id: "ten_cards", cards: CARDS, lid: LID } }),
     place: ownPlate(CASE),
-    opening: { who: { by: "enemy", enemy: LID }, says: "Lie still, Mr. Sloane. It's paid for." },
+    opening: null,
     people: [],
     enemies: [slot(LID)],
     waves: [],
@@ -49,7 +49,7 @@ export const tenCards: Fight = {
   leads: [
     {
       def: { id: leadId("a3_73_ten_cards"), act: 3, kind: "pool", title: "Ten Cards", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "There's a box up at Harrow Hill with your name on it, Mr. Sloane. It isn't a new box. Somebody ought to look inside.",
+      says: "There's a box up at Harrow Hill with your name on it.",
       by: "bust/night_man",
       story: { channel: "phone", circles: ["morgue"] },
     },
@@ -57,8 +57,7 @@ export const tenCards: Fight = {
   spot: { district: "narrows", spot: [0.3, 0.66] },
   story: {
     speaker: "bust/night_man", knows: ["morgue"],
-    cracked: ["You left the lid off. There's a different name on it this morning."],
-    passed: ["They buried it Tuesday. It was heavy, for an empty box."],
+    cracked: [],
     hands: {},
   },
 };

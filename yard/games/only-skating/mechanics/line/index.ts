@@ -17,7 +17,7 @@ import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotGone } from "./spots.ts";
+import { spotAttack, spotCame, spotGone, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
@@ -75,6 +75,10 @@ export const line: Mechanic<LineState, LineRun | null> = {
   playing: linePlaying,
   hitWords: lineHitWords,
   foes: {
+    came: spotCame,
+    move: spotShows,
+    attack: spotAttack,
+    traits: spotTraits,
     gone: (es, s, uid, fallen) => {
       getUp(es, s, uid, fallen);
       spotGone(es, s, uid, fallen);

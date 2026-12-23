@@ -177,7 +177,7 @@ function said(e: PageEvent): Step | null {
       return e.kind === "end" ? "green" : e.kind === "card" ? load(filled(e.key)) : null;
     case "gold":
       return e.n > 0 ? coins(e.n) : "coins.few";
-    case "hull":
+    case "health":
       return e.n > 0 ? "repair" : hurt(-e.n);
     case "card":
       return e.what === "removed" ? "card" : e.what === "upgraded" ? "load.3" : "card";
@@ -214,7 +214,7 @@ export const SOUND: GameAudio<Shape> & { readonly sounds: Readonly<Record<(typeo
   at(obs): Where {
     const page = obs.page;
     ports = "at" in page && page.at === "fight" ? (page.fight as { readonly ports: Ports }).ports : {};
-    return { act: obs.act, boss: "at" in page && page.at === "fight" && page.rank === "boss", shop: "at" in page && (page.at === "shop" || page.at === "dock") };
+    return { act: obs.act, boss: "at" in page && page.at === "fight" && page.rank === "boss", shop: "at" in page && (page.at === "shop" || page.at === "rest") };
   },
   bed: bedOf,
 };

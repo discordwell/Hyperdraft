@@ -30,7 +30,7 @@ export const theRoxy: Fight = {
     }),
     // Turned round: the fire door is on Augie's side.
     place: { plate: "bg/case/the_roxy", mirror: true, ways: [] },
-    opening: { who: { by: "enemy", enemy: DICK }, says: "He's in here. Try the cheap seats." },
+    opening: null,
     people: [],
     enemies: [slot(DICK), slot(GUNMAN), slot(DICK), slot(GUNMAN)],
     waves: [],
@@ -48,7 +48,7 @@ export const theRoxy: Fight = {
   leads: [
     {
       def: { id: leadId("a2_49_the_roxy"), act: 2, kind: "pool", title: "The Roxy", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: THE_ROXY }, reads: [] },
-      says: "He's got the papers in his coat, and he's been in the Roxy since noon. So have some other fellows. Go while the picture's on.",
+      says: "There's a clerk hiding in the Roxy with Number Nine's books, and the company has four men in after him.",
       by: "bust/nightbird",
       story: { channel: "phone", circles: ["lantern", "street"] },
     },
@@ -56,7 +56,7 @@ export const theRoxy: Fight = {
   spot: { district: "lantern_row", spot: [0.45, 0.35] },
   story: {
     speaker: "bust/nightbird", knows: ["lantern", "street"],
-    cracked: ["You missed the ending. They kiss. They always kiss."],
+    cracked: [],
     hands: {},
   },
 };

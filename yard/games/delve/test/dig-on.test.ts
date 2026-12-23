@@ -175,6 +175,6 @@ describe("dig on (rule course.dig-on)", () => {
   it("goes on in a run saved before a fight's noise was kept", () => {
     const s = after(1);
     delete (s.run.mech![NOISE] as unknown as NoiseRun).fight;
-    expect([here(s).loud, adds(s)]).toEqual([1, [16, 4, 6]]);
+    expect([here(s).loud, adds(s)]).toEqual([1, [16, 2 * t.digOnHealth[0]!, 3 * t.digOnHealth[0]!]]);
   }, 120_000);
 });
