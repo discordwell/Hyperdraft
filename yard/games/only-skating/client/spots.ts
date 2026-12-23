@@ -58,19 +58,19 @@ export const SPOTS = {
   // The great wheel is down on the work table, half its spokes out.
   "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: { x: 0.41, y: 0.44 }, moves: ["wheel"] },
   // Her own face in torn paper, four floors high, with a price.
-  wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: SIGN, moves: ["poster"] },
+  wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.33 }, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
   bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
   // A gallows with a skateboard hanged on it.
-  square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: SIGN, moves: [] },
+  square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.385, y: 0.47 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
-  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: SIGN, moves: ["windows"] },
+  "square-asleep": { in: "holy-ground", set: "square", fights: ["a1-curfew"], rides: "the top beam of a row of stocks", hour: "after-curfew", ...LEVELS["holy-ground"], sign: { x: 0.385, y: 0.47 }, moves: ["windows"] },
   // A pair of grain scales as high as a house, a pile of boots in one pan.
-  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: SIGN, moves: ["scales"] },
+  scales: { in: "holy-ground", fights: ["a1-shares"], rides: "the sack chute down from the loft", hour: "dusty-afternoon", ...LEVELS["holy-ground"], sign: { x: 0.366, y: 0.2 }, moves: ["scales"] },
   // The press gang's tram, bars on its windows.
-  tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["doors"] },
+  tram: { in: "holy-ground", fights: ["a1-sacks"], rides: "the granite edge of the tram stop", hour: "wet-headlamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["doors"] },
   // The tram out in the dark with its one lamp, and then it runs through.
-  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: SIGN, moves: ["tram"] },
+  "tram-night": { in: "holy-ground", set: "tram", fights: ["a1-again"], rides: "the granite edge of the tram stop", hour: "dark-one-lamp", ...LEVELS["holy-ground"], sign: { x: 0.425, y: 0.5 }, moves: ["tram"] },
   // A censer as big as a boat, swinging on its chain.
   nave: { in: "holy-ground", fights: ["a1-marble"], rides: "the lid of a knight's black marble tomb", hour: "coloured-window", ...LEVELS["holy-ground"], sign: SIGN, moves: ["reflection"] },
   // Brass stoppers along the tomb, and a label on everything.
