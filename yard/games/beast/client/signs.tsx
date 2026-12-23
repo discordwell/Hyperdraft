@@ -294,7 +294,7 @@ function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly 
   const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
   const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
   const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
-  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn. As your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
   const mid = (from.x + to.x) / 2;
   return (
     <>

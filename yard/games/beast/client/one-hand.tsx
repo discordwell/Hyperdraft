@@ -24,7 +24,8 @@ import { PALETTE } from "./skin.tsx";
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It's asleep. It hits nobody unless a card of yours frightens it. Noise doesn't.";
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+const ASLEEP_LINE = "It hits nobody unless a card of yours frightens it. Noise doesn't wake it.";
 const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
 const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
@@ -146,7 +147,7 @@ function Pays(props: { readonly r: Rung; readonly size: number; /** The number i
         ))}
       </>
     );
-  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "exhausted"} size={size} />;
+  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "gone"} size={size} />;
   return (
     <>
       <Glyph name="prize" size={Math.round(size * 0.8)} />
@@ -349,7 +350,7 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
 export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
   const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
   const small = props.inControl === true;
-  const tip = useTip({ title: "You leave behind", line: left.map((r) => rungTip(r, null).line).join(" ") }, { focusable: false });
+  const tip = useTip({ title: "You leave behind", line: left.length === 0 ? "" : `${cap(left.map((r) => rungPays(r)).join("; "))}.` }, { focusable: false });
   if (left.length === 0) return null;
   return (
     <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>

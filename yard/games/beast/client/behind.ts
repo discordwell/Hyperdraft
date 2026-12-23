@@ -112,14 +112,11 @@ export function behindOf(g: Game, o: Observation | null): Behind {
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
-/** A place by its name in a sentence: "The Front Gate" read after "at" as "the Front Gate". */
-const placeIn = (name: string): string => name.replace(/^The /, "the ");
-
 /**
  * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
- * its kind's word `last`; else a later fight by its name); else that it is loose ahead.
+ * its kind's word `last`; else the Doorman's, in the same words as every page has for it: until 2026-12-23 it "waits at the Front Gate", one place by two names); else that it is loose ahead.
  */
-export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It waits at ${where === HERE ? `the ${last}` : placeIn(where)}.`);
+export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past, and what was in it ${CLIMBS}.` : `Walked past, so it ${where === HERE ? `waits at the ${last}` : CLIMBS}.`);
 
 /**
  * Where what got out of a Hard room walked past goes, as the game's flag for it says (each act's `FLAGS`: "it waits for
@@ -137,20 +134,6 @@ export const WALK_PAST = `Walk past it, and it ${CLIMBS}.`;
 export function behindHisDoors(g: Game, o: Pick<Observation, "run"> | null): readonly string[] {
   const gate = (Object.values(g.content.cases) as CaseDef[]).find((c) => caseDataOf(g, c.id).queue === true);
   return o === null || gate === undefined ? [] : byFlags(g, gate, new Set<string>(o.run.flags));
-}
-
-/**
- * What the plan's page writes beside the plan, seen without pointing at anything (the Hard tuning, 2026-12-22): what
- * walking past a Hard room does, while one is `open`, and who is behind the Doorman's doors already. Null with nothing to
- * say. Until then only hovers said either, and a run met its queue at the last fight.
- */
-export function doorsNote(g: Game, o: Observation | null, open: readonly string[]): string | null {
-  const names = behindHisDoors(g, o);
-  const kinds = leavingKinds(g);
-  const hard = o?.run.map?.stops.find((s) => open.includes(s.id) && kinds.has(s.kind));
-  const word = hard === undefined ? null : (g.content.map?.kinds[hard.kind]?.word ?? hard.kind);
-  if (word === null) return names.length === 0 ? null : `Behind the Doorman's doors, ${WORN}: ${listOf(names)}.`;
-  return `Walk past the ${word}, and it ${CLIMBS}.${names.length === 0 ? "" : ` Behind his doors, ${WORN}: ${listOf(names)}.`}`;
 }
 
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
@@ -195,7 +178,7 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
 /**
  * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run has a fight to
  * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
- * won ending's bar still said it "is waiting further on".
+ * won ending's bar still said it "is waiting further on". `names`: who is behind his doors already (`behindHisDoors`).
  */
 /** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
 export function leavingKinds(g: Game): ReadonlySet<string> {
@@ -232,13 +215,14 @@ export function walksPast(g: Game, map: MapFacts, to: string): readonly string[]
   return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
 }
 
-/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. */
-export function walksPastLine(n: number, word: string): string {
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. `after`: the room is such a one itself, so its own `WALK_PAST` is in these words too. */
+export function walksPastLine(n: number, word: string, after = false): string {
+  if (after) return `Going here walks past ${n === 1 ? "another" : `${n} others`}: what is in a room walked past ${CLIMBS}.`;
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
   return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} ${CLIMBS}.`;
 }
 
-export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
+export function behindTip(n: number, ahead: boolean, names: readonly string[] = []): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}.` : `${what}.` };
+  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}${names.length === 0 ? "" : `, ${WORN}: ${listOf(names)}`}.` : `${what}.` };
 }

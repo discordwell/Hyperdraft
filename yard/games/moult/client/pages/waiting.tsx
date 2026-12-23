@@ -1,24 +1,14 @@
-// What the road has left waiting in the fights ahead, on the bar: for each thing the sign of where she came by it, how much
-// it is and of what, and a small square for every fight it still lasts; what lasts for good has none. On pointing at one,
-// its name, what it does and for how many fights.
+// What the road has left waiting in the fights ahead, on the bar: for each thing the sign it has in a fight, how much of it,
+// and a small square for every fight it still lasts; what lasts for good has none. On pointing at one, the event she came by
+// it at, what it does and for how many fights. Until 2026-12-23 the event had a sign there too, which was that of some foe's rule.
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { EVENTS } from "../../content/events.ts";
 import type { Lasts, Owed } from "../../mechanics/road.ts";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 
-/** `sign`: of the event it comes from; `glyph`: of what it does. */
-type Mark = { readonly key: string; readonly sign: string; readonly glyph: string; readonly foes: boolean; /** The most of it, not what she has: the number stands under a line, as her most health does. */ readonly most?: boolean; readonly n: string; readonly title: string; readonly line: string; readonly lasts: Lasts };
-
-/** The sign of each event that leaves something waiting, by its id. */
-const SIGNS: Readonly<Record<string, string>> = {
-  heap: "bodies", scales: "shop", trestle: "nips", crown: "busy", foot: "shutDoor", lick: "orders", squires: "queues", weight: "hard",
-  dent: "openDoor", butter: "heats", locks: "key", cupboard: "door", acres: "mended", left: "sham", steps: "copies",
-  clerk: "trips", rooms: "suit", vinegar: "sours", neck: "heads", saw: "rasps", notice: "order", four: "stand",
-};
-const signOf = (event: string): string => SIGNS[EVENTS.find((e) => e.name === event)?.id ?? ""] ?? "event";
+type Mark = { readonly key: string; readonly glyph: string; readonly foes: boolean; /** The most of it, not what she has: the number stands under a line, as her most health does. */ readonly most?: boolean; readonly n: string; readonly title: string; readonly line: string; readonly lasts: Lasts };
 
 const into = (lasts: Lasts): string => (lasts === "run" ? "every fight" : lasts === 1 ? "your next fight" : `your next ${lasts} fights`);
 const more = (n: number): string => `${Math.abs(n)} ${n < 0 ? "less" : "more"}`;
@@ -49,7 +39,7 @@ export function marksOf(owed: readonly Owed[]): readonly Mark[] {
     all.set(key, { ...o, n: o.n + (all.get(key)?.n ?? 0) });
   }
   const long = (l: Lasts): number => (l === "run" ? Infinity : l);
-  return [...all].filter(([, o]) => o.n !== 0).sort(([, a], [, b]) => (long(a.lasts) === long(b.lasts) ? 0 : long(b.lasts) - long(a.lasts))).map(([key, o]) => ({ key, lasts: o.lasts, sign: signOf(o.from), title: o.from, ...markOf(o.what, o.n, o.lasts) }));
+  return [...all].filter(([, o]) => o.n !== 0).sort(([, a], [, b]) => (long(a.lasts) === long(b.lasts) ? 0 : long(b.lasts) - long(a.lasts))).map(([key, o]) => ({ key, lasts: o.lasts, title: o.from, ...markOf(o.what, o.n, o.lasts) }));
 }
 
 export function Waiting(props: { readonly of: Observation }) {
@@ -62,13 +52,12 @@ export function Waiting(props: { readonly of: Observation }) {
 export const Lasting = ({ lasts }: { readonly lasts: Lasts }) => (lasts === "run" ? null : <i aria-hidden="true">{Array.from({ length: lasts }, (_, i) => <s key={i} />)}</i>);
 
 function Waits(props: { readonly mark: Mark }) {
-  const { sign, glyph, foes, most, n, title, line, lasts } = props.mark;
+  const { glyph, foes, most, n, title, line, lasts } = props.mark;
   const tip = useTipOn({ title, line }, line);
   return (
     <span {...tip} role="img" aria-label={`${title}: ${line}`} className="m-owed" data-foes={foes ? "" : undefined} data-most={most === true ? "" : undefined}>
-      <Glyph name={sign} size={24} />
+      <Glyph name={glyph} size={24} />
       <b>{n}</b>
-      <Glyph name={glyph} size={18} />
       <Lasting lasts={lasts} />
     </span>
   );

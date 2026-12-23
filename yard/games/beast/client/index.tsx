@@ -157,7 +157,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
-  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
+  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
   storySince: (m) => storySince(m.history?.scenes),
   sent,
@@ -173,8 +173,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
 };
 
+/** The look's words on the page: the choice alone. Where the kept cards go is under the pointer on it (the owner's rule, 2026-12-23). */
+export const LOOK_ASKS = "Keep or discard";
+
 /**
- * The look's line: the cards kept wait on top for the next hand, as a card put back does (cage.put-back), so a card's
+ * What the look's line says under the pointer: the cards kept wait on top for the next hand, as a card put back does (cage.put-back), so a card's
  * draw after the look (Sneak Peek's own) takes from under them. Regression (the check of the look, 2026-12-20): the
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */

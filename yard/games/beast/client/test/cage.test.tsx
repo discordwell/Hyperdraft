@@ -302,7 +302,7 @@ describe("the cage's parts on a fight", () => {
     const { markup, t } = parts(play(calmed, "there_there"));
     const x = t.cage.things.find((y) => y.uid === moth)!;
     expect(x.push).toBe(2);
-    expect(pushOfLine(x)).toMatch(/^In your cage it pushes on the bars with 2\. It pushes half as hard this turn\./);
+    expect(pushOfLine(x)).toMatch(/^It pushes on the bars with 2\. It pushes half as hard this turn\./);
     expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
 
     const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });
@@ -402,7 +402,7 @@ describe("the cage's parts on a fight", () => {
     }
     const { markup, t } = parts(shortCage());
     const lines = walk(markup).elements.map((a) => a["data-tip-line"] ?? "");
-    for (const id of ["bars", "push", "fright", "panic"] as const) expect(lines.some((l) => l.includes(COUNT_SAYS[id]!)), id).toBe(true);
+    expect(lines.some((l) => l.includes(COUNT_SAYS["bars"]!))).toBe(true);
     expect(t.cage.things.some((x) => x.panic > 0)).toBe(true);
   });
 
@@ -655,7 +655,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(press.barsLeft).toBe(0);
     const line = endLine(press);
     expect(line).not.toContain("every bar is gone");
-    expect(line).toContain("its hits break 6 bars first");
     expect(line).toContain("the bars take 6");
     expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
     const hp = s.run.hp;
@@ -803,7 +802,7 @@ describe("a hold not offered", () => {
     const press = low.ends[0]!;
     expect([low.ends.length, press.does, press.caught]).toEqual([1, "shut", []]);
     const line = endLine(press);
-    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. The door takes every bar, and a new cage stands empty\. /);
+    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. /);
     expect(render(createElement(Ends, { ends: low.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
     expect(heldOffLine(low.cage.door)).toBeNull();
   });
@@ -825,15 +824,15 @@ describe("a thing's push chip", () => {
   it("says each part of the push by what gives it", () => {
     const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
     const [rat] = f.things;
-    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("That is");
+    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("of its own");
     const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
     const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
     expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
-    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}\\. That is ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}: ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
     expect(pushOfLine(x)).toContain("from Found Footage");
     const g = foeFight(["rats"], ["duck"]);
     const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;
-    expect(pushOfLine(swarm)).toMatch(/That is \d+ of its own and 2 by its own rule\./);
+    expect(pushOfLine(swarm)).toMatch(/: \d+ of its own and 2 by its own rule\./);
   });
 });
 

@@ -35,7 +35,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
-import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyDef, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
@@ -47,7 +47,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
-import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
+import { WALK_PAST, behindCount, behindHisDoors, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -57,7 +57,7 @@ import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE, READ, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
-import { traitsLine } from "./table.tsx";
+import { firstSentence } from "./plate-signs.ts";
 import { useSaid } from "./phone/words.tsx";
 import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -266,7 +266,7 @@ export function BehindItem(props: { readonly o: Observation | null }) {
   const g = gameAt(props.o);
   const n = behindCount(g, props.o);
   if (n === null) return null;
-  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(g, props.o))} />;
+  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(g, props.o), behindHisDoors(g, props.o))} />;
 }
 
 // ---- the plan of the floor --------------------------------------------------------------------------------------------
@@ -1167,12 +1167,11 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // stood on or walked past says its name where the plan gives one, and what it left behind.
   // The kind is the title and what it holds the line: the shell sets a title in capitals, and a whole sentence there read
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
-  // An open room says a click goes there (the looker-screen, T7 r6, 2026-12-12: "FIGHT Win a card." said not what a
-  // click does, where the rooms ahead said "Click to plot your course through it.").
-  // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past a Hard
-  // room says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
-  const leaves = `${props.leaves === true ? `${WALK_PAST} ` : ""}${(props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight")} ` : ""}`;
-  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? `${leaves}Click to go there.` : "";
+  // An open room said "Click to go there." until 2026-12-23: two sentences are what a sign's words may be, and those say what the room gives and what it costs.
+  // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past another
+  // says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
+  const leaves = (props.past ?? 0) > 0 ? walksPastLine(props.past!, props.pastWord ?? "Hard fight", props.leaves === true) : props.leaves === true ? WALK_PAST : "";
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? leaves : "";
   // Who waits in a Hard room, and nothing about how it is won (hard-rooms.ts).
   const who = props.who ?? null;
   const line = roomLine(s, plot, props.choosing === true, who !== null && who === s.name);
@@ -1255,26 +1254,16 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   );
 }
 
-/** What waits with the Doorman (behind.ts `doorsNote`), written on a card under the plan's key, or across a phone's row over the plan. */
-export function DoorsNote(props: { readonly note: string; readonly style?: CSSProperties }) {
-  return (
-    <div data-region="doors-note" role="note" style={{ boxSizing: "border-box", padding: "12px 14px", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}`, ...props.style }}>
-      {/* Plain, as his doors are not the cage's door the rule words mean; a name never breaks at its hyphen. */}
-      <span>{props.note.replace(/-/g, "-\u2060")}</span>
-    </div>
-  );
-}
-
 /**
  * The plan of the floor (packet section 4), at `w` by `h`: the sheet, its corridors and rooms, his face pinned where he
  * is, what the route left behind, and the key beside it where there is room. `open`: the rooms he may enter now, each by
  * the legal action that takes it; empty, the plan is looked at (the drawer) and nothing on it is taken. `game`: the game
  * the plan's act is read from (its place, the run's acts, the boss's page); absent, the one `planOf` read the plan with.
- * `note`: what waits with the Doorman (behind.ts `doorsNote`), under the key. `over`: what the page says or asks over the
- * plan for a moment (`OverPlan`). `legend` false: neither card beside the sheet is drawn, and their room stays theirs, so
- * the sheet never moves as they come.
+ * `over`: what the page says or asks over the
+ * plan for a moment (`OverPlan`). `legend` false: the key beside the sheet is not drawn, and its room stays its own, so
+ * the sheet never moves as it comes.
  */
-export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = 196;
@@ -1321,7 +1310,6 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
       {withKey && (
         <div className="col" style={{ width: keyW, flex: "none", gap, alignItems: "stretch" }}>
           {cards && <Key map={map} glyphs={glyphs} w={keyW} game={g} />}
-          {cards && props.note != null && <DoorsNote note={props.note} />}
         </div>
       )}
       <div ref={plan} data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
@@ -1409,11 +1397,11 @@ function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly
   );
 }
 
-/** The boss's page's own words: who it is, where he waits, and what his kind does (table.tsx `traitsLine`). */
+/** The boss's page's own words: who it is, and the first of what his kind does. The rest is on his wiki page, a press away. */
 function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly act: number }) {
   const enemy = bossOf(props.g, props.act)?.figure.replace(/^enemy\//, "");
-  const traits = enemy === undefined ? null : traitsLine(enemy, props.g);
-  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight, at the top of this plan.${traits === null ? "" : ` ${traits}`}` }, { focusable: false });
+  const trait = enemy === undefined ? undefined : (props.g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits?.[0];
+  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight.${trait === undefined ? "" : ` ${trait.name}: ${firstSentence(trait.says)}`}` }, { focusable: false });
   const b = props.box;
   return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }} />;
 }
