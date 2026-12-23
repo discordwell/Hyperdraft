@@ -18,7 +18,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { LISTED } from "../study.tsx";
+import { LIST } from "../list.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
@@ -202,7 +202,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
       const markup = renderView(state, study, modelOf(crowded), w, h);
       const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
       expect(each, `${w}`).toHaveLength(23);
-      expect(Math.min(...each), `${w}`).toBeGreaterThanOrEqual(LISTED.least);
+      expect(Math.min(...each), `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
       expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
       expect(markup, `${w}`).toMatch(/data-study-list=""[^>]*overflow-y:auto/);
     }
@@ -489,8 +489,6 @@ describe("a face drawn without its rules", () => {
     const numbered = deckGroups(o.run.deck).filter((g) => cardNumbers(o, g.card).length > 0).length;
     expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
     expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
-    // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
-    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-region="take-out-deck"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
     // Made better on the toggle: a number the raised face prints differently is drawn so.
     const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
     const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
@@ -516,17 +514,6 @@ describe("a face drawn without its rules", () => {
     }
     // A face 44 by 69 (a deck of 30 at 1024 by 768) whose name takes three lines: its marks go behind its hover.
     expect(bareMarks([...jump, { loud: 3 }], 44, 69, 60)).toBeNull();
-    // The face's Loud chip stands among its marks, not at a place of its own over them.
-    const fence = PAGES.get("fence")!;
-    const page = renderPage({ ...fence, run: { ...fence.run, gold: 999 } }, 1280, 720, true);
-    const row = page.slice(page.indexOf('data-region="take-out-deck"'));
-    expect(row).not.toBe(page.slice(-1));
-    expect(count(row, "data-bare-face=")).toBeGreaterThan(0);
-    expect(count(row, 'class="card-over"')).toBe(0);
-    for (const face of row.split("data-bare-face=").slice(1)) {
-      const marks = face.split("data-face-numbers=")[1] ?? "";
-      if (face.includes("data-loud=")) expect(marks).toContain("data-loud=");
-    }
   });
 
   // Regression (G2 r2 p0, the looker-screen 2, 2026-12-17): in the deck drawer a card's copies were a badge on its

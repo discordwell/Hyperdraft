@@ -19,11 +19,11 @@ function optionalOf(caseId: string) {
 
 describe("an optional step's pay, of each kind", () => {
   it.each([
-    ["gold", "a_truck_off_pier_nine_act1", [["coin", "+10"]], "10 gold."],
+    ["gold", "a_truck_off_pier_nine_act1", [["coin", "+10"]], "$10."],
     ["a heal", "coffee_in_the_jungle_act1", [["heal", "+4"]], "You get 4 HP back."],
     ["a card beside a flag", "the_jungle_under_the_viaduct", [["gift", null], ["clue", null]], "A card. In the casebook: "],
     ["the hot tip", "rosa_hears_things", [["tip", null]], "Tomorrow brings a lead ringed in red, for one day only."],
-    ["gold beside a flag", "ashworth_study", [["coin", "+10"], ["clue", null]], "10 gold. In the casebook: "],
+    ["gold beside a flag", "ashworth_study", [["coin", "+10"], ["clue", null]], "$10. In the casebook: "],
   ] as const)("%s: its glyphs after the tile, and 'If it fills:' its pay, never that the case never needs it", (_kind, caseId, marks, pay) => {
     const { e, tile } = optionalOf(caseId);
     expect(tile.reward.map((r) => [r.sym, r.n])).toEqual(marks);
@@ -35,7 +35,7 @@ describe("an optional step's pay, of each kind", () => {
   it("draws the hot tip with no elite left as its gold: the coin and +15", () => {
     const tip: PartView = { part: "tip", gold: 15 };
     expect(rewardMarks([tip])).toEqual([{ sym: "coin", n: "+15" }]);
-    expect(partLine(tip, (k) => k)).toBe("15 gold.");
+    expect(partLine(tip, (k) => k)).toBe("$15.");
     expect(partSymbol(tip)).toBe("coin");
     const elite: PartView = { part: "tip", gold: null };
     expect(rewardMarks([elite])).toEqual([{ sym: "tip", n: null }]);

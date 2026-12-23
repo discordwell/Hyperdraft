@@ -255,7 +255,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "views",
       q: "What is the number by the eye at the top?",
-      a: "The number by the eye at the top is how many people are watching your video, and the one by the thumbs up is its likes. Both go up for each thing you shut in a cell. They change nothing in the game.",
+      a: "Between fights, the number by the eye at the top is how many people are watching your video, and the one by the thumbs up is its likes. Both go up for each thing you shut in a cell. They change nothing in the game.",
       also: ["What are views for?", "What do viewers do?", "What are likes for?"],
     },
   ],

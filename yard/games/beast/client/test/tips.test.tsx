@@ -73,7 +73,7 @@ function anchorsTip(e: El): boolean {
 
 /** A card in a list says its words on its own face and stands large beside the list when it is pointed at (2026-12-23): no tooltip, and a label for a reader. */
 function saidInAList(e: El): boolean {
-  for (let x: El | null = e; x !== null; x = x.parent) if ("data-study-place" in x.attrs) return (e.attrs["aria-label"] ?? "").trim() !== "";
+  for (let x: El | null = e; x !== null; x = x.parent) if ("data-list-card" in x.attrs) return (e.attrs["aria-label"] ?? "").trim() !== "";
   return false;
 }
 

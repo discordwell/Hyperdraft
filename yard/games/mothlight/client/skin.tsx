@@ -6,31 +6,10 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { Gem } from "./pages/gem.tsx";
+import { INK } from "./skin/ink.ts";
 import gabriela from "./fonts/gabriela-latin-400.woff2";
 import cabin from "./fonts/cabin-latin-500.woff2";
 import cabinBold from "./fonts/cabin-latin-700.woff2";
-
-const INK = {
-  /** The night itself: behind every page, and the dark words are drawn in on paper. */
-  night: "#071226",
-  slate: "#0f2540",
-  stone: "#234463",
-  /** Moonlight on an edge: rules, frames, and words that are not the point. */
-  mist: "#9cbfd2",
-  /** Words on the night. */
-  paper: "#f3f0e4",
-  /** A card's own paper, a little warmer. */
-  card: "#f8f2e1",
-  ink: "#132033",
-  lamp: "#ffcf78",
-  red: "#c8495a",
-  sea: "#59e1bc",
-  violet: "#e78fce",
-  blue: "#2f7fb8",
-  gold: "#c8922a",
-  dusk: "#33506e",
-  depth: "#1a3048",
-} as const;
 
 const FACES = [
   { family: "Gabriela", url: gabriela, weight: "400" },
