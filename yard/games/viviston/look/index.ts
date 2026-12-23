@@ -15,6 +15,7 @@ export const whale: HerBody = {
   grasps: true,
   rests: true,
   stacks: FLANK.bays !== undefined,
+  roots: { above: FLANK.bays?.roots.above.length ?? 0, below: FLANK.bays?.roots.below.length ?? 0 },
   tool: toolOf,
   sits: SITS,
   rise: () => 0,
