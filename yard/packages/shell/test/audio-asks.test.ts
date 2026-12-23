@@ -285,6 +285,33 @@ describe("the beds a page plays", () => {
     expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
   });
 
+  it("are held past their page, as many as the game says, and drawn again after that", async () => {
+    const again = async (more: Partial<GameAudio<TinyShape>>) => {
+      const drawn: DrawnBed[] = [];
+      class Counting extends RecordingWorld {
+        override loop(bed: DrawnBed, rate: number) {
+          drawn.push(bed);
+          return super.loop(bed, rate);
+        }
+      }
+      let bed = "sea";
+      const p = page(table({ bed: () => bed, ...more }), tiny.cues, new Counting());
+      p.press();
+      p.store.newRun("regular");
+      await flush();
+      for (const next of ["calm", "music", "theme", "sea"]) {
+        bed = next;
+        p.store.send({ kind: "drawer", drawer: null } as never);
+        await flush();
+      }
+      return drawn;
+    };
+    expect(await again({})).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+    expect(await again({ loopsKept: 3 })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme, BEDS.sea]);
+    // What is next is held, however many that are.
+    expect(await again({ loopsKept: 1, at: () => ({ act: 1, boss: false }), soon: () => ["sea"] })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+  });
+
   it("go on under a loop still being drawn", async () => {
     let done: (() => void) | null = null;
     class Slow extends RecordingWorld {

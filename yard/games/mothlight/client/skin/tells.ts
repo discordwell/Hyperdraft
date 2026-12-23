@@ -1,9 +1,21 @@
 // What a foe's body is told of the fight, so that what it asks of you is seen on it: the numbers of its own rule as its
-// plate has them, the light you hold, its health, and the move it shows. Pure; theatre.tsx eases them, foes/ wears them.
+// plate has them, the light you hold, its health, and the move it shows; and what Pip's is told, in a fight and between
+// two. Pure; theatre.tsx eases them, foes/ and pip.ts wear them.
 
 import type { EnemyView, Observation, View } from "../../../../packages/core/src/index.ts";
 import { encounterOf, marksOf } from "../table.tsx";
 import type { Tells } from "./foes/kit.ts";
+
+/**
+ * How worn Pip is by the health it has lost, in three steps that can be told apart from across a room: 0 well, 1 under two
+ * thirds of it, 2 hurt, under one third (2026-12-23: 7 of 64 looked like 64).
+ */
+export const wornBy = (hp: number, maxHp: number): 0 | 1 | 2 => (hp / maxHp < HURT ? 2 : hp / maxHp < WORN ? 1 : 0);
+/** The shares of its health it is so under. */
+export const HURT = 1 / 3, WORN = 2 / 3;
+
+/** Pip's health as its body is told it. */
+export const healthOf = ({ run }: Observation, hp = run.hp): Tells => ({ health: Math.max(0, hp) / Math.max(1, run.maxHp), worn: wornBy(hp, run.maxHp) });
 
 /** Every number a foe's body may read, at 0 where nothing is said of it. */
 export function tellsOf(o: Observation, v: View["encounter"], e: EnemyView): Tells {

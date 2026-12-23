@@ -98,21 +98,21 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
   // Temper's ring words are T4 round 4's (it rings as it is laid, and at each later Work it lifts an edge); the merge of
   // the trunk into the T5 lane (2026-12-11) moved these tests from round 3's "It makes 1 noise at every Work" to them,
   // and T5 r9 (looker-first-timer F5 (b)) from "when you lay it" to "as you lay it".
-  // A3 r1 (LN159): "Noise 1 when laid and each Work it lifts".
+  // 2026-12-23: "Noise 1 laid or lifting".
   it("F4's guard: as decided, Temper's words and its ring line say 1 noise", () => {
-    expect(cardText(pack, temper, 1)).toContain("Noise 1 when laid");
+    expect(cardText(pack, temper, 1)).toContain("Noise 1 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"]);
     expect(workLines(s, `${inHand(s, "temper", pack)[0]}@0`, pack)).toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring line do not say 1 noise", () => {
-    expect(cardText(ring, temper, 1)).not.toContain("Noise 1 when laid");
+    expect(cardText(ring, temper, 1)).not.toContain("Noise 1 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     expect(workLines(s, `${inHand(s, "temper", ring)[0]}@0`, ring)).not.toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring say one and a half, and the count after its ring says 1.5", () => {
-    expect(cardText(ring, temper, 1)).toContain("Noise 1.5 when laid");
+    expect(cardText(ring, temper, 1)).toContain("Noise 1.5 laid or lifting");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     const payload = `${inHand(s, "temper", ring)[0]}@0`;
     expect(workLines(s, payload, ring)).toContain("Temper on block 1 rings: 1.5 noise.");
