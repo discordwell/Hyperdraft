@@ -26,6 +26,7 @@ import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import type { Beaten, Draws, EndingKey, Fallen, Lifted, Local, Paid, PlacePaid, Said, SeamPicture, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, foeOfFigure, placeOfFight, readHub } from "./shape.tsx";
+import { BOOT } from "./skin/below/names.ts";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, seam: null };
 
@@ -120,7 +121,7 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
 /** The foe who draws back for the blow of his own turn: his sign answers (answers.tsx). A boot as she rides by is none that it promised. */
 export function drawsAt(d: Pick<Delivered<GameEvent>, "beats" | "replay" | "at">, draws: Draws | null): Draws | null {
   const b = d.beats.find((x) => x.beat === "attack");
-  if (b?.beat !== "attack" || b.hits === 0 || b.with !== undefined) return draws;
+  if (b?.beat !== "attack" || b.hits === 0 || b.with === BOOT) return draws;
   const foe = foeOfFigure(b.who);
   return foe === null ? draws : { foe, replay: d.replay, at: d.at };
 }

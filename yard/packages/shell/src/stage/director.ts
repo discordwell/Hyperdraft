@@ -1953,7 +1953,9 @@ export class Director {
     const falls = this.env.falls?.(r.who) ?? null, gait = this.env.gait?.(r.who) ?? null;
     if (falls !== null && r.fellAt !== null) return t < r.fellAt ? null : { felled: { ms: this.reduced ? Number.POSITIVE_INFINITY : t - r.fellAt, left: 1 } };
     if (falls !== null && r.rose !== null && t < r.rose.t + GETS_UP_MS) return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut((t - r.rose.t) / GETS_UP_MS) } };
-    if (gait === null || this.reduced) return null;
+    if (gait === null) return null;
+    // With motion off one that strikes with its own body is in the blow as it lands for as long as its pose is.
+    if (this.reduced) return this.byItself(r) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
     const w = r.walk, swung = this.swungAt(r, t), using = swung === null || r.using === null ? swung : { ...swung, with: r.using };
     const swing = using === null || !this.byItself(r) ? using : { ...using, ...this.carriedIn(r, t) };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);

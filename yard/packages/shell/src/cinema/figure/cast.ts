@@ -228,7 +228,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, hip: figure.legs.hip }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0 }, bones.hold, () => lowest() - rests);
   kind.footing ??= footingOf(root, root);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {

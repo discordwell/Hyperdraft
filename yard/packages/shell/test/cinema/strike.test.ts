@@ -1,0 +1,106 @@
+// How a body out of a file strikes (cinema/figure/blows.ts, strike.ts): what a player sees of it is where its feet are, how
+// far it reaches past the front one, how what it carries lies, and that it comes to it and goes from it without a jump.
+
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import type { Told } from "../../src/stage/director.ts";
+import type { BlowBy } from "../../src/cinema/figure/blows.ts";
+import { BLOWS } from "../../src/cinema/figure/blows.ts";
+import { stand } from "../../src/cinema/figure/index.ts";
+import { cornerOf, figureOf, meshesOf, settle } from "../../src/cinema/figure/read.ts";
+
+type P = readonly [number, number, number];
+/** 1.8 high, its front to +Z, with every joint a body can have; what it carries is in its right hand. */
+const JOINTS: Readonly<Record<string, readonly [over: string | null, at: P]>> = {
+  root: [null, [0, 0, 0]], body: ["root", [0, 0.95, 0]], crown: ["body", [0, 1.52, 0.02]],
+  sleeve1: ["body", [0.2, 1.42, 0]], fore1: ["sleeve1", [0.25, 1.14, 0]], fist1: ["fore1", [0.27, 0.9, 0.1]],
+  "sleeve-1": ["body", [-0.2, 1.42, 0]], "fore-1": ["sleeve-1", [-0.25, 1.14, 0]], "fist-1": ["fore-1", [-0.27, 0.9, 0.1]], weapon: ["fist-1", [-0.27, 0.9, 0.1]],
+  leg1: ["body", [0.1, 0.92, 0]], shin1: ["leg1", [0.12, 0.5, 0.04]], shoe1: ["shin1", [0.13, 0.09, 0]],
+  "leg-1": ["body", [-0.1, 0.92, 0]], "shin-1": ["leg-1", [-0.12, 0.5, 0.04]], "shoe-1": ["shin-1", [-0.13, 0.09, 0]],
+};
+/** What hangs on a joint: a box from there to another, or of a size about a place. */
+const PARTS: readonly (readonly [name: string, on: string, size: P, at: P])[] = [
+  ["trunk", "body", [0.34, 0.6, 0.24], [0, 1.2, 0]], ["head", "crown", [0.22, 0.28, 0.24], [0, 1.66, 0.03]],
+  ["arm1", "fore1", [0.08, 0.26, 0.08], [0.26, 1.02, 0.05]], ["arm-1", "fore-1", [0.08, 0.26, 0.08], [-0.26, 1.02, 0.05]],
+  ["thigh1", "leg1", [0.12, 0.42, 0.12], [0.11, 0.71, 0.02]], ["thigh-1", "leg-1", [0.12, 0.42, 0.12], [-0.11, 0.71, 0.02]],
+  ["sole1", "shoe1", [0.1, 0.09, 0.26], [0.13, 0.045, 0.06]], ["sole-1", "shoe-1", [0.1, 0.09, 0.26], [-0.13, 0.045, 0.06]],
+  ["weapon-club", "weapon", [0.06, 0.06, 0.8], [-0.27, 0.92, 0.45]],
+];
+function file(): THREE.Group {
+  const scene = new THREE.Group(), bones = new Map<string, THREE.Bone>();
+  for (const [name, [over, at]] of Object.entries(JOINTS)) {
+    const bone = Object.assign(new THREE.Bone(), { name }), from = over === null ? [0, 0, 0] as const : JOINTS[over]![1];
+    bone.position.set(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+    (over === null ? scene : bones.get(over)!).add(bone);
+    bones.set(name, bone);
+  }
+  scene.updateMatrixWorld(true);
+  const all = [...bones.values()], skeleton = new THREE.Skeleton(all);
+  for (const [name, on, size, at] of PARTS) {
+    const shape = new THREE.BoxGeometry(...size, 2, 4, 4).translate(...at), n = shape.getAttribute("position").count, i = all.indexOf(bones.get(on)!);
+    shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(Array.from({ length: n }, () => [i, 0, 0, 0]).flat(), 4));
+    shape.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0, 0, 0]).flat(), 4));
+    const mesh = new THREE.SkinnedMesh(shape, new THREE.MeshStandardMaterial());
+    mesh.name = name;
+    scene.add(mesh);
+    mesh.bind(skeleton, new THREE.Matrix4());
+  }
+  return scene;
+}
+
+/** He is 1 high here, and strikes to the left. */
+const striker = (by: BlowBy) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by } });
+type Swing = NonNullable<Told["swing"]>;
+/** Every corner of him at a moment of a blow, `carried` that far to the left by the stage. */
+function seen(cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) {
+  cast.animate(0, 0, 0, null, { struck: null, walked: null, ...(swing === null ? {} : { swing }) });
+  cast.root.position.x = -carried;
+  settle(cast.root);
+  const at = new THREE.Vector3();
+  return Object.fromEntries(meshesOf(cast.root).map((mesh) => [mesh.name, Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => cornerOf(mesh, i, at).toArray())]));
+}
+type Seen = ReturnType<typeof seen>;
+const across = (corners: readonly (readonly number[])[]): readonly [number, number] => [Math.min(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[0]!))];
+const low = (all: Seen): number => Math.min(...["sole1", "sole-1"].flatMap((s) => all[s]!.map((c) => c[1]!)));
+const LANDS: Swing = { at: 1, left: 1, by: "raise", held: 0, went: 0.14, gone: 0 };
+const ROWS = Object.keys(BLOWS) as BlowBy[];
+
+describe("a body strikes from the hip", () => {
+  it("reaches half his height past his front foot with what he carries, and that never points up", () => {
+    for (const by of ["lunge", "chop", "heave", "haul"] as const) for (const held of [0, 1]) {
+      const all = seen(striker(by), { ...LANDS, held }, 0.14), [tip] = across(all["weapon-club"]!), toe = Math.min(across(all["sole1"]!)[0], across(all["sole-1"]!)[0]);
+      // One who hauls her in has drawn it back to him by the end.
+      if (by !== "haul" || held === 0) expect(toe - tip, `${by} held ${held}`).toBeGreaterThan(0.5);
+      const ends = all["weapon-club"]!.toSorted((a, b) => a[0]! - b[0]!), high = (corners: typeof ends) => corners.reduce((n, c) => n + c[1]!, 0) / corners.length, k = Math.floor(ends.length / 5);
+      expect(high(ends.slice(0, k)) - high(ends.slice(-k)), `${by} held ${held}: its far end over its near one`).toBeLessThan(0.01);
+    }
+  });
+
+  it("stands on the floor through all of every blow, and never under it", () => {
+    for (const by of ROWS) {
+      const cast = striker(by);
+      for (const [at, held, left] of [[0.1, 0, 1], [0.3, 0, 1], [0.5, 0, 1], [0.75, 0, 1], [1, 0, 1], [1, 1, 1], [1, 1, 0.7], [1, 1, 0.3], [1, 1, 0.05]] as const) {
+        const went = 0.14 * Math.max(0, at * 2 - 1) ** 2, sole = low(seen(cast, { at, left, by: "raise", held, went, gone: 0 }, went));
+        expect(sole, `${by} at ${at}, held ${held}, left ${left}`).toBeGreaterThan(-0.02);
+        expect(sole, `${by} at ${at}, held ${held}, left ${left}`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  it("steps out with the one foot and leaves the other where it stood, however the stage carries him", () => {
+    const cast = striker("lunge"), backOf = (all: Seen) => Math.max(across(all["sole1"]!)[1], across(all["sole-1"]!)[1]), frontOf = (all: Seen) => Math.min(across(all["sole1"]!)[0], across(all["sole-1"]!)[0]);
+    const drawn = seen(cast, { at: 0.5, left: 1, by: "raise", went: 0 }), lands = seen(cast, LANDS, 0.14), held = seen(cast, { ...LANDS, held: 1, gone: 0.03 }, 0.17);
+    expect(Math.abs(backOf(lands) - backOf(drawn))).toBeLessThan(0.05);
+    expect(frontOf(drawn) - frontOf(lands)).toBeGreaterThan(0.2);
+    expect(Math.abs(frontOf(held) - frontOf(lands))).toBeLessThan(0.03);
+  });
+
+  it("comes out of how he stands and goes back into it without a jump", () => {
+    for (const by of ROWS) {
+      const cast = striker(by), far = (a: Seen, b: Seen) => Math.max(...Object.keys(a).flatMap((name) => a[name]!.map((c, i) => Math.hypot(...c.map((v, k) => v - b[name]![i]![k]!)))));
+      const rests = seen(cast, null);
+      expect(far(rests, seen(cast, { at: 0.002, left: 1, by: "raise" })), `${by} begins`).toBeLessThan(0.02);
+      expect(far(rests, seen(cast, { at: 1, left: 0.004, by: "raise", held: 1, went: 0.14, gone: -0.14 })), `${by} ends`).toBeLessThan(0.02);
+    }
+  });
+});

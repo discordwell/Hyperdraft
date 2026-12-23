@@ -2,10 +2,11 @@
 // stands under, and how that body goes and falls. Files come one by one: a foe that stands in no row here is drawn as he
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
-import type { Falls, GoesBy } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
 import { game } from "../content/index.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
+import { BOOT } from "./skin/below/names.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
 type ByItself = {
@@ -15,6 +16,9 @@ type ByItself = {
   readonly goes: GoesBy;
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
   readonly foot: "foe.step.man" | "foe.step.heavy";
+  /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
+  readonly strikes?: Partial<Strikes>;
+  readonly looks?: number;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
 };
@@ -28,9 +32,21 @@ export type Body = (ByItself | Posed) & {
   readonly tint?: number;
 };
 
+/**
+ * How a body strikes (the rows of the shell's cinema/figure/blows.ts), by what its act is done with (beats.tsx `withOf`), and
+ * by how the stage has it done where the act says nothing.
+ */
+export const STRIKES = {
+  blow: "chop", bite: "bite", throw: "throw", shot: "shot", sweep: "sweep",
+  club: "chop", hatchet: "chop", knife: "lunge", fist: "punch", hook: "haul", bottle: "throw", water: "throw", gun: "shot", flame: "shot", earth: "sweep", reach: "sweep",
+  [BOOT]: "kick", grab: "grab", whistle: "whistle", order: "order", guard: "guard",
+} as const satisfies Strikes;
+
 export const BODIES = {
-  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate" },
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb },
+  // All he has in his hands is the crate, and he takes hold of her with it.
+  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, strikes: { blow: "heave", fist: "heave", grab: "heave" } },
+  // His hands stay on his rifle: the point of it, or the other end.
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -42,6 +58,8 @@ export type Wears = {
   /** The parts of the file he goes without, and a tint of his own: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly tint?: number;
+  /** What he does otherwise than others in it. */
+  readonly strikes?: Partial<Strikes>;
 };
 /** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
@@ -49,7 +67,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
   // He carries nothing on his back; his men do. His coat is the better one.
-  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], tint: 0x95767e },
+  sergeant: { body: "trooper", tall: 1.03, without: ["pack"], tint: 0x95767e, strikes: { guard: "order" } },
   front_trooper: { body: "trooper", tall: 0.98 },
   deep_trooper: { body: "trooper", tall: 0.98 },
 };

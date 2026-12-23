@@ -576,16 +576,35 @@ function actorOf(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at:
   return null;
 }
 
-/** How a foe makes its act: by the way its shown move hits (its intent), else the way every move of its hits, else a blow. */
-function swingOf(uid: number, at: At): Swing {
+/** What a foe can do, and which of it its intent showed for this act. */
+function actOf(uid: number, at: At) {
   const e = foesIn(at.before).find((x) => x.uid === uid) ?? foesIn(at.obs).find((x) => x.uid === uid);
   const def = e === undefined ? undefined : playedBy(at.before ?? at.obs).content.enemies[e.enemy as keyof typeof game.content.enemies];
-  if (def === undefined) return "blow";
+  if (def === undefined) return null;
   const intent = e?.intent ?? null;
-  const how = intent === null ? undefined : def.pattern.actions.find((a) => a.id === intent.action)?.how;
-  if (how !== undefined) return SWING[how];
-  const hows = new Set(def.pattern.actions.flatMap((a) => (a.how === undefined ? [] : [SWING[a.how]])));
+  return { all: def.pattern.actions, shown: intent === null ? undefined : def.pattern.actions.find((a) => a.id === intent.action) };
+}
+/** How a foe makes its act: by the way its shown move hits (its intent), else the way every move of its hits, else a blow. */
+function swingOf(uid: number, at: At): Swing {
+  const act = actOf(uid, at);
+  if (act === null) return "blow";
+  if (act.shown?.how !== undefined) return SWING[act.shown.how];
+  const hows = new Set(act.all.flatMap((a) => (a.how === undefined ? [] : [SWING[a.how]])));
   return hows.size === 1 ? [...hows][0]! : "blow";
+}
+/**
+ * What it makes it with, in the words a body's blows go by (bodies.ts `STRIKES`): what else it does to her, or the way its
+ * hits are done; and one that hits nobody by what it does in place of that.
+ */
+function withOf(uid: number, at: At): string | undefined {
+  const act = actOf(uid, at)?.shown;
+  if (act === undefined) return undefined;
+  for (const e of act.effect) {
+    if (e.op === "summon") return "order";
+    if (e.op === "mech" && e.ev === "whistle") return "whistle";
+    if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
+  }
+  return act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
 }
 
 /**
@@ -602,10 +621,10 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
   const swing = swingOf(uid, at), theirs = theirTurn(at), there = theirs.boots === uid && theirs.stays && act === theirs.first;
-  const guard = there && theirs.guards ? [] : guardsHer(evs, at);
+  const guard = there && theirs.guards ? [] : guardsHer(evs, at), using = withOf(uid, at), by = { swing, weight: weightOf(who, at), ...(using === undefined ? {} : { with: using }) };
   if (hits === 0 || at.level === "off" || !(melee(swing) || swing === "sweep"))
-    return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing, weight: weightOf(who, at), ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
-  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at), ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
+    return [turn, ...guard, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, ...by, ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
+  return [turn, ...guard, { beat: "attack", who, at: [HERO], hits, ...by, ...(there ? { there: true, raises: COMES.again } : { raises: COMES.raises }), ...(act === theirs.last ? { home: COMES.home } : { overlaps: true }) }];
 }
 
 /**

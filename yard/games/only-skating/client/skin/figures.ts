@@ -5,8 +5,9 @@
 // one that comes later waits for the next, and its foe stands as he is drawn in code.
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
-import { BODIES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
+import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
 import { heardNow } from '../touches.ts';
+import { wayOf } from './goes.ts';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 
 const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
@@ -20,8 +21,8 @@ const TURN = -33;
 /** His steps on the way home are quieter than on his way to her, dB. */
 const HOME = -5;
 
-/** `drawn`: the figure drawn in code, for a body that is posed by it. */
-type Made = (as: Wears, drawn: () => Cast) => Cast;
+/** `key`: whom it is; `drawn`: the figure drawn in code, for a body that is posed by it. */
+type Made = (as: Wears, key: string, drawn: () => Cast) => Cast;
 const here = new Map<BodyId, Made>();
 
 /** Fetches a body's file and what reads it. */
@@ -31,11 +32,13 @@ export async function fetchBody(id: BodyId): Promise<Made> {
   const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
   const { follow, readFigure, stand } = await import('../../../../packages/shell/src/cinema/figure/index.ts');
   const figure = await readFigure(url), body = BODIES[id] as Body;
-  const made: Made = (as, drawn) => {
+  const made: Made = (as, key, drawn) => {
     // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
     const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: as.tint ?? body.tint };
     if (body.posed) return follow(drawn(), figure, { ...at, keeps: body.keeps });
-    return stand(figure, { ...at, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) });
+    const way = wayOf(key);
+    // The time of his way to her is what it is for the one drawn in code (goes.ts).
+    return stand(figure, { ...at, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) });
   };
   here.set(id, made);
   return made;
@@ -47,6 +50,6 @@ export function bodiesHere(): (key: string, drawn: () => Cast) => Cast | null {
   standsIn(now.keys());
   return (key, drawn) => {
     const row = whoseBody(key);
-    return row === null ? null : now.get(row.body)?.(row, drawn) ?? null;
+    return row === null ? null : now.get(row.body)?.(row, key, drawn) ?? null;
   };
 }
