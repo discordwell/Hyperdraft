@@ -114,7 +114,7 @@ export function makeStage(style:Cinema) {
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
-      scene.draw(time,jolt);
+      scene.draw(time,jolt,current.scene.scenery);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));

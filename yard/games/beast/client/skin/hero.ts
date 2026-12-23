@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { walkMs, type Act } from '../../../../packages/shell/src/stage/director.ts';
+import type { Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
 import { chalk, cream, grape, ink, lilac, navy, plum, pool, sides, steel, teal, white } from './kit.ts';
 import type { CardAct } from './acts.ts';
@@ -73,6 +74,8 @@ const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
 
 /** The arm's two lengths and how they lie at rest (his build below): shoulder to elbow, elbow to palm. */
 const UPPER = new THREE.Vector3(21, -7, 4), FORE = new THREE.Vector3(0, 24, 3);
+/** How large his hands are against the kit's. */
+const HAND = 1.14;
 const UPPER_LONG = UPPER.length(), FORE_LONG = FORE.length();
 
 export type Hero = {
@@ -90,7 +93,7 @@ export const actGoes = (name: string): false | 'goes' => (actNamed(name) === nul
  * Builds him on `kit`: `root` holds what flies and what he has let go of, `mover` carries him about, `close` keeps his
  * raised hand in by his head. `finish` closes a piece's shape in his own gloss.
  */
-export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void }): Hero {
+export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight }): Hero {
   const { body, joint, hand, root, mover, close } = kit;
   const legs: Piece[] = [], feet: Piece[] = [];
   for (const side of sides) {
@@ -146,7 +149,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const elbow = joint(arm, side * 21, -7, 4);
     elbow.ball(plum, 0, 9, 1, 9, 17, 10);
     for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
-    const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
+    const palm = hand(elbow, [0, 24, 3], HAND, plum, -side, 4, wave);
     return { side, wave, arm, elbow, palm };
   });
 
@@ -165,7 +168,35 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       elbow.rotation.set(.16 + .32 * attack, 0, (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack);
       palm.rotation.set(.95 * attack, 0, (wave ? .33 * sin(time * 5) : .27) * (1 - attack));
     }
+    look(kit.sight(), time);
   };
+  /**
+   * At his own business he watches the door he is there to shut, on the title behind his raised hand. Then straight into the
+   * lens with his head and his eyes (cast.ts `eyes`), and the hand he waves with out at what he shows.
+   */
+  function look({ lens, away, taps, points, x, y }: Sight, time: number): void {
+    head.rotation.y -= away * (.3 + .07 * sin(time * .7));
+    // The camera looks along the world's own depth, so a head that faces it is turned by nothing in the world.
+    if (lens > 0) head.quaternion.slerp(suit.getWorldQuaternion(straight).invert(), lens);
+    const { arm, elbow, palm } = arms[0]!;
+    palm.scale.set(HAND * (1 - .34 * points), HAND * (1 + .12 * points), HAND);
+    const w = max(points * points * (3 - 2 * points), min(1, taps));
+    if (w === 0) return;
+    const was = [arm, elbow, palm].map((j) => j.quaternion.clone());
+    if (taps > 0) {
+      // Flat against the glass. The stage has no nearer and farther, so a hand there is a larger one, and larger still as it
+      // knocks.
+      palm.scale.setScalar(HAND * (1 + .5 * min(1, taps) + .22 * max(0, taps - 1)));
+      reach(0, [-30, 22, 36], 0);
+      palm.quaternion.copy(elbow.getWorldQuaternion(straight).invert());
+      [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
+      return;
+    }
+    // From his shoulder on the straight way there, as long as his arm is; a height of his is about a hundred and fifteen.
+    way.set(x * 115 - arm.position.x, y * 115 - arm.position.y, 0).normalize().setZ(.3).normalize().multiplyScalar(UPPER_LONG + FORE_LONG - 2).add(arm.position);
+    reach(0, [way.x, way.y, way.z], 0);
+    [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
+  }
 
   // ---- what he holds, and what flies ------------------------------------------------------------------------------------
   const holder = new THREE.Group();
@@ -203,7 +234,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   const keep = (into: Still): void => joints.forEach((j, k) => { into[k]!.p.copy(j.position); into[k]!.q.copy(j.quaternion); into[k]!.s.copy(j.scale); });
   const toward = (one: Still, w: number): void => { if (w > 0) joints.forEach((j, k) => { j.position.lerp(one[k]!.p, w); j.quaternion.slerp(one[k]!.q, w); j.scale.lerp(one[k]!.s, w); }); };
 
-  const shoulder = new THREE.Vector3(), aim = new THREE.Vector3(), pole = new THREE.Vector3(), elbowAt = new THREE.Vector3(), rest0 = new THREE.Vector3(), way = new THREE.Vector3();
+  const straight = new THREE.Quaternion(), shoulder = new THREE.Vector3(), aim = new THREE.Vector3(), pole = new THREE.Vector3(), elbowAt = new THREE.Vector3(), rest0 = new THREE.Vector3(), way = new THREE.Vector3();
   const back = new THREE.Quaternion(), turned = new THREE.Quaternion(), euler = new THREE.Euler();
   const palms = [new THREE.Vector3(), new THREE.Vector3()];
   /** Puts a palm at a spot by the two bones of its arm, its elbow out and down; one out of reach goes as far as it can. */

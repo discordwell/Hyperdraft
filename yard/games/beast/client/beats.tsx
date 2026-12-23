@@ -54,7 +54,8 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { GREY_MAN } from "./all-along.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -155,6 +156,18 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
   // Her first line waits until she has opened the laptop.
   if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
+  // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him (lamps.tsx).
+  if (def === GREY_MAN) {
+    if (at.level === "off") return [{ beat: "arrive", who, from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }, { beat: "sound", sound: "fight.start" }];
+    const { first, second, third, ends } = ALL_ALONG;
+    return [
+      { beat: "arrive", who, from: "right", by: roomMove("allAlong", { at: [HERO] }) },
+      { beat: "sound", sound: "lamps.out" },
+      ...[first, second, third].map((after) => ({ beat: "sound", sound: "lamps.contact", after }) as const),
+      { beat: "sound", sound: "fight.start", after: ends },
+      hold(ends, at),
+    ];
+  }
   const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
   if (star === undefined) return null;
   const from = thingFigure(star.uid as number);

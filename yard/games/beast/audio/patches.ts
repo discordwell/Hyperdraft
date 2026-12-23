@@ -950,6 +950,16 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     buzz(s, 0.14, 0.22, 0.6);
     bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
   }, 2),
+  // The lamps of the block hum, and stop dead as they go out (client/lamps.tsx); and the one contact of each stutter after.
+  "lamps.out": fx(340, -14, (s) => {
+    const o = s.osc("sawtooth", 100, 0, 0.3);
+    s.chain(o, s.filter("bandpass", 1500, 1.1), s.swell(0, 0.05, 0.245, 0.005, 0.5));
+  }, 1),
+  "lamps.contact": fx(130, -5, (s) => {
+    s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(3600, 0.05), q: 2, attack: 0.0004, peak: 1 });
+    s.modal(0, [{ f: s.vary(1450, 0.04), decay: 0.03, amp: 0.5 }]);
+    buzz(s, 0.004, 0.09, 0.7);
+  }, 3),
   // The lens opens: its small motor running up, and the beep that says it is recording.
   "turn.opens": fx(420, -8, (s) => {
     const o = s.osc("sawtooth", 190, 0, 0.24, 430);
