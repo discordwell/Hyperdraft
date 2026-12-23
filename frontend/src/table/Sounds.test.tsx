@@ -72,15 +72,36 @@ it('a match begins when nothing lies over it any more, and one gone on with does
   const fresh = page({}, { step: step(0), steps: [step(0), step(1)] });
   const next = shown(fresh, true);
   expect(said).toEqual([]);
-  expect(next(fresh)).toEqual(['begin', 'deal']);
+  expect(next(fresh)).toEqual(['begin']); // each card is heard as it lies down (kit/motion.tsx)
   expect(next(fresh)).toEqual([]);
   shown(page());
   expect(said).toEqual([]);
 });
 
+it('the first hand is heard as a whole where its game deals it, once where nothing moves, and not while the hand is empty', () => {
+  const begins = (dealsItself: boolean, hand = ['a']) => {
+    const of = board({ you: { hand, life: 20 } }), next = shown(page({ board: of, game: { id: 'x', dealsItself } as unknown as Play['game'] }, { step: step(0, { board: of }), steps: [step(0, { board: of })] }));
+    void next;
+    return said.splice(0);
+  };
+  expect(begins(true)).toEqual(['begin', 'deal']);
+  expect(begins(true, [])).toEqual(['begin']); // the deck is still being cut (2026-12-23, Pokemon: a card was heard before the coin)
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  expect(begins(false)).toEqual(['begin', 'dealt']);
+  vi.unstubAllGlobals();
+});
+
+it('a hand that is dealt in a step is not heard as one card drawn as well', () => {
+  const cards = { a: { name: 'A' }, b: { name: 'B' }, c: { name: 'C' } }, before = board({ turn: 0, you: { hand: [], life: 20 }, cards }), after = board({ turn: 0, you: { hand: ['a', 'b', 'c'], life: 20 }, cards });
+  const steps = [step(0, { board: before }), step(1, { board: after, by: 'foe' })];
+  expect(shown(page({ board: before }, { step: steps[0], steps }))(page({ board: after }, { step: steps[1], steps }))).not.toContain('draw');
+  const later = [steps[0], step(1, { board: { ...after, turn: 3 }, by: 'foe' })]; // in the middle of a match it is a draw like any other
+  expect(shown(page({ board: before }, { step: later[0], steps: later }))(page({ board: later[1].board }, { step: later[1], steps: later }))).toContain('draw');
+});
+
 it('a lesson whose first move was made for the person begins as a match does', () => {
   render(<Here.Provider value={page()}><Sounds opens /></Here.Provider>);
-  expect(said).toEqual(['begin', 'deal']);
+  expect(said).toEqual(['begin']);
 });
 
 it('a game says what a move sounds like: something else, more, or nothing', () => {

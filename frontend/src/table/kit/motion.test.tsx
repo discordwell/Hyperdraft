@@ -1,12 +1,101 @@
 import { fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { Choice } from './Choice';
 import { fromNow, Motion, type Blow } from './motion';
 import { swingOf } from './strike';
 
+const said: { voice: string; after: number }[] = [];
+vi.mock('../audio', async (real) => ({ ...(await real<object>()), say: (voice: string, { after = 0 } = {}) => void said.push({ voice, after }) }));
+
 afterEach(() => vi.restoreAllMocks());
+
+/** The critic, 2026-12-23, of seven games: the cards of the first hand lay there in the first picture, and were heard being dealt half a second later. */
+describe('the first hand', () => {
+  const HAND = ['a', 'b', 'c', 'd', 'e'];
+  /** A table with a hand and a deck at 900; `ways`: what was set moving, `said`: what was heard. */
+  function table({ first = HAND, itself = false, begins = true } = {}) {
+    const things = new Map<string, HTMLElement>(), ways: { id: string; from: unknown; delay: number; ends: number; finish: () => void }[] = [], deals: boolean[] = [];
+    const board = (hand: string[]) => ({ turn: 0, you: { hand, deck: 9 }, foe: {}, cards: Object.fromEntries(HAND.concat('f', 'g', 'h', 'i', 'j').map((id) => [id, { name: id }])) }) as unknown as Board;
+    const place = (key: string, left: number) => (el: HTMLElement | null) => {
+      if (!el) return void things.delete(key);
+      things.set(key, el);
+      el.getBoundingClientRect = () => new DOMRect(left, 0, 100, 140);
+      el.animate = ((frames: Keyframe[], { delay = 0, duration }: { delay?: number; duration: number }) => {
+        const way = { id: key, from: frames[1]?.translate, delay, ends: delay + duration, finish: vi.fn() };
+        ways.push(way);
+        return way;
+      }) as unknown as typeof el.animate;
+    };
+    const steps = [{ n: begins ? 0 : 6, kind: 'deal', by: null, source: null, targets: [], placement: null, beats: [], board: board(first) }] as unknown as Step[];
+    const page = (covered: boolean, { hand = first, hold = null as string | null } = {}) => {
+      const n = hand === first ? 0 : 1, now = n ? board(hand) : steps[0].board, step = { ...steps[0], n: steps[0].n + n, board: now } as Step;
+      const play = { game: { Face: () => null, dealsItself: itself }, table: { step, steps, beat: null }, board: now, hold: hold && { source: hold }, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+      return (
+        <Here.Provider value={play}>
+          <div className="t-play"><i ref={place('zone:board', 0)} /><i ref={place('zone:you.deck', 900)} />{hand.map((id, i) => <i key={id} ref={place(`thing:${id}`, 100 * i)} />)}</div>
+          <Motion covered={covered} onDeals={(on) => void deals.push(on)} />
+        </Here.Provider>
+      );
+    };
+    const view = render(page(true));
+    return { view, page, ways, deals, waits: () => view.container.querySelector<HTMLElement>('.t-play')!.dataset.deals !== undefined };
+  }
+  beforeEach(() => {
+    said.length = 0;
+    HTMLElement.prototype.animate = (() => ({})) as unknown as typeof HTMLElement.prototype.animate; // a browser that can move things
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+  });
+
+  it('waits in the deck until the board is seen, then comes a card at a time, each heard as it lies down', () => {
+    const { view, page, ways, deals, waits } = table();
+    expect([waits(), ways.length, deals]).toEqual([true, 0, [true]]);
+    view.rerender(page(false));
+    vi.advanceTimersByTime(20);
+    expect(waits()).toBe(false);
+    expect(ways.map(({ id }) => id)).toEqual(HAND.map((id) => `thing:${id}`));
+    const ends = ways.map((way) => way.ends);
+    expect(ends).toEqual([...ends].sort((a, b) => a - b));
+    expect(new Set(ends).size).toBe(HAND.length);
+    expect(ends[4]).toBeLessThanOrEqual(900);
+    expect(said.map(({ voice }) => voice)).toEqual(HAND.map(() => 'dealt'));
+    said.forEach(({ after }, i) => expect(ends[i] - after * 1000).toBeCloseTo(50));
+    vi.advanceTimersByTime(900);
+    expect(deals).toEqual([true, false]);
+  });
+
+  it('is in nobody’s way: whoever takes a card up has it, and the match goes on', () => {
+    const { view, page, ways, deals } = table();
+    view.rerender(page(false));
+    vi.advanceTimersByTime(20);
+    view.rerender(page(false, { hold: 'b' }));
+    expect(ways[1].finish).toHaveBeenCalled();
+    expect(ways[2].finish).not.toHaveBeenCalled();
+    expect(deals).toEqual([true, false]);
+  });
+
+  it('lies there in a match gone on with, and where its game deals it itself', () => {
+    for (const { view, page, ways, deals, waits } of [table({ begins: false }), table({ itself: true })]) {
+      expect(waits()).toBe(false);
+      view.rerender(page(false));
+      vi.advanceTimersByTime(20);
+      expect([ways, deals, said]).toEqual([[], [], []]);
+      view.unmount();
+    }
+  });
+
+  it('another one asked for before the first turn is dealt as the first was', () => {
+    const { view, page, ways } = table({ first: [] });
+    view.rerender(page(false, { hand: ['f', 'g', 'h', 'i', 'j'] })); // they began: it is dealt with their first step
+    expect(ways.filter(({ id }) => id.startsWith('thing:'))).toHaveLength(5);
+    expect(said).toHaveLength(5);
+  });
+});
 
 /** Yu-Gi-Oh! 2026-12-23: a monster its beat had laid down was thrown out of the card held up once more when the move ended. */
 it('lays a card down once: out of the card held up when it comes, and not again when its move ends', () => {

@@ -93,6 +93,10 @@ const voices: Record<FrameVoice, Voice> = {
     mallet(s, 0.11, note('A4'), 0.45);
   }, 1),
   theirs: v(420, -13, (s) => mallet(s, 0, note('G3'), 0.35), 1),
+  dealt: v(190, -12, (s) => {
+    paper(s, 0, 0.07, 2600, 1100, 0.7);
+    slap(s, 0.05, 190, 0.6);
+  }),
   deal: v(720, -9, (s) => {
     for (let i = 0; i < 5; i++) {
       paper(s, i * 0.11, 0.07, 2600, 1100, 0.7);
