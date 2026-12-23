@@ -380,7 +380,6 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const fallen = lay(floor);
 
   const slots = fightBarSlots(W);
-  const refusal = phoneRefusal({ size: i.box.size, phone: { caption } }, W / 2);
   return {
     size: { w: W, h: H },
     bar,
@@ -411,7 +410,6 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: slots.discard,
     piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
-    refusal,
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
@@ -427,16 +425,6 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 export function cornerOf(l: Pick<FightLayout, "dares" | "done">, done: boolean): Rect | null {
   const h = done ? Math.min(l.dares.h, l.done.y - 2 - l.dares.y) : l.dares.h;
   return h < TAP ? null : { ...l.dares, h };
-}
-
-/**
- * Where a refused play's words stand for a moment on a phone: under the captions (and under the read band, which a play
- * is refused under), centred on what was tapped, inside the page; two lines at 13 px.
- */
-export function phoneRefusal(l: { readonly size: { readonly w: number }; readonly phone: Pick<PhoneFightParts, "caption"> }, x: number): Rect {
-  const w = Math.min(320, l.size.w - 2 * SIDE);
-  const h = 2 * lineH(13) + 8;
-  return { x: Math.round(Math.max(SIDE, Math.min(x - w / 2, l.size.w - SIDE - w))), y: l.phone.caption.y + l.phone.caption.h + 4, w, h };
 }
 
 /** The desk's `slots(n)` on a phone: tabs of one width, a finger's at least, that scroll past the row (`phoneHandSlots` is the named row). */

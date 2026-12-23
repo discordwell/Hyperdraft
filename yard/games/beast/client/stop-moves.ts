@@ -150,32 +150,3 @@ export function useStop(host: RefObject<HTMLElement | null>, of: string | null, 
     };
   }, [store, host, of]);
 }
-
-/** How long a head is shaken, in ms, and how far. */
-const NO = { ms: 300, far: 10 } as const;
-
-/** What takes no press now, `is` true, shakes its head under one. A control that is off makes no click, so the press is read where it lands. */
-export function useShakesHead(at: RefObject<HTMLElement | null>, is: boolean): void {
-  const { clock } = useStore();
-  const moves = useMoves();
-  useLayoutEffect(() => {
-    if (!is || !moves) return;
-    let stop = (): void => {};
-    const pressed = (e: PointerEvent): void => {
-      const el = at.current;
-      if (el === null || e.button !== 0 || !el.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
-      stop();
-      stop = run(clock, (ms) => {
-        const u = Math.min(1, ms / NO.ms);
-        el.style.translate = u < 1 ? `${NO.far * Math.sin(u * 5 * Math.PI) * (1 - u)}px 0` : "";
-        return u < 1;
-      });
-    };
-    addEventListener("pointerdown", pressed, { capture: true, passive: true });
-    return () => {
-      removeEventListener("pointerdown", pressed, { capture: true });
-      stop();
-      if (at.current !== null) at.current.style.translate = "";
-    };
-  }, [clock, moves, at, is]);
-}

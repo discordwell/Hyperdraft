@@ -9,6 +9,7 @@ import { PICTURES } from "../stage/pictures.ts";
 import { Theatre } from "../stage/Theatre.tsx";
 import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
+import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import { chips, mendGold } from "./chips.ts";
 import { Field } from "./Field.tsx";
@@ -25,7 +26,7 @@ export const LEAF = { left: 20, right: 20, top: 2, under: 18, k: 1 } as const;
 /** On a phone the captions, Shell and limbs have a column of the vellum beside it. */
 const LEAF_PHONE = { left: 150, right: 8, top: 0, under: 2, k: 0.42 } as const;
 
-const onLeaf = (w: number) => (w < 1000 ? LEAF_PHONE : LEAF);
+const onLeaf = (w: number) => (w < 900 ? LEAF_PHONE : LEAF);
 /** Where the miniature is painted on the stage `rect`, over figures whose feet are at `feet` in it. */
 export const miniatureOn = (rect: Rect, feet: number): Rect => {
   const on = onLeaf(rect.w);
@@ -39,8 +40,8 @@ const inside = (k: number): number => (k === 1 ? BORDER - 2 : BORDER * k - 1.5);
 export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "gold" : /\bhasp-/.test(ground) ? "blue" : /\bking-/.test(ground) ? "dark" : "gold");
 
 /** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
-export const RULED = { every: 26, thick: 1, colour: INK.line, alpha: 0.26 } as const;
-export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 12 + RULED.every;
+export const RULED = { every: LINE, thick: 1, colour: INK.line, alpha: 0.26 } as const;
+export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 16 + RULED.every;
 
 export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small, again and again, every second time the other way round, so that it goes on where two meet. */ readonly along?: boolean; /** Where nobody stands on it: something falls there now and then. */ readonly free?: Free; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
   const url = props.ground === null ? undefined : GROUNDS[props.ground];

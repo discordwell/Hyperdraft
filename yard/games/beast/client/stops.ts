@@ -1,5 +1,5 @@
 // What is done at a stop, as it is seen and heard (2026-12-23): SCP-261 takes a coin, turns its coils and drops what he
-// bought; the chute takes a card and its flap falls; Ruth reads a card and stamps it; a trophy comes out of its locker;
+// bought; the chute takes a card and its flap falls; Ruth pulls the black bar off a card; a trophy comes out of its locker;
 // a card won goes to his deck; and in the Rest room he sleeps.
 // The step's own replay runs each, so it goes at the player's speed and one press goes past it. What draws them goes by
 // the same times (machine.tsx, study.tsx, storeroom.tsx, rest-room.tsx).
@@ -17,8 +17,8 @@ export const STOPS = {
   buys: { turns: 180, tips: 400, drops: 520, opens: 570, lands: 800, next: 80 },
   /** The card is in the chute's mouth, and down it; the flap is shut. */
   takesOut: { mouth: 330, in: 430, shuts: 480, ends: 700 },
-  /** She reads two lines of it, and stamps it. */
-  betters: { turned: 100, reads: [170, 320], stamps: 530, ends: 880 },
+  /** Her highlighter runs up to the black bar and is stopped by it; she pulls it off; it sticks at its end, and lets go; it is shaken off her finger; hand and bar are gone (black-bar.tsx; the coordinator, 2026-12-23). */
+  betters: { turned: 90, reads: 110, stops: 225, peels: 290, sticks: 490, snaps: 540, shakes: 600, gone: 790, ends: 880 },
   tears: { at: 170, ends: 560 },
   /** The others' shutters are down; the trophy is out of its locker; it is in the bar. */
   chooses: { shuts: 260, out: 160, lands: 520, ends: 640 },
@@ -105,7 +105,7 @@ export function stopBeats(cue: Cue<BeastEvent>, at: { readonly obs: BeastObs | n
       if (e.e === "gold" && e.delta < 0) return [PRESS_ENDS, heard("vend.coin", pays.coin), heard("chute.shuts", takesOut.shuts), hold(takesOut.ends)];
       return e.e === "cardRemoved" ? [] : null;
     case "betters":
-      return e.e !== "cardUpgraded" ? null : [PRESS_ENDS, heard("read.line", betters.reads[0]), heard("read.line", betters.reads[1], -2), heard("read.stamp", betters.stamps), hold(betters.ends)];
+      return e.e !== "cardUpgraded" ? null : [PRESS_ENDS, heard("read.line", betters.reads), heard("bar.peels", betters.peels), heard("bar.snaps", betters.snaps), hold(betters.ends)];
     case "tears":
       return e.e !== "cardRemoved" ? null : [PRESS_ENDS, heard("card.remove", tears.at), hold(tears.ends)];
     case "chooses":

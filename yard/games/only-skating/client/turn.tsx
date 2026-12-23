@@ -49,6 +49,8 @@ type Read = {
   grip: number;
   wipeOut: boolean;
   wipe: number;
+  /** What they close in with, before any Block of hers. */
+  closes: number;
   held: number;
   /** Who lost the turn he was about to have, before anyone moved. */
   readonly stops: Set<number>;
@@ -107,6 +109,7 @@ function readEvent(r: Read, e: GameEvent): void {
         r.wipeOut = true;
         r.wipe += e.n;
       }
+      else if (e.ev === LINE_EV.rode) r.closes += e.n;
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) r.held = 0;
       return;
@@ -117,7 +120,7 @@ function readEvent(r: Read, e: GameEvent): void {
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[]): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, wipe: 0, held: 0, stops: new Set() };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, wipe: 0, closes: 0, held: 0, stops: new Set() };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -154,7 +157,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
   const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
-  const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.wipe > 0 ? { wipe: r.wipe } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
+  const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.wipe > 0 ? { wipe: r.wipe } : {}), ...(r.closes > 0 && r.blocked === 0 ? { closes: r.closes } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
   const thing = end.t === "thing" ? (line?.thing ?? null) : null;

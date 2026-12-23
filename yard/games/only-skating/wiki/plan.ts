@@ -101,7 +101,7 @@ export const own: OwnPlan = {
       gives: [
         "Until a debt is paid, its god's Bailiff comes to every fight.",
         `His health is ${inActs((a) => size(a).hp)}.`,
-        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
+        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn, up to ${inActs((a) => size(a).most)}. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
         "Land what he wants while he stands and the debt is paid. He's gone for good, and you keep the blessing.",
       ],
     },
