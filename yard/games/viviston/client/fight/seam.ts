@@ -18,7 +18,7 @@ export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.ra
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
-  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number;
+  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
@@ -115,6 +115,8 @@ export interface Rules {
   readonly dark: number;
   /** What a whole container takes. */
   readonly crates: { readonly n: number };
+  /** All that a hand can stow now, each key with a cubicle that is free: what is in it is brought to one of them (asked for so, 2026-12-23). */
+  stows?(f: Fight): readonly string[];
   /** The cubicle of everything that stands in her, by its number. */
   racks?(f: Fight): ReadonlyMap<string, number>;
   /** Whether a light goes out in the city if the turn ends as things are. */
@@ -152,5 +154,7 @@ export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefi
 /** Her containers in this fight, on her back, in a hand or before a rib. */
 export const crates = (f: Fight): number => f.things.reduce((n, x) => n + (x.kind === "crate" ? 1 : 0), 0);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
+/** The cubicle that this hand has stowed something in: it stays over it, tired, through the next turn (asked for so, 2026-12-23). Null: it has stowed nothing, or has something else to do. */
+export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
 export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;
