@@ -65,7 +65,8 @@ describe("the cues", () => {
   });
 
   test("every sound but a chain's own is some event's, or is heard as a thing gets home", () => {
-    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf), ...BEATS.map(cueOfBeat), ...[heardComing(3, "first", 400), heardComing(3, "next", 400), heardGoing(3, 330), ...heardLanding([2, 6, 15]), ...WORKS.flatMap((how) => [heardOf(how, 3, false), heardOf(how, 3, true)])].map((x) => x?.sound as Cue)]);
+    // The plunge into a hunt is asked for with its beat (client/beats.tsx): into a boss's it is another.
+    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf), ...BEATS.map(cueOfBeat), ...[heardComing(3, "first", 400), heardComing(3, "next", 400), heardGoing(3, 330), ...heardLanding([2, 6, 15]), ...WORKS.flatMap((how) => [heardOf(how, 3, false), heardOf(how, 3, true)])].map((x) => x?.sound as Cue), "fight.start"]);
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
@@ -87,7 +88,8 @@ describe("the cues", () => {
       for (let v = 0; v < PATCHES[id].variants; v++) {
         const x = await renderPatch(id, PATCHES[id], v, MIX.busPeak[busOf(id)]);
         const peak = x.reduce((m, y) => Math.max(m, Math.abs(y)), 0);
-        expect(peak, `${id}.${v}`).toBeGreaterThan(0.01);
+        // The hush before a boss is asked for so that all else goes quiet.
+        expect(peak, `${id}.${v}`).toBeGreaterThan(id === "boss.hush" ? 0 : 0.01);
         expect(peak, `${id}.${v}`).toBeLessThanOrEqual(1);
       }
   });

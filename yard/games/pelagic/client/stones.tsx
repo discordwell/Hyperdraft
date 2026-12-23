@@ -5,7 +5,7 @@
 // (`StoneToken`), and give their mana as those do.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Point, Rect } from "../../../packages/shell/src/game.ts";
@@ -19,6 +19,7 @@ import { actText } from "../mechanics/how.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Board } from "./board/board.ts";
+import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, swim } from "./offered.tsx";
@@ -63,7 +64,9 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   const { m, fall, stage, board, u, holes, pool } = props;
   const { n } = fall.stones;
   const phone = u.phone;
-  const waits = fall.stones.wait && !board.playing;
+  // While a boss is still on its way in there is only that to see.
+  const looming = useSyncExternalStore(live.subscribe, live.looming, live.looming);
+  const waits = fall.stones.wait && !board.playing && looming !== "dark";
   const pace = paceOf(m.shell.settings);
   const { size, gap, lift } = OFFERED[phone ? "phone" : "desk"];
   const row = n > 0 ? offerPlaces(stage, board, u, { w: size, h: size }, COLOURS.length, gap, stage.x + u.bed.r * u.k + (phone ? 8 : 16)).map((r) => ({ ...r, y: r.y - lift })) : [];
