@@ -105,7 +105,7 @@ test("a caught ship is said to come free next turn if and only if it does, and s
         const drew = (it.events as readonly Ev[]).filter((e) => e.t === "draw").length;
         const [least, most] = next.hands;
         // One that brings others as it comes may be drawn by nobody who tried, and of the hands that are shuffled in as the turn ends not every order is tried.
-        if (drew < least || drew > most) { expect(plain && !it.events.some((e) => e.t === "shuffle"), `${where}: ${drew} came, said ${least} to ${most}`).toBe(false); off++; }
+        if (drew < least || drew > most) { expect(plain && !(it.events as readonly Ev[]).some((e) => e.t === "shuffle"), `${where}: ${drew} came, said ${least} to ${most}`).toBe(false); off++; }
         if (least === most) came++; else unsure++;
         for (const [id, grip] of next.grips) expect(then.power(id), `${where}: ${id}`).toBe(grip);
       }
