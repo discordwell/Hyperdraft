@@ -779,7 +779,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.young !== null) marks.push(`young, needs ${f.young} more food`);
   if (f.growth > 0) marks.push(`grown ${f.growth}`);
   if (f.sword > 0) marks.push(`his sword gives it +${f.sword} power until it leaves`);
-  if (f.damage > 0) marks.push(`${f.damage} damage`);
+  if (f.damage > 0) marks.push(`${f.damage} damage this round`);
   if (f.holes > 0) marks.push(`${f.holes} power and toughness bitten out of it`);
   if (f.stung > 0) marks.push(`Stung ${f.stung}`);
   if (f.slimed) marks.push("slimed: half its power until it eats");
@@ -883,7 +883,7 @@ const goesSaid = (p: PackView, hunter: string): string => (p.him === null ? (p.h
 /** `striker`: whom it blocks, by name. `passes`: why it steps in front of nobody though it could, where some are told to strike. */
 function kinLine(k: KinView, striker: (id: number) => string, passes: string): string {
   const can = k.dazzled ? "Dazzled, does nothing" : k.tapped ? "tapped, cannot block" : !k.canBlock ? "has blocked this turn" : k.blocks === null ? `can block${passes}` : blockSaid(k.blocks, striker(k.blocks.striker));
-  const marks = [k.damage > 0 ? `${k.damage} damage` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
+  const marks = [k.damage > 0 ? `${k.damage} damage this round` : "", k.growth > 0 ? `grown ${k.growth}` : "", k.stung > 0 ? `Stung ${k.stung}` : "", k.shell > 0 ? `each hit on it is ${k.shell} smaller` : "", k.threads > 0 ? `what it hits, or what hits it, is Stung ${k.threads}` : ""].filter((x) => x !== "");
   return `  ${k.name} ${k.uid}, ${bodyWord(k.plate)}: ${[can, ...marks].join("; ")}.`;
 }
 
