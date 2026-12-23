@@ -45,6 +45,7 @@ import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 import { HELD_CSS } from "../look/hold-css.ts";
+import { AskedPage } from "../look/aboard.tsx";
 import { HeldPage } from "../look/hold.tsx";
 
 /** The narrowest desk page: a window narrower than this gets the whole page smaller. */
@@ -163,7 +164,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled(AboardPage), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled((props) => (wanted && props.box.form !== "phone" ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(FurtherPage), home: styled(HomePage), room: styled(RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(SignalPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,

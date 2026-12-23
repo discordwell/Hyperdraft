@@ -27,6 +27,7 @@ import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
 import type { HandSpot } from "./hold-lay.ts";
 import { layOf } from "./hold-lay.ts";
+import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import { partIn } from "./parts.ts";
 import { standsOf } from "./stand.ts";
@@ -35,14 +36,6 @@ import { standsOf } from "./stand.ts";
 type Goal = "ribs" | "mouth" | "racks";
 const GOALS = ["racks", "ribs", "mouth"] as const satisfies readonly Goal[];
 const DOES = { ribs: "graft", mouth: "eat", racks: "strip" } as const satisfies Record<Goal, string>;
-
-/** The way from her stern to her bow, and what lies along it: her mouth ahead of the first rib, her racks by the last ones. */
-function goalsOf(bow: Spot, stern: Spot): Readonly<Record<Goal, Sized>> {
-  const [x, y] = [bow.x - stern.x, bow.y - stern.y], long = Math.hypot(x, y);
-  const at = (along: number, up: number, w: number, h: number): Sized => ({ x: stern.x + x * along, y: stern.y + y * along - up * long, w: w * long, h: h * long });
-  return { ribs: at(0.79, 0.1, 0.42, 0.27), racks: at(0.27, 0.1, 0.42, 0.27), mouth: at(1.41, 0.06, 0.34, 0.24) };
-}
-const meets = (g: Sized, p: Spot): boolean => Math.abs(p.x - g.x) < g.w * 0.56 && Math.abs(p.y - g.y) < g.h * 0.72;
 
 export function HeldPage(props: Props) {
   const { obs } = props.model, page = obs?.page !== undefined && "ask" in obs.page && obs.page.ask === "wrecks" ? (obs.page as AskOf<"wrecks">) : null;
@@ -60,9 +53,9 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
     busy: model.shell.busy,
-    over: (id, p) => { const t = up.find((q) => q.id === id), goals = goalsNow(); return t === undefined || goals === null ? null : ((["mouth", "ribs", "racks"] as const).find((g) => can(g, t) && meets(goals[g], p)) ?? null); },
+    over: (id, p) => { const t = up.find((q) => q.id === id), goals = onHer(); return t === undefined || goals === null ? null : ((["mouth", "ribs", "racks"] as const).find((g) => can(g, t) && meets(goals[g], p)) ?? null); },
     lifts: (id) => { const { x, y } = (up.find((q) => q.id === id) ?? up[0] as HandSpot).thing; return { x: x * k + box.offset.x, y: (y + (phone ? 6 : 16)) * k + box.offset.y }; },
-    held: (goal) => goalsNow()?.[goal] ?? null,
+    held: (goal) => onHer()?.[goal] ?? null,
     put: (id, goal) => {
       const t = up.find((q) => q.id === id), key = t === undefined ? undefined : buttonOf(t, goal)?.dataset["actionKey"];
       if (key === undefined) return;
@@ -87,7 +80,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const leaves = (id: string): { readonly to: Spot | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
     if (mine !== wreck || (verb === "graft" && find === card)) return null;
-    return { to: verb === "eat" ? (goalsNow()?.mouth ?? null) : null };
+    return { to: verb === "eat" ? (onHer()?.mouth ?? null) : null };
   };
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
@@ -124,11 +117,6 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   );
 }
 const keyOf = (t: HandSpot, goal: Goal): string => `${DOES[goal]}:${t.wreck}${goal === "ribs" ? `:${t.card?.id}` : ""}`;
-/** Where the places are now; null: she is not there yet. */
-function goalsNow(): ReturnType<typeof goalsOf> | null {
-  const ship = her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
-  return bow == null || stern == null ? null : goalsOf(bow, stern);
-}
 /** Whether this is one of the first two times that the page is there. */
 function useFirst(): boolean {
   const [first] = useState(() => (["pull", "pull2"] as const).find((x) => !known(x)));
@@ -168,34 +156,15 @@ function rackAt(n: number, all: number): Place | null {
  * They do while something is pointed at, and while it is up they are what is pressed for it.
  */
 function Goals({ looked, lifted, goal, can, box, obs, says, full, children }: { readonly looked: HandSpot | null; readonly lifted: boolean; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly obs: { readonly containers: number; readonly racks: { readonly all: number } }; readonly says: Readonly<Record<Goal, ReactNode>>; /** Her racks take nothing: they say so, and are not lit. */ readonly full: boolean; readonly children: (g: Goal) => ReactNode }) {
-  const els = useRef<Partial<Record<Goal, HTMLElement | null>>>({});
   // All of them alike, and the one that it is over more than the others.
   const on = (g: Goal): number => (looked !== null && can(g, looked) ? (goal === g ? 1 : 0.55) : 0), [ribs, mouth, racks] = [on("ribs"), on("mouth"), on("racks")];
   useEffect(() => {
-    const ship = her(), goals = goalsNow();
+    const ship = her(), goals = onHer();
     if (ship === null || goals === null) return;
     const next = rackAt(obs.containers, obs.racks.all)?.x ?? goals.racks.x, far = goals.racks.w * 0.42;
     // Each lamp is in the bay where what it is for is let go.
     void ship.tell({ gapes: mouth, lamps: [{ x: goals.ribs.x, on: ribs }, { x: Math.max(goals.racks.x - far, Math.min(goals.racks.x + far, next)), on: racks }] });
   }, [ribs, mouth, racks]);
   useEffect(() => () => { void her()?.tell({ gapes: 0, lamps: [] }); }, []);
-  useEffect(() => {
-    let frame = 0;
-    const draw = (): void => {
-      frame = requestAnimationFrame(draw);
-      const goals = goalsNow(), k = box.scale;
-      if (goals !== null) for (const g of GOALS) {
-        const { x, y, w, h } = goals[g];
-        els.current[g]?.style.setProperty("transform", `translate(${((x - box.offset.x) / k).toFixed(1)}px, ${((y - box.offset.y) / k).toFixed(1)}px)`);
-        els.current[g]?.style.setProperty("--w", `${((w * 1.12) / k).toFixed(0)}px`);
-        els.current[g]?.style.setProperty("--h", `${((h * 1.44) / k).toFixed(0)}px`);
-      }
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [box]);
-  return <>{GOALS.map((g) => {
-    const none = g === "racks" && full && looked !== null;
-    return <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} {...(on(g) > 0 || none ? { "data-shows": "" } : {})} {...(none ? { "data-none": "" } : {})} {...(lifted ? { "data-lifted": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{children(g)}<b aria-hidden="true">{says[g]}</b></div>;
-  })}</>;
+  return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null} says={says}>{children}</Places>;
 }
