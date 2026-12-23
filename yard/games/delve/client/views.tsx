@@ -39,6 +39,7 @@ import { Card, OFFERS, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -1453,7 +1454,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
   const on = props.k === null ? null : [props.k as string];
   const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
   return (
-    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
+    <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} {...whyNot(stock === "short" && props.o !== null ? shortOf(props.price, props.o.run.gold) : null)} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
         <ActionButton actionKey={props.k} tip={tip} label={stock === "sold" ? f.said.title : undefined} style={bare}>
           {stock === "sold" ? (

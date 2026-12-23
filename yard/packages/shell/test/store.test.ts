@@ -69,6 +69,24 @@ describe("the store", () => {
     expect(store.getSnapshot().obs?.hand.map((h) => h.uid)).not.toContain(plays[1]!.action.t === "play" ? plays[1]!.action.uid : -1);
   });
 
+  // Regression (a player's films of ten games, 2026-12-23): START came back up at once and stood there until the run came
+  // (ui/pressed.ts holds it down for as long as this says).
+  it("is at work from the press that begins a run until the run is there, or is taken back", () => {
+    let here = (): void => {}, stopped = 0;
+    const { store } = testStore({ newest: (_, then) => ((here = then), () => void stopped++) });
+    const start = () => store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.openNewRun();
+    expect(store.atWork()).toBe(false);
+    start();
+    expect(store.atWork()).toBe(true);
+    here();
+    expect([store.getSnapshot().shell.screen, store.atWork()]).toEqual(["game", false]);
+    store.openNewRun();
+    start();
+    store.toTitle();
+    expect([store.atWork(), stopped]).toEqual([false, 1]);
+  });
+
   // Regression (a player's film and four games' leads, 2026-12-23): for 70 to 480 ms a page that was being left drew the next
   // page's moves as plain buttons, the reward's Skip as "Go to the Fight"; and with those kept off it, its own went pale.
   it("leaves the page a step is taken on its own controls, by their own names, until the picture changes", () => {
@@ -107,6 +125,7 @@ describe("the store", () => {
     expect(keys(falls.legal)).toContain("take:hit");
     expect(had).not.toContain("take:hit");
     expect(keys(falls.offered)).toEqual(had);
+    expect(store.atWork()).toBe(true);
     expect(keys(falls.model.legal)).toEqual(had);
     expect(store.nameOf("first")).toBe("The first of the fight");
     // The first of the fight is another's on the next page: a press on it is taken for neither. The way out is the same there,
