@@ -27,9 +27,10 @@ import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
 import { PASSAGE, wayAt } from "./places.ts";
-import { HUSH_MS, makeQuake } from "./quake.ts";
+import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
+import { frays, makeSilk } from "./silk.ts";
 
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = 0.92, MIDDLE = 0.53;
@@ -263,7 +264,7 @@ export function Crossing(props: StageProps) {
     };
     let driver = castOff(), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
-    const fray = makeFray(), told = makeTold(), quake = makeQuake(), numbers = makeNumbers(host, () => clock.now());
+    const fray = makeFray(), told = makeTold(), quake = makeQuake(), silk = makeSilk(), numbers = makeNumbers(host, () => clock.now());
     let shaken = false;
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); };
@@ -328,11 +329,15 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp);
+      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp), held = silk.at(stamp);
       // The whole picture at once: the sky, the tower and the water are one glass.
       if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
       shaken = jolt !== null;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : QUIET * quake.quiet(stamp)), within: passage.at(stamp) }, (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : QUIET * quake.quiet(stamp)), within: passage.at(stamp), silk: held }, (pen, spots, sky) => {
+        fray.draw(stamp, pen, spots, sky);
+        const pip = spots.list.find((s) => !s.foe);
+        if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
+      });
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
         const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
         return {
@@ -340,7 +345,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
     }
@@ -371,6 +376,7 @@ export function Crossing(props: StageProps) {
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
       if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); }
       const hero = now.scene.figures.find((f) => f.id === HERO);
+      silk.set(driver.time.now(), page === PAGE.fight ? hero?.mood?.["block"] ?? 0 : 0, still || held || !opened);
       if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
@@ -410,8 +416,10 @@ export function Crossing(props: StageProps) {
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
           // What gets through a shield is seen after what the shield took.
-          says("hit", b.who, struck.through, struck.held > 0 ? 120 : 0);
-          if (b.who === HERO || struck.through >= 20) quake.strikes(t, struck.share, b.who === HERO);
+          says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
+          const after = b.who === HERO && struck.held > 0 ? TORN_MS : 0;
+          if (b.who === HERO) silk.struck(t, struck.held, struck.through);
+          if (b.who === HERO || struck.through >= 20) quake.strikes(t + after, struck.share, b.who === HERO);
         }
         if (b.beat === "own" && bled !== null) says("bleeds", b.who, Number(bled[1]));
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
@@ -459,7 +467,7 @@ export function Crossing(props: StageProps) {
         if (now - coveredAt > COVERS_MS + 400) dress(moodNow());
         return active;
       }
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();
