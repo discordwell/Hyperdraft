@@ -8,7 +8,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
  * come up; how long until the cards are dealt, its name standing large from `named` on; and the same for one that comes
  * in the middle of a fight.
  */
-export const COMES = { dark: 900, up: 900, named: 250, all: 1450, again: 1100, after: 260 } as const;
+export const COMES = { dark: 900, up: 900, named: 340, all: 1540, again: 1200, after: 260 } as const;
 
 /** Where a body is on its way up: how far under it still is (1 all of it, below 0 clear of its place), how far aside in heights of its own, and how it leans. */
 export type Risen = { readonly under: number; readonly aside: number; readonly turn: number };
