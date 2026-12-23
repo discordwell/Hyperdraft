@@ -86,6 +86,7 @@ export default defineGame<Clankers>({
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
+  ends: () => 700, // the workshop has come down while its blow was shown; one breath more
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
   saysGone: (step) => step.kind === 'climb', // it is a part now

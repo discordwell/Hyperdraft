@@ -210,8 +210,8 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
         say('weld', { gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs });
         feels(id!, bulkOf(at.card), 0.03, false);
       });
-    } else if (step.kind === 'run' && !step.beats.length) {
-      // What a program did to robots without hitting them is seen on each of them, one after another: stronger, awake again, or put to sleep.
+    } else if (step.kind === 'run') {
+      // What a program did to robots besides hitting them (the beats have shown that) is seen on each of them, one after another: stronger, awake again, or put to sleep.
       let nth = 0;
       for (const one of [...board.you.robots, ...board.foe.robots]) {
         const now = board.cards[one] as Robot, old = was.cards[one] as Robot | undefined, at = places.get(one);
