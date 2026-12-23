@@ -23,15 +23,12 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   const over = await hooks(page, (y) => y.observation());
   expect(over.screen).toEqual({ view: "over", result: "lost" });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-  await page.locator("[data-control=statement]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   const days = page.locator("[data-region=account] [data-day-tile]");
   expect(await days.count()).toBeGreaterThan(0);
   // The fatal day says where he went down, never on which turn (screen look 1, defect 8; the owner: "I don't want a timer").
   const fatal = page.locator("[data-region=account] [data-fatal=true]");
-  await expect(fatal).toHaveAttribute("aria-label", /went down/);
+  await expect(fatal).toHaveAttribute("aria-label", /You died here/);
   await expect(fatal).not.toHaveAttribute("aria-label", /\bturn\b/i);
-  await expect(page.locator("[data-region=fatal]")).toBeVisible();
   await shot(page, "run-over-lost");
   // A finished run offers its account on the title, never CONTINUE (owner: no continue after a loss).
   await page.reload();

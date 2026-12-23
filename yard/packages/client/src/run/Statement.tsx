@@ -24,7 +24,7 @@ export function caseCost(l: CaseLine): number | null {
 }
 
 /** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
-function dayWords(l: AccountLine): { readonly title: string; readonly line: string; readonly page: string } {
+export function dayWords(l: AccountLine): { readonly title: string; readonly line: string; readonly page: string } {
   if (l.kind === "case") {
     const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
     const how = l.result === "lost" ? "You died here." : `Closed the case.`;
