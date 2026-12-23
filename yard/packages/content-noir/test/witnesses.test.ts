@@ -250,6 +250,15 @@ describe("Fingers Farrow", () => {
     expect(lot(shipped)).toEqual([1, 1, 1, 2]);
   });
 
+  // The page of cards to choose from said 1 for a card that took 2 gold in the next fight.
+  it.each([["fingers-farrow", 0], ["big-sal", 2]] as const)("under %s a card on offer says what it will take to play it: %i for each point", (id, each) => {
+    const game = told(id);
+    const s = play(game, start(game, { case: "verify_quiet", deck: ["verify_hit"] }), 1, 1);
+    const v = observe(game, s).screen;
+    if (v.view !== "reward" || v.choice.choice !== "card") throw new Error(v.view);
+    expect(v.choice.options.map((o) => o.cost)).toEqual(v.choice.options.map((o) => game.content.cards[o.card]!.base.cost * each));
+  });
+
   it.each(["fingers-farrow", "big-sal"])("under %s nothing on offer counts the energy that is left", (id) => {
     const g = gameOf(opened(id));
     const counts = [...Object.values(content.cards), ...Object.values(content.relics)].filter((d) => JSON.stringify(d).includes('"count":"energy"')).map((d) => d.id);
@@ -278,10 +287,10 @@ describe("Old Tuesday", () => {
   const game = telling("old-tuesday");
   const hp = (s: GameState): number => enc(s).enemies[0]!.hp;
 
-  it("a case starts and stays at five Drunk, whatever would sober him up", () => {
+  it("a case starts and stays at seven Drunk, whatever would sober him up", () => {
     let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
     for (let i = 0; i < 3; i++) {
-      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([5, 5]);
+      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([7, 7]);
       s = end(game, s);
     }
   });

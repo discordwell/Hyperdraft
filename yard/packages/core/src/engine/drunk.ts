@@ -19,7 +19,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { defOf, faceOf } from "./lookup.ts";
-import { pointOf } from "./energy.ts";
+import { priceOf } from "./energy.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
 import { hasEnergyPool } from "../chassis.ts";
 import { mechCostLess, mechCosts } from "../mechanic.ts";
@@ -109,11 +109,10 @@ export function costPoints(es: EncSim, uid: CardUid, face: CardFace): number {
   return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
 }
 
-/** What playing this hand card takes from the player now: a point is 1 energy, and a deal may make it gold (`goldForEnergy`) or nothing (`playsFree`). */
+/** What playing this hand card takes from the player now (engine/energy.ts priceOf). */
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
-  if (!hasEnergyPool(es.game) || dealRule(es.game, "playsFree") === true) return 0;
-  return pointOf(es.game) * costPoints(es, uid, face);
+  return hasEnergyPool(es.game) ? priceOf(es.game, costPoints(es, uid, face)) : 0;
 }
 
 /** Rule 168 with Rosa's Tab (part 4 V34c): whether a card with dead symbols may be spent, as 1 wild. */
