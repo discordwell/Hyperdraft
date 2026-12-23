@@ -202,7 +202,7 @@ it('what an attack will leave stays foreseen until it hits', async () => {
   then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
     beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
   const said: string[] = [];
-  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, now = bar.querySelector('b')!.textContent! + (bar.querySelector('s') ? ' foreseen' : ''); if (said[said.length - 1] !== now) said.push(now); };
+  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, will = bar.querySelector('em:not([data-went])'), now = bar.querySelector('b')!.textContent! + (will ? ` then ${will.textContent}` : ''); if (said[said.length - 1] !== now) said.push(now); };
   look();
   const watch = setInterval(look, 10);
   const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;

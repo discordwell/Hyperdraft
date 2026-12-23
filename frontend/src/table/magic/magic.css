@@ -61,6 +61,7 @@
 .mx-life .t-then { font-size: 34px; letter-spacing: 0; bottom: auto; top: 12%; left: 100%; translate: 6px 0; }
 .mx-life em { display: inline-flex; align-items: center; justify-content: center; align-self: center; min-width: 48px; height: 44px; padding: 0 9px; border-radius: 10px; background: var(--t-bad); color: #fff; font: 800 32px/1 var(--t-font); letter-spacing: 0; }
 .mx-life em[data-way=good] { background: var(--t-good); }
+.mx-life em[data-went] { animation: t-goes-in .2s ease-in both; }
 .mx-life em svg { width: 34px; height: 34px; }
 .mx-life em i { padding: 0 .1em; font-style: normal; opacity: .65; }
 .mx-player[data-low] .mx-life > .t-stat { color: #a3182b; }
