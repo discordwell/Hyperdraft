@@ -657,8 +657,8 @@ export type DebtRun = {
   offers: { readonly act: number; readonly at: OfferPlace["at"]; readonly stop: string; readonly shown: number; readonly taken: number }[];
 };
 
-/** A Bailiff on the board: his uid, the debt he collects and his god. */
-export type BailiffOn = { readonly uid: number; readonly debt: number; readonly god: Kind };
+/** A Bailiff on the board: his uid, the debt he collects and his god, and the turn he hits on next (`debt/bailiff.ts` `lineUp`: no two have the same). */
+export type BailiffOn = { readonly uid: number; readonly debt: number; readonly god: Kind; turn: number };
 
 /** A Bailiff whose feat she landed, on her side for the run: the debt he came for and his god. */
 export type BailiffWith = { readonly debt: number; readonly god: Kind };
@@ -849,6 +849,8 @@ export type DebtView = {
   /** The Bailiffs on her side, first paid first: what each would hit for if she landed now, and for each trick of his kind. */
   readonly yours: readonly { readonly id: number; readonly god: Kind; readonly hits: number; readonly per: number }[];
   readonly seen: readonly Seen[];
+  /** The Bailiffs who wait, by uid: on which turn each hits, and how many of their turns go by before it. */
+  readonly waits: readonly { readonly uid: number; readonly turn: number; readonly n: number }[];
   /** The gods' line said in this fight's last step, or null. */
   readonly line: string | null;
 };

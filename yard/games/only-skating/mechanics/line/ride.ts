@@ -15,7 +15,7 @@
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGold, hesitate, toHabits } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import { godOf } from "../debt/bailiff.ts";
+import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
@@ -60,8 +60,8 @@ export function lendHealth(es: EncSim, n: number): void {
 /** Her own health, in the fight and on a copy of it that was lent some. */
 const healthOf = (es: EncSim): number => es.run.hp - (lent.get(es.enc) ?? 0);
 
-/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
-export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
+/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). A Bailiff who waits for his turn is there, and closes in. */
+export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn && !standsBy(es, e));
 
 /** Whether the fight has gone on so long that they have had enough: from here they close in every turn, landed or not. Every standoff ends by it, whatever the foe mends, calls or blocks. */
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
