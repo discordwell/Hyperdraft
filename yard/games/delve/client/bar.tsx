@@ -291,6 +291,21 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
   );
 }
 
+/** How long her health on the bar shows that it went down, ms at Normal. */
+const HURTS = 700;
+/** Her health on the run bar: outside a fight (`quiet`: her plate says it there) it answers what is taken of it, as the gold does. */
+function Health(props: { readonly hp: number; readonly quiet: boolean; readonly children: ReactNode }) {
+  const { hp, quiet } = props, pace = usePace(), at = useRef<HTMLSpanElement | null>(null), was = useRef(hp);
+  useLayoutEffect(() => {
+    const el = at.current, fell = hp < was.current;
+    was.current = hp;
+    if (!fell || quiet || el === null || pace === 0 || typeof el.animate !== "function") return;
+    el.animate([{ color: INK.rose }, { color: INK.rose, offset: 0.7 }, {}], { duration: HURTS * pace });
+    el.firstElementChild?.animate([{ transform: "none" }, { transform: "translateY(3px) scale(1.12)", offset: 0.12 }, { transform: "none", offset: 0.4 }, { transform: "none" }], { duration: HURTS * pace });
+  }, [hp]);
+  return <span ref={at} style={{ display: "contents" }}>{props.children}</span>;
+}
+
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
@@ -313,7 +328,7 @@ export function TopBar(props: TopBarProps): ReactNode {
       </>
     );
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
-  const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
+  const health = <Health hp={hp} quiet={o.inner.screen.view === "encounter"}><BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} /></Health>;
   return (
     <RunBar
       style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", background: BAR_INK }}
