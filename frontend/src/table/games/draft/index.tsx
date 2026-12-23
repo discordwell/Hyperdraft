@@ -7,6 +7,7 @@ import { diningCar } from './match';
 import { runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
+import './read.css';
 
 export default defineGame<MagicBoard>({
   ...magic,
