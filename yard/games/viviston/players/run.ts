@@ -56,10 +56,13 @@ export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1)
       price.crate = habits.crate;
       return `f:${strike(s.place.fight)}`;
     }
+    if (s.asks.length === 0 && s.place.at === "chart" && s.blood < HUNGRY && run.legal(s).some((a) => a.key === "feed")) return "feed";
     if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
     return choose(s, run.legal(s), habits);
   };
 }
+/** With less blood than this she eats a container before she goes on. */
+const HUNGRY = 24;
 /** How much more her fights have taken than such fights usually do; a run's first ones say little. */
 function harder(s: RunState): number {
   const usual = s.story.reduce((sum, l) => sum + (l.what === "won" ? (KNOWN.takes[l.rank][l.act - 1] as number) : 0), 0);

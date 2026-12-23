@@ -57,6 +57,15 @@ export const eatOf = (book: Book, s: RunState): number => Math.round((book.numbe
 export const healBy = (book: Book, rules: Rules): number => Math.round(book.numbers.heal * rules.heal);
 export const healOf = (book: Book, s: RunState): number => healBy(book, rulesOf(book, s));
 
+/** What eating a container on the chart would give now, its days gone by; 0 where she has none, or half her blood. */
+export function fedBy(book: Book, s: RunState): number {
+  const { blood, containers, days, upTo } = book.numbers.feed;
+  if (s.containers < containers) return 0;
+  const cost = daysCost(book, s, days).blood;
+  const n = Math.min(blood, Math.floor(s.bloodMax * upTo) - s.blood + cost);
+  return n > cost ? n : 0;
+}
+
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
   const at = lookOf(book, s);
