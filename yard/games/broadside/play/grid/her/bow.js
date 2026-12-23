@@ -37,7 +37,7 @@ export function plated(hull, { line, all, wide = 22 }, ink) {
   lines.forEach((l, i) => {
     const { y, up } = face(high, l, wide), low = Math.min(...off(l, 0).map(([x, z]) => y(x, z)))
     shapes[`slab${i}`] = bake((g) => {
-      hue(g, ink.wall).prism(band(l, 3.6, -3), -12, low + up + 1.4, { bev: 0.4 }); plate(g, band(l, 1.6, -wide), y, ink.slab, { up: up + 5, thick: 4.4, seam: 1.5, edge: 1.4 }); plate(g, band(l, 5, -2.2), y, ink.edge, { up: up + 5.4, thick: 4, seam: 0.9, edge: 0.3, kind: KIND.rim })
+      hue(g, ink.wall).prism(band(l, 3.6, -3), -12, low + up + 1.4, { bev: 0.4 }); plate(g, band(l, 1.6, -wide), y, ink.slab, { up: up + 5, thick: clamp(up + 4, 5, 12), seam: 1.5, edge: 1.4 }); plate(g, band(l, 5, -2.2), y, ink.edge, { up: up + 5.4, thick: 4, seam: 0.9, edge: 0.3, kind: KIND.rim })
     }, 8, 1)
     bares[i % 3 ? 0 : 1].push((g) => {
       hue(g, ink.dark, KIND.bare).prism(band(l, 2.2, -4), -11, low + up - 0.6, { bev: 0 }); plate(g, band(l, 1.8, -wide + 0.5), y, ink.dark, { up: up + 0.6, thick: 3, seam: 0, edge: 0.2, kind: KIND.bare })

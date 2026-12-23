@@ -96,7 +96,9 @@ export function makeRoad(table, toy, words) {
   let W = null, of = null // the space of the map, while it has the stage, and whose it is
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
   /** The part of the page the chart has: left, top, right, bottom. */
-  const room = () => (phone ? [4, 47, innerWidth - 4, innerHeight - 124] : [10, 98, innerWidth - 10, innerHeight - 336])
+  const room = () => (phone ? [4, 47, innerWidth - 4, innerHeight - 124] : [10, 98, innerWidth - 10, innerHeight - 24 - 300 * fit()])
+  /** How large the lower page is: a window smaller than it was made for shows all of it smaller, and leaves the map the room. */
+  const fit = () => (phone ? 1 : Math.min(1, Math.max(0.7, Math.min(innerWidth / 1728, innerHeight / 880))))
   /** The map has the stage. True when it has just come there. */
   function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') }))); W.fit(room()); return true }
   /** The picture that was there melts into the one that is there now. */
@@ -235,7 +237,7 @@ export function makeRoad(table, toy, words) {
     const odd = s.place === 'stop' && c.next === null && c.nexts.length ? '<p class="odd">Order the first stop</p>' : s.place === 'stop' && c.after === null && c.afters.length ? '<p class="odd">Order the stop after</p>' : c.back ? `<p class="odd">She is turned off her way: ${TURNED.hull} hull.</p>` : ''
     const place = [s.seed, s.act, s.at].join(), was = sheet.dataset.place === place ? [...sheet.querySelectorAll('.tale,.has')].map((e) => e.scrollTop) : [] // a list stays where he has scrolled it
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && !g.key && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The map' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
-    sheet.style.setProperty('--fit', phone ? 1 : Math.min(1, Math.max(0.7, innerWidth / 1728))); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen || last ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on">${berths(v)}<button class="sail${g.key ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`; if (!W.whole) sheet.classList.add('backs')
+    sheet.style.setProperty('--fit', fit()); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen || last ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on">${berths(v)}<button class="sail${g.key ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`; if (!W.whole) sheet.classList.add('backs')
     table.faces?.now([...[...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic), ...[s.here.part && part(s.here.part), s.here.card && card(s.here.card)].flatMap((q, i) => (q ? [q.pic ?? s.here[['part', 'card'][i]]] : [])) /* what a signal has, when it comes out */]) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
     sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; herself(v.seats.sits); for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); fought = false; if (last) melts(last.shot)
     const opens = comes && s.at === 0 && !s.want.next && draws, news = place !== stood; stood = place; if (calm) return; if (news && !opens) rises(last); if (!comes) return
@@ -293,9 +295,10 @@ export function makeRoad(table, toy, words) {
     herself(sits); all('.rd-top em').forEach((e) => e.remove()); return take(sheet, { goes, falls, marks, counts: is.steel === s.steel ? [] : [{ e: steel, from: s.steel, to: is.steel }], heard: table.scene.sound })
   }
   /** Something is seen for so many seconds by the clock of the map; then, or at any press, the end of it stands there. how: 'taking' goes on to `next`, and a press leaves that out as well. */
+  let pressed = null // the press that is being answered: the one that sends her on is not one that ends her way
   function goes(seconds, how, { at, end } = {}, next = enter) {
     const over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : how.split(' ')
-    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { done: () => over(() => { W.now(); enter() }) }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
+    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { by: pressed, done: () => over(() => { W.now(); enter() }) }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
   }
   function act(key) {
     const [what, arg] = key.split(':')
@@ -332,7 +335,9 @@ export function makeRoad(table, toy, words) {
   const lets = () => { if (!holds) return; clearTimeout(holds.t); holds.card.classList.remove('up'); holds.card.parentElement.style.height = '' }
   for (const how of ['pointerup', 'pointercancel']) sheet.addEventListener(how, lets)
   sheet.addEventListener('contextmenu', (e) => { if (holds) e.preventDefault() })
+  for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
   root.addEventListener('click', (e) => {
+    if (sailing?.by === e) return
     if (holds?.up) { holds = null; e.stopPropagation(); return }
     if (sailing) { e.stopPropagation(); e.preventDefault(); return sailing.done() } // any press shows the end, and does nothing else
     if (phone && !sheet.hidden) beside(e.target.closest('[data-shows]')) // the first tap on a name shows it, and Go decides
@@ -350,7 +355,7 @@ export function makeRoad(table, toy, words) {
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
     e.stopImmediatePropagation()
-    if (sailing) return e.repeat ? undefined : sailing.done()
+    if (sailing) return e.repeat || sailing.by === e ? undefined : sailing.done()
     if (e.key === 'Escape') { if (view) { view = null; return draw() } return table.menu() }
     if (/^c$/i.test(e.key) && over && !view) { const q = R.stopAt(s, ...over.split('.').map(Number)); if (q.id && q.kind !== 'fight') { view = `him.${q.id}`; return draw() } }
     if (e.key === 'Enter') { e.preventDefault(); if (e.repeat) return /* a key held down goes on once */; const b = sheet.querySelector('.berths .first') ?? sheet.querySelector('.sail'); if (!b.disabled) act(b.dataset.road); return } // a part he has taken goes to the first free bay by that key
