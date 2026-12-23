@@ -6,7 +6,7 @@ import { Board } from './Board';
 import { Face } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
 import SAID from './said.json';
-import { shopOf, type Clankers, type Robot } from './types';
+import { bulkOf, shopOf, type Clankers, type Robot } from './types';
 import './clankers.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
@@ -83,6 +83,7 @@ export default defineGame<Clankers>({
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
+  heavy: (card) => (card ? bulkOf(card) : 0.4),
   dies: (from, to) => /robots/.test(from) && to === null,
   saysGone: (step) => step.kind === 'climb', // it is a part now
 });
