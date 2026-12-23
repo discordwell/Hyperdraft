@@ -67,7 +67,7 @@ import { DROP, END, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import { FightEnds } from "../last.tsx";
 import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, nameNeeds, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneLine } from "./line.tsx";
 import { END_W, KERB, LINE_PRESS, PILE, RING, RING_ROOM, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneHandRow, ringTop } from "./table.ts";
@@ -423,6 +423,7 @@ export function PhoneFight(props: Props) {
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
   const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   const herPlate = heroPlate(o, enc, v, mech, true);
+  const falls = kerbFalls(l.kerb, box.size.h, "phone");
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   const onStone = l.foes.every((f) => f.plate.w - healthW(f, foes.find((e) => (e.uid as number) === f.uid)) >= SIGN.least);
   return (
@@ -477,7 +478,7 @@ export function PhoneFight(props: Props) {
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
       <FourLit {...counted} />
       <LandingCount {...counted} />
-      <FightEnds ends={m.ends ?? null} hero={l.hero} falls={kerbFalls(l.kerb, box.size.h, "phone")} />
+      <FightEnds ends={m.ends ?? null} hero={herPlaceAtTheEnd(l, falls)} falls={falls} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
