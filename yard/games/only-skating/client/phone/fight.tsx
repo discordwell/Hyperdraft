@@ -50,7 +50,7 @@ import { LiftFlight } from "../lifted.tsx";
 import { PayFlight, PaysHere, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
-import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, blockThen, landRect, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
+import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, blockThen, healthThen, landRect, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
@@ -424,7 +424,7 @@ export function PhoneFight(props: Props) {
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
-      <Plate plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} clear style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
+      <Plate plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block), ...healthThen(herPlate, would?.then.hp, true) }} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} clear style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
       {foes.map((e, nth) => {
         const uid = e.uid as number;
         const f = l.foes.find((x) => x.uid === uid);

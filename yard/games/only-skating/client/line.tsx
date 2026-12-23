@@ -225,6 +225,27 @@ export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "b
 }
 
 /**
+ * Her plate's health with the card she looks at played, where that changes it (a card's own price, a gift's, a place's):
+ * what she has steps aside to the left, as every number does (num.tsx).
+ */
+export function healthThen(plate: Pick<PlateModel, "hp" | "maxHp">, then: N | undefined, phone = false): Pick<PlateModel, "instead"> {
+  if (then === undefined || then === plate.hp) return {};
+  const size = phone ? 18 : 22;
+  return {
+    instead: {
+      bar: true,
+      said: `health ${plate.hp} of ${plate.maxHp}`,
+      drawn: (
+        <span className="display" style={{ display: "inline-flex", alignItems: "baseline", fontSize: size, lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: "1px 4px", paddingLeft: 4 + Math.ceil((String(plate.hp).length * EM.digit + ARROW) * size * 0.72), borderRadius: 4 }}>
+          <Num now={String(plate.hp)} would={written(then)} by={{ to: "left", size: 0.72 }} ink={wayInk(plate.hp, then)} holds attrs={{ "data-value-of": valueField.hp(FIG.hero) }} />
+          <span data-value-of={valueField.maxHp(FIG.hero)} style={{ fontSize: 14 }}>/{plate.maxHp}</span>
+        </span>
+      ),
+    },
+  };
+}
+
+/**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
