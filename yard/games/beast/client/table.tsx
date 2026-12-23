@@ -1603,6 +1603,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
+  if (by === "writes") return "His slip is full and he's writing it down, so he makes no move this turn.";
   if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;

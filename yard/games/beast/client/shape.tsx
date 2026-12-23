@@ -125,7 +125,7 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cut to Black), that the Doorman who let it in hits this turn, or that it waits behind another (SCP-3125's spiders, with what each would hit for now). Null for none of them. */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | { readonly behind: number } | null;
+export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly behind: number } | null;
 export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
   const behind = x?.marks.find((m) => m.id === "behind")?.n;
   return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
@@ -278,6 +278,11 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
+  /**
+   * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
+   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   */
+  readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
 
 /**
@@ -685,6 +690,9 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overflows: "scare",
   comesUp: "hiding",
   caught: "scare",
+  ticks: "exact",
+  blots: "cut",
+  fills: "exact",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",

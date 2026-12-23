@@ -13,6 +13,7 @@ import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/fig
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { stepOf } from "../../mechanics/cage/steps.ts";
 import { trophyId } from "../../content/keys.ts";
 import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
 import { FIGHT_CLOSES, FIGHT_LINES } from "../dress.tsx";
@@ -32,6 +33,7 @@ import { miniName } from "../trays.tsx";
 import { bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
+import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
@@ -121,6 +123,8 @@ const keep = (page: Page, what: string): void => expect(broken(page), `${what} a
 
 /** The bar with everything in it a fight, or a page between fights, can hold. */
 const FIGHT_BAR: BarNeeds = { fight: true, trophies: 9, behind: true, owed: false, cells: false, map: true, out: true, used: true, variant: true, chapter: true };
+/** Every bonus of the pack a reward page offers for its prize money. */
+const BONUSES = Object.keys(game.content.cases).flatMap((id) => ((step) => (step?.judge.judge === "or-prize" ? [step.name] : []))(stepOf(game, id)));
 const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true, cells: true, map: true, out: false, used: false, variant: true, chapter: true };
 
 // ---- the bar ----------------------------------------------------------------------------------------------------
@@ -383,6 +387,14 @@ describe("the pages between fights on a phone", () => {
         const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
         keep(bonus, `the reward, ${cards} cards and a bonus`);
         expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
+        // Regression (seen on a phone, 2026-12-23): its name and its price stood side by side, and the price took all the
+        // room: the offer read "this room's 1 prize m", with no name.
+        const words = bonus.parts.find((x) => x.name === "bonus 1")!.r.w - BONUS_REST;
+        for (const name of BONUSES) {
+          const put = wrap(name, BONUS_PX, words);
+          expect(put.fits && put.lines <= 2, `${at(s)}: ${name} on ${put.lines} lines of ${words} px`).toBe(true);
+        }
+        expect(wrap("For 16 prize money", 11, words - 16).lines, `${at(s)}: the price`).toBe(1);
       }
       // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
       for (const trophies of [1, 2, NAN_DRAWS]) {
