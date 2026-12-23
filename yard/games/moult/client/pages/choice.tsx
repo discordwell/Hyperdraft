@@ -15,7 +15,7 @@ import { game } from "../../content/index.ts";
 import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
-import { cardFace, upgradesOf, withArt } from "../pack.tsx";
+import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
 import { Initial, Slip, nameOf } from "./entry.tsx";
 import { useTipOfWords } from "./meaning.tsx";
 import { isCut } from "./more.ts";
@@ -34,9 +34,10 @@ function saysOf(of: Told): string {
   return of.card !== undefined ? (cardFace(of.card.id)?.text ?? "") : of.text;
 }
 
-/** A card as it is, or made better so many times, its new words marked against what it was. */
-function faceAt(id: string, tier: number, from = tier): CardFace | null {
-  const plain = cardFace(id), at = (t: number): CardFace | null => (plain !== null && t > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain);
+type Relics = readonly string[];
+/** A card as it is with her relics, or made better so many times, its new words marked against what it was. */
+function faceAt(relics: Relics, id: string, tier: number, from = tier): CardFace | null {
+  const plain = cardFace(id), at = (t: number): CardFace | null => (plain === null ? null : underRelics((t > 0 ? upgradesOf(plain)?.[0] : undefined) ?? plain, relics).face);
   const face = at(tier), was = from === tier ? null : at(from);
   return face === null ? null : withArt(was === null ? face : { ...face, was: { text: was.text, cost: was.cost } });
 }
@@ -54,10 +55,10 @@ const Entered = (props: { readonly face: CardFace; readonly line?: string; reado
 );
 
 /** One thing of a trade: its sign and its words, or what it is. `did`: it is done, and `gone` if she has it no more. */
-export function Thing(props: { readonly of: Told; readonly phone: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
-  const { of, phone } = props, line = props.did === true ? of.done : of.text, gone = props.gone === true ? "" : undefined;
-  if (of.cards !== undefined && of.cards.length > 1) return <span className="m-term" data-of="cards"><b>{line}</b><span>{of.cards.map((c, i) => { const face = faceAt(c.id, c.to, c.from); return face !== null && <Entered key={i} face={face} mini={false} />; })}</span></span>;
-  const up = of.cards?.[0], face = up !== undefined ? faceAt(up.id, up.to, up.from) : of.card === undefined ? null : faceAt(of.card.id, of.card.tier);
+export function Thing(props: { readonly of: Told; readonly relics: Relics; readonly phone: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
+  const { of, phone, relics } = props, line = props.did === true ? of.done : of.text, gone = props.gone === true ? "" : undefined;
+  if (of.cards !== undefined && of.cards.length > 1) return <span className="m-term" data-of="cards"><b>{line}</b><span>{of.cards.map((c, i) => { const face = faceAt(relics, c.id, c.to, c.from); return face !== null && <Entered key={i} face={face} mini={false} />; })}</span></span>;
+  const up = of.cards?.[0], face = up !== undefined ? faceAt(relics, up.id, up.to, up.from) : of.card === undefined ? null : faceAt(relics, of.card.id, of.card.tier);
   if (face !== null) return <span className="m-term" data-of="card" data-gone={gone}><Entered face={face} line={line} mini={!phone} /></span>;
   const relic = of.relic === undefined ? undefined : game.content.relics[of.relic], jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
   if (relic !== undefined || jar !== undefined) {
@@ -83,7 +84,7 @@ export const Paraph = (): ReactNode => (
 const Sides = (props: { readonly children: (x: Told, side: "pays" | "gets") => ReactNode; readonly of: Pick<ChoiceAt, "pays" | "gets"> }): ReactNode =>
   (["pays", "gets"] as const).map((side) => props.of[side].length > 0 && <span key={side} className="m-terms" data-side={side}>{props.of[side].map((x) => props.children(x, side))}</span>);
 
-export function Choice(props: { readonly choice: ChoiceAt; readonly phone: boolean; /** It is the one she took, while the page is held for it. */ readonly picked: boolean }): ReactNode {
+export function Choice(props: { readonly choice: ChoiceAt; readonly relics: Relics; readonly phone: boolean; /** It is the one she took, while the page is held for it. */ readonly picked: boolean }): ReactNode {
   const { choice } = props, shut = choice.key === null;
   const tip = useTipOfWords([...choice.pays, ...choice.gets].map(saysOf).join(" "));
   return (
@@ -91,17 +92,17 @@ export function Choice(props: { readonly choice: ChoiceAt; readonly phone: boole
       <Slip />
       <Paraph />
       <span className="m-choice-says"><b>{choice.label}</b>{shut && choice.not !== null && <span className="m-not">{choice.not}</span>}</span>
-      <Sides of={choice}>{(x) => <Thing key={x.text} of={x} phone={props.phone} />}</Sides>
+      <Sides of={choice}>{(x) => <Thing key={x.text} of={x} relics={props.relics} phone={props.phone} />}</Sides>
     </ActionButton>
   );
 }
 
 /** The choice she made, once it is done. */
-export const Chosen = (props: { readonly came: CameAt; readonly phone: boolean }): ReactNode => (
+export const Chosen = (props: { readonly came: CameAt; readonly relics: Relics; readonly phone: boolean }): ReactNode => (
   <div className="m-choice" data-chosen="">
     <Paraph />
     <span className="m-choice-says"><b>{props.came.label}</b></span>
-    <Sides of={props.came}>{(x, side) => <Thing key={x.done} of={x} phone={props.phone} did gone={isCut(x, side === "pays")} />}</Sides>
+    <Sides of={props.came}>{(x, side) => <Thing key={x.done} of={x} relics={props.relics} phone={props.phone} did gone={isCut(x, side === "pays")} />}</Sides>
   </div>
 );
 
