@@ -11,6 +11,8 @@ const ORDER = ["attack", "skill", "habit", "junk"];
 type Owned = CardFaceView & { readonly uid: number };
 
 const likeness = (c: CardFaceView): string => `${c.card} ${c.tier} ${c.cost} ${c.text}`;
+/** The control that lays a card at a rest beside what it becomes. */
+export const seeBetter = (uid: number): string => `better:${uid}`;
 /** The card whose place in the piles this one shares: the first like it. */
 export const pileOf = (deck: readonly CardFaceView[], uid: number): number => {
   const uidOf = (c: CardFaceView): number => (c as Owned).uid;

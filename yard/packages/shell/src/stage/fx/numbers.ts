@@ -17,6 +17,8 @@ export type NumberDrawn = { readonly of: NumberOf; readonly n: number; readonly 
 export type NumberLook = {
   /** How long a number stands at least, ms at Normal. */
   readonly stands: number;
+  /** How long after what Block held of a blow (a `hit`'s `held`) what went through is said, ms at Normal. Absent: with it. */
+  readonly then?: number;
   /** Where a number stands, in design px, given where those that stand still are; null for none. */
   readonly place: (said: NumberSaid, taken: readonly Rect[]) => Rect | null;
   readonly Draw: ComponentType<NumberDrawn>;

@@ -37,7 +37,7 @@ import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
-import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, wallBeside, works } from "./ops/counts.ts";
+import { countOf, guardsNow, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
@@ -478,13 +478,13 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
         });
       return;
     }
-    const mend = wall.byWall === true && !wallBeside(c, r.data, w) ? 0 : sizeAt(t, wall.mend, tier);
+    const mend = sizeAt(t, wall.mend, tier);
     w.health += mend;
     if (w.flat) {
       w.flat = false;
       port.emit("stood", w.health, { card: w.uid, block: w.at });
     } else if (mend > 0) port.emit("mended", mend, { card: w.uid, block: w.at });
-    if (wall.guards === true && mend > 0) port.guard(mend);
+    if (mend > 0 && guardsNow(c, r.data, w)) port.guard(mend);
   };
 
   /**

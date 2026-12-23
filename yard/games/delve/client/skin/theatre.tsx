@@ -16,12 +16,14 @@ import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
+import { OVER_ROW, rowOf } from "../plan.ts";
 import { FightStage } from "./stage.ts";
 import { onPointed } from "./pointed.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
 import { cached, type Raster } from "./voxels.ts";
+import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
@@ -48,8 +50,8 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, and The King's hall. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "king";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, and The King's hall. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -279,15 +281,40 @@ export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms;
     const of = (i: number, glow: Glow): Glow => out.includes(String(i)) ? "out" : glow;
     return (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, [of(0, glow), of(1, glow), of(2, glow)], day)) as [Painting, Painting];
   }, [place, left, pitch, foot, out, day]);
-  // Painted when a room first answers, and kept: the next answers show its own part of the same painting.
+  return <Answers scene="rest" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
+}
+
+/** A place in three parts side by side, in shares of its page's width: as it is `lit`, and over the part `up` the same place `bright`. */
+function Answers({ scene, place, left, pitch, up, lit, bright }: { readonly scene: Scene; readonly place: Place; readonly left: number; readonly pitch: number; readonly up: number | null; readonly lit: Painting; readonly bright: Painting }) {
+  // Painted when a part first answers, and kept: the next answers show its own part of the same painting.
   const answered = useRef(false);
   if (up !== null) answered.current = true;
   const at = (n: number): string => `${(100*(left+n*pitch)).toFixed(2)}%`;
   const shows = up === null ? "none" : `linear-gradient(to right, transparent ${at(up-.05)}, #000 ${at(up+.05)}, #000 ${at(up+.95)}, transparent ${at(up+1.05)})`;
   return <>
-    <Behind scene="rest" place={place} paints={lit} />
-    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene="rest" paints={bright} /></div>}
+    <Behind scene={scene} place={place} paints={lit} />
+    {answered.current && <div data-up={up ?? undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1, visibility: up === null ? "hidden" : "visible", maskImage: shows }}><Scenery scene={scene} paints={bright} /></div>}
   </>;
+}
+
+const stops = cached(8, key => wayside(...JSON.parse(key) as Parameters<typeof wayside>));
+/** Paints how a place of an event may stand once a choice there is taken, on a page `w` by `h` px once that stands still: it is not waited for at the press. */
+export function useStopAhead(stop: Stop, place: Place, { left, pitch, foot }: Rooms, w: number, h: number, ways: readonly (readonly [took: number, how: How])[]) {
+  const key = JSON.stringify(ways);
+  useEffect(() => {
+    const wide = texelsAcross(w, h), waits = ways.map(([took, how], i) => setTimeout(() => surface(stops(JSON.stringify([stop, place, wide, ROWS, inTexels({ left, pitch, foot }, wide, ROWS), LIT, took, how]))), 400+250*i));
+    return () => waits.forEach(clearTimeout);
+  }, [stop, place, left, pitch, foot, w, h, key]);
+}
+
+/** An event's place (wayside.ts), its spots as `Bunkhouse`'s rooms: `out`, those that can't be had now; `took`, the one she has had, and `how` it went. */
+export function Wayside(props: { readonly stop: Stop; readonly place: Place; readonly rooms: Rooms; readonly out: readonly number[]; readonly up: number | null; readonly took: number | null; readonly how: How }) {
+  const { stop, place, rooms: { left, pitch, foot }, up, took, how } = props, out = props.out.join();
+  const [lit, bright] = useMemo(() => (["lit", "up"] as const).map((glow): Painting => {
+    const glows = [0, 1, 2].map(i => out.includes(String(i)) ? "out" : glow) as unknown as Glows;
+    return (w, h) => stops(JSON.stringify([stop, place, w, h, inTexels({ left, pitch, foot }, w, h), glows, took, how]));
+  }) as [Painting, Painting], [stop, place, left, pitch, foot, out, took, how]);
+  return <Answers scene="event" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
 }
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
@@ -310,8 +337,21 @@ export function Theatre(props: StageProps) {
     let gpu = batch(gl);
     const { clock, replay, table } = latest.current;
     const stage = new FightStage(clock, replay, table, latest.current.scene);
-    let active = true, shown = "";
+    let active = true, shown = "", dusty = false;
     let facts: StageProbe;
+    /** What jumps off the blocks, on the page's picture over them (course.tsx), and that picture empty again after it. */
+    function dust() {
+      if (!stage.dusty() && !dusty) return;
+      const over = document.querySelector<HTMLCanvasElement>("canvas[data-row-dust]")?.getContext("2d") ?? null, { scene } = latest.current, unit = unitOf(scene.rect), top = rowOf(scene)-OVER_ROW.up*unit;
+      dusty = stage.dusty();
+      if (over === null) return;
+      over.clearRect(0, 0, over.canvas.width, over.canvas.height);
+      over.imageSmoothingEnabled = false;
+      if (dusty) stage.dust((image, x, y, w, h, alpha = 1) => {
+        over.globalAlpha = alpha;
+        over.drawImage(image, x/unit, (y-top)/unit, w/unit, h/unit);
+      });
+    }
     function draw() {
       end.drew();
       const p = latest.current, { w, h } = p.scene.rect;
@@ -326,6 +366,7 @@ export function Theatre(props: StageProps) {
         over.drawImage(image, x/unit, y/unit, w/unit, h/unit);
       });
       gpu.flush();
+      dust();
       carry();
       facts = drawn.facts;
       const her = facts.figures.find(f => f.id === HERO);
@@ -456,7 +497,7 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
 }
 
 /** The one large button of the title: the first of them, a block of WORK's yellow, and the others smaller (2026-12-23, as asked). */
-const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
+export const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
 export const firstStyle = (phone: boolean): string => `
   ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
   ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}

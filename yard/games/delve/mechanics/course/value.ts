@@ -30,7 +30,7 @@ import { moveHit } from "./foes/hits.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, isLight, isOtherWall, lightStands, onCourse, rise, wallBeside, works as isWorking } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -406,7 +406,7 @@ function workYield(r: Reading, thing: Built, n: number): number {
   for (const op of data.ops) y += opYield(op, n, thing, r);
   // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
   // only up to the hits that come.
-  if (data.wall !== undefined && (data.wall.byWall !== true || wallBeside(r.c, r.data, thing))) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (data.wall.guards === true ? 2 : 1), r.b.threat);
+  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 

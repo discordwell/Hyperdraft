@@ -72,11 +72,11 @@ export const mourner: Build = (kit) => {
     times(4, (i) => hand.plume(["#cddaf6", 0.42, 0.2, 0.16], 1, [-3, 1.2 - i, (i - 1.5) * 1, 1], [-8, 1.6 - i * 1.7, (i - 1.5) * 1.3, 0.8], [-13 + i, -1 - i * 2.2, (i - 1.5) * 1.3, 0]));
     return { arm, fore, hand, side };
   });
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const grief = clamp(tell("flame") / 8), burning = ramp(tell("flame"), 0, 4), fallen = tell("fallen"), wail = move === 2 ? strike : 0, rock = sin(time * 0.95);
     const lift = clamp(0.62 * burning + 0.3 * grief + 0.8 * strike + 0.25 * wind);
-    kit.lamps[FACE] = (0.55 + 0.7 * burning + 0.8 * grief + 0.5 * strike) * (1 + 0.05 * sin(time * 6) * burning) * (1 - 0.8 * fallen);
-    kit.lamps[GAZE] = (0.35 + 0.65 * burning + 0.5 * strike) * (1 - fallen);
+    kit.lamps[FACE] = (0.55 + 0.7 * burning + 0.8 * grief + 0.5 * flares) * (1 + 0.05 * sin(time * 6) * burning) * (1 - 0.8 * fallen);
+    kit.lamps[GAZE] = (0.35 + 0.65 * burning + 0.5 * flares) * (1 - fallen);
     beads.rotation.set(-0.5 * lift, 0, -0.5 * wail + 0.05 * sin(time * 1.4) + 0.12 * rock);
     beads.scale.y = 1 - 0.82 * lift;
     beads.position.y = 20 + 1.6 * lift;
