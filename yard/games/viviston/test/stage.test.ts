@@ -1154,6 +1154,21 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
   stage.dispose();
 });
 
+// What the Successor had taken was to be seen nowhere (2026-12-23).
+test("the wreck that the Successor takes goes to it in the play of the turn, and hangs there after, though it is caught", async () => {
+  const s0 = board({ hand: ["palm:20"], deck: ["palm:20", "palm:20"], foes: ["relief", { kind: "picket", hull: 5 }, "monitor"], on: { a0: "f2" }, turn: 2 }), stage = up(), hang = (s: ReturnType<typeof board>): readonly string[] => (stage as unknown as { takers(v: Fight): readonly { id: string; load: unknown }[] }).takers(s as unknown as Fight).filter((t) => t.load !== null).map((t) => t.id);
+  await lies(stage, s0);
+  expect(hang(s0)).toEqual([]);
+  const it = step(K, s0, "end"), s = it.state;
+  stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: { n: 1, key: "end", events: it.events as readonly Ev[] }, clock: () => null, legal: new Set(keys(K, s)) });
+  for (let i = 1; i < 90; i++) frame?.(1000 + 100 * i);
+  const seen = (stage as unknown as { view: Fight }).view.foes.find((f) => f.id === "f1") as unknown as { has: readonly unknown[] };
+  expect([seen.has.length, hang(s)]).toEqual([1, ["f1"]]);
+  const held = step(K, s, `grab:${s.arms.find((a) => a.on === null && a.grip === 20)!.id}:f1`).state;
+  expect([rules.caught(held as unknown as Fight, held.foes[0] as never), hang(held)]).toEqual([true, ["f1"]]);
+  stage.dispose();
+});
+
 test("a hand that can hold nothing says that it is this hand, and shows one that can", () => {
   const s = board({ hand: ["bootScraper", "palm"], foes: ["picket"], wounds: { 2: 5 }, turn: 2 }) as unknown as Fight;
   expect(rules.refuses(s, "a0", "w2")).toEqual({ text: "This hand holds nothing. It only hits.", light: ["a1"] });
