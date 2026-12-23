@@ -40,7 +40,7 @@ import { useCutFoot } from "../listed.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
-import { Crusher, DARK, OPEN_REMOVAL, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
+import { Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { dearAttrs } from "../no.ts";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
@@ -627,7 +627,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
             return (
               <div key={c.slot.card.card} data-zone="own" style={{ ...placed(wares.own[i]!), ...unlit }}>
-                <CardForGold face={c.slot.card} uid={3100 + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
+                <CardForGold face={c.slot.card} uid={OWN_UID + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
               </div>
             );
           })}

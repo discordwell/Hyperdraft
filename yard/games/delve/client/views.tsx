@@ -97,6 +97,7 @@ import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader, inFrame } from "./phone/views.tsx";
@@ -1177,7 +1178,7 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock }) {
   const { size, stock } = props;
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
+  const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.

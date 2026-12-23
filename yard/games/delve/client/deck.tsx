@@ -4,7 +4,7 @@
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import type { CardView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, Observation } from "../../../packages/core/src/index.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -32,12 +32,12 @@ function Kind(props: { readonly each: Each; readonly o: Observation }) {
   );
 }
 
-/** The card pointed at in a list, large, in the place the list has for it; `line`: what its page says of it. */
-export function CardPane(props: { readonly card: CardView; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
-  const { card: c } = props, box = useDesignBox(), size = paneFace({ w: box?.size.w ?? 1024, h: (box?.size.h ?? 768) - BAR });
+/** The card pointed at in a list, large, in the place the list has for it; `uid`: what it is drawn by, where it is none of the deck's; `line`: what its page says of it. */
+export function CardPane(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
+  const { card: c, uid } = props, box = useDesignBox(), size = paneFace({ w: box?.size.w ?? 1024, h: (box?.size.h ?? 768) - BAR });
   return (
-    <div data-card-pane={c.uid} aria-hidden="true" className="col" style={{ position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: 14, gap: 10, alignItems: "center", ...props.style }}>
-      <PaneFace faced={faceOf(c, c.uid, props.o)} tier={c.tier} size={size} />
+    <div data-card-pane={uid} aria-hidden="true" className="col" style={{ position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: 14, gap: 10, alignItems: "center", ...props.style }}>
+      <PaneFace faced={faceOf(c, uid, props.o)} tier={c.tier} size={size} />
       {props.line !== undefined && <span data-words="rules" style={{ maxWidth: size.w, fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center", textWrap: "balance" }}>{props.line}</span>}
     </div>
   );
@@ -74,7 +74,7 @@ function Kinds(props: { readonly cards: readonly CardView[]; readonly o: Observa
         ))}
       </div>
       {over !== null &&
-        createPortal(<CardPane card={over.card} o={o} style={{ right: "calc(100% + 24px)", top: "50%", transform: "translateY(-50%)" }} />, over.by)}
+        createPortal(<CardPane card={over.card} uid={over.card.uid as unknown as number} o={o} style={{ right: "calc(100% + 24px)", top: "50%", transform: "translateY(-50%)" }} />, over.by)}
     </>
   );
 }

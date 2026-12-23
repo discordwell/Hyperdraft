@@ -46,7 +46,6 @@ import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
-import { useSaid } from "./phone/words.tsx";
 import { noOf, sayNo } from "./no.ts";
 import { useMoves } from "./refused.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
@@ -336,6 +335,8 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
 
 /** The uids her first shelf's cards are drawn under. */
 const WARE_UID = 3000;
+/** What her own two for gold are drawn by. */
+export const OWN_UID = 3100;
 
 /** The cards that came into the pack on this visit since the page opened. */
 export function useCame(s: Stall): ReadonlySet<number> {
@@ -452,7 +453,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const shown = lit.as === "lit" ? inMetal(c.slot.card, held!.card.tier, props.o) : c.slot.card;
   const uid = WARE_UID + c.index;
   const f = faceOf(shown, uid, props.o);
-  const tip = useSaid({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
+  const tip = useListed({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
   const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
   const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
@@ -605,7 +606,7 @@ export function PackStrip(props: { readonly change?: Change | undefined; readonl
         attrs={{ "data-tip-through": "", "data-pack-card": uids.join(" "), ...(props.lit ? { "data-lit": "lit" } : {}), ...(props.came ? { "data-came": "" } : {}), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
         style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
       >
-        <Strip card={card} o={props.o} rarity narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: "0 4px", gap: 2 }} /> : null} />
+        <Strip card={card} o={props.o} rarity narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: 0, background: "none", clipPath: "none", gap: 2 }} /> : null} />
       </UiButton>
     </Peekable>
   );
@@ -735,7 +736,19 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
   const list = useRef<HTMLDivElement>(null);
-  const [over, setOver] = useState<PackCard | null>(null);
+  // The card pointed at, of the pack's or of hers: it stands large between the two while it is there.
+  const [over, setOver] = useState<number | null>(null);
+  const point = (uid: number) => ({ onPointerEnter: () => setOver(uid), onFocus: () => setOver(uid) }), leave = { onPointerLeave: () => setOver(null), onBlur: () => setOver(null) };
+  const pack = packKinds(s, o);
+  const own = s.own.map((c) => {
+    const k = c.slot.sold ? null : s.buy(c.slot.card.card), stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
+    return { ...c, uid: OWN_UID + c.index, k, stock, line: stockLine(stock, c.slot.price, s.gold) };
+  });
+  const large = over === null ? undefined : [
+    ...pack.map(({ c }) => ({ card: c.card, uid: c.uid, line: worthLine(c.worth) })),
+    ...s.first.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: WARE_UID + c.index, line: tradeLine(c.slot, s.starter) }])),
+    ...own.flatMap((c) => (c.slot.sold ? [] : [{ card: c.slot.card, uid: c.uid, line: c.line }])),
+  ].find(({ uid }) => uid === over);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   const shut = { inert: under, "aria-hidden": under ? true : undefined } as const;
@@ -752,7 +765,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         <UnderCart cart={l.cart} h={props.box.size.h - BAR} />
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
-            <div key={c.slot.card.card} style={placed(l.first[i]!)}>
+            <div key={c.slot.card.card} {...point(WARE_UID + c.index)} {...leave} style={placed(l.first[i]!)}>
               <TradeWare c={c} s={s} o={o} held={t.lights} size={l.ware} clear={t.asked} ask={t.ask} {...t.hers(c.slot.card.card)} />
             </div>
           ))}
@@ -762,15 +775,11 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
             <span style={{ position: "absolute", left: l.own[0]!.x, top: l.own[0]!.y - CAPTION, width: l.own.at(-1)!.x + l.ware.w - l.own[0]!.x, display: "grid", justifyItems: "center" }}>
               <Caption of="data-own-caption" text="Only at a stall" line="Cards no fight gives you. Any deck can use them." />
             </span>
-            {s.own.map((c, i) => {
-              const k = c.slot.sold ? null : s.buy(c.slot.card.card);
-              const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
-              return (
-                <div key={c.slot.card.card} style={placed(l.own[i]!)}>
-                  <CardForGold face={c.slot.card} uid={3100 + c.index} k={k} o={o} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.ware} />
-                </div>
-              );
-            })}
+            {own.map(({ slot, uid, k, stock, line }, i) => (
+              <div key={slot.card.card} {...point(uid)} {...leave} style={placed(l.own[i]!)}>
+                <CardForGold face={slot.card} uid={uid} k={k} o={o} price={slot.price} zone="shop" line={line} stock={stock} size={l.ware} />
+              </div>
+            ))}
           </div>
         )}
         {s.fence.relics.length > 0 && (
@@ -797,16 +806,16 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
         {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
-          <div ref={list} data-zone={ZONE.hand} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
-            {packKinds(s, o).map((k) => (
-              <div key={k.c.uid} onPointerEnter={() => setOver(k.c)} onFocus={() => setOver(k.c)} style={{ minWidth: 0 }}>
+          <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+            {pack.map((k) => (
+              <div key={k.c.uid} {...point(k.c.uid)} style={{ minWidth: 0 }}>
                 <PackStrip of={k} o={o} came={k.uids.some((uid) => came.has(uid))} held={held?.uid === k.c.uid} lift={lift(k.c.uid)} {...t.mine(k.c.uid)} />
               </div>
             ))}
           </div>
           <ScrollMore list={list} name="pack" bare />
         </div>
-        {over !== null && held === null && !under && <CardPane card={over.card} o={o} line={worthLine(over.worth)} style={{ right: "calc(100% + 16px)", top: PAD }} />}
+        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={{ right: "calc(100% + 16px)", top: PAD }} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}

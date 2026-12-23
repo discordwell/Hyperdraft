@@ -89,7 +89,7 @@ export function changed(today: Told, raised: Told): readonly Say[] {
 function Says(props: { readonly says: readonly Say[]; readonly done?: boolean }) {
   const says = props.done === true ? props.says.filter((s) => s.is !== "today") : props.says;
   return says.map(({ words, is, strong }, i) => {
-    const terms = <Words text={words.trimStart()} />, said = strong ? <b>{terms}</b> : terms, gap = /^\s/.test(words) ? " " : "";
+    const terms = <Words text={words.trimStart()} way="mark" />, said = strong ? <b>{terms}</b> : terms, gap = /^\s/.test(words) ? " " : "";
     if (is === "both" || props.done === true) return <span key={i}>{gap}{said}</span>;
     const next = says[i + 1]?.is === "raised", after = says[i - 1]?.is === "today";
     if (is === "raised") return <span key={i}>{after ? <span aria-hidden="true">→</span> : gap}<mark className="card-new">{said}</mark></span>;
@@ -108,14 +108,15 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
   const says = props.says ?? changed(face, face), pic = stripPic(narrow);
   const words = (
-    // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned.
+    // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned. None
+    // opens as the pointer passes: at 1024 wide the words of "last foe" lay over three cards of the pack (2026-12-23). They open in the words a right click or a finger's hold keeps.
     <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: STRIP.words, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
       {props.done === true && <span aria-hidden="true" style={{ gridArea: "1/1", visibility: "hidden" }}><Says says={says} /></span>}
       <span style={{ gridArea: "1/1" }}><Says says={says} done={props.done === true} /></span>
     </span>
   );
   return (
-    <span data-strip={c.card} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
+    <span data-strip={c.card} style={{ display: "flex", flexDirection: narrow ? "column" : "row", width: "100%", height: "100%", minHeight: STRIP.least, boxSizing: "border-box", background: props.dim === true ? "color-mix(in srgb, var(--paper) 66%, var(--board))" : "var(--paper)", color: "var(--on-paper)", borderWidth: "var(--stroke)", borderStyle: "solid", borderColor: "var(--card-frame)", borderRadius: 8, overflow: "hidden", textAlign: "left", letterSpacing: "normal", ...cardFrame(c.tier), ...props.style }}>
       <span style={{ display: "flex", flex: narrow ? "none" : "1 1 0", minWidth: 0 }}>
         <span style={{ position: "relative", flex: "none", width: pic.w, minHeight: pic.h, background: "var(--board)", overflow: "hidden" }}>
           <span style={{ display: "grid", placeItems: "center", height: pic.h, ...(props.dim === true ? { opacity: 0.6 } : {}) }}>

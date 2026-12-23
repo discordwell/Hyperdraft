@@ -49,7 +49,7 @@ export function eachForFire(o: DelveObs, out: readonly (Going & { readonly key: 
 }
 
 /** How the opened deck lies on a desk (the shell's `listLay`): no card smaller than a list's (listed.tsx `LISTED`), the count of a kind hung over its top, and the one pointed at as large as there is room for beside them. */
-const DECK_LIST: ListSizes = { listed: { least: LISTED.w, most: 200 }, large: { least: 200, most: 264 }, tall: LISTED.h / LISTED.w, apart: { x: 16, y: ALIKE_H + 4 }, between: 0, aside: 32 };
+const DECK_LIST: ListSizes = { listed: { least: LISTED.w, most: 200 }, large: { least: 200, most: 264 }, tall: LISTED.h / LISTED.w, apart: { x: 16, y: ALIKE_H + 4 }, ends: 14, between: 0, aside: 32 };
 
 /** The gold a removal costs, as the wares' prices are drawn. */
 export const GoldPrice = (props: { readonly n: number }) => (
