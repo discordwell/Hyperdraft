@@ -232,7 +232,8 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
   [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
-  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span) { font-size: 16px; }
+  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
+  [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
 }
 [data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
 @media (min-width: 1600px) {

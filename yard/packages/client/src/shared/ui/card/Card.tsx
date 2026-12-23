@@ -218,11 +218,11 @@ type NameStep = { readonly px: number; readonly wrap: boolean };
  * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
  * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
  */
-function nameSteps(narrow: boolean, words: boolean, tall: boolean): readonly NameStep[] {
+function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
-  // Where there is height for it, two lines at the least size read come before anything smaller.
-  const read = tall && words ? two([READ]) : [];
+  // Where there is height for it, two lines at the least size read come before anything smaller, on a face not seen larger than it is drawn.
+  const read = tall && words && 15 * scale < READ ? two([READ]) : [];
   if (narrow) return [...one([16]), ...read, ...one([15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
   return [...one([18, 16]), ...read, ...one([15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
@@ -315,7 +315,7 @@ export function Card(props: CardProps) {
   const nameWords = f.name.trim().split(" ");
   const tall = h >= TALL && props.textFloor === undefined;
   const scale = props.scale ?? 1;
-  const names = nameSteps(narrow, nameWords.length > 1, tall);
+  const names = nameSteps(narrow, nameWords.length > 1, tall, scale);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: { name: 0, text: 0 } });
   const fonts = useFontsIn();
   const paired = props.paired === true;
