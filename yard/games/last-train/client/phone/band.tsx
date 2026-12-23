@@ -9,7 +9,7 @@ import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { RulesText, useFlying } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardOf, CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
@@ -50,7 +50,8 @@ const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
  * A hand card's tab, a ticket lying on its side: its cost in a disc, its name, whole, and what it gives played; at its
  * right the stub, in the paint of its carriage, with what that gives. Regressions: (last-train-phone verify r1, zoom.mjs)
  * the cost was bone on the gauge's bone face, and no cost could be read on a phone, neither on a tab nor on the sheet;
- * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each.
+ * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
+ * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
 export function Tab(props: CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting }) {
   const { card, up } = props;
@@ -58,6 +59,7 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
   const { px, lines, over } = props.written;
   const { w, h } = props.spot;
   const no = !props.playable;
+  const flying = useFlying(face.uid);
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
   const [plays, couples] = signRows(face.marks ?? []);
@@ -70,7 +72,7 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
   const ink = parts === null ? "var(--game-ink-plum-deep)" : "var(--on-card)";
   const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   return (
-    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(flying ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
