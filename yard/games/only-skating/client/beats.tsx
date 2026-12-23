@@ -776,7 +776,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     if (cue.t === "event") return eventBeats(cue, at);
-    if (cue.t === "panel") return panelBeats(cue);
+    if (cue.t === "panel") return panelBeats(cue, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
