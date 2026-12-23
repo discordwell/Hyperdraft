@@ -115,8 +115,6 @@ export default defineGame<McBoard>({
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
-  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
   ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
