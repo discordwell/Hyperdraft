@@ -90,6 +90,10 @@ export function progressSteps(progress: CaseProgress): readonly StepState[] {
   return out;
 }
 
+/** How many steps of the case have been filled, the optional one with them ("plus 3 for each filled step"); one passed over is not. */
+export const stepsFilled = (progress: CaseProgress): number =>
+  progressSteps(progress).filter((s) => s.filled && s.over !== true).length + (progress.optional?.filled === true ? 1 : 0);
+
 /**
  * Rule 183: the open beat is the first whose steps have not all filled, since
  * the next opens only when they have; -1 once every step has. Reads the state,
@@ -109,7 +113,7 @@ export function openSteps(progress: CaseProgress): StepState[] {
  * fall of an elite or a boss. Null for a beat before the last, a case that goes on without him, and a game without the rule.
  */
 export function endsWith(content: Content, id: CaseId, beats: readonly { readonly steps: readonly { readonly key: StepKey; readonly def: StepDef }[] }[], beat: number): StepKey | null {
-  if (content.fallEndsCase !== true || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
+  if (content.fallEndsCase !== true || content.dealRules?.everybodyGetsUp !== undefined || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
   const his = beats[beat]?.steps.find(({ def: { goals } }) => {
     const [goal] = goals;
     if (goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string") return false;

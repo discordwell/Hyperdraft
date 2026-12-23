@@ -38,6 +38,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
+import { Draft } from "./Draft.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
@@ -297,6 +298,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
+  if (choice.choice !== "thing" && choice.draft !== undefined) return <Draft key={`${choice.choice}.${choice.draft.after}`} obs={obs} choice={choice} after={choice.draft.after} frame={props.frame} />;
   const r = snap.receipt;
   const act = obs.run.act;
   const taken = new Set<string>();

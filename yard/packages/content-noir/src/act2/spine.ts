@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@ya
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -59,9 +59,16 @@ export const sectionFour: CaseDef = {
 
 const OLD_WORKINGS = wayId("old_workings");
 const deepHeading: Place = { plate: "bg/case/down_number_nine", mirror: false, ways: [{ id: OLD_WORKINGS, at: { x: 0.02, lift: 0.12 } }] };
+const THE_CAGE_GOES_UP = stepKey("up_before_the_shift_change");
 const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 
+/** The most health each man who comes up is worth. */
+const A_MAN = 2;
+
 /**
+ * They are the men who never came up, and one more comes out of the dark every turn: each of them on his feet when the
+ * cage goes up is home, so whoever you put down is one you leave there.
+ *
  * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
  * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
  * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
@@ -69,6 +76,7 @@ const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
+  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
   opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
   people: [{ who: NELL, at: 0.06 }],
@@ -94,7 +102,7 @@ export const downNumberNine: CaseDef = {
       step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
       step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
     ),
-    together(step("up_before_the_shift_change", "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
+    together(step(THE_CAGE_GOES_UP, "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
   ],
   optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
   rival: null, onClose: [], followUps: [],

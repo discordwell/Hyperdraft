@@ -10,6 +10,7 @@ import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
+import { dealRule } from "../content.ts";
 import { isAbout, nobodyComes, runStatics } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
@@ -35,10 +36,15 @@ export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   return best;
 }
 
-/** A step as this setting asks it (SymbolsGoal `hardCount`). */
-export function asked<S extends { readonly goals: StepGoals }>(step: S, difficulty: RunState["difficulty"]): S {
-  if (!step.goals.some((g) => g.goal === "symbols" && g.hardCount !== undefined)) return step;
-  const goals = step.goals.map((g) => (g.goal === "symbols" ? { goal: g.goal, accepts: g.accepts, count: (difficulty === "hard" ? g.hardCount : undefined) ?? g.count } : g)) as unknown as StepGoals;
+/** A step as this setting asks it (SymbolsGoal `hardCount`), and as the run's deal does (content `DealRules` stepsAsk). */
+export function asked<S extends { readonly goals: StepGoals }>(game: Game, step: S, difficulty: RunState["difficulty"]): S {
+  const part = dealRule(game, "stepsAsk");
+  if (!step.goals.some((g) => g.goal === "symbols" && (g.hardCount !== undefined || part !== undefined))) return step;
+  const count = (g: SymbolsGoal): number => {
+    const n = (difficulty === "hard" ? g.hardCount : undefined) ?? g.count;
+    return part === undefined || n < 2 ? n : mulBpsCeil(n, part);
+  };
+  const goals = step.goals.map((g) => (g.goal === "symbols" ? { goal: g.goal, accepts: g.accepts, count: count(g) } : g)) as unknown as StepGoals;
   return { ...step, goals };
 }
 
@@ -71,8 +77,8 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const plain = caseDef(game.content, caseId);
-  const own = caseSteps(plain).some((s) => asked(s, run.difficulty) !== s);
-  const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
+  const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
+  const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = heldOff(game, run, later === 0 ? def : { ...def, waves: def.waves.map((w) => (w.onItsTurn === true ? w : { ...w, turn: shiftedTurn(w.turn, later) })) });
