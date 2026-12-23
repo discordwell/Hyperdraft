@@ -139,15 +139,15 @@ const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(
 /** Whether its own ships say what it is: a fight she can take now. */
 const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
 /** How wide and high its mark is, where so many ships of its own lie round it. */
-const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : reach(kind, size); };
+const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : /* another ship than the Harrow lies beside its badge */ kind === "boss" && ships > 0 ? [size, size] : reach(kind, size); };
 /** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
 const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
 /** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
 const CALLS = "lookThree";
 /** How wide the ring round it is, from its middle. */
 const CALLED = 29;
-/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act. */
-const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : open || kind === "boss" ? foes : []); };
+/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act, but for the Harrow, which is its own stop. */
+const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? (peopleOf(foes[0]?.id ?? "") === "melk" ? [] : foes) : open ? foes : []); };
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
