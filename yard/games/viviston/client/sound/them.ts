@@ -25,6 +25,8 @@ function shield(b: Bench, note: Points, beat: Points, loud: Points, to: AudioNod
 /** Their shield gives out in her grip: it is asked for more than it has, and goes. */
 const spent = (b: Bench, until: number, out: AudioNode): void => shield(b, [[0.06, 96], [until - 0.4, 132], [until, 71]], [[0.06, 8], [until - 0.4, 27], [until, 0]], [[0.06, 0], [0.2, 0.3], [until - 0.35, 0.46], [until, 0]], out);
 
+/** A blow so hard that for a moment nothing is heard after it; then what it broke comes apart. */
+const stunned = (b: Bench, out: AudioNode): GainNode => { const g = b.gain(1, out); line(g.gain, [[0, 1], [0.045, 1], [0.062, 0], [0.12, 0], [0.13, 1]]); return g; };
 /** What a wrist of hers answers with: long, dark, and close. */
 export const near = (b: Bench, wetness: number, out: AudioNode): GainNode => {
   const g = b.gain(1, out);
@@ -126,7 +128,7 @@ const MELK = {
   "hull.melk": {
     bus: "effects", takes: 1, ms: 3900, level: -2,
     draw: (b, take, out) => {
-      const g = near(b, 0.35, out), hard = b.strain(2, g);
+      const g = near(b, 0.35, stunned(b, out)), hard = b.strain(2, g);
       thud(b, 0, 176, 40, 0.42, 1, hard);
       gust(b, [[0, 0], [0.003, 0.8], [0.05, 0.3], [0.2, 0]], "lowpass", [[0, 2400], [0.2, 420]], 0.6, hard);
       grind(b, [[0.04, 104], [0.5, 86], [1.35, 44]], [[0.04, 0], [0.09, 1], [0.7, 0.8], [1.35, 0]], hard);
@@ -249,7 +251,7 @@ const BITAXI = {
   "hull.bitaxi": {
     bus: "effects", takes: 1, ms: 3900, level: -1,
     draw: (b, take, out) => {
-      const g = near(b, 0.4, out), hard = b.strain(1.6, g);
+      const g = near(b, 0.4, stunned(b, out)), hard = b.strain(1.6, g);
       thud(b, 0, 190, 52, 0.36, 1, hard);
       for (let i = 0; i < 13; i++) tock(b, 0.01 + 1.15 * (i / 13) ** 1.5 + b.between(0, 0.04), 620 * 0.9 ** i * b.between(0.9, 1.1), 1 - i * 0.045, i < 5 ? hard : g);
       grains(b, 0.02, 1.5, 44, 420, 1700, 0.7, g, 1.7, 0.018);
