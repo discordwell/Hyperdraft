@@ -176,7 +176,7 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, fo
       continue;
     }
     // His boots, one for each step he goes (skin/theatre.tsx `GOES`).
-    if (p.pose === LEAVES) out.push({ sound: "foe.runs", after: (p.after ?? 0) + Math.round((p.ms ?? 0) * 0.27), rate: 0.7 });
+    if (p.pose === LEAVES) out.push({ sound: "foe.runs", after: (p.after ?? 0) + Math.round((p.ms ?? 0) * 0.18), rate: 0.7 });
     if (isFive(p.pose)) out.push({ sound: p.pose, after: p.after ?? 0, dip: 10 });
     else if (p.who === HERO && p.pose !== "five_over") out.push(...trickAsks(trickFor(p.pose), p.ms ?? trickFor(p.pose).ms, p.after ?? 0));
   }

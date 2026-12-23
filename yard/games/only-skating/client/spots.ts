@@ -54,7 +54,7 @@ export const SPOTS = {
   // ---- Act 1, Holy Ground.
 
   // The foot of the longest stair in the city, straight up out of the picture; a pram left at the bottom of it.
-  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, near: { x: 0.385, y: 0.37 }, moves: ["helmets"] },
+  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, near: { x: 0.385, y: 0.37 }, moves: ["helmets", "pram"] },
   // A handbell on every tenth step.
   "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: { x: 0.413, y: 0.2 }, near: { x: 0.385, y: 0.37 }, moves: ["bell"] },
   // The Wrights have leaned a row of cart wheels against it.
@@ -136,20 +136,20 @@ export const SPOTS = {
   // An army's washing-up, stood up as high as a house.
   pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the rim of the sink", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .378, y: .38, size: .88 }, near: { x: .378, y: .38, size: .75 }, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
-  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: .3545, y: .27, size: .66 }, near: { x: .355, y: .374, size: .66 }, moves: ["gap", "lorry"] },
+  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: .35, y: .27, size: .6 }, near: { x: .355, y: .374, size: .66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
   girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: ["eyes"] },
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .412, y: .53, size: .65 }, moves: ["pot", "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .52, size: .55 }, moves: ["pot", "heat"] },
 
   // ---- Act 3, the Deep End.
 
   // A museum of plinths, one of them with a rope round nothing.
   plinths: { in: "deep-end", fights: ["a3-first-brooms"], rides: "the tops of three plinths", hour: "white-morning", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], lit: [0.592, 0.867], sign: { x: 0.403, y: 0.57 }, near: { x: 0.408, y: 0.57, size: 0.7 }, moves: ["case"] },
   // Lights off, and one spot on a bag a long way away.
-  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.404, y: 0.44, size: 0.8 }, near: { x: 0.418, y: 0.44, size: 0.6 }, moves: ["bag"] },
+  "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", hero: { x: 0.165, y: 0.588 }, floor: 0.73, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .402, y: .428, size: .72 }, near: { x: .418, y: .43, size: .54 }, moves: ["bag"] },
   // A cart with a painted sea on it, in an emptied pool.
   cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.326, y: 0.491 }, near: { x: 0.323, y: 0.491, size: 0.7 }, moves: ["sea", "sun-1", "sun-2", "sun-3"] },
   // The scenery up backwards, the props all over.
