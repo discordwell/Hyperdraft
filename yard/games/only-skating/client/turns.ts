@@ -68,13 +68,14 @@ const OLD = "::view-transition-old(root)";
 
 /**
  * Every other page of a run: what is over goes off to the left and what comes rides in from the right; out of a shop's or a
- * Rest's own page it runs the other way. The run bar stands still through all of it.
+ * Rest's own page it runs the other way. The kerb stands still through all of it.
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-const PAGE = '[data-region="app"]', BAR = '[data-region="run-bar"]';
+/** What stands still: the kerb with the way on over it, and a fight's strip. */
+const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="run-bar"]:not([data-region="kerb"] *))';
 const pages = `
-${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 0 0); }
+${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
 ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
 ${within}${BACK}${OLD} { --off: 72px; }
