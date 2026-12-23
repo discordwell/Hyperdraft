@@ -157,8 +157,8 @@ function cardInPlace(uid: number, from: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
 }
 
-/** A card dropped where nothing takes it, flying back from where it was let go. */
-export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number };
+/** A card dropped where nothing takes it, flying back from where it was let go. `refused`: it was let go on a place, which did not take it. */
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -185,8 +185,8 @@ export class DragStore {
   }
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
-  springBack(s: DragState): void {
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs };
+  springBack(s: DragState, refused = false): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused };
     this.back = back;
     for (const fn of [...this.listeners]) fn();
     setTimeout(() => {
@@ -368,7 +368,7 @@ export function startDrag(opts: {
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
     const held: DragState = { ...s, ...point, ...over(point) };
-    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held);
+    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {
