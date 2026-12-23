@@ -8,9 +8,12 @@
 // The frames runner holds every legal action's control on the page drawn at rest: a removal's is reached through the
 // clean-out, and with the deck open everything else through BACK (gestures.tsx, the shell's `via`; LN2089).
 
+import type { CSSProperties } from "react";
 import { useEffect } from "react";
 import type { FenceView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -27,8 +30,9 @@ import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import { putBack } from "./shelf.ts";
 import type { StopLayout } from "./stops.tsx";
-import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
+import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -198,6 +202,9 @@ function Stock(props: Page) {
   const buys = f.cards.map((c) => (c.sold ? null : keyWhere(m.legal, (a) => a.t === "buyCard" && a.card === c.card.card)));
   const keeps = f.relics.map((r) => (r.sold ? null : keyWhere(m.legal, (a) => a.t === "buyRelic" && a.relic === r.relic)));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");
+  const store = useStore() as unknown as Store<Shape>;
+  /** What puts a thing bought back where it hung, while the step that bought it can be taken back. */
+  const back = (key: string): (() => void) | null => (o.shopped.includes(key as ActionKey) ? () => putBack(store, key as ActionKey) : null);
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
@@ -218,11 +225,11 @@ function Stock(props: Page) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <style>{SHORT}</style>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} short={shortOf(r.price, o.run.gold)} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} back={back(`buyRelic:${r.relic}`)} k={keeps[i] ?? null} short={shortOf(r.price, o.run.gold)} box={props.box} />
           ))}
         </div>
       )}
@@ -249,33 +256,41 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
  * (LN2009); the whole of it the button that buys it. Once it is sold its place stands empty, and the others where they stood.
  */
-function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
+function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; /** What puts it back once it is sold. */ readonly back: (() => void) | null; readonly k: ActionKey | null; /** What she lacks for it. */ readonly short: string | null; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const phone = props.box.form === "phone";
   // On a desk all of it stands on the tile, and only its marked words say more.
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic), hovers: phone });
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
+  const lies: CSSProperties = { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
+  const place: CSSProperties = { display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8 };
+  const inner = (
+    <>
+      <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+        <span aria-hidden="true" {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
+          <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
+        </span>
+        <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
+          <span className="display" style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
+            {props.name}
+          </span>
+          {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
+          <Price n={props.price} on={props.k === null ? [] : [props.k]} />
+        </span>
+      </span>{" "}
+      <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
+        {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
+        <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone && !props.sold} />
+      </span>
+    </>
+  );
+  if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={{ flex: "1 1 auto", display: "flex" }} inner={lies}>{inner}</Hung></span>;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
-      <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
-        <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-          <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
-            <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
-          </span>
-          <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-            <span className="display" style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
-              {props.name}
-            </span>
-            {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
-            <Price n={props.price} on={props.k === null ? [] : [props.k]} />
-          </span>
-        </span>{" "}
-        <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
-          {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
-          <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone} />
-        </span>
+    <span data-tile="" {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
+      <ActionButton actionKey={props.k} control={CONTROL.keepsake(props.relic)} tip={tip} short={props.sold ? null : props.short} attrs={{ "data-keepsake": props.relic }} style={lies}>
+        {inner}
       </ActionButton>
     </span>
   );
