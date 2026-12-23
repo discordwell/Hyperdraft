@@ -1934,10 +1934,11 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
 /**
  * Where what a figure loses and gains is born (the shell's effects): over its chest, and up from there. At its plate his
  * was born under the bonus at his feet (2026-12-22), and a thing's stood on the plate's edge, white on its paper (2026-12-23).
+ * As tall as a plate, or the shell keeps a heavy blow's number small.
  */
 export function NumbersOf(props: { readonly figure: string; readonly box: Rect }) {
   const b = props.box;
-  return <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: 1, pointerEvents: "none" }} />;
+  return <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: Math.min(64, b.h / 2), pointerEvents: "none" }} />;
 }
 
 /** Where the Cardboard Box stands: on the floor at his feet, between him and the cage. */

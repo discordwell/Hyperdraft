@@ -420,11 +420,10 @@ function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null 
 type Heard = { readonly after: number; readonly toward: 1 | -1 };
 
 /**
- * How far past a plain blow one lands (game.ts Beat "hit" `force`: its hold at the contact, its number, how far the room
- * goes with it), by what it takes. His own is never quite plain: `least` (2026-12-23).
+ * How far past a plain mark a blow lands, his or theirs (game.ts Beat "hit" `force`: its hold at the contact, its number,
+ * how far the room goes with it), by what it takes. What a card or a rule sets off beside it stays plain (2026-12-23).
  */
-export const blowForce = (n: number, least = 0): number => Math.min(1, least + Math.max(0, n - 5) / 20);
-const HIS_LEAST = 0.15;
+export const blowForce = (n: number): number => Math.min(1, 0.2 + Math.max(0, n - 5) / 20);
 
 /** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
 const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
@@ -490,7 +489,7 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
   const heard = g.kind === "blow" || at.level === "off" ? [] : carries(g.landings.map((l) => l.uid), criesAt(block, groups, at));
-  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount, HIS_LEAST)) : popOf(l, at, null, heard[i]))), ...rolls];
+  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i]))), ...rolls];
   // He sounds his horn in its face, not as he sets out for it (2026-12-23).
   const honks: readonly Beat[] = block?.block === "play" && g === groups.find((x) => x.kind === "blow") ? [{ beat: "sound", sound: "beast.honk" }] : [];
   return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
