@@ -8,15 +8,23 @@ import type { CageBent } from "../shape.tsx";
 import type { Size } from "../../../../packages/shell/src/game.ts";
 import { box, ellipse, fine, flat, n, poly, svg } from "../lines.ts";
 import { PALETTE } from "../skin.tsx";
+import { DEEP_CELLS } from "./brush.ts";
 
 /** One coat of a part: its ink, its share of the part's width, and how far to the light (less than 0) or from it it lies. */
 type Coat = readonly [ink: string, share: number, off: number];
-const ROUND: readonly Coat[] = [["#2c5063", 1, 0], ["#5b8799", 0.86, -0.03], ["#93b8c4", 0.64, -0.07], ["#c9e0e5", 0.38, -0.11], ["#ffffff", 0.13, -0.16], ["#7fe3f0", 0.08, 0.4]];
-const BEVELLED: readonly Coat[] = [["#2c5063", 1, 0], ["#8fb3c0", 0.84, -0.02], ["#a9c9d2", 0.42, -0.1], ["#f2fcfd", 0.17, -0.37], ["#4b7285", 0.16, 0.36]];
-const FOOT: readonly Coat[] = [["#24475a", 1, 0], ["#7397a5", 0.84, -0.02], ["#e2f3f6", 0.16, -0.38], ["#3c6175", 0.2, 0.34]];
+/** Steel under the lamps of the room it stands in (`litBy`), the Deep Cells' where no room says. */
+const lit = (ink: string, share = 15): string => `color-mix(in srgb, ${ink}, var(--lamp, ${DEEP_CELLS.light}) ${share}%)`;
+const DARK = lit("#273347"), EDGE = "#f8fcfd";
+const ROUND: readonly Coat[] = [[DARK, 1, 0], [lit("#5e7487"), 0.86, -0.03], [lit("#a0aeba"), 0.64, -0.07], [lit("#dfdde0"), 0.38, -0.11], ["#ffffff", 0.13, -0.16], [lit("#ffffff", 70), 0.08, 0.4]];
+const BEVELLED: readonly Coat[] = [[DARK, 1, 0], [lit("#9ba8b5"), 0.84, -0.02], [lit("#bac2ca"), 0.42, -0.1], [EDGE, 0.17, -0.37], [lit("#4b5b6f"), 0.16, 0.36]];
+const FOOT: readonly Coat[] = [[lit("#1d293d"), 1, 0], [lit("#7a8795"), 0.84, -0.02], [lit(EDGE, 8), 0.16, -0.38], [lit("#3a475d"), 0.2, 0.34]];
 
 const laidOn = (coats: readonly Coat[], width: number, along: (off: number) => string): string =>
   coats.map(([ink, share, off]) => `<path d="${along(off * width)}" fill="none" stroke="${ink}" stroke-width="${fine(share * width)}"/>`).join("");
+
+/** A thin rod bent along `d`: a pole, and the hook at its end. */
+export const rod = (d: string, width: number): string =>
+  ROUND.map(([ink, share, off]) => `<path d="${d}" transform="translate(0 ${fine(off * width)})" fill="none" stroke="${ink}" stroke-width="${fine(share * width)}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
 
 /** An upright bar from (`x`, `y0`) to `y1`, its middle `out` to the side. */
 export const bar = (x: number, y0: number, y1: number, width: number, out = 0): string =>
@@ -29,10 +37,10 @@ export const top = (x0: number, x1: number, y: number, width: number, up = 0): s
 export const foot = (x0: number, x1: number, y: number, width: number): string => rail(FOOT, x0, y, x1, y, width);
 export const across = (from: readonly [number, number], to: readonly [number, number], width: number): string => rail(BEVELLED, ...from, ...to, width);
 /** The box of its lock. */
-export const lock = (x: number, y: number, w: number, h: number): string => { const e = Math.min(w, h) * 0.1; return flat(box(x, y, w, h), "#2c5063") + flat(box(x + e, y + e, w - 2 * e, h - 2 * e), "#8fb3c0") + flat(box(x + e, y + e, w - 2 * e, e), "#f2fcfd") + flat(box(x + w * 0.4, y + h * 0.38, w * 0.2, h * 0.34), "#13293a"); };
-const rivet = (x: number, y: number, r: number): string => flat(ellipse(x, y + r * 0.35, r * 1.15, r * 1.1), "#2c5063") + flat(ellipse(x, y, r, r), "#d3e7eb") + flat(ellipse(x - r * 0.3, y - r * 0.35, r * 0.38, r * 0.32), "#ffffff");
+export const lock = (x: number, y: number, w: number, h: number): string => { const e = Math.min(w, h) * 0.1; return flat(box(x, y, w, h), DARK) + flat(box(x + e, y + e, w - 2 * e, h - 2 * e), lit("#9ba8b5")) + flat(box(x + e, y + e, w - 2 * e, e), EDGE) + flat(box(x + w * 0.4, y + h * 0.38, w * 0.2, h * 0.34), "#13293a"); };
+export const rivet = (x: number, y: number, r: number): string => flat(ellipse(x, y + r * 0.35, r * 1.15, r * 1.1), DARK) + flat(ellipse(x, y, r, r), lit("#ebe5e8")) + flat(ellipse(x - r * 0.3, y - r * 0.35, r * 0.38, r * 0.32), "#ffffff");
 /** Its shadow on the floor, soft at its edge, `reach` to each side of `x`. */
-const shadow = (x: number, y: number, reach: number, deep: number): string =>
+export const shadow = (x: number, y: number, reach: number, deep: number): string =>
   [1.1, 1.04, 0.98, 0.9, 0.8].map((k) => `<path d="${ellipse(x, y, reach * k, deep * k * k)}" fill="#020912" fill-opacity="0.17"/>`).join("");
 /** His pink paper tag on its string. */
 export const tag = (x: number, y: number, w: number, h: number): string =>

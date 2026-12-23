@@ -1517,9 +1517,10 @@ const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number
   const post = (f: number, out: number): string => {
     return steel.bar(w * f, rail / 2, h - rail / 2, bar, 0.18 * w * out * bow);
   };
-  const top = steel.top(1, w - 1, rail / 2 + 1, rail, 0.12 * h * bow);
+  const up = 0.12 * h * bow, held = rail * 0.17;
+  const top = steel.top(1, w - 1, rail / 2 + 1, rail, up) + [0.1, 0.9].map((f) => steel.rivet(w * f, rail / 2 + 1 - up * 4 * f * (1 - f), held)).join("");
   const foot = (from: number, to: number): string => steel.foot(from, to, h - rail / 2 - 1, rail);
-  const base = flown === 0 ? foot(1, w - 1) : part(foot(1, w / 2), -0.9, 0, -30, [lw, h], 0) + part(foot(w / 2, w - 1), 0.9, 0, 30, [w, h], 0);
+  const base = flown === 0 ? foot(1, w - 1) + [0.1, 0.9].map((f) => steel.rivet(w * f, h - rail / 2 - 1, held)).join("") : part(foot(1, w / 2), -0.9, 0, -30, [lw, h], 0) + part(foot(w / 2, w - 1), 0.9, 0, 30, [w, h], 0);
   // The front, seen from before it: past edge on, its far end nearer and so taller.
   const angle = o.open * 2.1, cos = Math.cos(angle), sin = Math.sin(angle), mid = h / 2, long = 0.8 * w;
   const at = (u: number, y: number): readonly [number, number] => [w * 0.1 + cos * long * u, mid + (y - mid) * (1 + 0.2 * sin * u)];
@@ -1530,7 +1531,7 @@ const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number
   const [lx, ly] = at(1, mid);
   const front = across(y0 + rail * 0.3) + across(y1 - rail * 0.3) + [0.3375, 0.6625, 1].map(upright).join("") + steel.lock(lx - bar * 0.75, ly, bar * 1.5, 0.14 * h);
   const tag = steel.tag(w * 0.9, rail, w, h);
-  const cell = part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
+  const cell = (flown === 0 ? steel.shadow(w / 2, h - rail * 0.4, w * 0.5, rail * 0.8) : "") + part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
   // It goes off him all over at once, and comes down.
   const s = ms / 1000, u = Math.min(w, h);
   const cloth = o.apart === undefined || s >= 1 ? "" : Array.from({ length: 34 }, (_, i) => {
@@ -1553,18 +1554,16 @@ const star: Drawn = (size) => {
 /**
  * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
  * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
- * cream body, its lens of night blue toward screen-right, where he stands from the floor at his left, the bracket's
- * steel stub on a foot plate. No light and no dot on it (section 2: no viewfinder, nothing red).
+ * cream body, round at its edges, with one highlight, its lens of night blue toward screen-right, where he stands from the
+ * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: no viewfinder, nothing red).
  */
 const camera: Drawn = (size) => {
-  const hood = inked("M8 30C8 22 14 18 22 18L30 18L30 50L22 50C14 50 8 46 8 38Z", PALETTE.creamLight, 3);
-  const body = inked("M28 16C28 12 32 10 36 10L104 10C110 10 114 14 114 20L114 48C114 54 110 58 104 58L36 58C32 58 28 56 28 52Z", PALETTE.cream, 3);
-  const shade = flat("M34 48L110 48C110 53 107 56 102 56L38 56C35 56 34 54 34 52Z", PALETTE.grey);
-  const lens = inked(ellipse(16, 34, 9, 12), PALETTE.night, 2.6) + flat(ellipse(13, 30, 3, 4), PALETTE.nightLight);
-  const stub = inked("M64 58L64 74L80 74L80 58Z", PALETTE.steel, 2.6);
-  const joint = inked(ellipse(72, 60, 9, 6), PALETTE.steelDark, 2.4);
-  const foot = inked("M50 74L94 74C98 74 100 77 100 80L100 84L44 84L44 80C44 77 46 74 50 74Z", PALETTE.steel, 2.6);
-  return svg(size, `<g transform="translate(120 0) scale(-1 1)">${hood + body + shade + lens + stub + joint + foot}</g>`, "0 0 120 88", "xMidYMax meet");
+  const slab = (x: number, y: number, w: number, h: number, r: number, ink: string): string => flat(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`, ink);
+  const stands = steel.shadow(72, 83, 34, 4.5) + steel.bar(72, 54, 78, 15) + steel.foot(45, 99, 79, 10);
+  const hood = slab(7, 17, 34, 35, 10, "#7f7562") + slab(8, 17.5, 33, 31, 10, "#c9bb97") + slab(11, 18.5, 28, 14, 7, PALETTE.cream);
+  const lens = flat(ellipse(16.5, 34.5, 10, 13), "#0c1430") + flat(ellipse(16, 34.5, 7.6, 10.4), PALETTE.night) + flat(ellipse(15.6, 38, 5.2, 5.6), PALETTE.nightLight) + flat(ellipse(18, 29, 2.4, 3.4), "#ffffff");
+  const body = slab(28, 9, 87, 50, 14, "#7f7562") + slab(29, 9.5, 85, 45.5, 13.5, "#cdbf9a") + slab(30.5, 10, 82, 35, 13, PALETTE.cream) + slab(35, 12.5, 73, 15, 7.5, PALETTE.creamLight) + slab(50, 15, 48, 4, 2, "#ffffff");
+  return svg(size, `<g transform="translate(120 0) scale(-1 1)">${stands + hood + body + lens}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
 /** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */

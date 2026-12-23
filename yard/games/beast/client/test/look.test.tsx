@@ -489,14 +489,16 @@ describe("the drawings made in code", () => {
     expect(shut).toContain('width="160" height="220"');
     expect(open).toContain('data-cage="open"');
     expect(shut).not.toContain('data-cage="open"');
-    for (const s of [open, shut]) {
-      expect(s.split(`fill="${PALETTE.steel}"`).length - 1).toBeGreaterThanOrEqual(5);
-      expect(s).toContain(PALETTE.pink);
+    // One highlight runs down each upright: four bars, and the gate's own two beside them on the open cage alone.
+    const uprights = (s: string): number => s.split('stroke="#ffffff"').length - 1;
+    expect([uprights(shut), uprights(open), uprights(look.cage({ w: 300, h: 260 }, { bow: 0, gate: null }))]).toEqual([4, 6, 4]);
+    for (const s of [open, shut, draw(look.gate, 80, 220)]) {
       expect(s).not.toMatch(/<pattern\b/);
+      // Steel in a room whose cast has no ink line, lit by the room it stands in.
+      expect(s).not.toContain(PALETTE.ink);
+      expect(s).toContain("var(--lamp");
     }
-    // The gate: a leaf swung open beside the bars, in the steel's dark, on the open cage alone.
-    const dark = (s: string): number => s.split(`fill="${PALETTE.steelDark}"`).length - 1;
-    expect(dark(open)).toBe(dark(shut) + 1);
+    for (const s of [open, shut]) expect(s).toContain(PALETTE.pink);
   });
 
   // LN21 to LN23, B5.27: the plan under the map is the Site's drawing, and its margin numbers the rows the map draws.
