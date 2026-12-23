@@ -180,14 +180,13 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Nothing of them goes past the frame's outer edge: the row stands so much further to the left.
   const back = backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), win.x + w - RIM);
   if (back > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: p.feet.x - back }, plate: { ...p.plate, x: Math.max(from - GAP, p.plate.x - back) }, intent: { ...p.intent, x: p.intent.x - back } });
-  // The jars lie on the leaf where a long row ends: every plate is before them, a little out from under its beast rather than over the next.
-  const jars = win.x + w - END_COLUMN + 8, plates = sized.map((e) => placed.get(e.uid)!.plate), asked = plates.reduce((n, r) => n + r.w + GAP, -GAP);
-  const thin = Math.min(1, (jars - (from - GAP) - GAP * (plates.length - 1)) / Math.max(1, asked - GAP * (plates.length - 1)));
-  sized.reduceRight((to, e, i) => {
-    const pw = Math.round(plates[i]!.w * thin), px = Math.min(plates[i]!.x, to - pw), p = placed.get(e.uid)!;
+  // The jars lie on the leaf where a long row ends, in the middle of their column. A plate that would reach them gets thinner under its own beast first, and only then gives way to the left.
+  const rack: Rect = { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 };
+  sized.reduceRight((to, e) => {
+    const p = placed.get(e.uid)!, mid = p.plate.x + p.plate.w / 2, pw = Math.round(Math.min(p.plate.w, Math.max(PLATE_LEAST, (to - mid) * 2))), px = Math.round(Math.min(mid - pw / 2, to - pw));
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
-  }, jars);
+  }, rack.x + rack.w / 2 - 34);
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
   return {
@@ -197,7 +196,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h },
     counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
-    rack: { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 },
+    rack,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
     shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
