@@ -85,6 +85,24 @@ it("Loy takes the biggest cast she has left, not the last", () => {
   expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 30 });
 });
 
+it("a cast she has used up is not one she has left: the sign says what lies there, and that is what Loy gets", () => {
+  // By hand: "Runs for your cast, 66 Shell" where 14 lay there (2026-12-23).
+  let state = act(facing(1), "play");
+  enc(state).player.block = 30;
+  state = act(state, "mech");
+  const { moult } = enc(state).mech as unknown as { moult: { cast: number; moults: number } };
+  expect(moult.cast).toBe(30);
+  // Claws broken off it, one after the other.
+  moult.cast = 6;
+  const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => t.name) : []; };
+  expect(signs(state)).toContain("Runs for your cast, 6 Shell");
+  state = act(state, "endTurn");
+  enc(state).player.block = 8;
+  state = act(state, "mech");
+  expect(signs(state)).toContain("Runs for your cast, 8 Shell");
+  expect(enc(act(state, "endTurn")).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 8 });
+});
+
 it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
   // Met by hand: what she had put off till tomorrow went to Loy with her moult and broke the King's shell, and the Crusher after it did nothing.
   const state = facing(20);
@@ -138,6 +156,45 @@ it("her own old shell is met whole, and the one before it still comes down on he
   const next = act(cut, "endTurn");
   expect(cut.run.hp - next.run.hp).toBe(5 * 13 - 1);
   expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole - 3, intent: { action: "cuts" } });
+});
+
+it("in her old shell a hit of his that misses is struck again, once, and the page counts it before", () => {
+  // The Pot of Axle Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
+  const at = (shell: string, slip: number): { readonly told: number; readonly lost: number; readonly left: number } => {
+    const state = facing(1), [foe] = enc(state).enemies, { mech } = enc(state) as unknown as { mech: { moult: { slip: number; beasts: { loy: { at: number } } } } };
+    if (shell === "loy_her") mech.moult.beasts.loy.at = 3;
+    Object.assign(foe!, { enemy: shell, intent: { action: shell === "loy_her" ? "cuts" : "arm", hesitate: false } });
+    Object.assign(state.run, { hp: 900, maxHp: 900 });
+    enc(state).player.block = 0;
+    mech.moult.slip = slip;
+    const { screen } = observe(game, state), after = act(state, "endTurn");
+    if (screen.view !== "encounter") throw new Error("no fight");
+    return { told: screen.incoming.total, lost: 900 - after.run.hp, left: (enc(after).mech as unknown as typeof mech).moult.slip };
+  };
+  // Two hits of 23 in hers, two of 22 in the King's, and the hurdle she sets out with halves them.
+  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[20, 0], [20, 0], [10, 0], [10, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
+  expect([1, 2].map((slip) => at("loy_king", slip).lost)).toEqual([11, 0]);
+});
+
+it("a shell of his that breaks is a kill to the card that broke it: it is hers to try on, and what was over goes on to him", () => {
+  // Try His On broke the Victualler's shell round him and gave nothing: he was out of it and still there, so nobody had been killed (2026-12-23).
+  const broken = (card: string, shell = "loy_king", relics: readonly string[] = []): GameState => {
+    const state = facing(1, relics), [foe] = enc(state).enemies;
+    if (shell === "loy_cast") Object.assign(foe!, { enemy: shell, intent: { action: "pokes", hesitate: false } });
+    for (const { uid } of enc(state).piles.hand) Object.assign(state.run.deck[uid]!, { card });
+    return act(state, "play");
+  };
+  const cast = (state: GameState): number => (enc(state).mech as unknown as { moult: { cast: number } }).moult.cast;
+  const king = enemyDef(game.content, "loy_king" as never), [plain, tried, behind] = [broken("cut"), broken("tryon"), broken("behind")];
+  expect([plain, tried, behind].map((x) => enc(x).enemies.map((e) => e.enemy))).toEqual([["loy_open"], ["loy_open"], ["loy_open"]]);
+  expect([cast(plain), cast(tried)]).toEqual([0, king.hardBaseHp ?? king.hp]);
+  // 16 into a shell with 1 left; the rest of any other blow is lost on him.
+  const lost = (x: GameState): number => enc(x).enemies[0]!.maxHp - enc(x).enemies[0]!.hp;
+  expect([lost(plain), lost(tried), lost(behind)]).toEqual([0, 0, 15]);
+  // With the Two Collars that goes for every card: a Cut is 9 on him, met alone and Cracked, and of All Four at Once three hits of 1 are left.
+  expect([lost(broken("cut", "loy_king", ["couple"])), lost(broken("four", "loy_king", ["couple"]))]).toEqual([8, 3]);
+  // One of her own casts, broken round him, is not hers a second time.
+  expect(cast(broken("tryon", "loy_cast"))).toBe(0);
 });
 
 describe("a card that makes him move now", () => {

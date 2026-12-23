@@ -24,7 +24,7 @@ describe("a page that states a limit", () => {
     [T.face, /digs where it lies|all the ore left in any seam|leaves the face open/],
     [T.metal, /past the metal of the ore you pay/],
     [T.forge, /past the metal of the ore you pay|next raise costs no ore/],
-    [T.reach, /every hit meets your walls before your Guard/],
+    [T.reach, /every hit meets your walls first/],
     [T.work, /left in your hand stay/],
     [T.mend, /\b[Mm]end \d+ health/],
   ] as const)("%s names what its words %s", (term, re) => {

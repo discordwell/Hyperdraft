@@ -31,6 +31,9 @@ function Tag(props: { readonly face: CardFace; readonly uids: readonly number[];
   );
 }
 
+/** How far down they reach from their place: a column on the desk, one row on a phone. */
+export const tagsTo = (faces: readonly CardFace[], phone: boolean): number => (faces.length === 0 ? 0 : phone ? H + 9 : plaquesOf(faces).length * (H + 6));
+
 export function Tags(props: { readonly faces: readonly CardFace[]; readonly fired: Fired | null; readonly phone: boolean; readonly style: CSSProperties }) {
   const { phone, fired } = props, tags = plaquesOf(props.faces);
   return (
