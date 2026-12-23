@@ -1162,23 +1162,67 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
   return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, anchor.y - top)) };
 }
 
-/** The attribute of a part of the page a tooltip covers only where every other place covers what is kept clear (`placeSparing`). */
+/**
+ * The attribute of a part of the page a tooltip would rather not cover (`placeSparing`). Parts that carry one name in it
+ * weigh alike (`data-tip-spare="stop"`: the stops of a map); one with no name stands alone.
+ */
 export const TIP_SPARE = "data-tip-spare";
 
 /**
- * Where a tooltip stands on a page with parts it would rather not cover (`spare`, `TIP_SPARE`) beside those it must not
- * (`clear`): clear of them all; else of all but the page's last, and so on; else where `placeTip` has it. A part its anchor
+ * Where a tooltip stands on a page with parts it would rather not cover (`spare`, `TIP_SPARE`, those that weigh alike
+ * together) beside those it must not (`clear`): clear of them all; else of all but the page's last, and so on; else where
+ * `placeTip` has it. Of parts that weigh alike it hides as little as it can before it gives them up. A part its anchor
  * stands in is left out: a card's own words may lie over the hand. Regression (a first-time player, 2026-12-22): what a
  * thing pushes opened under its number, over two cards of the hand, with the stage above it empty.
  */
-export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], beside = false): { readonly x: number; readonly y: number } {
-  const others = spare.filter((s) => !meets(anchor, s));
+export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly (readonly Box[])[], beside = false): { readonly x: number; readonly y: number } {
+  const others = spare.map((alike) => alike.filter((s) => !meets(anchor, s))).filter((alike) => alike.length > 0);
   for (let n = others.length; n > 0; n--) {
-    const kept = [...clear, ...others.slice(0, n)];
+    const before = [...clear, ...others.slice(0, n - 1).flat()];
+    const last = others[n - 1]!;
+    if (last.length > 1 && !beside) {
+      const at = hidingLeast(anchor, tip, room, before, last);
+      if (at !== null) return at;
+      continue;
+    }
+    const kept = [...before, ...last];
     const at = placeTip(anchor, tip, room, kept, beside);
     if (!kept.some((c) => meets({ ...at, ...tip }, c))) return at;
   }
   return placeTip(anchor, tip, room, clear, beside);
+}
+
+/** What a px between a tooltip and its anchor weighs against the px² of spared parts it hides. */
+const PER_PX = 26;
+/** How far from its anchor a tooltip may stand to hide less of them: farther off it no longer reads as its anchor's. */
+const SPARED = 220;
+
+/**
+ * Where a tooltip hides the least of many parts that weigh alike, nearer before farther: round its anchor, never on it or
+ * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
+ * one to four of the stops it was being compared with, for every place by one of them is over another.
+ */
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[]): { readonly x: number; readonly y: number } | null {
+  const kept = [anchor, ...clear];
+  const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
+  const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
+  for (const c of [...kept, ...spare]) {
+    cols.push(c.x - GAP - tip.w, c.x + c.w + GAP);
+    rows.push(c.y - GAP - tip.h, c.y + c.h + GAP);
+  }
+  const xs = [...new Set(cols)].filter((x) => x >= GAP && x + tip.w <= room.w - GAP);
+  const ys = [...new Set(rows)].filter((y) => y >= GAP && y + tip.h <= room.h - GAP);
+  let best: { readonly x: number; readonly y: number; readonly cost: number } | null = null;
+  for (const x of xs)
+    for (const y of ys) {
+      const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
+      const at = { x, y, w: tip.w, h: tip.h };
+      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      const hidden = spare.reduce((n, c) => (meets(at, c) ? n + (Math.min(x + tip.w, c.x + c.w) - Math.max(x, c.x)) * (Math.min(y + tip.h, c.y + c.h) - Math.max(y, c.y)) : n), 0);
+      const cost = hidden + PER_PX * away;
+      if (best === null || cost < best.cost) best = { x, y, cost };
+    }
+  return best === null ? null : { x: best.x, y: best.y };
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1660,6 +1704,15 @@ export function TipLayer() {
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });
     const clear = boxesOf("data-tip-clear");
+    // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
+    const spare = (): readonly (readonly Box[])[] => {
+      const by = new Map<string, Box[]>();
+      [...host.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
+        const key = el.getAttribute(TIP_SPARE) || `${i}`;
+        by.set(key, [...(by.get(key) ?? []), rel(el.getBoundingClientRect())]);
+      });
+      return [...by.values()];
+    };
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
@@ -1673,7 +1726,7 @@ export function TipLayer() {
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, boxesOf(TIP_SPARE), beside));
+        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;

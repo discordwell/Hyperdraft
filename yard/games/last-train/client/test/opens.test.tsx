@@ -65,7 +65,11 @@ function linesSaid(store: Store<Shape>, present: readonly string[]): number {
 const turnShown = (store: Store<Shape>): number | null => store.getSnapshot().model.view?.inner.encounter?.turn ?? null;
 const foesShown = (store: Store<Shape>): readonly string[] => (store.getSnapshot().model.view?.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number) as string);
 
-/** The run one press from a fight that opens under pictures: the next act's first, under the act's card. */
+/**
+ * The run one press from a fight that opens under pictures: the next act's first, under the act's card. The act opens on
+ * its chart now, and no step of a run ends in a fight under pictures; the page still holds one back that does, so this
+ * is asked on a chart that goes straight on to it (`straightOn`).
+ */
 function beforePicture(): { readonly state: GameState; readonly key: ActionKey } {
   let s = beatBoss(newRun(game, { seed: seed(21), difficulty: "regular" })).state;
   for (let i = 0; i < 40; i++) {
@@ -77,6 +81,17 @@ function beforePicture(): { readonly state: GameState; readonly key: ActionKey }
     s = r.state.inner;
   }
   throw new Error("no fight opens on a picture");
+}
+/** Runs `body` on a chart whose new act goes straight into its first fight. */
+async function straightOn(body: () => Promise<void>): Promise<void> {
+  const map = game.content.map as { waits?: readonly string[] };
+  const { waits } = map;
+  map.waits = ["rooms"];
+  try {
+    await body();
+  } finally {
+    map.waits = waits!;
+  }
 }
 
 /** Buck's cards left by the switch, where he holds them out: the ways on open after them. */
@@ -125,19 +140,20 @@ const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.obser
 const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 describe("a fight opens once it can be seen", () => {
-  it("plays nothing of the fight behind the pictures over it, however long they stand", async () => {
-    const { state, key } = beforePicture();
-    const { store, run } = opened(state);
-    expect(store.press(key)).toBeNull();
-    store.setPresent([FIG.hero]);
-    const pictures = seamPictures(store.getSnapshot().model.shown ?? store.getSnapshot().model.obs);
-    expect(pictures.length).toBeGreaterThan(0);
-    for (let n = 0; n < pictures.length; n++) {
-      await run(20_000);
-      expect(turnShown(store) ?? 0, `picture ${n + 1}`).toBe(0);
-      store.send({ kind: "local", msg: { t: "seam" } });
-    }
-  });
+  it("plays nothing of the fight behind the pictures over it, however long they stand", () =>
+    straightOn(async () => {
+      const { state, key } = beforePicture();
+      const { store, run } = opened(state);
+      expect(store.press(key)).toBeNull();
+      store.setPresent([FIG.hero]);
+      const pictures = seamPictures(store.getSnapshot().model.shown ?? store.getSnapshot().model.obs);
+      expect(pictures.length).toBeGreaterThan(0);
+      for (let n = 0; n < pictures.length; n++) {
+        await run(20_000);
+        expect(turnShown(store) ?? 0, `picture ${n + 1}`).toBe(0);
+        store.send({ kind: "local", msg: { t: "seam" } });
+      }
+    }));
 
   it("waits for every foe to stand there drawn, then for the boss's line, and only then lets the train run", async () => {
     const { state, key } = beforeBoss();

@@ -38,7 +38,7 @@ export const spare = (n: number, from = 1): DeckEntry[] => Array.from({ length: 
 /** The fittings bolted on. */
 export const bolted = (...keys: FittingKey[]): Partial<ExampleSetup> => ({ relics: keys.map(fitting) });
 
-/** Two cards that together fell a Rustler, a Heeler or a wounded foe, and a third that fells the Hook Car or the Yard Bull with them, for a turn's energy. */
+/** Two cards that together fell a Rustler, a Heeler, the Hook Car or a wounded foe, and a third that fells the Yard Bull with them, for a turn's energy. */
 export const STRIKE: readonly DeckEntry[] = [c("Coal", "coal_shovel", true), c("Strike", "steam_hammer", true)];
 export const BLAST: readonly DeckEntry[] = [...STRIKE, c("Cook", "kitchen_car", true)];
 export const strikes = (target: string): Step[] => [play("Coal"), play("Strike", target)];

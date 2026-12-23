@@ -27,7 +27,7 @@ import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, layRows, over, panelKey, r
 import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
-import { BERTH_FACE } from "../chart.tsx";
+import { BERTH_FACE, deckRow } from "../chart.tsx";
 import { engine, seamOf } from "../engine.tsx";
 import { gestures } from "../gestures.tsx";
 import { slice } from "../slice.tsx";
@@ -472,8 +472,24 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
       const faces = [...html.matchAll(/data-card-zone="berth"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)];
       expect(faces.length, `${w}x${h}`).toBe(keys.length);
       for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
-      expect(bare(html)).toContain("Pick a card to ride in every fight");
+      // Regression (a player's look, 2026-12-23): the row named no Berth, nor said that it could wait.
+      expect(bare(html)).toMatch(/First-Class Berth: pick a card to ride in every fight.*You can do this later/);
       for (const k of keys) expect(html, k).toMatch(new RegExp(`data-tip="Pick ${nameIn(withBerth, k).replace(/[+]/g, "\\+")}"[^>]*data-tip-line="It starts every fight from now on coupled`));
+    }
+  });
+
+  // Regression (a player's look, 2026-12-23): under a big deck the last row in sight was cut at the window's foot, and
+  // nothing said that more cards were under it.
+  it("shows whole rows of a deck too big for the page, with the way to the rest under them", () => {
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
+      const lays = Array.from({ length: 60 }, (_, i) => deckRow(i + 1, { w, h }));
+      expect(lays.some((x) => x.scrolls) && lays.some((x) => !x.scrolls), `${w}x${h}`).toBe(true);
+      for (const [i, x] of lays.entries()) {
+        const rows = (x.h - deckRow(1, { w, h }).h + BERTH_FACE.h - (x.scrolls ? 50 : 0) + 8) / (x.face.h + 8);
+        expect(rows, `${i + 1} cards at ${w}x${h}`).toBeCloseTo(Math.round(rows), 5);
+        expect(rows * x.per >= i + 1, `${i + 1} cards at ${w}x${h}`).toBe(!x.scrolls);
+        expect(x.per * (x.face.w + 8) - 8, `${i + 1} cards at ${w}x${h}`).toBeLessThanOrEqual(w - 28);
+      }
     }
   });
 

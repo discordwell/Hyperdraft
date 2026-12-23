@@ -397,12 +397,15 @@ describe("the stops that wait (MapRules.waits)", () => {
     for (const kind of [LAST_STOP, "fight"]) expect(waitsAt(game, on(null), stop(kind)), `${kind}, the act's first`).toBe(false);
   });
 
-  it("waits at the first stop of every act but the run's first where the game says acts", () => {
+  // Regression (2026-12-23): told by the act's number, the wait held a run that opens in Act 2 on a fight of its own
+  // (last-train's Slag Run) on its map, with no fight on the page.
+  it("waits at the first stop of an act come to from another where the game says acts, and never at a run's first", () => {
     const game = mapGame({ ...RULES, waits: ["acts"] });
-    const on = (act: 1 | 2, at: string | null) => ({ ...run(20), act, map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
-    expect(waitsAt(game, on(2, null), stop("fight"))).toBe(true);
-    expect(waitsAt(game, on(1, null), stop("fight")), "the run's first").toBe(false);
-    expect(waitsAt(game, on(2, "s0"), stop("fight")), "a stop after the first").toBe(false);
+    const on = (act: 1 | 2, at: string | null, closed: readonly string[]) => ({ ...run(20), act, closed, map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
+    expect(waitsAt(game, on(2, null, ["c"]), stop("fight"))).toBe(true);
+    expect(waitsAt(game, on(1, null, []), stop("fight")), "the run's first").toBe(false);
+    expect(waitsAt(game, on(2, null, []), stop("fight")), "the first of a run opened in Act 2").toBe(false);
+    expect(waitsAt(game, on(2, "s0", ["c"]), stop("fight")), "a stop after the first").toBe(false);
   });
 });
 

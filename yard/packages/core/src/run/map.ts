@@ -729,7 +729,8 @@ export function travelActions(game: Game, state: GameState): Action[] {
 export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
   const waits = mapRulesOf(game)?.waits ?? [];
   const setOut = (run.map?.at ?? null) !== null;
-  if (setOut ? waits.includes("rooms") : waits.includes("acts") && run.act !== game.content.acts[0].act) return true;
+  // A run comes to a new act with fights behind it. One that a game opens in a later act, on a fight of its own, has none.
+  if (setOut ? waits.includes("rooms") : waits.includes("acts") && run.closed.length > 0) return true;
   if (stop.kind === LAST_STOP) return waits.includes("last");
   return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
 }

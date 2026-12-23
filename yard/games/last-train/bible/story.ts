@@ -753,7 +753,8 @@ export const story: Bible = {
     { path: "offer/shelf", text: "Something off my own shelf.", story: true },
     { path: "offer/rest", text: "You look worn, ma'am.", story: true },
     { path: "offer/price", text: "No hurry, ma'am. I'll have it back before the rim.", story: true },
-    { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },
+    // Said once she has drunk. Regression (a player's look, 2026-12-23): it said the tower was coming up.
+    { path: "water/line", text: "I swung the spout across as we passed. You got your drink.", story: true },
     // A Find: two fittings on a carriage somebody left. One may be taken (content/map.ts).
     { path: "find/title", text: "Left on a siding", story: false },
     { path: "find/line", text: "Nobody's coming back for these. I can bolt one on.", story: true },

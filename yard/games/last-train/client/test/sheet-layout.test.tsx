@@ -3,14 +3,17 @@
 // the way. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/sheet-layout.test.tsx --maxWorkers 2
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, makeMap, mapView, newRun, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { jumpRow } from "../../mechanics/road/chart.ts";
 import type { Laid, Pt } from "../sheet/layout.ts";
-import { chartKey, layOut, ownWays, plotted, standing, takenOf, way, waysTo } from "../sheet/layout.ts";
-import { boardBox, pressBox, titleOf } from "../sheet/press.ts";
+import { chartKey, joined, layOut, onFrom, ownWays, plotted, settled, standing, takenOf, way, waysTo, wentTo } from "../sheet/layout.ts";
+import { Land } from "../sheet/land.tsx";
+import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "../sheet/press.ts";
 import { bossName } from "../chart.tsx";
 
 type Run = ReturnType<typeof newRun>["run"];
@@ -23,6 +26,13 @@ const SHEETS = [
   { name: "1024 by 768", w: 992, h: 550, phone: false },
   { name: "844 by 390", w: 844, h: 342, phone: true },
   { name: "712 by 300", w: 712, h: 252, phone: true },
+] as const;
+
+/** And over a Berth's cards, where it is short. */
+const SHORT = [
+  { name: "1728 by 934, over the Berth's cards", w: 1696, h: 436, phone: false },
+  { name: "1024 by 768, over the Berth's cards", w: 992, h: 330, phone: false },
+  { name: "844 by 390, beside the Berth's cards", w: 674, h: 342, phone: true },
 ] as const;
 
 const runOf = (n: number, act: 1 | 2 | 3): Run => {
@@ -81,9 +91,104 @@ describe("the chart laid out, on every map of 300 seeds an act", () => {
     }, 240_000);
 });
 
+/** How much of another stop's picture a name may lie on: hardly any on a desk's own sheet; on a small one the stops stand closer than a name is long. */
+const mostNamed = (s: { readonly phone: boolean; readonly h: number }): number => (s.phone || s.h < 400 ? 0.28 : 0.1);
+/** The area two boxes share. */
+const shared = (a: { x: number; y: number; w: number; h: number }, b: typeof a): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/** A stop's picture. */
+const pictureAt = (laid: Laid, id: string) => ({ x: laid.at[id]!.x - 36 * laid.u, y: laid.at[id]!.y - 64 * laid.u, w: 72 * laid.u, h: 70 * laid.u });
+
+// Regression (a player's look, 2026-12-23): over a Berth's cards the chart is short, and a full row's stops stood on one
+// another there, the lit ones among them.
+describe("a row's stops", () => {
+  it("stand clear of each other, lit or not, at every size, over a Berth's cards too", () => {
+    const wrong: string[] = [];
+    for (const s of [...SHEETS, ...SHORT])
+      for (const act of ACTS)
+        for (let n = 1; n <= 60; n++) {
+          const map = mapOf(runOf(n, act));
+          const laid = layOut(map, act, s, s.phone);
+          for (const [i, a] of map.stops.entries())
+            for (const b of map.stops.slice(i + 1)) {
+              if (a.row !== b.row) continue;
+              // The lamp round a lit stop is 48 of the chart's units from its middle.
+              const apart = Math.abs(laid.at[a.id]!.y - laid.at[b.id]!.y) / laid.u;
+              if (apart < 90) wrong.push(`${s.name}, act ${act}, seed ${n}: ${a.id} and ${b.id} ${Math.round(apart)} apart`);
+            }
+        }
+    expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
+  });
+});
+
+describe("what is written on the chart", () => {
+  // Regression (a player's look, 2026-12-23): the name slips of two Unknowns lay on the Water stops under them.
+  it("a name of a stop's own hides little of any other's picture, and is left out only on a small sheet with no room for it", () => {
+    const wrong: string[] = [];
+    const said: Record<string, number> = {};
+    const left: string[] = [];
+    for (const s of [...SHEETS, ...SHORT])
+      for (const act of ACTS)
+        for (let n = 1; n <= 60; n++) {
+          const map = mapOf(runOf(n, act));
+          const laid = layOut(map, act, s, s.phone);
+          const ids = map.stops.filter((x) => x.kind !== LAST_STOP).map((x) => x.id);
+          for (const x of map.stops.filter((q) => q.kind === "unknown"))
+            for (const name of ["The Riders' Camp", "The Revival Tent"]) {
+              const slip = slipOf(laid, x.id, name, ids);
+              said[s.name] = (said[s.name] ?? 0) + (slip === null ? 0 : 1);
+              if (slip === null) {
+                left.push(s.name);
+                continue;
+              }
+              const plate = plateOf(laid, bossName(act)!);
+              if (shared(slip, { x: laid.at[laid.end]!.x - laid.bossW / 2, y: plate.y, w: laid.bossW, h: plate.h }) > 0) wrong.push(`${s.name}, act ${act}, seed ${n}: ${name} at ${x.id} on the name of who waits`);
+              for (const id of ids) {
+                const p = pictureAt(laid, id);
+                const hid = shared(slip, p) / (p.w * p.h);
+                if (id !== x.id && hid > mostNamed(s)) wrong.push(`${s.name}, act ${act}, seed ${n}: ${name} at ${x.id} hides ${Math.round(100 * hid)}% of ${id}`);
+              }
+            }
+        }
+    expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
+    for (const s of [...SHEETS, ...SHORT]) {
+      const out = left.filter((x) => x === s.name).length;
+      expect(out / (out + said[s.name]!), s.name).toBeLessThanOrEqual(s.phone ? 0.2 : s.h < 400 ? 0.03 : 0);
+    }
+  });
+
+  it("the words of a stop a finger marked stand in the sky, over no stop", () => {
+    const wrong: string[] = [];
+    for (const s of [...SHEETS, ...SHORT])
+      for (const act of ACTS)
+        for (let n = 1; n <= 60; n++) {
+          const map = mapOf(runOf(n, act));
+          const laid = layOut(map, act, s, s.phone);
+          const said = askedBox(laid, "Hard fight: pays 25 to 35, a fitting and a card".length);
+          for (const x of map.stops) if (x.kind !== LAST_STOP && shared(said, pictureAt(laid, x.id)) > 0) wrong.push(`${s.name}, act ${act}, seed ${n}: ${said.w} by ${Math.round(said.h)} over ${x.id}`);
+        }
+    expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
+  });
+});
+
+// Regression (a player's look, 2026-12-23): in the short sky over a Berth's cards a flat-footed cloud cut the moon in two.
+describe("the moon at the end of the first act's line", () => {
+  it("stands whole on the sheet with no cloud over it, at every size", () => {
+    const map = mapOf(runOf(3, 1));
+    for (const s of [...SHEETS, ...SHORT]) {
+      const laid = layOut(map, 1, s, s.phone);
+      const drawn = renderToStaticMarkup(createElement("svg", null, createElement(Land, { laid, act: 1, own: ownWays(map), seed: 5 })));
+      const [x, y, r] = [...drawn.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" fill="[^"]+"><\/circle>/g)][0]!.slice(1).map(Number) as [number, number, number];
+      expect(y - r, s.name).toBeGreaterThanOrEqual(laid.rim);
+      const clouds = [...drawn.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)" d="M-50 0Q/g)].map((m) => m.slice(1).map(Number) as [number, number, number]);
+      expect(clouds.length, s.name).toBeGreaterThan(0);
+      for (const [cx, cy, k] of clouds) expect(Math.abs(cx - x) < 50 * k + r && cy > y - r && cy - 26 * k < y + r, `${s.name}: a cloud at ${cx}, ${cy} over the moon at ${x}, ${y}`).toBe(false);
+    }
+  });
+});
+
 describe("the board beside her", () => {
-  /** How much of a press the board may stand on: none, but a little on the small desk; the shortest phone has no room to hold it to. */
-  const MOST: Readonly<Record<string, number>> = { "1024 by 768": 0.25, "712 by 300": 1 };
+  /** How much of a press the board may stand on: none, but the edge of one on the small desk; the shortest phone has no room to hold it to. */
+  const MOST: Readonly<Record<string, number>> = { "1024 by 768": 0.31, "712 by 300": 1 };
   it("hides no stop she can go on to, nor the act's name on a desk, wherever a stop has a board", () => {
     const wrong: string[] = [];
     for (const s of SHEETS)
@@ -91,11 +196,12 @@ describe("the board beside her", () => {
         for (let n = 1; n <= 60; n++) {
           const map = mapOf(runOf(n, act));
           const laid = layOut(map, act, s, s.phone);
+          const onChart = map.stops.filter((q) => q.kind !== LAST_STOP).map((q) => q.id);
           for (const x of map.stops.filter((q) => q.kind === "water" || q.kind === "pickup")) {
             const next = map.paths.filter(([a]) => a === x.id).map(([, b]) => b);
             // What was picked up is a line; the drink's words and Water's two choices are higher.
             for (const h of x.kind === "pickup" ? [s.phone ? 60 : 74] : s.phone ? [108, 134] : [130, 170]) {
-              const b = boardBox(laid, laid.at[x.id]!, { w: s.phone ? 200 : 284, h }, next);
+              const b = boardBox(laid, laid.at[x.id]!, { w: s.phone ? 200 : 284, h }, next, onChart.filter((id) => id !== x.id && !next.includes(id)));
               const at = `${s.name}, act ${act}, seed ${n}, ${x.id}, ${h} high, ${b.side}`;
               if (b.x < 0 || b.y < 0 || b.x + b.w > s.w || b.y + b.h > s.h) wrong.push(`${at}: off the sheet`);
               for (const id of next) {
@@ -104,6 +210,11 @@ describe("the board beside her", () => {
                 if (hid > (MOST[s.name] ?? 0)) wrong.push(`${at}: hides ${Math.round(100 * hid)}% of ${id}`);
               }
               if (!s.phone && b.side !== "behind" && b.y < titleOf(laid).y) wrong.push(`${at}: on the act's name`);
+              // Its arrow is drawn where it points at her engine, and not from farther off, where it pointed at bare ground
+              // (a player's look, 2026-12-23).
+              const her = laid.at[x.id]!;
+              const gap = b.side === "behind" ? 0 : Math.max(b.y - her.y, her.y - 72 * laid.u - b.y - b.h);
+              if (b.near ? gap > 45 * laid.u : gap < 20 * laid.u) wrong.push(`${at}: ${Math.round(gap / laid.u)} from her, ${b.near ? "with" : "without"} an arrow`);
             }
           }
         }
@@ -177,5 +288,76 @@ describe("the chart as she goes", () => {
         }
         expect(plotted(map, laid, stood, [])).toEqual([]);
       }
+  });
+
+  // Regression (a player's look, 2026-12-23): two stops that no way joins could both be marked, and both kept their rings.
+  it("keeps the marks one way can pass, the last pressed first, and the plan passes every one of them", () => {
+    let dropped = 0;
+    for (const act of ACTS)
+      for (let n = 1; n <= 20; n++) {
+        const map = mapOf(runOf(n, act));
+        const laid = layOut(map, act, SHEETS[0], false);
+        const stood = standing(map, laid);
+        const ids = map.stops.filter((x) => x.row > 0).map((x) => x.id);
+        for (const a of ids)
+          for (const b of ids) {
+            if (a === b) continue;
+            const kept = joined(stood, [a, b]);
+            const meet = onFrom(stood, a).has(b) || onFrom(stood, b).has(a);
+            expect(kept, `${a} then ${b}`).toEqual(meet ? [a, b] : [b]);
+            if (!meet) dropped++;
+            expect(plotted(map, laid, stood, kept)).toEqual(expect.arrayContaining([...kept]));
+          }
+      }
+    expect(dropped).toBeGreaterThan(100);
+  });
+
+  // Regression (a player's look, 2026-12-23): one stop marked drew a whole line through stops she had never picked.
+  it("is settled only where every way through the stops marked goes, and open where she has yet to choose", () => {
+    const seen = { settled: 0, open: 0 };
+    for (const act of ACTS)
+      for (let n = 1; n <= 20; n++) {
+        const map = mapOf(runOf(n, act));
+        const laid = layOut(map, act, SHEETS[0], false);
+        const stood = standing(map, laid);
+        const to = new Map<string, string[]>();
+        for (const [a, b] of map.paths) to.set(a, [...(to.get(a) ?? []), b]);
+        const every = (from: string, end: string): string[][] => (from === end ? [[end]] : (to.get(from) ?? []).flatMap((x) => every(x, end).map((w) => [from, ...w])));
+        const start = map.next[0]!;
+        for (const s of map.stops.filter((x) => x.row >= 3 && x.row <= 6)) {
+          const ways = every(start, s.id);
+          const on = plotted(map, laid, stood, [s.id]);
+          const sure = settled(stood, on, [s.id]);
+          for (const [i, b] of on.entries()) {
+            if (i === 0) continue;
+            const a = on[i - 1]!;
+            const only = ways.every((w) => w.some((x, j) => x === a && w[j + 1] === b));
+            expect(sure.has(`${a}>${b}`), `act ${act}, seed ${n}: ${a} to ${b} on the way to ${s.id}`).toBe(only);
+            seen[only ? "settled" : "open"]++;
+          }
+        }
+      }
+    expect(Math.min(seen.settled, seen.open)).toBeGreaterThan(20);
+  });
+
+  // Regression (a player's look, 2026-12-23): nothing showed what a lit stop led to, nor what going there closed.
+  it("shows, for a stop she can go to, the chart as going there leaves it", () => {
+    let closed = 0;
+    for (const act of ACTS)
+      for (let n = 1; n <= 20; n++) {
+        const run = runOf(n, act);
+        const first = run.map!.stops.find((x) => x.row === 0)!;
+        const on = (at: string, taken: readonly string[]): Run => ({ ...run, map: { ...run.map!, at: at as never, taken: taken as never, passed: run.map!.stops.filter((x) => x.row <= taken.length - 1 && !taken.includes(x.id)).map((x) => x.id) } });
+        const map = mapOf(on(first.id, [first.id]));
+        const laid = layOut(map, act, SHEETS[0], false);
+        const now = standing(map, laid);
+        for (const id of map.next) {
+          const shown = wentTo(now, id);
+          const then = standing(mapOf(on(id, [first.id, id])), laid);
+          for (const x of map.stops.filter((q) => q.row > 1)) expect(shown.of[x.id] === "shut", `act ${act}, seed ${n}: ${id}, then ${x.id}`).toBe(then.of[x.id] === "shut");
+          closed += Object.values(then.of).filter((x) => x === "shut").length;
+        }
+      }
+    expect(closed).toBeGreaterThan(50);
   });
 });

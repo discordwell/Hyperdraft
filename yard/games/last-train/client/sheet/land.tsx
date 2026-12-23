@@ -162,17 +162,21 @@ function heaven(act: number, round: Round, sky: number): ReactNode {
   const x = end.x;
   const ring = (rx: number, ry: number, ink: string, o: number) => <ellipse key={rx} cx={n1(x)} cy={n1(end.y - (act === 2 ? w * 0.3 : 0))} rx={n1(rx * w)} ry={n1(ry * w)} fill={ink} opacity={o} />;
   if (act === 1) {
-    const y = n1(Math.max(sky * 0.85, end.y - w));
     const q = Math.max(9, 30 * k);
+    const y = n1(Math.max(sky * 0.85, end.y - w, round.laid.rim + q * 1.4));
     const mx = n1(x + w * 0.27);
     const cloud = mix(land.sky[0], land.sky[1], 0.5);
+    const clouds = [
+      { x: x - w * 0.42, y: end.y - w * 0.86, w: w * 0.6 },
+      { x: x + w * 0.2, y: end.y - w * 0.66, w: w * 0.75 },
+      { x: x - w * 0.3, y: end.y - w * 0.6, w: w * 0.35 },
+    ];
     return (
       <>
         <circle cx={mx} cy={y} r={n1(q * 1.7)} fill={INK.lime} opacity={0.16} />
         <circle cx={mx} cy={y} r={n1(q)} fill={INK.lime} />
-        <Cloud x={x - w * 0.42} y={end.y - w * 0.86} w={w * 0.6} ink={cloud} />
-        <Cloud x={x + w * 0.2} y={end.y - w * 0.66} w={w * 0.75} ink={cloud} />
-        <Cloud x={x - w * 0.3} y={end.y - w * 0.6} w={w * 0.35} ink={cloud} />
+        {/* In a short sky none stands over the moon: a cloud's flat foot would cut it in two. */}
+        {clouds.map((c) => (Math.abs(c.x - mx) < c.w / 2 + q * 1.2 && c.y > y - q * 1.2 && c.y - c.w * 0.26 < y + q * 1.2 ? null : <Cloud key={c.w} {...c} ink={cloud} />))}
       </>
     );
   }

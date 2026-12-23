@@ -1,7 +1,8 @@
 // What a fight says once, the first time it matters, in a line beside the thing itself: the lever, the first time it can
 // be pulled past End turn, and the sight, the first time there are two foes to set it on. Each is kept on this device
 // once it has been said for a turn, across runs, as the wiki keeps the furthest act; a fixture's page keeps nothing.
-// That a press hurries a long turn on is shown without words, on the lever, and is kept once the player has done it.
+// That a press hurries a long turn on is shown without words, on the lever, and is kept once the player has done it; so
+// is that a press marks a stop on the act's chart, which every stop ahead says until then (chart.tsx `stopSaid`).
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,10 +11,10 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
-export type Lesson = "lever" | "sight" | "hurry";
-const LESSONS: readonly Lesson[] = ["lever", "sight", "hurry"];
-/** The lessons said in words. */
-export type Spoken = Exclude<Lesson, "hurry">;
+export type Lesson = "lever" | "sight" | "hurry" | "mark";
+const LESSONS: readonly Lesson[] = ["lever", "sight", "hurry", "mark"];
+/** The lessons a fight says in words. */
+export type Spoken = Exclude<Lesson, "hurry" | "mark">;
 
 const keyOf = (ns: string): string => `${ns}.taught`;
 

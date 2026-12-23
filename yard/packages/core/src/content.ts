@@ -1452,7 +1452,8 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
-   * "acts": the first stop of every act but the run's first, so a new act opens on its map (last-train, 2026-12-23).
+   * "acts": the first stop of an act a run comes to from the one before, so a new act opens on its map (last-train,
+   * 2026-12-23); the run's own first stop is still taken as it opens, in whichever act that is.
    * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
    * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
