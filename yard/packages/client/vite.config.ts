@@ -18,6 +18,7 @@ import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
 import { firstScripts, weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
+import { titleWaits } from "./src/run/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -110,8 +111,8 @@ function homeScreen(): Plugin {
     name: "yard-home-screen",
     transformIndexHtml: {
       order: "post",
-      // Until the script has come the page shows the game's name (packages/shell/node/waiting.ts).
-      handler: (html) => ({ html: withWaitingPage(html, title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+      // Until the script has come the page is the title already (src/run/waiting.ts).
+      handler: (html) => ({ html: withWaitingPage(html, title, inks, titleWaits), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
     },
     generateBundle() {
       for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });

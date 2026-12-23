@@ -13,17 +13,19 @@ const stepOf = (s: GameState, key: string): StepState => progressSteps(enc(s).pr
 const asks = (s: GameState, key: string) => { const g = stepOf(s, key).def.goals.find((x) => x.goal === "symbols")!; return g.goal === "symbols" ? { count: g.count, accepts: [...g.accepts].sort() } : null; };
 const stands = (s: GameState, key: string, n: number): GameState => edit(s, (x) => { (stepOf(x, key) as { placed: number }).placed = n; });
 
-type Row = { case: string; who: string; move: string; answer: string; step: string; /** What stands on it, 3 if not said, and how the step stands after. */ placed?: number; more?: number; left?: number; turned?: readonly string[]; /** He comes in with the last beat. */ last?: true };
+type Row = { case: string; who: string; move: string; answer: string; step: string; /** What stands on it, 3 if not said, and how the step stands after. */ placed?: number; more?: number; left?: number; turned?: readonly string[]; /** Only with every other step filled. */ last?: true };
 const rows: readonly Row[] = [
   { case: "crates_off_the_molly_b", who: "dock_boss", move: "stacks_them_on_top", answer: "boot", step: "the_loading_door", placed: 2, more: 2 },
   { case: "the_raid_wagon_act2", who: "raid_sergeant", move: "strikes_it_out", answer: "lips", step: "rosas_story", left: 1 },
   { case: "glass_plates", who: "man_at_the_switch", move: "puts_the_light_on", answer: "boot", step: "develop_the_plate", left: 0 },
   { case: "the_wire_chief", who: "cyril_voss", move: "pulls_your_plug", answer: "key", step: "your_own_line", left: 0 },
   { case: "the_mayors_special", who: "", move: "strikes_it_from_the_record", answer: "book", step: "into_his_own_microphone", placed: 2, left: 0 },
+  { case: "the_mayors_special", who: "", move: "waves_him_on", answer: "key", step: "stop_the_train", left: 0, last: true },
   { case: "coffee_in_the_jungle_act3", who: "man_at_the_fire", move: "answers_for_tuesday", answer: "lips", step: "ask_tuesday_about_him", more: 2 },
   { case: "after_hours_at_lindauers", who: "dummy_in_the_door", move: "stands_in_the_doorway", answer: "lens", step: "the_night_gate", more: 2 },
   { case: "the_funhouse", who: "", move: "turns_the_glass_round", answer: "lens", step: "which_one_is_the_door", turned: ["book", "boot", "lips"] },
   { case: "the_undertaker", who: "", move: "nails_it_shut", answer: "key", step: "the_one_thats_nailed_shut", more: 2 },
+  { case: "the_other_mr_sloane", who: "", move: "signs_your_name", answer: "book", step: "which_of_us_signed_it", left: 0 },
   { case: "the_ashworth_house_bell_candle", who: "", move: "shuts_a_window", answer: "lips", step: "open_the_windows", left: 0, last: true },
 ];
 

@@ -16,7 +16,8 @@ import type { Bus, DelveSound } from "./cues.ts";
 import { CUES, busOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 
-const PEAK: Readonly<Record<Bus, number>> = { effects: skin.audio.effectPeak, ui: skin.audio.uiPeak };
+/** The sample peak its loudest sound of each bus is drawn at, dBFS. */
+const PEAK: Readonly<Record<Bus, number>> = { effects: -10, ui: -16 };
 
 export const audio: AudioTable = {
   cues: CUES,

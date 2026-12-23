@@ -7,7 +7,8 @@
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
-//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand
+//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand;
+//                                                      with a MOVE after K, as somebody is first about to do that
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts first FILE...            one line a case: how often it is over by the end of turn 2, and as which
 //                                                      turn ended the room had first done each kind of thing to you
@@ -209,9 +210,13 @@ if (mode === "take") {
     print({ row, ...line });
   });
 } else if (mode === "state") {
-  const [file, id, k] = rest as [string, string, string];
+  const [file, id, k, move] = rest as [string, string, string, string | undefined];
   const own = boardsOf(boardsIn(file), id); const b = own[Number(k) % own.length]!;
-  print(begun(b, id === HOUSE ? houseOf(b) : id));
+  let state = begun(b, id === HOUSE ? houseOf(b) : id);
+  const bot = player("quick");
+  const about = (s: GameState): boolean => s.screen.screen === "encounter" && (move === undefined || s.screen.enc.enemies.some((e) => e.intent?.action === move));
+  while (!about(state) && state.screen.screen === "encounter") state = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false }).state;
+  if (state.screen.screen === "encounter") print(state); else console.error(`the fight was over before anybody did ${move}`);
 } else if (mode === "sum") {
   const kinds = rest.includes("--kinds");
   const lines = rest.filter((x) => !x.startsWith("--")).flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string }));

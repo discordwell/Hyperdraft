@@ -13,9 +13,13 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import type { ActNo, CardFaceView, CardView, FlagId, Observation, RelicId } from "@yard/core";
+import { useState } from "react";
+import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
+import { sound } from "../audio/door.ts";
+import { useAir } from "../shared/app/air.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
@@ -34,6 +38,7 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
+import { useHold } from "./hub/parts.tsx";
 
 /** Who keeps the shop in an act, and the room it stands in (§5.2). */
 function hostOf(act: number): { readonly bust: string; readonly name: string; readonly room: string; readonly remove: string } {
@@ -101,7 +106,7 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
   const { relic: r } = props;
   return (
     <span className="relic-face relic-ware" data-relic-face="true">
-      <span className="emblem">
+      <span className="emblem" data-flies={`relic:${r.relic}`}>
         <Art assetKey={`relic/${r.relic}`} act={props.act} fit="contain" />
       </span>
       <span className="relic-tag on-paper">
@@ -115,18 +120,31 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
   );
 }
 
-/** A sold slot: an empty outline with a tick, what it was in its tooltip. */
-function Sold(props: { readonly name: string; readonly kind: "card" | "relic" }) {
+/** A sold slot: an empty outline with SOLD stamped across it, what it was in its tooltip; `now`, the stamp falls as he looks. */
+function Sold(props: { readonly name: string; readonly kind: "card" | "relic"; readonly now: boolean }) {
+  const tip = useTip({ title: `Sold: ${props.name}`, line: "", page: "t:fence" });
+  const pace = usePace();
+  const [falls] = useState(props.now);
+  useHold(falls ? SOLD_LANDS * pace : null, () => sound("stamp"));
   return (
-    <span className={`sold sold-${props.kind}`} aria-label={`Sold: ${props.name}`}>
-      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: "", page: "t:fence" }} />
+    <span {...tip} className={`sold sold-${props.kind}`} role="img" aria-label={`Sold: ${props.name}`}>
+      <span className="stamp-big" data-falls={falls ? "true" : undefined}>
+        SOLD
+      </span>
     </span>
   );
 }
 
+/** How long the stamp takes down onto the slot, in ms at Normal (style.ts `.sold .stamp-big`). */
+const SOLD_LANDS = 110;
+
+/** The cards and relics that an event, or the events in a block, made his. */
+const boughtIn = (x: LogEntry): readonly string[] => ("block" in x ? x.children.flatMap(boughtIn) : x.e === "cardGained" ? [x.def] : x.e === "relic" ? [x.relic] : []);
+
 /** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
 function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
+  const paying = useAir("purse");
   const bust = useTip({ title: host.name, line: "", page: "t:fence" });
   const leave = useTip({ page: "t:fence", title: "Leave", line: "This ends the day." });
   return (
@@ -143,7 +161,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
       )}
       <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ page: "t:gold", title: `${props.gold} gold`, line: "" }} />
+        <Fact sym="coin" n={props.gold - paying} tone="spot" size={34} tip={{ page: "t:gold", title: `${props.gold} gold`, line: "" }} />
       </div>
       {props.look ? (
         <LookBack />
@@ -181,6 +199,9 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
     const rarity = c.rarity;
     return rarity === "common" || rarity === "uncommon" || rarity === "rare" ? content.economy.cardPrice[rarity] : null;
   };
+  /** What he is paying for now: it has left the shelf, and its price stands there until it is paid. */
+  const bought = snap.busy ? snap.acting : null;
+  const just = new Set<string>(snap.lastEvents.flatMap(boughtIn));
   const held = snap.pickedUp;
   const heldCard = held === null ? undefined : f.cards.find((c) => !c.sold && keyOf(obs, "buyCard", (a) => a.card === c.card.card) === held);
   /** The boss relic he keeps back (content `FenceDef.counter`): the one thing in the shop nobody else sells. */
@@ -199,7 +220,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
         <Art assetKey={hostOf(act).room} act={act} fit="cover" />
       </div>
       <div className="fence-grid">
-        <Rosa act={act} gold={gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
+        <Rosa act={act} gold={(props.look === undefined ? snap.view?.gold : undefined) ?? gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {
@@ -208,9 +229,9 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               const short = Math.max(0, c.price - gold);
               const list = listOf(c.card);
               return (
-                <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined}>
+                <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined} data-bought={bought?.t === "buyCard" && bought.card === c.card.card ? "true" : undefined}>
                   {c.sold ? (
-                    <Sold name={c.card.name} kind="card" />
+                    <Sold name={c.card.name} kind="card" now={just.has(c.card.card)} />
                   ) : (
                     <Ware
                       actionKey={key}
@@ -236,9 +257,9 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               const under = keptBack(r.relic);
               const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
               return (
-                <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined}>
+                <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                   {r.sold ? (
-                    <Sold name={r.name} kind="relic" />
+                    <Sold name={r.name} kind="relic" now={just.has(r.relic)} />
                   ) : (
                     <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
                       <RelicWare relic={r} act={act} under={under} />
