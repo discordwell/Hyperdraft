@@ -54,11 +54,16 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
   that run in a slow spiral round sleeve and leg, gathered at wrist and ankle because there is often no down, soft boots with a parted toe. No buttons, zips, lapels, caps or aprons with strings.
   An old fashion of ours, worn for style, is a good joke once; it belongs to the wolf, Maud and the Abernathys.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
-- **Terratos**, a few. The owner, 2026-12-23: "Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they
-  weren't having a good time." A living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, a human face deep in the
-  coils. At home in weightlessness and nowhere else; dockers, riggers, movers. Visibly having the time of their life, and the best company aboard.
-  The owner, 2026-12-23: "Terratos are meant for zero gravity so the whole thing with tentacles is that they're better for moving around in space!" So one always sees one of them *moving*: shoving off,
-  swinging from hull to hull, holding on to three things and catching a fourth. And no two alike: Norm has four enormous arms, Ulla seven long thin ones, the warden hundreds of fine ones.
+- **What is strange makes sense, and is ordinary here** (2026-12-23, said of the terratos and true of everybody): a change is for what somebody does, nobody aboard looks twice at it, and it is best seen while they do something ordinary with it.
+- **Terratos**, a few: people who had themselves rebuilt for heavy work in free fall. The owner's words, 2026-12-23, and they take the place of what stood here before (a ball of tentacles with a human face in it):
+  "It has to make sense; they have bodies and mouths and eyes all over (remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying
+  a F150 with their first roofing paycheck." "They *are* offputting to our normal human eyes. They look kinda like lovecraftian horrors! In the context of this world they are completely normal and we should make an
+  effort to show them doing ordinary human things. Sitting at a table playing cards is a perfect example."
+  So: **no human head.** One heavy, solid body without an up or a down; eyes and mouths on every side of it, because a load can come from anywhere and somebody has to be shouted at in every direction; four enormous
+  tentacles, for shoving off, for holding on, and for the work. Nothing on it is there for show: whatever one sees is for something. A docker, a rigger or a mover saved for it, and looks after it as others look after a truck.
+  At work one of them stops a hull with two tentacles and holds on with the third. At home they play cards, wash and wax themselves on a Sunday, eat lunch on a beam with the crew, read a child to sleep with all mouths at once.
+  Each has one of what everybody has one of: one hand of cards, one lunch. No two alike: hide, size, scars, and where the eyes sit.
+  **Nobody in the game ever finds one of them strange,** and no sentence of ours does.
 - **A person is no bust.** The owner, 2026-12-23, of the pictures: "Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that."
   So every picture that is ordered says from where one looks, in which moment and in which light, and the list is laid out as a table first; where a column says the same more than four times, it is changed.
   A picture may be tall, wide or square, somebody may hang into it from above, be seen from behind or be small in a large place, and the page gives way to the picture.
