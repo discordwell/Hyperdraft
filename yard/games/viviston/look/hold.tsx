@@ -123,7 +123,7 @@ export function HeldPage(props: Props) {
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
   return (
     <Page {...props} at="wrecks" stand={standsOf(box)} rest={h * 0.42} without="touch">
-      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={near} lifted={now?.id ?? null} at={at} leaves={leaves} />
+      <Hands things={[...up, ...waiting].map(inHand)} arms={obs.arms.length} box={box} root={root} near={/* what is dealt with is pointed at no more */ up.some((t) => t.id === near) ? near : null} lifted={now?.id ?? null} at={at} leaves={leaves} />
       <div ref={root} className="hf-hold" {...(now === null ? {} : { "data-lifted": "" })} onClickCapture={(e) => { /* The second press of a double one would fall on the next wreck. */ if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); return; } const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (key !== undefined) took.current = { key }; }}>
         <section className="hf-wreck">
           {up.map((t) => (
