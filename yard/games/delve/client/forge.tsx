@@ -173,7 +173,7 @@ function ShortTile(props: Placed & { readonly raise: ForgeRaise }) {
 /** The card the forge just raised, in its place in the list: what it says now, with the level it stands at, in the room it took before. */
 function RaisedTile(props: Placed & { readonly card: CardView; readonly from: number; /** What the card the last blow fell on answers with (raise.tsx `struck`). */ readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties }) {
   const { card: c, o } = props, f = faceOf(c, c.uid, o), fires = firesAtMetal(c.card, c.tier, o);
-  const said = { title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` };
+  const said = { title: `${c.name}, raised to level ${c.tier}`, line: `It reads now: ${f.said.line}` };
   const tip = useListed(said), over: CSSProperties = { gridArea: "1/1" };
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={STRIP.least} grows face={CARD}>

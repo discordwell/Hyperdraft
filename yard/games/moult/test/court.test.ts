@@ -83,6 +83,14 @@ describe("Courser", () => {
     expect([sees(looking(0, 15)), runs(looking(0, 15))]).toEqual([false, [[9, 3]]]);
   });
 
+  // 2026-12-23: where both look at once, the bite of the first took her under 15 as the foes moved, and the second then said 54 for a run of 27.
+  it("says of the run it draws back what then comes, when another has bitten into her Shell first", () => {
+    const both = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => facing("a3_coursers", ["cut", "cut", "cut"], 15, n)).find((state) => enc(state).enemies.every((e) => e.intent!.action === ("looks" as never)))!;
+    const said = seen(both).enemies.map((e) => e.intent!.parts.flatMap((p) => (p.part === "mech" ? [p.n] : [])));
+    expect(said).toEqual([[27], [27]]);
+    expect(seen(ended(both)).enemies.map((e) => e.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : [])))).toEqual(said);
+  });
+
   it("looks away from one hit of 20, and from no two of 19", () => {
     const hard = cut(looking(14)), short = cut(cut(looking(13)));
     expect([sees(hard), runs(hard)]).toEqual([false, [[9, 3]]]);

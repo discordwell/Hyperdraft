@@ -49,7 +49,7 @@ import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
-import { dugOre } from "../won.tsx";
+import { oreWon } from "../won.tsx";
 import { Leftover, choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
@@ -58,7 +58,7 @@ import { Given } from "../gave.tsx";
 import { EventPlace } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, forgeShort, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -153,9 +153,9 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
   const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
       {place}
-      <DarkHere o={props.o.inner} px={13} />
+      <DarkHere o={props.o.inner} px={20} />
     </div>
   );
 }
@@ -408,14 +408,11 @@ export function PhoneReward(props: Props) {
   const next = o.next ?? null;
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
-  const paid = kind === "fight" ? (o.paid ?? null) : null;
   const gained = kind === "fight" ? (m.gained ?? null) : null;
-  const dug = dugOre(gained, paid);
   const gains: ReactNode[] = [
     ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
-    ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
-    ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />] : []),
+    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
     ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} />] : []),
   ];

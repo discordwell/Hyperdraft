@@ -19,7 +19,7 @@ import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+  return { title: `${who.name} joins ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /** He who waits in the next fight, in words. */

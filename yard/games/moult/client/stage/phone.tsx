@@ -48,8 +48,8 @@ const TAP = PHONE.tap;
 const EDGE_W = PHONE_EDGE;
 /** Her own health and what is on her, in her margin; and the room a foe's intent takes over its head. */
 const PLATE_H = 50;
-/** The ground at the picture's foot, a line of health and one of words (book/on.ts). */
-const FEET_H = 37;
+/** The ground at the picture's foot, a line of health and one of signs (book/on.ts); under it is the frame. */
+const FEET_H = 47;
 /** Her heart, before her health. */
 const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
@@ -84,7 +84,7 @@ function partsOf(size: Size): Parts {
 function sideways(W: number, H: number, from: number): Parts {
   const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.25, 142, 236), x = EDGE + her + 8;
   const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
-  const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
+  const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - FEET_H - 11, counters = H - EDGE - COUNTERS_H;
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
   return {
     upright: false, hand, feet, stands: feet,
@@ -276,7 +276,6 @@ ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { displ
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
-${F} [data-control="moult"]:is(:disabled, [data-why]) .display { font-size: 17px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }

@@ -218,7 +218,7 @@ describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   it("in the meadow, the caves and the Old Country, each hit deals less, and the meadow's meet Guard", () => {
     expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets them")]);
     expect(said("fell", true)).not.toContain("only a wall");
-    for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 less"), said(place, true).includes("3 less")]).toEqual([place, false, true]);
+    for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 off"), said(place, true).includes("3 off")]).toEqual([place, false, true]);
   });
 });
 

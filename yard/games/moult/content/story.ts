@@ -35,7 +35,7 @@ const byBoss = (of: readonly (readonly [boss: string, panel: string])[], says: S
 
 /** After the boss of Hanger Wood: the dealer has its shell on his cart, and Loy wears it. */
 const SOLD: readonly EndingSlot[] = [
-  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"]], [["pask", "Dame Gunnora Tull’s sent the cart for it."]]),
+  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"]], [["pask", "Dame Gunnora Tull has sent the cart for it."]]),
   byBoss([["stag", "scene/loy-stag"], ["wallfish", "scene/loy-wallfish"], ["hornet", "scene/loy-hornet"]]),
 ];
 

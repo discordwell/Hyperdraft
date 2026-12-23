@@ -16,7 +16,7 @@ import { forgePrice } from "../mechanics/course/forge.ts";
 import { brings, waitsFor } from "../mechanics/course/offers.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { tierName } from "../mechanics/course/words.ts";
+import { levelName, oreRaises, tierName } from "../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -146,11 +146,11 @@ export const own: OwnPlan = {
       gives: [
         pageLine("normal"),
         seams("normal"),
-        `Between stops the forge raises a card one level for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
+        `Between stops the forge raises a card one level for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, as often as you can pay. ${oreRaises(t).replace(/^./, (a) => a.toUpperCase())}.`,
       ],
     },
     vein: { gives: [pageLine("elite"), seams("elite")] },
-    bunk: { gives: [`A night at the forge raises it one level, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
+    bunk: { gives: [`A night at the forge raises it one level, no higher than ${inActs((act) => levelName(metal(act)))}.`] },
     // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
     bench: {
       gives: ["None comes twice in a run, and none comes that you could do nothing at."],

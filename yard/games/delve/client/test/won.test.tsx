@@ -7,7 +7,8 @@ import { SOUNDS } from "../../audio/cues.ts";
 import type { Gained, Model } from "../shape.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
-import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
+import { oreWonWords } from "../views.tsx";
+import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, oreWon, piecesOf, wonSounds } from "../won.tsx";
 
 type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
 /** A page after a fight that gave `gained`, `paid` of it by the map, offering `choice`. */
@@ -32,10 +33,10 @@ describe("what a fight won gives", () => {
     }
   });
 
-  it("brings the ore the map paid from its own mark, apart from what she dug", () => {
+  it("brings what she dug and what the map paid as one sum, from one mark", () => {
     const m = page({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { paid: { metal: 1, n: 3 } });
-    const ore = (mark: string) => piecesOf(m).flatMap((p) => (p.mark === mark ? [p.n] : [])).reduce((a, b) => a + b, 0);
-    expect([ore('[data-dug-metal="1"]'), ore("[data-paid]")]).toEqual([4, 3]);
+    expect([...new Set(piecesOf(m).flatMap((p) => (p.to === "ore:1" ? [p.mark] : [])))]).toEqual(['[data-won-metal="1"]']);
+    expect([sum(m, "ore:1"), oreWon({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { metal: 1, n: 3, says: "" }).map(oreWonWords)]).toEqual([7, ["You dug 4 stone ore, and the fight paid 3 more."]]);
   });
 
   it("counts the health it gave back, whose sound is the replay's own", () => {

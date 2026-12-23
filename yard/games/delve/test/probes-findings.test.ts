@@ -218,7 +218,7 @@ describe("the findings' other parts", () => {
     const offers = renderObservation(observe(pack, s))
       .split("\nActions:")[0]!
       .split("\n")
-      .filter((l) => l.startsWith("  Forge "));
+      .filter((l) => l.startsWith("  Raise "));
     expect(offers.length).toBeGreaterThan(0);
     const named = actionNames(observe(pack, s)).map((n) => n.name);
     for (const line of offers) {

@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { levels, tierName } from "../mechanics/course/words.ts";
+import { levelName, levels } from "../mechanics/course/words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import type { Names, Sign } from "./signs.tsx";
@@ -32,7 +32,7 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   const out: LeftChip[] = [];
   if (fire !== undefined) {
     const times = fire.times === 1 ? "" : fire.times === 2 ? " twice" : ` ${fire.times} times`;
-    out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Activates from your hand", line: `After this Work it activates${times} from your hand, ${nth(k + 1)}, at level ${fire.tier} (${tierName(fire.tier)}).` } });
+    out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Activates from your hand", line: `After this Work it activates${times} from your hand, ${nth(k + 1)}, at ${levelName(fire.tier)}.` } });
   }
   if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${levels(stay.up)} higher for the rest of the fight`}.` } });
   if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
