@@ -5,8 +5,11 @@ import { expect, it } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { viewOf } from "../../mechanics/moult.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
+import { climbWords } from "../stage/Moult.tsx";
+import { encounterOf } from "../table.tsx";
 
 it("the jaws go off at the first hit, for as much as is told, and not at the second", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
@@ -150,4 +153,20 @@ it("a card held under the Thumb-splitter's arm says what of the blow gets throug
   };
   // With 22 on, the fist takes the last of it and the bang does double; a Plate first, and 3 are left of 29.
   expect(told()).toEqual({ cut: [78, 56], plate: [52, 23] });
+});
+
+// A moult is no card: it leaves her bare, and the arm where it is (2026-12-23).
+it("the Moult button says that the Thumb-splitter's arm comes down on a bare body with the next card, and only once it is folded back", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: ["cut", "plate", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a2_thumb" as CaseId, soured: false, street: null });
+  const says = (state: typeof start): string => {
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.player.block = 20;
+    const o = engine.observe(state) as Tried;
+    return climbWords(viewOf(encounterOf(o)!)!, { then: o.climb!, hit: undefined, ends: null });
+  };
+  expect(says(start)).not.toContain("folded back");
+  const turn = engine.step(start, engine.legal(engine.observe(start)).find((l) => l.action.t === "endTurn")!.key);
+  if (!turn.ok) throw new Error("no second turn");
+  expect(says(turn.state)).toContain("The Thumb-splitter's arm is still folded back: the next card you play brings it down on a bare body.");
 });
