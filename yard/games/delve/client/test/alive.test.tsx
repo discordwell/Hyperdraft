@@ -13,7 +13,7 @@ const CART = { from: 110, to: 210, shelves: [84, 58], board: 3, roof: 130, hem: 
 const ROOMS = { left: 19, pitch: 90, foot: 60 };
 const PLACES: readonly (readonly [string, Raster])[] = [
   ["the title", entrance(W, H)], ["the garden", garden(W, H)], ["the bunk", bunkhouse("fell", W, H, ROOMS)], ["the bunk in the caves", bunkhouse("salt", W, H, ROOMS)],
-  ["the stall", roadside("fell", W, H, CART)], ["the meadow of a fight", room("fell", 288, 88)], ["the caves of a fight", room("salt", 288, 88)], ["the hall of a fight", room("hall", 288, 88)],
+  ["the stall", roadside("fell", W, H, CART)], ["the meadow of a fight", room("fell", 288, 88)], ["an old tunnel", room("fell", 288, 88, false, undefined, undefined, { gone: 0, round: "tunnel" })], ["the caves of a fight", room("salt", 288, 88)], ["the hall of a fight", room("hall", 288, 88)],
 ];
 /** Two minutes of it. */
 const LONG = Array.from({ length: 1440 }, (_, i) => i);

@@ -85,10 +85,12 @@ export type PlaceInks = {
   readonly under: string;
 };
 
-export const GROUND: { readonly [P in Place]: PlaceInks } = {
+/** Each place's inks, and those of the bare rock under the meadow (skin/under.ts), where no grass is. */
+export const GROUND: { readonly [P in Place | "rock"]: PlaceInks } = {
   fell: { sky: "#205278", skyLow: "#377592", far: "#347D86", top: "#52996F", course: "#A2AE9E", lip: "#386D65", strata: [["#506F68", 2], ["#345567", 1]], under: "#215648" },
   salt: { sky: "#203D79", skyLow: "#36679D", far: "#234872", top: "#558FBC", course: "#9FC9D0", lip: "#316D94", strata: [["#375783", 2], ["#324866", 1]], under: "#1E4768" },
   hall: { sky: "#3C3656", skyLow: "#64516D", far: "#584B74", top: "#8A76AC", course: "#B6A2AD", lip: "#715E88", strata: [["#5B4969", 2], ["#493C5F", 1]], under: "#503D68" },
+  rock: { sky: "#24424F", skyLow: "#24424F", far: "#345567", top: "#506F68", course: "#A2AE9E", lip: "#2F5560", strata: [["#506F68", 2], ["#345567", 1]], under: "#24424F" },
 };
 
 export const RUN = {
@@ -176,7 +178,7 @@ export const voxel: Skin = {
     // (`--game-fell-course`, `--game-salt-under`...): a page that draws a place takes its under-hand ink from here.
     ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [`ink-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(METAL).map(([k, v]) => [`metal-${k}`, v])),
-    ...Object.fromEntries((Object.keys(GROUND) as Place[]).flatMap((p) => [
+    ...Object.fromEntries((Object.keys(GROUND) as (keyof typeof GROUND)[]).flatMap((p) => [
       [`${p}-course`, GROUND[p].course],
       [`${p}-lip`, GROUND[p].lip],
       [`${p}-under`, GROUND[p].under],

@@ -1,8 +1,9 @@
 // The camera looks down on two axes of the same quarry grid. Units in this
 // file are texels. x, z refer to positions on the floor, y is elevation.
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
-import { DUSK, type Ground, type Hour, groundOf } from "../plan.ts";
+import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export const BLOCK = 12;
@@ -338,7 +339,7 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
 
 export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }) {
   // Ice lies in the blue rock of the caves.
-  const ice = p==="ice", g=GROUND[ice ? "salt" : p], { hers } = lit;
+  const ice = p==="ice", g=GROUND[bedrockOf(p)], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
   const stand = lamps(r,g.course,depth,lit);
   if (hers !== undefined) {
@@ -352,7 +353,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
     const shade = (seed%3)-4 - (back?2:0);
     // These are full quarry pavers. Irregular beds of lichen and slate
     // go through the stone, including the exposed returns of the ledge.
-    const ink = ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="fell" && seed%5===0 ? I.hill : g.top;
+    const ink = ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
     r.box(x,-12,z,12,12,12,ink,ice && seed%11===0 ? "glass" : "rock",ice ? shade-1 : shade,seed);
     if (p==="fell" && k===-4) {
       r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
@@ -368,7 +369,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
         }
       }
     }
-    if (back && seed%4===0 && p!=="hall") {
+    if (back && seed%4===0 && p!=="hall" && p!=="rock") {
       const ink = ice ? I.ice : p==="salt" ? I.jade : I.turfLit;
       tuft(r,x+2,z+3,b => noise(i,b),ink,ice || p==="salt"?"glass":"leaf");
     }
@@ -398,12 +399,15 @@ function cutStone(r: Raster) {
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
   const ground = groundOf(place,hour);
-  if (place==="fell") meadow(r,hour);
+  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null;
+  if (round!==null) under(r,round);
+  else if (place==="fell") meadow(r,hour);
   else if (place==="salt") salt(r);
   else hall(r);
   if (ground==="ice") iceCave(r);
   r.contact().layer();
   court(r,ground,depth,lamps);
+  if (round!==null) underOn(r,round);
   if (yard) cutStone(r);
   return r;
 }

@@ -894,7 +894,7 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
   if (place !== "fell") return DUSK;
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
-  return { gone: fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1), round: fight === ACT_ONE.tor ? "tor" : fight === ACT_ONE.ice ? "ice" : "meadow" };
+  return { gone: fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1), round: fight === ACT_ONE.tor ? "tor" : fight === ACT_ONE.ice ? "ice" : fight === ACT_ONE.tunnel ? "tunnel" : fight === ACT_ONE.ring ? "ring" : "meadow" };
 }
 
 /**
