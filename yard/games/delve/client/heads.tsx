@@ -22,11 +22,11 @@ export function FoeHead(props: { readonly foe: string; readonly h: number }) {
   const { h } = props;
   const art = look.figureArt(props.foe), aspect = figureAspect(art);
   const at = FRAMES[props.foe] ?? { x: aspect / 2, y: 0, side: 1 / 1.6 };
-  const tall = Math.round(h / at.side);
+  const tall = Math.round(h / at.side), wide = Math.round(tall * aspect);
   return (
     <span aria-hidden="true" data-foe-head={props.foe} style={{ position: "relative", display: "inline-block", width: h, height: h, overflow: "hidden", flex: "none" }}>
-      <span style={{ position: "absolute", left: Math.round(h / 2 - at.x * tall), top: Math.round(-at.y * tall) }}>
-        <Art artKey={art} w={Math.round(tall * aspect)} h={tall} fit="contain" />
+      <span style={{ position: "absolute", left: Math.round(h / 2 - at.x * tall), top: Math.round(-at.y * tall), width: wide, height: tall }}>
+        <Art artKey={art} w={wide} h={tall} fit="contain" />
       </span>
     </span>
   );
