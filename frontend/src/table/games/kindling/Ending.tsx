@@ -8,12 +8,13 @@ import { usePlanOfWindow } from './layout';
 import type { KinBoard } from './types';
 import './ending.css';
 
-/** So many letters hang on one thread, a gap counts half. */
+/** So many letters hang on one thread of a phone, a gap counts half. On a desk all of them hang on one. */
 const MOST = 10;
 const GAP = 0.5;
 const long = (line: string) => [...line].reduce((sum, c) => sum + (c === ' ' ? GAP : 1), 0);
 
-function threads(words: string): string[] {
+function threads(words: string, wide: boolean): string[] {
+  if (wide) return [words];
   const lines: string[] = [];
   for (const word of words.split(' ')) {
     const last = lines[lines.length - 1];
@@ -57,10 +58,10 @@ function Garland({ line, first }: { line: string; first: number }) {
 }
 
 export function Ending({ won, words, cause, told, story, record, again, decks, back }: EndingProps<KinBoard>) {
-  const { wide } = usePlanOfWindow(), lines = threads(words);
+  const { wide } = usePlanOfWindow(), lines = threads(words, wide);
   return (
     <div className="kin-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'} data-wide={wide ? '' : undefined}>
-      <h2 aria-label={words} style={{ '--most': Math.max(...lines.map(long)) } as CSSProperties}>
+      <h2 aria-label={words} style={{ '--most': Math.max(...lines.map(long)), '--lines': lines.length } as CSSProperties}>
         {lines.map((line, i) => <Garland key={line} line={line} first={lines.slice(0, i).join('').length} />)}
       </h2>
       <div className="kin-theatre">

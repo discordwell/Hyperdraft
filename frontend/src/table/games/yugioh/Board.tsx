@@ -21,7 +21,7 @@ import { thrown } from './thrown';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
-import grain from './stone.webp';
+import grain from './grain.webp';
 import type { Table as Shown } from '../../useTable';
 import type { DuelBoard } from './types';
 
