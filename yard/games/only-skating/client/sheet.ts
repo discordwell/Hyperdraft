@@ -87,11 +87,16 @@ const story = `
 
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
 const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
+/** The cards a won fight offers: the one under the pointer comes forward and the others stand back. */
+const ROW = '[data-region="reward"] > [data-zone="reward"]';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
+  ${ROW} > button { transition: scale var(--grab) var(--ride-ease), opacity var(--grab) linear; }
+  ${ROW} > button:hover { scale: 1.06; z-index: 1; }
+  ${ROW}:has(> button:hover) > button:not(:hover) { opacity: 0.75; }
 }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
