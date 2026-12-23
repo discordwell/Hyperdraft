@@ -97,6 +97,8 @@ const GOES_ON = 0.62;
 const DONE = 0.8;
 /** The last blow of a match is seen to its end before the page of the end comes. */
 const LAST = 1.9;
+/** Who has a Bed to wake in is seen to fall first. */
+const FALLS = 1.3;
 
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
@@ -128,7 +130,7 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
       const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
       return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }) } };
     }
-    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...(step.board[side].health <= 0 && !log.left && { last: true, lasts: LAST }), set: { [`${side}.health`]: log.left } };
+    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left } };
     case 'die': {
       if (!there) return null;
       const set = without(board, id);

@@ -36,6 +36,16 @@ it('tells one that is set from those that are called, and a stone that is new', 
   expect(burnt.late.get('you.mana')).toBeGreaterThan(200); // the mana is there with the stone
 });
 
+it('shows and says that a minion has grown, and its numbers change as the gold closes', () => {
+  const was = board(side('you', ['bear', 'cat'], { hand: ['oath'] }), side('foe', []), [card('bear', 1, 1), card('cat', 2, 3), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const now = board(side('you', ['bear', 'cat']), side('foe', []), [card('bear', 5, 5), card('cat', 2, 2, { max_health: 3 }), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const d = doingOf(was, now, { kind: 'play', source: 'oath', targets: ['bear'], by: 'you' }, null, false, false, 1);
+  expect([...d.grown.keys()]).toEqual(['bear']);
+  expect(d.late.get('bear.attack')).toBe(d.grown.get('bear')!.at);
+  const says = cuesOf(d).find((c) => c.voice === 'growsGreat')!;
+  expect(says.after! * 1000).toBeCloseTo(d.grown.get('bear')!.at - 220);
+});
+
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
   const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
   const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);
