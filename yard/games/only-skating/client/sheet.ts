@@ -128,8 +128,13 @@ const leaves = `
  * the row's order, bare, and the radio lies on the settings' sign. The way on is the whole of its tail.
  */
 const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
-/** A foe's part of the stone, and what lies in it while something stands on him: his number, and beside it his marks over his bar. */
+/**
+ * A foe's part of the stone, and what lies in it while something stands on him: his number, and beside it his marks over
+ * his bar; and the same where his Block has no room of its own there (kerb-fight.tsx `StonePlate`): on a desk its shield is
+ * the first of the marks, on a phone it stands before the bar.
+ */
 const FOES = '.plate[data-plate-owner="enemy"]', MARKED = `[data-region="fight"] ${FOES} :has(> [data-status-row])`;
+const TIGHT = { desk: `[data-form="desk"] [data-region="fight"] [data-tight] ${FOES} :has(> :first-child > [data-hp-bar])`, phone: `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])` } as const;
 const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
 ${RUN} > [data-control="rules"] { order: 1; min-width: 28px; font-size: calc(var(--radio-w) * 0.66) !important; line-height: 1; padding: 0 4px !important; }
@@ -156,6 +161,15 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-form="desk"] ${MARKED} > :first-child { display: contents !important; }
 [data-form="desk"] ${MARKED} > :first-child > :not([data-hp-bar]) { grid-row: 1 / 3; }
 [data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+${TIGHT.desk} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
+${TIGHT.desk} > :first-child { display: contents !important; }
+${TIGHT.desk} > :first-child > [data-value-of] { grid-area: 1 / 1 / 3 / 2; }
+${TIGHT.desk} > :first-child > :not([data-value-of], [data-hp-bar]) { grid-area: 1 / 2; margin-block: 0 -8px !important; z-index: 1; }
+${TIGHT.desk} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+${TIGHT.desk} [data-hp-bar] { grid-area: 2 / 2 / 3 / 4; width: auto; height: 9px !important; }
+${TIGHT.phone} { gap: 0 3px !important; }
+${TIGHT.phone} > [data-value-of] { order: -1; width: 100%; }
+${TIGHT.phone} > [data-hp-bar] { min-width: 0 !important; }
 [data-form="phone"] ${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
 [data-form="phone"] ${FOES} { position: relative; }
 [data-form="phone"] [data-signed] ${FOES} [data-hp-bar], [data-form="phone"] [data-signed="over"] ${FOES} [data-value-of] { visibility: hidden; }

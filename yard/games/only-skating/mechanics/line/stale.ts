@@ -67,6 +67,12 @@ export function playCounts(es: EncSim, s: LineState, uid: CardUid): number {
 }
 const NONE: NonNullable<LineState["done"]> = { line: {}, turn: {} };
 
+/** One card of hers has become another in the middle of her turn (the Stamp of Approval): the new one is as used as the old one was, or a deck that lands itself is made fresh as it goes. */
+export function staleTurnsInto(es: EncSim, s: LineState, from: CardUid, to: CardUid): void {
+  const was = s.done?.turn[keyOf(es, from)] ?? 0;
+  if (was > 0) s.done = { ...s.done!, turn: { ...s.done!.turn, [keyOf(es, to)]: Math.max(was, s.done!.turn[keyOf(es, to)] ?? 0) } };
+}
+
 /** Her line has landed. */
 export function staleLands(es: EncSim, s: LineState): void {
   if (s.done !== undefined && lineTuning(es.game).stale.fresh !== "fight") s.done = { ...s.done, line: {} };
@@ -143,8 +149,14 @@ const comesTo = (share: number): string => (share === 0 ? "nothing" : shareWord(
 /** The steps in words: "half, then a quarter, then nothing". */
 export const stepsSaid = (t: LineTuning): string => t.stale.steps.slice(1).filter((x, i, all) => x !== all[i - 1]).map(comesTo).join(", then ");
 
-/** What stands under the pointer over a card of her hand that is stale. */
-export const staleLine = (share: number): string => `Again in this line: it counts ${share === 0 ? "for nothing" : comesTo(share)}.`;
+/** What stands under the pointer over a trick that lies in the line and is stale. */
+export const staleLine = (share: number): string => `Again in this line: it ${countsSaid(share)}`;
+const countsSaid = (share: number): string => `counts ${share === 0 ? "for nothing" : comesTo(share)}.`;
+
+/** 2026-12-23, the owner's own words: "Done it already this turn."; and of a card she did before this turn, in a line that has lain over it, "Done it already this line." */
+export const AGAIN = { turn: "Done it already this turn.", line: "Done it already this line." } as const;
+/** What stands under the pointer over a card of her hand that is stale; the page shows its stamp and the share alone. */
+export const againLine = (share: number, when: keyof typeof AGAIN): string => `${AGAIN[when]} It ${countsSaid(share)}`;
 
 /** The mark's figure: "½", "¼", "0". */
 export const shareSign = (share: number): string => ({ 0.5: "\u00bd", 0.25: "\u00bc", 0.75: "\u00be" })[share] ?? (share === 0 ? "0" : `${Math.round(share * 100)}%`);

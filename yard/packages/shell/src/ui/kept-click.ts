@@ -34,7 +34,7 @@ export function keepClicks(win: Window = window, world: ClickWorld = BROWSER): (
     if (on === null) return;
     world.next(() => {
       if (world.last() !== p.last || !on.isConnected) return;
-      on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+      on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: win, detail: 1, clientX: e.clientX, clientY: e.clientY }));
     });
   };
   win.addEventListener("pointerdown", down, { capture: true, passive: true });

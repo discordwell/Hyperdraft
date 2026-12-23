@@ -441,7 +441,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
-    who: open ? (row.who?.(at) ?? null) : null,
+    who: open ? (row.who?.(at) ?? []) : [],
   };
 }
 

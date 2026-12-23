@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HandSpot } from "../src/ui/hand/lay.ts";
 import { RAISED, layHand } from "../src/ui/hand/lay.ts";
+import type { MouseMove } from "../src/ui/hand/use-row.ts";
 import { KeptRow, LEFT_MS, moved } from "../src/ui/hand/use-row.ts";
 
 const LAY = { h: 218, w: 167, whole: 150 };
@@ -44,6 +45,17 @@ describe("a row under a pointer", () => {
     vi.advanceTimersByTime(1);
     expect(kept.now.spots).toEqual(laid(10));
     expect(anew).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps it in a hand whose cards lie on a swell", () => {
+    const swell = (n: number): readonly HandSpot[] => laid(n).map((s, i) => ({ ...s, y: (i * 7) % 10 }));
+    kept.lay(uids(7), swell(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    for (const n of [8, 9, 10]) kept.lay(uids(n), swell(n), KEEPS);
+    expect(kept.now.spots.map((s) => s.y)).toEqual(swell(10).map((s) => s.y));
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    expect(kept.under(laid(7)[2]!.x + 20)).toBe(3);
+    expect(kept.under(kept.now.spots[5]!.x + 20)).toBe(6);
   });
 
   it("stays as it is when the pointer is back within that time", () => {
@@ -146,9 +158,34 @@ describe("a row under a pointer", () => {
 });
 
 describe("a move of the mouse's own", () => {
+  const move = (x: number, y: number, by: readonly [number, number] = [0, 0], type = "pointermove"): MouseMove & { readonly pointerType: string } => ({ type, pointerType: "mouse", clientX: x, clientY: y, movementX: by[0], movementY: by[1] });
+
   it("is told from one the browser sends where the page moved under it", () => {
-    expect(moved({ movementX: 0, movementY: 0 })).toBe(false);
-    expect(moved({ movementX: -1, movementY: 0 })).toBe(true);
-    expect(moved({ movementX: 0, movementY: 2 })).toBe(true);
+    expect(moved(move(5, 5, [0, 0], "pointerenter"))).toBe(false);
+    expect(moved(move(5, 5, [-1, 0], "pointerenter"))).toBe(true);
+    expect(moved(move(5, 5, [0, 2]))).toBe(true);
+  });
+
+  // Regression (the kit's own look at a hand of fifteen, 2026-12-23): Chrome tells a page's first move with no way in it, and
+  // the card the mouse had come to in one jump was not raised.
+  it("is known by its place where the browser tells no way: the first on a page, and none that finds the mouse where it was", async () => {
+    const hears: Partial<Record<string, (e: unknown) => void>> = {};
+    vi.stubGlobal("window", { addEventListener: (event: string, f: (e: unknown) => void) => void (hears[event] = f) });
+    vi.resetModules();
+    try {
+      const page = await import("../src/ui/hand/use-row.ts");
+      const says = (e: ReturnType<typeof move>): boolean => {
+        hears[e.type]?.(e);
+        return page.moved(e);
+      };
+      expect(says(move(200, 600))).toBe(true);
+      expect(says(move(200, 600))).toBe(false);
+      expect(says(move(260, 600))).toBe(true);
+      expect(says(move(260, 600, [0, 0], "pointerdown"))).toBe(false);
+      expect(says(move(260, 600))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });

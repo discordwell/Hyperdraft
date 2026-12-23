@@ -22,7 +22,8 @@ import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
-import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, nextWide, tookWords, written } from "./line.tsx";
+import type { NextLine } from "./line.tsx";
 import { Num, ON_PAPER, WORSE_INK, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
@@ -139,8 +140,8 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent of four signs and a gap (the Receiver's first lay under it, 2026-12-23); `edge`: as near the page's edge as it goes; `next`: the room who is next in has at its right. */
-const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 112, edge: 16, next: 250 } as const;
+/** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent of four signs and a gap (the Receiver's first lay under it, 2026-12-23); `edge`: as near the page's edge as it goes; `next`: the room who is next in has at its right; `least`: a width it is read in. */
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 112, edge: 16, next: 250, least: 400 } as const;
 /** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
 const TOUCH = { from: 8, text: 13, line: 14 } as const;
 /** Under its left end, where a kind has its own pay. */
@@ -158,25 +159,58 @@ const PAYS = { letter: 7, mark: 22 } as const;
  * third line its foot is lower, and so more of them stand too high for it: at The Field Kitchen it lay over what the
  * Greedygut was about to do.
  */
-export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = ""): { readonly x: number; readonly w: number } {
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = "", next: NextLine | null = null): { readonly x: number; readonly w: number } {
   if (phone) return { x: TOUCH.from, w: foesPart(w).from - 2 * TOUCH.from };
   // It ends before who is next in, at the page's right: at 1024 wide that sign lay over the sentence's end.
   const most = Math.min(DESK.wide, Math.round(w * DESK.share)), at = { x: Math.min(Math.round(w * DESK.from), w - DESK.next - most), w: most };
   const third = Math.max(0, Math.ceil((says.length * DESK.letter) / (at.w - DESK.sides)) - 2);
-  const high = foes.filter((f) => f.intent.y < DESK.foot + third * DESK.line).map((f) => f.intent.x);
+  const high = foes.filter((f) => f.intent.y - (f.asks === true ? SIGNS.asks : 0) < DESK.foot + third * DESK.line).map((f) => f.intent.x);
   if (high.length === 0) return at;
-  const wide = Math.min(at.w, DESK.beside), left = Math.min(...high) - DESK.chips - wide, right = Math.max(...high) + DESK.chips;
-  return { x: left >= DESK.edge || right + wide > w - DESK.edge ? Math.max(DESK.edge, Math.min(at.x, left)) : right, w: wide };
+  // Where who is next in stands left of one of them it ends before that too, all of them drawn while it keeps a width to be read in.
+  const { end, room } = nextAt(w, foes, next), clear = Math.min(...high) - DESK.chips;
+  const stops = next === null || end === w - DESK.edge ? [clear] : [next.nextThen.length, 0].map((k) => Math.min(clear, end - NEXT_GAP - Math.min(room, nextWide(next, k, false))));
+  const stop = stops.find((x) => x - DESK.edge >= DESK.least) ?? stops.at(-1)!;
+  const wide = Math.min(at.w, DESK.beside), left = stop - wide, right = Math.max(...high) + DESK.chips;
+  if (left < DESK.edge && right + wide <= w - DESK.edge) return { x: right, w: wide };
+  const x = Math.max(DESK.edge, Math.min(at.x, left));
+  return { x, w: Math.min(wide, stop - x) };
 }
 
-/** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx), and whether a foe there is so tall that a second row would lie over his intent. */
-export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null, top: number): { readonly room: number; readonly low: boolean } {
-  const at = trick === null || trick.here === "foes" || trick.state === "done" ? null : boardAt(w, false, foes, trick.says);
-  return { room: at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w, low: foes.some((f) => f.intent.x > w - DESK.beside / 2 && f.intent.y < top + NEXT_FOOT) };
+/** How high a foe's signs stand over their foot, and what his debt asks over those; how far they reach to a side where they are four, and how far down who is next in reaches; in px. */
+const SIGNS = { row: 27, asks: 24, half: 104, next: 53 } as const;
+/**
+ * Where who is next in stands along a desk's top: `end`, its right end, and what it may take from there. At the page's
+ * right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his debt asks).
+ */
+export function nextAt(w: number, foes: FightLayout["foes"], next: NextLine | null): { readonly end: number; readonly room: number } {
+  let end = w - DESK.edge;
+  if (next === null || next.next.length === 0) return { end, room: end };
+  const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - SIGNS.row - (f.asks === true ? SIGNS.asks : 0) < SIGNS.next).map((f) => f.intent.x);
+  for (const x of high.sort((a, b) => b - a)) {
+    if (x + SIGNS.half + least <= end) return { end, room: end - x - SIGNS.half };
+    end = x - SIGNS.half;
+  }
+  return { end, room: end - DESK.edge };
+}
+
+/** The least room in px that a line is said in left of the board. */
+const SAID_LEAST = 320;
+/** Where a line is said over the stage (`said`, table.tsx `saidRect`) beside the board: left of it, or under its foot where it hangs so far left that the line would be a column. */
+export function besideWords(said: Rect, w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "says" | "here"> | null, next: NextLine | null = null): Rect {
+  if (trick === null || trick.here === "foes") return said;
+  const at = boardAt(w, false, foes, trick.says, next), left = at.x - 8 - said.x;
+  if (left >= said.w) return said;
+  if (left >= SAID_LEAST) return { ...said, w: left };
+  const lines = Math.ceil((trick.says.length * DESK.letter) / (at.w - DESK.sides));
+  return { ...said, y: Math.max(said.y, DESK.foot - 2 * DESK.line + lines * DESK.line) };
+}
+
+/** Where who is next in stands beside the board: how far off the page's right edge, and what it may take (fight.tsx). */
+export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null, next: NextLine | null): { readonly right: number; readonly room: number } {
+  const at = trick === null || trick.here === "foes" || trick.state === "done" ? null : boardAt(w, false, foes, trick.says, next), { end, room } = nextAt(w, foes, next);
+  return { right: w - end, room: Math.min(room, at === null || at.x > end ? w * (1 - DESK.from) : end - NEXT_GAP - at.x - at.w) };
 }
 const NEXT_GAP = 8;
-/** The foot of who is next in under the top row, with its second row and an intent's own height under that. */
-const NEXT_FOOT = 84;
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
 export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
@@ -188,7 +222,7 @@ export const wakes = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">,
  * any more; taken up as it is done. `top`: what it hangs from. `then`: how it would stand with the card looked at: lit as
  * that card makes the line do it, a kind it asks for had, or crossed out where the card spoils it.
  */
-export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; readonly phone?: boolean }) {
+export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; /** Who is next in, where they stand beside it. */ readonly next?: NextLine | null; readonly phone?: boolean }) {
   const { trick, paid } = props;
   const p = props.phone === true;
   const look = p ? TOUCH : DESK;
@@ -197,7 +231,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || trick.here === "foes" || (trick.state === "done" && row.again !== true)) return null;
-  const r = boardAt(props.wide, p, props.foes, trick.says);
+  const r = boardAt(props.wide, p, props.foes, trick.says, props.next);
   // So do two whose words would take a row of their own, over the signs of a tall man: at 1024 wide Two Bidders' sign touched the first one's.
   const across = (props.place.length + payWords(pays, row.either).length) * PAYS.letter + pays.reduce((n, x) => n + payMark(x).glyphs.length + 1, 0) * PAYS.mark;
   const worded = pays.length <= WORDED && (across <= r.w - DESK.sides || !(props.foes ?? []).some((f) => f.intent.y < DESK.foot + DESK.line));
@@ -342,17 +376,18 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   const stood = useRef(new Map<number, Share>());
   for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
   const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
-  const him = where(trick.who);
+  /** Whom the place's own thing is at, each with one of his own: the second one's is called as the first's, with a 2. */
+  const at = trick.who.map(where), places = JSON.stringify(at);
   const things = JSON.stringify(trick.things);
   useEffect(() => {
     for (const [name, far] of Object.entries(trick.things)) {
       // The bag is on its way out in his hand: nothing puts it back on its plinth meanwhile.
       if (name === "bag" && paid !== null && paid.to === null && paid.thing === name) continue;
-      const at = name === own ? him : undefined;
-      if (far < 1 || at !== undefined || asked.get(name)?.where === undefined) play(name, far, at);
+      const him = name === own ? at[0] : name === `${own}2` ? at[1] : undefined;
+      if (far < 1 || him !== undefined || asked.get(name)?.where === undefined) play(name, far, him);
     }
     // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
-  }, [things, turn, him?.x, him?.y]);
+  }, [things, turn, places]);
   const was = useRef(false);
   if (next === props.trick) was.current = props.lit;
   // Only what can be done something to is ringed.
@@ -453,10 +488,10 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
-  if (!own || !drawn) return null;
+  if (!drawn) return null;
   return (
     <>
-      {props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
+      {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
       <ChalkedNumbers trick={trick} paid={props.paid} stage={props.l.stage} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );
@@ -537,7 +572,7 @@ export function PaysHere(props: { readonly traits: readonly FoeTrait[] | undefin
 }
 
 /** What the trick paid, on its way from the board to where it goes. */
-export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; readonly phone?: boolean }) {
+export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; /** Who is next in, where they stand beside it. */ readonly next?: NextLine | null; readonly phone?: boolean }) {
   const { paid } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(paid);
@@ -558,7 +593,7 @@ export function PayFlight(props: { readonly paid: Paid | null; readonly wide: nu
   }, [when]);
   if (paid === null || t === null || t > HOLD.trick + 200) return null;
   const phone = props.phone === true;
-  const r = boardAt(props.wide, phone, props.foes);
+  const r = boardAt(props.wide, phone, props.foes, "", props.next);
   const from: Point = { x: r.x + r.w * 0.75, y: props.top + (phone ? 40 : 62) };
   return (
     <div ref={here} aria-hidden="true" data-pay-flight="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>

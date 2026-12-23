@@ -30,7 +30,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { STARTER, fight } from "../../content/keys.ts";
+import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
 import type { LineState } from "../../mechanics/types.ts";
@@ -38,16 +38,18 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
+import { CUT_OUTS, cutOut } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { lineChips } from "../fight.tsx";
+import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, countsW, nextShort, offWords, rowIn } from "../line.tsx";
+import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, nextWide, offWords, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { besideBoard, boardAt, stands } from "../spot-board.tsx";
+import { signOf, spotOfFight } from "../spots.ts";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
@@ -336,6 +338,12 @@ describe("the replay of their turn", () => {
     expect(stands({ ...ready, next: { ...open, state: "gone" }, lit: false })).toBe("plain");
   });
 
+  // Regression (2026-12-23, a player on Hard): on the white floor that every trick marks, the ring is black, and stood there
+  // before any trick as if it were the first mark.
+  it("rings nothing on the floor that every trick marks", () => {
+    for (const wide of [2.4, 4]) expect([signOf(spotOfFight("a3-boss")!, wide), signOf(spotOfFight("a3-seen")!, wide) === null]).toEqual([null, false]);
+  });
+
   /** The Receiver just out of Velvet. */
   const lastBoss = (() => {
     const at = edit(game, unhurt(fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 4 })), (es) => {
@@ -366,6 +374,19 @@ describe("the replay of their turn", () => {
     }
   });
 
+  // Regression (2026-12-23, a player on Hard): there the place's sentence hangs left of him, and his words were said on it.
+  it("says nothing over the place's sentence where that hangs left of the last boss", () => {
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!), store = storeOf(lastBoss);
+      const markup = wrap(store, createElement(Fight, { model: { ...store.getSnapshot().model, said: { ev: "letGo", n: 1 } }, send: () => undefined, box } as never));
+      const [, left, top, wide] = /left:(-?[\d.]+)px;top:([\d.]+)px;width:([\d.]+)px/.exec(tagsWith(markup, "data-said")[0]!.tag)!.map(Number) as [number, number, number, number];
+      expect(wide).toBeGreaterThan(300);
+      // Left of it, or under the two lines or three that it has.
+      const board = boardAt(box.size.w, false, boss.foes);
+      expect(left + wide < board.x || top > 90, `at ${box.size.w}`).toBe(true);
+    }
+  });
+
   // Regression (2026-12-23, a fresh player on Hard): The Field Kitchen's sentence took a second line, over what the
   // Greedygut left there alone was about to do.
   it("hangs a sentence of two lines clear of a move that stands under one line's foot", () => {
@@ -382,16 +403,41 @@ describe("the replay of their turn", () => {
   });
 
   // Regression (2026-12-23, a stranger at 1024 by 768): who is next in lay over the end of the sign, and hid what the trick pays.
-  it("says who is next in by number where their names have no room beside the place's sign", () => {
-    const shortAt = (key: string, box: (typeof box1024)): boolean => {
-      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act: 3 } as never));
-      const { line } = mechOf(o)!;
-      const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
-      return nextShort(line, room, low);
-    };
-    // One man on the Ledges has room for his name on the narrow page too; the Lost's two, with the 12 coin they take, have not. Nor
-    // have the last two here, whose names lay 2 px over the sign once a desk's small letters had grown (2026-12-23, measured on the page).
-    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", true], ["a3-ledges", false], ["a3-first-brooms", true], ["a3-bids", true]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
+  // And (the same day, at Next in Line): who comes and who comes after him was "1+1".
+  it("shows who is next in and who comes after them, each by his picture, with room for all of them beside the place's sign", () => {
+    for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act } as never)), enc = encounterOf(o), line = mechOf(o)?.line;
+      if (enc === null || line === undefined || line.next.length === 0) continue;
+      const box = boxOf(1728, 934);
+      expect([key, lotsIn(line, besideBoard(box.size.w, layoutFor(box, enc).foes, line.spot.trick, line).room, false)]).toEqual([key, line.nextThen.length]);
+      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toContain(cutOut(x.foe));
+    }
+  });
+
+  // Regression (2026-12-23, seen on the live page at 1024 by 768): a Bailiff had walked in at the right, and who is next in lay
+  // over what he was about to do and over what his debt asks.
+  it("stands who is next in clear of every foe's signs and of the place's sentence, with a Bailiff in the row too", () => {
+    const looked: string[] = [];
+    for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
+      const o = engine.observe(fightOf(game, fight(key), STARTER, { seed: SEED, act } as never)), enc = encounterOf(o), mech = mechOf(o);
+      if (enc === null || mech === null || mech.line.next.length === 0) continue;
+      const line = mech.line, owed = [{ stands: 90, ways: [] }], bailiff = { ...enc.enemies[0]!, uid: 90, enemy: "bailiff_hands", statuses: [], traits: [] };
+      for (const enemies of [enc.enemies, [...enc.enemies, bailiff], [enc.enemies.at(-1)!, bailiff]])
+        for (const box of [box1024, boxOf(1280, 720), boxOf(1728, 934)]) {
+          const w = box.size.w, foes = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never).foes;
+          const { right, room } = besideBoard(w, foes, line.spot.trick, line), wide = nextWide(line, lotsIn(line, room, false), false);
+          const sign = [w - right - wide, w - right] as const, at = `${key}, ${enemies.length} of them, ${w} wide`;
+          // It reaches 52 px down; a foe's signs stand 27 high, up to 100 to a side, and what his debt asks 24 over them.
+          for (const f of foes) if (f.intent.y - 27 - (f.uid === 90 ? 24 : 0) < 52) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
+          expect(sign[0], at).toBeGreaterThan(0);
+          const trick = line.spot.trick;
+          if (trick === null || trick.here === "foes") continue;
+          const board = boardAt(w, false, foes, trick.says, line);
+          expect(board.x + board.w <= sign[0] && board.w >= 400, `${at}: the sentence at ${board.x}, ${board.w} wide`).toBe(true);
+          looked.push(at);
+        }
+    }
+    expect(looked.length).toBeGreaterThan(200);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
