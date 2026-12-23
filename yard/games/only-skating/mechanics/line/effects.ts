@@ -115,6 +115,9 @@ function grindBlockOf(es: EncSim, s: LineState): number {
 /** Set while `comingAt` reads the turn, so nothing that happens on its copy asks it again. */
 let asking = false;
 
+/** Whether what happens now happens on the copy `comingAt` reads. */
+export const onlyAsked = (): boolean => asking;
+
 /**
  * What the foes' turn will hit her for if she ends hers now, before Block and without the closing-in hit: core's own
  * forecast, the figure over each foe, with the card that asks (`by`) not yet in the line. A hidden move counts nothing.

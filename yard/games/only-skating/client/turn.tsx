@@ -134,7 +134,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     foe: end.t === "land" || end.t === "skate" ? end.foe : null,
     name,
     words,
-    ...(did === undefined || row === null ? {} : { trick: { name: row.name, says: did.says } }),
+    ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: (land ?? thing)?.letsGo ?? 0,
