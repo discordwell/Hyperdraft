@@ -506,13 +506,14 @@ export const FALL_EV = {
   // the round
   spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
-  strike: "strike", // a striker wounds the hunter; n: damage
+  strike: "strike", // a striker wounds the hunter; n: damage, also where it has less health left
   blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
-  reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
+  reaches: "reaches", // a strike of the hunt's reaches Maren; n: how hard, also where she has less health left; about.foe
   rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
+  noEats: "no-eats", // a foe that goes to eat is kept from it by Blot; n: 0
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
   fed: "fed", // a kin that ate before her followers is done for this round, and tapped; about.foe
@@ -573,19 +574,23 @@ export type RingAhead = { readonly places: number; readonly sinks: readonly numb
 /**
  * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
  * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
- * fight is over before it; and `stings` and `ring`: what comes just past `after`, before she can do anything about it.
+ * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
+ * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
  */
-export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null };
+export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look
  * answered in each: what is the same in all of them comes so whatever the cards are, and what is not hangs on them.
  * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ * `whole`: of an END TURN that is the end of her, the same turn with health enough to stand through every strike of it: what
+ * would have come after the one that felled her is in no other place. Null where she lives.
  */
 export type Ahead<S> = Playing<S> & {
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly others: () => readonly Playing<S>[];
   readonly blind: readonly number[];
+  readonly whole: Playing<S> | null;
 };
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------

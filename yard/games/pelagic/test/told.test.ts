@@ -86,11 +86,33 @@ describe("the text game shows a thing as it is", () => {
     const grown = new Water({ hand: ["krill"], floor: full, keepsakes: ["barnacles"] });
     expect(ahead(grown, "play Krill")).toContain("The floor is full, and Krill 100 makes room.");
     expect(screen(grown)).toMatch(/Krill #\d+: [^\n]*Krill 100 would sink to make room\./);
-    expect(screen(new Water({ hand: ["krill"], floor: full }))).toMatch(/Krill #\d+: [^\n]*would itself sink to make room\./);
+    expect(screen(new Water({ hand: ["krill"], floor: full }))).toMatch(/Krill #\d+: [^\n]*it would sink to make room\./);
     // Two fry come with it on to a floor of five, and she could not even pay for it now.
     const five = new Water({ hand: ["herring-ball"], floor: full.slice(1) });
     five.s.mana.any = 0;
-    expect(screen(five)).toMatch(/Herring Ball #\d+: [^\n]*one that it brings would sink to make room\./);
+    expect(screen(five)).toMatch(/Herring Ball #\d+: [^\n]*2 Fry that it brings would sink to make room\./);
+  });
+
+  // Regression (who planned a run by hand, 2026-12-23): "54 damage will reach you" of 63, as she had 54 left, and a guard for 1 looked like enough.
+  it("all that will reach her is said, also where less of it is the end of her", () => {
+    const w = new Water({ hunt: "twice" });
+    w.end();
+    const all = fallView(w.es, w.s).reaches!;
+    w.state.run.hp = all - 3;
+    expect(screen(w)).toContain(`${all} damage will reach you, and you go down.`);
+  });
+
+  // Regression (the same run): the strike that sank a hunter with 1 health left "strikes the hunter for 1".
+  it("the strike that ends a hunt is told as hard as it was", () => {
+    const w = new Water({ floor: ["rockfish^6"], health: 1 });
+    expect(saidAs(w, () => w.end([["rockfish", "s"]]))).toContain("Rockfish 100 strikes the hunter for 8.");
+  });
+
+  // Regression (who planned a run by hand, 2026-12-23): of a trick that makes a fry "would itself sink", and of one she casts young who sinks for it whole.
+  it("who makes room for a trick's fry is that fry, and a card she can cast young is said both ways where they differ", () => {
+    const w = new Water({ hand: ["the-bloom", "wreckfish"], floor: ["pup", "pup", "pup", "pup", "pup", "pup"] });
+    expect(screen(w)).toMatch(/The Bloom #\d+: [^\n]*6 Fry that it brings would sink to make room\./);
+    expect(screen(w)).toMatch(/Wreckfish #\d+: cast whole, Pup 105 would sink to make room; cast young, it would sink to make room\./);
   });
 
   // Regression (the same players): "6 damage will reach you" of a strike of 8 and the Ledger's 2.

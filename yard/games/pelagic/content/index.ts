@@ -243,7 +243,7 @@ const words: Partial<Words> = {
   // Every fight is won by felling the hunter, so how it was won says nothing.
   fightPassed: "Fight won",
   discardPile: "Spent pile",
-  exhaust: "Used up",
+  exhaust: "Gone until the fight ends",
   hardJunk: "Hard's price: it takes a draw. Nothing plays it or cleans it out, but it can go into the ink.",
   junkRefused: "nothing plays it",
   unknownHolds: "two or three ways on, each with its price",

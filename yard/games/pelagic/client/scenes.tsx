@@ -45,7 +45,8 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
       <style>{DRESS}</style>
       <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
         <div key={props.picture} style={{ width: "100%", height: "100%", ...(ms > 0 ? { animation: `pelagic-scene ${ms}ms ease-out both` } : {}) }}>
-          <Art artKey={props.picture} w={w} h={h} />
+          {/* Over a phone's band the picture stands a little higher: of a won run's Maren it covered the feet. */}
+          <Art artKey={props.picture} w={w} h={h} {...(phone && !bare ? { style: { objectPosition: "center 80%" } } : {})} />
         </div>
       </div>
       <div data-strip="" className={bare ? undefined : "plate"} style={{ position: "absolute", display: "grid", gridTemplateColumns: bare ? "auto" : "1fr minmax(0, auto) 1fr", alignItems: "end", ...strip }}>

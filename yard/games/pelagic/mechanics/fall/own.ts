@@ -12,7 +12,7 @@ import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
-import { HUNTS, TURNED, blotted, foeCause, foeGrows, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
+import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, kinFeed, onHealth, rakes, ruleCause, showMarks, shownAction, turnsHunt, writtenFor } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
@@ -472,8 +472,10 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     begins: (at) => {
       const { es, s, e } = at;
       if (es.enc.turn <= 1) return;
+      const meals = mealsOf(at);
       let gains = 0;
-      for (let i = mealsOf(at); i > 0 && es.enc.outcome === null; i--) gains += eatsSmallest(es, s, e) ?? 0;
+      if (meals > 0 && blotted(es, s)) goesWithout(es, s, e);
+      else for (let i = meals; i > 0 && es.enc.outcome === null; i--) gains += eatsSmallest(es, s, e) ?? 0;
       const pack = s.flags[PACK_NOW] ?? 0;
       if (pack > 0) tell(es, s, FALL_EV.meal, pack, { foe: { e: e.uid }, cause: ruleCause("own") });
       foeMark(s, e.uid).roused = gains + pack;
@@ -594,7 +596,10 @@ export function ownForm(es: EncSim, s: FallState): string | null | undefined {
 /** The kin its rule brings back, and the turn it comes on; null while one stands by it, or for a rule that brings none. */
 export function ownBack(es: EncSim, s: FallState): { readonly turn: number; readonly kin: string } | null {
   const own = ownNow(es, s)?.at.own;
-  return own?.word !== "carries" || holdsOne(es, own.kin) ? null : { turn: (s.flags[BARE] ?? es.enc.turn + 1) + 1, kin: own.kin };
+  if (own?.word !== "carries" || holdsOne(es, own.kin)) return null;
+  const turn = (s.flags[BARE] ?? es.enc.turn + 1) + 1;
+  // One that was to come as her next turn starts is a turn later for the ink.
+  return { turn: turn === es.enc.turn + 1 && blotted(es, s) ? turn + 1 : turn, kin: own.kin };
 }
 /** Whether no strike of this one finds the hunter now, or reaches it. */
 export function ownHides(es: EncSim, s: FallState, f: Follower): boolean {

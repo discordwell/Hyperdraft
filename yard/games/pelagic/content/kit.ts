@@ -34,10 +34,17 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
 /** One of these is the same at both tiers, so there is nothing to practise. */
 const oneForm = (def: CardDef): CardDef => (def.type === "junk" ? def : { ...def, oneForm: true });
 
-/** A kin that comes to her as a card: its body and no words, for a kin that is hers loses its own habits. */
+/**
+ * A kin that comes to her as a card: its body, and what a hit on it does, as it was with the hunt. What it did there round
+ * and round it does not do for her: she gives it orders.
+ */
 const kinCard = (kin: Kin, act: ActNumber): CardDef => {
   const k = KIN_SPECS[kin];
-  const card = piece(k.name, k.name.toLowerCase(), k.bodies[act - 1]!, "");
+  const words = [
+    ...(k.shell === undefined ? [] : [{ text: `Each hit on it is ${k.shell} smaller.`, rule: [`static shell: ${k.shell}`] }]),
+    ...(k.threads === undefined ? [] : [{ text: `What hits it or blocks it is Stung ${k.threads}.`, rule: [`struck: sting(it,${k.threads})`] }]),
+  ];
+  const card = piece(k.name, k.name.toLowerCase(), k.bodies[act - 1]!, words.map((w) => w.text).join(" "), { rule: words.flatMap((w) => w.rule) });
   return oneForm(cardDefOf(kinKey(kin, act), card));
 };
 

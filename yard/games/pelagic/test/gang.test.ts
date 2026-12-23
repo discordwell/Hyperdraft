@@ -2,7 +2,7 @@
 // on the pack's own map, and a card practised at the shop once cards can stay at home.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
+import type { CardId, CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, deckCards, eventAt, legalAction, legalActions, observe, publicSample, seed, step } from "../../../packages/core/src/index.ts";
 import { choices } from "../bible/story.ts";
 import { STOP } from "../content/keys.ts";
@@ -167,6 +167,31 @@ describe("an Unknown", () => {
     dayEnded(after);
     // A way that gives no card brings them too.
     expect(fallRunOf(take(atUnknown("a3-walkers", { act: 3 }), way("a3-walkers", 0)).run).kit).toEqual(["kit-pigs"]);
+  });
+
+  it("what a way says it gives is what it gives, and a copy that draws the hidden parts again says the same", () => {
+    const said = (s: GameState): readonly (string | undefined)[] => {
+      const v = observe(mapped, s).screen;
+      return v.view === "board" ? (v.hub ?? []).map((h) => h.gives) : [];
+    };
+    for (const [piece, ways] of Object.entries(UNKNOWN_WAYS)) {
+      const act = Number(piece[1]) as 1 | 2 | 3;
+      if (!unknownPool(act).includes(piece)) continue;
+      const s = atUnknown(piece, { act, gold: 400 });
+      for (let k = 1; k <= 3; k++) expect(said(publicSample(mapped, s, seed(1000 + k))), piece).toEqual(said(s));
+      ways.forEach((w, i) => {
+        if (w.gain.get !== "keepsake" && w.gain.get !== "pick") return;
+        const gives = said(s)[keys(s).indexOf(way(piece, i))]!;
+        const after = take(s, way(piece, i));
+        if (w.gain.get === "keepsake") return expect(gives, piece).toContain(mapped.content.relics[after.run.relics.at(-1)!]!.name);
+        // Any card given up: the three stay the three she was shown.
+        for (const up of w.cost.pay === "catch" ? [null] : keys(after)) {
+          const three = up === null ? after : take(after, up);
+          expect(keys(three)).toHaveLength(3);
+          for (const k of keys(three)) expect(gives, piece).toContain(mapped.content.cards[k.split(":").at(-1) as CardId]!.name);
+        }
+      });
+    }
   });
 
   it("a card practised: health paid, then a card of the deck chosen goes up a tier; no source is offered", () => {

@@ -67,12 +67,8 @@ export type Sheet = {
   readonly title: string;
   /** His own passages, over the pictures. */
   readonly his: readonly string[];
-  /** Who says `seen`. */
-  readonly asked: string;
-  /** What they say it is; an empty line until somebody has. */
-  readonly seen: string;
-  /** Each picture's path from the page, or null where none was painted. */
-  readonly pictures: readonly (string | null)[];
+  /** Each picture he is shown: its number, its path from the page, and what somebody who was told nothing says it is. */
+  readonly pictures: readonly { readonly n: number; readonly file: string; readonly said: string }[];
   /** The key picture, first among the others. */
   readonly key?: string;
   readonly asks: readonly string[];
@@ -83,13 +79,12 @@ const CSS = `
 * { box-sizing: border-box; margin: 0; }
 body { background: #1d1d1d; color: #ece8e1; font: 19px/1.4 Georgia, "Times New Roman", serif; padding: 22px 24px 26px; }
 h1 { font-size: 21px; font-weight: 400; max-width: 78em; text-wrap: pretty; }
-.seen { display: flex; flex-wrap: wrap; gap: 0 .6em; margin: 12px 0 18px; font-size: 17px; color: #a9a59d; }
-.seen span { flex: 1 1 16em; min-height: 1.5em; border-bottom: 1px solid #77736b; color: #ece8e1; }
-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: max(1100px, calc((100vh - 190px) / var(--tall))); }
+.seen { margin-top: 16px; max-width: 86em; font-size: 16px; color: #a9a59d; }
+.seen b { margin-left: .5em; color: #ece8e1; }
+main { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: max(1100px, calc((100vh - 190px) / var(--tall))); }
 .row { display: flex; align-items: flex-start; gap: 16px; }
 .of { position: relative; display: block; flex: var(--wide) 1 0; min-width: 0; aspect-ratio: var(--wide); }
 .of img { display: block; width: 100%; }
-.none { display: grid; place-items: center; border: 1px dashed #77736b; color: #a9a59d; }
 .of b { position: absolute; left: 0; bottom: 0; min-width: 1.7em; padding: .1em .4em; background: #1d1d1d; color: #fff; font: 700 24px/1.3 Helvetica, Arial, sans-serif; text-align: center; }
 .asks { list-style: none; padding: 0; margin-top: 18px; }
 @media (max-width: 760px) { .row { flex-direction: column; } .of { flex: none; width: 100%; } body { padding: 16px; } }
@@ -111,12 +106,12 @@ function rows(cells: readonly Cell[]): readonly (readonly Cell[])[] {
 
 /** The page, its pictures' paths from `folder`. A row's pictures are as high as each other, whatever their shapes. */
 export function sheetPage(s: Sheet, folder: string): string {
-  const cell = (file: string | null, number: string): Cell => {
-    const { w, h } = file === null ? { w: 16, h: 9 } : sizeOf(join(folder, file));
+  const cell = (file: string, number: string): Cell => {
+    const { w, h } = sizeOf(join(folder, file));
     const wide = Number((w / h).toFixed(4));
-    return { wide, html: file === null ? `<div class="of none" style="--wide: ${wide}">not painted${number}</div>` : `<a class="of" style="--wide: ${wide}" href="${file}"><img src="${file}" alt="">${number}</a>` };
+    return { wide, html: `<a class="of" style="--wide: ${wide}" href="${file}"><img src="${file}" alt="">${number}</a>` };
   };
-  const all = rows([...(s.key === undefined ? [] : [cell(s.key, "")]), ...s.pictures.map((p, i) => cell(p, `<b>${i + 1}</b>`))]);
+  const all = rows([...(s.key === undefined ? [] : [cell(s.key, "")]), ...s.pictures.map((p) => cell(p.file, `<b>${p.n}</b>`))]);
   // How high the rows are together, for a width of 1: the window's height then gives the width at which all of them are seen.
   const tall = all.reduce((sum, row) => sum + 1 / row.reduce((n, c) => n + c.wide, 0), 0);
   return `<!doctype html>
@@ -126,10 +121,10 @@ export function sheetPage(s: Sheet, folder: string): string {
 <title>${text(s.title)}</title>
 <style>${CSS}</style>
 <h1>${s.his.map((h) => `\u201c${text(h)}\u201d`).join(" ")}</h1>
-<p class="seen">${text(s.asked)} <span>${text(s.seen)}</span></p>
 <main style="--tall: ${tall.toFixed(4)}">
 ${all.map((row) => `<div class="row">\n${row.map((c) => c.html).join("\n")}\n</div>`).join("\n")}
 </main>
+<p class="seen">Somebody who was told nothing says:${s.pictures.map((p) => ` <b>${p.n}</b> ${text(p.said)}`).join("")}</p>
 ${s.asks.length === 0 ? "" : `<ul class="asks">${s.asks.map((a) => `<li>${text(a)}</li>`).join("")}</ul>\n`}</html>
 `;
 }
