@@ -29,7 +29,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, keyKinds, mapLayout, stopLine, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
@@ -851,7 +851,8 @@ function ZineStop(props: {
     boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
   };
-  const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}) };
+  // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
+  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stop" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}) };
   const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={props.lit} kinds={props.kinds} drawn={bossStands(props.act)} />;
   if (open)
     return (
