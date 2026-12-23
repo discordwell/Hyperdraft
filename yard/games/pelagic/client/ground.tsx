@@ -91,7 +91,7 @@ export function Hollows(props: { readonly backdrop: string; readonly cards: read
   return (
     <>
       {props.cards.map(({ uid, rect: r }) => (
-        <div key={uid} aria-hidden="true" style={goes(r, props.pace)}>
+        <div key={uid} data-hollow aria-hidden="true" style={goes(r, props.pace)}>
           <svg width={r.w + 24} height={r.h + 20} viewBox={`-10 -6 ${r.w + 24} ${r.h + 20}`} style={{ position: "absolute", left: -10, top: -6 }}>
             <rect x={-1} y={3} width={r.w + 6} height={r.h + 3} rx={12} transform={`rotate(${leanOf(uid).toFixed(2)} ${r.w / 2} ${r.h / 2})`} fill={hollow} opacity={0.5} />
           </svg>
