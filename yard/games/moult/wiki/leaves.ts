@@ -33,7 +33,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "They are soft, and one wide blow does for them all. The parent is the greater trouble, because it bites much harder once it has grubs to feed.",
   ],
   ked: [
-    "A fly, flat as a coin, that looks for one warm animal and never needs another. When it has landed and bitten, its wings come off, and it stays there for good, drinking, and bears its young one at a time.",
+    "A fly, flat as a lentil, that looks for one warm animal and never needs another. When it has landed and bitten, its wings come off, and it stays there for good, drinking, and bears its young one at a time.",
     "A sound shell stops the bite. Once it is in under the plates no thickness of shell is any help. Moult, and it goes with the old one, still holding on.",
   ],
   pismire: [

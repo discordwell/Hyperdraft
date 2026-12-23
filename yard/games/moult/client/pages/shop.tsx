@@ -20,6 +20,7 @@ import type { Ware } from "./wares.tsx";
 import { Wares } from "./wares.tsx";
 import { Out } from "./out.tsx";
 import { moreOf, takesOut } from "./more.ts";
+import { pearls } from "../../mechanics/kinds.ts";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
@@ -112,7 +113,7 @@ export function Shop(props: Props) {
 const SAYS_MS = 1700;
 
 /** What a thing costs. Pressed where she has too little, it shakes once and says how much she lacks. */
-function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The gold she lacks for it. */ readonly short: number; /** It is not to be had now, whatever she has. */ readonly off?: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
+function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The pearls she lacks for it. */ readonly short: number; /** It is not to be had now, whatever she has. */ readonly off?: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
   const { short } = props, at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState(0);
   useEffect(() => {
     // A control that is shut gives no click. On a phone the finger that comes down may be moving the shelf, and the page it opens says it.
@@ -130,7 +131,7 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
   if (props.note != null) return <span className="m-price m-no">{props.note}</span>;
   return (
     <span ref={at} className="m-price" data-short={short === 0 && props.off !== true ? undefined : ""} data-asked={asked === 0 ? undefined : ""}>
-      {asked > 0 && <em key={asked} role="status">{short} gold short</em>}
+      {asked > 0 && <em key={asked} role="status">{pearls(short)} short</em>}
       <Glyph name="gold" size={24} />
       {props.full !== undefined && <s aria-label={`was ${props.full}`}>{props.full}</s>}
       <b data-half={props.full === undefined ? undefined : ""}>{props.n}</b>
@@ -141,9 +142,9 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
 /** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
 function OpenDeck(props: { readonly price: number; readonly short: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
   const line = props.used ? "Once a visit." : !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. It costs more each time.";
-  const tip = useTip({ title: `Take a card out: ${props.price} gold`, line });
+  const tip = useTip({ title: `Take a card out: ${pearls(props.price)}`, line });
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
+    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${pearls(props.price)}`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
       <span className="m-remove">
         <Glyph name="goes" size={34} />
         <b>Take a card out</b>

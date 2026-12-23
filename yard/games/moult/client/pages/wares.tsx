@@ -12,6 +12,7 @@ import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { FACE, Face } from "./face.tsx";
 import { useMeanings } from "./meaning.tsx";
+import { pearls } from "../../mechanics/kinds.ts";
 import type { Props } from "./page.tsx";
 import { fieldIn, roomOf } from "./page.tsx";
 
@@ -61,7 +62,7 @@ function Large(props: { readonly box: Props["box"]; readonly act: number; readon
       {/* Bought, it goes from its own place among the others. */}
       <div className="m-large-buys" onClick={onShut}>
         {w.price}
-        {w.short > 0 && !w.gone && <p>{w.short} gold short</p>}
+        {w.short > 0 && !w.gone && <p>{pearls(w.short)} short</p>}
         {w.k !== null && <ActionButton actionKey={w.k} tip={null} className="m-way m-main">Buy</ActionButton>}
         <button type="button" className="m-way" data-control="ware-back">Back</button>
       </div>

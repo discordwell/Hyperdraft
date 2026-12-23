@@ -123,7 +123,7 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
   useEffect(() => { if (ended) go.current?.focus({ preventScroll: true }); }, [ended]);
   const start = (k: number) => () => void store.send({ kind: "start", name: startOf(k) });
   const right = ends?.ends === "right", button: CSSProperties = { minHeight: phone ? 44 : 36, minWidth: phone ? 58 : 84, padding: phone ? "0 8px" : "0 14px", fontSize: phone ? 16 : 19 };
-  // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone in the bar, between the gold and the deck.
+  // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone in the bar, between the pearls and the deck.
   // On a narrow desk that is little room, and what the foe means to do, large while the moult is pointed at, lies over the slip.
   const room = Math.round(Math.max(380, Math.min(500, box.size.w * 0.405 - 165)));
   const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * (n === BESIDE ? 0.39 : 0.3)), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };

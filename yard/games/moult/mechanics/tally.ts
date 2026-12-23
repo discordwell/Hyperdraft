@@ -90,7 +90,8 @@ export function withTally(inner: Mechanic): Mechanic {
     },
     run: {
       ...inner.run!,
-      init: (game, run) => ({ ...(inner.run!.init(game, run) as object), tally: NONE }) as unknown as Json,
+      // `pearls`: she pays with pearls. A run begun before 2026-12-23, 12:00 has gold, five to a pearl, and no mark (client/engine.tsx).
+      init: (game, run) => ({ ...(inner.run!.init(game, run) as object), tally: NONE, pearls: true }) as unknown as Json,
       close: (es, s, r) => {
         const next = (inner.run!.close!(es, s, r) ?? r) as { readonly tally?: Tally };
         if (next.tally === undefined || s === null) return next as Json;

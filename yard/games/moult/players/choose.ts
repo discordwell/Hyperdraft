@@ -78,8 +78,8 @@ function wayOn(state: GameState, obs: Observation, t: Taste): string {
     const early = 1 + 0.35 * Math.max(0, 1 - s.row / 12);
     let h = hp - cost, p = prize;
     let gives = (GIVES[s.kind] ?? 1) * early * (s.kind === "hard" ? t.bold : 1);
-    let purse = g + (s.kind === "fight" ? 17 : s.kind === "hard" ? 36 : s.kind === "event" ? 10 : 0);
-    if (s.kind === "shop") { gives += Math.min(5, purse / 45); purse = Math.min(purse, 40); }
+    let purse = g + (s.kind === "fight" ? 3.4 : s.kind === "hard" ? 7.2 : s.kind === "event" ? 2 : 0);
+    if (s.kind === "shop") { gives += Math.min(5, purse / 9); purse = Math.min(purse, 8); }
     if (s.kind === "rest") { if (h < 0.55 * maxHp) { h = Math.min(maxHp, h + 0.3 * maxHp); gives = 0.4; } }
     // A stop she may not walk away from costs more the lower she stands as she comes to it.
     const risk = cost === 0 ? 0 : 30 / (1 + Math.exp((hp - cost * 1.5) / 5));
@@ -154,11 +154,11 @@ export function knows(game: Game, state: GameState, obs: Observation, t: Taste):
           const v = c.type === "junk" ? 3.5 : c.card === "cut" || c.card === "plate" ? (c.upgraded ? 0.6 : 1.7 + (c.card === "cut" ? 0.05 : 0)) : -1;
           wants.push({ key: l.key, v: v / shelf.removalPrice });
         }
-        if (a.t === "mech") wants.push({ key: l.key, v: 0.022 });
+        if (a.t === "mech") wants.push({ key: l.key, v: 0.11 });
       }
       const b = wants.sort((x, y) => y.v - x.v)[0];
       const leave = of("leaveFence")[0];
-      return b !== undefined && b.v > 0.012 ? b.key : (leave ?? legal[0]!).key;
+      return b !== undefined && b.v > 0.06 ? b.key : (leave ?? legal[0]!).key;
     }
     case "study": {
       const ups = of("upgrade");
@@ -182,7 +182,7 @@ export function blind(game: Game, _state: GameState, obs: Observation, roll: (n:
       const off = of("offDuty");
       if (off.length > 0) return (off.find((l) => l.action.t === "offDuty" && l.action.what === (run.hp < 0.6 * run.maxHp ? "rest" : "study")) ?? off[0]!).key;
       const map = obs.run.map as unknown as { stops: readonly { id: string; kind: string }[] };
-      const likes: Readonly<Record<string, number>> = { fight: 2, hard: run.hp > 0.75 * run.maxHp ? 3 : -3, event: 3, shop: run.gold > 90 ? 4 : 1, rest: run.hp < 0.6 * run.maxHp ? 6 : 2, chest: 6 };
+      const likes: Readonly<Record<string, number>> = { fight: 2, hard: run.hp > 0.75 * run.maxHp ? 3 : -3, event: 3, shop: run.gold > 18 ? 4 : 1, rest: run.hp < 0.6 * run.maxHp ? 6 : 2, chest: 6 };
       const on = of("travel");
       return on.length > 0 ? best(on, (l) => (likes[map.stops.find((s) => s.id === (l.action as { stop: string }).stop)?.kind ?? ""] ?? 0) + roll(100) / 60).l.key : legal[0]!.key;
     }
@@ -221,7 +221,7 @@ export function keen(game: Game, state: GameState, obs: Observation, roll: (n: n
       const prize = (l: Legal): number => {
         if (l.key.endsWith(":leave")) return -1;
         const gives = hub.find((h) => h.key === l.key)?.gives ?? "";
-        return Object.values(game.content.relics).some((r) => gives.includes(r.name)) ? 4 : Object.values(game.content.cards).some((c) => c.type !== "junk" && gives.includes(c.name)) ? 3 : /gold/.test(gives) ? 2 : run.hp < 0.7 * run.maxHp ? 2.5 : 1;
+        return Object.values(game.content.relics).some((r) => gives.includes(r.name)) ? 4 : Object.values(game.content.cards).some((c) => c.type !== "junk" && gives.includes(c.name)) ? 3 : /pearl/.test(gives) ? 2 : run.hp < 0.7 * run.maxHp ? 2.5 : 1;
       };
       return best(acts, prize).l.key;
     }

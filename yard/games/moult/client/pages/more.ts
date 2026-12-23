@@ -27,7 +27,7 @@ export type More = {
   /** Null for a run begun before the rules kept one: nobody knows then, and the page leaves its numbers out. */
   readonly tally: Tally | null;
   readonly last: Last | null;
-  /** What the fight at this stop paid beside its choice, while the choice is on the page: gold, the jars left in its litter, by id, and health. */
+  /** What the fight at this stop paid beside its choice, while the choice is on the page: pearls, the jars left in its litter, by id, and health. */
   readonly paid: Paid | null;
   /** The last fight, by its id, while the page after it is open: it stands on the same ground. */
   readonly fought: string | null;
@@ -85,7 +85,7 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
   },
 });
 
-/** The deck is open to take a card out of, and there is one to be had for the gold she has. */
+/** The deck is open to take a card out of, and there is one to be had for the pearls she has. */
 export function takesOut(m: Model): boolean {
   const o = m.shown ?? m.obs, f = o?.screen;
   return m.taking && f?.view === "fence" && !f.removalUsed && o!.run.gold >= f.removalPrice;

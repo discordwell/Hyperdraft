@@ -22,7 +22,8 @@ export const DRAWN: GlyphSet = {
   // What she has and spends.
   health: { svg: cut("M12 21.8L3.4 12.5C1.2 9.9 1.7 5.9 4.6 4.1C7.2 2.5 10.3 3.4 12 6.3C13.7 3.4 16.8 2.5 19.4 4.1C22.3 5.9 22.8 9.9 20.6 12.5Z"), title: "Health" },
   energy: { svg: cut("M12 1.2L21.4 6.6V17.4L12 22.8L2.6 17.4V6.6ZM12 3.4L4.5 7.7V16.3L12 20.6L19.5 16.3V7.7Z", "M12 5.4L17.8 8.7V15.3L12 18.6L6.2 15.3V8.7Z"), title: "Energy" },
-  gold: { svg: cut("M12 1.8A10.2 10.2 0 1 0 12.01 1.8ZM12 4A8 8 0 1 1 11.99 4Z", "M12 5.6A6.4 6.4 0 1 0 12.01 5.6ZM12 8.2L15.2 12L12 15.8L8.8 12Z"), title: "Gold" },
+  // A pearl: `gold` is what the core calls what she pays with.
+  gold: { svg: cut("M12 3.2A8.8 8.8 0 1 0 12.01 3.2ZM12 5.2A6.8 6.8 0 1 1 11.99 5.2Z", "M16.9 10.4C17.5 14 15.4 16.9 11.9 17.2C14.3 15.8 15.9 13.6 16.9 10.4Z"), title: "Pearls" },
   guard: { svg: cut(SHELL), title: "Shell" },
   grit: { svg: cut("M1.4 8.4H4.8V17.6H1.4Z", "M6.2 7C8 3.9 11.4 2.4 15 2.8C19.6 3.2 22.8 6 22.8 9.8L20.6 11.6L18.6 10.2L16.6 12L14.6 10.8L12 12.8L22 13.6C21.8 17.4 18.8 20.4 14.6 21C11 21.4 8 20.2 6.2 18Z"), title: "Might" },
   moult: { svg: `${both("M8.9 3.6C4.7 4.8 2 8.2 1.6 12.4C1.4 16.6 3.7 20.2 8.4 22.4L7 12.6Z")}${cut("M12 1.2L15.2 8.2L14.1 19.2L12 22.6L9.9 19.2L8.8 8.2Z")}`, title: "Moult" },

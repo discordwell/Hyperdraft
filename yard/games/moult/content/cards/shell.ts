@@ -8,7 +8,7 @@ const roomy = { needs: (up: number) => (up ? null : { is: atLeast(own("room"), 1
 
 export const shellCards: CardDef[] = [
   card("plate", "Plate", "starter", 1, (up) => (up ? [each(scale(own("soft"), 1), shell(7))] : [shell(7)]), ["Gain #0 Shell.", "Gain #0.0 Shell, twice if you are Soft."]),
-  card("brace", "Brace", "common", 2, (up) => [shell(just(own("coming"), up ? 2 : 1))], ["Gain Shell equal to the damage coming at you%0.", "Gain Shell equal to twice the damage coming at you%0."], some(own("coming"), "Nothing is about to hit you.")),
+  card("brace", "Here It Comes", "common", 2, (up) => [shell(just(own("coming"), up ? 2 : 1))], ["Gain Shell equal to the damage coming at you%0.", "Gain Shell equal to twice the damage coming at you%0."], some(own("coming"), "Nothing is about to hit you.")),
   card("cover", "Cover Up", "common", 1, (up) => [shell(scale(own("mightNow"), up ? 9 : 5))], "Gain =0 Shell, 1 more for each Might you gained this turn%0."),
   card("elbow", "Point of the Elbow", "common", 1, (up) => [shell(7), does(up ? "elbowEach" : "elbow", 2)], ["Gain #0 Shell. A foe whose hit costs you no health this turn is Cracked #1.", "Gain #0 Shell. A foe whose hit costs you no health this turn is Cracked #1 for each such hit."]),
   card("buckram", "Buckram", "common", 1, (up) => (up ? [does("buckram", 4), nextTurns(2, does("buckram", 4))] : [shell(4), nextTurns(2, shell(4))]), ["Gain #0 Shell now and at the start of your next two turns.", "Gain #0 Shell, or 9 if you are Soft, now and at the start of your next two turns."]),
