@@ -1,6 +1,6 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -39,8 +39,8 @@ export type BoardProps = {
   /** The layer behind the page, for the board's canvas: it fills the window. */
   readonly under: () => HTMLElement;
 };
-/** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). Never longer than this, ms. */
-const LONGEST = 5000;
+/** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
+const LONGEST = 8000;
 /** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`look/needs.ts`). */
 function Dark({ of }: { readonly of: Props["model"]["obs"] }) {
   const [up, lift] = useState(false);
@@ -56,6 +56,7 @@ function Dark({ of }: { readonly of: Props["model"]["obs"] }) {
     look();
     return () => cancelAnimationFrame(frame);
   }, []);
+  useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
 /** `ms`: how long an act plays before the page goes on. */

@@ -4,7 +4,7 @@ import { type Handed, partIn, partOf } from './parts.ts';
 
 type At = readonly [number, number];
 /** In dots of the picture. `wrist` and `whole`: where its forearm comes in and where it is wholly there, with the middle and half the breadth of it; `heel`: the heel of the hand, on which its number stands; `tip`: the working end of the part.
- * `lean`: how far the part leans from the way of the hand, in radians; `long`: how long that is; `s`: how large a dot is, in halves of a palm; `how` it works on a hull: its face lies flat against it, its point goes in, it goes round it, or it lies over it; `into`: how far in. */
+ * `lean`: how far the part leans from the way of the hand, in radians; `long`: how long that is; `s`: how large a dot is, in halves of a palm: 2 for all that its hand is wide over its knuckles, so that every hand is of one size; `how` it works on a hull: its face lies flat against it, its point goes in, it goes round it, or it lies over it; `into`: how far in. */
 export type Held = { readonly wrist: readonly [number, number, number]; readonly whole: readonly [number, number, number]; readonly heel: At; readonly tip: At; readonly lean: number; readonly long: number; readonly s: number; readonly how: 'flat' | 'point' | 'round' | 'over'; readonly into: number; /** How much steeper it hangs at rest, in radians: a broad part lay over the hand beside it. */ readonly hangs?: number };
 /** These have a picture of their own for the fight (`grip-`): in the one from the dock there is a bar in the jaw, a second hand on the perch, and a wrist that turns back on itself; and what was far larger there than the hand that has it is here as large as that, as it is in its bay (asked for so, 2026-12-23). */
 const OWN: Readonly<Record<string, Held>> = {
@@ -17,20 +17,20 @@ const OWN: Readonly<Record<string, Held>> = {
   'interdict': { wrist: [2.5, 167.0, 34.0], whole: [23.0, 168.5, 32.5], heel: [46.0, 170.5], tip: [367.6, 59.2], lean: -0.85, long: 340, s: 0.0118, how: 'flat', into: 6 },
 };
 /** What each does to a hull, where that is more than to lie flat against it; and which way it works, where that is not the way it is shown at a dock: 0 straight on from her arm. */
-const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>> & { readonly way?: number; /** The least a long part makes it. */ readonly least?: number }>> = {
-  'wreck-lance': { how: 'point', into: 60 }, 'magnet': { into: 60 }, 'ring': { into: 60 }, 'net': { how: 'over', into: 40, way: 0, least: 0.7 },
+const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>> & { readonly way?: number }>> = {
+  'wreck-lance': { how: 'point', into: 60 }, 'magnet': { into: 60 }, 'ring': { into: 60 }, 'net': { how: 'over', into: 40, way: 0 },
   'long-lance': { how: 'point', into: 60 }, 'stoop': { into: 10 }, 'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
-  'override': { way: 0.1, least: 0.68, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0, least: 0.8 }, 'keel-line': { way: 0 },
+  'override': { way: 0.1, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0 }, 'keel-line': { way: 0 },
 };
-/** So large is a dot of a picture from the dock, in halves of a palm; a long part makes it smaller, but not by more than a fifth. How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
-const DOT = 0.0082, LONG = 3.1, WHOLE = 0.36, ENDS = 0.68, SOFT = 36;
+/** So wide a hand is over its knuckles, in dots, where `parts.ts` does not say it. How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
+const WIDE = 244, WHOLE = 0.36, ENDS = 0.68, SOFT = 36;
 /** Turned from the dock to the fight: there an arm comes from below, here from the left. */
 const turned = ({ h }: Handed, x: number, y: number): At => [h - y, x];
 function heldOf(name: string, hand: Handed): Held {
-  const { w, h, wrist, half, heel, works } = hand, { how = 'flat', into = 6, way = works.way, least = 0.8, hangs = 0 } = DOES[name] ?? {}, x = Math.sin(way), y = -Math.cos(way);
+  const { w, h, wrist, half, heel, works } = hand, { how = 'flat', into = 6, way = works.way, hangs = 0 } = DOES[name] ?? {}, x = Math.sin(way), y = -Math.cos(way);
   /* its working end is where it ends that way: where the table says only its middle, as for a mirror, it goes on to the edge of its picture */ const far = Math.max(0, Math.min(x > 0.01 ? (w - 4 - works.x) / x : x < -0.01 ? (4 - works.x) / x : 1e4, y < -0.01 ? (4 - works.y) / y : 1e4)), tip = turned(hand, works.x + x * far, works.y + y * far);
   const room = wrist.y - heel, ends = room > 24 ? heel + ENDS * room : wrist.y, whole = room > 24 ? Math.min(ends - 20, heel + WHOLE * room) : ends - SOFT, at = turned(hand, wrist.x, Math.min(heel, whole - 10)), long = Math.hypot(tip[0] - at[0], tip[1] - at[1]);
-  return { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: at, tip, lean: way, long, s: Math.max(least * DOT, Math.min(DOT, LONG / long)), how, into, hangs };
+  return { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: at, tip, lean: way, long, s: 2 / (hand.knuckles ?? WIDE), how, into, hangs };
 }
 const all = new Map<string, Held | null>();
 /** The hand that keeps this part, by the name of its picture; null: it has none, and what she grows herself is a bare hand. */
@@ -50,7 +50,7 @@ async function cutOf(part: string): Promise<Gripped> {
   g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, c.height);
   return { picture: c, held: { ...it, wrist, whole, heel: name === 'net' ? it.heel : heel } };
 }
-/** A hand that holds is so much larger than one at rest. */
+/** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;
 /** How far the working end is from the heel of the hand when it works on a hull, in halves of a palm, and whether it goes round the hull or over it and ends beyond. */
-export function toolOf(part: string): { readonly long: number; readonly past: boolean } | null { const g = held(part); return g === null ? null : { long: HOLDS * g.s * (Math.hypot(g.tip[0] - g.heel[0], g.tip[1] - g.heel[1]) + (g.how === 'over' || g.how === 'round' ? g.into : -g.into)), past: g.how === 'over' || g.how === 'round' }; }
+export function toolOf(part: string): { readonly long: number; readonly past: boolean } | null { const g = held(part); return g === null ? null : { long: g.s * (Math.hypot(g.tip[0] - g.heel[0], g.tip[1] - g.heel[1]) + (g.how === 'over' || g.how === 'round' ? g.into : -g.into)), past: g.how === 'over' || g.how === 'round' }; }

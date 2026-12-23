@@ -5,7 +5,6 @@ import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { coversOpen, takeCovers } from '../ship-painted/ahead.ts';
 import type { Covers } from '../ship-painted/covers.ts';
-import { lowerOf } from './bays.ts';
 import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
@@ -20,7 +19,6 @@ export const whale: HerBody = {
   grasps: true,
   rests: true,
   stacks: FLANK.bays !== undefined,
-  ...(FLANK.bays === undefined ? {} : { roots: { above: FLANK.bays.roots.above.length, below: lowerOf(FLANK.bays.roots).length } }),
   tool: toolOf,
   sits: SITS,
   rise: () => 0,

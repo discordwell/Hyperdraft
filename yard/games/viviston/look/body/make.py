@@ -8,6 +8,8 @@
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
 #   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
+#   neck    may be left out: how far to the right the three pieces at the last post go. Without it there are four, as wide as those at the first
+#   stem    may be left out: rectangles on her tail, from her strip outwards, for more pieces than those
 #   hatch   a rectangle
 #   eyes    { side, watch }: the outlines of her panes, [[x, y], ...] each: the great one, and the small ones all over her (`bench/trace.py` finds them).
 #           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
@@ -64,7 +66,7 @@ def simple(points, off):
 def scaled(given, n):
     """The numbers in the dots of a frame that is so many times as large."""
     grow = lambda v: [grow(q) for q in v] if isinstance(v, list) else v * n
-    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch')}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
+    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch', 'neck', 'stem') if k in given}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
 
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
@@ -113,6 +115,7 @@ def main():
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
         + f"  picture: 'bays-{body}',{f' shut: {chr(39)}bays-{body}-shut{chr(39)},' if shut.exists() else ''} w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+        + (f"  neck: {X(given['neck'])},\n" if 'neck' in given else '') + (row('stem', [room(q) for q in given['stem']]) if 'stem' in given else '')
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 
