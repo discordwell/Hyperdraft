@@ -81,10 +81,6 @@ export const HOLD = {
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
   bailiff: 900,
-  /** The Bailiff she has just paid off crosses the whole stage to her side, what he hits for stamped on him, said over it. */
-  turned: 2200,
-  /** One on her side hits. */
-  helps: 260,
   /**
    * A feat lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off: a second, and the time a
    * caption's reader takes over each of its letters (T7 r2, looker-rules 5: at 1400 ms the line stood about 1.5 s, 54
@@ -627,11 +623,6 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [stamp(HERO, "debt")];
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
-    case DEBT_EV.turned:
-      // In from where he fell, past all of them, to stand behind her.
-      return [{ beat: "arrive", who: FIG.yours(e.n), from: "right" }, hold(HOLD.turned, at.level)];
-    case DEBT_EV.helps:
-      return e.about?.foe === undefined ? [] : [{ beat: "attack", who: FIG.yours(e.n), at: [FIG.foe(e.about.foe)], hits: 1, swing: "blow", weight: "medium" }, hold(HOLD.helps, at.level)];
     case DEBT_EV.letGo:
       // The gods' line takes as long to read whatever the motion; the Bailiff's walk off is his `defeated` after it.
       return [{ beat: "hold", ms: HOLD.letGo }];

@@ -23,7 +23,6 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 
 | | Said before | Says now | did something in | worth |
 |---|---|---|---|---|
-| **Crossed Ledger** | Your Bailiffs hit the other foes, not you, while any stand. | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | 3%, now 3% | 2.1, now 2.1 |
 | **Swellbow** | When you wipe out, gain 20 Block. | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | 9%, now 94% | 3.2, now 5.2 |
 | **The Provost's Whistle** | When a line rides on a second time, make every foe lose its turn. | Every foe loses its turn on the first turn of a fight, and when a line rides on a second time. | 13%, now 100% | 2.4, now 13.9 |
 | **Afterglow** | Each flip saves 1 more symbol. After a ride, 1 more energy. | Ride: each flip keeps 1 more symbol. 1 more energy on turn 1 and after riding. | 25%, now 75% | 2.4, now 7.5 |
@@ -45,10 +44,9 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | 97%, now 97% | 10.6, now 10.6 |
 | **Cargo Shorts** | The cards left in your hand stay there. Draw 1 fewer each turn. | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | 100%, now 100% | -5.4, now 12.1 |
 
-Four of these read lower than they are:
+Three of these read lower than they are:
 
 - **Bald Grip Tape** and **Slate Tape** pay whoever rides on, and the test player seldom does. The next table has her ride on.
-- **Crossed Ledger** is only offered to someone who owes a god, and these decks owe nothing.
 - **Loophole** comes with its own god's Bailiff, who then starts hitting a turn late in every fight. These fights have no Bailiff.
 
 **Training Wheels** still cost a deck of Act 3 that lands at once: its ceiling is the price of never falling. In Act 2 they went from a loss of 8 to a gain of 4.
