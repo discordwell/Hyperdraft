@@ -28,7 +28,7 @@ export type Coming = {
   readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean };
 };
 
-const FULL = { beside: Math.round((1 + FALLS_IN) * BEAT * 1000), holds: 450, board: { from: 1050, ms: 3300, turns: 880, stands: false } } as const;
+const FULL = { beside: Math.round((1 + FALLS_IN) * BEAT * 1000), holds: 230, board: { from: 1050, ms: 3300, turns: 880, stands: false } } as const;
 /** Two joints sooner: his wheels are not yet in step, and nobody waits for them at this pace. */
 const FAST = { beside: Math.round((FALLS_IN - 1) * BEAT * 1000), holds: 250, board: { from: 600, ms: 2150, turns: 560, stands: false } } as const;
 /** One who came this evening already: all of it in less than a second and a half. */
