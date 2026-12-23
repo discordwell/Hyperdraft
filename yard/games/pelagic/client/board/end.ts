@@ -96,10 +96,12 @@ export function laidAt(e: End, clock: number): Laid {
 
 /** How much light a lamp that goes out still gives, `p` of the way down: it flares with the blow, catches again, and again, and is out. */
 const lampAt = (p: number): number => (p >= OUT ? 0 : Math.max(...CATCHES.map(([at, lamp]) => (p < at ? 0 : lamp * Math.exp((at - p) * 13)))));
+/** What a boss made of the water goes out of it once it lies there, before the page turns: how much of it is left. */
+export const stillHis = (e: End | null, clock: number): number => (e === null ? 1 : 1 - smooth(0.1, 0.85, (clock - e.at - e.secs) / Math.max(0.01, e.rest)));
 /** Of one whose lamp goes out: how much that gives, and how dark all the water is without it. Once it has lain there a while one sees again. */
 export function lampOf(e: End, clock: number): { readonly lamp: number; readonly dark: number } {
   const p = clamp((clock - e.at - e.hold) / (e.secs - e.hold));
-  return { lamp: lampAt(p), dark: lerp(e.dark ?? 0, 1, smooth(0.04, OUT, p)) * (1 - smooth(0.1, 0.9, (clock - e.at - e.secs) / Math.max(0.01, e.rest))) };
+  return { lamp: lampAt(p), dark: lerp(e.dark ?? 0, 1, smooth(0.04, OUT, p)) * stillHis(e, clock) };
 }
 
 /** How dark all of the water but where she lies has gone, once it is Maren who falls. */
