@@ -218,7 +218,8 @@ const WILL: Readonly<Record<string, string>> = {
 function Prop(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly goes: boolean; readonly glide: string }) {
   const { l, e, goes } = props, top = yOf(l, props.h);
   return (
-    <div data-prop={e} role="img" aria-label={goes ? "the crate under it goes" : "a crate under it"} style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 104, y: top, w: 70, h: l.floor - top }, { boxSizing: "border-box", border: `4px solid ${goes ? "var(--hot)" : INK.brass}`, borderRadius: 4, background: `repeating-linear-gradient(0deg, ${INK.ochre} 0 22px, ${INK.brass} 22px 26px)`, opacity: goes ? 0.55 : 1, transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1 })}>
+    <div data-prop={e} role="img" aria-label={goes ? "the crate under it goes" : "a crate under it"} style={at({ x: e === 0 ? l.x[0] + 34 : l.x[1] - 104, y: top, w: 70, h: l.floor - top }, { transition: `top ${props.glide}, height ${props.glide}`, pointerEvents: "none", zIndex: 1 })}>
+      <div style={{ position: "absolute", inset: 0, boxSizing: "border-box", border: `4px solid ${goes ? "var(--hot)" : INK.brass}`, borderRadius: 4, background: `repeating-linear-gradient(0deg, ${INK.ochre} 0 22px, ${INK.brass} 22px 26px)`, opacity: goes ? 0.45 : 1 }} />
       {goes && <span className="display" style={{ position: "absolute", left: "50%", bottom: 6, transform: "translateX(-50%)", padding: "2px 10px", borderRadius: 8, background: "var(--hot)", color: INK.ivory, fontSize: 18, whiteSpace: "nowrap" }}>THE CRATE GOES</span>}
     </div>
   );
