@@ -51,7 +51,7 @@ type Parts = {
   readonly health: Rect; readonly shell: Rect; readonly counters: Rect; readonly end: Rect; readonly jars: Rect; readonly hand: Rect;
   readonly hero: Rect; /** The line under her feet. */ readonly stands: number;
   /** All the foes' ground, from under the bar to their plates' feet, and the line under theirs. */ readonly foes: Rect; readonly feet: number;
-  /** Where a card for the table is let go. */ readonly field: Rect;
+  /** Where a card for the table is let go: over no jar and nothing of hers, or a press on one of those would play the card. */ readonly field: Rect;
 };
 
 const clamp = (n: number, lo: number, hi: number): number => Math.round(Math.max(lo, Math.min(hi, n)));
@@ -74,7 +74,7 @@ function sideways(W: number, H: number): Parts {
     hero: { x, y: top, w: hero, h: foot - top },
     jars: { x, y: foot - PLATE_H - 1, w: Math.min(hero, 3 * TAP + 8), h: PLATE_H },
     foes: { x: x + hero + 4, y: top, w: W - EDGE - x - hero - 4, h: foot - top },
-    field: { x, y: PHONE.bar, w: W - x, h: foot + 3 - PHONE.bar },
+    field: { x, y: PHONE.bar, w: W - x, h: feet - PHONE.bar },
   };
 }
 
@@ -98,11 +98,13 @@ function upright(W: number, H: number): Parts {
 
 /** The fight's layout on a phone. `began`: the foes the fight began with, each of whom keeps its place. */
 export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: readonly Foe[]): Layout {
-  const { w: W, h: H } = box.size, p = partsOf(box.size);
+  const { w: W, h: H } = box.size;
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   const start = began.map((x) => alive.find((e) => e.uid === x.uid) ?? x);
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
   const row = all.length <= 5 ? all : alive;
+  // Five on a narrow page: their marks take a row more.
+  const parts = partsOf(box.size), p = parts.upright && row.length > 4 ? { ...parts, feet: parts.feet - 20 } : parts;
   // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
   const most = Math.min(210, p.feet - PHONE.bar - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
   const sized = row.map((e) => {
@@ -174,11 +176,12 @@ const MARKS: readonly MarkRule[] = [
 export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean }): ReactNode {
   const { card, spot, state } = props, out = state.up || props.goes != null;
   const cant = card.answer === undefined && !state.playable && card.face.cost !== null, slim = spot.w < NAMED;
+  const strip = props.goes ?? (props.glued === true ? "Glued" : null);
   return (
-    <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} data-cant={cant ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", transform: out ? "translateY(-8px)" : "none", transition: "transform .12s ease-out" }}>
+    <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} data-cant={cant ? "" : undefined} data-slim={slim ? "" : undefined} data-strip={strip === null ? undefined : ""} style={{ position: "absolute", inset: 0, display: "block", transform: out ? "translateY(-8px)" : "none", transition: "transform .12s ease-out" }}>
       <NarrowFace face={{ ...card.face, art: null, marks: marksOf(card.face.text, MARKS, spot.w < 64 ? 1 : 2) }} w={spot.w} h={spot.h} inSight={spot.w} zone="hand" playable={state.playable} selected={out} says={card.says} />
       {slim && <span className="display" style={{ position: "absolute", left: 2, right: 2, top: 27, fontSize: 12.5, lineHeight: 1.02, textAlign: "center", overflowWrap: "anywhere", hyphens: "auto", color: "var(--on-card)" }}>{card.face.title}{card.face.upgraded ? "+" : ""}</span>}
-      {(props.goes != null || props.glued === true) && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: props.goes != null ? "var(--focus)" : "#5f4a1c", color: props.goes != null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{props.goes ?? "Glued"}</span>}
+      {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: props.goes != null ? "var(--focus)" : "#5f4a1c", color: props.goes != null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );
 }
@@ -214,7 +217,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
 /** The sizes of what fight.tsx draws for a desk. */
 export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: number }): ReactNode {
   const p = partsOf(props.box.size), slot = Math.floor(p.foes.w / Math.max(1, props.foes)) - 4;
-  const F = '[data-form="phone"] [data-region="fight"]';
+  const F = '[data-form="phone"] [data-region="fight"]', tight = slot < 116;
   return (
     <style>{`
 ${F} [data-status], ${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
@@ -226,6 +229,10 @@ ${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) > svg { width
 ${F} [data-plate-of] { padding: 2px 4px !important; }
 ${F} [data-plate-of] > span { gap: 2px 4px !important; }
 ${F} [data-plate-of] > span > .display { font-size: 18px !important; padding: 0 1px !important; }
+${tight ? `${F} [data-plate-owner="enemy"] { padding: 0 4px 2px !important; }
+${F} [data-plate-owner="enemy"] > span { gap: 1px 3px !important; }
+${F} [data-plate-owner="enemy"] > span > .display { font-size: 16px !important; line-height: 1.1 !important; }
+${F} [data-plate-owner="enemy"] [data-hp-bar] { height: 6px !important; }` : ""}
 ${F} [data-hp-bar] { min-width: 20px; height: 10px !important; }
 ${F} [data-intent-of] { flex-wrap: wrap; justify-content: center; gap: 2px !important; width: max-content; max-width: ${slot}px; scale: none !important; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
@@ -247,9 +254,12 @@ ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col 
 ${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
 ${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
 ${F} [data-region="band"] > .row > [data-control="undo"] { ${p.upright ? "flex: 0 0 78px !important; " : ""}flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
-${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; }
+${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; font-size: 15px !important; padding: 0 2px !important; }
+${F} [data-control="give"] > span { gap: 0 !important; }
+${F} [data-control="give"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
 ${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; }
-${F} [data-region="did"] { font-size: 15px !important; padding: 2px 9px 4px !important; }
+${tight ? `${F} [data-region="play-says"] { padding: 1px 4px !important; font-size: ${slot < 90 ? 13 : 18}px !important; }
+` : ""}${F} [data-region="did"] { font-size: 15px !important; padding: 2px 9px 4px !important; }
 ${F} [data-region="cast"] { gap: 3px !important; }
 ${F} [data-region="cast"] .display { font-size: 18px !important; }
 ${F} [data-region="in-play"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; max-width: ${p.hero.w}px !important; }
@@ -263,7 +273,9 @@ ${F} [data-phone-card] .card:not([data-card-kind="attack"]) .card-window { color
 ${F} [data-phone-card] .card > span:has(> .card-cost) { left: 0 !important; top: -3px !important; line-height: 0; }
 ${F} [data-phone-card] .card-cost { font-size: 20px !important; line-height: 1 !important; margin: 0; }
 ${F} [data-phone-card] .card > div { top: 26px !important; justify-content: space-evenly; gap: 0 !important; }
-${F} [data-phone-card]:has(> span) .card > div { justify-content: flex-end; }
+${F} [data-phone-card][data-slim] .card > div { justify-content: flex-end; }
+${F} [data-phone-card][data-strip] .card > div { bottom: 21px !important; }
+${F} [data-phone-card][data-strip]:not([data-slim]) .card [data-card-name] { font-size: 14px !important; }
 ${F} [data-phone-card] [data-card-name] { line-height: 1.03 !important; }
 ${F} [data-phone-card][data-cant] .card-cost { text-decoration: line-through; text-decoration-color: var(--hot); text-decoration-thickness: 3px; }
 [data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }

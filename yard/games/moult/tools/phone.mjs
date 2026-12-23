@@ -2,11 +2,11 @@
 // with any hand, jars and relics; it is loaded into a build of the page as a save.
 //
 //   node games/moult/tools/phone.mjs --at URL --out DIR [--size 844x390] [--hand 9] [--jars 3] [--relics 6] [--turns 1]
-//        [--as rest,table,foe,read,moult,tell] a2_queue a3_nineteen ...
+//        [--as rest,table,foe,jar,give,read,moult,tell] [--deck cut,plate] a2_queue a3_nineteen ...
 //   node games/moult/tools/phone.mjs --at URL --play a2_queue [--size 844x390] [--out DIR]
 //
 // --as: at rest; a card for the table picked up; one for a foe picked up; a card read under a held finger; Moult held; a foe
-// held. Each is a picture, and is measured: what a finger has to hit and is under 44 px, what stands on what it must not
+// held; two cards marked for a card that asks for some. Each is a picture, and is measured: what a finger has to hit and is under 44 px, what stands on what it must not
 // cover, what goes off the page, and words under 11 px.
 // --play: every action by a tap where a person would tap, and nothing else: a card and then its foe or the card again, Moult,
 // END TURN. It fails where a tap does not do what it should.
@@ -123,6 +123,18 @@ const MOMENTS = {
   table: async ({ page, f }) => lift(page, f, (l) => l.a.t === "play" && l.a.target === null),
   foe: async ({ page, f }) => lift(page, f, (l) => l.a.t === "play" && l.a.target !== null),
   jar: async ({ page, f }) => { const at = await spot(page, "[data-jar]"); if (at === null) return null; await tap(f, at); return async () => { await tap(f, at); }; },
+  // Pad It Out played (it needs --deck pad,...), and two cards marked for it.
+  give: async ({ page, f }) => {
+    const pad = '[data-hand-card]:has([data-card="Pad It Out"])';
+    if (await spot(page, pad) === null) return null;
+    const was = await page.evaluate(() => window.__yard.revision());
+    await tap(f, await spot(page, pad));
+    await page.waitForTimeout(250);
+    await tap(f, await spot(page, pad));
+    await still(page, was);
+    for (const n of [0, 2]) { await tap(f, await spot(page, "[data-hand-card]:not(:has([data-jar]))", n)); await page.waitForTimeout(250); }
+    return async () => undefined;
+  },
   read: async ({ page, f }) => held(page, f, await spot(page, "[data-hand-card]", 2)),
   moult: async ({ page, f }) => held(page, f, await spot(page, '[data-control="moult"]')),
   tell: async ({ page, f }) => held(page, f, await page.evaluate(() => { const p = document.querySelector('[data-plate-owner="enemy"]').getBoundingClientRect(); return { x: p.left + p.width / 2, y: p.top - 30 }; })),
@@ -176,7 +188,7 @@ async function playThrough(caseId) {
   let n = 0, shots = 0;
   const shot = async (name) => { await page.screenshot({ path: `${v.out}/play-${caseId}-${String(++shots).padStart(2, "0")}-${name}.png` }); };
   const revision = () => page.evaluate(() => window.__yard.revision());
-  const press = async (q, what) => { const at = await spot(page, q); if (at === null) throw new Error(`${what}: no point of it can be pressed`); await tap(f, at); };
+  const press = async (q, what) => { const at = await spot(page, q); if (at === null) { await shot("stuck"); throw new Error(`${what}: no point of it can be pressed`); } await tap(f, at); };
   await shot("start");
   for (; n < 200; n++) {
     const kind = await page.evaluate(() => document.body.getAttribute("data-page-kind"));
