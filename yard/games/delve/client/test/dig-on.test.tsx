@@ -15,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { caseNoise, fightHeard } from "../../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
 import { DIG_ON_KEY, digOnWords, fedOn } from "../digon.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -52,7 +53,8 @@ function shown(markup: string) {
     open: !/^<button[^>]* disabled/.test(m),
     // Every word and number on it, in the order they stand.
     says: said(m),
-    // He whom it feeds: whether he is there yet, how tall he stands and how far his teeth have grown.
+    // He whom it feeds: whether he is there yet, the health he stands for, how tall he stands and how far his teeth have grown.
+    hp: Number(/data-fed="(\d+)"/.exec(m)![1]),
     there: !m.includes("data-fed-shade"),
     tall: Number(/data-fed=.*?height:(\d+)px/s.exec(m)![1]),
     teeth: Number(/data-fed-teeth="(\d+)"/.exec(m)![1]),
@@ -75,17 +77,19 @@ const press = (s: DelveState): DelveState => {
 
 describe("dig on's control", () => {
   // Regression (a stranger, 2026-12-23): "'+1, 4 this fight, 16, 24, 34, 46' on one yellow board. I had to point at it to
-  // understand it." As asked: in the hole what a press gives now, by it he who waits, with one number on him.
+  // understand it." As asked: in the hole what a press gives now, by it he who waits, with one number on him, "the one that hurts": his blow.
   it.each(FORMS)("on a %s, says what a press gives and whom it feeds, and nothing else", (form, size) => {
     let s = frame("reward");
-    const seen = [shown(page(s, form, size))!];
+    const seen = [shown(page(s, form, size))!], blow = engine.observe(s).face!.more.who.hit;
     for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size))!);
-    expect(seen.map(({ left, open, says, there }) => ({ left, open, says, there }))).toEqual([
-      { left: 3, open: true, says: ["Dig on", "+1", String(A)], there: false },
-      { left: 2, open: true, says: ["Dig on", "+1", String(A)], there: true },
-      { left: 1, open: true, says: ["Dig on", "+1", String(A + B)], there: true },
-      { left: 0, open: false, says: [String(A + B + C)], there: true },
+    const says = (n: number) => String(blow + Math.floor((n - OWN) / NOISE_TUNING.moreAHit));
+    expect(seen.map(({ left, open, says, there, hp }) => ({ left, open, says, there, hp }))).toEqual([
+      { left: 3, open: true, says: ["Dig on", "+1", says(A)], there: false, hp: A },
+      { left: 2, open: true, says: ["Dig on", "+1", says(A)], there: true, hp: A },
+      { left: 1, open: true, says: ["Dig on", "+1", says(A + B)], there: true, hp: A + B },
+      { left: 0, open: false, says: [says(A + B + C)], there: true, hp: A + B + C },
     ]);
+    expect(says(A + B + C)).not.toBe(says(A));
     // Each press after the one that woke him makes him larger, and his teeth longer.
     expect([seen[1]!.tall, seen[1]!.teeth]).toEqual([seen[0]!.tall, seen[0]!.teeth]);
     for (const n of [2, 3]) {
@@ -114,17 +118,12 @@ describe("dig on's control", () => {
     }
   });
 
-  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; a foe about to
-  // come wears his health beside another sign: on the control a heart of his own, on his own plate, on the map the sign he
-  // wears for it in the fight.
+  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; on the control
+  // the foe about to come wears his blow by its sign in a fight, on the map his health by the sign he wears for it there.
   it.each(FORMS)("on a %s, the health of him who comes never wears her heart", (form, size) => {
     const glyphs = (m: string) => [...m.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
     const first = frame("reward"), run = frame("run"), dug = press(first);
-    for (const s of [first, dug]) {
-      const control = controlOf(page(s, form, size));
-      expect(glyphs(control)).toContain("foe-health");
-      expect(glyphs(control)).not.toContain("health");
-    }
+    for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size)))).toEqual(["ore", "hit"]);
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
     expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
   });
@@ -188,14 +187,15 @@ describe("dig on's control", () => {
     expect(Math.min(is.hp - was.hp, is.rise - was.rise)).toBeGreaterThan(0);
     const m = page(s, form, size);
     expect(controlOf(m)).toContain('data-wait-grows="grown"');
-    expect(shown(m)).toMatchObject({ there: true, says: ["Dig on", "+1", String(is.hp)] });
+    expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hit)] });
+    expect(is.hit).toBe(was.hit + is.rise - was.rise);
     expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
     // His hits are nowhere on his figure, so his words have them after each press.
     expect(digOnWords(now)).toContain(`comes with ${now.more.who.hp} health, not ${is.hp}, each hit ${now.more.who.rise} harder.`);
     expect(page(press(s), form, size)).not.toContain("data-wait-grows");
     // The first of all has nothing to add to: he is there, with the health he comes with.
     const first = page(grown(null), form, size);
-    expect(shown(first)).toMatchObject({ there: true, teeth: 0, says: ["Dig on", "+1", String(OWN)] });
+    expect(shown(first)).toMatchObject({ there: true, teeth: 0, hp: OWN });
     expect(first).not.toContain("data-wait-grows");
   });
 
