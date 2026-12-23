@@ -10,6 +10,7 @@ import { useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
 import type { Action, GameEvent } from "@yard/core";
 import { actionKey } from "@yard/core";
+import { isAnswer } from "./hub/Caller.tsx";
 import type { RunCue } from "./cues.ts";
 import { runCues } from "./cues.ts";
 
@@ -62,7 +63,7 @@ const COIN = { apart: 60, fly: 240 } as const;
 
 /** What the action under way pays for, by its price on the page: where the coins go. */
 function payeeOf(a: Action | null): HTMLElement | null {
-  const at = a === null ? null : a.t === "mech" && a.payload.startsWith("caller:") ? `.caller-way[data-action-key="${actionKey(a)}"] [data-side="pays"]` : a.t === "buyCard" ? `[data-offer="${a.card}"] .price` : a.t === "buyRelic" ? `[data-relic-id="${a.relic}"] .price` : a.t === "removeCard" ? ".ware-remove .price" : null;
+  const at = a === null ? null : isAnswer(a) ? `.caller-way[data-action-key="${actionKey(a)}"] [data-side="pays"]` : a.t === "buyCard" ? `[data-offer="${a.card}"] .price` : a.t === "buyRelic" ? `[data-relic-id="${a.relic}"] .price` : a.t === "removeCard" ? ".ware-remove .price" : null;
   return at === null ? document.querySelector<HTMLElement>("[data-control=door] .door-tag-price") : document.querySelector<HTMLElement>(at);
 }
 

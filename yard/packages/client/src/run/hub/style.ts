@@ -331,6 +331,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
 .caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* The answer he gave stays lit while the others go dark. */
+.caller .caller-way.given:disabled { background: var(--paper); color: var(--on-paper); border-style: solid; }
+.caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
 .door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }

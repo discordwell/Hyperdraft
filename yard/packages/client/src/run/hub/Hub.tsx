@@ -7,7 +7,7 @@ import { useSnap } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { Laid } from "../Laid.tsx";
 import { Rest } from "../Rest.tsx";
-import { Caller } from "./Caller.tsx";
+import { Caller, isAnswer } from "./Caller.tsx";
 import type { Place } from "./Carry.tsx";
 import { Carry } from "./Carry.tsx";
 import { CityMap } from "./CityMap.tsx";
@@ -21,7 +21,9 @@ export function Hub(props: { readonly frame: Frame }) {
   const h = snap.hub;
   // Whoever is waiting in the office is answered before anything else there can be done.
   const caller = snap.obs?.screen.view === "board" ? snap.obs.screen.caller : undefined;
-  const place: Place = h.at === "close" && snap.told?.scene != null ? "close" : h.at === "walk" ? "walk" : caller !== undefined ? "caller" : h.at === "map" || h.at === "district" ? h.at : "office";
+  // His page stays until what the answer costs is paid and what it brings has come.
+  const answering = snap.acting !== null && isAnswer(snap.acting);
+  const place: Place = answering ? "caller" : h.at === "close" && snap.told?.scene != null ? "close" : h.at === "walk" ? "walk" : caller !== undefined ? "caller" : h.at === "map" || h.at === "district" ? h.at : "office";
   const page = (p: Place, is: { readonly left: boolean; readonly under: boolean }) => {
     switch (p) {
       case "close":
