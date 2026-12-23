@@ -100,6 +100,25 @@ describe("what stood on the bar", () => {
   });
 });
 
+// Regression (filmed, 2026-12-23): with a card up that is played on the whole sea, a click on the rules, a relic or a pile
+// played the card: the hand's own ground, one above the live things, lay over the rope and the boat.
+it("the rope and the boat take their own press while a card is up", () => {
+  const above = (text: string, of: RegExp): number => Number(of.exec(text)![1]);
+  const skin = readFileSync(new URL("../skin/string.ts", import.meta.url), "utf8"), hand = readFileSync(new URL("../../../../packages/shell/src/ui/hand/Hand.tsx", import.meta.url), "utf8");
+  const ground = above(hand, /data-at-once="" style=\{\{[^}]*?--z-live\) \+ (\d)/);
+  for (const thing of ["string", "boat"]) expect.soft(above(skin, new RegExp(`^\\.${thing} \\{[^}]*z-index: calc\\(var\\(--z-live\\) \\+ (\\d)\\)`, "m")), thing).toBeGreaterThan(ground);
+});
+
+// Regression (yardkit, 2026-12-23): a thumb's width round a lone relic lay under Pip's lantern, whose words opened instead.
+it("a lone relic on a phone is pressed clear of Pip's lantern", () => {
+  for (const box of [BOXES["a phone"], BOXES["a small phone"]]) {
+    const html = table(fight(["fold"], { relics: ["flint"] })).draw(box);
+    const at = (cls: string) => { const [, left, width] = new RegExp(`class="${cls}"[^>]*style="left:([\\d.-]+)px;(?:top:[\\d.-]+px;)?width:([\\d.]+)px`).exec(html)!; return { left: Number(left), right: Number(left) + Number(width) }; };
+    expect(at("string-relics").right).toBeLessThanOrEqual(at("string-pip").left);
+    expect(at("string-relics").right - at("string-relics").left).toBeGreaterThanOrEqual(44);
+  }
+});
+
 // Regression (filmed, 2026-12-23): the chart's button in a fight on a desk opened a drawer the game does not have. The page
 // lay dead under nothing until Escape was pressed.
 it("opens no drawer that is not there, and the chart over a fight, with the way back on it", () => {
