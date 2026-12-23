@@ -7,7 +7,7 @@
 // over `DelveSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import type { Beat, PageKind, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -18,23 +18,38 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.over", "card.lift", "card.home", "card.pass", "card.take", "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
   "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
+  // What a fight won gives, as it lands on the run bar
+  "gold.lands", "ore.lands",
   // The noise
-  "noise.mark", "noise.tell",
+  "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.fall", "foe.flee",
+  // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
+  "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
+  "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
+  "move.roll", "move.drag", "move.dig", "king.staff", "king.under",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // The stall by the road (2026-12-23): what a hand does there
+  "stall.lift", "stall.slot", "stall.coin", "stall.mill",
+  // Going on (2026-12-23): her steps over the map, into a place and back to the map
+  "walk.step", "page.in", "page.out",
+  // A night at the bunk, asked for by its own beats (client/nights.ts)
+  "night.bed", "night.lamp", "night.burn",
   // The interface
-  "ui.full",
+  "ui.full", "ui.press",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
+
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts). */
+export const TIMED = ["noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
@@ -49,7 +64,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
+  // Asked for by its beat: a card taken out is torn (client/beats.tsx), one given to the bunk's fire burns (client/nights.ts).
+  cardRemoved: "silent",
   // The forge raises a card a tier: the one card upgrade the game has.
   cardUpgraded: ["forge.raise"],
   handFull: ["ui.full"],
@@ -73,7 +89,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   relic: ["keepsake.take"],
   triggered: ["keepsake.wake"],
   piece: ["kit.take"],
-  day: ["day.dawn"],
+  // A morning is heard where it is seen to come, after a night at the bunk (client/nights.ts). Any other stop left is heard
+  // as its page goes, and a fight that a day opens on as the fight.
+  day: "silent",
   actStarted: ["act.deeper"],
   // The act's closing picture plays over its bed, and the next act's start is heard.
   actEnded: "silent",
@@ -146,7 +164,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   unfired: null,
   snapped: null,
   paid: "ore.pay",
-  dugOn: "course.dug",
+  // Heard as the pick comes down and as its ore lands, which its page knows (client/won.tsx `dugOnSounds`).
+  dugOn: null,
   // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
   // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is
   // chosen for it; the card that causes it is still heard as it fires (`fireSound`).
@@ -160,7 +179,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   stayed: null,
   gapped: null,
   rebuilt: null,
-  thrown: null,
+  thrown: "course.toppled",
   seamed: null,
   thawed: null,
   drew: null,
@@ -193,11 +212,12 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
 /** What a foe does to something of hers (types.ts `FoeSign`), by its kind, where no other event of the act is heard. */
 const SIGN_SOUND: { readonly [K in FoeSign["kind"]]?: DelveSound } = { frost: "course.frost" };
 
-/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`). */
+/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`), and a mark passed once its last ring is there (client/heard.ts `noiseBeats`). */
 const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
-  marked: "noise.mark",
+  marked: null,
   arrived: null,
   neverCame: null,
+  forward: null,
   waits: "noise.tell",
 };
 
@@ -235,7 +255,8 @@ export function soundOf(e: GameEvent): DelveSound | null {
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":
-      return isBoss(e.def) ? "foe.arrive.boss" : "foe.arrive";
+      // Any other is heard by how it comes, which its beat says: it walks in (`arrive`), gets up, or runs in out of its hollow.
+      return isBoss(e.def) ? "foe.arrive.boss" : null;
     case "defeated":
       return e.how === "fled" ? "foe.flee" : "foe.fall";
     case "encounterEnded":
@@ -323,3 +344,42 @@ export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
   rest: bedFor("rest", { act: null, boss: false }),
   ending: bedFor("ending", { act: null, boss: false }),
 };
+
+/**
+ * The sound of one page turning into the next (2026-12-23, as asked: "every sound that is missing or late"): she steps into
+ * the mine as a run starts, and into every place but a fight, which has its own (`fight.start`); the map comes back under
+ * her. The ending's own sound is the run's.
+ */
+export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
+  if (to === "title" || to === "newRun" || to === "fight" || to === "ending" || from === "fight" || from === "title") return null;
+  return to === "run" ? "page.out" : "page.in";
+}
+
+/** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
+const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
+
+/** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
+const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
+
+/**
+ * The sound of the player's own hand on the page (the shell's `GameAudio.touch`; 2026-12-23, as asked: "every sound that is
+ * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does. A
+ * card of the hand is heard under the pointer, taken up, laid back in the hand and refused; one laid on a block is the
+ * course's (`row.lay`). A ware the pointer comes to at a stall is lifted off its shelf (client/stall-moves.tsx).
+ */
+export function touchSound(what: Touch, on: Touched): DelveSound | null {
+  const card = on.kind === "card";
+  switch (what) {
+    case "press":
+      return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "over":
+      // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
+      return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;
+    case "lift":
+      return card ? "card.lift" : null;
+    case "back":
+      return card ? "card.home" : null;
+    case "refused":
+      return "ui.full";
+  }
+}
