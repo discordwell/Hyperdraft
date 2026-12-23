@@ -21,9 +21,9 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
-import { mechOf, thingGlyph } from "../shape.tsx";
-import { payMark } from "../spot-board.tsx";
-import { DOES, linesOf, markGlyph, sentenceIn } from "../spot-sign.tsx";
+import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
+import { mechOf } from "../shape.tsx";
+import { linesOf, sentenceIn } from "../spot-sign.tsx";
 
 const boxOf = (w: number, h: number) => {
   const b = boxFor({ w, h });

@@ -5,20 +5,21 @@
 // - `glyphs`, `partGlyphs`, `mechChips`, `hitGlyph`: a foe's move as the fight draws it, and what each sign means (./signs.ts).
 // - `look`: the game's own colours and letters (./look.ts).
 // - `own.cardType`: what kind of card one is, as its face says it.
-// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), in the words of the board over the stage, and the size of a Bailiff who belongs to its room.
+// - `own.caseParts`: what a fight's spot has of its own (mechanics/line/spots.ts), its sign and the words said beside it, and the size of a Bailiff who belongs to its room.
 // - `own.health`, `own.enemyParts`: a Bailiff's size, which the debt sets by the act and a fight's room by itself.
 // - `differ`: the quick start (./start.ts). `own.runParts`: the page of debts, spots and boards (./run.ts).
 // - `own.held`: what gives the end of the game away.
 // - `own.strongDeck`: the deck every fourth fight of the wiki's check of the foes' pages is played with.
 
-import type { OwnPart } from "../../../packages/wiki/src/own.ts";
+import type { OwnPart, OwnSign } from "../../../packages/wiki/src/own.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import type { CardId, CaseId, EnemyId, Game } from "../../../packages/core/src/index.ts";
+import { signRows, thingGlyph } from "../client/place-marks.ts";
 import { card } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { godOf, roomSize } from "../mechanics/debt/bailiff.ts";
 import { cardLineOf, caseLineOf } from "../mechanics/line/data.ts";
-import { spotSays } from "../mechanics/line/spots.ts";
+import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import { IDS } from "./terms.ts";
 import { LOOK } from "./look.ts";
 import { bailiffByAct, bailiffHealth, paysSaid, runParts } from "./run.ts";
@@ -34,11 +35,23 @@ function itsBailiffs(caseId: string, game: Game): readonly OwnPart[] {
   return [{ title: gods.length === 1 ? "Its Bailiff" : "Its Bailiffs", lines: [`${gods.length === 1 ? "He" : "Each of them"} stands at ${hp} health here, whoever you owe. He waits out turn 1, then hits for ${hit}, and twice as hard every turn after.`] }];
 }
 
+/** The place's sign as the fight's page and the map show it (client/place-marks.ts): its thing with the number that counts, then each picture beside it. */
+function signOf(key: string): readonly OwnSign[] {
+  const [plain, hard] = [spotSign(key, false)!, spotSign(key, true)!];
+  const at = (n: string, onHard: string): string => (n === onHard ? n : `${n} (Hard ${onHard})`);
+  const rows = signRows(plain.figure, plain.pays), hards = signRows(hard.figure, hard.pays);
+  const { kind } = plain.figure;
+  return [
+    { glyphs: [thingGlyph(plain.thing), ...(kind === undefined ? [] : [kind])], n: at(plain.figure.n ?? "", hard.figure.n ?? ""), says: rowOf(key)!.name },
+    ...rows.map((r, i) => ({ glyphs: r.glyphs, n: at(r.n, hards[i]?.n ?? r.n), says: r.says })),
+  ];
+}
+
 export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const key = caseLineOf(game, caseId as CaseId)?.trick;
   const [plain, hard] = key === undefined ? [null, null] : [spotSays(key, false), spotSays(key, true)];
   if (plain === null || hard === null) return itsBailiffs(caseId, game);
-  return [...itsBailiffs(caseId, game), { title: "The spot", lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
+  return [...itsBailiffs(caseId, game), { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */

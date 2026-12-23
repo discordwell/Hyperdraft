@@ -13,39 +13,19 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { SpotDoes, SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
+import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
 import type { GlyphName, Kind, LineView, Paid } from "./shape.tsx";
-import { kindGlyph, thingGlyph } from "./shape.tsx";
-import { PAY_STAMP, PayMark, payMark } from "./spot-board.tsx";
+import { kindGlyph } from "./shape.tsx";
+import { PAY_STAMP, PayMark } from "./spot-board.tsx";
 import type { Numbers } from "./would.ts";
 
 // ---- what a rule does -------------------------------------------------------------------------------------------------------
-
-/** Each thing a place's rule can do, by its one picture, and that picture in words. */
-export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; readonly says: string } } = {
-  spares: { glyph: "spares", says: "doesn't hit you" },
-  strikes: { glyph: "strikes", says: "hits them" },
-  costs: { glyph: "health", says: "costs you health" },
-  over: { glyph: "over", says: "the fight is over" },
-  nobody: { glyph: "nobody", says: "nobody else comes in" },
-  comes: { glyph: "arrive", says: "one more comes in" },
-  out: { glyph: "flee", says: "out of the fight" },
-  takes: { glyph: "seized", says: "takes a trick of yours" },
-  forbids: { glyph: "no-trick", says: "not here" },
-  harder: { glyph: "hit", says: "hits you harder" },
-  up: { glyph: "gets_up", says: "gets up again" },
-  plate: { glyph: "plate", says: "off the Pay Wagon" },
-};
-/** A trick that is not to be done is shown by its kind where the rule has one. */
-export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);
-/** With a 0 beside it the trick may be done, and scores nothing. */
-const markSays = (m: SpotMark): string => (m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_NAME[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_NAME[m.kind].one}` : DOES[m.does].says);
 
 /** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), as its picture with its number, and in words. */
 const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: string; readonly says: string } } = (() => {
@@ -203,29 +183,20 @@ export function PlaceFace(props: { readonly thing: string; readonly figure: Spot
 
 /** Each picture of a sign with what it means, under the rule. */
 export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: boolean): { readonly key: string; readonly node: ReactNode; readonly wide: number } | undefined {
-  const paid = pays.map((p) => ({ mark: payMark(p), words: payOf(p).short ?? payOf(p).words }));
-  if (figure.marks.length + paid.length === 0) return undefined;
-  const row: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" };
+  const rows = signRows(figure, pays);
+  if (rows.length === 0) return undefined;
   return {
-    key: JSON.stringify([figure.marks, paid]),
+    key: JSON.stringify(rows),
     wide: 420,
     node: (
       <span data-sign-means="" style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", marginTop: 6 }}>
-        {figure.marks.map((m) => (
-          <span key={m.does} style={row}>
-            <Glyph name={markGlyph(m)} size={18} />
-            {m.n !== undefined && m.n !== "0" ? `${m.n} ` : ""}
-            {markSays(m)}
-          </span>
-        ))}
-        {paid.map((p, i) => (
-          <span key={`p${i}`} style={row}>
-            {either && i > 0 && <Or h={14} />}
-            {pays[i]!.for !== undefined && <Glyph name={pays[i]!.for} size={18} />}
-            {p.mark.glyphs.map((g) => (
+        {rows.map((r, i) => (
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+            {either && r.pays && rows[i - 1]?.pays === true && <Or h={14} />}
+            {r.glyphs.map((g) => (
               <Glyph key={g} name={g} size={18} />
             ))}
-            {`It pays ${p.words}`}
+            {`${r.n} ${r.says}`.trim()}
           </span>
         ))}
       </span>

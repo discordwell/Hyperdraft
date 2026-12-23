@@ -594,8 +594,6 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A spot's shape as its glyph (every `SpotShape` is a glyph name). */
 export const spotGlyph = (s: SpotShape): GlyphName => s;
 
-/** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
-export const thingGlyph = (thing: string): string => `at-${thing}`;
 
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);

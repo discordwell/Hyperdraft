@@ -47,9 +47,10 @@ import type { Figure } from "./quits.tsx";
 import { Standing, WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
-import { ART, pageObs, partyOfMark, stopTerm, thingGlyph } from "./shape.tsx";
+import { ART, pageObs, partyOfMark, stopTerm } from "./shape.tsx";
 import { Ride } from "./ride.tsx";
-import { PayMark, payMark } from "./spot-board.tsx";
+import { payMark, thingGlyph } from "./place-marks.ts";
+import { PayMark } from "./spot-board.tsx";
 import { PlaceFace, signMeans } from "./spot-sign.tsx";
 import { useSetsAhead } from "./sets-ahead.ts";
 

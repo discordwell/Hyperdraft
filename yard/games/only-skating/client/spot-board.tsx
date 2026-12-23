@@ -21,6 +21,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
+import { payMark } from "./place-marks.ts";
 import { BestLine, Claim, EdgeWord, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, wayInk } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
@@ -33,38 +34,6 @@ import { clamp01, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
-
-/** A pay as its pictures and its number: on the place's sign, on the map's stop, and as it goes where it goes. */
-export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; readonly n: string } {
-  switch (p.pays) {
-    case "coin":
-      return { glyphs: ["gold"], n: `${p.n}` };
-    case "card":
-      return { glyphs: ["deck"], n: "+1" };
-    case "rare":
-      return { glyphs: ["deck", "prize"], n: "+1" };
-    case "fixed":
-      return { glyphs: ["deck", "upgrade"], n: "" };
-    case "fix":
-      return { glyphs: ["upgrade"], n: "" };
-    case "throw":
-      return { glyphs: ["deck"], n: "\u22121" };
-    case "double":
-      return { glyphs: ["deck"], n: "×2" };
-    case "part":
-      return { glyphs: ["relic"], n: "+1" };
-    case "most":
-      return { glyphs: ["health"], n: `+${p.n}` };
-    // One more part to pick from at the next hard fight.
-    case "tip":
-      return { glyphs: ["elite", "relic"], n: "+1" };
-    // As the line has a trick: its kind's sign, and the points.
-    case "better":
-      return { glyphs: [p.kind ?? "deck"], n: `+${p.n}` };
-    case "here":
-      return { glyphs: p.mark === undefined ? [] : [p.mark], n: "" };
-  }
-}
 
 /** Where a pay goes on the page: her purse, her deck, her parts, her health or the map. */
 export function goesTo(p: SpotPay): string | null {
