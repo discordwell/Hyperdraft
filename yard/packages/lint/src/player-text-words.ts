@@ -4,6 +4,8 @@
 //
 // The wiki's own build holds the same for its pages (packages/wiki/src/player.ts `checkPlayerText`).
 
+import type { Game } from "../../core/src/index.ts";
+import { cardText } from "../../core/src/index.ts";
 import type { Fault } from "./types.ts";
 
 /** What marks a string as the workshop's, and why. */
@@ -26,4 +28,29 @@ export function workshopFaults(strings: readonly { readonly where: string; reado
       if (m !== null) faults.push({ code: "engine.workshop-words", path: s.where, message: `"${s.text.length > 90 ? `${s.text.slice(0, 90)}...` : s.text}" holds ${w.why} ("${m[0]}")`, row: "L102", fix: "say what is true now in the game's words; how it was made stays in the workshop" });
     }
   return faults;
+}
+
+/** The keys whose strings a player reads, wherever they stand in the content. */
+const SAID = new Set(["name", "title", "text", "says", "told"]);
+
+/** Every string of a game's content a player reads, with where it stands, and each card's rules text as the engine says it. */
+export function playerStrings(game: Game): readonly { readonly where: string; readonly text: string }[] {
+  const out: { where: string; text: string }[] = [];
+  const walk = (v: unknown, at: string, key: string): void => {
+    if (typeof v === "string") {
+      if (SAID.has(key)) out.push({ where: at, text: v });
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`, key));
+    else if (typeof v === "object" && v !== null) for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`, k);
+  };
+  const c = game.content as unknown as Record<string, unknown>;
+  for (const part of ["cards", "relics", "enemies", "cases", "leads", "acts", "flags", "people", "places"]) walk(c[part], part, "");
+  for (const def of Object.values(game.content.cards))
+    for (const up of [false, true]) {
+      try {
+        out.push({ where: `cards.${def.id}${up ? "+" : ""} (its rules text)`, text: cardText({ game, combat: null }, def, up) });
+      } catch {
+        // A card the engine cannot say is a fault of the content, which its own tests find.
+      }
+    }
+  return out;
 }
