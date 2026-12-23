@@ -1948,6 +1948,8 @@ export class Scene {
     this.past.dead.add(a.id);
     this.past.attack = true;
     this.past.hunt = true;
+    // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
+    for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
     if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
     a.play = { hit: 1, dead: 0.5, tense: 0 };
