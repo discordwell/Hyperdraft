@@ -1102,6 +1102,7 @@ function HandCard(props: { /** Whether it is a card more than the last fight dea
       }}
       data-hand-fires={props.firing ? "" : undefined}
       data-tip-clear=""
+      data-tip-through=""
       {...(props.more ? { "data-hand-more": "" } : {})}
       style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
     >

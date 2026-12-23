@@ -511,7 +511,7 @@ function PackTab(props: { readonly change?: Change | undefined; readonly c: Pack
             props.lift(e);
           },
         }}
-        attrs={{ "data-pack-card": String(uid), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
+        attrs={{ "data-tip-through": "", "data-pack-card": String(uid), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
         style={{ ...CARD_BUTTON, flex: "none", position: "relative", boxSizing: "border-box", width: COL_W, height: PACK_TAB_H, padding: `0 ${worn > 0 ? 5 : 22}px 0 8px`, display: "flex", alignItems: "center", overflow: "hidden", borderRadius: 6, border: "3px solid var(--card-frame)", background: "var(--card)", color: "var(--on-card)", fontSize: 13, lineHeight: 1.15, touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...cardFrame(card.tier), ...(props.lit || props.picked ? { outline: `${props.picked ? 5 : 3}px solid var(--game-lit)`, outlineOffset: props.picked ? -5 : -3 } : {}) }}
       >
         <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>

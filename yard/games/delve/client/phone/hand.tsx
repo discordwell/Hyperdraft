@@ -86,6 +86,9 @@ function Tab(props: { readonly onHeld: () => void; readonly item: HandItem; read
       data-card-uid={item.uid}
       data-card-zone={ZONE.hand}
       data-tab=""
+      // With words open, a press on it closes them and is its own press too. Regression (a fight by finger, 2026-12-23): once
+      // a card had been read, eight drags of another did nothing.
+      data-tip-through=""
       {...(item.more === true ? { "data-hand-more": "" } : {})}
       onPointerDown={(e) => {
         tip.onPointerDown?.(e);

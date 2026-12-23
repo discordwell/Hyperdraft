@@ -579,7 +579,7 @@ function PackTile(props: { readonly change?: Change | undefined; readonly c: Pac
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
   const layout = SMALL_LAYOUT;
   return (
-    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
+    <span data-pack-card={uid} data-tip-through="" {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
       <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
