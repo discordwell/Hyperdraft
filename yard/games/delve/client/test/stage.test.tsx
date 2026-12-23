@@ -422,7 +422,7 @@ describe("A boss's fall", () => {
     let down = false;
     // His fight's music ends with the blow that fells him, once, and not before.
     const ends: boolean[] = [];
-    takeBeds({ sink() {}, end: () => void ends.push(down), again() {} });
+    takeBeds({ sink() {}, end: () => void ends.push(down), again() {}, play() {} });
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
     expect(ends).toEqual([false]);
     const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
@@ -443,7 +443,7 @@ describe("The blow that takes her last health", () => {
     const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), at = (hp: number): DelveState => ({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
     let now = 0;
     const ends: number[] = [];
-    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {} });
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
     const works = (s: DelveState) => played(s, (_, t) => void (now = t)).seen;
     works(at(70));
     expect(ends).toEqual([]);

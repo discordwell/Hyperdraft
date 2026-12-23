@@ -179,13 +179,13 @@ export function pillar(r: Raster, x: number, y: number, z: number, height: numbe
   for (const k of [0,6,height-16,height-10]) r.box(x-2,y+k,z-2,16,5,16,k%12 ? I.brass : I.granite,"bed",-2);
 }
 
-// The gate has a recessed door, separate jambs and a projecting keystone.
-export function gate(r: Raster, x: number, y: number, z: number, u: number) {
+// The gate has a recessed door, separate jambs and a projecting keystone. `jumps`: how far its bars are up as something knocks behind it.
+export function gate(r: Raster, x: number, y: number, z: number, u: number, jumps = 0) {
   for (let j=-4;j<4;j++) {
     const h=34-4*Math.floor(Math.abs(j+.5));
     r.box(x+j*5*u,y,z,5*u,h*u,4*u,I.wine,"grain",j%2-1,j);
     r.box(x+j*5*u,y+h*u,z-2*u,5*u,6*u,8*u,I.slate,"bed",0,j);
-    for (const k of [4,15]) r.box(x+j*5*u,y+k*u,z-u,5*u,2*u,2*u,I.iron,"steel",-2);
+    for (const k of [4,15]) r.box(x+j*5*u,y+(k+jumps)*u,z-u,5*u,2*u,2*u,I.iron,"steel",-2);
   }
   for (const j of [-1,1]) for (let i=0;i<4;i++)
     r.box(x+(j<0?-26:20)*u,y+6*i*u,z-3*u,6*u,6*u,10*u,I.slate,"rock",-i%2,i);
