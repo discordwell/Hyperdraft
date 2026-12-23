@@ -94,9 +94,9 @@ function wall(pen: Pen): void {
   b.rect(-1920, 620, 3840, 100, b.shade(620, FLOOR, `${deep}00`, `${deep}78`));
 }
 
-/** A moth as big as a car, against the light: its wings alone, half `open`. */
-function moth(b: Brush, open: number): void {
-  for (const s of [-1, 1]) b.form("#14283a", `M0 -8C${s * 20 * open} -58 ${s * 88 * open} -66 ${s * 92 * open} -30C${s * 94 * open} -4 ${s * 50 * open} 8 ${s * 18 * open} 8C${s * 52 * open} 16 ${s * 56 * open} 48 ${s * 34 * open} 54C${s * 14 * open} 56 0 26 0 14Z`, 0, 0, 1);
+/** A moth as big as a car, dark against the light. */
+function moth(b: Brush): void {
+  for (const s of [-1, 1]) b.form("#14283a", `M0 -8C${s * 20} -58 ${s * 88} -66 ${s * 92} -30C${s * 94} -4 ${s * 50} 8 ${s * 18} 8C${s * 52} 16 ${s * 56} 48 ${s * 34} 54C${s * 14} 56 0 26 0 14Z`, 0, 0, 1);
   b.form("#14283a", "M-8 -20C-6 -30 6 -30 8 -20L7 26C4 38 -4 38 -7 26Z", 0, 0, 1);
 }
 
@@ -118,8 +118,8 @@ export const floodlights: Room = {
   }`,
   lives({ patch, picture, soft }) {
     const glow = patch({ x: LAMP.x - 430, y: LAMP.y - 390, w: 860, h: 780 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const wings = [1, 0.45].map((open) => picture(200, 140, (pen) => { pen.translate(100, 74); moth(brush(pen, ROOM_INKS.floodlights), open); }));
-    const about = [[0, 1.9, 236, 132, 0.94], [2.6, -1.4, 190, 176, 0.72], [4.4, 2.5, 148, 92, 0.5]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 200, h: 140 }, 3, new THREE.MeshBasicMaterial({ map: wings[0]!, transparent: true, depthWrite: false })) }));
+    const dark = picture(200, 140, (pen) => { pen.translate(100, 74); moth(brush(pen, ROOM_INKS.floodlights)); });
+    const about = [[0, 1.9, 236, 132, 0.94], [2.6, -1.4, 190, 176, 0.72], [4.4, 2.5, 148, 92, 0.5]].map(([from, speed, rx, ry, size]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, size: size!, mesh: patch({ x: 0, y: 0, w: 200, h: 140 }, 3, new THREE.MeshBasicMaterial({ map: dark, transparent: true, depthWrite: false })) }));
     return (time) => {
       // The current is not what it was: a dip now and then.
       const t = time % 8.3, dip = t > 5 && t < 5.4 ? 0.5 + 0.5 * Math.sin(t * 61) : 1;
@@ -127,8 +127,8 @@ export const floodlights: Room = {
       for (const { from, speed, rx, ry, size, mesh } of about) {
         const a = from + time * speed * 0.55, x = LAMP.x + rx * Math.cos(a), y = LAMP.y + ry * Math.sin(a) + 14 * Math.sin(a * 5.3);
         mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
-        mesh.material.map = wings[Math.sin(time * 17 + from * 3) > -0.2 ? 0 : 1]!;
-        mesh.scale.set((200 * size) / 100, (140 * size) / 100, 1);
+        // Its wings go up and down: narrower, and as wide as they are again.
+        mesh.scale.set(2 * size * (0.72 + 0.28 * Math.sin(time * 17 + from * 3)), 1.4 * size, 1);
         mesh.rotation.z = -0.5 * Math.cos(a) * Math.sign(speed);
       }
     };
