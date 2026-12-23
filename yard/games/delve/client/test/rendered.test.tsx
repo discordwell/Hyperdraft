@@ -1482,7 +1482,7 @@ describe("a wave that waits for the cleared room", () => {
   });
 });
 
-describe("the second foe of a hard room on Hard", () => {
+describe("the one more foe of a fight on Hard", () => {
   // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
   // his first move. No sentence more."
   it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
@@ -1497,6 +1497,15 @@ describe("the second foe of a hard room on Hard", () => {
     expect(tips).toHaveLength(1);
     for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
     expect(page).not.toContain(html(`${him!.name} is coming`));
+  });
+
+  it("stands beside an ordinary room's own second wave, and each says when it comes", () => {
+    const s = frame("fight-one-more"), page = render(s);
+    const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
+    expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
+    const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with`);
+    expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });
 

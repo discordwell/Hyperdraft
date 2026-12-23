@@ -1,5 +1,5 @@
 // Blows from behind (2026-12-23, as asked): on Hard, in the fights of Acts 2 and 3 that are no boss's, a part of each
-// blow of a foe comes from behind Wren, from the fight's third turn on. A fight's own data may leave it out (`noHole`). By then 661 health of wall stood in the
+// blow of a foe comes from behind Wren, from the fight's second turn on. A fight's own data may leave it out (`noHole`). By then 661 health of wall stood in the
 // middle fight of Act 3, so blows two and three times as hard cost her nothing: something had to come from where no wall
 // stands.
 //
