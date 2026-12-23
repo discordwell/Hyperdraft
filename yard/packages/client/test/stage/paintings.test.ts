@@ -10,7 +10,7 @@ import type { HowDone } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { initAssets, morePoses, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { AUGIE_POSES, artIdOf } from "../../src/shared/assets/catalog.ts";
-import { ACT_LEAD, stopOf } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, stopOf } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, posesOf } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Fx, Rig, Who } from "../../src/stage/director.ts";
@@ -424,7 +424,9 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     await art();
     const d = stage([{ uid: 1, id: "hale", role: "boss" }], { painted: true });
     const t = kill(d, 1);
-    expect(look(d, 1, t)).toMatchObject({ pose: "defeat", from: { fall: true } });
+    // He hangs in his hit painting first.
+    expect(look(d, 1, t + BOSS_LANDS_MS / 2).pose).toBe("hit");
+    expect(look(d, 1, t + BOSS_LANDS_MS - 200)).toMatchObject({ pose: "defeat", from: { fall: true } });
     expect(look(d, 1, t + 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
     expect(rig(d, 1).value.at(t + 3000)).toBeLessThan(0.5);
   });
@@ -452,7 +454,7 @@ describe("Act 2's new kinds' paintings", () => {
     expect(look(d, 1, t).pose).toBe("contact");
     const k = stage([{ uid: 1, id: "mayor_hale", role: "boss" }], { painted: true });
     const at = kill(k, 1);
-    expect(look(k, 1, at)).toMatchObject({ pose: "defeat", from: { fall: true } });
+    expect(look(k, 1, at + BOSS_LANDS_MS - 200)).toMatchObject({ pose: "defeat", from: { fall: true } });
   });
 });
 

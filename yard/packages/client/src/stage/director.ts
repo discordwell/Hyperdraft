@@ -1691,11 +1691,14 @@ export class Director {
   }
 
   /**
-   * The striker whose blow at `t` is marked where its weapon ends, or undefined for a mark at the victim: a blow struck
-   * in a contact painting (art top-up 4), not a thrown bottle, which lands on the victim.
+   * The striker whose blow at `t` is marked where his fist, his boot or his weapon ends, or undefined for a mark at the
+   * victim: what is thrown or shot lands on the victim, and an arm still up in a raise painting is not where its chop ends.
    */
   private struckAt(a: Rig | undefined, t: number): Who | undefined {
-    return a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+    if (a === undefined || a.throws === "shot" || a.throws === "throw") return undefined;
+    const pose = a.pose.at(t);
+    if (pose === "contact") return a.who;
+    return a.throws !== "raise" && pose !== a.rest && pose !== "idle" ? a.who : undefined;
   }
 
   /**

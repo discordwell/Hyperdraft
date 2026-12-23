@@ -618,31 +618,48 @@ export function pose(body: Body, turns: Pose, out: THREE.Matrix4[]): void {
   });
 }
 
-/** How far a body reaches from its feet in a pose its joints make, in the painting's pixels: to each side and how high up there, and the top of his head. */
-export type Reach = { readonly left: number; readonly leftUp: number; readonly right: number; readonly rightUp: number; readonly head: { readonly x: number; readonly up: number } };
+/** A place on a body, from its feet, in the painting's pixels. */
+type At = { readonly x: number; readonly up: number };
+/**
+ * How far a body reaches from its feet in a pose, in the painting's pixels: to each side and how high up there, the top of
+ * his head, and to each side what he strikes with: his hands and what they hold, his boots where the blow is a kick, and
+ * where none of these is ahead of his feet, as far as he reaches.
+ */
+export type Reach = { readonly left: number; readonly leftUp: number; readonly right: number; readonly rightUp: number; readonly head: At; readonly strikes: { readonly left: At; readonly right: At } };
+
+const HANDS: ReadonlySet<Joint> = new Set<Joint>(["loA", "handA", "loB", "handB"]);
+const BOOTS: ReadonlySet<Joint> = new Set<Joint>(["shinA", "shinB"]);
 
 const reaches = new WeakMap<Body, Map<string, Reach>>();
 
-/** Where he reaches as an act of his lands (`Act.lands`): what a blow is aimed by, as a painted one is by its outline. */
-export function reachIn(body: Body, does: string, side: 1 | -1): Reach {
+/**
+ * Where he reaches as an act of his lands (`Act.lands`): what a blow is aimed by, as a painted one is by its outline.
+ * `painted`: the body is made from the painting of the act itself, and stands as it is.
+ */
+export function reachIn(body: Body, does: string, side: 1 | -1, painted = false): Reach {
   let had = reaches.get(body);
   if (had === undefined) reaches.set(body, (had = new Map()));
   let r = had.get(does);
   if (r === undefined) {
     const at = JOINTS.map(() => new THREE.Matrix4());
-    pose(body, limits(body, sum({}, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null), at);
+    if (!painted) pose(body, limits(body, sum({}, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null), at);
     const [p, bone, weight] = (["position", "bone", "weight"] as const).map((n) => body.geometry.getAttribute(n)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
     const v = new THREE.Vector3();
     const q = new THREE.Vector3();
     const o = { left: 0, leftUp: 0, right: 0, rightUp: 0, x: 0, up: 0 };
+    const strikes: { left: At | null; right: At | null } = { left: null, right: null }, limbs = does === "boot" ? BOOTS : HANDS;
     for (let i = 0; i < p.count; i++) {
       q.set(0, 0, 0);
       for (let k = 0; k < 3; k++) if (weight.getComponent(i, k) > 0) q.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(at[bone.getComponent(i, k)]!), weight.getComponent(i, k));
       if (q.x < o.left) [o.left, o.leftUp] = [q.x, q.y];
       if (q.x > o.right) [o.right, o.rightUp] = [q.x, q.y];
+      if (limbs.has(JOINTS[bone.getX(i)]!)) {
+        if (q.x < (strikes.left?.x ?? 0)) strikes.left = { x: q.x, up: q.y };
+        if (q.x > (strikes.right?.x ?? 0)) strikes.right = { x: q.x, up: q.y };
+      }
       if (q.y > o.up && bone.getX(i) === JOINTS.indexOf("head")) [o.x, o.up] = [q.x, q.y];
     }
-    r = { left: o.left, leftUp: o.leftUp, right: o.right, rightUp: o.rightUp, head: { x: o.x, up: o.up } };
+    r = { left: o.left, leftUp: o.leftUp, right: o.right, rightUp: o.rightUp, head: { x: o.x, up: o.up }, strikes: { left: strikes.left ?? { x: o.left, up: o.leftUp }, right: strikes.right ?? { x: o.right, up: o.rightUp } } };
     had.set(does, r);
   }
   return r;
