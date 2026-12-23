@@ -98,13 +98,13 @@ function Limbs(props: { readonly v: MoultView }) {
 }
 
 /** The shell she shed, its name and its number over its empty collar: what is in it while it lies, what it has left while it stands. */
-export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed }) {
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
   const { cast, stand } = props.v;
   const tip = useTip({ title: stand === null ? `The cast: ${cast} Shell in it` : `The cast stands: ${stand.hp} of ${stand.of}`, line: said("moult.cast") });
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place);
   if ((cast === 0 && stand === null) || (place !== undefined && place !== (stand === null ? "lies" : "stands"))) return null;
-  const r = stand === null ? props.at.lies : props.at.stands, small = r.w < 100;
+  const above = stand === null ? props.at.lies : props.at.stands, small = above.w < 100, r = { ...above, y: Math.max(above.y, props.under) };
   const { feet, height } = props.her, x = feet.x + (stand === null ? CAST_AT.lies : CAST_AT.stands) * height;
   return (
     <>

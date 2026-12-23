@@ -49,14 +49,14 @@ import { INK } from "./inks.ts";
 import { useStanding } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
-import { Tags } from "./tags.tsx";
+import { Tags, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { useOver } from "./stage/over.ts";
-import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots } from "./stage/phone.tsx";
+import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
@@ -206,11 +206,12 @@ const Lost = (props: { readonly from: number; readonly to: number }) => <span st
 
 /** What the held card would do to a foe: its health after, or that it falls; or what a hit does to it in place of harm; and over that, what the foe does back to her on the spot. */
 function PlaySays(props: { readonly answer: number | undefined; /** It sprays her for it; and from its middle to the page's edge, which the words do not go over. */ readonly sprays: boolean; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
-  const b = props.blows;
+  const b = props.blows, short = useForm() === "phone";
   return (
     <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
-      {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>{b.n}, {b.times === 2 ? "twice" : `${b.times} times`}</span>}
+      {/* On a phone as the card itself says it: three foes' answers stand side by side there. */}
+      {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: short ? 6 : 9 }}>{short ? `${b.times}×${b.n}` : `${b.n}, ${b.times === 2 ? "twice" : `${b.times} times`}`}</span>}
       {props.least && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>no lower</span>}
       {props.answer !== undefined && <span data-region="answers" style={{ ...VELLUM, position: "absolute", left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0", padding: "2px 10px", borderRadius: 0 }}>Hits you at once: <b>{props.answer}</b></span>}
       {props.sprays && <span data-region="sprays" style={{ ...VELLUM, position: "absolute", ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "2px 10px", borderRadius: 0 }}>Your Shell will not count double</span>}
@@ -249,18 +250,18 @@ ${chipSays(" > *")} { opacity: 0.6; } ${chipSays(" > :only-child")} { grid-colum
 [data-form="phone"] ${chipSays("")} { font-size: 15px !important; padding: 1px 4px !important; } [data-form="phone"] ${chipSays("::before")} { font-size: 13px; }`;
 
 /** A great foe's name as he comes, written large on a band let into the picture's upper border; it goes as the hand is dealt. */
-function Named(props: { readonly name: string; readonly frame: Rect; readonly field: FieldOf; readonly phone: boolean }) {
+function Named(props: { readonly name: string; readonly frame: Rect; /** Where its middle is, if not the frame's: on a phone his sign would lie over it. */ readonly between: number | null; readonly field: FieldOf; readonly phone: boolean }) {
   const is = useSyncExternalStore(named.subscribe, named.get, named.get), pace = usePace();
   if (is === null) return null;
   const { frame: r, phone } = props, trim = TRIMS[props.field], size = phone ? 27 : 60;
   return (
-    <div data-region="named" data-goes={is === "goes" ? "" : undefined} role="status" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + (phone ? 5 : 12.6), display: "flex", justifyContent: "center", translate: "0 -50%", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", "--pace": pace } as CSSProperties}>
+    <div data-region="named" data-goes={is === "goes" ? "" : undefined} role="status" style={{ position: "absolute", left: r.x, width: props.between === null ? r.w : 2 * (props.between - r.x), top: r.y + (phone ? 5 : 12.6), display: "flex", justifyContent: "center", translate: "0 -50%", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", "--pace": pace } as CSSProperties}>
       <span className="m-named display" style={{ background: trim.bar, color: trim.shine[0], borderColor: trim.gold, borderWidth: phone ? 2 : 3.6, outlineWidth: phone ? 1.2 : 1.6, fontSize: size, padding: `${size * 0.05}px ${size * 0.95}px ${size * 0.15}px`, "--stop": trim.stop } as CSSProperties}><span>{props.name}</span></span>
     </div>
   );
 }
-/** In a fight the head of the leaf has no ground of its own: a claw that goes over the border goes on over the vellum there. */
-const NAMED_CSS = `[data-region="fight"] > [data-region="run-bar"] { background: none !important; }
+/** In a fight the head of the leaf has no ground of its own: a claw that goes over the border goes on over the vellum there. And a card picked up stands before the small signs of whoever stands over it. */
+const NAMED_CSS = `[data-region="fight"] > [data-region="run-bar"] { background: none !important; } [data-region="fight"] [data-zone="hand"]:has(> [data-up]) { z-index: calc(var(--z-live) + 1); }
 .m-named { position: relative; display: block; border-style: solid; outline: solid ${INK.iron}; box-shadow: inset 0 0 0 1.4px ${INK.iron}; line-height: 1; white-space: nowrap; font-weight: 700; clip-path: inset(-3px 50%); animation: m-named calc(220ms * var(--pace)) ease-out forwards; }
 .m-named::before, .m-named::after { content: ""; position: absolute; top: 50%; width: .2em; height: .2em; margin-top: -.1em; rotate: 45deg; background: var(--stop); box-shadow: 0 0 0 .025em ${INK.iron}; } .m-named::before { left: .4em; } .m-named::after { right: .4em; }
 .m-named > span { display: block; clip-path: inset(-10% 100% -20% 0); animation: m-writes calc(420ms * var(--pace)) calc(160ms * var(--pace)) linear forwards; }
@@ -485,7 +486,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
-      {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} />}
+      {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
@@ -536,7 +537,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
-      <Named name={enc.case.name} frame={miniatureOn(l.stage, hero.feet.y - l.stage.y)} field={fieldOf(groundOf(enc))} phone={phone} />
+      <Named name={enc.case.name} frame={miniatureOn(l.stage, hero.feet.y - l.stage.y)} between={phone && enemies[0] !== undefined ? (hero.feet.x + placed(enemyId(enemies[0].uid)).intent.x) / 2 : null} field={fieldOf(groundOf(enc))} phone={phone} />
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} her={hero} clear={l.window} phone={phone} />}
       {beasts?.eats === true && choice === null && (
