@@ -36,6 +36,9 @@ export function InAir({ children }: { children: ReactNode }) {
   return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}>{children}</Flying.Provider>;
 }
 
+/** All that is on its way. */
+export const useFlying = (): readonly Hit[] => useContext(Flying);
+
 /** What is on its way to this one and not felt yet: null, or how much. The board has it already. */
 export function useAir(id: string | undefined): number | null {
   const all = useContext(Flying).filter(([, to]) => to === id);

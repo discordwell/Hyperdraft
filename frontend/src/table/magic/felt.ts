@@ -16,13 +16,9 @@ export function gives(el: HTMLElement | null | undefined, dx: number, dy: number
 /** The brightest light, for as long as the blow is held. */
 export const flares = (el: HTMLElement | null | undefined, from: number, to: number, bright = 2): void => void el?.animate?.([{ filter: `brightness(${bright}) saturate(.6)` }, { filter: `brightness(${bright}) saturate(.6)` }], { delay: from, duration: Math.max(40, to - from) });
 
-/** All that is on the table feels it. A little larger while it does, so that no edge shows. */
-export function jolts(all: Iterable<HTMLElement>, dx: number, dy: number, n: number, after: number): void {
+/** All that is on the table feels it. `whole`: it is one piece, a little larger while it does so that no edge shows. */
+export function jolts(all: Iterable<HTMLElement>, dx: number, dy: number, n: number, after: number, whole = true): void {
   const far = Math.hypot(dx, dy) || 1, px = Math.min(13, 1.5 + n * 1.3), x = (dx / far) * px, y = (dy / far) * px;
-  for (const el of all) {
-    el.animate?.([
-      { transform: 'scale(1.012)' }, { transform: `translate(${x}px, ${y}px) scale(1.016)`, offset: 0.14 }, { transform: `translate(${-x * 0.6}px, ${-y * 0.6}px) scale(1.012)`, offset: 0.36 },
-      { transform: `translate(${x * 0.3}px, ${y * 0.3}px) scale(1.007)`, offset: 0.62 }, { transform: 'none' },
-    ], { duration: 240 + Math.min(200, n * 20), delay: after });
-  }
+  const at = (k: number, grow: number, offset?: number): Keyframe => ({ transform: `translate(${x * k}px, ${y * k}px)${whole ? ` scale(${grow})` : ''}`, offset });
+  for (const el of all) el.animate?.([at(0, 1.012), at(1, 1.016, 0.14), at(-0.6, 1.012, 0.36), at(0.3, 1.007, 0.62), at(0, 1)], { duration: 240 + Math.min(200, n * 20), delay: after, composite: 'add' });
 }
