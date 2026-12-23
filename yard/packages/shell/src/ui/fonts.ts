@@ -35,3 +35,25 @@ export function useFontsIn(): number {
 export function loadFaces(fonts: FontFaceSet, faces: readonly string[]): Promise<void> {
   return Promise.all(faces.map((f) => fonts.load(f, "Aa0").catch(() => []))).then(() => fonts.ready.then(() => undefined));
 }
+
+/** A face by what tells it from another, as both engines write it: a page's own rule and the script's `FontFace` are one. */
+const nameOf = (f: Pick<FontFace, "family" | "weight" | "style" | "unicodeRange">): string =>
+  [f.family.replace(/["']/g, ""), ({ normal: "400", bold: "700" } as Readonly<Record<string, string>>)[f.weight] ?? f.weight, f.style, f.unicodeRange].join(" ");
+
+/**
+ * The page's faces as a skin adds to them. One the page has by its own rule already (the title that stands before the
+ * script: node/early.ts) goes in no second time: a face declared anew has yet to come, and every word on the page was gone
+ * for a frame or two as the script took the title over (filmed 2026-12-23).
+ */
+export function withPageFaces(fonts: FontFaceSet): FontFaceSet {
+  const add = (face: FontFace): FontFaceSet => {
+    for (const had of fonts) if (had.status !== "error" && nameOf(had) === nameOf(face)) return fonts;
+    return fonts.add(face);
+  };
+  return new Proxy(fonts, {
+    get: (set, key) => {
+      const own = key === "add" ? add : (Reflect.get(set, key, set) as unknown);
+      return typeof own === "function" && own !== add ? own.bind(set) : own;
+    },
+  });
+}

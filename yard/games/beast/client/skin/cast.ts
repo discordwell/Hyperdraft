@@ -21,6 +21,7 @@ import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
+import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -61,9 +62,23 @@ export type Figure = {
   readonly root: THREE.Group;
   readonly animate: (time: number, attack: number, hit: number, act?: Act | null, told?: Told | null, room?: Room) => void | readonly [across: number, up: number];
   readonly plays?: (name: string) => boolean | 'goes';
+  /** Whether the Beast is afraid from here on (hero.ts `rest`): told by the fight's stage alone (theatre.tsx), so no picture of him is. */
+  readonly fears?: (is: boolean) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
+  /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
+  readonly sees?: (at: Sight) => void;
+  /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
+  readonly lens?: (held: number) => void;
 };
+
+/** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
+const startOf = (ms: number): number => (ms < 70 ? ms / 70 : Math.max(0, 1 - (ms - 70) / 260) ** 2);
+/** How far a start throws a head back, and the body under it, in radians. */
+const STARTS = { head: .34, body: .07 } as const;
+
+/** For a turn as it is worked out, and the way across a head. */
+const TURN = new THREE.Quaternion(), ACROSS = new THREE.Vector3(1, 0, 0);
 
 /** Since when one built behind a shut door has been behind it, in the stage's seconds: a page opened on it does not see it shut. */
 const STOOD = -10;
@@ -97,6 +112,8 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
+  /** How afraid he is by now and is to be, 0 to 1. */
+  let fear = 0, feared = 0;
   const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
@@ -134,17 +151,24 @@ export function makeCast(key: string, close = false): Figure {
       open.scale.set(1 + .16 * wide, 1 + .42 * wide, 1);
     });
   };
+  /** What he sees (2026-12-23, as asked: into the lens, never after the pointer). */
+  let sight = NOTHING;
+  // How far it looks into the lens (2026-12-23): one that sleeps, hides or plays an act of its own takes no notice.
+  let lens = 0, found: number | null = null;
+  // The faces that turn to it, and how each stood before it did: a motion sets only the turns it is about.
+  const faces: { readonly head: Piece; readonly own: THREE.Quaternion; readonly to: THREE.Quaternion }[] = [];
   const line: Kit['line'] = (parent, color, [left, up, depth], wide, thick = wide * .13) => {
     parent.cord(color, thick, [left - wide / 2, up + wide * .1, depth], [left, up - wide * .16, depth + wide * .08], [left + wide / 2, up + wide * .1, depth]);
   };
   function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false, lid = slate) {
-    const pair = joint(parent, 0, up, depth), shut = joint(parent, 0, up, depth), brows = joint(parent);
+    // The pupils lie on a joint of their own: they look to the side it faces, and into the lens from the middle of the whites.
+    const pair = joint(parent, 0, up, depth), pupils = joint(pair), shut = joint(parent, 0, up, depth), brows = joint(parent);
     for (const side of sides) {
       const left = side * spread;
       pair.ball(ink, left, 0, 0, size * 1.16, size * 1.19, size * .84);
       pair.ball(white, left, 0, size * .29, size, size * 1.06, size * .83);
-      pair.ball(ink, left + facing * size * .29, 0, size * 1.04, size * .43, size * .58, size * .25);
-      pair.ball(white, left + facing * size * .15, size * .24, size * 1.29, size * .16);
+      pupils.ball(ink, left + facing * size * .29, 0, size * 1.04, size * .43, size * .58, size * .25);
+      pupils.ball(white, left + facing * size * .15, size * .24, size * 1.29, size * .16);
       shut.ball(lid, left, 0, size * .3, size * 1.18, size * 1.2, size * 1.08);
       line(shut, ink, [left, -size * .22, size * 1.32], size * 1.7);
       if (!angry) continue;
@@ -159,6 +183,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
+      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : sight.lens) + .7 * sight.away);
       brows.visible = pair.visible;
       // Snapped open (`lids`), they neither blink nor squint.
       if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
@@ -193,14 +218,15 @@ export function makeCast(key: string, close = false): Figure {
   const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
+    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
     rig.removeFromParent();
     const mover = new THREE.Group();
     root.add(mover.add(rig));
-    hero = buildHero({ body, joint, hand, eyes, root, mover, close, finish: piece => { piece.finish(material); } });
+    hero = buildHero({ body, joint, hand, eyes, sight: () => sight, root, mover, close, finish: piece => { piece.finish(material); }, fear: () => fear });
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
@@ -548,6 +574,7 @@ export function makeCast(key: string, close = false): Figure {
   const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
   const animate: Figure['animate'] = (time, attack, power, act = null, told = null, room) => {
+    fear = time === 0 ? feared : fear + Math.max(-1, min(1, feared - fear)) * min(1, Math.max(0, time - last) / .35);
     const struck = told?.struck ?? null, walked = told?.walked ?? null;
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
@@ -575,8 +602,16 @@ export function makeCast(key: string, close = false): Figure {
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
-    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
+    // The lens is straight ahead of everyone: the cast is drawn without a vanishing point.
+    if (lens === 0 || time === 0) found = null; else found ??= time;
+    const starts = found === null ? 0 : startOf((time - found) * 1000);
+    body.rotation.set(.1 * leant - STARTS.body * starts, facing * (1 - lens) * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
+    for (const { head, own } of faces) head.quaternion.copy(own);
     for (const motion of motions) motion(idle, leant, hit);
+    for (const { head, own, to } of faces) {
+      own.copy(head.quaternion);
+      if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
+    }
     if (hero !== null) return hero.act(time, act, room);
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
@@ -619,7 +654,10 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes };
+  const fears = (is: boolean) => { feared = is ? 1 : 0; };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears };
+  const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------
