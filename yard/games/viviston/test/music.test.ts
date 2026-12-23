@@ -1,7 +1,9 @@
 // The music of a place is there when she arrives.
 import { expect, test, vi } from "vitest";
+import { peopleOf } from "../client/peoples.ts";
 import { heard } from "../client/sound/heard.ts";
 import { SOUND } from "../client/sound/index.ts";
+import { NEAR } from "../client/sound/sounds.ts";
 import type { PageEvent } from "../client/engine.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { RunState } from "../rules/types.ts";
@@ -55,4 +57,18 @@ test("where she sails to is heard as she sets out, but a boss is waited for", ()
   }
   now.mockRestore();
   expect(Math.min(ways.far, ways.boss)).toBeGreaterThan(0);
+});
+
+test("whoever may be met next has been drawn on the page before: the Court, the Bitaxi, the last ship; and a first fight waits for none of them", async () => {
+  const late = new Set<string>(), first = new Set<number>();
+  for (const { was, is, events } of steps(30)) {
+    const near = (SOUND.at!(was) as { readonly near?: number }).near ?? 0;
+    if (was.act === 1 && was.chart.stops.every((x) => !x.been || x.kind === "gate")) first.add(near);
+    if (!events.some((e) => e.e === "fightBegun") || !("at" in is.page) || is.page.at !== "fight") continue;
+    const foes = is.chart.stops.find((x) => x.here)!.foes.map((f) => peopleOf(f.id));
+    for (const people of ["court", "bitaxi"] as const) if (foes.includes(people) && near < NEAR[people]) late.add(`${people} from ${plays(was)}, at a ${was.chart.stops.find((x) => x.here)?.kind}`);
+    if (is.act === 3 && is.page.rank === "boss" && near < NEAR.absolute) late.add("the last ship");
+  }
+  expect([...late]).toEqual([]);
+  expect(Math.max(...first)).toBeLessThan(NEAR.court);
 });
