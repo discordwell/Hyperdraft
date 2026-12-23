@@ -69,7 +69,7 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `hatch:3/1` the upper hatch at that rib and `hatch:3/0` the lower one; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `hatch:3/1` the upper hatch at that rib and `hatch:3/0` the lower one; `arm:2/5` where the third of five arms leaves her over her back, and `under:2/5` under her. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
   place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
@@ -116,8 +116,6 @@ export type HerBody = {
   readonly rests?: boolean;
   /** Her containers stand in open bays, one at each rib: only the top one of a bay can be lifted, and that is the one that is taken, whichever of them is pointed at. All of them are on her, however many she has. */
   readonly stacks?: boolean;
-  /** So many of her arms stand on ribs over her back, each on its own, and so many reach up from ribs under her. */
-  readonly roots?: { readonly above: number; readonly below: number };
   /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
   readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
