@@ -61,7 +61,7 @@ function wall(pen: Pen): void {
   edge.push([right + 34, FLOOR + 10], [left - 34, FLOOR + 10]);
   const hole = new Path2D(edge.map(([x, y], k) => `${k === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join("") + "Z");
   pen.lineJoin = "round";
-  for (const [width, color] of [[34, "#6d6f7344"], [10, "#c3c5c7"]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.stroke(hole); }
+  for (const [width, color] of [[34, "#6d6f7344"], [8, "#9b9da0"]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.stroke(hole); }
   b.within(hole, () => {
     b.rect(left - 90, top - 90, right - left + 180, FLOOR, "#57504e");
     for (let row = 0; row < 19; row++) for (let k = 0; k < 8; k++) b.round(left - 70 + k * 76 + (row % 2) * 38, top - 66 + row * 34, 70, 28, 4, random() > 0.5 ? "#8f7a72" : "#7f6a63");

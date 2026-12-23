@@ -13,7 +13,7 @@ const CUP = { x: -735, y: 96, w: 350, h: 366 } as const;
 const HOLE = 175, BOARDS = [104, 281, 462, 700] as const, FIRST = -1960;
 const COLORS = ["#e2553d", "#f2b338", "#3fa38c", "#4f7fd9", "#efe6d0", "#8a5bc4", "#d98236", "#6fae4a", "#38415f", "#b13b50"] as const;
 /** The shoe that hops, on the board of the cup's shelf's right-hand neighbour. */
-const HOPS = { x: -215, y: 281 } as const;
+const HOPS = { x: -290, y: 281 } as const;
 
 /** A left shoe standing on `x`, `y`, its toe to the left: low, a boot, or with a heel. */
 function shoe(b: Brush, x: number, y: number, s: number, color: string, kind: number): void {
@@ -36,7 +36,7 @@ function shoe(b: Brush, x: number, y: number, s: number, color: string, kind: nu
 /** Something somebody left behind, in a hole `HOLE` wide that stands on `y`; `room`, how high it may be. */
 function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: number, a: string, c: string): void {
   switch (kind) {
-    case 0: shoe(b, x - 34, y, 1, a, 0); shoe(b, x + 46, y, 0.86, c, 1); return;
+    case 0: shoe(b, x - 34, y, 1, a, 0); shoe(b, x + 40, y, 0.8, c, 1); return;
     case 1: shoe(b, x - 8, y, 1.25, a, 0); return;
     case 2: shoe(b, x - 36, y, 0.95, a, 2); shoe(b, x + 40, y, 0.95, c, 0); return;
     case 3: // Books, one leaning.
@@ -45,7 +45,7 @@ function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: num
       return;
     case 4: // A ball.
       disc(pen, x, y - 48, 48, ball(pen, x, y - 48, 48, "#ffffff", a, "#1a1224"));
-      b.stroke("#ffffff70", 5, [x - 46, y - 56], [x - 10, y - 38], [x + 44, y - 62]);
+      b.form("#efe6d0b0", "M-12 -94C-34 -70 -34 -26 -12 -2C-2 -26 -2 -70 -12 -94ZM20 -92C34 -70 34 -26 20 -4C36 -8 48 -28 48 -48C48 -68 36 -86 20 -92Z", x, y, 1);
       return;
     case 5: // Umbrellas in a can.
       for (const [dx, lean, ink] of [[-20, -0.12, a], [4, 0.03, c], [26, 0.17, "#efe6d0"]] as const) placed(pen, x + dx, y - 40, lean, 1, () => { b.form(ink, "M-11 0L-3 -80H3L11 0Z", 0, 0, 1); b.stroke("#d9a45a", 6, [0, -78], [0, -96], [9, -102], [14, -94]); });
@@ -65,11 +65,9 @@ function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: num
       b.oval(x, y - 74, 20, 6, "#00000040");
       disc(pen, x, y - 82, 8, c);
       return;
-    case 8: { // A horn, on its bell.
-      b.form(b.across(x - 50, x + 50, "#ffe9a8", "#d99a35", "#7a4a18"), "M-46 0C-20 -20 -10 -60 -8 -104H8C10 -60 20 -20 46 0Z", x, y, Math.min(1, room / 120));
-      b.oval(x, y - 2, 46, 6, "#5a3410");
+    case 8: // A hat, on another hat.
+      for (const [lift, ink] of [[0, a], [34, c]] as const) { b.form(ink, "M-36 -8C-38 -58 38 -58 36 -8Z", x, y - lift, 1); b.form("#1a1224b0", "M-37 -20H37V-8H-37Z", x, y - lift, 1); b.oval(x, y - 7 - lift, 62, 8, ink); }
       return;
-    }
     default: // Keys to nothing, on their hooks.
       for (let k = 0; k < 6; k++) {
         const kx = x - 60 + (k % 3) * 60, ky = y - room + 26 + Math.floor(k / 3) * 62, ink = k % 2 === 0 ? "#e8c164" : "#b9c2d6";
@@ -107,20 +105,19 @@ function wall(pen: Pen): void {
   let was = -1;
   for (const [row, y] of BOARDS.entries()) {
     const top = row === 0 ? 0 : BOARDS[row - 1]! + 16, high = y - top;
-    for (let x = FIRST; x < 1920; x += HOLE) {
-      b.rect(x, top, HOLE, high, b.shade(top, y, "#1b1533", "#3a2f63"));
-      if (row === 0) continue;
+    b.rect(-1920, top, 3840, high, b.shade(top, y, "#1b1533", "#3a2f63"));
+    for (let x = FIRST; x < 1920; x += HOLE) { b.rect(x + 12, top, 10, high, "#0d0a1c70"); b.rect(x, top, 13, high, b.across(x, x + 13, "#7a68b4", "#4a3d7c")); }
+    for (let x = FIRST; row > 0 && x < 1920; x += HOLE) {
       let kind = Math.floor(random() * 10);
       if (kind === was) kind = (kind + 3) % 10;
       was = kind;
       const a = COLORS[Math.floor(random() * COLORS.length)]!, c = COLORS[Math.floor(random() * COLORS.length)]!;
-      if (x + HOLE > CUP.x && x < CUP.x + CUP.w && y < CUP.y + CUP.h + 20) continue;
-      if (x < HOPS.x && x + HOLE > HOPS.x && y === HOPS.y) { shoe(b, HOPS.x, y, 1.2, "#e2553d", 0); continue; }
-      thing(b, pen, kind, x + HOLE / 2 + 6, y, high, a, c);
-      // The shade of the board over it.
-      b.rect(x, top, HOLE, 46, b.shade(top, top + 46, "#0d0a1ccc", "#0d0a1c00"));
+      if (x >= CUP.x && x < CUP.x + CUP.w && y < CUP.y + CUP.h + 20) continue;
+      if (x < HOPS.x && x + HOLE > HOPS.x && y === HOPS.y) shoe(b, HOPS.x, y, 1.2, "#e2553d", 0);
+      else thing(b, pen, x === CUP.x - HOLE ? 1 : kind, x + HOLE / 2 + 6, y, high, a, c);
     }
-    for (let x = FIRST; x < 1920; x += HOLE) { b.rect(x + 12, top, 10, high, "#0d0a1c70"); b.rect(x, top, 13, high, b.across(x, x + 13, "#7a68b4", "#4a3d7c")); }
+    // The shade of the board over them, and the board they stand on.
+    b.rect(-1920, top, 3840, 46, b.shade(top, top + 46, "#0d0a1ccc", "#0d0a1c00"));
     b.rect(-1920, y + 14, 3840, 14, "#0d0a1c88");
     b.rect(-1920, y, 3840, 17, b.shade(y, y + 17, "#8f7cc9", "#574891"));
   }

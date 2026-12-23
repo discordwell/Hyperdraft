@@ -240,7 +240,8 @@ describe("the finals", () => {
     for (const [c, def] of Object.entries(game.content.cases)) {
       const b = look.backdrop(c);
       expect(b, c).toBe(def.act > 1 ? ACT_PLATE[def.act] : ROOMS[c] === undefined ? ART.hall : `bg/cells/${ROOMS[c]}`);
-      expect(stage.backdrop(b), c).toEqual({ picture: b });
+      // The Old Wing has no flat plate: where the 3D cannot be, its fight stands in the hall.
+      expect(stage.backdrop(b), c).toEqual({ picture: c === "beast_years" ? ART.hall : b });
       expect(art.picture(b), c).not.toBeNull();
     }
     for (const c of Object.keys(ROOMS)) expect(Object.keys(game.content.cases), c).toContain(c);

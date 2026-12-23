@@ -44,25 +44,25 @@ function hoop(b: Brush, pen: Pen): void {
   for (const dx of [-90, 90]) b.rect(RING.x + dx - 9, 0, 18, y + 20, b.across(RING.x + dx - 9, RING.x + dx + 9, "#8fa69a", "#33453d"));
   b.round(x + 14, y + 18, w, h, 20, "#0c1a1470");
   b.round(x, y, w, h, 20, "#33453d");
-  b.round(x + 7, y + 7, w - 14, h - 14, 15, b.shade(y, y + h, "#ffffff", "#e6ebdc"));
+  b.round(x + 7, y + 7, w - 14, h - 14, 15, b.shade(y, y + h, "#fffef6", "#dfe6d2"));
   pen.strokeStyle = signal;
   pen.lineWidth = 11;
   pen.strokeRect(RING.x - 56, y + 74, 112, 92);
   // The shoe, stuck heel up, and the net round it.
   b.round(RING.x - 30, y + h - 20, 60, 34, 6, "#c9442a");
   pen.save();
-  pen.translate(RING.x + 4, RING.y + 62);
+  pen.translate(RING.x + 2, RING.y + 40);
   pen.rotate(-0.95);
-  b.form("#2f66c9", "M-48 -8C-52 -24 -36 -30 -16 -34C-4 -38 2 -48 10 -54L38 -50C42 -34 42 -18 40 -8Z", 0, 14, 1.35);
-  b.form("#ffffff50", "M-43 -14C-44 -24 -32 -27 -14 -30L-8 -26C-20 -20 -36 -22 -43 -14Z", 0, 14, 1.35);
-  b.form("#fff8e8", "M-51 -10H42V0H-48C-52 -2 -53 -6 -51 -10Z", 0, 14, 1.35);
-  for (const [lx, ly] of [[-8, -35], [0, -41], [7, -48]] as const) b.stroke("#fff8e8", 6, [(lx - 5) * 1.35, 14 + (ly - 2) * 1.35], [(lx + 9) * 1.35, 14 + (ly + 7) * 1.35]);
+  b.form("#2459c4", "M-48 -8C-52 -24 -36 -30 -16 -34C-4 -38 2 -48 10 -54L38 -50C42 -34 42 -18 40 -8Z", 0, 14, 1.7);
+  b.form("#ffffff50", "M-43 -14C-44 -24 -32 -27 -14 -30L-8 -26C-20 -20 -36 -22 -43 -14Z", 0, 14, 1.7);
+  b.form("#fff8e8", "M-51 -10H42V0H-48C-52 -2 -53 -6 -51 -10Z", 0, 14, 1.7);
+  for (const [lx, ly] of [[-8, -35], [0, -41], [7, -48]] as const) b.stroke("#fff8e8", 6, [(lx - 5) * 1.7, 14 + (ly - 2) * 1.7], [(lx + 9) * 1.7, 14 + (ly + 7) * 1.7]);
   pen.restore();
-  const { x: cx, y: cy } = RING, foot = cy + 128;
+  const { x: cx, y: cy } = RING, foot = cy + 132;
   for (let k = 0; k <= 8; k++) {
     const u = k / 4 - 1, v = Math.min(1, Math.max(-1, u + 0.25)), q = Math.min(1, Math.max(-1, u - 0.25));
-    b.stroke("#fffdf2", 4, [cx + u * 82, cy + 8], [cx + v * 66, cy + 50], [cx + u * 54, cy + 90], [cx + v * 46, foot]);
-    b.stroke("#fffdf2", 4, [cx + u * 82, cy + 8], [cx + q * 66, cy + 50], [cx + u * 54, cy + 90], [cx + q * 46, foot]);
+    b.stroke("#fffdf2d0", 3.4, [cx + u * 82, cy + 8], [cx + v * 66, cy + 50], [cx + u * 54, cy + 90], [cx + v * 46, foot]);
+    b.stroke("#fffdf2d0", 3.4, [cx + u * 82, cy + 8], [cx + q * 66, cy + 50], [cx + u * 54, cy + 90], [cx + q * 46, foot]);
   }
   pen.lineWidth = 13;
   for (const [ink, off] of [["#8c2412", 5], ["#ff6b35", 0]] as const) { pen.strokeStyle = ink; pen.beginPath(); pen.ellipse(cx, cy + off, 88, 17, 0, 0, 7); pen.stroke(); }
@@ -72,7 +72,7 @@ function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.gym), random = randomSource(3);
   // Gloss paint: green to the shoulder, cream over it, and high windows with the night in them.
   b.rect(-1920, 0, 3840, 1080, "#2f7a55");
-  b.rect(-1920, 0, 3840, 330, b.shade(0, 330, "#cfdcb4", "#e8edc8"));
+  b.rect(-1920, 0, 3840, 330, b.shade(0, 330, "#8fa67c", "#b4c08e"));
   b.rect(-1920, 330, 3840, 378, b.shade(330, FLOOR, "#3f9468", "#256446"));
   b.rect(-1920, 322, 3840, 14, "#f0c14a");
   for (let k = 0; k < 60; k++) { const y = 340 + random() * 340, x = -1900 + random() * 3800; b.stroke("#1f553c60", 4, [x, y], [x + 20 + random() * 50, y - 4 + random() * 8]); }
@@ -82,7 +82,7 @@ function wall(pen: Pen): void {
   // A lamp in a cage over it.
   b.rect(RING.x - 70, 0, 140, 16, "#26332c");
   b.oval(RING.x, 20, 62, 12, "#fffbe0");
-  b.glow(RING.x, 60, 560, 330, `${light}48`);
+  b.glow(RING.x, 60, 560, 330, `${light}2a`);
   b.rect(-1920, 600, 3840, 120, b.shade(600, FLOOR, `${deep}00`, `${deep}90`));
 }
 

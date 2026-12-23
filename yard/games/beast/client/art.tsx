@@ -40,6 +40,7 @@ import type { RoomSet } from "./sets.ts";
 import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, setOf, shadowUnder } from "./sets.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
+import { roomNamed } from "./skin/brush.ts";
 import * as steel from "./skin/cage.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
@@ -1663,6 +1664,8 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
+/** The flat plate a fight stands before where the 3D cannot be: its room's, or the hall's for a room that has none (the Old Wing). */
+const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === undefined && roomNamed(key) !== null ? ART.hall : key);
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
@@ -1673,7 +1676,7 @@ const pictureGround = (card: string): Drawn => ({ w, h }) => {
 
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1697,7 +1700,7 @@ export const stage: StageTable = {
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
   looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
-  backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
+  backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
   // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
@@ -1727,6 +1730,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
+  // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
+  beast_years: "old_wing",
 };
 
 /**

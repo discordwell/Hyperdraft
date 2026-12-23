@@ -9,15 +9,15 @@ import { dusk } from "./strokes.ts";
 const { deep, light } = ROOM_INKS.nine;
 
 /** Where he stood, his feet on the floor; and the bulb over him. */
-const HIM = { x: -560, h: 500 } as const;
+const HIM = { x: -560, h: 520 } as const;
 const BULB = { x: -520, long: 104 } as const;
-/** Him, about his feet, 100 high: a hat, a long coat, his hands down. */
-const SHAPE = "M-11 -88C-11 -96 -7 -100 0 -100C7 -100 11 -96 11 -88C14 -88 15 -86 11 -85C11 -78 8 -74 5 -72C5 -70 6 -69 9 -68C17 -66 20 -62 21 -54L23 -30C23 -26 19 -26 18 -30L16 -44C16 -30 17 -18 17 -8H9V0H1V-8H-1V0H-9V-8H-17C-17 -18 -16 -30 -16 -44L-18 -30C-19 -26 -23 -26 -23 -30L-21 -54C-20 -62 -17 -66 -9 -68C-6 -69 -5 -70 -5 -72C-8 -74 -11 -78 -11 -85C-15 -86 -14 -88 -11 -88Z";
+/** Him, about his feet, 100 high: tall and narrow, in a suit, his arms down (the Grey Man of the floor's end). */
+const SHAPE = "M0 -100C5 -100 6.4 -96 6.2 -92C6 -88 4.6 -85.4 2.8 -84V-81.4C5 -80 11.6 -79 13 -75C14.6 -69 15.6 -56 15.8 -46C16 -41 14.8 -39 13.4 -39.4C12.2 -40 12.2 -43 12 -46L11 -62L11.6 -24H8.6L8 -2.6C9.6 -1.6 10.6 -.6 10.4 0H1.6L1 -24H-1L-1.6 0H-10.4C-10.6 -.6 -9.6 -1.6 -8 -2.6L-8.6 -24H-11.6L-11 -62L-12 -46C-12.2 -43 -12.2 -40 -13.4 -39.4C-14.8 -39 -16 -41 -15.8 -46C-15.6 -56 -14.6 -69 -13 -75C-11.6 -79 -5 -80 -2.8 -81.4V-84C-4.6 -85.4 -6 -88 -6.2 -92C-6.4 -96 -5 -100 0 -100Z";
 
 /** Whether a day may be written here: not where he stood. */
 const free = (x: number, y: number): boolean => {
   const u = Math.abs(x - HIM.x) / HIM.h, v = (FLOOR - y) / HIM.h;
-  return v > 1.05 || u > (v > 0.72 ? 0.19 : v > 0.68 ? 0.22 : 0.28);
+  return v > 1.04 || u > (v > 0.84 ? 0.115 : v > 0.76 ? 0.17 : v > 0.36 ? 0.21 : 0.17);
 };
 
 function bulb(pen: Pen): void {
@@ -55,8 +55,8 @@ function wall(pen: Pen): void {
   pen.translate(HIM.x, FLOOR);
   pen.scale(HIM.h / 100, HIM.h / 100);
   pen.lineJoin = "round";
-  for (const [width, color] of [[7, "#efe9dc14"], [4, "#efe9dc22"], [1.7, "#efe9dc55"]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.stroke(him); }
-  pen.fillStyle = "#2b2928";
+  for (const [width, color] of [[8, "#efe9dc12"], [4, "#efe9dc20"], [1, "#efe9dc48"]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.stroke(him); }
+  pen.fillStyle = "#1f1d1d";
   pen.fill(him);
   pen.restore();
   dusk(pen, "9 9 12", { x: BULB.x, y: 260, w: 520, h: 400 }, { top: 0.46, low: 0.38, side: 0.26, most: 0.88 });
@@ -84,6 +84,14 @@ export const nine: Room = {
     const w = 80, h = 190;
     const hangs = patch({ x: BULB.x - w / 2, y: 0, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, 0); bulb(pen); }) }));
     const glow = patch({ x: BULB.x - 520, y: -360, w: 1040, h: 1000 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // As the light comes back from its second dip he is there, a step to the side, and is not.
+    const there = { x: HIM.x + 74, y: FLOOR - HIM.h, w: 190, h: HIM.h };
+    const him = patch(there, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(there.w, there.h, (pen) => {
+      pen.translate(there.w / 2, there.h);
+      pen.scale(HIM.h / 100, HIM.h / 100);
+      pen.fillStyle = "#08080a";
+      pen.fill(new Path2D(SHAPE));
+    }) }));
     return (time) => {
       const a = 0.035 * Math.sin(time * 1.6), t = time % 9.3;
       hangs.rotation.z = a;
@@ -92,6 +100,7 @@ export const nine: Room = {
       const dips = (t > 5 && t < 5.09) || (t > 5.22 && t < 5.36);
       glow.material.opacity = dips ? 0.05 : 0.22 + 0.015 * Math.sin(time * 11);
       hangs.material.color.setScalar(dips ? 0.55 : 1);
+      him.visible = t > 5.22 && t < 5.42;
     };
   },
 };

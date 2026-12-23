@@ -166,10 +166,9 @@ describe("a fight's own room", () => {
   it("is a place of its own for every fight told in one, each with a wall like no other's", () => {
     const hall = wallOf(look.backdrop("beast_moths" as CaseId));
     expect(hall).toContain("DEEP CELLS");
-    // The rest of the rooms are still to be built.
-    const built = Object.keys(ROOMS).filter((c) => roomNamed(look.backdrop(c as CaseId)) !== null);
-    expect(built).toEqual(expect.arrayContaining(["beast_laundry", "beast_barricade", "beast_padded"]));
-    const walls = new Map(built.map((c) => [ROOMS[c]!, wallOf(look.backdrop(c as CaseId))] as const));
+    const cases = Object.keys(ROOMS) as CaseId[];
+    expect(cases.filter((c) => roomNamed(look.backdrop(c)) === null)).toEqual([]);
+    const walls = new Map(cases.map((c) => [ROOMS[c]!, wallOf(look.backdrop(c))] as const));
     for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
     expect(new Set(walls.values()).size).toBe(walls.size);
   });

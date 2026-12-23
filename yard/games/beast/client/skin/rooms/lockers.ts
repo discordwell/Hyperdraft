@@ -57,8 +57,8 @@ function wall(pen: Pen): void {
   // The plinth they stand on.
   b.rect(-1920, FOOT, 3840, FLOOR - FOOT, b.shade(FOOT, FLOOR, "#3b3752", "#1d1a2b"));
   dusk(pen, "20 16 36", { x: HIS + WIDE / 2, y: 250, w: 420, h: 330 }, { top: 0.42, low: 0.42, side: 0.26, most: 0.86 });
-  b.glow(HIS + WIDE / 2, 200, 380, 260, `${light}66`);
-  b.glow(HIS + WIDE / 2, 560, 300, 160, `${signal}3c`);
+  b.glow(HIS + WIDE / 2, 200, 380, 260, `${light}30`);
+  b.glow(HIS + WIDE / 2, 560, 300, 160, `${signal}22`);
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}90`));
 }
 

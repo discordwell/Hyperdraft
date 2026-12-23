@@ -38,22 +38,24 @@ function behind(pen: Pen): void {
   b.stroke("#d8cf9c", 7, [-430, 352], [-414, 356], [-416, 372], [-430, 374]);
   b.shape("#fbf9dd", [-650, 378], [-590, 378], [-582, 386], [-662, 386]);
   // The chair, turned away; whoever sat in it got up.
-  placed(pen, -330, 0, 0.05, 1, () => {
+  placed(pen, -402, 0, 0.05, 1, () => {
     b.round(-58, 214, 116, 128, 26, b.across(-58, 58, "#3b431c", "#1a1f0c"));
     b.round(-50, 220, 40, 108, 18, "#ffffff10");
     b.rect(-9, 330, 18, 70, "#14180a");
   });
 }
 
-/** Somebody's breath on the pane, thick in its middle. */
+/** Somebody's breath on the pane, on its far side: mist, thick in its middle, uneven at its edge. */
 function breath(pen: Pen, x: number, y: number, r: number): void {
-  const g = pen.createRadialGradient(x, y, r * 0.1, x, y, r);
-  for (const [at, a] of [[0, 0.92], [0.5, 0.8], [0.8, 0.26], [1, 0]] as const) g.addColorStop(at, `rgb(232 236 224 / ${a})`);
-  placed(pen, x, y, 0, 1, () => {
-    pen.scale(1.18, 0.9);
-    pen.translate(-x, -y);
-    disc(pen, x, y, r, g);
-  });
+  const random = randomSource(19);
+  for (let k = 0; k < 26; k++) {
+    const a = random() * 7, far = r * 0.62 * Math.sqrt(random()), size = r * (0.3 + 0.3 * random()), px = x + 1.15 * far * Math.cos(a), py = y + 0.85 * far * Math.sin(a);
+    const g = pen.createRadialGradient(px, py, 0, px, py, size);
+    g.addColorStop(0, "rgb(222 230 206 / 0.24)");
+    g.addColorStop(0.6, "rgb(222 230 206 / 0.15)");
+    g.addColorStop(1, "rgb(222 230 206 / 0)");
+    disc(pen, px, py, size, g);
+  }
 }
 
 /** What the glass gives back of the room before it. */

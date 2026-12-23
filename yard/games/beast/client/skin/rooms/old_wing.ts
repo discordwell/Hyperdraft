@@ -4,7 +4,7 @@ import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk } from "./strokes.ts";
 
 // The Old Wing (2026-12-23): brick arches one behind another, further back than the building goes, roots down through all of
-// them, and one small lamp still burning at the end. Now and then something crosses before it.
+// them, and one small lamp still burning at the end. Now and then something crosses before it, each time an arch nearer.
 
 const { deep, light } = ROOM_INKS.old_wing;
 
@@ -34,9 +34,9 @@ function root(pen: Pen, points: readonly (readonly [number, number])[], thick: n
     const mix = (i: 0 | 1): number => { const [a, b, c, d] = [p(k - 1)[i], p(k)[i], p(k + 1)[i], p(k + 2)[i]]; return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f); };
     return [mix(0), mix(1)];
   };
-  const steps = points.length * 9;
+  const steps = points.length * 34;
   for (const [ink, dx, dy, k] of [["#0a0c0890", 12, 12, 1], [dark, 0, 0, 1], [face, -0.12, -0.05, 0.74], [lit, -0.3, -0.12, 0.24]] as const) for (let n = 0; n <= steps; n++) {
-    const u = n / steps, r = thick * (1 - u) ** 0.72 * (1 + 0.1 * Math.sin(n * 1.3)) + 1.4, [x, y] = at(u);
+    const u = n / steps, r = thick * (1 - u) ** 0.72 * (1 + 0.1 * Math.sin(u * points.length * 11)) + 1.4, [x, y] = at(u);
     disc(pen, x + (ink === "#0a0c0890" ? dx : dx * r), y + (ink === "#0a0c0890" ? dy : dy * r), r * k, ink);
   }
 }
@@ -113,13 +113,15 @@ export const old_wing: Room = {
   }`,
   lives({ patch, soft }) {
     const glow = patch({ x: END.x - 260, y: END.y - 230, w: 520, h: 460 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // What goes by at the far end: low, long, and in no hurry.
-    const passes = patch({ x: END.x - 60, y: END.y - 46, w: 120, h: 150 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#0a0d08", transparent: true, depthWrite: false }));
+    // What goes by before it, long and in no hurry: at the far end first, then an arch nearer, then one nearer still.
+    const passes = patch({ x: END.x - 60, y: END.y - 46, w: 120, h: 150 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#070a06", transparent: true, depthWrite: false }));
     const drop = patch({ x: -262, y: 180, w: 5, h: 24 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: "#f6ffd8", transparent: true, depthWrite: false }));
     return (time) => {
-      const t = time % 11, u = (t - 5) / 2.6, by = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
-      passes.material.opacity = Math.min(1, 1.6 * by);
-      passes.position.x = (END.x - 74 + 148 * u) / 100;
+      const t = time % 11, u = (t - 5) / 2.8, by = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
+      const [r, spring, foot] = ARCHES[4 - (Math.floor(time / 11) % 3)]!, to = Math.floor(time / 11) % 2 === 0 ? 1 : -1;
+      passes.material.opacity = Math.min(0.96, 1.7 * by);
+      passes.scale.set((2.1 * r) / 100, (1.5 * (foot - spring + 0.5 * r)) / 100, 1);
+      passes.position.set((END.x + to * r * 0.9 * (2 * u - 1)) / 100, (540 - (spring + foot) / 2) / 100, passes.position.z);
       glow.material.opacity = (0.3 + 0.03 * Math.sin(time * 6.1) * Math.sin(time * 2.7)) * (1 - 0.75 * by);
       const d = (time % 2.6) / 0.62;
       drop.material.opacity = time > 0 && d < 1 ? 0.8 : 0;
