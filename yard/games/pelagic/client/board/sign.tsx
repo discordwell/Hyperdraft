@@ -70,6 +70,8 @@ export function RuleSign(props: { readonly h: Hunter; readonly sign: Sign | null
   };
   return (
     <span {...tip} data-region="own-rule" data-words={words ? "" : undefined} style={{ position: "relative", display: "inline-flex", justifyContent: "center", pointerEvents: "auto" }}>
+      {/* On a phone a finger finds the row a little beside it too; over it are the beads. */}
+      {props.size < 14 && <span aria-hidden="true" style={{ position: "absolute", inset: "-2px -10px -14px" }} />}
       {!said && <span aria-hidden={words ? undefined : true} className="display" style={{ width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.letter, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", ...goes("words") }}>{says}</span>}
       {sign !== null && <span aria-hidden={words ? true : undefined} style={{ display: "inline-flex", ...goes("sign") }}><SignRow sign={sign} size={props.size} /></span>}
     </span>

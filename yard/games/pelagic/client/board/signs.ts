@@ -14,7 +14,7 @@ import { reachOf } from "../../mechanics/fall/own.ts";
 import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
-import { ART } from "../shape.tsx";
+import { ART, VALUE } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
 import type { Own } from "./own.ts";
 
@@ -170,6 +170,20 @@ export function signOf(b: Board): Sign | null {
   if (h === null || h.own === null || rule === null) return null;
   const n = h.own.count?.n ?? 0;
   return (SIGNS[rule.word] as ((at: At<OwnRule>) => Sign | null) | null)?.({ b, h, own: h.own, rule, n, to: h.own.then ?? n }) ?? null;
+}
+
+/**
+ * What its strikes are stronger by since it came, for all it has grown and eaten: beside the beads, as whatever makes a
+ * strike stronger is said, lit in the turn that adds to it. A fish with a number at the end of its health stood for it, and
+ * an arrow up with a number for the turn it grows in: "no idea", of both (a stranger, 2026-12-23).
+ */
+export function grownSign(h: Hunter): Sign | null {
+  const { now, then } = h.grown;
+  const more = then - now;
+  const right = its("strike", { n: plus(now === 0 ? then : now), then: now > 0 && more > 0 ? plus(then) : undefined });
+  if (h.eats !== null) return { left: [its("eat", { n: String(h.eats.n), field: VALUE.foeEats(h.uid) })], right: [right], lit: more > 0, now: eatSaid(h.eats, h.uid) };
+  const stronger = `each of its strikes is ${then} stronger${then > more ? " in all" : ""}`;
+  return then === 0 ? null : { left: [], right: [right], lit: more > 0, now: more > 0 ? `It grows this turn: from the next one ${stronger}.` : `It has grown: ${stronger.replace(" in all", "")} until the fight ends.` };
 }
 
 /** The turns its rule tells of, as marks among the beads of its hunt: the ones it is under in, the one it eats in, the next it swallows in, the one it runs again in, and the one it wakes in by itself. */

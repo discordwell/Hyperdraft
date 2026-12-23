@@ -98,7 +98,9 @@ export const marks = {
   stung: fill('M11 7C10 1 20 -1 22 6C23.6 12.6 17 18 7.4 15.6C13 14.6 16.6 12 15.6 9.4C14.8 7.4 12.6 7.4 11 7Z') + fill('M4.6 14.5Q8.2 19 6.8 21.4A2.8 2.8 0 0 1 2.2 21.2Q1.2 19 4.6 14.5Z'),
   circles: fill(fin(12, 15, 1)) + line('M7 12.4C1 13.6 0 17 4.5 19.2Q12 22.4 19.5 19.2C24 17 23 13.6 18.6 12.6', 2.4),
   hunts: fill(fin(14, 16, 1.25)) + line('M1 20.5H23M1 14H5M2.5 8.5H7', 2.4),
-  frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
+  // Its face in a rage: two slanted eyes over its teeth. Three fins on a line stood here, and a stranger took them for three
+  // small heaps (2026-12-23).
+  frenzies: fill('M1.2 1.6L10.8 7.4Q10.6 12.6 6.4 12.4Q1.6 12 1.2 1.6ZM22.8 1.6L13.2 7.4Q13.4 12.6 17.6 12.4Q22.4 12 22.8 1.6Z') + line('M2.4 16.4L6 21.6L9.2 16.8L12 21.6L14.8 16.8L18 21.6L21.6 16.4', 2.8),
   // An open eye, where a wait's is shut.
   wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
   // What a hunter's own rule is made of (client/board/signs.ts). Her followers, three of them; and of a big one and a small one

@@ -50,7 +50,8 @@ import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
 import type { Own } from "./own.ts";
 import { plateOf } from "./own.ts";
 import { ROW, RuleSign, SignRow } from "./sign.tsx";
-import { beadsOf, signOf } from "./signs.ts";
+import type { Sign } from "./signs.ts";
+import { beadsOf, grownSign, signOf } from "./signs.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -1176,10 +1177,10 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const h = b.hunter!;
   const size = letter(u, 27, 15);
   const a = b.outcome?.after ?? null;
-  const said = u.phone ? statusChips(h.foe.statuses).map((c) => ` ${c.tip}`).join("") : "";
+  const said = u.phone ? statusChips({ ...h.foe.statuses, grown: 0 } as Statuses).map((c) => ` ${c.tip}`).join("") : "";
   const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, true)) }, { page: THING.foe(h.foe.enemy as string) });
-  // A meal, a tail, a throat and a dive have a sign of their own by now, and so has a sleep.
-  const chips = besideLanes(h.foe).filter((c) => !["eat", "tail", "swallow"].includes(c.glyph) && (c.glyph !== "wait" || h.own === null));
+  // What it grows, a meal, a tail, a throat and a dive have a sign of their own by now, and so has a sleep.
+  const chips = besideLanes(h.foe).filter((c) => !["grow", "eat", "tail", "swallow"].includes(c.glyph) && (c.glyph !== "wait" || h.own === null));
   // Under his life on a desk; before it on a phone, where his kin stand right under it.
   const kx = u.hunterBar.x * u.k;
   const v = h.view;
@@ -1198,8 +1199,10 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const rule = h.own === null || over ? null
     : h.boss ? <OwnRule own={h.own} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
     : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
-  // One whose own rule is that meal says it there.
-  const meal = h.eats === null || sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
+  // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
+  const eatsBy = sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
+  const strong = over ? null : grownSign(eatsBy ? { ...h, eats: null, grown: { now: h.grown.now, then: h.grown.now } } : h);
+  const grown = strong === null ? null : <Grown h={h} sign={strong} size={letter(u, 16, 11.5)} />;
   const second = v?.second ?? null;
   const rises = second !== null && h.own?.turns === true && !b.playing;
   // Risen in the turn that plays: that bar is his life now.
@@ -1212,11 +1215,11 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity calc(.18s * var(--pace, 1)) ease-in calc(.12s * var(--pace, 1))" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} says={h.own?.says ?? ""} size={letter(u, 16, 11.5)} />}
-          {!under && meal}
+          {!under && grown}
         </span>
         {!under && rule}
         {!u.phone && intents}
@@ -1224,7 +1227,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
       {under && (
         <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{grown}</span>
         </div>
       )}
       {u.phone && !under && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
@@ -1234,16 +1237,16 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
 
 /**
  * The turns of its hunt under its life: a bead for each up to its frenzy, full behind us, this turn's lit, and at their end
- * the three fins, lit once it is there, with how much stronger it has grown since. Two strangers, 2026-12-23, read the row
+ * its face in a rage, lit once it is there, with how much stronger it has grown since. Two strangers, 2026-12-23, read the row
  * that stood here (a hat 1, a fin 2, fins 8+1) as its strengths, and counted the turns on their fingers.
  */
 function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`), and that rule. */ readonly marks: ReadonlyMap<number, GlyphName>; readonly says: string }) {
   const { v, turn, size, marks } = props;
   const last = v.stages.find((x) => x.stage === 3)?.from ?? null;
-  const grows = `${v.frenzyGrows} stronger each turn`;
+  const frenzy = `each of its strikes is ${v.frenzyGrows} stronger every turn, and what a guard cannot hold of one hits you`;
   const [on, mark0] = [...marks].find(([n]) => n >= turn) ?? [];
   const does = on === undefined || mark0 === undefined ? "" : mark0 === "dive" ? `${props.says} ` : `It ${DOES[mark0] ?? ""} on turn ${on}. `;
-  const tip = useTip({ title: `Turn ${turn}`, line: last === null ? "" : `${does}${turn >= last ? `It is in its frenzy, ${grows}.` : `Its frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}, and it is ${grows} from there.`}` }, { page: THING.term(TERM.stages) });
+  const tip = useTip({ title: `Turn ${turn}`, line: last === null ? "" : `${does}${turn >= last ? "It is in a frenzy" : `On turn ${last}${v.sooner ? " at the latest" : ""} it goes into a frenzy`}: ${frenzy}.` }, { page: THING.term(TERM.stages) });
   // A hunt that turned into one without a frenzy has no end to count to.
   if (last === null) return null;
   const mark = Math.round(size * 1.15);
@@ -1266,13 +1269,13 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
 /** What a mark among the beads says that it does on that turn. */
 const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest", hunts: "runs again" };
 
-/** For a hunter that will eat, what its meal puts on every later strike of its (CLIENT.md 3.9). */
-function Meal(props: { readonly eats: EatView; readonly size: number }) {
-  const { eats, size } = props;
-  const meal = useTip({ title: "It will eat", line: eatLine(eats, eats.foe).trim() }, { page: THING.term(TERM.eatIntent) });
+/** What its strikes are stronger by since it came (signs.ts `grownSign`), with its meal where it eats this turn. */
+function Grown(props: { readonly h: Hunter; readonly sign: Sign; readonly size: number }) {
+  const { h, sign } = props;
+  const tip = useTip({ title: h.eats === null ? "Stronger" : "It will eat", line: sign.now ?? "" }, { page: THING.term(h.eats === null ? TERM.grown : TERM.eatIntent) });
   return (
-    <span {...meal} data-hunter-eats={eats.n} style={{ display: "inline-flex", pointerEvents: "auto" }}>
-      <SignRow size={size} sign={{ left: [{ mark: "eat", of: "hunt", n: String(eats.n), field: VALUE.foeEats(eats.foe) }], right: [{ mark: "strike", of: "hunt", n: `+${eats.n}` }], lit: eats.n > 0, now: null }} />
+    <span {...tip} data-region="grown" data-hunter-eats={h.eats?.n} {...(h.grown.now > 0 ? { "data-status-of": h.fig, "data-status": "grown" } : {})} style={{ display: "inline-flex", pointerEvents: "auto" }}>
+      <SignRow size={props.size} sign={sign} />
     </span>
   );
 }
