@@ -103,6 +103,14 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
+  // A slab in the rock of a won fight's room (client/slabs.tsx): it grates out of its bed by a hand's breadth, and stands with a stone's knock.
+  "slab.stands": fx(430, -6, (s) => {
+    for (let i = 0; i < 5; i++) scrape(s, i * 0.046, 0.075, 330 + 45 * i, 420 + 50 * i, 0.75 + 0.06 * i);
+    grit(s, 0.02, 0.21, 16, 800, 2600, [-14, -5]);
+    knock(s, 0.24, 205, 0.09, 0.75);
+    s.burst({ at: 0.24, dur: 0.035, type: "bandpass", freq: s.vary(900, 0.06), q: 0.9, attack: 0.0008, peak: 0.6 });
+    grit(s, 0.25, 0.13, 7, 900, 2600, [-17, -8]);
+  }),
   // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt was as loud
   // as a heavy blow, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
   // stands out from its neighbours). The shuffle, the longest of them, is softer still.

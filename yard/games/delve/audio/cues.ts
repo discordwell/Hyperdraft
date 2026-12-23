@@ -27,6 +27,8 @@ export const SOUNDS = [
   "ore.pay",
   // What a fight won gives, as it lands on the run bar
   "gold.lands", "ore.lands",
+  // What stands in the rock after it (client/slabs.tsx)
+  "slab.stands",
   // The noise
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies

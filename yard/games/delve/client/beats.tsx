@@ -899,7 +899,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "walk":
       return walkBeats(at.level ?? "light");
     case "left":
-      return leftBeats(at.level ?? "light");
+      return leftBeats(at.before, at.level ?? "light");
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
