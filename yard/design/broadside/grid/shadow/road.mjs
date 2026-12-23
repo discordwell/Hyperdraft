@@ -2,7 +2,7 @@
 // Each is a place first. It is drawn as it lies before her on turn one, one sign for a space: she lies at @ and goes to the right, port is up.
 //   # a ridge: ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and a full side does
 //   ~ water that lies open already, like her wake: whoever fires from there hits past any card
-//   a letter, with ! when it lies fast in the ice and never moves: the fore port corner of a foe that is there from the start. c Chaser, t Line Boat, f Freighter, w Laden Freighter, y Chain Ferry that runs along her way, Y across it, i Icebreaker, d Depot Ship
+//   a letter, with ! when it is frozen in and never moves: the fore port corner of a foe that is there from the start. c Chaser, t Line Boat, f Freighter, w Laden Freighter, y Chain Ferry that runs along her way, Y across it, i Icebreaker, d Depot Ship
 // comes: [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers], told from where she lies by then.
 // The seed turns port and starboard about and moves the whole by a space. What each costs: README.md, "The road"; count it with `node shadow/count.mjs road`.
 const KINDS = { c: ['chaser', 0], t: ['toll', 2], f: ['freighter', 2], w: ['laden', 2], y: ['ferry', 2], Y: ['ferry', 3], i: ['icebreaker', 2], d: ['depot', 2] }
@@ -11,10 +11,10 @@ function read(map) {
   rows.forEach((l, i) => l.forEach((q, k) => { const at = [k - tt, i - oo]; if (q === '#') out.place.ridge.push(at); else if (q === '~') out.place.open.push(at); else if (KINDS[q[0]]) { out.foes.push([0, KINDS[q[0]][0], ...at, KINDS[q[0]][1], q[1] ? 1 : 0]); if (l[k + 1] === '~') out.place.open.push(at) } }))
   return out
 }
-// falls: { on, by }: loose ice that comes down two turns on, what it costs her if she goes straight on and what if she swings.
+// falls: { on, by, every }: loose ice that is told on turn one and comes down two turns on, what it costs her if she goes straight on and what if she swings, and after how many turns the next is told. No card stops it. `on` is the smaller number where the place wants her to swing, so that its answer costs something.
 const at = (name, about, map, comes = [], falls) => { const { foes, place } = read(map); return { name, about, foes: [...foes, ...comes], place: { ...place, falls } } }
 
-// 23 December: A Dead End, Out of Reach, An Icebreaker and A Ferry Line cost a player who looks ahead nothing in 63 to 81 of 100, and a player of another toy had "missed being afraid" in a Harbor like that. Each has a foe more now, or a heavier one.
+// 23 December: a fresh player won the road on Hard for 4 districts and was "hardly ever afraid". The forecast stays exact, so what frightens has to be that she cannot do everything and knows it two turns before. So most places have loose ice now, and Open Water and Five Line Boats a foe that fires out of open water. The measure is how often some order costs nothing at all: FREE=1 in front of `count.mjs road` or `sail`.
 const plain = {
   // ------------------------------------------------ the first stop
   channel: at('Between Two Ridges', 'Whoever comes beside her here has no room to step aside. When do you swing?', `
@@ -116,7 +116,7 @@ const plain = {
     . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . .
-    . . . . . . . . . . . . . . . .`, [[2, 'chaser', -7, 2, 0]]),
+    . . . . . . . . . . . . . . . .`, [[2, 'chaser', -7, 2, 0]], { on: 1, by: 2, every: 3 }),
   // ------------------------------------------------ under her
   pocket: at('A Dead End', 'Ridges on three sides. Whoever is in there when she comes cannot leave. Do you follow them in?', `
     . . . . . . . # # # # # # # # # . . .
