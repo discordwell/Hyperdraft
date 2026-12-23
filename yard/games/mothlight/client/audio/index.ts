@@ -87,6 +87,8 @@ export const audio: GameAudio<Shape> = {
     switch (what) {
       case "over":
         return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+      case "down":
+        return null;
       case "press":
         return on.kind === "control" && isControl(on.id) ? { sound: "touch.press" } : null;
       case "lift":
