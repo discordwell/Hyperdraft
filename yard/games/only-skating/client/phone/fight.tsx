@@ -404,6 +404,7 @@ export function PhoneFight(props: Props) {
   const peekW = Math.round((peekH * card.w) / card.h);
   const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, phoneRow(card, peekW), aim, dragged !== null);
   const peeked = held.hand[lies.at] ?? null;
+  const peekStamp = peeked === null ? null : stampOf(peeked, mech, holdsPart(o, "locals_only"));
   const bandH = box.size.h - l.bandTop;
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
@@ -564,6 +565,7 @@ export function PhoneFight(props: Props) {
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
             <Card face={faceOf(peeked, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>
+          {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}
         </div>
       )}
       <DragLayer
