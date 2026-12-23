@@ -83,40 +83,48 @@ const arrives = (def: string) => (x: GameEvent) => x.e === "arrived" && (x.def a
 const inPage = (line: string): string => line.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 const OUT = 'data-cell-left=""';
 
-// 2026-12-23, asked for so: his change is seen, in the place where he was shut in.
+// 2026-12-23, asked for so: his change is seen, in the cell he was shut in, in this order; nobody comes in or goes out.
 describe("the Doorman lets himself out", () => {
   const [him] = first.events.flatMap((x) => (x.e === "defeated" ? [x.enemy as unknown as number] : []));
   const risen = (first.events.find((x) => arrives("beast_a3_gate_two")(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
-  const line = inPage(UNLOCKED_SAYS.split(/[.!?]/)[0]!);
+  const UNLOCKED = inPage(UNLOCKED_SAYS), line = inPage(UNLOCKED_SAYS.split(/[.!?]/)[0]!);
 
-  it("stands shut where the door caught him, comes out of that door as himself with his line, and leaves his cell open at the side", () => {
+  it("stands in his open cell as he was, says his line, and changes on that spot; his cell is left open and empty at the side", () => {
     for (const size of SIZES) {
       const at = told(first, size);
       const name = `${size.w} by ${size.h}`;
+      const [was, is] = [thingFigure(him!), thingFigure(risen)];
+      const nobodys = (p: { readonly page: string }) => { for (const part of ["data-intent-of", "data-plate-of"]) expect(p.page, `${name}: ${part}`).not.toContain(`${part}="${is}"`); };
       const shut = at.after((x) => x.e === "defeated");
-      const [caged] = shut.figures.filter((f) => f.id === thingFigure(him!));
+      const [caged] = shut.figures.filter((f) => f.id === was);
       expect(caged, name).toMatchObject({ kind: "down" });
-      expect(shut.page, name).not.toContain("data-cell-left");
+      expect(shut.page, name).toContain('data-his-cell="shut"');
       expect(shut.page, name).not.toContain(line);
 
-      const out = at.after(arrives("beast_a3_gate_two"));
-      const comes = out.figures.find((f) => f.id === thingFigure(risen))!;
-      expect(comes, name).toMatchObject({ kind: "fighter", was: caged!.id });
-      expect(out.figures.some((f) => f.id === caged!.id), "he is one, never two").toBe(false);
-      expect(out.page, name).toContain(line);
-      expect(out.page, "no number over him yet").not.toContain(`data-intent-of="${comes.id}"`);
+      // Open, with him in it whole, and nobody else.
+      const open = at.after(arrives("beast_a3_gate_two"));
+      const [stands] = open.figures.filter((f) => f.id === was);
+      expect(stands, name).toMatchObject({ kind: "fighter", art: "enemy/beast_a3_gate_one", feet: caged!.feet, height: caged!.height });
+      expect(open.figures.some((f) => f.id === is), `${name}: his second form is not there yet`).toBe(false);
+      expect(open.page, name).toContain('data-his-cell="open"');
+      expect(open.page, name).toContain(UNLOCKED);
+      nobodys(open);
 
-      const free = at.after(isMech("unlocked"));
-      const goes = free.figures.find((f) => f.id === thingFigure(risen))!;
-      expect(goes.feet.x, `${name}: from the door to his place`).toBeGreaterThanOrEqual(comes.feet.x);
-      expect(comes.feet.x, `${name}: he comes where he was shut in`).toBeGreaterThan(caged!.feet.x);
-      expect(free.page, name).toContain(`data-intent-of="${comes.id}"`);
+      // Then what was under his livery, where he stood.
+      const changes = at.after(isMech("unlocked"));
+      const he = changes.figures.find((f) => f.id === is)!;
+      expect(he, name).toMatchObject({ kind: "fighter", was });
+      expect(he.feet.x, `${name}: on the spot`).toBeCloseTo(caged!.feet.x, 5);
+      expect(changes.figures.some((f) => f.id === was), "he is one, never two").toBe(false);
+      expect(changes.page, name).toContain(UNLOCKED);
+      expect(changes.page, name).toContain(`data-plate-of="${is}"`);
+      expect(changes.page, "no number over him yet").not.toContain(`data-intent-of="${is}"`);
 
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
       expect(then.page, name).toContain(line);
-      expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, thingFigure(risen)]);
-      expect(then.figures[2]!.feet, name).toEqual(goes.feet);
+      expect(then.page, name).toContain(`data-intent-of="${is}"`);
+      expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
     }
   });
 });

@@ -32,6 +32,7 @@ import type { ArtTable, Drawn, Rect, Size, StageTable } from "../../../packages/
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { CageBent, FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
+import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, eye, inked } from "./ink.ts";
 import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
 import { box, ellipse, flat, laid, n, poly, stroke, svg } from "./lines.ts";
@@ -1530,6 +1531,56 @@ const hisKey = (size: Size, o: { readonly into: number; readonly turned: number 
   return svg(size, lock + teeth + shaft + bow + glove, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
+/** Bits of his livery as it gives way: cloth in its two reds, and its gold buttons. */
+const LIVERY = ["#BF173B", "#8C1234", "#BF173B", "#FFCB45"] as const;
+
+/**
+ * The Doorman's cell with its whole front swung out on its hinge at the left (`open`, 0 to 1): its two posts, base and top
+ * stay, and nothing is before him. `apart` ms into his change: it bows out round him, lets go at `GIVES_WAY`, every part
+ * its own way, and his livery flies off him in bits.
+ */
+const ownCell = (size: Size, o: { readonly open: number; readonly apart?: number }): string => {
+  const { w, h } = size;
+  const lw = Math.max(1.5, Math.min(w, h) * 0.014);
+  const rail = Math.max(5, h * 0.07), bar = Math.max(5, Math.min(w * 0.075, h * 0.085));
+  const ms = o.apart ?? 0;
+  const bow = Math.min(1, ms / GIVES_WAY) ** 2, flown = Math.max(0, ms - GIVES_WAY) / 1000;
+  const fades = (from: number, to: number, at: number): number => 1 - Math.min(1, Math.max(0, (at - from) / (to - from)));
+  /** One part, flying `x` and `y` of the cell's own size a second and turning `deg`, once it has let go. */
+  const part = (d: string, x: number, y: number, deg: number, about: readonly [number, number], falls = 3.4): string =>
+    flown === 0 ? d : `<g opacity="${n(fades(0.42, 0.72, flown))}" transform="translate(${n(x * flown * w)} ${n((y * flown + falls * flown * flown) * h)}) rotate(${n(deg * flown)} ${n(about[0])} ${n(about[1])})">${d}</g>`;
+  const post = (f: number, out: number): string => {
+    const [x, y, high] = [w * f - bar / 2, rail + lw, h - 2 * rail - 2 * lw];
+    const by = 0.36 * w * out * bow;
+    return inked(`M${n(x)} ${n(y)}Q${n(x + by)} ${n(y + high / 2)} ${n(x)} ${n(y + high)}h${n(bar)}Q${n(x + bar + by)} ${n(y + high / 2)} ${n(x + bar)} ${n(y)}Z`, PALETTE.steel, lw);
+  };
+  const lift = -0.12 * h * bow;
+  const top = inked(`M${n(lw)} ${n(lw)}Q${n(w / 2)} ${n(lw + 2 * lift)} ${n(w - lw)} ${n(lw)}v${n(rail)}Q${n(w / 2)} ${n(lw + rail + 2 * lift)} ${n(lw)} ${n(lw + rail)}Z`, PALETTE.steel, lw);
+  const half = (x: number): string => inked(box(x, h - rail - lw, w / 2 - lw, rail), PALETTE.steelDark, lw);
+  const base = flown === 0 ? inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw) : part(half(lw), -0.9, 0, -30, [lw, h], 0) + part(half(w / 2), 0.9, 0, 30, [w, h], 0);
+  // The front, seen from before it: past edge on, its far end nearer and so taller.
+  const angle = o.open * 2.1, cos = Math.cos(angle), sin = Math.sin(angle), mid = h / 2, long = 0.8 * w;
+  const at = (u: number, y: number): readonly [number, number] => [w * 0.1 + cos * long * u, mid + (y - mid) * (1 + 0.2 * sin * u)];
+  const [y0, y1] = [rail + lw, h - rail - lw];
+  const strip = (u0: number, u1: number, a: number, b: number, ink: string): string => inked(poly([at(u0, a), at(u1, a), at(u1, b), at(u0, b)]), ink, lw);
+  const wide = bar / 2 / long;
+  const front = strip(0, 1, y0, y0 + rail * 0.6, PALETTE.steelDark) + strip(0, 1, y1 - rail * 0.6, y1, PALETTE.steelDark)
+    + [0.3375, 0.6625, 1 - wide].map((u) => strip(u - wide, u + wide, y0, y1, PALETTE.steel)).join("") + strip(1 - 3 * wide, 1, mid, mid + 0.14 * h, PALETTE.steelDark);
+  const sx = w * 0.9;
+  const tag = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7)) + inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
+  const cell = part(post(0.1, -1), -1.5, -1.3, -330, [w * 0.1, mid]) + part(post(0.9, 1), 1.7, -1.4, 380, [w * 0.9, mid]) + base + part(top + tag, 0.35, -2.5, 170, [w / 2, rail]) + part(front, -2, -0.9, -240, at(0.5, mid));
+  // It goes off him all over at once, and comes down.
+  const s = ms / 1000, u = Math.min(w, h);
+  const cloth = o.apart === undefined || s >= 1 ? "" : Array.from({ length: 34 }, (_, i) => {
+    const way = i * 2.4, far = 0.6 + ((i * 7) % 10) / 9;
+    const x = w / 2 + (0.16 * Math.cos(way * 3) + 1.15 * far * Math.cos(way) * s) * u, y = h * 0.5 + (0.26 * Math.sin(way * 3) + (1.05 * far * Math.sin(way) - 0.7) * s + 1.9 * s * s) * u;
+    const ink = LIVERY[i % LIVERY.length]!, button = ink === LIVERY[3], r = u * (button ? 0.026 : 0.05 + 0.012 * (i % 5));
+    const d = button ? ellipse(0, 0, r, r * Math.max(0.25, Math.abs(Math.cos(way + 9 * s)))) : poly([[-r, -0.7 * r], [0.1 * r, -r], [r, -0.5 * r], [0.7 * r, 0.2 * r], [r, 0.9 * r], [-0.2 * r, 0.6 * r], [-0.8 * r, r]]);
+    return `<g opacity="${n(fades(0.6, 1, s))}" transform="translate(${n(x)} ${n(y)}) rotate(${n(way * 57 + 500 * s * (i % 2 === 0 ? 1 : -1))})">${inked(d, ink, lw * 0.7)}</g>`;
+  }).join("");
+  return svg(size, `<g data-cage="own">${cell}${cloth}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", true);
+};
+
 /** The star that goes off behind what a full cage pays (pay.tsx `CountPay`): his pink, in the one ink line. */
 const star: Drawn = (size) => {
   const r = Math.min(size.w, size.h) / 2;
@@ -1749,6 +1800,7 @@ export const look: Look = {
   },
   cage: openCage,
   hisKey,
+  ownCell,
   gate,
   star,
   cell,

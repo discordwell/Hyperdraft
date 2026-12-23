@@ -441,17 +441,35 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.21, 150, 0.06, 1);
     thump(s, 0.36, 95, 0.08, 1);
   }, 2),
-  // The Doorman lets himself out of the cell he was shut in (client/unlocks.ts): the lock turns over, the door is thrown open
-  // against its stop, and what comes through it goes on growing, a growl that climbs and opens until he stands.
-  "gate.unlocks": fx(1700, 0, (s) => {
+  // The Doorman's cell is opened from inside (client/unlocks.ts): the lock turns right over, and its whole front is thrown
+  // back on its hinge and rings.
+  "gate.unlocks": fx(1400, -1, (s) => {
     latch(s, 0, 1);
-    scrape(s, 0.05, 0.16, 500, 1100, 0.6);
-    thump(s, 0.23, 90, 0.2, 1);
-    steel(s, 0.23, s.vary(270, 0.03), 0.5, 0.8);
-    const o = s.osc("sawtooth", s.vary(46, 0.03), 0.3, 1.2, 92);
-    s.chain(o, s.filter("lowpass", 160, 2, { to: 1100, at: 0.3, until: 1 }), s.swell(0.3, 0.6, 0.25, 0.35, 0.9));
-    growl(s, 0.42, 1, 210, 0.7);
-    thump(s, 0.98, 64, 0.4, 1);
+    scrape(s, 0.05, 0.15, 500, 1100, 0.6);
+    thump(s, 0.22, 90, 0.2, 1);
+    steel(s, 0.22, s.vary(270, 0.03), 1.1, 1);
+    steel(s, 0.24, s.vary(637, 0.03), 0.9, 0.8);
+    scrape(s, 0.3, 0.5, 1700, 900, 0.35);
+    steel(s, 0.52, s.vary(212, 0.03), 0.8, 0.5);
+  }, 1),
+  // His line comes up in it. No voice (the top of the file): two low notes, one under the other, as far down as he goes.
+  "line.door": fx(620, -5, (s) => {
+    for (const [at, f, to] of [[0, 147, 131], [0.17, 110, 98]] as const) {
+      const o = s.osc("sawtooth", s.vary(f, 0.02), at, 0.36, to);
+      s.chain(o, s.filter("lowpass", 620, 3, { to: 260, at, until: at + 0.36 }), s.swell(at, 0.03, 0.12, 0.2, 0.8));
+      s.tone({ type: "sine", freq: f / 2, to: to / 2, at, dur: 0.34, attack: 0.02, peak: 0.6 });
+    }
+  }, 1),
+  // And he changes there: his livery tears, what is under it growls up from below, the cell gives way round it, and the
+  // pieces come down.
+  "gate.changes": fx(1500, 0, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 60, dur: [0.004, 0.012], freq: [1400, 4200], q: 2, db: [-16, -5] });
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 1500, to: 3600, q: 1.4, attack: 0.02, peak: 0.6 });
+    const o = s.osc("sawtooth", s.vary(46, 0.03), 0.05, 1.1, 92);
+    s.chain(o, s.filter("lowpass", 160, 2, { to: 1100, at: 0.05, until: 0.7 }), s.swell(0.05, 0.5, 0.25, 0.35, 0.9));
+    growl(s, 0.2, 0.9, 210, 0.7);
+    thump(s, 0.26, 74, 0.3, 1);
+    for (const [at, f, peak] of [[0.26, 331, 0.9], [0.33, 248, 0.6], [0.72, 415, 0.45], [0.86, 292, 0.4]] as const) steel(s, at, s.vary(f, 0.04), 0.4, peak);
   }, 1),
   // The door of SCP-3125's room opens by itself (client/room-door.ts): a bolt lets go inside it, a heavy leaf turns on a dry
   // hinge, and what lights the room behind it is heard with it, five thin tones a step apart that do not settle.

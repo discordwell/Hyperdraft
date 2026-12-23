@@ -11,10 +11,12 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { SCRIPT_SOUND } from "../audio/cues.ts";
 import { foeId } from "../content/act3/index.ts";
+import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { run } from "./door.tsx";
 import type { Timed } from "./script-lines.ts";
+import { SPEAKS, SWINGS } from "./unlocks.ts";
 import { TERMINAL, lettersAt, linesAt, sceneAt, sceneHold, timed, verbOf } from "./script-lines.ts";
 import { showOnLid } from "./skin/lid.ts";
 import type { BeastObs, Model, ScriptHeard } from "./shape.tsx";
@@ -80,13 +82,13 @@ const POPS = 150;
 const eased = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
 /** A line said, on his own paper, with its point toward who says it. */
-function Bubble(props: { readonly x: Timed; readonly ms: number; readonly px: number; readonly from: "left" | "below"; readonly tail?: number; readonly onPress: () => void }) {
-  const k = eased((props.ms - props.x.at) / POPS);
+function Bubble(props: { readonly line: { readonly by: string; readonly text: string }; /** Ms since it began to come up. */ readonly since: number; readonly px: number; readonly from: "left" | "below"; readonly tail?: number; readonly onPress: () => void }) {
+  const k = eased(props.since / POPS);
   const point: CSSProperties = props.from === "left" ? { left: -7, top: "50%", marginTop: -6, borderWidth: "0 0 2px 2px" } : { right: props.tail ?? 40, bottom: -8, borderWidth: "0 2px 2px 0" };
   return (
-    <p data-script-line="" data-by={props.x.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "left" ? "0 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
+    <p data-script-line="" data-by={props.line.by} data-words="line" onPointerDown={props.onPress} style={{ position: "relative", margin: 0, padding: "0.3em 0.7em", borderRadius: "0.7em", background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", fontSize: props.px, lineHeight: 1.22, fontWeight: 600, textAlign: "center", textWrap: "balance", pointerEvents: "auto", transformOrigin: props.from === "left" ? "0 50%" : `calc(100% - ${props.tail ?? 40}px) 100%`, transform: k === 1 ? undefined : `scale(${0.6 + 0.4 * k})`, opacity: k === 1 ? undefined : 0.3 + 0.7 * k }}>
       <i aria-hidden="true" style={{ position: "absolute", width: 10, height: 10, boxSizing: "content-box", background: "var(--paper)", borderStyle: "solid", borderColor: "var(--ink)", transform: "rotate(45deg)", ...point }} />
-      {props.x.line.text}
+      {props.line.text}
     </p>
   );
 }
@@ -167,12 +169,12 @@ export function ScriptAt(props: { readonly lines: readonly Timed[]; readonly ms:
     <>
       {of("him").length > 0 && (
         <div className="col" style={{ position: "absolute", left: spots.him.x, top: spots.him.y, width: spots.him.w, alignItems: "flex-start", gap: 6 }}>
-          {of("him").map(({ x }) => <Bubble key={x.line.text} x={x} ms={ms} px={spots.px} from="left" onPress={press} />)}
+          {of("him").map(({ x }) => <Bubble key={x.line.text} line={x.line} since={ms - x.at} px={spots.px} from="left" onPress={press} />)}
         </div>
       )}
       {of("her").length > 0 && (
         <div className="col" style={{ position: "absolute", left: spots.her.right - spots.her.w, top: 0, width: spots.her.w, height: spots.her.bottom, justifyContent: "flex-end", alignItems: "flex-end" }}>
-          {of("her").map(({ x }) => <Bubble key={x.line.text} x={x} ms={ms} px={spots.px} from="below" tail={spots.her.tail} onPress={press} />)}
+          {of("her").map(({ x }) => <Bubble key={x.line.text} line={x.line} since={ms - x.at} px={spots.px} from="below" tail={spots.her.tail} onPress={press} />)}
         </div>
       )}
       {typed.length > 0 && <Beam at={spots.machine} lid={spots.lid} out={out} />}
@@ -307,4 +309,35 @@ function Held(props: { readonly turn: number; readonly line: number; readonly ra
   );
   // A press goes on from it: the hold it stands in ends on one.
   return <ScriptAt lines={lines} ms={from + ms} spots={props.spots} onPress={() => store.send({ kind: "skip" })} />;
+}
+
+/**
+ * What the Doorman says in his open cell, out of him there (unlocks.ts), once its front is off him and till he is changed;
+ * from then on it stands with the fight's lines (dress.tsx). `px` its letters' size, `w` the most room it takes.
+ */
+export function GateSays(props: { readonly m: Pick<Model, "told">; readonly l: Pick<FightLayout, "cage" | "stood" | "stage">; readonly px: number; readonly w: number }) {
+  const store = useStore();
+  const settings = useSnap().shell.settings;
+  const still = levelOf(settings.motion) === "off";
+  const pace = Math.max(0.01, speedFactor[settings.speed]);
+  const gate = props.m.told?.gate;
+  const says = gate === "open" || gate === "changes";
+  const [ms, setMs] = useState(0);
+  useLayoutEffect(() => {
+    if (!says || still) return;
+    setMs(0);
+    return run(store.clock, (now) => {
+      setMs(now / pace);
+      return now / pace < SPEAKS;
+    });
+  }, [store, says, still]);
+  const since = still ? SPEAKS : ms - SWINGS - 60;
+  if (!says || since < 0) return null;
+  const cage = props.l.stood ?? props.l.cage;
+  const x = Math.min(cage.x + cage.w * 1.45, props.l.stage.x + props.l.stage.w - props.w - 8);
+  return (
+    <div style={{ position: "absolute", left: x, top: cage.y + cage.h * 0.1, width: props.w, display: "flex", justifyContent: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <Bubble line={{ by: "doorman", text: UNLOCKED_SAYS }} since={since} px={props.px} from="left" onPress={() => {}} />
+    </div>
+  );
 }

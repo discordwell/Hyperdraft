@@ -4,16 +4,16 @@
 // And the open cage's, with more in it than its bars hold (the coordinator, 2026-12-22): they bow and shake while he can
 // still think better of it, and as it bursts they bow right out, the gate flies off, and they spring back without it.
 
-import type { ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
-import type { CageBent } from "./shape.tsx";
+import type { CageBent, CageThing, CageTold } from "./shape.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
-import { GOES, KEYS_AT, SWINGS } from "./unlocks.ts";
+import { CHANGES, GIVES_WAY, GOES, KEYS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 
 /** How long the bars shake, and how far at first, as a share of the cage's width. */
@@ -263,23 +263,39 @@ const TRIED_MS = KEYS_AT.at(-1)! + 400;
 /** The key goes into the lock till it is first heard there, and turns over as it is heard again. */
 const keyAt = (ms: number) => ({ into: ease(ms, KEYS_AT[0] - 200, KEYS_AT[0]), turned: ease(ms, KEYS_AT[1], KEYS_AT[1] + 170) });
 
-/** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own, with his `keys` heard in it. `big` as `slamOf`. */
-export function Slammed(props: { readonly size: Size; readonly big: number; readonly keys: boolean; readonly children: ReactNode }) {
+/** The Doorman's cell while he is in it: his key is tried in its lock, then its front stands `open`. */
+export type HisCell = "shut" | "open";
+/** Its front as it is thrown open: right out, and back a little off its stop. */
+const thrown = (ms: number): number => ease(ms, 0, SWINGS) - 0.1 * Math.exp(-Math.max(0, ms - SWINGS) / 130) * Math.sin(Math.max(0, ms - SWINGS) / 42);
+
+/** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own (`keys`). `big` as `slamOf`. */
+export function Slammed(props: { readonly size: Size; readonly big: number; readonly keys: HisCell | null; readonly children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const key = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const pace = usePace();
   useLayoutEffect(() => {
+    if (props.keys === "open") {
+      const draw = (ms: number): boolean => {
+        if (key.current !== null) key.current.innerHTML = look.ownCell(props.size, { open: thrown(ms) });
+        // It is knocked as its front goes, and shakes as he begins to swell in it.
+        const swells = ease(ms, SPEAKS - SWELLS, SPEAKS);
+        if (el.current !== null) el.current.style.transform = `translateX(${(0.02 * leap(ms, SWINGS - 40, SWINGS + 160, 1) + 0.008 * swells * Math.sin(ms / 13)) * props.size.w}px)`;
+        return ms < SPEAKS + 200;
+      };
+      draw(moves ? 0 : SPEAKS - SWELLS);
+      return moves ? run(store.clock, (now) => draw(now / pace)) : undefined;
+    }
     if (!moves) return;
     return run(store.clock, (now) => {
       const ms = now / pace;
       if (key.current !== null) key.current.innerHTML = look.hisKey(props.size, keyAt(ms));
-      if (el.current !== null) el.current.style.transform = props.keys && ms > KEYS_AT[0] ? tried(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
-      return props.keys ? ms < TRIED_MS : now < SHAKES.ms;
+      if (el.current !== null) el.current.style.transform = props.keys !== null && ms > KEYS_AT[0] ? tried(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
+      return props.keys !== null ? ms < TRIED_MS : now < SHAKES.ms;
     });
-  }, [store, moves]);
-  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}{props.keys && <div ref={key} data-his-key="" style={{ position: "absolute", inset: 0, lineHeight: 0 }} />}</div>;
+  }, [store, moves, props.keys]);
+  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}{props.keys !== null && <div ref={key} data-his-cell={props.keys} style={{ position: "absolute", inset: 0, lineHeight: 0 }} />}</div>;
 }
 
 /**
@@ -355,56 +371,69 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
 
 /**
  * The cell the Doorman has let himself out of (table.tsx `ownKey`), open and empty at its place (`box`) for the rest of the
- * fight. While he `comes` "out" it stands where the door shut on him, in the open cage's place (`cage`), its door thrown
- * open; once he is "free" it goes to its place, as any cell does (`CellGoes`, whose `onDoor` and `onHeard` these are).
+ * fight, its front gone and its bars bent. While he `comes` out of his livery in it ("changes") it stands where the door
+ * shut on him (`cage`) and gives way round him; as he goes to his place it is set down at its own, and the open cage comes
+ * back to where it stood (`CellGoes`, whose `onDoor` and `onHeard` these are).
  */
-export function CellLeft(props: { readonly comes: "out" | "free" | "in" | undefined; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tag: ReactNode }) {
-  const el = useRef<HTMLDivElement>(null);
+export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tag: ReactNode }) {
+  const breaks = useRef<HTMLDivElement>(null);
+  const stands = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const pace = usePace();
-  const [home, setHome] = useState(false);
   const now = useRef(props);
   now.current = props;
-  const comes = props.comes === "in" ? undefined : props.comes;
+  const comes = moves && (props.comes === "changes" || props.comes === "free") ? props.comes : null;
   useLayoutEffect(() => {
     // The open cage is back in its place too where the step is cut short.
-    if (comes === undefined || !moves) return now.current.onDoor(null);
-    const opens = comes === "out";
-    setHome(false);
-    now.current.onDoor(opens ? "there" : "going");
-    if (!opens) now.current.onHeard("goes");
+    if (comes === null) return now.current.onDoor(null);
+    now.current.onDoor(comes === "changes" ? "there" : "going");
     const draw = (ms: number): boolean => {
-      const { box, cage } = now.current;
-      const k = opens ? 0 : ease(ms, 0, GOES);
-      const mix = (a: number, b: number): number => a + (b - a) * k;
-      const size = { w: mix(cage.w, box.w), h: mix(cage.h, box.h) };
-      // Thrown right open, and back a little off its stop.
-      const back = Math.max(0, ms - SWINGS);
-      const gate = opens ? ease(ms, 0, SWINGS) - 0.12 * Math.exp(-back / 130) * Math.sin(back / 42) : 1;
-      const knock = opens ? 0.02 * size.w * leap(ms, SWINGS - 40, SWINGS + 160, 1) : 0;
-      if (el.current !== null) {
-        el.current.style.transform = `translate(${mix(cage.x, box.x) + knock}px, ${mix(cage.y, box.y)}px)`;
-        el.current.innerHTML = look.cage(size, { bow: 0, gate });
+      const { cage } = now.current;
+      if (breaks.current !== null) breaks.current.innerHTML = look.ownCell({ w: cage.w, h: cage.h }, { open: 1, apart: ms });
+      if (stands.current !== null) {
+        stands.current.style.opacity = String(ease(ms, 0, GOES * 0.6));
+        stands.current.style.transform = `translateY(${-0.3 * now.current.box.h * (1 - ease(ms, 0, GOES * 0.7))}px)`;
       }
-      return opens ? ms < SWINGS + 700 : k < 1;
+      return ms < (comes === "changes" ? CHANGES : GOES);
     };
     draw(0);
     return run(store.clock, (ms) => {
       if (draw(ms / pace)) return true;
-      if (opens) return false;
-      setHome(true);
-      now.current.onDoor(null);
-      now.current.onHeard("sits");
+      if (comes === "free") now.current.onHeard("sits");
       return false;
     });
   }, [store, moves, comes]);
-  const { box } = props;
-  if (comes !== undefined && moves && !home) return <div key="moves" ref={el} data-cell-left="moves" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, lineHeight: 0, zIndex: 1, pointerEvents: "none" }} />;
+  const { box, cage } = props;
+  if (comes === "changes") return <div key="breaks" ref={breaks} data-cell-left="breaks" aria-hidden="true" style={{ position: "absolute", left: cage.x, top: cage.y, width: cage.w, height: cage.h, lineHeight: 0, zIndex: 1, pointerEvents: "none" }} />;
   return (
-    <>
-      <div key="stands" data-cell-left="" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, lineHeight: 0, zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.cage({ w: box.w, h: box.h }) }} />
-      <div key="pays" style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
-    </>
+    <div key={comes ?? "stands"} ref={stands}>
+      <div data-cell-left="" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, lineHeight: 0, zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.cage({ w: box.w, h: box.h }, { bow: 0.6, gate: null }) }} />
+      <div style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
+    </div>
   );
 }
+
+/** How far a thing that stands up on the page has stood up, 0 to 1: its nerve is counted up and its bar fills with it (`rising`, `filled`). 1 for any other, and with motion off. */
+export function useRises(rises: boolean): number {
+  const store = useStore();
+  const moves = useMoves();
+  const pace = usePace();
+  const [up, setUp] = useState(1);
+  useLayoutEffect(() => {
+    if (!rises || !moves) return;
+    setUp(0);
+    const stop = run(store.clock, (now) => {
+      const k = ease(now / pace, GIVES_WAY, CHANGES - 120);
+      setUp(k);
+      return k < 1;
+    });
+    return () => {
+      stop();
+      setUp(1);
+    };
+  }, [store, moves, rises]);
+  return up;
+}
+export const rising = (x: CageThing, up: number): CageThing => (up === 1 ? x : { ...x, nerve: Math.max(1, Math.round(x.nerve * up)) });
+export const filled = (up: number): CSSProperties => (up === 1 ? {} : { clipPath: `inset(-2px ${100 * (1 - up)}% -2px -2px)` });

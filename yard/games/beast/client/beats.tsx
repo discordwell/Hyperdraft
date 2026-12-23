@@ -45,9 +45,9 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, UNLOCKS, UNLOCKS_MS, foeActOf } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { ROOM_OPENS } from "./room-door.ts";
-import { GOES, KEYS_AT, STANDS_SHUT } from "./unlocks.ts";
+import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -135,6 +135,8 @@ function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
 }
 
 /** The star in SCP-3125's room, open before a cue: every spider comes out of it. */
+/** The Doorman's first form as the step opens, which his second is once his cell is open. */
+const firstForm = (at: At): number | null => (enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.doorman)?.uid as number | undefined) ?? null;
 const starOf = (at: At) => enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.portal);
 
 /**
@@ -725,10 +727,13 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
   faced: (_e, cue, at) => [hold(inHits(cue, HOLD.power), at)],
-  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman is out by then (`arrived`): he goes to his place, and
-  // his cell to its own; going into SCP-3125's room holds a moment; the script's two scenes hold until they are read; the
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman stands in his open cell by then (`arrived`), and
+  // changes there; going into SCP-3125's room holds a moment; the script's two scenes hold until they are read; the
   // spiders' fading, a beat.
-  unlocked: (_e, _cue, at) => (at.level === "off" ? [] : [hold(GOES, at)]),
+  unlocked: (e, _cue, at) => {
+    const he = foeOf(e);
+    return at.level === "off" || he === null ? [] : [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, hold(CHANGES, at)];
+  },
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
@@ -958,7 +963,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") return [{ beat: "pose", who: thingFigure(e.enemy as number), pose: UNLOCKS, as: "attack", ms: UNLOCKS_MS }, hold(UNLOCKS_MS, at)];
+      if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") {
+        const first = firstForm(at);
+        return [{ beat: "sound", sound: "line.door", after: SWINGS + 60 }, ...(first === null ? [] : [{ beat: "pose", who: thingFigure(first), pose: SEAMS, as: "hit", ms: SWELLS + 300, after: SPEAKS - SWELLS } as const]), hold(SPEAKS, at)];
+      }
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
       return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
