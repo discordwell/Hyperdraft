@@ -559,7 +559,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const foe = e.about?.foe as number | undefined;
     const fish = id === undefined ? null : FIG.follower(id);
     const who = fish ?? (foe === undefined ? null : FIG.foe(foe));
-    const { was, cause, colour } = ownOf(e);
+    const { was, cause, colour, who: biter } = ownOf(e);
     switch (e.ev as FallEv) {
       case FALL_EV.eat:
       case FALL_EV.gulp:
@@ -679,7 +679,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return fish === null || foe === undefined ? [] : [own(lv, "unfound", fish, { to: FIG.foe(foe) })];
       // Gloves' pack: `about.foe` is the one that bites him, or that goes round and bites nobody.
       case FALL_EV.blood:
-        return foe === undefined ? [] : [own(lv, "bite", FIG.foe(foe), { to: FIG.foe(hunterOf(at) ?? 0), n: e.n })];
+        return foe === undefined || biter === undefined || !("e" in biter) ? [] : [own(lv, "bite", FIG.foe(biter.e), { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.circles:
         return foe === undefined ? [] : [own(lv, "circles", FIG.foe(foe))];
       case FALL_EV.mad:

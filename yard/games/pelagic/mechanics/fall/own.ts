@@ -6,7 +6,7 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
@@ -124,6 +124,14 @@ export const strikesLeft = (hp: number, each: number): number => Math.max(1, Mat
 /** How hard the hunter's hardest strike is in that turn as its turns are written, of those with such a word; 0 for none. */
 const strikeIn = ({ es, s, e }: At<OwnRule>, turn: number, word: (flag: string) => boolean = () => true): number =>
   writtenFor(es, s, e, turn)?.effect.reduce((n, op) => (op.op === "attack" && (op.flags ?? []).some(word) ? Math.max(n, Number(op.amount)) : n), 0) ?? 0;
+/** What the strikes of its next turn come for, with what they will have grown by then: "for 10, 5 and 3". */
+function nextStrikes({ es, s, e }: At<OwnRule>, which: (flags: readonly string[]) => boolean = () => true): string {
+  const turn = es.enc.turn + 1;
+  // The arms that took hold in this turn count from the next.
+  const more = foeRead(s, e.uid).growth + (s.flags[NEW_ARMS] ?? 0) + growsNow(s, foeOf(es.game, e.enemy)!, turn);
+  return `for ${andList((writtenFor(es, s, e, turn)?.effect ?? []).flatMap((op) => (op.op === "attack" && which(op.flags ?? []) ? [String(Number(op.amount) + more)] : [])))}`;
+}
+const squeezes = (flags: readonly string[]): boolean => flags.includes("squeeze");
 /** The same of the turn after this one, with what its strikes will have grown by then. */
 function strikeNext(at: At<OwnRule>, word: (flag: string) => boolean): number {
   const { es, s, e } = at;
@@ -505,13 +513,17 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
-  // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
+  // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack
+  // strikes. Once he cannot stop bleeding he has bled in every turn, and whether she has is still hers to say.
   blood: {
-    later: (own, at) => `At ${at(own.at)} health his pack goes mad: ${numberWord(own.more)} more come, and all bite you both every turn.`,
-    now: ({ s }) => {
-      if (s.flags[TURNED] !== undefined) return "His pack is mad: it bites you both every turn.";
+    later: (own, at) => `At ${at(own.at)} health he cannot stop bleeding: ${numberWord(own.more)} more of his pack come, and he frenzies.`,
+    now: (at) => {
+      const { es, s, own } = at;
       const [her, him] = [s.ledger.turn.bled > 0, s.ledger.turn.hunterbled > 0];
-      return her && him ? "You have both bled this turn." : him ? "He has bled this turn." : her ? "You have bled this turn." : null;
+      const turned = s.flags[TURNED];
+      if (turned === undefined) return her && him ? "You have both bled this turn." : him ? "He has bled this turn." : her ? "You have bled this turn." : null;
+      if (turned > es.enc.turn) return `He cannot stop bleeding. Next turn ${numberWord(own.more)} more of his pack come, and he strikes ${nextStrikes(at)}.`;
+      return `He cannot stop bleeding${standing(es, own.kin) === 0 ? ", but none of his pack is left" : ""}.${her ? " You have bled this turn." : ""}`;
     },
     // His blood brings more of them on the first of those turns.
     starts: ({ es, s, own }) => {
@@ -523,15 +535,19 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       turnsHunt(es, s);
       tell(es, s, FALL_EV.mad, own.more, { who: { e: e.uid }, cause: ruleCause("own") });
     },
-    goesAt: ({ es, s }) => {
-      const mad = es.enc.turn >= (s.flags[TURNED] ?? Infinity);
-      return { her: mad || s.ledger.turn.bled > 0, him: mad || s.ledger.turn.hunterbled > 0 };
-    },
+    goesAt: ({ s }) => ({ her: s.ledger.turn.bled > 0, him: s.flags[TURNED] !== undefined || s.ledger.turn.hunterbled > 0 }),
   },
   clasp: {
     count: ({ s, own }) => ({ n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: s.flags[TURNED] === undefined ? own.at : own.most, what: "arms" }),
-    later: (own) => `With ${numberWord(own.at)} arms round you she lets go of Whisk, and squeezes: no guard stops it, and it is harder each turn.`,
-    now: ({ s }) => (heldArms(s) === 0 ? null : `${s.flags[TURNED] === undefined ? "" : "Whisk is out, and she squeezes. "}All strikes are ${heldArms(s)} stronger, yours and hers.`),
+    later: (own) => `When ${numberWord(own.at)} of her ${numberWord(own.most)} arms hold you she lets go of Whisk, and frenzies: each turn she squeezes too, and no guard stops that.`,
+    now: (at) => {
+      const { es, s } = at;
+      const turned = s.flags[TURNED];
+      if (heldArms(s) === 0) return null;
+      const harder = `All strikes are ${heldArms(s)} stronger, yours and hers.`;
+      // How hard she will squeeze is what the fifth arm costs, so the forecast of the turn it takes hold in says it.
+      return turned === undefined ? harder : turned > es.enc.turn ? `Whisk is out. Next turn she squeezes ${nextStrikes(at, squeezes)}, and strikes ${nextStrikes(at, (f) => !squeezes(f))}.` : `Whisk is out, and she squeezes. ${harder}`;
+    },
     figure: ({ s }) => heldArms(s),
     opens: ({ es, s, e, own }) => heldAtFirst(es, s, own.holds, { e: e.uid }, true),
     reached: ({ es, s, e, own }) => {
