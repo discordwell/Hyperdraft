@@ -7,6 +7,7 @@ import type { Kind } from "../types.ts";
 import { KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
+import { worn } from "./stale.ts";
 
 export type Glance = {
   /** What it puts on the line, its own kind's symbols first; null for a card that joins none. */
@@ -30,7 +31,7 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   let energy = 0;
   let more = face.keywords.length > 0 || cardFxOf(card) !== null || line?.reader !== undefined;
   for (const o of face.effect) {
-    if (o.op === "block" && typeof o.amount === "number") block += o.amount;
+    if (o.op === "block" && typeof o.amount === "number") block += worn(o.amount, uid === undefined ? 1 : (her.worn?.[uid] ?? 1));
     else if (o.op === "draw" && typeof o.n === "number") draw += o.n;
     else if (o.op === "gainEnergy" && typeof o.n === "number") energy += o.n;
     else if (!(o.op === "mech" && o.ev === "trick")) more = true;
