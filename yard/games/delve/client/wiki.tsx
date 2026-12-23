@@ -40,6 +40,12 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
+/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx). */
+export function cardFaceAt(id: string, tier: number): CardFace | null {
+  const def = defOf(game, id);
+  return def === undefined ? null : packFace(game, def, tier, []);
+}
+
 /**
  * The faces the forge makes of a card, a raise at a time up to the game's top (the owner, LN528, 2026-12-19: "right
  * clicking on a card selection should show upgrades"; GRAMMAR.md rule 7), as the keepsakes held leave them. The card is
