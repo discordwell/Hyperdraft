@@ -27,7 +27,7 @@ import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
 import { CARRIED, CHAPTER_NARROW, ChannelMark, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack } from "../dress.tsx";
-import type { BeastObs, Shape } from "../shape.tsx";
+import type { BeastObs, CageTold, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 
@@ -227,6 +227,8 @@ describe("the lines said over a fight", () => {
     const text = (b: BeastObs, turn = 9) => captions(at(b, turn)).map((l) => l.text).join(" ");
     const boss = sceneOf("a3-boss");
     expect(captions(at(gate("one", 1), 1))).toEqual([{ by: "The Doorman", text: "After you." }]);
+    // Not in the quiet before him, with his name not over the door yet (seen on film, 2026-12-23).
+    for (const quiet of ["tape", "named"]) expect(captions({ ...at(gate("one", 1), 1), told: { quiet } as unknown as CageTold })).toEqual([]);
     expect(text(gate("one", 2))).toBe("");
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
