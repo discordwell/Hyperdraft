@@ -53,6 +53,8 @@ export interface Doing {
   called: readonly string[];
   /** What went into a hearth now. */
   born: string | null;
+  /** When stones that are melted run out of their beds: once what melts them has arrived. */
+  melts: number;
 }
 
 export const lookOf = (card: Card): Look => (card.tribe === 'Beast' ? 'Beast' : card.class === 'Neutral' && card.name.includes('Dragon') ? 'Dragon' : (card.class as Look));
@@ -101,6 +103,12 @@ export function slowness(theirs: boolean): number {
   return theirs ? SLOW[pace] : pace === 'fast' ? 0.8 : 1;
 }
 
+/** Stones that are gone from a hearth and came to no hand and no table. */
+export function meltedOf({ before, board, source }: Pick<Doing, 'before' | 'board' | 'source'>, who: 'you' | 'foe'): string[] {
+  const left = before[who].hearth.filter((id) => !(['you', 'foe'] as const).some((w) => board[w].hearth.includes(id) || board[w].minions.includes(id) || board[w].hand.includes(id)) && id !== source);
+  return who === 'foe' && board.foe.hand_size > before.foe.hand_size ? [] : left; // taken back into a hand nobody sees
+}
+
 /** Pure: what is to be seen of a step, or of one beat in it. */
 export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
   const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), grown = new Map<string, Growth>(), late = new Map<string, number>();
@@ -108,7 +116,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
   const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
   const born = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)))[0] ?? null;
-  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called: new_.filter((id) => id !== set), born };
+  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called: new_.filter((id) => id !== set), born, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
     : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? SET : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
@@ -128,6 +136,8 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     late.set(`${id}.attack`, at);
     if (!hits.has(id)) late.set(`${id}.health`, at);
   }
+  if (!thrown && !rest && source !== null) out.melts = land;
+  for (const who of ['you', 'foe'] as const) if (who !== by && out.melts && meltedOf(out, who).length) late.set(`${who}.mana`, out.melts).set(`${who}.mana_next_turn`, out.melts);
   if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
   if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
   return out;
@@ -137,10 +147,12 @@ interface Was { board: Hearthstone; n: number; beat: Beat | null }
 
 /** What is shown now that was not on the board before this one; null where nothing follows from what was on the screen. */
 export function useDoing(): Doing | null {
-  const { board, table: { step, coming, beat, lookingBack } } = usePlay<Hearthstone>(), was = useRef<Was | null>(null);
+  const { board, table: { step, coming, beat, lookingBack } } = usePlay<Hearthstone>(), was = useRef<Was | null>(null), kept = useRef<Doing | null>(null);
   const doing = useMemo(() => {
     const before = was.current;
-    if (!before || !step || lookingBack || still() || (before.board === board && before.beat === beat)) return null;
+    if (!before || !step || lookingBack || still()) return null;
+    // The same moment told anew (the match ends with it, the server answers again): what is under way goes on.
+    if (before.n === step.n && before.beat === beat) return kept.current;
     const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
     if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
@@ -148,6 +160,7 @@ export function useDoing(): Doing | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, step, beat]);
   useLayoutEffect(() => {
+    kept.current = doing;
     if (step) was.current = { board, n: step.n, beat };
   }, [board, step, beat]);
   return doing;

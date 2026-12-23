@@ -8,7 +8,7 @@ import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
 import type { Card, DepthsBoard } from './board';
 
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => vi.unstubAllGlobals());
 

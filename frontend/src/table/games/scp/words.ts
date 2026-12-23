@@ -182,7 +182,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const turned = [...before].reverse().find((x) => UNTIL.includes(x.what));
       if (turned && (turned.what === 'open' || turned.what === 'lock') && known(after.cards[turned.card as string])) return null; // shown with what burned them
       return {
-        kind: 'burn', cards, n, set: without(board, cards),
+        kind: 'burn', cards, n, lasts: cards.length ? 1.6 : 1, set: without(board, cards),
         says: cards.length ? `Burned: ${cards.map(name).join(', ')}` : 'There is no card left to burn',
       };
     }
@@ -206,3 +206,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     default: return null;
   }
 }
+
+/** Whether they are past the door they stand at: it gave way in one of the beats so far, and stays open until they are at the
+ *  next one. `walksThrough`: who goes through it shut. */
+export const isThrough = (beats: readonly Beat[], door: string | null, walksThrough: (crew: string) => boolean): boolean =>
+  door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_crew as string))));

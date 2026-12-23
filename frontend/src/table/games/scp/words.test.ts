@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
-import type { Step } from '../../types';
-import { beat, span, spanOf, type Shown } from './words';
+import type { Beat, Step } from '../../types';
+import { beat, isThrough, span, spanOf, type Shown } from './words';
 import type { Lie, Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
@@ -34,4 +34,12 @@ it('says from the least to the most a lie may take, and on a board from before t
   expect(span(spanOf(lies, 'burns', 3))).toBe('1–3');
   expect(span(spanOf([lies[1]], 'burns', 1))).toBe('1');
   expect(span(spanOf(undefined, 'burns', 2))).toBe('2');
+});
+
+// They walked on through The Blindfold Theater for 1 heat, and it slammed shut behind the heat's own beat, with sparks and iron (2026-12-23).
+it('leaves a door open that they have come through, whatever else comes of it', () => {
+  const beats = [{ kind: 'take', card: 'd1' }, { kind: 'heat', place: 'cell/1' }] as unknown as Beat[], nobody = () => false;
+  expect(isThrough(beats, 'd1', nobody)).toBe(true);
+  expect(isThrough(beats, 'd2', nobody)).toBe(false); // the next one is shut
+  expect(isThrough([{ kind: 'way', card: 'd1', by_crew: 'redline' }] as unknown as Beat[], 'd1', (crew) => crew === 'redline')).toBe(false);
 });

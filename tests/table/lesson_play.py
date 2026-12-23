@@ -33,14 +33,25 @@ def _listed(one: Any) -> list[str]:
     return one if isinstance(one, list) else [one]
 
 
+def _at(board: dict[str, Any], path: str) -> Any:
+    here: Any = board
+    for key in path.split("."):
+        here = here.get(key) if isinstance(here, dict) else None
+    return here
+
+
+def true(told: dict[str, Any], board: dict[str, Any]) -> bool:
+    """Whether the board is as a line says it is (``if``); of a number it wants that many or more."""
+    stands = [(_at(board, path), want) for path, want in told.get("if", {}).items()]
+    return all(type(here) is int and here >= want if type(want) is int else here == want for here, want in stands)
+
+
 def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
     if id is None:
         return False
     for board in boards:
         if re.match(r"(you|foe)\.", what):
-            here: Any = board
-            for key in what.split("."):
-                here = here.get(key) if isinstance(here, dict) else None
+            here = _at(board, what)
             if id in (here if isinstance(here, (list, tuple)) else [here]):
                 return True
         elif board["cards"].get(id, {}).get("name") == what:
@@ -106,8 +117,8 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None)
         if match.ended:
             return f"the match is over before step {at + 1}: {want['say']}"
         open_moves = [m for m in match.legal() if not m.disabled_reason]
-        told, fits = next(((one["say"], fits) for one in (want, *want.get("else", []))
-                           if (fits := [m for m in open_moves if meets(one["do"], m, [match.board()])])), (lesson["later"], []))
+        told, fits = next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
+                           if true(one, match.board()) and (fits := [m for m in open_moves if meets(one["do"], m, [match.board()])])), (lesson["later"], []))
         if not fits:
             fits = [m for m in open_moves if m.kind in ENDS] or open_moves[-1:]
         say(f"  ({at + 1}) {told}   [{len(fits)} moves]")

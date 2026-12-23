@@ -248,13 +248,37 @@ it('what waits for its thing is heard as that one touches the table, once, or wh
   started.length = 0;
   say('hit', { touch: 'a', after: 0.15 });
   say('graze', { touch: 'b', after: 0.15 });
-  touched('c');
+  expect(touched('c')).toBe(false);
   expect(started).toEqual([]);
-  touched('a');
+  expect(touched('a')).toBe(true);
   expect(started.map((s) => s.name)).toEqual(['hit']);
   await vi.waitFor(() => expect(started.map((s) => s.name)).toEqual(['hit', 'graze']));
-  touched('b');
+  expect(touched('b')).toBe(true); // it touches the table later than it was waited for: it has been heard
+  expect(touched('b')).toBe(false);
   expect(started).toHaveLength(2);
+});
+
+it('a blow that lands later is counted from when its picture begins to move, and that is late on a slow page', async () => {
+  const { say, press } = await page();
+  await press();
+  let frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (go: () => void) => frames.push(go));
+  const drawnAt = (ms: number) => {
+    [wall, clock] = [ms, ms / 1000];
+    const now = frames;
+    frames = [];
+    now.forEach((go) => go());
+  };
+  for (const [first, second, lands] of [[8, 16, 0.308], [100, 250, 0.533]]) {
+    [wall, clock, started.length] = [0, 0, 0];
+    say('hit', { after: 0.3 });
+    drawnAt(first);
+    drawnAt(second);
+    expect(started.map((s) => s.name)).toEqual(['hit']);
+    expect(started[0].at).toBeCloseTo(lands, 3);
+  }
+  say('slam');
+  expect(started.map((s) => s.name)).toEqual(['hit', 'slam']); // what is heard now waits for nothing
 });
 
 it('the noise of a place does not come round before the place does', async () => {

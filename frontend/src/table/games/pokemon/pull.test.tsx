@@ -99,8 +99,10 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
   const box = () => document.querySelector('.pk-front[data-who=you] .pk-power')!;
   it('that has no target is pointed out by a press, and used by a second one', async () => {
     await sit('fight');
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now()); // however slow the machine
     press(box(), by);
     press(box(), by); // a double click is one press
+    clock.mockRestore();
     await later(400);
     expect(sent).toEqual([]);
     expect(screen.getByText('Use Tandem Unit').closest('button')).toBeTruthy();
@@ -118,6 +120,15 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
     press(box(), by);
     fireEvent.click(await screen.findByText('Use Tandem Unit'));
     await waitFor(() => expect(sent).toEqual(['ability|c0']));
+  });
+
+  it('stays pointed out when its big button comes up under a mouse that lies on "End turn"', async () => {
+    await sit('fight');
+    const end = document.querySelector('.t-controls .t-end[data-move]')!;
+    press(box(), by);
+    await screen.findByText('Use Tandem Unit');
+    fireEvent.pointerLeave(end, { pointerType: 'mouse' });
+    expect(screen.queryByText('Use Tandem Unit')).toBeTruthy();
   });
 
   it('that is aimed is pulled onto its target', async () => {
