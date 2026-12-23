@@ -1,8 +1,8 @@
-// What the lesson ends on (packages/shell/src/game.ts `LessonEnd`; the coordinator, 2026-12-23: "let it be a moment (his thumb,
+// What the lesson ends on (packages/shell/src/game.ts `CoachedEnd`; the coordinator, 2026-12-23: "let it be a moment (his thumb,
 // the count, the pay for two)"): the picture (art.tsx `together`), and on its cell the tag every shut cell wears, counting
 // up to what two in one pay.
 
-import type { LessonEnd } from "../../../packages/shell/src/game.ts";
+import type { CoachedEnd } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -36,4 +36,4 @@ function Together(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-export const lessonEnd: LessonEnd = { says: `Two at once pay ${PRICES[1]}, not ${2 * PRICES[0]!}.`, ms: 3400, picture: ART.together, View: Together };
+export const lessonEnd: CoachedEnd = { says: `Two at once pay ${PRICES[1]}, not ${2 * PRICES[0]!}.`, ms: 3400, picture: ART.together, View: Together };

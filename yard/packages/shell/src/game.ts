@@ -241,12 +241,12 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
-  /** The step of the lesson on the page (`GameClient.lesson`), from 0, and how often he went wrong at it; null outside it. */
-  readonly lesson: LessonAt | null;
+  /** The step of the lesson on the page (`GameClient.coached`), from 0, and how often he went wrong at it; null outside it. */
+  readonly coached: CoachedAt | null;
 };
 
 /** Where the lesson on the page is: its step, from 0 (past the last while its `end` stands), and his wrong tries at it. */
-export type LessonAt = { readonly at: number; readonly wrong: number };
+export type CoachedAt = { readonly at: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
 export type Input<Msg> =
@@ -1656,10 +1656,10 @@ export type GameClient<G extends GameShape> = {
    */
   readonly tutorial?: readonly TutorialStep<G>[];
   /**
-   * The lesson (wiki/Lesson.tsx): a few steps on the real fight page, each done by doing it. A browser's first run opens
+   * The lesson (wiki/Coached.tsx): a few steps on the real fight page, each done by doing it. A browser's first run opens
    * on it, once its introduction is gone through; Settings opens it again. Absent: no lesson.
    */
-  readonly lesson?: Lesson<G>;
+  readonly coached?: Coached<G>;
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -1738,16 +1738,16 @@ export type TutorialStep<G extends GameShape = GameShape> = {
 };
 
 /**
- * A lesson (`GameClient.lesson`): positions the game stands up, played on its own fight page by its own engine. It keeps
+ * A lesson (`GameClient.coached`): positions the game stands up, played on its own fight page by its own engine. It keeps
  * nothing of what is played in it, and his run waits as it stood.
  */
-export type Lesson<G extends GameShape = GameShape> = { readonly steps: readonly LessonStep<G>[]; readonly end?: LessonEnd };
+export type Coached<G extends GameShape = GameShape> = { readonly steps: readonly CoachedStep<G>[]; readonly end?: CoachedEnd };
 
 /**
  * What a lesson done ends on (the coordinator, 2026-12-23: "let it be a moment"): drawn over the picture's window, with
  * one sentence, until a press or `ms` later; then his run begins. `picture`: the art key it draws, fetched ahead.
  */
-export type LessonEnd = { readonly says: string; readonly ms: number; readonly picture: string; readonly View: ComponentType<{ readonly w: number; readonly h: number }> };
+export type CoachedEnd = { readonly says: string; readonly ms: number; readonly picture: string; readonly View: ComponentType<{ readonly w: number; readonly h: number }> };
 
 /**
  * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`),
@@ -1757,7 +1757,7 @@ export type LessonEnd = { readonly says: string; readonly ms: number; readonly p
  * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries. `teaches`: the ids of the first
  * fight's guide's steps that need not be said once this one is done.
  */
-export type LessonStep<G extends GameShape = GameShape> = {
+export type CoachedStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
   readonly at: string | ((seen: TutorialSeen<G>) => string);
