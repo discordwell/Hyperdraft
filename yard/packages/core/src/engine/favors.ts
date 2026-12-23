@@ -4,7 +4,10 @@
 // slots, for the three symbols it shows. It is no card of the deck: never drawn, kept or counted as a card played, and
 // thrown or spent it leaves the run.
 
+import { rngKeys } from "../rng-keys.ts";
+import { drawFrom } from "../rng.ts";
 import type { ActNo, CardDef, Content, FavorDef } from "../content.ts";
+import { dealRule } from "../content.ts";
 import type { CardId, CardUid, EnemyUid, FavorId } from "../ids.ts";
 import type { Op } from "../ops.ts";
 import type { EncSim, Sim } from "../rules.ts";
@@ -15,6 +18,22 @@ import { lying } from "./down.ts";
 
 /** How many you carry; one more pushes one out, and you pick which. */
 export const RACK = 3;
+
+/** How many you carry in this game: a deal may hold more. */
+export const rackOf = (game: { readonly content: Pick<Content, "dealRules"> }): number => dealRule(game, "favorsForRelics")?.rack ?? RACK;
+
+/** Whoever comes next where a deal pays favors for relics: one of those who have not come since everybody last had, and who owes you nothing now. He is written down as having come. */
+export function nextToOwe(sim: Sim): FavorId | undefined {
+  const run = sim.state.run;
+  const all = Object.keys(sim.game.content.favors ?? {}) as FavorId[];
+  const come = run.favorsCome ?? [];
+  const round = come.slice(come.length - (come.length % Math.max(1, all.length)));
+  const held = favorsOf(run);
+  const fresh = all.filter((f) => !round.includes(f) && !held.includes(f));
+  const next = drawFrom(run.seed, rngKeys.dealGives("favor", come.length), 0, fresh.length > 0 ? fresh : all.filter((f) => !held.includes(f)), (f) => f);
+  if (next !== undefined) run.favorsCome = [...come, next];
+  return next;
+}
 
 export function favorDef(c: Content, id: FavorId): FavorDef {
   const def = c.favors?.[id];

@@ -140,6 +140,8 @@ export type RunState = {
   relics: RelicId[];
   /** Who owes you one, the oldest first (engine/favors.ts); absent until somebody does. */
   favors?: readonly FavorId[];
+  /** Everybody who has come under a deal that pays favors for relics, in order (engine/favors.ts `nextToOwe`); absent in any other run. */
+  favorsCome?: readonly FavorId[];
   /** Rule 103, in the order they were set. */
   flags: FlagId[];
   /** Open leads on the board, in arrival order. */

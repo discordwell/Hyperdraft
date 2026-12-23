@@ -108,6 +108,21 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   );
 }
 
+/** How many cards are out of the deck for good if the turn ends with this pitch (a deal's own rule). */
+export const goneNow = (m: EncounterModel): number => (m.live ? (m.enc.goneAtEnd ?? []) : []).filter((uid) => m.hand.some((h) => h.uid === uid && !h.staged)).length;
+
+/** That count over END TURN, where the pitch is made up; nothing when nothing would go. */
+export function GoneNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const n = goneNow(props.m);
+  const tip = useTip({ page: "t:deals", title: `The hatchet takes ${n}`, line: "Every card you'd throw away as your turn ends is out of your deck for good. Play it, spend it or keep it in your pocket." }, { reduced: props.reduced });
+  if (n === 0) return null;
+  return (
+    <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
+      The hatchet takes {n}
+    </span>
+  );
+}
+
 /** What one way of ending the case pays, as symbols. */
 function Pay(props: { readonly pay: PayingView; readonly size: number }) {
   const { pay, size } = props;

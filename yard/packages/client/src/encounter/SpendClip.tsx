@@ -39,7 +39,7 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { lostWhy, poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { PaysNow, SaysShort } from "./Says.tsx";
+import { GoneNow, PaysNow, SaysShort, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -320,12 +320,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
+      <GoneNow m={m} reduced={reduced} />
       <PaysNow m={m} reduced={reduced} />
     </>
   );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      <Words text="End without spending? Your hand is discarded." />
+      <Words text={goneNow(m) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
   return (
