@@ -23,11 +23,11 @@ const CSS = `
 .sa-title button{text-transform:none;letter-spacing:normal;font:700 clamp(18px,2.8vh,24px)/1.1 var(--font-display);padding:12px 20px;text-align:left;display:grid;gap:3px;align-content:start;border:1px solid;--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:11px}
 ${plate(".sa-title button")}
 .sa-title button:not(:has(small)){align-content:center}
-.sa-title button small{font:500 14px/1.25 var(--font-body)}
+.sa-title button small{font:500 clamp(14px,1.2vw,16px)/1.25 var(--font-body)}
 .sa-title .sa-first{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark)}
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
 @keyframes sa-leaves{to{opacity:0}}
-.sa-title .sa-say{font-size:15px;min-height:1.35em;max-width:none}
+.sa-title .sa-say{font-size:clamp(15px,1.2vw,16px);min-height:1.35em;max-width:none}
 [data-early] button{opacity:1!important;cursor:pointer}
 [data-early] [data-kept-press]{outline:3px solid var(--game-blue);outline-offset:2px}
 `;

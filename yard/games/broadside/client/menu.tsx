@@ -14,7 +14,7 @@ const CSS = `
 .sa-menu .sa-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sa-menu button{font-size:18px;line-height:1.1;padding:8px 14px;min-height:38px}
 .sa-menu .sa-go button{text-align:left}
-.sa-menu small{font-size:14px;line-height:1.3;color:var(--game-pale)}
+.sa-menu small{font-size:clamp(14px,1.2vw,16px);line-height:1.3;color:var(--game-pale)}
 .sa-menu input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--game-first);cursor:pointer}
 [data-region="drawer-menu"] [data-control="rules"]{display:none}
 [data-region="drawer-menu"]:has(.sa-run) h2{font-size:0!important}[data-region="drawer-menu"]:has(.sa-run) h2::after{content:"Menu";font-size:26px;text-transform:none}
