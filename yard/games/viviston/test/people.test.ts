@@ -111,25 +111,23 @@ describe("pim", () => {
 });
 
 describe("ulla", () => {
-  const o: Board = { hand: ["palm", "palm"], foes: [POST, POST], on: { a0: "f1", a1: "f2" }, people: ["ulla"] };
-  it("keeps the first hand that would slip, for good, and no second one", () => {
+  // A hand with 1 grip slips as the turn ends.
+  const o: Board = { hand: ["palm", "palm", "palm"], foes: [{ ...POST, pull: 5 }, POST], on: { a0: "f1", a1: "f1", a2: "f2" }, people: ["ulla"], deck: Array.from({ length: 9 }, () => "palm") };
+  const grip = (s: State, id: string): number => ask(s).gripOn(id);
+  it("leaves a line where the first hand slipped, and the fresh hand comes all the same", () => {
     const s = end(board(o), 3);
-    expect([held(s, "a0"), s.arms.find((a) => a.id === "a0")?.grip]).toEqual(["f1", 1]);
-    expect(held(s, "a1")).not.toBe("f2");
-    expect(held(end(s, 3), "a0")).toBe("f1");
-    expect(allowed(s, "drop:a0")).toBe(false);
+    expect([s.arms.some((a) => ["a0", "a1", "a2"].includes(a.id)), s.arms.length, grip(s, "f1"), grip(s, "f2")]).toEqual([false, 5, 2, 0]);
+    // It squeezes for the two, and never tires.
+    const hull = (t: State): number => t.foes[0]?.hull ?? 0;
+    expect([hull(s) - hull(end(s)), grip(end(s, 3), "f1")]).toEqual([2, 2]);
   });
-  it("on a Lap keeps two; On the Knee the hand may let go", () => {
-    const on: Board = { hand: ["palm", "palm"], foes: [POST, POST], on: { a1: "f1", a2: "f2" }, turn: 1 };
-    // The Lap has 3 grip too: it is held, so that it stays.
-    const s = end(board({ ...on, hand: ["lap", "palm", "palm", "greatArm"], on: { ...on.on, a0: "qulla", a3: "a0" }, people: ["ulla"] }), 3);
-    expect([held(s, "a1"), held(s, "a2")]).toEqual(["f1", "f2"]);
-    const knee = end(board({ ...on, hand: ["lap+metal", "palm", "palm", "greatArm"], on: { ...on.on, a0: "qulla", a3: "a0" }, people: ["ulla"] }), 3);
-    expect(allowed(knee, "drop:a1")).toBe(true);
+  it("counts the lines with the hands towards the pull, and enough of them hold a ship alone", () => {
+    const with_ = (lines: number, on: Readonly<Record<string, string>>): State => { const s = board({ ...o, hand: ["palm"], on }); (s.foes[0] as { memo: Record<string, number> }).memo = { lines }; return s; };
+    const caught = (s: State): boolean => ask(s).caught(s.foes[0]!);
+    expect([caught(with_(2, {})), caught(with_(2, { a0: "f1" })), caught(with_(6, {}))]).toEqual([false, true, true]);
   });
-  it("does not let it throw what it holds, either: only On the Knee", () => {
-    const throws = (...hand: string[]) => { const n = hand.length - 1; return allowed(end(board({ hand, foes: [{ ...POST, caught: true }, POST], on: { ...(n > 0 ? { a0: "qulla", a1: "a0" } : {}), [`a${n}`]: "f1" }, people: ["ulla"] }), 3), "throw:f1:f2"); };
-    expect([throws("palm"), throws("lap+metal", "greatArm", "palm")]).toEqual([false, true]);
+  it("leaves none for a hand that she opens", () => {
+    expect(grip(end(press(board(o), "drop:a0", "drop:a1")), "f1")).toBe(0);
   });
 });
 
@@ -239,6 +237,16 @@ describe("luis", () => {
     // Once more round, and it has 2 more again.
     expect(end(press(s, "grab:a0:f1"), 5).arms.find((a) => a.id === "a0")?.grip).toBe(7);
     expect(night(press(board(o), "drop:a0")).gone.find((c) => c.id === "a0")?.plus).toBe(0);
+  });
+});
+
+// Given back the next turn, a Hauling Hook had one ship caught for a whole fight (2026-12-23).
+describe.each([["luis", 3], ["usher", 1]] as const)("a Hauling Hook that %s gives back", (who, grip) => {
+  it("is no use for a turn, and then has its full grip", () => {
+    const s = end(board({ hand: ["coatHooks"], foes: [POST], on: { a0: "f1" }, people: [who], deck: Array.from({ length: 9 }, () => "palm") }));
+    const hook = (t: State) => t.arms.find((a) => a.id === "a0");
+    expect([hook(s)?.on, hook(s)?.grip, allowed(s, "grab:a0:f1")]).toEqual([null, grip, false]);
+    expect([hook(end(s))?.grip, allowed(end(s), "grab:a0:f1")]).toEqual([grip, true]);
   });
 });
 

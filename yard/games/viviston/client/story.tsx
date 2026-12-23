@@ -14,6 +14,7 @@ const NEAR: Readonly<Record<string, Near>> = {
   asleep: { is: "dead", id: "picket", wide: 0.24 }, blanketBack: { is: "ship", id: "picket", wide: 0.24 }, afloat: { is: "dead", id: "pigeon", wide: 0.2 },
   tableLaid: { is: "ship", id: "properDistance", wide: 0.34 }, directions: { is: "ship", id: "porter", wide: 0.26 }, fairExchange: { is: "like her", id: "start", wide: 0.36 },
   sister: { is: "person", id: "maud", wide: 0.2 }, maudBack: { is: "person", id: "maud", wide: 0.2 }, wilfBack: { is: "person", id: "wilf", wide: 0.2 },
+  usherAgain: { is: "person", id: "usher", wide: 0.2 }, usherLast: { is: "person", id: "usher", wide: 0.2 },
   toTheRing: { is: "wreck", id: "usualChannels", wide: 0.32 }, toTheRoads: { is: "wreck", id: "properDistance", wide: 0.36 },
 };
 function Beside({ near: { is, id, wide }, w, h, phone }: { readonly near: Near; readonly w: number; readonly h: number; readonly phone: boolean }) {

@@ -309,6 +309,13 @@ export class Fight implements C {
   gripOn(id: string): number {
     let g = 0;
     for (const a of this.s.arms) if (holds(a, id)) g += this.power(a, id);
+    return g + this.moored(id);
+  }
+  /** What holds a foe without a hand. */
+  private moored(id: string): number {
+    const f = this.foe(id);
+    let g = 0;
+    if (f) for (const m of this.crew) g += m.d.on.moors?.(this, null, m.d.n, f) ?? 0;
     return g;
   }
   pullOf(f: SeenFoe): number {
@@ -323,8 +330,8 @@ export class Fight implements C {
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
     if (!yes) {
-      let held = false;
-      let g = 0;
+      let g = this.moored(f.id);
+      let held = g > 0;
       for (const a of this.s.arms) {
         if (!holds(a, f.id)) continue;
         held = true;
@@ -1839,6 +1846,7 @@ export class Fight implements C {
     for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, number>();
     for (const { a, id, g } of jobs) if (holds(a, id)) sums.set(id, (sums.get(id) ?? 0) + this.work(a, id, g));
+    if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) sums.set(f.id, (sums.get(f.id) ?? 0) + g); }
     for (const [id, x] of sums) this.press1(id, x);
   }
 
