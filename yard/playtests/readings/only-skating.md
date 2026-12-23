@@ -1,7 +1,7 @@
-# Only Skating: Hard as it is out since 13:30 UTC on 23 December 2026 (6a1942894, played as 87ad65b9b, which has the same rules), read by 13:52 UTC
+# Only Skating: Hard as it is out since 13:30 UTC on 23 December 2026 (6a1942894, played as 87ad65b9b, which has the same rules), read by 13:51 UTC
 
 - **A strong human should win about one run in four on Hard.** Our strongest test player won 14 of 59 runs, so 15 to 36 in 100. On the build before (c6c737dea) it won 6 of 30.
-- **Lord Alabaster is the wall now.** 52 meetings, 24 runs ended, 36 health a fight; on the build before he ended 3 of 22. Two thirds of what he takes is the bleeding of his marks. With a Bailiff at the door he costs more still, and all the runs that he ended on one blow ended by the Bailiff.
+- **Lord Alabaster is the wall now.** 52 meetings, 24 runs ended, 36 health a fight; on the build before he ended 3 of 22. The bleeding of his marks is the largest part of it, about 20 health a fight. With a Bailiff at the door he costs more still, and all six runs that ended there on one blow from over half health ended by the Bailiff.
 - **The Last Park is won by whoever gets through its first half.** 14 of 28 meetings ended the run. Eight of them ended on The Receiver's very first blow, four before he stood up at all, none on his last two parts.
 - **That first blow is your own Block coming back.** He takes the Block you have left as he stands up and adds about half of it to his reach. So break Velvet with little Block left, or break his Block before you end the turn.
 - **Suet the Cook is right now:** 14 health and 2 of 55 meetings lost, where it was 25 and 3 of 26.
