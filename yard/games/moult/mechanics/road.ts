@@ -267,17 +267,17 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
 }
 
 /**
- * What a thing is worth in health a fight, `n` of it, as measured (tools/events.ts `read`, 2026-12-23: each to about 0.5).
+ * What a thing is worth in health a fight, `n` of it, as measured (tools/events.ts `read`, 2026-12-23: 1000 fights each, to about 0.3).
  * Room in her shell is worth next to nothing to somebody who climbs out of it. Nobody a page is drawn for reads this.
  */
 const EACH: Readonly<Record<Effect, (n: number) => number>> = {
-  wears: (n) => (n < 0 ? 0.34 * n : Math.min(0.3 * n, 1.2 + 0.1 * n)), holds: (n) => (n < 0 ? 0.2 : 0.02) * n, limb: (n) => 1.2 * n, might: (n) => 1.4 * n,
-  stands: (n) => 1.3 * Math.sqrt(n), foesWear: (n) => 0.25 * n, foesMight: (n) => 2.4 * n, foesCracked: (n) => 1.15 * n, foesLeaking: (n) => 0.35 * n,
+  wears: (n) => (n < 0 ? 0.41 * n : Math.min(0.33 * n, 1 + 0.17 * n)), holds: (n) => (n < 0 ? 0.21 : 0.04) * n, limb: (n) => 1.45 * n, might: (n) => 1.9 * n,
+  stands: (n) => 1.3 * Math.sqrt(n), foesWear: (n) => 0.21 * n, foesMight: (n) => 2.2 * n, foesCracked: (n) => 1.1 * n, foesLeaking: (n) => 0.27 * n,
 };
-/** And of what stays in the deck or on her: an upgrade tells most while the deck is small. A coin: a relic is about 1.8 a fight for 170, a card 1.2 for 60. */
+/** And of what stays in the deck or on her: an upgrade is worth 1.9 while the deck is small, in the first act, and 0.4 after. A coin: a relic is about 1.8 a fight for 170, a card 1.2 for 60. */
 const STAYS = { better: [1, 0.45, 0.3], common: 0.3, uncommon: 0.6, rare: 0.9, without: 0.4, relic: 1.7, coin: 0.014 } as const;
 /** A bad card a fight, and at most, for a shop takes it out. */
-const BAD: Readonly<Record<string, readonly [number, number]>> = { grit_in: [1.5, 13], grub_in: [7.9, 24] };
+const BAD: Readonly<Record<string, readonly [number, number]>> = { grit_in: [1.6, 13], grub_in: [8, 24] };
 /** The fights a run still comes to, about: six an act. */
 function ahead(run: RunState, row = run.map === undefined ? 0 : (stopAt(run.map)?.row ?? 0)): number {
   return (3 - run.act) * 6 + Math.max(0, 14 - row) * 0.42;
@@ -309,7 +309,7 @@ function worth(run: RunState, x: Cost | Gain, cost: boolean): number {
   // What she gains of it she has at once; what she loses, only when she is next whole.
   if ("most" in x) return x.most * ((cost ? 0.6 : 1) + 0.06 * left);
   if ("better" in x || "betterCard" in x) return STAYS.better[run.act - 1]! * ("better" in x ? x.better : 1) * left;
-  if ("curse" in x) { const [each, most] = BAD[x.curse] ?? [1.5, 13]; return Math.min(each * left, most); }
+  if ("curse" in x) { const [each, most] = BAD[x.curse] ?? [1.6, 13]; return Math.min(each * left, most); }
   if ("card" in x || "without" in x) return STAYS.without * left;
   if ("draft" in x) return STAYS[x.draft] * left;
   if ("relic" in x || "find" in x) return STAYS.relic * left;

@@ -76,7 +76,7 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Eat, and put it on her bill", pays: [], gets: [{ health: 10 }], after: "You sign for it. The landlord holds it up against hers, and says yours is close." },
       { label: "Get as far as the landing", pays: [{ health: 16 }], gets: [{ find: "relic" }], after: "The man on the landing was asleep, and then he wasn’t. This was outside her door, to be cleaned." },
-      { label: "Wrestle the room for money", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 60 }], after: "Nobody in there had seen an arm come off before. They paid up." },
+      { label: "Wrestle the room for money", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 70 }], after: "Nobody in there had seen an arm come off before. They paid up." },
     ],
   },
   // Whoever has cast lies soft for three days, and the door is all there is between him and everybody.
@@ -148,7 +148,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }], after: "It still fits. “You’ll have to get up now,” she says. “There’s people waiting.”" },
-      { label: "Look at the lock for some time", pays: [{ wears: 5, lasts: 3 }], gets: [{ might: 2, lasts: 3 }], after: "“It’s a good lock,” she says. “Nobody’s ever broken it.”" },
+      { label: "Look at the lock for some time", pays: [{ wears: 6, lasts: 3 }], gets: [{ might: 2, lasts: 3 }], after: "“It’s a good lock,” she says. “Nobody’s ever broken it.”" },
     ],
   },
   {
@@ -159,7 +159,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Eat what’s put in front of you", pays: [{ curse: "grit_in" }], gets: [{ health: 32 }], after: "There’s a ring in it. The waiter asks if you’d like that wrapped." },
-      { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 125 }], after: "It’s on the bill of fare before you’re out of the door. It’s dearer than the knight." },
+      { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: 5 }], gets: [{ gold: 150 }], after: "It’s on the bill of fare before you’re out of the door. It’s dearer than the knight." },
       { label: "Go through the kitchen", pays: [{ health: 8 }], gets: [{ find: "relic" }], after: "The cook took you for the order. This was on the shelf over the pans." },
     ],
   },
@@ -216,8 +216,8 @@ export const EVENTS: readonly EventDef[] = [
       "“It’s a left. One owner. He’d only just got it how he liked it.” It is a foot longer than yours. “You’d lean,” he says. “People lean.”",
     ],
     choices: [
-      { label: "Have it put on", pays: [{ most: 6 }], gets: [{ might: 1, lasts: "run" }], after: "“It’ll want to do things its own way at first,” he says. “Let it.”" },
-      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 130 }], after: "“I’ve a man waiting for these,” he says. “Well. He’s lying down.”" },
+      { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }], after: "“It’ll want to do things its own way at first,” he says. “Let it.”" },
+      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 150 }], after: "“I’ve a man waiting for these,” he says. “Well. He’s lying down.”" },
       { label: "Have him look at the rest of you", pays: [{ gold: 70 }], gets: [{ health: 28 }], after: "“You’ve a very good heart,” he says. “If you ever wanted to.”" },
     ],
   },
@@ -241,7 +241,7 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: 5 }], after: "Six hundred people put their left up. They think it’s the salute." },
       { label: "Sign two hundred round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 80 }], after: "Nobody brings one back. By the end your own G is going." },
-      { label: "Say that it’s you", pays: [{ health: 7 }], gets: [{ might: 2, lasts: 4 }], after: "“There’s always one,” says a man, and hits you with his hat. The others hadn’t brought hats." },
+      { label: "Say that it’s you", pays: [{ health: 8 }], gets: [{ might: 2, lasts: 3 }], after: "“There’s always one,” says a man, and hits you with his hat. The others hadn’t brought hats." },
     ],
   },
   {
@@ -265,7 +265,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Be Sir Lambert, and have his dinner", pays: [{ most: 6 }], gets: [{ health: 34 }], after: "Two people at the table ask after your leg. Nobody asks if you’re him." },
-      { label: "Sell Sir Lambert’s place", pays: [{ curse: "grit_in" }], gets: [{ gold: 190 }], after: "Sir Lambert turns up while you’re counting it." },
+      { label: "Sell Sir Lambert’s place", pays: [{ health: 3 }], gets: [{ gold: 190 }], after: "Sir Lambert turns up while you’re counting it." },
       { label: "Write yourself in above her", pays: [{ foesMight: 1, lasts: 2 }], gets: [{ might: 2, lasts: 5 }], after: "“I’ve two of her now,” says the clerk. “They’ll want to see both.”" },
     ],
   },
@@ -290,7 +290,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
     choices: [
       { label: "Have a bucket down your own", pays: [{ wears: 6, lasts: 5 }], gets: [{ might: 2, lasts: 5 }], after: "You see what he means about the King. You don’t say anything either." },
-      { label: "Carry one off with you", pays: [{ holds: 6, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“I’ll need the bucket back,” he says. “They’re the King’s.”" },
+      { label: "Carry one off with you", pays: [{ holds: 4, lasts: 5 }], gets: [{ foesCracked: 2, lasts: 4 }], after: "“I’ll need the bucket back,” he says. “They’re the King’s.”" },
     ],
   },
   {
@@ -300,7 +300,7 @@ export const EVENTS: readonly EventDef[] = [
       "“It’s the biggest there’s ever been, and I’ve five carts.”",
     ],
     choices: [
-      { label: "Show him where it will split, and be paid in plate", pays: [{ health: 5 }], gets: [{ wears: 10, lasts: "run" }], after: "The King moved while you were up there. Pask had his chalk on the place already." },
+      { label: "Show him where it will split, and be paid in plate", pays: [{ health: 6 }], gets: [{ wears: 10, lasts: "run" }], after: "The King moved while you were up there. Pask had his chalk on the place already." },
       { label: "Sell him two of yours now, for Saturday", pays: [{ limb: 2, lasts: 1 }], gets: [{ find: "relic" }], after: "“Saturday, then,” he says. He has put string round them." },
     ],
   },
