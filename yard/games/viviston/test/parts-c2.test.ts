@@ -189,13 +189,13 @@ describe("Paperweight", () => {
 });
 
 describe("Quick Spur", () => {
-  it("squeezes a ship three times as it grabs it and three times as the turn ends, and catches it once", () => {
+  it("squeezes a ship twice as it grabs it and three times as the turn ends, and catches it once", () => {
     const s = press(board({ hand: ["politeCough:2"], foes: [{ pull: 3 }] }), "grab:a0:f1");
-    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 94]);
+    expect([caught(s, "f1"), hull(s, "f1")]).toEqual([false, 96]);
     const t = press(s, "end");
-    expect(hull(t, "f1")).toBe(88);
+    expect(hull(t, "f1")).toBe(90);
     // The next turn it only goes on holding.
-    expect(hull(press(t, "end"), "f1")).toBe(88 - 3);
+    expect(hull(press(t, "end"), "f1")).toBe(90 - 3);
   });
   it("on a container it does nothing at once", () => {
     const s = press(board({ hand: ["politeCough"], foes: [{}], crates: 1 }), "grab:a0:c0");
