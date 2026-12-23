@@ -48,6 +48,8 @@ export type TakeOutWords = {
   readonly take: string;
   /** Under the ask while some card stays in, for a game that says it at rest: "Greyed cards stay in." Each says why on its own. */
   readonly stays?: string;
+  /** Under the ask at rest, whatever the cards: which of the deck's are not among them, and why. */
+  readonly under?: string;
 };
 
 /**
@@ -168,7 +170,7 @@ export function TakeOut(props: {
   const grown = wide ? 1 : Math.max(1, Math.min(at.grown, room / (tall + TAG_OVER)));
   // On a phone what comes of the one picked stands in the ask's row, which is wide enough for a sentence.
   const comes = going?.says?.gone ?? "";
-  const stays = phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : null;
+  const stays = phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
   const ask = (
     <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
       <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>

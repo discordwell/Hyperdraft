@@ -60,6 +60,8 @@ describe("his runs, remembered", () => {
     for (const [size, form] of SIZES) {
       const m = draw(store, size, form);
       expect(m).toContain("Your 3 in a row ends here. Best 5.");
+      // Regression (a player's three runs, 2026-12-23): the ticks and crosses stood there with no word of what they were.
+      expect(m).toMatch(/data-region="last-runs"[^>]*><span[^>]*>Last runs</);
       expect(m).toContain(`aria-label="${run.by} beat you"`);
       expect(m).toMatch(new RegExp(`data-control="again"[^>]*>(?:<[^>]+>)*${AGAIN}(?:<!-- -->)?, on (?:<!-- -->)?Hard`));
       for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);

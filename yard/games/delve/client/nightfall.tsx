@@ -17,6 +17,7 @@ import { PaneFace } from "./bunk.tsx";
 import type { RaisedCard, SpentNight } from "./bunk.tsx";
 import { useLively } from "./lively.ts";
 import { nextFace } from "./peek.tsx";
+import { useReplayed } from "./replayed.ts";
 import { INK } from "./skin.tsx";
 import type { Rooms } from "./skin/bunkhouse.ts";
 import { NightScene, nightPlaces } from "./skin/nights.ts";
@@ -32,26 +33,6 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 export const GOES: CSSProperties = { opacity: "var(--night-goes, 1)", pointerEvents: "none" };
 /** What comes up with the morning on the page after, the `k`th of them. */
 export const rises = (k: number): CSSProperties => ({ opacity: `calc(var(--day, 9) * 4 - ${k})`, translate: `0 calc(max(0, 1 + ${k} - var(--day, 9) * 4) * 14px)` });
-
-/** Calls `draw` on every frame of the night's replay with how far it is, in ms at Normal; null: never. */
-export function useNight(draw: ((t: number) => void) | null): void {
-  const { clock, replayer } = useStore();
-  const latest = useRef(draw);
-  latest.current = draw;
-  const runs = draw !== null;
-  useLayoutEffect(() => {
-    if (!runs) return;
-    let on = true;
-    const frame = (): boolean => {
-      const p = replayer.progress();
-      if (on && p !== null) latest.current?.(p.t / Math.max(p.factor, 0.01));
-      return on;
-    };
-    frame();
-    clock.loop(frame);
-    return () => void (on = false);
-  }, [clock, replayer, runs]);
-}
 
 /** How much of her health is back `t` into a night asleep, 0 to 1. */
 export const mended = (t: number): number => both(clamp((t - NIGHT.sleep.mends) / 720));
@@ -76,7 +57,7 @@ export function NightPasses(props: Passes) {
   const dark = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<NightScene | null>(null);
   const form = useForm();
   const n = burns?.n ?? 0;
-  useNight((t) => {
+  useReplayed((t) => {
     const el = canvas.current!;
     pageOf(el)?.style.setProperty("--night-goes", String(1 - clamp(t / 180)));
     dark.current!.style.opacity = String(both(clamp((t - NIGHT[on].dark) / DUSK)));
@@ -128,7 +109,7 @@ function OnAnvil(props: Passes & { readonly raises: RaisedCard }) {
   const uid = raises.card.uid as unknown as number;
   const { anvil } = placesOn(props), small = cardScale(page);
   const { by, blows, ends } = NIGHT.sit, last = blows[2];
-  useNight((t) => {
+  useReplayed((t) => {
     const down = clamp((t - by + 130) / 130), s = t - last;
     el.current!.style.opacity = String(down);
     was.current!.style.visibility = s < 0 ? "visible" : "hidden";
@@ -166,7 +147,7 @@ function OnFire(props: Passes & { readonly card: CardView; readonly k: number; r
   const uid = card.uid as unknown as number;
   const { hand, fire } = placesOn(props), small = cardScale(page);
   const { lets, catches, next } = NIGHT.burn, late = k * next, fan = k - (n - 1) / 2;
-  useNight((t) => {
+  useReplayed((t) => {
     const u = clamp((t - lets - late) / (catches - lets)), s = clamp((t - catches - late) / BURNS), gone = 100 * s;
     el.current!.style.opacity = t < lets + late || s >= 1 ? "0" : "1";
     const size = small * mix(0.45, 1, u), foot = fire.y + CARD.h * small * 0.12;

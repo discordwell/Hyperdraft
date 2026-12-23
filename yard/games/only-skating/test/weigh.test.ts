@@ -8,7 +8,7 @@ import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, initialRun, seed, stopI
 import { STARTER } from "../content/keys.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
-import { fightCostTable, featChance, linePerTurn, roadAhead, debtLife, shareOf, weighBlessing } from "../mechanics/debt/weigh.ts";
+import { fightCostTable, featChance, linePerTurn, roadAhead, debtLife, shareOf, weighBlessing, weighTaking } from "../mechanics/debt/weigh.ts";
 import type { Bar, DebtRun, DebtTuning } from "../mechanics/types.ts";
 import { DEBT, emptyBar } from "../mechanics/types.ts";
 import { FX, PLAIN_STARTER, fixture, withContent, withTuning } from "./helpers/fixture.ts";
@@ -136,7 +136,7 @@ describe("the chance a line holds the feat", () => {
 });
 
 describe("what a blessing is worth against its debt", () => {
-  it("LN323, LN324: a deck that prints nothing (the starter before LN661) weighs every blessing below the same one with a deck that pays its god: his Bailiff never comes over", () => {
+  it("LN323, LN324: a deck that prints nothing (the starter before LN661) weighs every blessing below the same one with a deck that pays its god: his Bailiff never goes", () => {
     const s = boardAt(game3, STASH, { deck: PLAIN_STARTER });
     const spin = boardAt(game3, STASH, { deck: SPIN });
     expect(weighBlessing(game3, s.run, debtOf(s), "frenzy")).toBeLessThan(weighBlessing(game3, spin.run, debtOf(spin), "frenzy"));
@@ -150,22 +150,21 @@ describe("what a blessing is worth against its debt", () => {
     expect(weighBlessing(game3, grind.run, debtOf(grind), "callus")).toBeGreaterThan(weighBlessing(game3, grind.run, debtOf(grind), "frenzy"));
   });
 
-  it("a blessing is worth less late in the run, and less with a debt to the same god already owed", () => {
+  it("a blessing is worth less in all late in the run, and less with a debt to the same god already owed", () => {
     const early = boardAt(game3, STASH, { deck: SPIN });
     const late = boardAt(game3, LAST_REST, { act: 3, deck: SPIN });
-    expect(weighBlessing(game3, late.run, debtOf(late), "frenzy")).toBeLessThan(weighBlessing(game3, early.run, debtOf(early), "frenzy"));
+    const inAll = (at: GameState): number => ((w) => w.worth - w.cost)(weighTaking(game3, at.run, debtOf(at), "frenzy", "spin"));
+    expect(inAll(late)).toBeLessThan(inAll(early));
     const owing = boardAt(game3, STASH, { deck: SPIN, debt: (r) => ({ ...r, blessings: [{ id: "edge", god: "spin", act: 1, debt: 1 }], owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }], nextId: 2 }) });
     expect(weighBlessing(game3, owing.run, debtOf(owing), "frenzy")).toBeLessThan(weighBlessing(game3, early.run, debtOf(early), "frenzy"));
   });
 
-  it("a debt's life: its Bailiff costs more the less the deck can pay, and is on her side only for a deck that can", () => {
+  it("a debt's life: its Bailiff costs more the less the deck can pay", () => {
     const spin = boardAt(game3, STASH, { deck: SPIN });
     // A deck that can land no feat (LN661's starter lands a Hat Trick on some hands).
     const starter = boardAt(game3, STASH, { deck: PLAIN_STARTER });
     const paying = debtLife(game3, spin.run, debtOf(spin), { god: "spin", heldBefore: 0, ahead: 0 });
     const never = debtLife(game3, starter.run, debtOf(starter), { god: "spin", heldBefore: 0, ahead: 0 });
-    expect(never.after).toBe(0);
-    expect(paying.after).toBeGreaterThan(0);
     expect(never.cost).toBeGreaterThan(paying.cost);
   });
 

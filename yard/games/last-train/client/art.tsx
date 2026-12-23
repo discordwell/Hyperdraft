@@ -29,7 +29,8 @@ import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
-import { gaitOf } from "./rail/ride.ts";
+import MIDDLES from "./middles.json" with { type: "json" };
+import { gaitOf, mirrored } from "./rail/ride.ts";
 import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -386,19 +387,15 @@ export function standInKind(key: string): StandInKind {
 
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
-/**
- * Which way the foes who stand ahead of the train are painted facing: each is drawn facing Daisy from where it stands
- * (layout.tsx `NEAR`), left for right where that is the other way. Regression (2026-12-22): the Yard Bull swung with his
- * back to the train, and a Slag Ladle poured away from it.
- */
-const PAINTED: Readonly<Record<string, "left" | "right">> = { yard_bull: "left", rail_gang: "left", tie_burner: "left", town_model: "left", slag_ladle: "right" };
-
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
-  drawnFacing: (key) => PAINTED[figureId(key) ?? ""] ?? null,
+  // A foe ahead of the train is drawn facing Daisy from where it stands (layout.tsx `NEAR`): the painter's picture is turned
+  // round as it is taken in, or the stage turns it. Regression (2026-12-22): the Yard Bull swung with his back to the train.
+  drawnFacing: (key) => (mirrored(figureId(key) ?? "") ? "left" : null),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
