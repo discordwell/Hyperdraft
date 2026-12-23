@@ -443,6 +443,8 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     }
     if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
     const { x, y } = s.marks.get(eyeMark(a.id)) ?? eyeOn(a);
+    // A ghost of the ink has its own (skin-cloud.ts `ghost`), and does not roll over.
+    if (gone > 0.05 && inInk(a)) continue;
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
     else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
