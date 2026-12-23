@@ -205,6 +205,8 @@ export class Scene {
   /** Everything stands still but by its own tweens: motion off, or a frozen page. */
   calm = false;
   clock = 0;
+  /** From when on Maren is where she stays in this hunt: she comes down into it first (`dive`). */
+  arrives = 0;
   readonly actors = new Map<FigureId, Actor>();
   readonly lanes = new Map<StrikeRef, LaneNow>();
   readonly ropes = new Map<number, Rope>();
@@ -620,6 +622,7 @@ export class Scene {
 
   /** A hunt begins, everyone in their places: she comes down into it from the water above, and who hunts her in from the open. */
   dive(): void {
+    this.arrives = this.clock + 0.55;
     const slows = (t: number): number => 1 - (1 - t) ** 3;
     const her = this.actor(FIG.hero);
     const foe = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
