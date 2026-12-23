@@ -25,7 +25,7 @@ Later, when this stands: at half her hull a great ship loses the bay that was hi
 ## Who he is
 
 A captain is five things: **a hull, a deck, parts, a temper, how far he looks.** The temper is weights and not a script: one wants to ram, one never closes and lets flights work, one saves torpedoes until all of them arrive in the same turn, one shows only his armor and shoots at long range, one hunts the ships that are out. His name says it. Hard is a captain who looks as far ahead as a good player does; on Regular he looks one turn.
-The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in a sentence what each wants of her, and his hull is in `tuning.mjs`. Act 1: Headlong, Long Fuse, Full Side, Interceptor, Held Fire, Sealed, Ambush, and The Carrier at its end. Act 2: Mine Belt, Close Escort, Long Range, Boarder, In and Out, Spearhead, and The Salvo. Act 3: Twice Over, Dead Stop, Blind Side, One Pass, Closing In, and The Other One.
+The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in a sentence what each wants of her, and his hull is in `tuning.mjs`. Act 1: Headlong, Long Fuse, Full Side, Interceptor, Held Fire, Sealed, Ambush, and The Carrier at its end. Act 2: Mine Belt, Close Escort, Long Range, Boarder, In and Out, Spearhead, and The Salvo. Act 3: Twice Over, Dead Stop, Blind Side, Second Pass, Closing In, and The Other One.
 
 **One knows him by how he moves** (the lead, 23 December). Until that day nearly all of them came down the lane beside hers for three turns and differed by their cards. Now each has three things that show at once, whatever he draws:
 - a **wish** (`wish` in his temper, `play/grid/players/wishes.mjs`): his bow looks at her, he lies across her way, his flights stay home. It is worth so many tenths of a hull to him and is never an order: where a move costs him more than that he leaves it.
@@ -65,7 +65,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Twice Over | Keeps all of them with him until they go together | Swing toward him, at the bays | 5.4, 2.4, 7.9 |
 | Dead Stop | Crosses her way slowly, side to her | Swing away and pass behind him | 3.4, 4.3, 1.4 |
 | Blind Side | Behind her from the start | Swing, away rather than toward | 3.1, 3.4, 2.3 |
-| One Pass | Faster every turn, past her on turn four | Straight on: he goes by, and swinging only keeps her before his guns | 0.7, 6.3, 3.7 |
+| Second Pass | Faster every turn, past her on turn four | Straight on: he goes by, and swinging only keeps her before his guns | 0.7, 6.3, 3.7 |
 | Closing In | Comes nearer every turn, Bow Thrusters on turn three | Swing, either way, before the mines lie there | 4.7, 2.0, 2.3 |
 | The Other One | Comes for her side with all she refused | No swing helps on turn one: look at what he carries | 5.1, 5.9, 6.9 |
 
@@ -95,7 +95,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Twice Over | 10 | 11.7, 13, 1 | 5.6, 3, 0 |
 | Dead Stop | 16 | 7.6, 3, 11 | 3.4, 1, 1 |
 | Blind Side | 16 | 10.4, 9, 2 | 3.6, 0, 0 |
-| One Pass | 16 | 6.6, 2, 3 | 4.3, 1, 0 |
+| Second Pass | 16 | 6.6, 2, 3 | 4.3, 1, 0 |
 | Closing In | 13 | 6.8, 4, 8 | 3.5, 1, 0 |
 | The Other One | 16 | 11.5, 13, 0 | 4.9, 1, 0 |
 
