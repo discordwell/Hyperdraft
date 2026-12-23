@@ -27,7 +27,7 @@ export const CAPTAINS = [[
     asks: 'He begins beside you and goes your way. Never lie beside three loaded guns: lie before him, behind him, or beside him while they are empty.',
     deck: [...n(4, 'gun'), ...n(2, 'close', 'corvette', 'torpedo'), ...n(1, 'grapple', 'tug')] },
   { id: 'interceptor', name: 'Interceptor', hull: 10, parts: ['patrol'], temper: like('hunter', { wish: { home: 24 } }), far: 2, at: [20, -9, 2], rubble: [...rock(7, -5), ...rock(12, 2)],
-    ...comes(7, like('hunter', { near: 4, pull: 3, care: 7, bite: 14, hunt: 1, ships: 1, nerve: 0.6 })),
+    ...comes(5, like('hunter', { near: 4, pull: 3, care: 7, bite: 14, hunt: 1, ships: 1, nerve: 0.6 })),
     asks: 'His flights stay home until a Torpedo of yours runs. What goes out one by one is lost: send all of it at once, or use guns.',
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'decoy'] },
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 0.6, guns: 4, stern: 12, bow: 0, wish: { slow: 12, beyond: 8, closed: 8 } }), far: 2, at: [14, 5, 3], rubble: [...rock(8, 5), ...rock(11, -7)],
@@ -37,7 +37,7 @@ export const CAPTAINS = [[
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 4, pull: 4, care: 9, guns: 2, stern: 14, bow: 0, nerve: 0.3, wish: { closed: 14, along: 10, fresh: 30 } }), far: 2, at: [18, 0, 2], rubble: [...rock(9, -6), ...rock(9, 5)],
     ...comes(5, like('ram', { near: 3, pull: 5, care: 5, bite: 13, guns: 3, bow: 0, wish: { meet: 24, fresh: 30 } })),
     asks: 'He comes bow on, and once his bow is worn he turns a long side to you. Behind Seal the Bays his bow does not wear and nothing leaves his bays: save what is strong for the turn after.',
-    deck: [...n(2, 'seal', 'close', 'gun', 'torpedo', 'grapple'), ...n(3, 'corvette')] /* three Seal the Bays among twelve, and he was sealed in every turn */ },
+    deck: [...n(2, 'seal', 'close', 'gun', 'grapple'), ...n(3, 'corvette'), ...n(1, 'torpedo', 'fighters')] /* three Seal the Bays among twelve, and he was sealed in every turn */ },
   { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 8, pull: 0.6, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, ...comes(5, like('ram', { near: 4, pull: 4, care: 6, bite: 12, ram: 30, wish: { meet: 14, facing: 8 } }), 8), far: 2, at: [11, -9, 1], rubble: [...rock(4, -5), ...rock(8, -5), ...rock(12, -5)], // he went along beside her behind his rubble and got away in 13 of 14 matches
     asks: 'He waits behind rubble with mines before it, and comes out as you go by. Keep straight on: he has to come out to you.',
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },

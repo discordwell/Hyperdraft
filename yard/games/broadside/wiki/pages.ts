@@ -37,7 +37,7 @@ const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => pag
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. Hits for ${f.hits}. ${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id);
-  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.stays ? ["He holds the end of the act and does not get away."] : [])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.stays ? ["He holds the end of the act and does not get away."] : [])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** Every page, in the order it stands on its shelf. */
