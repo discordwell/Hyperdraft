@@ -37,6 +37,7 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { DEEP_CELLS } from "./skin/brush.ts";
 import { BAR_H } from "./table.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
@@ -87,6 +88,8 @@ export const INKS = {
    * (G1 r2, 2026-12-17; art.outline).
    */
   shade: `${PALETTE.ink}4D`,
+  /** What is still to come on the progress bar: the dark the hand lies on, so that only the filled part speaks. */
+  coming: DEEP_CELLS.deep,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------
@@ -468,7 +471,7 @@ export function Timeline(props: { readonly share: number; readonly width: number
   const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
   return (
     <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
-      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.line }} />}
+      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.coming }} />}
       <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
       {Array.from({ length: parts - 1 }, (_, i) => (

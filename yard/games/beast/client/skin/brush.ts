@@ -1,5 +1,8 @@
 // The hand that paints the places: the strokes the walls (world.ts) and the things that stand before them
-// (low-security.tsx, machine.tsx) are made of, and the inks of the Deep Cells. Plain 2D canvas, no three.
+// (low-security.tsx, machine.tsx) are made of, and the places' inks. Plain 2D canvas, no three.
+
+import type { CSSProperties } from "react";
+import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
 
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
@@ -8,6 +11,28 @@ type At = readonly [x: number, y: number];
 
 /** The Deep Cells: their dark, their steel, their lamps and their warning paint. */
 export const DEEP_CELLS: Inks = { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e" };
+
+/** The three floors' inks, by act, and the name over each one's door. */
+export const PLACES = [
+  { ...DEEP_CELLS, label: "DEEP CELLS" },
+  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
+  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+] as const;
+
+/** A place's inks, by its backdrop's name. */
+export const placeInks = (backdrop: string): (typeof PLACES)[number] => (/yard|a3|act.?3/i.test(backdrop) ? PLACES[2] : /office|a2|act.?2/i.test(backdrop) ? PLACES[1] : PLACES[0]);
+
+/**
+ * A place's floor going on into the dark under what a page writes there: its colour where the picture of it ends, and at
+ * the window's foot. The place's own dark with a little of its lamps in it; the room he steps into has its own floor's.
+ */
+export function floorOf(backdrop: string): { readonly near: string; readonly far: string } {
+  const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : placeInks(backdrop);
+  return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
+}
+
+/** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : placeInks(backdrop).light });
 
 export function brush(paint: Pen, inks: Inks) {
   const { deep, signal } = inks;

@@ -626,8 +626,8 @@ const terminal: Build = ({ body, joint, move, turn, wears, mood }) => {
   head.ball(cream,-1,-7.7,16.7,1.1);
   const mouth = joint(head,-13.6,-8.4,3.7);
   mouth.rotation.y = -.95;
-  mouth.ball(0x7b2736,0,0,0,2.7,2.5,1.1);
-  mouth.ball(0xff8f86,0,-1.2,.45,1.5,.9,.8);
+  mouth.ball(0x7b2736,0,0,0,3.3,3.6,1.3);
+  mouth.ball(0xff8f86,0,-1.9,.55,1.9,1.2,.9);
   const strand = joint(head,-11,11,10);
   taper(strand,hair,[2,2.2,1.5,.9,0],[0,0,0],[-1,-5,2],[1,-11,3],[3,-16,3],[1.5,-21,1]);
   const tail = joint(head, 15, -6, -1);

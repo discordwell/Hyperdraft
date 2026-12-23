@@ -340,13 +340,13 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       s.stepNear += .7 * sin(gone * PI); s.stepFar -= .7 * sin(gone * PI);
     }
     // A jolt as it lands.
-    if (o > 0 && o < .3) spot.x += .018 * sin(o * 120) * (1 - o / .3);
+    if (o > 0 && o < .3 && motion.lies !== true) spot.x += .018 * sin(o * 120) * (1 - o / .3);
     // His hair swings on behind the way he goes.
     const speed = clamp((spot.x - before) * 6, -.8, .8);
     before = spot.x;
     swing = mix(swing, speed, .45);
     stand(s, spot);
-    const rested = waits ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
+    const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);

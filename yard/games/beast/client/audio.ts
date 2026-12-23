@@ -77,6 +77,12 @@ function turnSound(from: string, to: string, lost = false): SoundAsk | null {
   return move === null || move === "leaf" ? null : TURN_SOUND[move];
 }
 
+/** The door that wins the fight has shut on what was left of it, in the step that is playing. */
+const lastShut = (m: Model): boolean => {
+  const was = m.won?.shown?.screen;
+  return was?.view === "encounter" && (m.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
+};
+
 /** The bed of SCP-3125's field, under the last fight's while its part stands (2026-12-23). */
 export const FIELD = "field";
 /**
@@ -125,8 +131,9 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
-    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears.
-    hush: (_page, _obs, m) => (m !== null && closing(m) !== null ? 80 : 0),
+    // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
+    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23).
+    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? 20 : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;
