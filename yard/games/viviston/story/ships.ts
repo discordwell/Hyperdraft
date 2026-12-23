@@ -135,7 +135,7 @@ export const SHIPS = {
   monitor: {
     name: "Eclipse", act: 3,
     looks: "One square slab on rails, and a bright mirror a long way behind it.",
-    does: "Shades the city: every third turn a light goes out.",
+    does: "Shades the city: every third turn a light goes out, caught or not.",
     asks: "Whose trouble is it?",
     parts: ["longNose", "bigLoudOne", "churchOrgan"],
   },
@@ -149,7 +149,7 @@ export const SHIPS = {
   relief: {
     name: "Successor", act: 3,
     looks: "A smooth block with one empty frame where a weapon would be. It keeps its distance and waits.",
-    does: "Waits. When another ship breaks, it does that one's job from then on.",
+    does: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
     asks: "What order do you do them in?",
     parts: ["oneWithButtons", "niceGun", "captainsChair"],
   },
@@ -177,7 +177,7 @@ export const SHIPS = {
   duellist: {
     name: "Champion", act: 3,
     looks: "A narrow keep with one long lance, held level.",
-    does: "Lets one hand near it a turn, to take hold or to throw, caught or not.",
+    does: "Lets one hand near it a turn, to take hold or to throw, caught or not. Once only Champions are left, they leave a turn later.",
     asks: "How much can one hand do?",
     parts: ["niceGun", "sundayBest", "goodSilver"],
   },

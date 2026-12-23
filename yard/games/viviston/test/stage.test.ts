@@ -472,8 +472,8 @@ async function lies(stage: Stage, s: object): Promise<void> {
   for (let i = 1; i < 5; i++) frame?.(i * 16);
 }
 
-test("the turn a light is due has a sign at the ship and a number in the bar, until the ship is caught", async () => {
-  const at = (turn: number, on: Readonly<Record<string, string>> = {}) => board({ hand: ["palm:30"], foes: ["monitor"], turn, lights: 13, on }), stage = up();
+test("the turn a light is due has a sign at the ship and a number in the bar, though the ship is caught, until it breaks", async () => {
+  const at = (turn: number, on: Readonly<Record<string, string>> = {}, grip = 30) => board({ hand: [`palm:${grip}`], foes: ["monitor"], turn, lights: 13, on }), stage = up();
   let s = at(1);
   for (let turn = 1; turn <= 3; turn++) {
     await lies(stage, s);
@@ -481,10 +481,10 @@ test("the turn a light is due has a sign at the ship and a number in the bar, un
     expect(bar).toMatchObject({ now: { lights: 13 }, goes: turn === 3 ? { lights: 12 } : {} });
     if (turn < 3) s = step(K, s, "end").state;
   }
-  const held = keys(K, s).find((k) => /^grab:.*:f1$/.test(k)) as string;
-  await lies(stage, step(K, s, held).state);
-  expect(written.some((q) => q.s.startsWith("Puts out"))).toBe(false);
-  expect(bar?.goes.lights).toBeUndefined();
+  for (const [grip, goes] of [[30, true], [90, false]] as const) {
+    await lies(stage, at(3, { a0: "f1" }, grip));
+    expect([grip, written.some((q) => q.s.startsWith("Puts out")), bar?.goes.lights]).toEqual([grip, goes, goes ? 12 : undefined]);
+  }
   stage.dispose();
 });
 
@@ -855,7 +855,7 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
     for (const t of gone) quiet.add(t);
   }
   stage.dispose();
-  for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call", "light"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
+  for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
 }, 240_000);
 
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {

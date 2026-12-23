@@ -1887,6 +1887,8 @@ export class Fight implements C {
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
     if (s.over !== null || this.lost()) return;
+    // The last of them has left: there is no turn after that with nobody in it.
+    if (this.isWon()) return this.won();
     this.workAll("late");
     this.together(() => this.all("foesDone"));
     if (s.over !== null) return;
