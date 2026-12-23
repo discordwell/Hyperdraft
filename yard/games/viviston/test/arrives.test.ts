@@ -46,6 +46,6 @@ it("it comes to the place that was kept for it, also where a ship before it is b
 
 it("whoever is still to come says who it is, what it will do and when", () => {
   const s = meet(["greaser", "tagalong"], 3), of = (x: State): string => { const { title, words, now } = tell(K, x, "late1"); return [title, words, now].join(" | "); };
-  expect(of(s)).toMatch(/^tagalong \| Out of reach until.* \| Comes in 2 turns\. Strikes for \d+, nobody knows where\./);
+  expect(of(s)).toMatch(/^tagalong \| Lets three missiles go.* \| Comes in 2 turns\. /);
   expect(of(end(s))).toContain("Comes next turn.");
 });

@@ -1,7 +1,7 @@
 // Two kinds of blow, asked for so on 2026-12-23: an edge opens a wound, and a hammer, a ram or a missile takes the blood at once.
 
 import { expect, test } from "vitest";
-import { rain } from "../content/foes/common.ts";
+import { row, strewn } from "../content/foes/common.ts";
 import { tell } from "../fight/words.ts";
 import type { Act } from "../fight/types.ts";
 import { loose } from "../rules/dice.ts";
@@ -26,8 +26,21 @@ test("a ship says which its blow is, and several blows at once never go for one 
   const says = (blunt: boolean): string => tell(K, board({ hand: [], foes: [{ acts: [shot(2, 9, { blunt })] }], turn: 1 }), "f1").now ?? "";
   expect([says(true), says(false)]).toEqual([expect.stringContaining("takes the blood at once and leaves no wound"), expect.stringContaining("opens a wound")]);
   for (let seed = 1; seed < 40; seed++) for (const bays of [2, 3, 4, 5]) {
-    const roll = loose(seed), blows = rain((n) => Math.floor(roll() * n), bays, 4, { blunt: true });
-    expect(new Set(blows.map((a) => a.rib)).size).toBe(bays);
-    expect(blows.every((a) => a.t === "shot" && a.n === 4 && a.blunt === true && (a.rib ?? 9) < 5)).toBe(true);
+    const roll = loose(seed), dice = (n: number): number => Math.floor(roll() * n), side = row(dice, bays, 4), apart = strewn(dice, bays, 4, "lob"), at = (all: readonly Act[]): number[] => all.map((a) => a.rib ?? 9).sort((a, b) => a - b);
+    for (const all of [side, apart]) { expect(new Set(at(all)).size).toBe(bays); expect(at(all).every((r) => r < 5)).toBe(true); expect(all.every((a) => a.n === 4)).toBe(true); }
+    expect(at(side).at(-1)! - at(side)[0]!).toBe(bays - 1);
   }
+});
+
+test("a missile with a blunt head takes the blood at once as it lands", () => {
+  const s = end(board({ hand: [], foes: [{ acts: [{ t: "lob", rib: 2, n: 6, blunt: true }] }], blood: 50 })), after = end({ ...s, foes: s.foes.map((f) => ({ ...f, acts: [], still: 9 })) });
+  expect([s.things.filter((x) => x.kind === "shell").length, s.blood, after.blood, wounds(after)]).toEqual([1, 50, 44, [0, 0, 0, 0, 0]]);
+});
+
+test("what the siege adds goes on the first of several blows", () => {
+  const blows = (lights: number): number[] => { const s = end(board({ hand: [], foes: ["bouncer"], blood: 999, lights })); return (s.foes[0]?.acts ?? []).map((a) => a.n ?? 0); };
+  const calm = blows(40), dark = blows(1);
+  expect(new Set(calm).size).toBe(1);
+  expect(dark[0]).toBeGreaterThan(calm[0]!);
+  expect(dark.slice(1)).toEqual(calm.slice(1));
 });
