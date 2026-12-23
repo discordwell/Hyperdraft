@@ -552,7 +552,10 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot
   );
 }
 
-/** Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2". */
+/**
+ * Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2".
+ * Asked for in these words (2026-12-23): "USE UP 1 OR NONE" and "USE UP AT MOST 2", where a phone's one line read "USE UP UP TO 1".
+ */
 function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect; readonly oneRow: boolean }) {
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
@@ -562,7 +565,9 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect; r
       <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
         {upTo && <span>{says.asks}</span>}
         <span>
-          {upTo ? "UP TO" : says.asks} <span data-value-of="choice-left">{props.choice.remaining}</span>
+          {upTo ? (props.choice.remaining > 1 ? "AT MOST " : "") : `${says.asks} `}
+          <span data-value-of="choice-left">{props.choice.remaining}</span>
+          {upTo && props.choice.remaining === 1 && " OR NONE"}
         </span>
       </span>
       {says.under !== undefined && (
