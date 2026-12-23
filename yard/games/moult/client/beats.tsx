@@ -128,8 +128,11 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "stood": return [own("stood", HERO, still ? 0 : 200)];
     // One a foe is shut in is not the one that stands before her.
     case "castHit": return foe !== null ? [own("stir", foe, 0)] : [{ beat: "hit", who: CAST, amount: e.n, blocked: false, by: null }];
-    case "castBroken": return foe !== null ? [] : [own("castBroken", HERO, 0)];
+    case "castBroken": return foe !== null ? [own("out", foe, 0)] : [own("castBroken", HERO, 0)];
     case "toppled": return [own("toppled", HERO, still ? 0 : 290, foe === null ? {} : { to: foe })];
+    case "busy": return foe === null ? [] : [own("eats", foe, still ? 0 : 240)];
+    case "shutIn": return foe === null ? [] : [own("shut", foe, still ? 0 : 160)];
+    case "missed": return [own("missed", HERO, 0)];
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0)];
     case "shuts": case "opens": case "climbs": case "halfCast": case "topples": return foe === null ? [] : [own("stir", foe, still ? 0 : 160)];
@@ -213,7 +216,10 @@ export const cues: CueTable<Shape> = {
       if (card === null) return [];
       const first = hitsIn(b).find((h) => h.target.unit === "enemy");
       const blow = cardBlow(card);
-      return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, first === undefined ? {} : { to: whoOf(first.target) })];
+      // Whom it is done to, where nobody is hit: who eats what she throws, and who is shut in.
+      const given = first === undefined ? flat(b).flatMap((x) => (x.e === "mech" && (x.ev === "busy" || x.ev === "shutIn") ? [(x.about as { readonly foe?: number } | undefined)?.foe] : []))[0] : undefined;
+      const to = first !== undefined ? whoOf(first.target) : given === undefined ? undefined : enemyId(given);
+      return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, to === undefined ? {} : { to })];
     }
     if (b.block === "enemyAct") {
       const m = moveIn(b, cue.within, at);

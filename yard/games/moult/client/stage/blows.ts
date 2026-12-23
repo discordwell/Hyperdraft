@@ -32,6 +32,8 @@ export type Blow = {
   readonly taps?: number;
   /** Through the one it was struck at, and on into the next. */
   readonly through?: true;
+  /** What becomes of the shell she shed: she gets back into it, throws it to somebody, or claps it over him. */
+  readonly cast?: "worn" | "thrown" | "clapped";
   /** She comes down on top of it, and not before it. */
   readonly onto?: true;
   /** Under the blow as it is drawn back, and as it lands: the names of its sounds. */
@@ -141,10 +143,10 @@ export const CARDS: Readonly<Record<string, Blow>> = {
   stand: deed({ wind: 190, stay: 200, poses: ["windup", "guard"], draw: { lean: -0.2, sy: 0.92 }, hit: { lean: 0.1, sy: 1.02 } }),
   rope: deed({ wind: 230, stay: 240, poses: ["windup", "guard"], draw: { lean: -0.2, sy: 0.92 }, hit: { lean: 0.02, sy: 0.96, sx: 1.04 } }),
   drag: deed({ wind: 280, stay: 200, poses: ["windup", "guard"], draw: { x: -0.1, lean: -0.24, sy: 0.9, shake: 0.005 }, hit: { sy: 0.97 } }),
-  worry: deed({ wind: 160, stay: 220, poses: ["idle", "jab"], draw: { lean: -0.06 }, hit: { lean: -0.04, reach: 0.04 } }),
+  worry: thrown({ cast: "thrown", flies: "cast", wind: 230, wait: 60, go: 320, stop: 60, stay: 120, back: 340, mark: "none", force: 0.2, draw: { x: -0.12, lean: -0.26, sy: 0.9, bend: -0.06 }, hit: { lean: 0.24, reach: 0.08, sy: 0.97 }, sounds: ["cast.creaks", "cast.falls"] }),
   eat: deed({ wind: 180, stay: 320, poses: ["rest", "rest"], draw: { bend: 0.2, sy: 0.86 }, hit: { bend: 0.2, sy: 0.87, shake: 0.008 } }),
-  climb: deed({ wind: 200, stay: 200, draw: { x: -0.18, bend: 0.2, sy: 0.84 }, hit: { sy: 1.05, sx: 1.03 }, sounds: ["shell.on", null] }),
-  shutin: deed({ wind: 260, stay: 320, poses: ["windup", "crush"], draw: { lean: -0.24, rear: 0.12 }, hit: { lean: 0.26, reach: 0.12, sy: 0.94 } }),
+  climb: deed({ cast: "worn", wind: 380, stay: 200, draw: { x: -0.18, bend: 0.2, sy: 0.84 }, hit: { sy: 1.05, sx: 1.03 }, sounds: ["shell.on", null] }),
+  shutin: deed({ cast: "clapped", wind: 260, wait: 80, go: 300, stop: 60, stay: 320, poses: ["windup", "crush"], draw: { lean: -0.24, rear: 0.12 }, hit: { lean: 0.26, reach: 0.12, sy: 0.94 } }),
   // the jars: one she drinks, one she rubs in, one she throws
   ...Object.fromEntries(["spirit", "broth", "honey", "clove", "pepper"].map((id) => [`jar_${id}`, deed({ wind: 150, stay: 260, poses: ["rest", "rest"], draw: { lean: -0.05 }, hit: { lean: -0.16, rear: 0.1, sy: 1.03 } })])),
   ...Object.fromEntries(["slime", "chalk", "guts", "blister", "ammonia"].map((id) => [`jar_${id}`, deed({ wind: 150, stay: 220, poses: ["rest", "rest"], draw: { bend: 0.12, sy: 0.96 }, hit: { bend: 0.06, sy: 0.98, shake: 0.006 } })])),

@@ -157,7 +157,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     cast: { lies: { ...at(0), x: Math.round(win.x + w * 0.255 - PLATE_W / 2 - 96) }, stands: { ...at(0), x: Math.round(win.x + w * 0.255 + PLATE_W / 2 + 4) } },
     shell: { x: win.x + 16, y: ground - 78, w: Math.min(200, w * 0.24 - PLATE_W / 2 - 24), h: 160 },
-    figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => placed.get(e.uid as unknown as number)!)],
+    figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 
