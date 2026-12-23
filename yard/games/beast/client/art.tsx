@@ -459,19 +459,44 @@ function heap(l: FigureLook): Drawing {
   return { box: "0 0 130 124", body: mass + shade + eye(42, 64, 7, l.accent, -1, true) + eye(64, 60, 6, l.accent, -1, true) };
 }
 
+/** SCP-3125's five arms, clockwise from the top, no two alike: how long each is, how far it bends over at its end, and how far off its fifth it starts. */
+const ARMS: readonly (readonly [long: number, bend: number, off: number])[] = [[1, 1, -0.14], [0.97, 1.15, 0.1], [0.86, 0.8, -0.06], [0.93, 1.2, 0.12], [0.9, 0.95, -0.1]];
+
+/** One arm as an outline, thick at its middle and thin at its end; `grown` as `smudge` has it. */
+function arm(k: number, grown: number): string {
+  const [long, bend, off] = ARMS[k]!;
+  const by = (from: number, to: number): number => from + (to - from) * grown;
+  const steps = 14;
+  const at = (t: number): readonly [number, number] => {
+    const out = (12 + 76 * Math.sin(t * 2.05)) * long * by(0.62, 1.04), on = (k / 5) * 2 * Math.PI + off + bend * by(0.3, 1.02) * t ** 2.4;
+    return [100 + Math.sin(on) * out, 100 - Math.cos(on) * out];
+  };
+  const sides: [number, number][][] = [[], []];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, [x, y] = at(t), [ax, ay] = at(Math.max(0, t - 0.04)), [bx, by_] = at(Math.min(1, t + 0.04));
+    const far = Math.hypot(bx - ax, by_ - ay) || 1, wide = by(17, 12.5) * (1 - t) ** 0.7 + by(9, 1.6);
+    sides[0]!.push([x - ((by_ - ay) / far) * wide, y + ((bx - ax) / far) * wide]);
+    sides[1]!.push([x + ((by_ - ay) / far) * wide, y - ((bx - ax) / far) * wide]);
+  }
+  return `M${[...sides[0]!, ...sides[1]!.reverse()].map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
+}
+
 /**
- * SCP-3125 as the packet draws it ("The last boss and the ending", decided in the style's third round): the one thing
- * with no ink line and no colour of its own, a soft-edged oval like a thumbprint on glass, with no arm, finger, limb,
- * eye, face or joint and no count of five. Cream going to nothing at its edge, so the picture under it goes pale and
- * soft; a thumbprint's ridges in paper, fainter still, and never a line of the ink. `id` keeps two smudges of one
- * picture apart.
+ * SCP-3125 as his camera has it: a soft pale mark on the glass with no ink line, `grown` from 0, where it could be a
+ * thumb's, to 1, where the glass shows what stands up at the gate (skin/scp_3125.ts): five arms bent over at their ends,
+ * about nothing. Nobody ever says it (the coordinator, 2026-12-23, ADDENDUM-289: "a little larger each time, and the
+ * last boss is that shape standing up"). `id` keeps two of one picture apart.
  */
-function smudge(id = "smudge"): Drawing {
-  const defs = `<defs><radialGradient id="${id}" cx="0.48" cy="0.44" r="0.56"><stop offset="0" stop-color="${PALETTE.creamLight}" stop-opacity="0.94"/><stop offset="0.6" stop-color="${PALETTE.cream}" stop-opacity="0.62"/><stop offset="1" stop-color="${PALETTE.paper}" stop-opacity="0"/></radialGradient></defs>`;
-  const oval = `<path d="M62 4C98 2 120 42 120 90C120 140 98 172 60 172C22 172 2 138 2 90C2 40 26 6 62 4Z" fill="url(#${id})"/>`;
-  // A whorl of closed loops, each a little off the last, as a thumb leaves them: never arcs in a row, which read as a signal.
-  const ridges = [14, 26, 38].map((r, i) => `<path d="M${n(60 - r)} ${n(92 + i * 2)}C${n(60 - r)} ${n(92 - r * 1.3)} ${n(60 + r)} ${n(92 - r * 1.3)} ${n(60 + r)} ${n(92 + i * 2)}C${n(60 + r)} ${n(92 + r * 1.4)} ${n(60 - r)} ${n(92 + r * 1.4)} ${n(60 - r)} ${n(92 + i * 2)}Z" fill="none" stroke="${PALETTE.paper}" stroke-opacity="0.32" stroke-width="2.4"/>`).join("");
-  return { box: "0 0 122 176", body: defs + oval + ridges };
+function smudge(id = "smudge", grown = 1): Drawing {
+  const by = (from: number, to: number): number => from + (to - from) * grown;
+  const arms = `<path d="${ARMS.map((_, k) => arm(k, grown)).join("")}" fill="${PALETTE.creamLight}"/>`;
+  const middle = `<circle cx="100" cy="100" r="${n(by(30, 24))}" fill="none" stroke="${PALETTE.creamLight}" stroke-width="${n(by(60, 20))}"/>`;
+  // While it is small a thumb's ridges lie in it.
+  const ridges = [12, 23, 34].map((r, i) => `<ellipse cx="100" cy="${n(98 + i * 3)}" rx="${r}" ry="${n(r * 1.35)}" fill="none" stroke="${PALETTE.paper}" stroke-opacity="${n(Math.max(0, 0.8 - 2 * grown))}" stroke-width="3"/>`).join("");
+  return {
+    box: "0 0 200 200",
+    body: `<defs><filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="${n(by(8, 2.8))}"/></filter></defs><g opacity="${n(by(0.6, 0.82))}"><g filter="url(#${id})">${middle}${arms}</g>${ridges}</g>`,
+  };
 }
 
 /**
@@ -851,9 +876,15 @@ const LENS_FROM: { readonly act: number; readonly day: number } = (() => {
   if (s === undefined) throw new Error("art.tsx: the bible has no scene a2-late");
   return { act: s.act, day: s.day };
 })();
+/** An act's days and the page that closes it, and the days it sits there: until the gate, the last act's boss. */
+const DAYS = 13;
+const LENS_DAYS = DAYS - LENS_FROM.day + 12;
 
-/** Whether SCP-3125 sits on his lens on a day of an act: from the Offices' control room on, in every shot. */
-export const onLens = (act: number, day: number): boolean => act > LENS_FROM.act || (act === LENS_FROM.act && day >= LENS_FROM.day);
+/** How far SCP-3125 has come on his lens by a day of an act: 0 in the Offices' control room, a little more every day, 1 at the gate; null before. */
+export function lensGrown(act: number, day: number): number | null {
+  const days = (act - LENS_FROM.act) * DAYS + day - LENS_FROM.day;
+  return days < 0 ? null : Math.min(1, days / LENS_DAYS);
+}
 
 /**
  * Where SCP-3125 is in a story picture (packet "The last boss and the ending", "It keeps its place"): on his lens from
@@ -864,15 +895,15 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
   if (scene === undefined) return null;
   if (scene.key === "a3-boss") return "standing";
   if (scene.key === "a3-end") return "caged";
-  return onLens(scene.act, scene.day) ? "lens" : null;
+  return lensGrown(scene.act, scene.day) === null ? null : "lens";
 }
 
-/**
- * SCP-3125 on his lens over a fight's picture (packet: "a fight, the plan, home, a scene"), drawn to `size`: the smudge
- * alone, with no line and no colour of its own, its gradient under its own id so it stands beside the page's drawings.
- */
-export function lensSmudgeSvg(size: Size): string {
-  const d = smudge("lens-smudge");
+/** How tall it is drawn by a story picture's height. */
+const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
+
+/** SCP-3125 on his lens over a fight's picture, as far as it has `grown` (`lensGrown`), drawn to `size`. */
+export function lensSmudgeSvg(size: Size, grown: number): string {
+  const d = smudge("lens-smudge", grown);
   return svg(size, d.body, d.box, "xMidYMid meet");
 }
 
@@ -895,11 +926,11 @@ const plateOver =
 /** A drawing's SVG body alone, to lay inside another. */
 const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 
-/** SCP-3125's smudge, its box's foot at (`x`, `foot`) and `tall` high (`smudge`), with its own gradient's id. */
-function smudgeAt(id: string, x: number, foot: number, tall: number): string {
-  const d = smudge(id);
-  const k = tall / 176;
-  return `<g data-smudge="${id}" transform="translate(${n(x - 61 * k)} ${n(foot - tall)}) scale(${n(k)})">${d.body}</g>`;
+/** SCP-3125's smudge (`smudge`), its box's foot at (`x`, `foot`) and `tall` high. */
+function smudgeAt(id: string, x: number, foot: number, tall: number, grown = 1): string {
+  const d = smudge(id, grown);
+  const k = tall / 200;
+  return `<g data-smudge="${id}" transform="translate(${n(x - 100 * k)} ${n(foot - tall)}) scale(${n(k)})">${d.body}</g>`;
 }
 
 /**
@@ -1066,8 +1097,11 @@ function panel(key: string): Drawn {
     const host = painted(HERO_ART, staged?.pose ?? "host", fx, foot, s, staged?.left === true);
     out += `${shadowUnder(place, fx, foot, fh * 0.4)}<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(foot - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
     out += room === null ? edgesOver(place, size) : frontOf(room, place, size);
-    // On his lens, the picture's upper left over the wall or the sky, about as wide as a card in the hand, on no figure.
-    if (it === "lens") out += smudgeAt("smudge-lens", w * 0.11, h * 0.25, h * 0.2);
+    // On his lens, in the picture's upper left corner over the wall or the sky, on no figure: larger every day.
+    if (it === "lens") {
+      const grown = lensGrown(scene!.act, scene!.day)!, tall = h * lensShare(grown);
+      out += smudgeAt("smudge-lens", w * 0.03 + tall / 2, h * 0.04 + tall, tall, grown);
+    }
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
