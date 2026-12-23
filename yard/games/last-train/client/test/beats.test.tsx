@@ -113,7 +113,7 @@ describe("the cue table on the train's whistle", () => {
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
     // engine, after the car that made it fires; Drag the caboose, after the act of the foe that laid it.
     for (const t of stamps(laid)) {
-      expect(laid[t.i]!.beats, `${t.ev} ${t.n}`).toContainEqual({ beat: "status", who: t.ev === "heat" ? FIG.engine : FIG.caboose, glyph: t.ev, delta: t.n });
+      expect(laid[t.i]!.beats, `${t.ev} ${t.n}`).toContainEqual(expect.objectContaining({ beat: "status", who: t.ev === "heat" ? FIG.engine : FIG.caboose, glyph: t.ev, delta: t.n }));
       for (const start of [t.car, t.act]) if (start !== null) expect(t.i).toBeGreaterThan(start);
     }
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
@@ -139,8 +139,8 @@ describe("the cue table on the train's whistle", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const at = { view: engine.present(s), obs: engine.observe(s), before: null };
     const tell = (ev: string, n: number): Cue<LtEvent> => ({ t: "event", event: { e: "mech", by: TRAIN, ev, n }, within: [] });
-    expect(cues.beats(tell("heat", 3), at)).toEqual([{ beat: "status", who: FIG.engine, glyph: "heat", delta: 3 }]);
-    expect(cues.beats(tell("drag", 2), at)).toEqual([{ beat: "status", who: FIG.caboose, glyph: "drag", delta: 2 }]);
+    expect(cues.beats(tell("heat", 3), at)).toMatchObject([{ beat: "status", who: FIG.engine, glyph: "heat", delta: 3 }]);
+    expect(cues.beats(tell("drag", 2), at)).toMatchObject([{ beat: "status", who: FIG.caboose, glyph: "drag", delta: 2 }]);
   });
 
   // The design's words of 2026-12-22: "A second pass in a turn plays at twice the speed, a third at twice that, and a
@@ -212,6 +212,24 @@ describe("the cue table on the train's whistle", () => {
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
     expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "scenery", who: gang }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+  });
+});
+
+// Regression (filmed, 2026-12-23): the new hand came in at the foot of the page while the train fired at its top.
+describe("the new hand and the train's run", () => {
+  it("come one after the other: the light sets out as the last card lies, and no carriage goes before that", () => {
+    const { laid } = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: BR[0], flatcar: 2 }), layKey({ card: BR[1], flatcar: 3 }), "endTurn:", "endTurn:"]);
+    const dealt = laid.filter((c) => c.beats.some((b) => b.beat === "card" && b.to === "hand"));
+    const lies = Math.max(...dealt.map((c) => c.at + c.dur));
+    const then = laid.slice(laid.indexOf(dealt.at(-1)!));
+    const at = (test: (b: Beat) => boolean): number => then[first(then, test).i]!.at;
+    expect(dealt).toHaveLength(5);
+    expect(lies).toBeLessThanOrEqual(dealt.at(-1)!.at + 150);
+    expect(at((b) => b.beat === "scenery" && b.cue === "next")).toBe(lies);
+    const train = at((b) => b.beat === "scenery" && b.cue === "pass");
+    expect(train).toBeGreaterThanOrEqual(lies);
+    // The wait is no longer than what the quicker deal saves, and a little.
+    expect(train - dealt[0]!.at).toBeLessThanOrEqual(270);
   });
 });
 

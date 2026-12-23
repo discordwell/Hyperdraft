@@ -359,6 +359,8 @@ export type Foe = {
   readonly round?: true;
   readonly rig?: string;
   readonly strikes?: "right";
+  readonly burst?: true;
+  readonly throws?: string;
   readonly stretch?: number;
   readonly wheels?: Readonly<Record<string, unknown>>;
   readonly drawn?: Readonly<Record<string, number>>;
@@ -388,7 +390,7 @@ export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses
   if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
-    if (part === "stretch" || part === "strikes") return gone("attack") ? [] : [[part, v]];
+    if (part === "stretch" || part === "strikes" || part === "burst") return gone("attack") ? [] : [[part, v]];
     if (part !== "drawn" && part !== "level" && part !== "wheels") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];

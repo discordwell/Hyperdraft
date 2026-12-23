@@ -45,6 +45,12 @@ export function shotOf(kind: string | null): Shot {
 /** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
 export const SHOT_MS = 95;
 
+/** How long a machine takes from its brake to its blow (rail/drives.ts), in ms at Normal: no longer than any other foe's way to the train and his blow. */
+export const DRIVES_MS = 330;
+/** How long a carriage a hook has closed on hangs askew on the train before it is reeled in, and how long the turn waits on it, in ms at Normal. */
+export const HANGS_MS = 190;
+export const HOOKED_MS = 300;
+
 /** How much Block each iron plate on the engine's side stands for, and how many there are at most. */
 const PLATE = 3;
 export const PLATES = 6;
