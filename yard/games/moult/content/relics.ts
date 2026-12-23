@@ -5,7 +5,7 @@
 import type { CaseId, Condition, Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { thing, thingDoes } from "../mechanics/things.ts";
-import { atLeast, cracked, does, energy, heal, isSoft, just, left, next, on, own, rule, shell, strike, turnEnd, when, worn } from "./cards/kit.ts";
+import { atLeast, cracked, does, energy, heal, isSoft, just, left, next, on, own, rule, shell, strike, turnEnd, turnStart, when, worn } from "./cards/kit.ts";
 
 type Part = Trigger | StaticMod;
 /** `boss`: the fight whose beast had it on it. It is one of that boss's three every time, and nothing else gives it. */
@@ -68,7 +68,7 @@ export const relics: readonly RelicDef[] = [
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "1 more energy each turn. You do not sleep any more: a rest only upgrades.", [more(1), change("noRest", { set: 1 })]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")]),
-  relic("trap", "Gin Trap", "boss", "1 more energy each turn. One limb is in the trap, and no moult grows it back.", [more(1), thing("trap")]),
+  relic("trap", "Gin Trap", "boss", "As your turn starts, gain 1 energy for each limb you have lost. One is in the trap, and no moult grows it back.", [turnStart([energy(just(own("limbsLost")))]), thing("trap")]),
   relic("belt", "Long Belt", "boss", "Your hand stays when your turn ends.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
   relic("contract", "Dealer's Contract", "boss", "Hard fights leave a second relic. What you meet in them has a quarter more health.", [thing("contract")]),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], "a1_stag"),

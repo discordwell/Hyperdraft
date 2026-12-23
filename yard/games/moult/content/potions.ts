@@ -25,7 +25,7 @@ const all: readonly Potion[] = [
   jar("vinegar", "Pickling Vinegar", "common", "The fishmonger's. It has had whelks in it.", [thingDoes("bare", 1, true), cracked(3)], "Take all the Shell off a foe. It is Cracked 3."),
   jar("ammonia", "Ammonia Rag", "common", "The kennel's. They clean the floor with it.", [{ op: "draw", n: 2, free: true }], "Draw 2 cards that cost nothing."),
   jar("broth", "Oyster Broth", "common", "The fishmonger's. Still warm, if you are quick.", [either(isSoft, [heal(20)], [heal(8)])], "Heal 8, or 20 if you are Soft."),
-  jar("guts", "Squid Guts", "uncommon", "The fishmonger's floor. Nobody can smell anything else.", [shell(10), thingDoes("hush")], "Gain 10 Shell, then moult. Nobody smells it."),
+  jar("guts", "Squid Guts", "uncommon", "The fishmonger's floor. Nobody can smell anything else.", [thingDoes("hush"), shell(10)], "Moult, then gain 10 Shell. Nobody smells it."),
   jar("glue", "Mussel Glue", "uncommon", "The armourer's. Sets in the wet.", [thingDoes("glue", 12)], "Your cast stands in front of you, with 12 more Shell in it."),
   jar("blister", "Blister Powder", "uncommon", "The kennel's. It is ground beetle, and they give it to the old ones.", [thingDoes("blister", 2)], "Double your Might."),
   jar("spirit", "Raw Spirit", "uncommon", "The armourer's, for cleaning joints. He is always short of it.", [energy(3)], "Gain 3 energy."),

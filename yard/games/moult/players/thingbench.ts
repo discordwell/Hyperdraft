@@ -19,6 +19,7 @@ import { rule } from "../content/cards/kit.ts";
 import { game as real } from "../content/index.ts";
 import { relic } from "../content/relics.ts";
 import { MOULT } from "../mechanics/kinds.ts";
+import { thing } from "../mechanics/things.ts";
 import { WAYS } from "./measured.ts";
 import type { Pilot } from "./run.ts";
 import { PILOTS } from "./run.ts";
@@ -26,7 +27,7 @@ import { KNOWS, QUICK, think } from "./think.ts";
 
 /** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_horn", "", "boss", "", [rule("freeMoult"), rule("unsmelt")]),
+  relic("try_jaws", "", "boss", "", [{ mod: "energyPerTurn", delta: 1 }, thing("jaws", 1)]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 

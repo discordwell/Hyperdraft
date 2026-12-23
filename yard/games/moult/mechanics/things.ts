@@ -3,14 +3,14 @@
 // `ThingDoes`, and content/relics.ts and content/potions.ts are written in both. What is carried from fight to fight
 // (the shell she walked out in, trophies, the shop's jars) is kept in the run's state beside the events she has met.
 
-import type { CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, UnitRef } from "../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, UnitRef } from "../../../packages/core/src/index.ts";
 import {
   RACK, addBlock, applyStatus, caseDef, defOf, drawFrom, favorsOf, gainFavor, gainGold, isFavor, loseBlock, modulesOf, pushEffect, rngKeys, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { TUNING, mightOf } from "./moult.ts";
+import { TUNING, mightOf, moultCost } from "./moult.ts";
 
 export type ThingRule =
   /** A moult of n Shell or less costs no energy (Boot-jack). */
@@ -184,7 +184,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   /** Asks the rule as if she had the energy a free moult does not need, and a Shell where the Shoehorn needs none. */
   function eased<T>(es: EncSim, ask: () => T): T {
     const p = es.enc.player;
-    const energy = free(es) ? TUNING.cost : 0;
+    const energy = free(es) ? moultCost(es) : 0;
     const block = p.block === 0 && has(es, "shoehorn") ? 1 : 0;
     p.energy += energy;
     p.block += block;
@@ -290,8 +290,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       problem: (es, s, payload) => eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
-        const cheap = free(es);
-        if (cheap) es.enc.player.energy += TUNING.cost;
+        if (free(es)) es.enc.player.energy += moultCost(es);
         if (bareMoult(es)) unshod(es, at, () => inner.acts!.apply(es, s, payload));
         else inner.acts!.apply(es, s, payload);
         trapped(es, at);
@@ -310,12 +309,13 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       text: inner.ownOp!.text,
     },
     counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : inner.counter!(es, s, name, ctx)),
-    costs: (es, s, card, face) => (inner.costs?.(es, s, card, face) ?? face.cost) + (sledged(es, card) ? 1 : 0),
+    costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
+    costLess: (es, s, card, face) => inner.costLess!(es, s, card, dearer(es, card, face)),
     playing(es, s, card, cost, effect) {
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
       const played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
-      return sledged(es, card) ? [...played, ...played] : played;
+      return heavy(es, card) === null ? played : [...played, ...played];
     },
     hitBonus(es, s, foe, source) {
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;
@@ -416,10 +416,18 @@ const apronOn = (es: EncSim): boolean => es.run.relics.some((r) => es.game.conte
 const noShell = (effect: Effect): Effect =>
   effect.flatMap((op): readonly Op[] => (op.op === "block" ? [] : op.op === "if" ? [{ ...op, then: noShell(op.then), else: noShell(op.else) }] : op.op === "repeat" || op.op === "delay" ? [{ ...op, effect: noShell(op.effect) }] : [op]));
 
-const sledged = (es: EncSim, card: CardUid): boolean => {
-  if (!has(es, "sledge") || isFavor(es.run, card)) return false;
+/** What an attack the Long Sledge takes hold of has printed on it, or null. */
+const heavy = (es: EncSim, card: CardUid): number | null => {
+  if (!has(es, "sledge") || isFavor(es.run, card)) return null;
   const def = defOf(es.game, es.run, card);
-  return def.type === "attack" && (es.run.deck[card]!.tier > 0 ? def.upgraded : def.base).cost >= 2;
+  if (def.type !== "attack") return null;
+  const { cost } = es.run.deck[card]!.tier > 0 ? def.upgraded : def.base;
+  return cost >= 2 ? cost : null;
+};
+/** With the Long Sledge the card itself is the dearer one, so that whatever makes it cost nothing takes the 1 more off too. The moult asks for a cost inside a cost: twice through here is still 1 more. */
+const dearer = (es: EncSim, card: CardUid, face: CardFace): CardFace => {
+  const cost = heavy(es, card);
+  return cost === null ? face : { ...face, cost: cost + 1 };
 };
 
 /** A line of the log, with a jar in the words of this game: the chassis's say it of a person who owes a favour. */
