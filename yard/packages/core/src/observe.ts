@@ -1704,13 +1704,13 @@ export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: 
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
 /**
- * An elite's take named by its case (teeth, gameplay-client-asks.md): the one who opens the case ("Big Sal's take"),
- * else the case's own name ("Pour Night: the take").
+ * An elite's take named by its case (teeth, gameplay-client-asks.md): the last one it asks to be beaten ("Big Sal's
+ * take"), else the case's own name.
  */
 export function takeName(game: Game, caseId: CaseId): string {
   const def = game.content.cases[caseId];
-  const who = def?.opening?.who;
-  const name = who?.by === "enemy" ? (who.cast ?? game.content.enemies[who.enemy]?.name ?? null) : null;
+  const goal = def?.beats.flatMap((b) => b.steps.flatMap((s) => s.goals)).findLast((g) => g.goal === "defeat");
+  const name = goal?.goal !== "defeat" ? null : typeof goal.enemy === "object" ? goal.enemy.cast : (game.content.enemies[goal.enemy]?.name ?? null);
   return name === null ? `${def?.name ?? caseId}: the take` : `${name}'s take`;
 }
 
