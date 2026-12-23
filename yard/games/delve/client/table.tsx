@@ -57,6 +57,7 @@ import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { frameAsked } from "./king.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -310,12 +311,14 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const frame = frameAsked();
+  const top = frame ? 0 : BAR_H;
+  const bar: Rect = { x: 0, y: 0, w: W, h: frame ? 0 : BAR_H };
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H, names);
-  const bandTop = H - 10 - card.h - 14;
+  const bandTop = H - 10 - card.h - 14 - (frame ? 42 : 0);
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -345,10 +348,10 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // and its number fell under the plate, in ink that could not be read on the dark ground).
   const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
   const plateTop = courseTop - 6 - plateH;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  const stage: Rect = { x: 0, y: top, w: W, h: plateTop - top };
   // Leave a row of visible paving in front of every pair of boots.
   const ground = plateTop - Math.round(stage.h * .083);
-  const room = ground - BAR_H;
+  const room = ground - top;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -358,7 +361,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   });
   // Past the light: the stage's right edge.
   const rimW = Math.round(Math.max(W * 0.085, RIM_MIN));
-  const rim: Rect = { x: W - EDGE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const rim: Rect = { x: W - EDGE - rimW, y: top, w: rimW, h: ground - top };
   // Wren stands over the course's start; the foes share the stage's right part, each in a place of its own across it,
   // inside the rim. A foe stands at a person's height unless its figure is too wide for its place: then it is as tall
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is

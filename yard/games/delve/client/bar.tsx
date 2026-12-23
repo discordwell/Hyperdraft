@@ -11,9 +11,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem, RulesButton, RunBar, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
@@ -34,6 +35,7 @@ import { KIT_RING } from "./skin.tsx";
 import { coinsIn } from "./stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
+import { frameAsked } from "./king.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { STILL_CSS } from "./card.tsx";
 import { PHONE_BAR_CSS, PhoneKeepsakes, PhoneKit, PhoneOre } from "./phone/bar.tsx";
@@ -138,6 +140,9 @@ export function oreItems(o: DelveObs, landed?: number): readonly { readonly meta
  * accepted (T7 r7 fixer, 2026-12-10, looker-screen 1: hall-8 at 3.56 to 3.79 hues against the least of 3.83).
  */
 export const BAR_INK = "var(--game-band)";
+export const FRAME_BELT_DESK = 42;
+export const FRAME_BELT_PHONE = 48;
+export const frameBeltHeight = (phone: boolean): number => phone ? FRAME_BELT_PHONE : FRAME_BELT_DESK;
 
 /** The health a rest gave back, as the bar says it beside the health. */
 export const restedWords = (n: number): string => `You rested and got back ${n} health.`;
@@ -300,6 +305,9 @@ export function TopBar(props: TopBarProps): ReactNode {
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
+  if (frameAsked()) {
+    return <FrameBelt o={o} model={model} send={send} rect={rect} hp={hp} />;
+  }
   return (
     <RunBar
       style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", background: BAR_INK }}
@@ -337,5 +345,75 @@ export function TopBar(props: TopBarProps): ReactNode {
       }
       variant={run.tuning?.name ?? null}
     />
+  );
+}
+
+/** The frame study's leather belt. It keeps the shell's controls and the game's live values, while moving the ownership
+ * marks to the foot of the page. The blocks are intentionally square so the silhouette reads as Delve's cut stone. */
+function FrameBelt(props: { readonly o: DelveObs; readonly model: Model; readonly send: TopBarProps["send"]; readonly rect: Rect; readonly hp: number }) {
+  const phone = useForm() === "phone";
+  const run = props.o.inner.run;
+  const won = useWon(props.model), spent = useSpent(props.model);
+  const ore = oreItems(props.o, props.model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
+  const kit = keepersHeld(props.o);
+  const found = dealsInCards(props.o);
+  const fight = props.o.inner.screen.view === "encounter";
+  const map = props.o.inner.screen.view === "board";
+  const beltH = frameBeltHeight(phone);
+  const health = <BarItem glyph="health" n={`${props.hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${props.hp} of ${run.maxHp}`} tip={{ title: `Health ${props.hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
+  return (
+    <>
+      <style>{FRAME_CSS}</style>
+    <div data-region="frame-belt" data-form={phone ? "phone" : "desk"} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: beltH, zIndex: "var(--z-live)", background: "var(--game-band)", color: "var(--game-ink-paper)", borderTop: "3px solid var(--game-ink-key)", boxSizing: "border-box", padding: phone ? "0 5px" : "0 12px", display: "flex", alignItems: "stretch", gap: phone ? 3 : 8 }}>
+        <div data-frame-belt="purse" className="frame-belt-piece">
+          {(!fight && !map && health) || null}
+          {props.model.rested > 0 && !onRestPage(props.model) && <Rested n={props.model.rested} />}
+          <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
+        </div>
+        <div data-frame-belt="tin" className="frame-belt-piece">
+          {ore.map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)}
+          {ore.length === 0 && <span className="frame-empty">TIN</span>}
+        </div>
+        {run.relics.length > 0 && <div data-frame-belt="keepsakes" className="frame-belt-piece"><Keepsakes relics={run.relics} /></div>}
+        {kit.length > 0 && <div data-frame-belt="keepers" className="frame-belt-piece">{kit.map((f) => <KitThing key={f.id} flag={f.id} name={f.name ?? f.id} does={kitDoes(f.id)} />)}</div>}
+        <span style={{ flex: 1 }} />
+        {run.tuning?.deal !== undefined && <span data-frame-deal className="frame-belt-piece">DEAL</span>}
+        {found && <FoundSign o={props.o} phone={phone} />}
+        <BarItem glyph="deck" n={run.deck.length} valueOf={VALUE.deck} label={`Deck, ${run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
+        <BarItem glyph="stats" valueOf={undefined} label="This run" control={CONTROL.stats} onClick={() => props.send({ kind: "drawer", open: DRAWER.stats })} tip={{ title: "This run", line: "How far this run has come." }} />
+      </div>
+      <div data-frame-stones="top" style={{ position: "absolute", top: phone ? 5 : 10, right: phone ? 5 : 12, zIndex: "var(--z-live)", display: "flex", gap: 4 }}>
+        <RulesButton className="frame-stone">?</RulesButton>
+        <SettingsButton className="frame-stone">≡</SettingsButton>
+      </div>
+      <div data-frame-depth={runCounts(props.o).row} style={{ position: "absolute", top: phone ? 53 : 58, right: 0, bottom: beltH + 6, width: phone ? 20 : 28, zIndex: 1, background: "repeating-linear-gradient(to bottom, var(--game-wall) 0 12px, var(--game-ink-stone) 12px 24px)", borderLeft: "3px solid var(--game-ink-key)", boxSizing: "border-box" }}>
+        <span className="frame-depth-lamp" style={{ top: `${Math.min(94, Math.max(4, runCounts(props.o).row * 10))}%` }} />
+        <span className="frame-depth-word"><Depth o={props.o} /></span>
+      </div>
+    </>
+  );
+}
+
+const FRAME_CSS = `
+[data-region="frame-belt"] { font-family: var(--font-body); }
+[data-region="frame-belt"] .frame-belt-piece { display:flex; align-items:center; gap:6px; min-width:0; padding:0 7px; border-left:3px solid var(--game-ink-key); border-right:3px solid var(--game-ink-coal); background:color-mix(in srgb, var(--game-band) 82%, var(--game-ink-key)); box-shadow:inset 0 3px 0 var(--game-ink-panel-hi), inset 0 -3px 0 var(--game-ink-coal); }
+[data-region="frame-belt"] button, [data-region="frame-belt"] span { border-radius:0 !important; }
+[data-region="frame-belt"] button { background:transparent !important; color:inherit; border-left:2px solid var(--game-ink-panel-hi) !important; border-right:2px solid var(--game-ink-coal) !important; }
+[data-frame-stones] .frame-stone { min-width:36px; min-height:32px; background:var(--game-ink-panel) !important; color:var(--game-ink-paper); border:3px solid var(--game-ink-key) !important; box-shadow:3px 3px 0 var(--game-ink-coal); font-family:var(--font-display); font-size:20px; }
+[data-frame-depth] { pointer-events:none; }
+[data-frame-depth] .frame-depth-lamp { position:absolute; left:3px; right:3px; height:10px; background:var(--game-ink-lamp); box-shadow:0 0 0 2px var(--game-ink-coal), 0 0 9px var(--game-ink-lamp); }
+[data-frame-depth] .frame-depth-word { position:absolute; right:26px; top:0; writing-mode:vertical-rl; background:var(--game-band); color:var(--game-ink-paper); padding:4px 2px; white-space:nowrap; }
+[data-frame-belt][data-form="phone"] .frame-belt-piece { padding:0 3px; gap:2px; }
+[data-frame-belt][data-form="phone"] .frame-belt-piece :is(svg, [role="img"]) { transform:scale(.88); transform-origin:center; }
+[data-form="phone"] [data-frame-stones] .frame-stone { min-width:40px; min-height:40px; }
+`;
+
+/** Health's map/fight plate in the frame study. It stays attached to Wren's room instead of becoming a top-strip stat. */
+export function FrameHealthMark(props: { readonly hp: number; readonly max: number; readonly x: number; readonly y: number; readonly phone?: boolean }) {
+  return (
+    <div data-frame-health="" role="img" aria-label={`Health ${props.hp} of ${props.max}`} style={{ position: "absolute", left: props.x, top: props.y, zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 5, padding: props.phone ? "4px 6px" : "5px 8px", background: "var(--game-ink-panel)", color: "var(--game-ink-paper)", border: "3px solid var(--game-ink-key)", boxShadow: "3px 3px 0 var(--game-ink-coal)", fontFamily: "var(--font-display)", fontSize: props.phone ? 14 : 18, lineHeight: 1 }}>
+      <Glyph name="health" size={props.phone ? 16 : 20} />
+      <span data-value-of={valueField.hp(HERO)}>{props.hp}/{props.max}</span>
+    </div>
   );
 }

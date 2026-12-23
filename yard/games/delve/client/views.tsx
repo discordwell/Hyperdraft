@@ -50,7 +50,8 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
-import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { FrameHealthMark, OreCount, TopBar, frameBeltHeight, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { frameAsked } from "./king.ts";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, stoneIn, useOpenRoom, wayThrough } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
@@ -850,11 +851,12 @@ export function Leftover(props: { readonly legal: readonly Legal<Shape>[] }) {
 export function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
   const { w } = props.box.size;
   // On a phone the run bar stands a finger's height (the shell's PHONE.bar), and the page under it.
-  const bar = props.box.form === "phone" ? PHONE.bar : BAR;
+  const bar = frameAsked() ? 0 : props.box.form === "phone" ? PHONE.bar : BAR;
+  const bottom = frameAsked() ? frameBeltHeight(props.box.form === "phone") : 0;
   return (
     <>
       <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w, h: bar }} />
-      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
+      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
         {props.children}
       </div>
     </>
@@ -901,7 +903,7 @@ function Run(props: Props) {
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const act = o.inner.run.act;
   const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
+  const room = { w, h: h - (frameAsked() ? frameBeltHeight(false) : BAR) };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
   const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
@@ -910,6 +912,7 @@ function Run(props: Props) {
       {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
       {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {frameAsked() && map !== undefined && places !== null && map.at !== null && places.rooms.get(map.at) !== undefined && (() => { const r = places.rooms.get(map.at)!; return <FrameHealthMark hp={o.inner.run.hp} max={o.inner.run.maxHp} x={r.x + r.w * 0.18} y={r.y + r.h * 0.72} />; })()}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -1003,10 +1006,11 @@ function Reward(props: Props) {
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
-  const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - BAR }, forgeWidth(FORGE_COLS.reward));
+  const pageBar = frameAsked() ? frameBeltHeight(false) : BAR;
+  const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - pageBar }, forgeWidth(FORGE_COLS.reward));
   const raising = raisingIn(props.model), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(room !== null);
-  useWayOut(room === null ? null : wayThrough(room.room, props.box.size.h, BAR));
+  useWayOut(room === null ? null : wayThrough(room.room, props.box.size.h, pageBar));
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w);
@@ -1025,9 +1029,9 @@ function Reward(props: Props) {
   const wonH = o.face === undefined ? WON_H : DIG_ON_H;
   const over = [wonH, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
   // After a fight the forge has its own place, and the rest of the page the room over it.
-  const places = kind === "fight" ? rewardPlaces(h - BAR, over, o.kit !== undefined) : null, top = places?.forge ?? null;
+  const places = kind === "fight" ? rewardPlaces(h - pageBar, over, o.kit !== undefined) : null, top = places?.forge ?? null;
   const heading = rewardHeading(kind, o.inner);
-  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
+  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - pageBar - PAD - FORGE_HEAD - (top ?? PAD + over));
   const lead = (
     <>
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
@@ -1052,7 +1056,7 @@ function Reward(props: Props) {
     </>
   );
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - pageBar - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
       {kind === "opening" ? <Garden /> : <RewardRoom place={placeOfAct(o?.inner.run.act ?? 1)} open={room} strikes={strikes} />}
       {kind === "fight" && <RoomOpens />}
@@ -1106,7 +1110,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, BAR)} {...(top === null ? {} : { top })} />}
+      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, pageBar)} {...(top === null ? {} : { top })} />}
       <Leftover legal={rest} />
     </Page>
   );

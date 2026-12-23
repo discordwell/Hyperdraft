@@ -74,6 +74,12 @@ export function kingStartOf(o: DelveObs | null): string | null {
 
 /** Whether this page was opened at the last fight's own address, and the way off it to the game's own title. */
 export const kingAsked = (): boolean => typeof location !== "undefined" && new URLSearchParams(location.search).get("variant") === KING_PAGE;
+/** The alternate frame study. It is deliberately a query switch so the ordinary page remains unchanged. */
+export const frameAsked = (): boolean => {
+  if (typeof location === "undefined") return false;
+  const q = new URLSearchParams(location.search);
+  return q.get("look") === "frame" || q.get("variant") === "frame";
+};
 export function leaveKing(): void {
   const url = new URL(location.href);
   url.searchParams.delete("variant");

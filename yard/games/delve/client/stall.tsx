@@ -58,6 +58,8 @@ import { faceFor, faceOf, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
+import { FRAME_BELT_DESK } from "./bar.tsx";
+import { frameAsked } from "./king.ts";
 import type { Stock } from "./views.tsx";
 import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
@@ -729,7 +731,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const lift = useLift(props, s, o);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const pageSize = frameAsked() ? { ...props.box.size, h: props.box.size.h - (FRAME_BELT_DESK - BAR) } : props.box.size;
+  const l = stallLayout(pageSize, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
@@ -741,7 +744,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none" }}>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
-      <Slot cart={l.cart} h={props.box.size.h - BAR} />
+      <Slot cart={l.cart} h={pageSize.h - BAR} />
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <div data-zone="shop" {...OFFERS}>

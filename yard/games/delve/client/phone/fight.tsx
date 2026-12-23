@@ -22,6 +22,7 @@ import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx"
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { frameAsked } from "../king.ts";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -232,11 +233,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const { w: W, h: H } = box.size;
   const fx = phoneFx(box.size);
   const fy = phoneFy(box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const frame = frameAsked();
+  const top = frame ? 0 : BAR_H;
+  const bar: Rect = { x: 0, y: 0, w: W, h: frame ? 0 : BAR_H };
 
   // The bottom band, from the foot up: the hand's row, then the course's.
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
-  const handBottom = H - FOOT;
+  const handBottom = H - FOOT - (frame ? BAR_H : 0);
   const handTop = handBottom - tabH;
   const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
   const workX = W - SIDE - workW;
@@ -272,8 +275,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const plateH = PLATE_H;
   const plateTop = course.y - 4 - plateH;
   const ground = plateTop - 4;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
-  const figRoom = ground - BAR_H;
+  const stage: Rect = { x: 0, y: top, w: W, h: plateTop - top };
+  const figRoom = ground - top;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -282,7 +285,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     intent: { x, y: ground - height - 4 },
   });
   const rimW = Math.round(Math.max(W * 0.085, RIM_LEAST));
-  const rim: Rect = { x: W - SIDE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const rim: Rect = { x: W - SIDE - rimW, y: top, w: rimW, h: ground - top };
   const heroH = Math.round(figRoom * HERO_SHARE);
   const heroX = Math.max(Math.round(W * 0.13), SIDE + HERO_PLATE_W / 2, Math.ceil(reach(W, heroH)));
   // The foes share the stage right of Wren's plate and inside the rim, each in a place of its own, sized for the most the
@@ -320,15 +323,15 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   // With a line over them they stand as much further apart, as far as the run bar leaves room (2026-12-23: two who join a
   // fight on turn two lay one over the other, name and turn).
   const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - BAR_H - high) / Math.max(1, told - 1))));
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - top - high) / Math.max(1, told - 1))));
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
   const columns: Column[] = [
     ...figures.map((f): Column => {
       const w = Math.max(f.plate.w, TAP);
-      const top = Math.max(BAR_H, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
-      return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
+      const columnTop = Math.max(top, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
+      return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: columnTop, w, h: Math.min(f.plate.y + f.plate.h, course.y) - columnTop } };
     }),
     ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
   ];
@@ -343,7 +346,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     ground,
     bandTop: handTop,
     figures,
-    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(BAR_H + INTENT_H, chipsY[i]!) } })),
+    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(top + INTENT_H, chipsY[i]!) } })),
     rim,
     course,
     beside,

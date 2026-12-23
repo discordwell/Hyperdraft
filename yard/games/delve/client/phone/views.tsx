@@ -22,7 +22,8 @@ import { Named, heldBy, namedIn, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
-import { TopBar, kitDoes } from "../bar.tsx";
+import { FRAME_BELT_PHONE, FrameHealthMark, TopBar, kitDoes } from "../bar.tsx";
+import { frameAsked } from "../king.ts";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
@@ -69,6 +70,8 @@ import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEvent
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
+
+const phoneFrameSize = (size: Size): Size => frameAsked() ? { ...size, h: Math.max(1, size.h - FRAME_BELT_PHONE) } : size;
 
 /** A part's rect on a laid-out page, by its name. */
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
@@ -133,7 +136,7 @@ export function PhoneRun(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest } = runParts(m), walk = useWalk(m.walk);
   if (o === null || layer.map === undefined) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const size = props.box.size;
+  const size = phoneFrameSize(props.box.size);
   const map = layer.map;
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
@@ -152,6 +155,7 @@ export function PhoneRun(props: Props) {
       </div>
       <PlaceHead o={o} r={head} />
       <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
+      {frameAsked() && map.at !== null && placesFrom(0).rooms.get(map.at) !== undefined && (() => { const r = placesFrom(0).rooms.get(map.at)!; return <FrameHealthMark hp={o.inner.run.hp} max={o.inner.run.maxHp} x={r.x + r.w * 0.16} y={r.y + r.h * 0.68} phone />; })()}
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -237,7 +241,7 @@ export function PhoneRest(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
-  const size = props.box.size;
+  const size = phoneFrameSize(props.box.size);
   const spent = spentCard(m, o);
   const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
   const under: Size = { w: size.w, h: size.h - BAR_H };
@@ -352,7 +356,7 @@ export function PhoneReward(props: Props) {
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
-  const size = props.box.size;
+  const size = phoneFrameSize(props.box.size);
   const next = o.next ?? null;
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
@@ -547,7 +551,8 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const lift = useLift(props, s, o.inner);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
+  const pageSize = phoneFrameSize(props.box.size);
+  const l = phoneTraderLayout(pageSize, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
   const pack = rectOf(l, "pack")!;
   const line = rectOf(l, "line");
@@ -562,9 +567,9 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   return (
     <PhonePage {...props} region="fence">
       <WaresComeUp />
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: pageSize.w, height: pageSize.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
         <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
-        <Slot cart={l.cart} h={props.box.size.h - BAR_H} />
+        <Slot cart={l.cart} h={pageSize.h - BAR_H} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
