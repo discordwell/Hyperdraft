@@ -71,11 +71,19 @@ const eventLines = (e: EventDef): string[] => [
 
 const PLACE_IDS = ["wood", "hasp", "king"] as const;
 const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && (c.id as string) !== LAST.fight).map((c) => c.name))];
+/** Into which of its rooms somebody more comes, on Hard, and from which stop on (content/foes/kit.ts `more`). */
+function laterIn(act: number): readonly string[] {
+  const rooms = Object.values(content.cases).filter((c) => c.act === act && c.hardWaves !== undefined);
+  if (rooms.length === 0) return [];
+  const from = (rooms[0]!.mech?.[MOULT] as unknown as RoomData).moreFrom!;
+  const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => ((n) => (n === 1 ? `a ${name}` : `${n} ${name}s`))(all.filter((x) => x === name).length))); };
+  return [`On Hard, from stop ${from} on, more come into these fights as turn 2 ends, however many are dead by then: ${rooms.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
+}
 const placeOf = (act: 1 | 2 | 3): OwnPart => {
   const fights = namesOf(act, "normal"), hard = namesOf(act, "elite"), bosses = namesOf(act, "boss");
   return {
     title: content.acts[act - 1]!.name, act,
-    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
+    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, ...laterIn(act), `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
   };
 };
 const eventsOf = (act: 1 | 2 | 3): OwnPart => ({ title: `Events in ${act === 3 ? "the King" : content.acts[act - 1]!.name}`, act, lines: ["You can always walk on, and it costs nothing.", ...EVENTS.filter((e) => e.act === act).flatMap(eventLines)] });
