@@ -29,7 +29,7 @@ function over(e: PointerEvent): void {
   }, RESTS);
 }
 
-const SHAKE = [0, -5, 4, -2, 0].map((x) => ({ translate: `${x}px 0` }));
+const SHAKE = [0, -10, 8, -4, 0].map((x) => ({ translate: `${x}px 0` }));
 const SWELL = [{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }];
 function refused(e: PointerEvent): void {
   const no = e.button === 0 && e.target instanceof Element ? e.target.closest<HTMLElement>('.hf-choice[data-can="false"], .hf-undo:disabled') : null;
