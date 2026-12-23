@@ -667,6 +667,20 @@ describe("a landing mark", () => {
   });
 });
 
+// Regression (2026-12-23, a person on Hard at The Ledges): spins were roped off, and her spin lay in the hand as bright as the others.
+describe("a trick roped off", () => {
+  it("has its picture out and the rope's own sign on it, and nothing else in the hand has", () => {
+    const s = edit(game, lay(troopers(), ["ollie", tricksOf("spin")[0]!, tricksOf("grind")[0]!, "brace", "brace"], []), (es) => {
+      Object.assign(es.enc.mech!["line"] as object, { roped: true, ropedOff: "spin" });
+    });
+    for (const m of [page(s), page(s, [844, 390])]) {
+      expect(tagsWith(m, "data-roped")).toHaveLength(1);
+      expect(m.slice(m.indexOf('data-roped=""')).split("data-stale")[1]).toContain('data-glyph="no-spin"');
+    }
+    expect(tagsWith(page(troopers()), "data-roped")).toEqual([]);
+  });
+});
+
 // LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
 // at 1, Scuff holds eight blessings free and clear, and the 8x4 is landed or in the line.
 describe("Skate with her", () => {

@@ -471,6 +471,8 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
+    const { roped, ropedOff = "grind" } = mech.line.marks;
+    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, barred: true };
     const ban = m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
@@ -864,7 +866,7 @@ export function Fight(props: Props) {
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <>
-                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} counts={mech?.line.worn[String(h.uid)]} />
+                <HandFace face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} barred={stamp?.barred === true} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} counts={mech?.line.worn[String(h.uid)]} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={stampTop(r.h, drawn.cost)} />}
                 {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: cardTop(r.h, drawn.cost) - AGAIN_H, fontSize: 18 }} />}
               </>

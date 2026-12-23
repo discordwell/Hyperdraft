@@ -458,7 +458,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its

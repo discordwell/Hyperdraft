@@ -526,7 +526,7 @@ export function PhoneFight(props: Props) {
             const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
-              <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} style={{ display: "contents" }}>
+              <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ display: "contents" }}>
                 <Scuffed counts={mech?.line.worn[String(h.uid)]} uid={h.uid}>
                   <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
                 </Scuffed>
