@@ -48,4 +48,17 @@ First deck, 12 cards: Fighters 2, Corvette 2, Tug 1, Torpedo 3, Gun 3, Boarding 
 
 ## Parts (they are no cards; each gives something and takes something)
 
-Second Deck: seven ships out, four cards in hand. Fuel Bunkers: fuel two longer, and a hit on a bay costs hull as well. Catapult: what is laid on her port bow bay leaves at once, and no gun lies there. Ram: foes she only shoves aside (Breaker, the great ones) take 6, and a hit on her bow costs double. Magazine: torpedoes 2 more, one space a turn slower. Bow Tugs: once a fight the wheel answers this turn, for all three orders. Telegraph: an order changes how far she goes by one, 1 to 4. Repair Crew: a bay that was hit can be used the same turn, and yards cost more.
+The owner, 23 December: each part is good by itself in most decks, and what it does with one certain card is on top of that. A pair that breaks the game stays as strong as it is, and its two pieces are met far apart: `from` in `play/grid/shadow/cards.mjs` says in which act a thing can first be met.
+
+| Part | Gives | Takes | From act |
+|---|---|---|---|
+| Second Deck | Seven ships out, and each has 1 more hull | Four cards in hand | 2 |
+| Fuel Bunkers | Every ship goes one space further, fuel lasts two turns longer | A hit on a bay costs hull as well | 1 |
+| Catapult | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
+| Ram | Every foe right beside her when she has gone takes 2, one she only shoves aside takes 6 | A hit on her bow costs double | 1 |
+| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | They run one space a turn less | 1 |
+| Bow Tugs | Once a fight the wheel answers this turn | All three orders | 1 |
+| Telegraph | She goes one more or one less, 1 to 4 | An order | 1 |
+| Repair Crew | A bay that was hit can be used the same turn | Yards cost more | 1 |
+
+Cards from act 2 on: Again, All Aboard, Run Again, Destroyer, Long Gun, Hard Over. Everything else from act 1.
