@@ -16,7 +16,7 @@ import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
-import { BOOK, K, ask, board } from "./board.ts";
+import { BOOK, K, ask, board, end } from "./board.ts";
 
 const door = makeDoor(BOOK);
 
@@ -228,12 +228,28 @@ test("an act taken back leaves the board at the fight before it, also when the a
 // Asked for so by the lead, 2026-12-23.
 test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny pays if we win by turn 3/], [3, /Sunny pays if we win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
-    const stage = up(w, h, phone), all = (): string => rules.bet(s as unknown as Fight)?.says ?? "", s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], turn, people: ["sunny"] });
+    const stage = up(w, h, phone), all = (): string => rules.stands(s as unknown as Fight)[0]?.says ?? "", s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], turn, people: ["sunny"] });
     await lies(stage, s);
     expect(all()).toMatch(says);
     for (const word of all().split(" ")) expect(written.map((q) => q.s).join(" ").replaceAll("\u00a0", " ")).toContain(word);
     expect(clashes()).toEqual([]);
-    expect(rules.bet({ ...s, people: [] } as unknown as Fight)).toBeNull();
+    expect(rules.stands({ ...s, people: [] } as unknown as Fight)).toEqual([]);
+    stage.dispose();
+  }
+});
+// Asked for so by the lead, 2026-12-23: the question is which turns, so the board says how many are left.
+test("how many turns Ifeoma still keeps quiet stands by the end of the turn", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const stage = up(w, h, phone);
+    let s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], people: ["ifeoma"], on: { a0: "f1" } });
+    for (const says of [/2 quiet turns left/, /1 quiet turn left/, /no quiet turns left/]) {
+      await lies(stage, s);
+      const said = rules.stands(s as unknown as Fight)[0]?.says ?? "";
+      expect(said).toMatch(says);
+      for (const word of said.split(" ")) expect(written.map((q) => q.s).join(" ").replaceAll("\u00a0", " ")).toContain(word);
+      expect(clashes()).toEqual([]);
+      s = end(s);
+    }
     stage.dispose();
   }
 });

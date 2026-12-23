@@ -47,11 +47,11 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   niceGun: { own: ["It need not hold anything itself, but it must not have let go this turn. A wreck in another Wreck Lance strikes only there."] },
   hatStand: { as: ["From the moment it holds. The free place is filled at the next draw."] },
   goodBoots: { as: ["An Iron Jaw squeezes twice and does not tire. Every other hand does, also when no hand tires."], own: ["What it holds when the last ship breaks is still held as the fight ends. An Iron Jaw comes down to 1 grip and holds on."], metal: ["Whatever ended its hold. After that this hand no longer holds it."] },
-  bagOfBolts: { as: ["Also when only one drifts. A container off her back, or a container, wreck or missile out of another hand, is just held.", "Missiles and plates in it add their number and pay nothing."] },
+  bagOfBolts: { as: ["Also when only one drifts. Out of another hand it takes just the one.", "Missiles and plates in it add their number and pay nothing."] },
   tinOpener: { as: ["The piece is as large as what it tears, even if the ship was hurt by less."], metal: ["A throw by the words of a part is one too, and so is a throw of a ship. Two holes at once are one."] },
   teaUrn: { as: ["The largest wound is asked for as the turn ends, before other hands squeeze. What is over does not go on to the next wound."], metal: ["Only if it squeezed the last of it out itself."] },
   oneWithButtons: { as: ["Taking something out of another hand is a grab too. A hand that has let go does not squeeze."], own: ["A hand that keeps the wreck still holds something."], metal: ["Also if this one has let go by then."] },
-  dinnerGong: { as: ["A blow that breaks what it holds sets it off too, and so does what you threw slowly yourself."], metal: ["Not for a missile: the ship that let it go did so in the turn before."] },
+  dinnerGong: { as: ["A blow that breaks what it holds sets it off too. If the ship that struck is gone by then, nobody is hurt."], metal: ["Not for a missile: the ship that let it go did so in the turn before."] },
   halfABridge: { as: ["The number that was shown, even if the first ship had less hull left. Two of them on one ship each carry it on."], own: ["What a ship loses by bleeding, too."], metal: ["The other ship has to be held as well as caught."] },
   somebodysAnchor: { as: ["A hand in the chain that holds two swings both. A ship at the end that is not caught, a wound and a person add nothing.", "It is not a throw: parts that answer a throw do nothing."], metal: ["No hand has let go. If the ship broke by it, they go on holding what they held."] },
   stillTicking: { as: ["It is enough that one hand on it is a Slow Fuse, whichever throws. Two on it do not multiply twice."], metal: ["For catching, it is its grip once."] },
@@ -112,7 +112,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   bernadette: ["A ship that is caught as it is grabbed without her is the first one too.", "A ship that nothing can catch is not the first.", "If another hand takes it over, she no longer holds it."],
   usher: ["Whatever the reason. A hand that holds something again by the end of the turn just holds it."],
   wilf: ["Not a ship. If the first container, wreck or missile thrown comes back by itself, that was the one. One with the number 1 does not come back."],
-  ifeoma: ["A missile that is on its way already still lands.", "On a Cradle it may be two turns running."],
+  ifeoma: ["A missile that is on its way already still lands.", "On a Cradle she keeps one turn more."],
 };
 export const RULED_ARMS: Readonly<Record<string, readonly string[]>> = {
   davit: ["If a ship cuts its grip to nothing, it holds on at 1."],

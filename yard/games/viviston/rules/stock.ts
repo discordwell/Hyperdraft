@@ -88,13 +88,14 @@ const next = (book: Book, s: RunState): string[] => mayCome(book, strangers(book
 export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), next(book, s));
 /**
  * Who asks to come aboard once such a group is beaten; null: nobody. Whoever is locked up in one of its ships, unless this run has met
- * them already, aboard or left behind. A prison ship always holds somebody: without such a name it is a stranger, `id` null, whom the
- * dice choose only then. The chart shows it before she goes there, and the fight that is won frees by it.
+ * them already, aboard or left behind. A prison ship always holds something: without such a name it is a stranger, whom the dice choose
+ * only then, and with nobody left to meet it is containers. The chart shows it before she goes there, and the fight that is won frees by it.
  */
 export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Prisoner | null {
   const id = (book.groups[group]?.foes ?? []).map((f) => book.foes[f]?.frees).find((p) => p !== undefined && !s.shown.people.includes(p));
-  if (id !== undefined) return { id };
-  return rank === "hard" && next(book, s).length > 0 ? { id: null } : null;
+  if (id !== undefined) return { is: "person", id };
+  if (rank !== "hard") return null;
+  return next(book, s).length > 0 ? { is: "stranger" } : { is: "containers", n: book.numbers.noPerson };
 }
 /**
  * All who sit in a lifeboat, in any order; nobody, once the run has met everybody. One of them at least costs nothing to have aboard,

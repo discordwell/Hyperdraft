@@ -77,7 +77,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Wire Net (`bagOfBolts`), off a Fuse
 - **Was:** the cage of alloy mesh that kept a Fuse's fuel cells apart.
 - **Joined:** the mesh hangs between two slate booms that stand in one collar. A muscle draws each boom, and filaments run along the edge of the mesh. It takes hold by itself.
-- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift, the booms cross, and one tight bundle hangs there.
+- **Moves:** the booms swing wide, the mesh sweeps once through everything adrift or over one stack on her back, the booms cross, and one bundle hangs there, broad enough for the ribs on both sides.
 - **Outline:** a round, lumpy bundle in mesh under two crossed booms.
 - **Own, Sorted:** clear membrane has grown across the inside, and each wreck lies in a chamber of its own.
 - **Metal, Scatter:** the edge is weighted with slate, and when it is thrown the mesh opens in flight and every ship is struck.
@@ -135,7 +135,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Keel Line (`dogLead`), off The Winter Garden
 - **Was:** the arm on the long keel at which a corvette was moored.
 - **Joined:** her bone has grown on into the foot of a jointed spar. A muscle runs in the hollow of each length. The fork at its end takes hold by itself.
-- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning.
+- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning. It is braced against the spar and cannot give, so a blow goes in twice as deep.
 - **Outline:** a two-pronged fork on a jointed spar, crooked at two places.
 - **Own, Wide Line:** the fork has two more prongs of bone further out, which turn the ship lengthwise, and it covers the ribs on both sides.
 - **Metal, Tightening Line:** a slate drive in the last joint draws the fork tighter by a step with each blow the ship takes.
@@ -209,9 +209,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Station Keeper (`doorstop`), off a Barrier
 - **Was:** the block that keeps a Barrier in one place for years, against everything that pulls at it.
 - **Joined:** a dark cube, half of it in the collar. No muscle. Filaments enter along the pale line round its middle.
-- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away, and the container stands there and does not move.
+- **Moves:** the hand sets a container in front of a rib, and the cube is pressed to it. A square slice of the cube stays on it. The hand goes away and is free again, and the container stands there and does not move.
 - **Outline:** a cube, and beside it a box with a square slice on it, a clear gap between.
-- **Own, Recovered:** one long clear filament still joins the slice to her, and draws the container in when the fight is over.
+- **Own, Recovered:** one long clear filament still joins the slice to her. When the container breaks, it draws the pieces in, and on her back they are one container again.
 - **Metal, Sealed Off:** the slice spreads out behind the container and closes on the rib, and the wound there runs dry.
 
 ### Shutter Trap (`letterbox`), off a Conclave
@@ -225,7 +225,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Long Lance (`longNose`), off a Champion
 - **Was:** the one lance a Champion has, and the ship is built round it.
 - **Joined:** a collar at both ends, muscle on it all the way. What she throws is laid on it as on a rail.
-- **Moves:** the load runs down the lance, leaves its tip, goes through a ship as it breaks, and on into the next without leaving the line.
+- **Moves:** as soon as the hand has a load it can run down the lance. It leaves the tip harder than from any other arm, goes through a ship as it breaks, and on into the next without leaving the line.
 - **Outline:** one long straight line, a square block at its root.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
@@ -249,9 +249,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Reprisal (`dinnerGong`), off a Curfew
 - **Was:** the plate on which a Curfew's weight ends its swing.
 - **Joined:** the square plate hangs free on four tendons, one from each corner, and each goes to other shoulders.
-- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and every hand on a ship squeezes in the same moment.
+- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and the grip of every other hand goes into the ship that struck.
 - **Outline:** a square on its point in the middle of a large X.
-- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close with the others.
+- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close in the same moment.
 - **Metal, Silenced:** the plate folds shut on the weapon that struck, and the ship hangs there and does nothing more.
 
 ### Command (`oneWithButtons`), off an Auditor
