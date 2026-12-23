@@ -2,13 +2,13 @@
 // game's own path (the screen as text, an action by its number as a person types it, what happened as text).
 
 import { describe, expect, it } from "vitest";
-import type { Game } from "../../../packages/core/src/index.ts";
-import { cardId, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Game, RunState } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, applyOverrides, bossCase, bossesOf, cardId, newRun, observe, parseOverride, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { isScaffold, scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import { fightId } from "../content/fights.ts";
-import { PELAGIC, game } from "../content/index.ts";
+import { PELAGIC, dealing, game } from "../content/index.ts";
 import { FIGHTS, KIT, STARTER, STOP } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { KIT_FINDS } from "../mechanics/fall/run.ts";
@@ -137,8 +137,51 @@ describe("Pelagic's pack", () => {
     const g = sturdy(collecting(collection));
     const run = walk(g, seedsOf("dev", 1, (collection ? 2 : 0) + (difficulty === "hard" ? 1 : 0))[0]!, difficulty);
     expect(run.result).toBe("won");
-    const bosses = FIGHTS.filter((f) => f.tier === "boss").map((f) => fightId(f.key) as string);
-    expect(run.fights.filter((f) => bosses.includes(f))).toEqual(bosses);
+    const bosses = FIGHTS.filter((f) => f.tier === "boss");
+    expect(run.fights.flatMap((id) => bosses.filter((f) => fightId(f.key) === id).map((f) => f.act))).toEqual([1, 2, 3]);
     expect([...run.stops]).toEqual(expect.arrayContaining([STOP.fight, STOP.rest]));
+  });
+
+  it("so does a run dealt each act's other boss", () => {
+    const g = sturdy(game);
+    const run = walk({ ...g, content: { ...g.content, acts: dealing(["boss-1b", "boss-2b"]).content.acts } }, seedsOf("dev", 1, 4)[0]!, "hard");
+    expect([run.result, run.fights.filter((f) => f.startsWith("boss"))]).toEqual(["won", ["boss_1b", "boss_2b", "boss_3"]]);
+  });
+});
+
+describe("an act's two bosses", () => {
+  const both = dealing(["boss-1", "boss-1b", "boss-2", "boss-2b"]);
+  const waits = (g: Game, run: RunState): readonly string[] => [1, 2, 3].map((act) => bossCase(g, { ...run, act: act as 1 | 2 | 3 }));
+  const start = (g: Game, n: number, met: Readonly<Record<string, number>> = {}) => newRun(g, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: Math.max(0, ...Object.values(met)), met } }).run;
+
+  it("one that is not drawn is in no deal, and every run meets the one that is", () => {
+    const drawn = FIGHTS.filter((f) => f.tier === "boss" && f.undrawn !== true).map((f) => fightId(f.key) as string);
+    expect(game.content.acts.flatMap((a) => bossesOf(a).map((b) => b.fallback as string))).toEqual(drawn);
+  });
+
+  it("with both in the deal each comes, the one met longest ago first, and a seed deals the same again", () => {
+    const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+    const met = seeds.map((n) => waits(both, start(both, n)).join());
+    expect([new Set(met).size, seeds.map((n) => waits(both, start(both, n)).join())]).toEqual([4, met]);
+    for (const n of seeds) {
+      expect(waits(both, start(both, n, { boss_1: 1 }))[0]).toBe("boss_1b");
+      expect(waits(both, start(both, n, { boss_1: 2, boss_1b: 1, boss_2b: 2, boss_2: 1 }))).toEqual(["boss_1b", "boss_2", "boss_3"]);
+    }
+  });
+
+  it("the sims can force either, by the flag that sets one of the content's paths", () => {
+    const forced = (g: Game, path: string) => applyOverrides(g, { tuning: [], content: [parseOverride(path)] });
+    for (const [g, path, who] of [[game, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
+      for (const n of [1, 2, 3, 4, 5]) expect([path, waits(forced(g, path), start(forced(g, path), n))[1]]).toEqual([path, who]);
+  });
+
+  it("a run begun before there were two goes on to the one its act listed", () => {
+    const { deal: _none, ...before } = start(game, 5);
+    expect(waits(both, before)).toEqual(["boss_1", "boss_2", "boss_3"]);
+  });
+
+  it("each leaves its own two keepsakes", () => {
+    const left = (key: string): readonly string[] => Object.values(game.content.relics).flatMap((r) => (r.place?.at === "case" && r.place.cases.includes(fightId(key)) ? [r.name] : []));
+    expect(["boss-1", "boss-1b", "boss-2", "boss-2b"].map(left)).toEqual([["Bill Chip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"]]);
   });
 });

@@ -1028,7 +1028,7 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
 export function partsOf(f: Pick<Fish, "parts" | "view">): readonly { readonly n: number; readonly word: string }[] {
   const power = f.parts.find((x) => x.by === "power")?.n ?? 0;
   const now = f.view.plate.power;
-  const WORD = { shoal: "Shoal", first: "first" } as const;
+  const WORD = { shoal: "Shoal", first: "first", held: "from arms" } as const;
   return [
     { n: Math.min(now, power), word: "" },
     ...(power > now ? [{ n: power - now, word: "eaten" }] : []),

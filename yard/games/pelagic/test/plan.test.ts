@@ -9,6 +9,7 @@ import { held, rolls } from "../../../packages/wiki/src/plan/held.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
+import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS, KIN } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
@@ -22,9 +23,10 @@ const RUNS = Number(process.env["RUNS"] ?? 2_000);
 const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fights")!.stops);
 
 describe("the plan of a run", () => {
-  it("can be drawn, and leaves out no card but the kin a fight turns to her side", () => {
+  it("can be drawn, and leaves out no card but the kin a fight turns to her side, and what a boss leaves who is in no deal yet", () => {
     expect(planFaults(plan)).toEqual([]);
-    expect(unplanned(source, plan).sort()).toEqual(KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)).sort());
+    const undrawn = Object.entries(SLICE_KEEPSAKES).flatMap(([k, r]) => (FIGHTS.some((f) => f.key === r.of && f.undrawn === true) ? [`r:${idOf(k)}`] : []));
+    expect(unplanned(source, plan).sort()).toEqual([...KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)), ...undrawn].sort());
   });
 
   // What counts as a surprise in Pelagic beside the Unknowns (its lead, 2026-12-22): who waits past Act 1, Carmine, who

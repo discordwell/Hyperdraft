@@ -16,7 +16,8 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBites, ownBitten, ownHears, ownHeeds } from "./own.ts";
+import { countTurn } from "./ledger.ts";
+import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -32,7 +33,7 @@ export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.
 // ---- a follower's strike -------------------------------------------------------------------------------------------------
 
 /** A part of a strike and where it comes from. */
-export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n: number };
+export type StrikePart = { readonly by: "power" | "shoal" | "first" | "held"; readonly n: number };
 
 /** The flag that keeps who makes her first strike of the turn, by its id, until that strike has landed; `LANDED` from then on. */
 export const FIRST = "turn.first";
@@ -65,7 +66,8 @@ export function strikeParts(es: EncSim, s: FallState, f: Follower): readonly Str
   const others = has(es, s, f, "shoal") ? othersStrike(es, s, f) : 0;
   const shoal = others > 0 ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
   const first = firstAdds(es, s, f);
-  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : [])];
+  const held = heldArms(s);
+  return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : []), ...(held > 0 ? [{ by: "held", n: held } as const] : [])];
 }
 export const strikePower = (es: EncSim, s: FallState, f: Follower): number => strikeParts(es, s, f).reduce((n, p) => n + p.n, 0);
 
@@ -430,11 +432,20 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     return { pass: 0, block: true, amount: 0 };
   }
   const amount = n;
+  if (isKin(es, e)) {
+    const at = ownGoesAt(es, s);
+    const hunter = theHunter(es);
+    if (at.him && hunter !== null) {
+      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: hunter }, foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
+      if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+    } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
+    if (!at.her) return { pass: 0, block: true, amount: 0 };
+  }
   const word = (w: string): boolean => hit.flags.includes(w);
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
   let met = 0;
-  for (const { id } of word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
+  for (const { id } of word("squeeze") ? [] : word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
     // What the guard before it set off may have taken it off the floor.
     const g = byId(s, id);
     if (g === null || n <= 0) continue;
@@ -457,5 +468,9 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
-  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  countTurn(s.ledger, "bled", lost);
+  if (hit.source.src !== "enemy") return;
+  tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  // A squeeze is made with the arms that have her already.
+  if (hit.source.enemy === theHunter(es) && !hit.flags.includes("squeeze")) ownHears(es, s, "reached");
 }

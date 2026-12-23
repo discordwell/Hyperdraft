@@ -10,9 +10,11 @@ import * as core from "@yard/core";
 import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKindDef, StopPay } from "@yard/core";
 import {
   andList,
+  bossesOf,
   capitalize,
   cardLabel,
   cardTextAt,
+  casesOfBoss,
   fenceOnlyCards,
   goldRange,
   hasEnergyPool,
@@ -539,7 +541,12 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   // Read by its name, for the core on this branch may not have it yet.
   const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
-  const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
+  // Where every relic of a boss is one boss's own, an act's pool of them is its bosses' together: the page says how many a boss
+  // leaves, and a boss is not named for what it leaves while the act holds him back.
+  const ofBosses = relics.filter((d) => d.rarity === "boss");
+  const apart = ofBosses.length > 0 && ofBosses.every((d) => d.place?.at === "case" && d.place.too !== true);
+  const actsOfBoss = (d: RelicDef): readonly ActNo[] => game.content.acts.filter((a) => bossesOf(a).flatMap(casesOfBoss).some((c) => d.place?.at === "case" && d.place.cases.includes(c))).map((a) => a.act);
+  const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" && !(apart && d.rarity === "boss") ? d.place.cases : [])))];
   const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
@@ -551,7 +558,7 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     [POOL.powers]: ofCards(rewardCards(game).filter((c) => (economy.powers ?? []).includes(c.id))),
     [POOL.found]: ofRelics(["common", "uncommon", "rare"]),
     [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
-    [POOL.boss]: ofRelics(["boss"]),
+    [POOL.boss]: apart ? poolOf(ofBosses.map((d) => ({ ...d, acts: actsOfBoss(d) })).filter((d) => d.acts.length > 0)) : ofRelics(["boss"]),
     // A shop that always has some of its own keeps those apart, and the rest of its shelf is what is dealt anywhere (core `rollFenceStock`).
     [POOL.soldOwn]: (economy.fence.ownRelics ?? 0) > 0 ? ofRelics(["fence"]) : { holds: [] },
     [POOL.prize]: poolOf(relics.filter((d) => d.place?.at === "prize")),

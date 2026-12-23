@@ -194,7 +194,17 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
   "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
-  // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
+  // If the hunter has lost health this turn, each of your guards bites it for 2.
+  "silkys-tooth": [
+    [{ floor: ["rockfish", "grouper"] }, (w) => w.end([["rockfish", "s"], ["grouper", "g>h"]]), { dealt: 2 + 2 }],
+    [{ floor: ["grouper"] }, (w) => w.end([["grouper", "g>h"]]), { dealt: 0 }],
+  ],
+  // If you lost no health last turn, your followers join Quick.
+  "white-glove": [
+    [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
+    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
+  ],
+  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
   "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
     // Regression (who played a run by hand, 2026-12-23): an Isopod that came over lost its shell, and nothing said so.
     [{ hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["kin-isopod-1", "g>h"]]), { floor: ["bomber-worm 1/2", "kin-isopod-1 1/4"], hurt: 0 }]],
@@ -203,6 +213,10 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
     [{}, (w) => w.end(), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
   ],
+  // Your biggest follower to wait each turn strikes twice the next.
+  "rolled-up-arm": [[{ floor: ["grouper", "wreckfish"] }, (w) => w.end().end([["grouper", "s"], ["wreckfish", "s"]]), { dealt: 2 + 4 + 4 }]],
+  // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
+  "yellow-bell": [[{ floor: ["wreckfish", "wreckfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }).cast("let-go", { name: ["wreckfish"] }), { food: 3 + 2 + 3 }]],
 };
 
 const KEYS = Object.keys(SLICE_KEEPSAKES);
