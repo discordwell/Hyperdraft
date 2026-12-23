@@ -82,6 +82,8 @@ function press(row: readonly Entry[], setup: Setup = {}): Board {
 }
 
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
+/** What each edge there adds to a Temper's lift for each Work it has stood. */
+const per = COURSE_TUNING.temperPer;
 /** The course after a Work, by the forecast's state. */
 const course = (b: Board) => courseIn(b.s, game);
 
@@ -89,14 +91,14 @@ describe("the smith's cards, at every tier", () => {
   it("Draw the Edge: the next card, a Drive Home, is an edge that counts as 1/1/2/3/4 more and gains as many tiers", () => {
     const steps = [1, 1, 2, 3, 4];
     expect(at((t) => press([["drawedge", t], "drive"]).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]!]));
-    // Temper, two tiers an edge, lifts it by itself and what it counts as more.
-    expect(at((t) => press(["temper", ["drawedge", t], "drive"]).rows[2]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2 * (1 + steps[t]!)]));
+    // A Temper that stands lifts it by a tier, and its step for itself and for what it counts as more.
+    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 1 + per * (1 + steps[t]!)]));
   });
 
   it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
     const drawn = (before: KindKey, foes?: readonly Foe[]) => press([before, "drawedge", "drive"], foes === undefined ? {} : { foes });
     const plain = (before: KindKey, foes?: readonly Foe[]) => press([before, "drive"], foes === undefined ? {} : { foes });
-    expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 4], [1]]);
+    expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 1], [1]]);
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
     expect([drawn("drillline").foes[1]!.of("cracks"), plain("drillline").foes[1]!.of("cracks")]).toEqual([2 * D(1), 0]);
     expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
@@ -115,7 +117,7 @@ describe("the smith's cards, at every tier", () => {
 
   it("Sledge hits every foe for 3M and counts as two edges", () => {
     expect(at((t) => press([["sledge", t]]).foes.map((f) => 9999 - f.hp))).toEqual(at((t) => [3 * M(t), 3 * M(t)]));
-    expect(press(["temper", "sledge"]).rows[1]!.tiers).toEqual([1 + 2 * 2]);
+    expect(press(["sledge"], { standing: ["temper"] }).rows[0]!.tiers).toEqual([1 + 1 + 2 * per]);
   });
 
   it("Crowbar: what it deals past a foe's health and Guard hits the next foe twice as hard, and so on", () => {
@@ -232,7 +234,7 @@ describe("the faces, at stone, as the game says them", () => {
     sledge: "Edge. Hit every foe for 15. Counts as two edges.",
     crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
     hone: "The next card gains a tier each fire, all fight.",
-    mark: "Stays. After a Work with an edge to its right, your edges fire a tier higher all fight. Noise 2.",
+    mark: "Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.",
     wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
     scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
     bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",

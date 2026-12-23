@@ -41,7 +41,7 @@ export function pastPlanRows(plan: KeptPlan, result: PastVideo["result"], last: 
     else unreached++;
   }
   const rows: Listed[] = [];
-  if (shut.length > 0) rows.push({ title: `Shut: ${shut.length}`, line: `He went through and shut the door. ${tally(shut)}.` });
+  if (shut.length > 0) rows.push({ title: `Shut: ${shut.length}`, line: `${tally(shut)}.` });
   if (passed.length > 0) rows.push({ title: `Walked past: ${passed.length}`, line: `${tally(passed)}.` });
   if (left.length > 0) {
     const w = behindTip(left.length, false);

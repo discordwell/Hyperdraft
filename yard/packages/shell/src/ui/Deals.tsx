@@ -66,7 +66,7 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
       data-deal={deal?.id ?? ""}
       data-words="rules"
       data-move-on="new-run"
-      aria-label={`${name}: ${deal?.face ?? words.none.line}`}
+      aria-label={[name, deal?.face ?? words.none.line].filter((x) => x !== "").join(": ")}
       onPointerEnter={(e) => (tip.onPointerEnter(e), e.pointerType === "mouse" && setOver(true))}
       onPointerLeave={(e) => (tip.onPointerLeave(e), setOver(false))}
       onFocus={(e) => (tip.onFocus(e), setFocus(e.currentTarget.matches(":focus-visible")))}
@@ -100,6 +100,19 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
         <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={each} />
       ))}
       {props.none !== false && <Laid deal={null} won={0} send={props.send} style={widest !== undefined ? each : { flex: phone ? "0 0 104px" : "0 1 190px" }} />}
+    </div>
+  );
+}
+
+/** The deal the run just lost laid out for the next one, for its ending to lay by its ways on (`OneDeal`); null for none, and where the ending lays out all of them (ui/Again.tsx `useEndingOffer`). */
+export const useFreshDeal = (): Deal | null => useStore().dealsNow()?.fresh ?? null;
+
+/** One deal laid by itself, filling the box `style` gives it: a press on it starts the next run on Hard with it. */
+export function OneDeal<G extends GameShape>(props: { readonly deal: Deal; readonly send: Send<G>; readonly style: CSSProperties }) {
+  const won = useStore().dealsNow()?.wall.find((m) => m.deal.id === props.deal.id)?.won ?? 0;
+  return (
+    <div data-region="deals" style={props.style}>
+      <Laid deal={props.deal} won={won} send={props.send} style={{ width: "100%", height: "100%" }} />
     </div>
   );
 }
