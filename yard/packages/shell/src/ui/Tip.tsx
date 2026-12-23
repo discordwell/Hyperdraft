@@ -1426,6 +1426,12 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
   }
 }
 
+/**
+ * Whether a hover here may say how the mouse holds it: not in the run's bar, whose numbers are each said whole in a
+ * sentence or two (as asked, 2026-12-23). A card or a thing in the room says it.
+ */
+const mayTeach = (el: Element): boolean => el.closest('[data-region="run-bar"]') === null;
+
 /** Remembers the first explanation the mouse holds, as it is held (`TipLayer`, for its life). A store that refuses is remembered for this page alone. */
 export function rememberHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } }): () => void {
   return tips.subscribe(() => {
@@ -1939,7 +1945,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
-          teach={terms !== null && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />
