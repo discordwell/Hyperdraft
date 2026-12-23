@@ -14,10 +14,10 @@ export const usualChannels = foe({
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
     // Its rake cuts; torn loose it comes with all its weight, and that is a hammer (asked for so, 2026-12-23).
-    const rams = f.memo["torn"] === turn - 1, whole: Act = { ...shot(n.ram), blunt: true };
+    const rams = f.memo["torn"] === turn - 1, whole = (): Act => ({ ...shot(n.ram), blunt: true });
     // Somebody comes every second turn, so that it can't all be held still for two together.
-    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, rams ? whole : shot(n.small)];
-    if (rams) return [whole];
+    if (turn % 2 === 0) return [{ t: "call", of: "clerk", most: n.clerks, always: true }, rams ? whole() : shot(n.small)];
+    if (rams) return [whole()];
     return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {

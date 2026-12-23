@@ -1013,6 +1013,8 @@ export class Fight implements C {
       const i = where.indexOf(card);
       if (i < 0) continue;
       where.splice(i, 1);
+      // Of two of a kind in the deck, which one it is hangs on the order nobody knows.
+      if (where === this.s.deck && where.some((x) => x.card === card.card)) this.showed = true;
       return this.play(card, on);
     }
     return undefined;
