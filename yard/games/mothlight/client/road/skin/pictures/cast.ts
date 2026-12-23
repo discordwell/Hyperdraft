@@ -33,7 +33,7 @@ export type Figure = {
 export type Cast = { readonly act: 1 | 2 | 3; readonly moon: readonly [x: number, y: number] | null; readonly lights: readonly Light[]; readonly figures: readonly Figure[] };
 
 /** What is inside the Whale is met inside it, and nowhere else. */
-const WHOLE: Readonly<Record<string, string>> = { moth_3_rib: "moth_3_whale", moth_3_heart: "moth_3_whale" };
+export const WHOLE: Readonly<Record<string, string>> = { moth_3_rib: "moth_3_whale", moth_3_heart: "moth_3_whale" };
 export const wholeOf = (foe: string): string => WHOLE[foe] ?? foe;
 /** The file of a foe that stands over Pip on the last page. */
 export const overPip = (foe: string): string => `foe-${wholeOf(foe)}`;
