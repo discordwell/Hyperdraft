@@ -58,6 +58,8 @@ export type HerBody = {
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */
   arms(host: HTMLElement): Arms;
+  /** Each of her hands on a ship has a place of its own on the hull (`fight/grasp.ts`), and does not stand round it with the others. */
+  readonly grasps?: boolean;
   /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
   readonly high: number;
   rise(far: number): number;

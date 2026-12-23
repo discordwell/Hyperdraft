@@ -9,6 +9,7 @@ export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get
 
 export const painted: HerBody = {
   high: TABLE.tall,
+  grasps: true,
   rise: () => 0,
   make(host, how) {
     let it: Her | null = null;
