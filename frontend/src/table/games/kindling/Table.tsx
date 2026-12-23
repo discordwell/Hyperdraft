@@ -13,7 +13,7 @@ import { Bell, Match, Spool } from './signs';
 import { Back } from './Slip';
 import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
-import { picturesOf, warm } from './warm';
+import { largeOf, picturesOf, warm } from './warm';
 
 export function KinTable({ board }: BoardProps<KinBoard>) {
   const plan = usePlanOfWindow();
@@ -38,9 +38,16 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
     const later = setTimeout(() => warm(Object.values(seen.cards).flatMap(picturesOf)), dawns && steps.length < 2 ? 900 : 0);
     return () => clearTimeout(later);
   }, [seen, dawns, steps.length]);
+  // What they are about to hold up, and what may be read in the hand, large.
+  useEffect(() => {
+    const ahead = steps.slice(-20).filter((s) => s.by === 'foe' && s.source && /^(play|lay)$/.test(s.kind)).map((s) => largeOf(s.board.cards[s.source!]));
+    warm(ahead);
+    const later = setTimeout(() => warm((seen.you.hand ?? []).map((id) => largeOf(seen.cards[id]))), 1500);
+    return () => clearTimeout(later);
+  }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
-      <div ref={room} className="kin" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
+      <div ref={room} className="kin" data-own-blow="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
         data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
