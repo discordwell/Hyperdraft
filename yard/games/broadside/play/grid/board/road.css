@@ -66,3 +66,4 @@
 .phone .road .spoils .picks{grid-template-columns:repeat(3,minmax(0,1fr))}.phone .road .spoils .pick.thin .card{width:auto}.phone .road:is(.at-captain,.at-gap) .pick .card{min-height:100px}
 .phone :where(.road).wide4 .stop:not(.end) .mark{height:27px;margin-top:3px}.phone :where(.road).wide4 .stop:not(.end):is(.may,.next,.after,.alter)::before{height:42px}.phone :where(.road).wide4 .stop:not(.end,.captain){--ring:42px}.phone :where(.road).wide4 .stop.fight>em:not(.dear){margin-top:9px}.phone .road .stop>em.dear:is(em){top:-7px;font-size:10px}
 .phone :where(.road).wide4 .stop.captain .port{display:none}
+:is(.sailed,.road .over) .deck span small{display:block}
