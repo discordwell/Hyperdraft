@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotMoved, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { barLanded, holds, withFirst } from "./bar.ts";
@@ -167,7 +167,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push(`What's in her comes out${mechKeptBlock(es) > 0 ? ", and takes the Block you keep" : ""}.`);
-  else if (target !== undefined && !landing.fells.includes(foe)) words.push(...stillStands(es, s, target, landing));
+  else if (target !== undefined && !landing.fells.includes(foe) && landing.trick?.goes !== foe) words.push(...stillStands(es, s, target, landing));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -182,7 +182,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
     const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
     words.push(`Beats the one before: ${from === to ? `${to} is free` : `${from} turns into a free ${to}`}.`);
   }
-  const all = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
+  const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || landing.trick?.goes === e.uid);
   const cleared = all || landing.endsFight;
   if (landing.endsFight && !all) words.push("Whoever is left goes home.");
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
@@ -253,12 +253,17 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
   }, 0);
 }
 
-/** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
-function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit"> {
+/** Those of a wave still to come who do come (a place can keep some away, spot-verbs.ts `onlyCome`). */
+const slotsOf = (es: EncSim, i: number) => (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
+function lotOf(es: EncSim, i: number): Lot {
+  const names = slotsOf(es, i).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
+}
+
+/** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what the first of them hit for, all told. */
+function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
-  // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
-  const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
-  const names = slots.map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  const slots = slotsOf(es, i);
   const hits = slots.map((x) => {
     const { pattern } = enemyDef(es.game.content, x.enemy);
     const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
@@ -266,11 +271,13 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   return {
-    next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
+    next: lotOf(es, i),
+    nextThen: es.enc.waves.flatMap((w, k) => (k > i && i >= 0 && w.came === 0 ? [lotOf(es, k)] : [])),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
     nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
     nextSays: own === null || own.says === "" ? null : own.says,
     nextNoHit: own?.noHit === true && own.n > 0,
+    nextDoes: own?.does ?? null,
   };
 }
 

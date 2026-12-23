@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, Kind, Landing, LineCard, LineFoeEv, LineState, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -133,8 +133,8 @@ export type SpotRow = {
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
-/** `noHit`: it is health lost, and Block does not stop it. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true };
+/** `noHit`: it is health lost, and Block does not stop it. `does`: what else he does to her as he steps in, as a move of his own would. */
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly does?: LineFoeEv };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 

@@ -19,6 +19,7 @@ import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
+import { lineEnemyOp } from "./foes.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
@@ -321,6 +322,7 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
   const at = openAt(es, s);
   at?.row.came?.(at, uid as number);
   const swing = stepped(es, uid as number) ? swingsHere(es, s, null) : null;
+  if (swing?.does !== undefined) lineEnemyOp.apply(es, s, swing.does, 1, uid);
   if (swing !== null && swing.n > 0) {
     if (swing.noHit === true) placeCostsHer({ es, s }, swing.n);
     else heHitsHer(es, uid as number, swing.n);
