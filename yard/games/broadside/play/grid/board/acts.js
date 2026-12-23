@@ -32,6 +32,7 @@ export function acts(events, bodies) {
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e, cell: e.cell ?? at.get(e.to) }) }
     else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }
+    else if (e.t === 'work' && e.to === null) now = null // what a ship sends out comes next, as something new
     else if (e.t === 'work') now = push({ do: 'work', id: e.id, to: e.to, n: null, by: e.n, how: e.how, at: at.get(e.to) })
     else if (e.t === 'shut' && e.why === 'taken' && now?.do === 'work') now.shuts = e.bay
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
