@@ -178,15 +178,17 @@
   "paint": "black",
   "night": 3,
   "measure": [
-   "coupling_rod",
-   "runaway_boiler"
+   "steam_hammer",
+   "coupling_rod"
   ],
   "also": [
-   "engine",
-   "cow"
+   "engine"
   ],
-  "place": "a long bare pass and one far ridge",
-  "card": "Her black locomotive blows the dirt out of its boiler as it runs to the left. We are close beside the line, low down. At the left are the last of its big raspberry-pink wheels and the belly of its boiler, and at its foot one fat iron blow-off tap, {colour}, its long handle wrenched right round. Out of the tap, backwards to the right, blasts one enormous dirty cloud of lilac-grey steam and soot, thick as wool, over half the picture. It has gone straight over the large black-and-white cow who stands on the open flatcar behind. From her nose to her shoulders she is now one even sooty dark lilac-grey; from the shoulders back she is as black and white and clean as ever; and out of the dark face two round white eyes look straight at us. Cloud and cow fill four fifths of the picture's height. Nobody else is in the picture.",
+  "shot": "From above the boiler, hanging in the smoke right over the running locomotive and looking straight down on it.",
+  "card": "The locomotive runs up the picture, seen from the top: one dark slate back down the middle, narrow, with the round mouth of its stack, two shining domes and the bell on it like buttons on a coat. Low at its foot both blow-off taps have been thrown open, and steam bursts out flat over the ground to both sides at once, two huge {colour} fans with thick curled edges like feathers, so wide that they fill the picture to left and right. The engine has grown two white wings. Up between them, straight at us, flies the one hot cinder it has coughed out: a black lump with lemon-white cracks, just right of the middle, so near that it is as large as a dome. Nobody is in the picture.",
+  "small": "a great pair of pale wings with a narrow dark body, and one glowing lump coming up at us.",
+  "light": "Light comes only from below: the firebox shines out between the wheels, lemon-white, and lights both wings from their roots, so that they are brightest beside the engine and fade to lilac at their tips. Between the feathers one sees a little of the ground a long way down, bottle-green, with the sleepers as fine as the teeth of a comb. No sky, no horizon.",
+  "other": "we hang behind the stack and look forward along the boiler, not straight down: the wings stand up on both sides of us, and the cinder is almost in our eye",
   "car": "A blowdown car: a flatcar carrying one giant blow-off tap, the one at the foot of a boiler, side-on: a fat round barrel of a body lying level on a low slate iron saddle, a broad round pale steel flange with big bolts on its back end, toward screen-right, a short thick spout at its front end that bends down toward the deck, toward screen-left, and on top of the body one stout pale steel stem with one huge long handle straight across it, as on a hand drill.",
   "foot": "slate saddle",
   "high": 1.5,
@@ -201,20 +203,22 @@
   "paint": "blue",
   "night": 1,
   "measure": [
-   "dining_car",
+   "steam_hammer",
    "runaway_boiler"
   ],
   "also": [
-   "cows",
    "imp"
   ],
-  "place": "an empty prairie with one far line of fence",
-  "card": "Her train has stopped for one moment at the smallest station in Hell: a low platform of a few planks, one lamp on a post, and nothing else. Right of the middle, large, is the front end of a {colour} passenger carriage, its door wide open on lemon-white light, and the first passenger gets off to the left: a big black-and-white cow, dignified, looking straight ahead, her two front hooves already down. They are down on an imp. He had been waiting here to climb aboard, and now he lies on his back under her, flat as a plank, arms and legs spread wide, his eyes popping. Behind her in the lit doorway wait the next two, the dun cow and the grey one, in no hurry. On the carriage's roof a big steam whistle blows one hard white plume. The cow with the imp under her hooves is the picture, four fifths of its height.",
-  "car": "A passenger car: a flatcar carrying one short passenger carriage body, side-on: straight walls with two square windows, lit lemon-white behind drawn blinds, a low rounded slate roof, and at its front end, toward screen-left, a tall door, shut, with one pale steel step under it. On the front of the roof stands one enormous steam whistle: three upright pale steel pipes of three heights, close together on one foot.",
+  "shot": "From below, our back against the roof of the carriage, looking straight up at a steam whistle against the sky.",
+  "card": "Three steam pipes, {colour} with pale steel caps and slots, stand side by side as tall as church towers: from the foot of the picture they run up and lean together, the middle one the highest, and at the top all three blow at once, three hard white plumes that flatten against the upper edge. In the middle of the picture, before the foot of the pipes, stand four small imps, no higher than the bolts of the flange, bent double, both hands pressed to their long ears, their eyes screwed shut, their coats blown flat. Their four horned hats have gone straight up and hang in the air beside the pipes at four different heights. Nobody else is in the picture.",
+  "small": "three blue towers blowing white, and tiny people under them holding their ears.",
+  "light": "It is early in the evening: the sky behind the pipes is a clear deep violet with the first four or five stars, and rose low down between their feet. The steam is so white that it lights the pipes from above and leaves their feet, and the small people there, in plum shade. No ground, no country: roof, whistle, sky.",
+  "other": "we stand among the imps: one of them is large at the lower left, seen from behind with his hands on his ears, and the pipes tower over him",
+  "car": "A passenger car: a flatcar carrying one short passenger carriage body, side-on: straight walls with two square windows, lit lemon-white behind drawn blinds, a low rounded slate roof, and at its front end, toward screen-left, a tall door, shut, with one pale steel step under it. On the front of the roof stands one enormous steam whistle: three upright pipes of three heights with pale steel caps, close together on one foot.",
   "foot": "carriage body",
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The walls and the door are freshly painted {paint}.",
+  "painted": "The walls, the door and the three pipes of the whistle are freshly painted {paint}.",
   "work": "the whistle blows, one hard white plume of steam straight up from each pipe, and the door at the front end has burst open toward screen-left: a broad beam of lemon-white light pours out of it over the front of the deck, with a sharp flash of four points at its latch"
  },
  {
@@ -224,15 +228,18 @@
   "paint": "black",
   "night": 3,
   "measure": [
-   "coupling_rod",
-   "runaway_boiler"
+   "runaway_boiler",
+   "steam_hammer"
   ],
   "also": [
    "daisy",
    "engine"
   ],
-  "place": "the ridges of the high range, far down",
-  "card": "Flat out. The high trestle bridge has a gap in it, and the black locomotive has not slowed down for it: running to the left at full speed, it has jumped. It hangs in the air across the whole middle of the picture, long and large, its nose up and its front wheels reaching out ahead like a horse over a fence, all its big raspberry-pink wheels spinning free, the last sparks falling from them. At the right is the broken end of the bridge it has left, at the left the end where it will come down. Low in the gap between them hangs one huge pale lime moon, and the engine goes clean over it. In the open cab Daisy, small, has hauled the long throttle lever right back with her teeth, her ears blown flat, and in her face, for once, there is something like joy. From the stack one long torn banner of smoke, {colour}, full of glowing cinders, streams back to the right.",
+  "shot": "From between the rails, lying on the sleepers, very low, as the locomotive comes straight at us.",
+  "card": "The front of the black locomotive fills the middle of the picture almost to its top, and it leans over us: the slanting iron bars of its cowcatcher near enough to count, the great round boiler front above them, and right in the middle of it the lamp, wide open, one disc of lemon-white light as large as a cartwheel. The two rails run out from under us on both sides and meet beneath it, bright as knives. Out of the side of the cab, just right of the boiler, Daisy leans as far as she can, her mouth shut, her eyes narrow slits, both ears and the lemon-yellow ear tag blown flat back by the speed. From the stack a flat torn banner of smoke, {colour}, full of glowing cinders, goes straight back over the roof. Nobody else is in the picture.",
+  "small": "one blazing lamp in a round black face, two rails, and a cow's head with flying ears beside it.",
+  "light": "The lamp is the light. It burns out the middle, throws every sleeper's shadow toward us in long black bars and leaves the edges of the picture in the deepest bottle green, where only a lime line shows the ridge. Sleepers and gravel in the nearest corner are blurred with speed. The engine is ten paces off, and there will not be a second look.",
+  "other": "the engine takes a bend: it leans to the left, the lamp stands left of the middle, and one sees along its right side the big raspberry-pink wheels and all of Daisy's neck",
   "car": "A throttle car: a flatcar carrying the open cab of an engine and nothing else of it: a curved roof with a rolled edge on four stout posts, open on every side, with a low plate wall round its foot. In the middle of it, clear to be seen, one great pale steel throttle lever with a big round deep plum knob stands up out of the floor and leans forward, toward screen-left.",
   "foot": "cab",
   "high": 1.5,
@@ -394,25 +401,25 @@
   "id": "cut_loose",
   "name": "Cut Loose",
   "paint": "white",
-  "night": 3,
+  "night": 2,
   "measure": [
    "coupling_rod",
-   "coal_shovel"
+   "steam_hammer"
   ],
   "also": [
-   "daisy",
-   "imp"
+   "flatcar"
   ],
-  "place": "the long empty line running back over the high range",
-  "card": "Daisy has pulled the pin. At the left, large, she stands on the back edge of her train, which runs away to the left, turned to look back to the right, and holds it in her teeth: one thick pale steel coupling pin, as long as her head, with a big {colour} ring at its top. To the right of her there is already a gap, a clear length of empty rail. Beyond it the last carriage is left behind and rolls to a stop by itself: an open flatcar with {colour} sides, its empty coupler still held out toward her like a hand. On it stands the imp who had just climbed aboard, small, quite alone, his arms hanging and his hat crooked, and looks after her. Daisy and her pin are four fifths of the picture's height, the carriage with its one passenger less than half of that, and between them there is nothing at all. Nobody else is in the picture.",
-  "car": "A coupling car: a flatcar carrying one giant railway coupling, side-on: two heavy round-shouldered iron coupler heads, one facing back and one facing forward, pushed together mouth to mouth in the middle of the deck, and down through both of them one huge pale steel pin, as thick as a barrel, which stands up high above them and ends in one great round ring.",
-  "foot": [
-   "two coupler heads"
-  ],
+  "shot": "From the front edge of the carriage that is left behind, over the coupling, looking after the train.",
+  "card": "Two giant shear blades, {colour} with pale steel edges, reach into the picture from the lower right, so near that their handles are outside it; they stand wide open in the middle like the beak of a great bird, and whoever holds them is not to be seen. They have just cut. Between their points hangs what is left of the coupling: one short thick iron link cut clean through, its cut face bright, a few sparks falling from it, and a hand's breadth of nothing behind it. From there the empty rails run away from us, straight to the horizon, and there, just left of the middle and already small, goes the rest of the train without us, seen from behind: the last car's square back with one round tail lamp, and a tuft of steam over it. Nobody is in the picture.",
+  "small": "two white blades wide open like a beak, and between them, tiny, a train that has gone.",
+  "light": "It is a clear, hard iron-blue night with a small white moon straight overhead and hardly any steam: rails, blades and the edge of the deck under us are edged in white, their shadows fall straight down, and the flat ground on both sides is empty, blue and without an end. Near is an arm's length, far is a mile, and the mile is growing.",
+  "other": "the blades are shut: they have crossed right in front of us, the two halves of the link fly apart to both sides, and the little train is seen through the ring of one handle",
+  "car": "A shears car: a flatcar carrying one giant pair of shears that stands upright in the middle of the deck on its two great round finger rings, side by side, held by a low slate iron saddle: from the rings two thick arms cross at one big round pale steel bolt, and above it the two broad blades stand up wide open, one leaning toward screen-left and one toward screen-right, like a beak that opens to the sky.",
+  "foot": "slate saddle",
   "high": 1.5,
   "long": "half",
-  "painted": "Both coupler heads are freshly painted {paint}.",
-  "work": "the pin has shot straight up out of its hole, ring first, and hangs in the air above; the two coupler heads have sprung apart, one toward screen-left and one toward screen-right, with a sharp lemon-white flash of four points in the gap between them"
+  "painted": "The rings, the arms and the backs of both blades are freshly painted {paint}; the cutting edges are bare pale steel.",
+  "work": "the two blades have snapped shut, straight up, with a sharp lemon-white flash of four points at their tips; the two rings have come together under them, and the two halves of one thick iron link, cut clean through, fly off, one toward screen-left and one toward screen-right"
  },
  {
   "kind": "card",

@@ -11,6 +11,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 | Lists | First, second | What is in them |
 |---|---|---|
+| `shots-01`, `shots-02` | 12, 14 | The pictures that looked alike and are seen oftenest, each from a place of its own (23 December): two scenes of Act 1 and Powder Car, Ash Blanket, Straw Cow, Hay Wagon; two scenes of Act 2 and Open Her Up, Cut Loose, Blowdown, Whistle Stop, Raise the Steaks. Each is asked for twice, the first takes first; the second take is `<name>.b.png` and differs in what its last sentence says |
 | `ten` | 10, 5, 1 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit; Full Freight's at work once more, since the file that came was the old round's |
 | `soon` | 9, 1 | What a run shows in its first half hour, before every other list (asked for by the painter, 23 December): Headbutt's card and carriage, Cinder, Full Freight's carriage at work, and the cards Buck holds out. The second list is painted from the first at once |
 | `runs` | 3 | The dogs run: the heeler, the hound and the Outrider on his pony, each as one sheet with the four drawings of a stride; one sheet each, so that the four are the same animal. Written by hand: `kit.py` does not know this list |
@@ -25,7 +26,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 | `more-01` | 21, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
 | `more-02` | 55, 27 | The Devil on his horse, in his black coat; Her Hook; 25 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
 
-The painted lists are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card was.
+The painted lists, and those written by hand, are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card was. `came` names what is painted out of a list that is still open. In a list of `takes` every picture is asked for twice: look at both, give the better one the name without `.b`, and leave the other out (take-in passes over a name with `.b`). `card.x` in a list is x's card alone; its carriage stays where x stands.
 
 The old pictures stand until the new ones are in. A card's picture may go in by itself; a carriage goes in with its picture at work, and a foe with all three of its poses, since the old ones show another thing.
 
@@ -60,6 +61,7 @@ What stands on wheels has other wheels now. The Ice Car, the Chair, the Turntabl
 
 A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With `car`, `foot`, `high`, `long` and `painted` it gives the carriage at rest too, and with `work` the carriage at work. Without `night`, `place` and `card` it gives the carriage alone.
 
+- `shot`, `small`, `light`, in place of `place`: a card seen from somewhere of its own, as every card not painted before 23 December 2026 is. `shot`: where our eye is, and how near. `card`: who does what with what. `small`: the two or three shapes it still is at the size of a stamp. `light`: the hour, where the light comes from, the ground and how far one sees: it ends the order, so no two orders end alike. In all up to 1650 characters. What matters stands in the middle half of the width, since a card's window shows no more on a reward, and never at the top left, where its cost and its name lie. `other`: what a second take has otherwise.
 - `kept`: a carriage whose picture at rest stays, by its file in `raw/night-line`, instead of `car` and what goes with it: with `work` it gives the carriage at work, painted from that picture.
 - `card`: who does what with what, large, and how high it stands in the picture. Up to 1100 characters with its place. `{colour}` where something wears the card's paint; it need not.
 - `place`: what stands behind, in one line without a verb: "the chimneys and pale furnace mouths of the Devil's steelworks going by". The night's colour and that it is quiet are added.
@@ -68,6 +70,6 @@ A **card** has `night`, `paint`, `place` and `card`, and gives `card.<id>`. With
 
 A **foe** or a **rider**: `attack` and `hit` may wait until the standing figure has been looked at; put them in the same row then. It is painted beside two or three figures of the round hand, by default the Brand Hand and the Hound, the Devil on his horse, Model One or the engine, by its `like`; `beside` names others (`["brand_hand", "ox"]`). A flat picture is refused there: what players know a foe by, its outline and its colours, is said in `look`. `known`, `{"file", "words"}`, hands over a picture that shows this very foe in the round hand already (the Hangman's engine, the Town of a scene). `group`: several in one figure (the Drovers). The herd and the Devil are painted from themselves, as before; the Devil on his horse is a `horseman`, `known` by the sample of him in his shirtsleeves.
 
-An **icon** is as before. A **panel** is a scene of the story: `refs`, `people` (what each of them shows) and `scene`.
+An **icon** is as before. A **panel** is a scene of the story: `refs`, `people` (what each of them shows) and `scene`, which begins with where we see it from and ends with its light. A window wider than the picture cuts its foot, or its top and its foot (client/staged.tsx `PAINTED_LOW`), CONTINUE stands at the lower right, and what is said stands at the speaker's mouth (client/scenes.tsx `MOUTHS`): it needs a quiet place there, and new numbers when the picture changes.
 
 The kit asks about words out of a house or a fair ("is this on her train or beside its line?"). It cannot see whether the picture shows the rule, or whether it could only be this game.

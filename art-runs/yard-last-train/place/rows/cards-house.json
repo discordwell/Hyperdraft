@@ -58,21 +58,17 @@
   "paint": "white",
   "night": 2,
   "measure": [
-   "double_shift",
-   "coal_shovel"
+   "coal_shovel",
+   "dining_car"
   ],
   "also": [
-   "clinker",
    "flatcar"
   ],
-  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
-  "card": "On the open deck of a carriage Clinker puts a fire to sleep. The fire is a long low heap of glowing coals, as long as two thirds of the picture, and he has covered it with ash: one thick, smooth, heavy layer of {colour} ash, drawn right over the top like snow over a roof, with a fat round hem, so that only along its lower edge the coals still show, one lemon-white line of heat. At its right end stands Clinker, large, patting it smooth with the back of his shovel, one finger of his other hand on his lips. A branding iron, thrown from outside, has just come down in the middle of it: it stands upright in the ash, its head sunk in and put out, in one soft puff, and has harmed nothing. He gives it a sour look. The long pale mound with the iron stuck in it reads first. Nobody else is in the picture.",
-  "car": "A banked-fire car: a flatcar carrying one long low heap of fire that has been covered for the night: a thick, smooth mound of ash lies over all of it like snow over a roof, highest toward screen-right and running down toward screen-left in one long soft slope, with a fat round hem along its lower edge. Under the hem, close to the planks, shows one uneven line of big dark slate coals with lemon-white cracks.",
-  "foot": "heap",
-  "high": 0.75,
-  "long": "three quarters",
-  "painted": "All the ash is {paint}, soft and dull.",
-  "work": "the ash has risen: along the whole heap it stands up from the coals in one high, soft, thick wall, curled over at the top toward screen-left, and under it the bared coals burn bright lemon-white from end to end"
+  "shot": "Straight from above, as one looks down at a sleeper from the foot of a lamp post.",
+  "card": "One thick quilt, {colour}, stitched in big soft squares, fills the picture from edge to edge; the bed it lies on stands on the deck of a carriage, a little aslant, its pillow toward the right. Just right of the middle, in one slanting row on the big white pillow, lie three hot cinders side by side, each as large as a loaf: three round black lumps of coal with lemon-white cracks. Somebody has tucked them in: the quilt is drawn up over all three together and folded back once, neatly, as one does under a chin. The lumps have no faces. They are going to sleep. In the first the cracks have gone dark, and one thread of smoke stands over it; the second still glimmers; only the third is still bright. Nobody else is in the picture.",
+  "small": "three black lumps in a row on a white pillow, with a great white quilt drawn up to them.",
+  "light": "It is the middle of an iron-blue night and as quiet as snow: a high pale moon shines from the upper left, the tops of the quilt's squares are bone white and the seams between them soft blue. In the lower corners, past the edge of the bed, one sees the planks of the deck and beside them the sleepers of the track running by, dark and blurred. One distance, an arm and a half above the pillow, and no horizon.",
+  "other": "only the pillow end of the bed is in the picture, twice as near, so that the three cinders fill its middle, and a corner of the quilt has been turned back over the brightest one"
  },
  {
   "kind": "card",

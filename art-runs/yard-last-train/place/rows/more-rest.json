@@ -199,23 +199,17 @@
   "paint": "green",
   "night": 2,
   "measure": [
-   "runaway_boiler",
-   "steam_hammer"
+   "steam_hammer",
+   "dining_car"
   ],
   "also": [
-   "cow",
-   "imp"
+   "cow"
   ],
-  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
-  "card": "More for everybody, and nobody gives way. On the deck of a running carriage stand two railway screw jacks side by side: each a fat ribbed foot of {colour} iron, a thick pale steel screw, and a small round plate on top; both have been run up as high as they will go. On the plate of the right one stands the black-and-white cow, side-on, facing left, large, her four hooves close together, chewing. On the plate of the left one, exactly as high as she is, stands an imp, his arms folded, his chin pushed forward, very pleased how tall he has become. They look each other straight in the eye, nose to nose, high up in the night, and neither will be the first to get down; lemon-white sparks run round both screws, up and up. The two tall jacks and the pair on top read first, over the whole height of the picture. Nobody else is in the picture.",
-  "car": "A jack car: a flatcar carrying two big railway screw jacks, one before the other: each has a fat ribbed iron foot like a bell, a thick pale steel screw standing up out of it, and a broad round iron plate on top; the front one, toward screen-left, is screwed down low, the back one stands a little higher, a long steel bar stuck through its screw.",
-  "foot": [
-   "jacks"
-  ],
-  "high": 1,
-  "long": "two thirds",
-  "painted": "The feet and the round plates of both jacks are freshly painted {paint}; the screws are bare pale steel.",
-  "work": "both screws have shot up to their full height, the two round plates level with each other, the front one tilted a little toward screen-left with a hard lemon-white flash on its edge, and a ring of sparks flies round each foot"
+  "shot": "From the top of the card table, our cheek on the cloth, looking steeply up between four stacks of chips.",
+  "card": "The stacks are thick round chips in {colour} with bone-white edges, piled one on the other as high as chimneys; they stand to our left and right, two near and two behind, lean toward each other and are not steady. On the top edge of each, high over us, stands one cloven hoof. From the hooves four black-and-white legs go up into the dark, a pink udder hangs far above between them, and very high, right of the middle at the top of the picture, a cow's chin and nostrils look out against the moon, a stalk of hay in the corner of the mouth, quite calm. One chip has slipped out of the nearest stack and is falling toward us, on edge. No face but hers is there, and no hand.",
+  "small": "four green towers, a hoof on each, and a cow's chin over the top against the moon.",
+  "light": "A big pale moon stands straight behind her head in an iron-blue night, so that chin, ears and belly are dark blue shapes with one bright edge, and the light comes down between the stacks in one shaft and lies on the cloth before us. The stacks catch it on their inner sides; outside they are in shade. A hand's breadth to the first chip, a church tower to her chin.",
+  "other": "two of the stacks have just gone different ways, one hoof is in the air over nothing, and she has not yet looked down"
  },
  {
   "kind": "card",

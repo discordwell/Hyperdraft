@@ -1,0 +1,116 @@
+[
+ {
+  "kind": "card",
+  "id": "powder_car",
+  "name": "Powder Car",
+  "paint": "blue",
+  "night": 3,
+  "measure": [
+   "runaway_boiler",
+   "coal_shovel"
+  ],
+  "also": [
+   "imp"
+  ],
+  "shot": "As near as a finger to the burning end of a fuse, our eye at the height of the deck of a running carriage. What is near is sharp, and all behind it goes softly out of focus.",
+  "card": "The fuse is a cow's tail of thick cream rope, and the tuft of hair at its end has caught fire. Left of the middle, just below half the height of the picture, that burning tuft is huge: a ragged ball of lemon-white flame with pale blue tips, as large as a head, three sparks jumping off it toward us. From it the rope runs away from us to the right in one long slack curve, thinner and softer all the way, up to one small keg of {colour} staves with pale steel hoops at the other end of the deck. On the keg two of the Devil's imps sit side by side in their coats and horned hats, small and blurred, their legs dangling: one is yawning, the other looks at the soles of his boots. Neither has noticed.",
+  "small": "a ball of fire in front, a rope, and a little blue keg with two hats on it.",
+  "light": "There is no moon, and the only light is the fuse. It lies lemon-white on the planks beside it, runs along the rope and dies before it gets to the keg, which stands in dull green dusk. Behind there is just one low black-green ridge under a bottle-green sky, going by. From a finger's breadth to ten paces.",
+  "other": "the fuse is shorter: the flame has almost arrived, keg and imps are half as large again, and one of them has begun to sniff the air"
+ },
+ {
+  "kind": "card",
+  "id": "straw_cow",
+  "name": "Straw Cow",
+  "paint": "white",
+  "night": 1,
+  "measure": [
+   "steam_hammer",
+   "coupling_rod"
+  ],
+  "also": [
+   "imp"
+  ],
+  "shot": "From close behind the decoy, crouching on the deck in its cover, looking out past it at those who shoot.",
+  "card": "Large and dark right of the middle, from the foot of the picture almost to its top, stands the back of a cow that is not one: a big belly of straw in a {colour} sack with slate patches sewn on for spots, straw coming out at the seams, a stable broom tied on with its bristles up for a tail, two more brooms for hind legs. It has a stout stick behind to hold it up, and it holds. Four arrows have hit its other side: only their feathers and half their shafts stick up over its back against the sky. Three small imps in horned hats and long coats stand far off in the pale grass, left of the middle, in a row, their bows up. They have just shot again: three thin arrows hang in the air on their way to us, and all three will hit the straw cow. Nobody else is in the picture.",
+  "small": "a fat dark patched rump with a broom for a tail, arrows over it, and three little bowmen far away.",
+  "light": "The sun has just gone down behind the bowmen and left a violet dusk: all the light, rose and very pale, comes from there and from the front, low over the grass, so that they are thin black strokes and the straw cow is one big shape in plum shade with a bright rim of straw. The near things are an arm's length away, the bowmen a long shot, and the plain between is empty.",
+  "other": "we look out between the hind legs of the straw cow, under its belly, so that brooms and udder frame the three bowmen like a gate"
+ },
+ {
+  "kind": "card",
+  "id": "hay_wagon",
+  "name": "Hay Wagon",
+  "paint": "pink",
+  "night": 1,
+  "measure": [
+   "dining_car",
+   "coal_shovel"
+  ],
+  "also": [
+   "cow"
+  ],
+  "shot": "From in front and low, our chin on the front board of a hay wagon, looking up its whole length.",
+  "card": "A black-and-white cow looks straight over that board at us. Her face is huge, just left of the middle, from the lower edge of the picture to three quarters of its height: broad pink nose, half-closed eyes, a bunch of hay across her mouth, her jaw pushed to one side as she chews. The board under her chin is {colour}. Behind her ears begins the hay, and it runs back from there, higher and higher and farther and farther, like a white road over a hill, for much longer than any wagon is. At its far end, right of the middle, small against the sky, one tail with a tuft stands up out of the hay and waves. It is hers. There are no legs, no second cow and no driver to be seen.",
+  "small": "one big chewing face, a hill of hay, and one tiny tail waving on top of it.",
+  "light": "It is the hour before sunrise on the plain: the sky is a clear cold blue with a last breath of violet overhead, and thin white mist stands in the grass to both sides, so that no ground is to be seen. The light is soft and has no direction, there is no moon and nothing glows; only the hay is pale lime where it is thin. The nose is near enough to touch, the tail is as far as a barn.",
+  "other": "the eye is higher, over her brow: her face looks up at us from the foot of the picture, foreshortened, and the hay road climbs almost to the top edge before the tail comes"
+ },
+ {
+  "kind": "panel",
+  "id": "a1_mid",
+  "name": "The Devil rides up, the middle of Act 1",
+  "refs": [
+   "sheet.player.png",
+   "char.villain.idle.png",
+   "char.devil_rider.idle.png",
+   "char.engine.idle.png"
+  ],
+  "people": "the first shows Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag, the second shows the Devil, a very tall gentleman, the third shows how he sits on his huge black horse, the fourth shows the locomotive in whose open cab we stand",
+  "scene": "Where we see it from: inside the open cab of the running locomotive, close behind Daisy's shoulder, looking past her and down at the man who rides beside the line. The right third of the picture, from its top to its foot, is the back of Daisy's head and neck, so near that the frame cuts her on two sides: brown and white hide in deep shade, one small horn, one ear laid back toward us, and hanging from that ear, as large as a man's hand, her lemon-yellow ear tag, the brightest thing in the shade. Past her cheek only the end of her muzzle shows, turned left and down to him, shut and unmoved. A dark slate iron post at the left edge and the rolled edge of the cab's roof along the very top frame the view like a window. Out there, below us and left of the middle, alone in the full light, rides the Devil: a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and white hair. We look down on him from a little in front, so that his face and shoulders are large and his boots small. His huge charcoal-black horse canters under him, all neck, ears and flying mane. He has taken off his wide dark hat and holds it far out to one side in greeting; two short bone horns stand in his hair; and his face is lifted straight up to us with a small polite smile. His face is two fifths of the way across the picture and two fifths of the way down it, and nothing stands above it. Under the horse the ground runs away: pale dust, tufts of dead grass and the ends of the sleepers, drawn out into long soft streaks that all stream to the right. The upper left, over his head, is only the far plain, one low line of stockyard fence and the sky. The lowest quarter of the picture is streaming ground and Daisy's dark neck, and nothing else. It is dusk: a violet sky that glows rose low over the plain, no moon. That glow comes from the left and falls on him alone; everything near us in the cab is deep plum and slate shade with one thin rose edge. Two distances, very near and well below, and air between them.",
+  "other": "the eye is lower in the cab, so that the edge of the iron footplate crosses the foot of the picture, he rides nearer, and his lifted face is half as large again"
+ },
+ {
+  "kind": "panel",
+  "id": "a1_close",
+  "name": "The end of Act 1",
+  "refs": [
+   "raw/char.hangman.idle.png",
+   "raw/char.hook_car.idle.png",
+   "char.engine.idle.png",
+   "char.devil_rider.idle.png"
+  ],
+  "people": "the first shows the Hangman's black locomotive, here wrecked and with nobody on it, the second shows its crane car with the great hook, the third shows Daisy's locomotive, here very small and far off, the fourth shows the Devil on his black horse, here very small and far off",
+  "scene": "Where we see it from: down in the ditch beside the railway, among tall dead grass, looking up and along the line after a train that has gone on without us. In front, large and dark, filling the right half of the picture and running out of it at the right edge and the foot, lies the wreck of the Hangman's black locomotive, on its side: its round boiler front with the smashed lamp turned to us, two big spoked wheels standing up in the air and still, a bent iron cowcatcher, one last thin thread of steam. Out of the wreck the lattice arm of its crane sticks up aslant, and from its end, right of the middle and clear against the bright sky, hangs the great pale steel hook, empty. From the lower left the railway bank climbs out of the ditch, and the two rails run away from us in one long curve to a point on the horizon, a third of the way across the picture and two fifths of the way down. There, small, sharp and whole, goes the other train, away from us into the last light: three cars and a locomotive with a wide stack, no longer altogether than a sixth of the picture's width, two lit windows in the last car, one long low plume of steam lying back over it. Beside its cab, as close as a neighbour, rides one tall thin rider in a wide hat on a black horse, a small dark shape one can still know at once. Neither of them looks back. Over them the whole upper left of the picture is empty sky. No other people and no animals are in the picture, and nothing here is gruesome: it is a broken machine in the grass. It is the last light of day: a deep violet sky overhead that pales to a clear cold blue and one narrow strip of rose along the horizon, and far ahead the faint blue-white shine of furnaces. All the light is out there with the train; the ditch is in slate and plum shade, with one pale edge along the wheels, the hook and the tips of the grass. Very near and very far, and nothing in between but rails.",
+  "other": "the eye lies still lower, so that blades of grass cross the wreck out of focus, and the empty hook hangs nearer to us and is twice as large, with the far train and its rider seen just left under it"
+ },
+ {
+  "kind": "panel",
+  "id": "a2_mid",
+  "name": "The second offer, the middle of Act 2",
+  "refs": [
+   "char.herd.idle.png",
+   "sheet.player.png",
+   "char.engine.idle.png",
+   "char.devil_rider.idle.png",
+   "char.villain.idle.png"
+  ],
+  "people": "the first shows three cows of the herd, the second shows Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag, the third shows the locomotive with its tender, the fourth shows the Devil on his huge black horse, the fifth shows the Devil's wide dark hat and his clothes",
+  "scene": "Where we see it from: high up on the jib of a works crane, looking straight down, as a bird does. There is no horizon and no sky: everything is seen from exactly above. The train runs level across the upper half of the picture, its engine to the left. From the left edge come the dark round of the locomotive's stack, seen into from above with white steam pouring out of it, the back of its boiler, and the curved roof of its cab; out from under the edge of that roof, a quarter of the way across, Daisy has put her brown-and-white head, seen from above, her muzzle and her lemon-yellow ear tag turned back toward him. Behind the tender follow two open flatcars, and they are the middle of the picture: on their planks stands the herd, six cows side by side and close together, nothing of them to be seen but broad backs, black and white, dun and grey, with their ears, horns and tails, all calm. Between the cars and over the couplings white steam blows across in thick soft rolls and hides a part of them. Below the train, right of the middle, alone on the bare ground, its middle three fifths of the way across the picture and three fifths of the way down, is one thing, and it is large: a wide, round, very dark hat with a raspberry-pink band and two short bone horns through it, as wide as a cow is long. Under it one sees a little of white shirtsleeves and of one long hand on the reins, and before and behind it the neck, the ears and the broad back of a black horse at a canter, heading left as the train does. The hat is tilted toward the cows: he is counting them. No face is to be seen. The lower left of the picture and its lowest quarter are nothing but flat pale slag with the long shadows of the crane's lattice lying across it. It is deep night in the steelworks: iron-blue ground, and somewhere outside the picture at the left an open furnace whose blue-white light comes in flat, so that every back, every horn and the hat throw one long clean shadow to the right. One distance for everything: far down.",
+  "other": "the crane has swung, so that the train crosses the picture on a slant, from the lower left up to the upper right, and the hat stands in the corner under it, larger"
+ },
+ {
+  "kind": "panel",
+  "id": "a2_deal",
+  "name": "The Devil's offer in Act 2",
+  "refs": [
+   "char.villain.idle.png",
+   "char.devil_rider.idle.png",
+   "sheet.player.png",
+   "char.engine.idle.png"
+  ],
+  "people": "the first shows the Devil, a very tall gentleman, the second shows how he sits on his huge black horse, the third shows Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag, the fourth shows the locomotive with its open cab and its tender",
+  "scene": "Where we see it from: lying on the ground beside the railway, at the very end of a contract, looking along the whole length of it. The contract is one strip of bare pale paper. It begins at our nose: at the foot of the picture it is so near and so wide that it fills the middle half of the width and runs out of the frame, and from there it narrows and runs away from us over the slag beside the rails, over every bump, like a road, up to the people at its other end. The paper is blank. In the middle of the picture, a little above half its height, it shows the only two things that are on it, side by side: one long straight empty ink line, where somebody is to put her name, and beside the line one raspberry-pink wax seal as big as a dinner plate, with a short ribbon. At the far end, right of the middle and between one eighth and one half of the way down the picture, sits the Devil on his huge black horse, whole and small, a third of the picture's height with his hat: a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and white hair, two short bone horns through his wide dark hat. The other end of the paper hangs over his arm. He bows a little from the saddle toward the cab and holds out a pen, handle first, his arm quite straight. To the right of him, cut by the right edge, stands the cab end of the locomotive on its rails, seen from behind and from the side, as high as he is. Daisy leans her head and neck out of it. She has not looked at the pen: her eyes have followed the paper all the way along the ground to its end, and so she looks straight at us. The upper left quarter of the picture is only night and steam, and nothing at all stands on the paper in the lowest third of the picture. It is night on the slag flats: iron-blue sky full of white steam, two chimneys and one furnace mouth burning blue-white, very far off and low at the left, behind them all. The paper is the brightest thing there is; it lights the chin of whoever is near it, and the ground on both sides of it is blue and dull. From a finger's breadth away to a stone's throw, all of it sharp.",
+  "other": "the paper does not run straight but in one great S over the slag, and the empty line with its seal lies in the nearer bend"
+ }
+]

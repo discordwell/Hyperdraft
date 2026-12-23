@@ -5,9 +5,15 @@
   python3 kit.py cards-fair  reads these row files only and says what is wrong; it writes nothing
 
 want-01.jobs-1.json holds cards, carriages at rest, figures standing and icons; want-01.jobs-2.json the carriages at work,
-attacks and hits, painted from the first list's results. A list that is painted stands as it is and is named in
-want.json's "painted": a picture that is in it, word for word, is asked for nowhere else, and one whose words have changed
-since is asked for again, in another list: a painted one is never written over. One refused row, and nothing is written.
+attacks and hits, painted from the first list's results. want.json, beside the lists:
+
+  painted  lists that are painted, or written by hand: they stand as they are. A picture that is in one, word for word, is
+           asked for nowhere else, and one whose words have changed since is asked for again, in another list.
+  came     pictures painted out of a list that is still open: their orders stay in it as they were painted.
+  takes    lists of which every picture is asked for twice, the second as <name>.b.png with its row's `other`.
+
+A name in a list is a row's; "card.x" there is the card's picture alone, and the rest of row x stays in the list that names
+x. One refused row, and nothing is written.
 
 The shared text (style, ground, deck, paints, what is forbidden), a carriage's prompts and an icon's are ../grown/kit.py's,
 word for word. What is another here: what a card's picture is, which pictures the painter is handed as the measure, and
@@ -27,6 +33,13 @@ grown = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(grown)
 end, RAW, NEW = grown.end, grown.RAW, grown.NEW
 
+# What the game is, in every order written since 23 December 2026 (its story changed that day), and what stood there before.
+WAS = "set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train"
+SET = "in which a cow is on the run with a stolen steam train, by night over open country, with riders after her"
+for name in ("WORLD", "CARD_FORMAT"):
+    assert WAS in getattr(grown, name)
+    setattr(grown, name, getattr(grown, name).replace(WAS, SET))
+
 # ---------------------------------------------------------------------------------------------------------------------
 # A card's picture
 
@@ -43,6 +56,23 @@ NIGHTS = {
     3: {"measure": ("coupling_rod", "runaway_boiler"), "sky": "a deep bottle-green night that pales to lime along the ridge"},
 }
 BEHIND = "Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: {place}, under {sky}."
+
+# A card with a `shot` is seen from a place of its own: near, from behind, from above, from under something. Until 23
+# December 2026 every order handed over the measure's composition and ended on one sentence for all, and four cards in five
+# came back as one thing from the side in the middle of a field, under the same halo. So the hand alone is taken from the
+# measure now, and the order ends on this picture's own light, ground and distance (`light`).
+HAND_ALONE = (
+    "The first two reference images are finished cards of this same game, by the same painter. Take the hand from them and nothing else: the clean plum contour round every shape, the round "
+    "solid forms, the soft shade and the glossy light on iron. Take neither their angle, nor their distance, nor where things stand in them: this picture is seen from a place of its own, "
+    "told below. Repeat nothing they show, and take the colour of the night from the words below."
+)
+# A card's window shows its picture's whole height and, in the hand, seven tenths of its width; on a reward a little over half.
+# Its cost and its name lie over the top left (client/ticket.tsx).
+SHOT_FORMAT = (
+    f"A card illustration for a comic Western card game {SET}. Wide landscape format, about two and a half times as wide as it is tall. What matters stands inside the middle half of "
+    "the width, and the scene runs on past it to both edges; the top left is quiet, only sky, smoke or shadow. " + grown.CARD_END
+)
+MANNER = grown.STYLE + "The animals, people and machines keep their own colours, and no part of the night is black."
 
 # Who and what may be in a card's picture, by a kept picture: a row's `also`. A row may bring one of its own instead,
 # {"file": "char.ox.idle.png", "words": "..."}, the words ending the sentence "In the third reference image, ...".
@@ -96,14 +126,17 @@ FLAT = ("yard_bull", "rustler", "repo_man", "rail_gang", "committee_man", "tie_b
 
 CAR = ("car", "foot", "high", "long", "painted")
 PICTURE = ("night", "place", "card")
+SHOT = ("night", "shot", "card", "small", "light")
+# What a card's picture may say in all, with where it is seen from and its light.
+SHOT_MOST = 1650
 FIELDS = {
-    "card": {"!paint": 0, "kept": 0, "night": 0, "place": 200, "card": 1100, "measure": 0, "also": 0, **{f: grown.FIELDS["card"]["!" + f] for f in CAR}, "work": grown.FIELDS["card"]["!work"]},
+    "card": {"!paint": 0, "kept": 0, "night": 0, "place": 200, "card": 1100, "shot": 0, "small": 0, "light": 0, "other": 0, "measure": 0, "also": 0, **{f: grown.FIELDS["card"]["!" + f] for f in CAR}, "work": grown.FIELDS["card"]["!work"]},
     "foe": {**{f.replace("!attack", "attack").replace("!hit", "hit"): n for f, n in grown.FIELDS["foe"].items() if f != "again"}, "beside": 0, "known": 0, "group": 0},
     "rider": {**{f: n for f, n in grown.FIELDS["rider"].items() if f != "again"}, "beside": 0},
     "icon": {"!object": grown.FIELDS["icon"]["!object"]},
-    "panel": {"!refs": 0, "!people": 600, "!scene": 2200},
+    "panel": {"!refs": 0, "!people": 700, "!scene": 2600, "other": 0},
 }
-grown.WORDS = (*grown.WORDS, "place", "people", "scene")
+grown.WORDS = (*grown.WORDS, "place", "people", "scene", "shot", "small", "light", "other")
 # Things out of a house, a kitchen, a fair or the sea. A cow's joke may use one; a railway word's second meaning may not.
 AWAY = "piano toaster armchair sofa bed bathtub teapot coffee mug vase cake candle carpet curtain slide balloon carousel trampoline boat ship anchor harbour kitchen parlour circus toy gift ribbon"
 
@@ -117,10 +150,12 @@ def faults(row, tracked):
     out = [f"no {f[1:]}" for f in fields if f[0] == "!" and row.get(f[1:]) in (None, "", [])]
     out += [f'"{f}" is no part of the kind {kind}' for f in row if f not in known]
     if kind == "card":
-        car, picture = any(f in row for f in (CAR if "kept" in row else (*CAR, "work"))), any(f in row for f in PICTURE)
+        needs = SHOT if "shot" in row else PICTURE
+        car, picture = any(f in row for f in (CAR if "kept" in row else (*CAR, "work"))), any(f in row for f in (*PICTURE, *SHOT))
         out += ["kept is a carriage's picture at rest that stays: it needs work, and none of " + ", ".join(CAR)] if "kept" in row and (car or "work" not in row) else []
         out += [f"no {f}: a carriage needs {', '.join(CAR)}" for f in CAR if car and f not in row]
-        out += [f"no {f}: a card's picture needs {', '.join(PICTURE)}" for f in PICTURE if picture and f not in row]
+        out += [f"no {f}: a card's picture needs {', '.join(needs)}" for f in needs if picture and f not in row]
+        out += [f"{f} is told by light in a card with a shot" for f in ("place",) if "shot" in row and f in row]
         out += [] if car or picture or "kept" in row else ["neither a card's picture nor a carriage"]
     for f, choice in (("paint", grown.PAINTS), ("night", NIGHTS), ("high", grown.HIGH), ("long", grown.LONG), ("like", grown.KINDS)):
         if f in row and row[f] not in choice:
@@ -145,9 +180,9 @@ def faults(row, tracked):
     if kind == "card":
         lengths.pop("card", None)
         if "card" in row:
-            lengths["card"] = len(card_subject(row))
+            lengths["card"] = len(card_subject(row)) + (known["card"] - SHOT_MOST if "shot" in row else 0)
         for name, a in (("Daisy", "daisy"), ("locomotive", "engine")):
-            if name in row.get("card", "") and a not in row.get("also", []):
+            if any(name in row.get(f, "") for f in ("card", "shot")) and a not in row.get("also", []):
                 out.append(f'card names {name}: give the row "also": ["{a}"], or the painter makes up another')
         if "car" in row:
             lengths["car"] = len(grown.carriage(row))
@@ -178,18 +213,25 @@ def doubts(row):
 
 
 def card_subject(row):
+    if "shot" in row:
+        say = {f: end(grown.filled(row, row[f])) for f in SHOT[1:]}
+        return f"Where we see it from: {say['shot'][0].lower()}{say['shot'][1:]} {say['card']} Made as small as a stamp it still reads as {say['small']} {say['light']}"
     return f"{end(grown.filled(row, row['card']))} {BEHIND.format(place=row['place'].strip().rstrip('.'), **NIGHTS[row['night']])}"
 
 
 def card_picture(row):
-    refs, says = [f"card.{m}.png" for m in row.get("measure") or NIGHTS[row["night"]]["measure"]], [LIKE_THESE]
+    shot = "shot" in row
+    refs, says = [f"card.{m}.png" for m in row.get("measure") or NIGHTS[row["night"]]["measure"]], [HAND_ALONE if shot else LIKE_THESE]
     for a in row.get("also", []):
         a = ALSO[a] if isinstance(a, str) else a
         refs.append(a["file"])
         says.append(f"In the {ORDINAL[len(refs) - 1]} reference image, {end(a['words'])}")
     says.append("This is a new picture, not an edit of any of them.")
     paint = grown.PAINTS[row["paint"]]
-    body = " ".join([card_subject(row), *([paint["also"]] if "also" in paint and "{colour}" in row["card"] else [])])
+    hue = [paint["also"]] if "also" in paint and "{colour}" in row["card"] else []
+    if shot:
+        return grown.job(f"card.{row['id']}", [" ".join(says), SHOT_FORMAT, " ".join([MANNER, *hue]), card_subject(row)], [RAW + r for r in refs], transparent=False)
+    body = " ".join([card_subject(row), *hue])
     return grown.job(f"card.{row['id']}", [" ".join(says), grown.CARD_FORMAT, body, grown.CARD_STYLE, grown.CARD_END], [RAW + r for r in refs], transparent=False)
 
 
@@ -231,8 +273,8 @@ def jobs(row):
     if row["kind"] == "icon":
         return grown_jobs(row)
     if row["kind"] == "panel":
-        lines = [PANEL_LIKE.format(people=row["people"]), PANEL_FORMAT, end(row["scene"]), grown.CARD_STYLE, grown.CARD_END]
-        return [grown.job(f"panel.{row['id']}", lines, [RAW + r for r in row["refs"]], transparent=False)], []
+        lines = [PANEL_LIKE.format(people=row["people"]), f"{PANEL_FORMAT} {grown.CARD_END}", MANNER, end(row["scene"])]
+        return [grown.job(f"panel.{row['id']}", lines, [r if "/" in r else RAW + r for r in row["refs"]], transparent=False)], []
     idle, struck = figure_pictures(row)
     return [idle], struck
 
@@ -241,20 +283,49 @@ def jobs(row):
 grown_jobs, grown.jobs, grown.HERE = grown.jobs, jobs, HERE
 
 
+def said_now(j):
+    """A picture's order as it would be written today, had only what the game is been told otherwise since."""
+    return {**j, "prompt": j["prompt"].replace(WAS, SET)}
+
+
+def second_take(j, row):
+    """The same picture once more, and what this take has otherwise."""
+    return {**j, "out": j["out"].replace(".png", ".b.png"), "prompt": f"{j['prompt']} This is a second take of that picture, and differs in one thing: {end(grown.filled(row, row['other']))}"}
+
+
 def write(rows, want):
     """The lists of want.json, in its order, all read by the painter's tool in that order: a picture is painted from one asked for before it."""
-    stand = [HERE / p for p in want.pop("painted")]
-    painted = [j for p in stand for j in json.loads(p.read_text())]
+    stand, came, takes = [HERE / p for p in want.pop("painted")], want.pop("came"), want.pop("takes")
+    painted = [said_now(j) for p in stand for j in json.loads(p.read_text())]
+    was = {j["out"]: j for p in HERE.glob("*.jobs-*.json") if p not in stand for j in json.loads(p.read_text())}
+    row_of = lambda i: i.removeprefix("card.")
     named = [i for ids in want.values() for i in ids]
-    bad = [f"{i} is {'there twice' if named.count(i) > 1 else 'in no list' if i in rows else 'no row'}" for i in sorted({i for i in named if named.count(i) > 1 or i not in rows} | set(rows) - set(named))]
+    alone = {row_of(i) for i in named if i != row_of(i)}
+    # A row all of whose pictures are its card needs no other name than the card's.
+    left = {i for i, r in rows.items() if i not in named and not (i in alone and len(sum(jobs(r), [])) == 1)}
+    bad = [f"{i} is {'there twice' if named.count(i) > 1 else 'in no list' if i in left else 'no row'}" for i in sorted({i for i in named if named.count(i) > 1 or row_of(i) not in rows} | left)]
+    bad += [f"{n} is asked for twice, and {i} has no other" for n in takes for i in want[n] if "other" not in rows.get(row_of(i), {})]
+    bad += [f"{o} came, and stands in no open list" for o in came if f"raw/{o}.png" not in was]
     for w in bad:
         print(f"want.json: {w}")
     if bad:
         return False
+
+    def asked(i):
+        """The pictures a name in a list asks for: those painted first, and those painted from them."""
+        first, second = jobs(rows[row_of(i)])
+        card = [j for j in first if j["out"] == f"raw/card.{row_of(i)}.png"]
+        return (card, []) if i != row_of(i) else ([j for j in first if j not in card or i not in alone], second)
+
     made = {}
     for n, ids in want.items():
-        for part, js in enumerate(grown.lists([rows[i] for i in ids]), 1):
-            made[HERE / f"{n}.jobs-{part}.json"] = [j for j in js if j not in painted]
+        first, second = [j for i in ids for j in asked(i)[0]], [j for i in ids for j in asked(i)[1]]
+        if n in takes:
+            first += [second_take(j, rows[row_of(i)]) for i in ids for j in asked(i)[0]]
+        else:
+            first.sort(key=lambda j: (not j["out"].startswith("raw/card."), not j["out"].startswith("raw/char.car_")))
+        for part, js in enumerate((first, second), 1):
+            made[HERE / f"{n}.jobs-{part}.json"] = [was[j["out"]] if Path(j["out"]).stem in came else j for j in js if j not in painted]
     over = [(p, js) for p, js in made.items() if js and p in stand]
     for p, js in over:
         print(f"{p.name} is painted and stands as it is: {', '.join(j['out'] for j in js)} must be asked for in another list")
