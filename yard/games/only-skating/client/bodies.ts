@@ -116,8 +116,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 } },
   deep_attendant: { ...attendant, coat: 0x828b9b },
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
-  // His sword on his shoulder, and trailing behind him.
-  oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.52 } },
+  // His sword on his shoulder, or trailing behind him: over the ground of the next man, and never off the page. Three of them with all of that to themselves stood at five eighths of his height, and she with them.
+  oathless: { body: "oathless", tall: 1, reach: { left: 0.33, right: 0.52 } },
   crawler: { body: "crawler", tall: 1.06, reach: { left: 0.95, right: 0.7 } },
 };
 

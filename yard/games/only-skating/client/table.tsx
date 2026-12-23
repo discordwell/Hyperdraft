@@ -36,7 +36,7 @@ import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { godName } from "./offer.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { STICKER_W } from "./line.tsx";
+import { STICKER_W, clearOfNext } from "./line.tsx";
 import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
@@ -80,6 +80,8 @@ export const SLOT_MOST = { w: 172, h: 200 } as const;
 export const HAND_TALLEST = 222;
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
+/** How far over a head that row stands. */
+const OVER_HEAD = 6;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
@@ -207,8 +209,6 @@ export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
   return top === null ? 1 : top / DRAWN_SHARE;
 }
-/** Whether somebody may ask a debt back in this foe's place: what that asks stands over his badge. */
-export const mayAsk = (enemy: string): boolean => whoseBody(look.figureArt(enemy))?.body === "bailiff";
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
@@ -472,8 +472,9 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
         height,
         plate: { x: plateX, y: stoneY, w: plateW, h: kerb.stone },
-        intent: { x, y: Math.round(Math.max(stage.y + INTENT_ROOM - 6, head - 6)) },
+        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + INTENT_ROOM - OVER_HEAD, head - OVER_HEAD)), f.asks === true) },
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
+        ...(f.asks === true ? { asks: true as const } : {}),
       };
     }),
     line: { x: lineX, y: kerb.y, w: Math.round(W * LINE_TO) - lineX, h: kerb.iron },
@@ -559,11 +560,11 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return { ...page, enemies };
 }
 
-/** The foes of a page as a layout stands them, each with how many chips its plate starts from: its statuses, and what a boss's own rule puts there. */
+/** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
-  const rules = (enc as { readonly mech?: { readonly line?: LineView } }).mech?.line?.management;
+  const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}) }));
 }
 
 /**
@@ -576,13 +577,11 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
   const place = placeIn(enc);
   const here = foesLaid(enc);
-  const owed = (enc.mech as Partial<FightMech> | undefined)?.debt?.owed ?? [];
-  const asked = (l: FightLayout): FightLayout => (box.form !== "phone" && owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return asked(of(box, here, place));
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place);
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
   const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place);
-  return asked({ ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) });
+  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
 
 /** A standing foe's place in a layout. */
