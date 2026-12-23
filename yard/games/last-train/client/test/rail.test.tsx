@@ -3,11 +3,14 @@
 
 import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { Bearing } from "../rail/bearing.ts";
 import { makeGear } from "../rail/gear.ts";
+import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
 import type { Going } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
-import { Ride } from "../rail/ride.ts";
+import { gaitOf, Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
 import { Trip } from "../rail/trip.ts";
@@ -174,6 +177,44 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+});
+
+describe("a foe that is struck", () => {
+  /** How far it is turned as it gets up, back (more than 0) and forward, and how high it goes, at most. */
+  const getsUp = (kind: string): { readonly back: number; readonly forward: number; readonly high: number } => {
+    const bearing = new Bearing();
+    const f: StageFigure = { id: "e1", art: `enemy/${kind}`, faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false };
+    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0);
+    const out = { back: 0, forward: 0, high: 0 };
+    for (let t = 0; t < 1200; t += 16) {
+      const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
+      out.back = Math.max(out.back, c.turn);
+      out.forward = Math.max(out.forward, -c.turn);
+      out.high = Math.max(out.high, -c.dy);
+    }
+    return out;
+  };
+  const kinds = (of: (kind: string) => boolean) => Object.keys(FOES).filter((k) => SIZES[`char.${k}.idle`] !== undefined && of(k));
+  const machine = (k: string) => gaitOf(`enemy/${k}`) === "wheels";
+  const painted = (k: string) => SIZES[`char.${k}.hit`] !== undefined;
+
+  it("springs up out of its struck painting, and where it has none only leans", () => {
+    for (const kind of kinds((k) => !machine(k))) {
+      const { back, forward, high } = getsUp(kind);
+      expect([Math.max(back, forward) > 0.1, high > 10], kind).toEqual([painted(kind), painted(kind)]);
+    }
+  });
+
+  // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15
+  // degrees with its front wheels through the rail.
+  it("is tipped back on its hind wheels where it is a machine, painted so or not, and never forward", () => {
+    for (const kind of kinds(machine)) {
+      const { back, forward } = getsUp(kind);
+      expect(back, kind).toBeGreaterThan(0.05);
+      expect(back, kind).toBeLessThan(0.09);
+      expect(forward, kind).toBeLessThan(0.001);
+    }
   });
 });
 

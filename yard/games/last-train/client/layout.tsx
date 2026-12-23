@@ -364,7 +364,8 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   if (to <= end || sides.length === 1) return { tall, rail, centres, heroFrom, to: Math.min(to, end), fits };
   const last = Math.max(first + NEAR.step * (sides.length - 1), end - sides.at(-1)!.right);
   const k = (last - first) / (centres.at(-1)! - first);
-  return { tall, rail, centres: centres.map((c) => first + (c - first) * k), heroFrom, to: Math.max(first, end), fits };
+  // Closer, and each of them still whole at the window's left: one behind may be much wider than the first.
+  return { tall, rail, centres: centres.map((c, i) => Math.max(o.LO - EDGE + NEAR.in + sides[i]!.left, first + (c - first) * k)), heroFrom, to: Math.max(first, end), fits };
 }
 
 /** How far a foe reaches to each side of its feet in place `i` on the line ahead: the first faces Daisy from her left, the others from her right. */
@@ -524,8 +525,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   })();
   const centres = [...(ahead?.centres ?? []), ...alongCentres.slice(0, alongside.length)];
   // Each plate under its foe's middle, held inside the ground and clear of the next: one on the line ahead no wider than
-  // its foe or than its row needs, nor than the step to the next leaves.
-  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)));
+  // its foe or than its row needs, nor than the step to the next leaves, nor than its share of the ground before those alongside.
+  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)), alongside.length === 0 ? Infinity : Math.max(PLATE.least, (from - LO) / inLine.length - PLATE_GAP));
   const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, Math.max(PLATE.whole, groundW[i]!)) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
@@ -537,12 +538,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const f = ground[i]!;
     const w = groundW[i]!;
     const y = feetAlongside(rail, bandTop, f.h);
-    if (i >= inLine.length) {
-      const feet = { x: inside(centres[i]!, w), y };
-      return { feet, box: standing(feet, w, f.h) };
-    }
-    const reach = lineReach(f.art, i);
-    const x = Math.min(HI - reach.right * w, centres[i]!);
+    // By its feet, which are seldom under its picture's middle. Regression (2026-12-23): held inside the window by half its
+    // width, the second Coyote lost the end of its tail to the window's side.
+    const reach = i < inLine.length ? lineReach(f.art, i) : reachOf(f.art, "left");
+    const x = Math.max(i < inLine.length ? -Infinity : LO + reach.left * w, Math.min(HI - reach.right * w, centres[i]!));
     return { feet: { x, y }, box: { x: x - reach.left * w, y: y - f.h, w, h: f.h } };
   };
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];

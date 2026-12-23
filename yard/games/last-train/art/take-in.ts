@@ -1,6 +1,6 @@
 // Takes the painter's pictures into the game: whatever is painted and not in it yet, and nothing else. From yard/:
 //
-//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--sheet FILE] [name ...]
+//   node games/last-train/art/take-in.ts [--asks DIR] [--from DIR] [--refuse NAME ...] [--rest FOE ...] [--sheet FILE] [name ...]
 //
 // `--asks` is the folder the pictures were asked for from (art-runs/yard-last-train/grown, or a later one, which may ask
 // again for what is in the game already): its `rows/*.json` say what each picture is of, and the kit beside them in which
@@ -10,7 +10,10 @@
 //
 // Pictures go in by the smallest set that may stand in the game (take_in.py `words`): a card's own; its carriage at rest
 // with the carriage at work; a foe in all its poses; a fitting; a scene. A set waits until it is painted whole, and what it
-// replaces stands until then, with its words. Each picture goes all the way to where the game draws it:
+// replaces stands until then, with its words. `--rest char.<foe>` takes a foe in by its picture at rest alone, where the
+// older painting is of another than the one who comes: its older blow and hit go out with it, and the stage leans the one
+// drawing into its blow and back from one (packages/shell/src/stage/rig.ts `STAND_IN_LEAN`) until its own two are painted
+// and go in by themselves. Each picture goes all the way to where the game draws it:
 //
 // 1. its words into `art/grown.json`, which the art tables read (tables.ts), over those of the picture it replaces;
 // 2. cut out, scaled and written as WebP into the kept style's finals (tools/art/finals.ts). A pose the painter drew
@@ -52,7 +55,7 @@ const STANDS_FILE = join(HERE, "../client/rail/stands.json");
 const MIDDLES_FILE = join(HERE, "../client/middles.json");
 
 /** What goes into the game together: its pictures, a figure's rest first, and the words they are painted from (take_in.py `words`). */
-export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object };
+export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[] };
 
 export type Plan = {
   /** The sets to make now, each whole, since one scale draws a figure's poses. */
@@ -73,8 +76,11 @@ export type Has = { readonly taken: Taken; readonly refused: Readonly<Record<str
 /** Whether a name on the command line means this picture: its own, or its figure's. */
 const means = (said: string, name: string): boolean => name === said || name.startsWith(`${said}.`);
 
-/** What a run does for `folder`. `painted`: each picture there is, with its sum; `again`: names to take in whatever was taken or refused. */
-export function planOf(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, has: Has, again: readonly string[] = []): Plan {
+/**
+ * What a run does for `folder`. `painted`: each picture there is, with its sum; `again`: names to take in whatever was
+ * taken or refused; `alone`: foes to take in by their rest alone while their other pictures are not painted.
+ */
+export function planOf(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, has: Has, again: readonly string[] = [], alone: readonly string[] = []): Plan {
   const make: Asked[] = [];
   const waits: { names: readonly string[]; why: string }[] = [];
   const missing: string[] = [];
@@ -94,6 +100,8 @@ export function planOf(folder: string, asked: readonly Asked[], painted: Readonl
     const fresh = there.filter((n) => own[n] !== painted.get(n) || !has.made(n) || named(n));
     if (lacks.length + refused.length === 0) {
       if (fresh.length > 0) make.push(a);
+    } else if (restsAlone(a, alone) && there.includes(a.names[0]!)) {
+      make.push({ ...a, names: [a.names[0]!], drops: a.names.slice(1) });
     } else if (fresh.length + refused.length > 0) {
       waits.push({ names: [...fresh, ...refused], why: [...(refused.length > 0 ? [`${refused.join(", ")} was refused and is not painted again`] : []), ...(lacks.length > 0 ? [`${lacks.join(", ")} not painted`] : [])].join("; ") });
     } else if (a.names.some((n) => own[n] === undefined || !has.made(n))) missing.push(...lacks);
@@ -101,6 +109,9 @@ export function planOf(folder: string, asked: readonly Asked[], painted: Readonl
   const known = new Set(asked.flatMap((a) => a.names));
   return { make, waits, missing, later, strays: [...painted.keys()].filter((n) => !known.has(n)).sort() };
 }
+
+/** Whether the run was told to take this foe in by its rest alone. */
+const restsAlone = (a: Asked, alone: readonly string[]): boolean => a.kind === "foes" && alone.includes(`char.${a.id}`);
 
 /** Those of `asked` that may turn out to be the picture that stands: painted, not taken in yet, and asked for in other words.
  *  A run that stopped half way has written the new words already, and what stands may be its own work. */
@@ -116,7 +127,8 @@ export function toCompare(folder: string, asked: readonly Asked[], painted: Read
 /** What grown.json says once the sets `made` are in: their words in the place of what stood there, and their sums under `folder` alone. */
 export function grownAfter(was: Omit<Grown, "//">, folder: string, made: readonly Asked[], painted: ReadonlyMap<string, string>): Omit<Grown, "//"> {
   const names = new Set(made.flatMap((a) => a.names));
-  const without = (sums: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(sums).filter(([n]) => !names.has(n)));
+  const drops = new Set(made.flatMap((a) => a.drops ?? []));
+  const without = (sums: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(sums).filter(([n]) => !names.has(n) && !drops.has(n)));
   const taken = Object.fromEntries(Object.entries(was.taken).map(([f, sums]) => [f, without(sums)]));
   const words: Record<Kind, Record<string, object>> = { cards: { ...was.cards }, foes: { ...was.foes }, riders: { ...was.riders }, fittings: { ...was.fittings }, panels: { ...was.panels } };
   for (const { id, kind, says } of made) {
@@ -197,7 +209,7 @@ function drawnAs(names: readonly string[], from: string, sums: ReadonlyMap<strin
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { asks: { type: "string" }, from: { type: "string" }, refuse: { type: "string", multiple: true, default: [] }, sheet: { type: "string" }, j: { type: "string", default: "4" } } });
+  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { asks: { type: "string" }, from: { type: "string" }, refuse: { type: "string", multiple: true, default: [] }, rest: { type: "string", multiple: true, default: [] }, sheet: { type: "string" }, j: { type: "string", default: "4" } } });
   const m = readManifest(GAME);
   const asks = resolve(values.asks ?? join(m.root, m.art!.run!, "grown"));
   const from = resolve(values.from ?? join(asks, "raw"));
@@ -210,7 +222,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
   const asked = JSON.parse(python(["words", asks])) as readonly Asked[];
   const painted = new Map(readdirSync(from).filter((f) => f.endsWith(".png")).map((f) => [f.slice(0, -4), sumOf(join(from, f))]));
-  const unknown = [...positionals.filter((x) => !asked.some((a) => a.names.some((n) => means(x, n)))), ...values.refuse.filter((x) => !painted.has(x))];
+  const unknown = [...positionals.filter((x) => !asked.some((a) => a.names.some((n) => means(x, n)))), ...values.refuse.filter((x) => !painted.has(x)), ...values.rest.filter((x) => !painted.has(`${x}.idle`) || !asked.some((a) => restsAlone(a, [x])))];
   if (unknown.length > 0) {
     console.error(`no such picture: ${unknown.join(", ")}`);
     return 2;
@@ -219,8 +231,9 @@ async function main(argv: readonly string[]): Promise<number> {
   const made = (n: string): boolean => existsSync(join(FINAL_DIR, `${n}.webp`));
   const same = sameAs(toCompare(folder, asked, painted, read, made).filter((n) => read.refused[n] !== painted.get(n) && !positionals.some((x) => means(x, n))), from);
   const was = { ...read, refused: { ...read.refused, ...Object.fromEntries([...values.refuse, ...same].map((n) => [n, painted.get(n)!])) } };
-  const plan = planOf(folder, asked, painted, { ...was, made }, positionals);
+  const plan = planOf(folder, asked, painted, { ...was, made }, positionals, values.rest);
   const names = plan.make.flatMap((a) => a.names);
+  const drops = plan.make.flatMap((a) => (a.drops ?? []).filter(made));
   const next = grownAfter(was, folder, plan.make, painted);
   const foes = JSON.parse(readFileSync(FOES_FILE, "utf8")) as Record<string, Foe>;
   const notes: string[] = [];
@@ -282,10 +295,11 @@ async function main(argv: readonly string[]): Promise<number> {
         rmSync(to, { force: true });
         copyFileSync(join(out, `${n}.webp`), to);
       }
+      for (const n of drops) rmSync(join(FINAL_DIR, `${n}.webp`), { force: true });
     }
 
     // The boxes of what is new, and of whatever a run that stopped left without one.
-    const sizes = readSizesFile(readFileSync(SIZES_FILE, "utf8"));
+    const sizes = Object.fromEntries(Object.entries(readSizesFile(readFileSync(SIZES_FILE, "utf8"))).filter(([n]) => !drops.includes(n)));
     const unmeasured = [...new Set([...names.filter((n) => isFigureFinal(`${n}.webp`)), ...sizeFaults(sizes).map((f) => f.split(":")[0]!)])].sort();
     if (unmeasured.length > 0) writeFileSync(SIZES_FILE, sizesFile({ ...sizes, ...(await measureAll(FINAL_DIR, unmeasured)) }));
 
@@ -315,6 +329,7 @@ async function main(argv: readonly string[]): Promise<number> {
     if (of.length > 0) console.log(`${what} (${of.length}): ${of.join(", ")}`);
   };
   list("taken in now", names);
+  list("gone out, for their foes come without their own yet: take them out of git too", drops);
   for (const n of notes) console.log(`  ${n}`);
   for (const line of renamed(asks, plan.make.map((a) => a.id))) console.log(`  ITS NAMES CHANGE WITH IT, in the same commit: ${line}`);
   for (const w of plan.waits) console.log(`waits: ${w.names.join(", ")} (${w.why})`);
@@ -382,13 +397,13 @@ const KEEPS_UP: Readonly<Record<Like, Foe>> = {
 
 /**
  * A foe's row once its pictures are new. `other`: they take the place of another figure's, or of an older painting of it:
- * all that was drawn or measured by hand on that one goes, and the foe goes on as it did, but on wheels and rails of its
- * own where it is painted as a train. Else `poses` were painted again, and only what was measured on them goes: all of
- * it with the rest, which the others are measured against.
+ * all that was drawn or measured by hand on that one goes, and the foe goes on as it did and strikes with what it did,
+ * but on wheels and rails of its own where it is painted as a train. Else `poses` were painted again, and only what was
+ * measured on them goes: all of it with the rest, which the others are measured against.
  */
 export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
   if (row === undefined) return KEEPS_UP[like];
-  if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}) };
+  if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
     if (part === "stretch" || part === "strikes" || part === "burst" || part === "foot") return gone("attack") ? [] : [[part, v]];
