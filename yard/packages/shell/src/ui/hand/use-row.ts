@@ -107,9 +107,23 @@ export class KeptRow<S extends Placed> {
 
   /** The card whose place the pointer is on at `x`, across its line; null where that is none's. */
   under(x: number): number | null {
-    const line = this.at === null ? [] : lineOf(this.row.spots, this.at.y);
+    return this.at === null ? null : this.in(this.at.y, x);
+  }
+  /** The card whose place it is at `x` in the line this height is in; null where that is none's. */
+  private in(y: number, x: number): number | null {
+    const line = lineOf(this.row.spots, y);
     const n = placeAt(line.map((i) => this.row.spots[i]!), x + (this.row.off ?? 0));
     return n === null ? null : (this.row.uids[line[n]!] ?? null);
+  }
+  /**
+   * Whose place it is at `x` in the line this card stands in, or this card past the line's ends: what a move of the pointer
+   * reads that came to this card's face. A face on its way to its place, or back to it, lies over another one's meanwhile.
+   * Regression (2026-12-23): of three quick moves along a hand of ten the last landed on the face of the card
+   * read before, gliding home, and that card stayed up over a pointer at rest on its neighbour's place.
+   */
+  whose(uid: number, x: number): number {
+    const own = this.row.spots[this.row.uids.indexOf(uid)];
+    return own === undefined ? uid : (this.in(own.y, x) ?? uid);
   }
 
   /**
@@ -166,7 +180,7 @@ export class KeptRow<S extends Placed> {
   }
 }
 
-/** The row of a hand that is drawn by React, and what its pointer says to it: `reads` as it moves over a card, `left` as it goes. */
+/** The row of a hand that is drawn by React, and what its pointer says to it: `reads` as it moves over a card (`whose` place that is), `left` as it goes. */
 export type ReadRow<S extends Placed> = {
   readonly row: Row<S>;
   /** The card the pointer reads, or null; where it is across the row while it reads one; and the height of the line it keeps. */
@@ -174,6 +188,7 @@ export type ReadRow<S extends Placed> = {
   readonly x: number | null;
   readonly line: number | null;
   readonly under: (x: number) => number | null;
+  readonly whose: (uid: number, x: number) => number;
   readonly reads: (uid: number, x: number, off?: number) => void;
   readonly left: (now?: boolean) => void;
 };
@@ -191,5 +206,5 @@ export function useRow<S extends Placed>(uids: readonly number[], spots: readonl
     what();
     if (on !== kept.on || now !== kept.now) draw();
   };
-  return { row, on: kept.on, x: kept.x, line: kept.line, under: (x) => kept.under(x), reads: (uid, x, off) => then(() => kept.reads(uid, x, off)), left: (now) => then(() => kept.left(now)) };
+  return { row, on: kept.on, x: kept.x, line: kept.line, under: (x) => kept.under(x), whose: (uid, x) => kept.whose(uid, x), reads: (uid, x, off) => then(() => kept.reads(uid, x, off)), left: (now) => then(() => kept.left(now)) };
 }

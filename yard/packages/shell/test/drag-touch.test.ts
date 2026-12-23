@@ -139,7 +139,7 @@ describe("a drag the browser takes away", () => {
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get(), "the card's words over the lifted card").toBeNull();
     // Let go off any target: the card springs back, and nothing is left open to take the next tap.
-    win.dispatchEvent(pointer("pointerup", lift));
+    win.dispatchEvent(Object.defineProperty(pointer("pointerup", lift), "timeStamp", { value: performance.now() + TIP_PRESS_MS + 100 }));
     expect(store.getBack()).toMatchObject({ uid: 7 });
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get()).toBeNull();

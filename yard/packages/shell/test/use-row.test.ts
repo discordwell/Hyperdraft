@@ -134,6 +134,23 @@ describe("a row under a pointer", () => {
     expect(kept.now.spots[3]!.x).toBe(laid(9)[3]!.x);
   });
 
+  // Regression (ask mothlight, 2026-12-23): a quick pointer's last move landed on the face of the card read before, on its way home.
+  it("says whose place a move came to, whichever card's face lay there", () => {
+    kept.lay(uids(10), laid(10), KEEPS);
+    const at = (i: number): number => laid(10)[i]!.x;
+    kept.reads(2, at(1) + 40);
+    expect(kept.whose(2, at(0) + 50)).toBe(1);
+    expect(kept.whose(5, at(7) + 10)).toBe(8);
+    expect(kept.whose(2, at(1) + 10)).toBe(2);
+    // Past the row's ends it is the card that reaches there.
+    expect(kept.whose(1, at(0) - 20)).toBe(1);
+    expect(kept.whose(10, ROOM + 20)).toBe(10);
+    // Of a card that has gone, and in a row that stands off from under the pointer.
+    expect(kept.whose(99, at(3) + 10)).toBe(99);
+    kept.reads(7, at(6) + 100, -60);
+    expect(kept.whose(7, at(6) + 100)).toBe(7);
+  });
+
   it("keeps the line the pointer is in of a hand that stands in two, and leaves the other to the game", () => {
     const two = (n: number): readonly HandSpot[] => [...layHand(Math.ceil(n / 2), ROOM, LAY), ...layHand(Math.floor(n / 2), ROOM, LAY).map((s) => ({ ...s, y: 230 }))];
     kept.lay(uids(10), two(10), KEEPS);
