@@ -507,7 +507,7 @@ export const hatStand = part({
 const booted = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
 export const goodBoots = part({
   id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 4, places: 1, n: { x: 2, acts: 2, less: 1 },
-  text: "The hand it holds squeezes {x:times} a turn, and tires by {x}.",
+  text: "The hand it holds squeezes {x:times} a turn, and tires by {x}. For catching, that hand's grip stays as it is.",
   job: "everything twice, and over sooner",
   on: {
     after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) for (let i = 1; i < n.x && b.on !== null; i++) c.squeeze(b); },

@@ -133,7 +133,7 @@ export const stillTicking = part({
       },
     },
   },
-  metal: { name: "Slow Crush", grip: 5, text: "It squeezes for its grip times the turns it has held.", on: { work: (c, a, _n, id, g) => (c.foe(id) || isWound(id) ? g * (a.turns + 1) : undefined) } },
+  metal: { name: "Slow Crush", grip: 5, text: "It squeezes for its grip times the turns it has held. For catching, its grip stays as it is.", on: { work: (c, a, _n, id, g) => (c.foe(id) || isWound(id) ? g * (a.turns + 1) : undefined) } },
 });
 
 /** A caught foe fires what it was about to, each shot at whoever is weakest then: itself, if that is so. Once a turn, in however many Chairs it sits. */
@@ -208,7 +208,7 @@ export const paperweight = part({
 
 export const politeCough = part({
   id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3 },
-  text: "Squeezes a ship {x:times} a turn.",
+  text: "Squeezes a ship {x:times} a turn. For catching, its grip stays as it is.",
   job: "small and often",
   on: {
     work: (c, a, n, id, g) => {

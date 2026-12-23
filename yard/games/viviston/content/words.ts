@@ -77,5 +77,5 @@ export const RUN_WORDS: RunWords = {
   prices: (n) => (n < 0 ? `Everything at a dock costs ${many(-n, "container")} less` : `Everything at a dock costs ${many(n, "container")} more`),
   grows: (n) => `We have ${many(n, "part")} more to choose from when we grow one`,
   feasts: () => "A wreck we eat is stripped as well",
-  bothWays: (n) => `In the drift a part that has grown further can grow its other way too, for ${many(n, "day")} more`,
+  bothWays: (n) => `In the drift a part that has grown further can grow its other way, too, for ${many(n, "day")} more, and then has both upgrades at once`,
 };
