@@ -193,6 +193,8 @@
 .hs-minion { flex: 0 1 calc(var(--pane-w) * var(--u)); min-width: 0; aspect-ratio: 160 / 208; container-type: inline-size; border-radius: 0; background: none; }
 /* Its shadow, and a lit stone's glow further down, are blurred shapes under the glass: as a filter on the glass, which is two canvases, each costs a render pass in every picture. */
 .hs-minion > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 208' preserveAspectRatio='none'%3E%3Cpath d='M0 17.6A190.6 190.6 0 0 1 160 17.6V208H0Z' fill='%231e1218' fill-opacity='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; transform: translateY(calc(3 * var(--u))); filter: blur(calc(4 * var(--u))); }
+.t-float[data-on=pane] { font-size: calc(58 * var(--pane-w) / 160 * var(--u)); -webkit-text-stroke-width: .2em; } /* over the breast of the one it befell, large: on a phone the panes are half as wide */
+.t-float[data-gains] { font-size: max(20px, calc(32 * var(--u))); }
 .hs-minion { --day: .2; }
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }

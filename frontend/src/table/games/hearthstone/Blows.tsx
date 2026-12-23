@@ -42,11 +42,12 @@ function middle(e: HTMLElement | null): Spot | undefined {
 /** What stands on the board and can be hit. */
 const standing = (b: Hearthstone) => [b.you.hero, b.foe.hero, ...b.you.minions, ...b.foe.minions];
 
-/** What a blow took flies off the number of whom it struck. `n`: the step. */
-function says(e: HTMLElement | null, gem: string, by: number, late: number, n?: number) {
+/** What a blow took flies off the number of the hero it struck, and what one in the window gained rises over its own gem: beside it is the neighbour's. */
+function says(e: HTMLElement | null, gem: string, by: number, late: number) {
   const over = document.querySelector<HTMLElement>('.t-moving'), at = (e?.querySelector(gem) ?? e?.querySelector('.hs-health'))?.getBoundingClientRect();
   if (!over || !at?.width || !by) return;
-  flies(over, { of: `${e!.dataset.thing ?? e!.dataset.own} ${gem}`, by, late, step: n }, at.top + at.height / 2, (wide) => beside(at, e!.getBoundingClientRect(), wide));
+  const own = e!.classList.contains('hs-minion'), float = flies(over, { of: `${e!.dataset.thing ?? e!.dataset.own} ${gem}`, by, late }, own ? at.top - at.height * 0.42 : at.top + at.height / 2, (wide) => (own ? at.left + at.width / 2 : beside(at, e!.getBoundingClientRect(), wide)));
+  if (own && float) float.dataset.gains = '';
 }
 
 /** Takes away what the frame has just set moving on a thing, and says from where it would have come and how large it was there. */
@@ -232,6 +233,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + 340), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + 340 });
     }
   }
+  /** How much more of something a minion has now than it had. */
+  const more = (id: string, what: 'attack' | 'health' | 'max_health') => { const [was, is] = [before.cards[id], board.cards[id]]; return known(was) && known(is) ? (is[what] ?? 0) - (was[what] ?? 0) : 0; };
   const body = (id: string | null | undefined): Body | null => {
     if (!id) return null;
     const like = gone.get(id), e = like ?? el(`thing:${id}`);
@@ -277,11 +280,23 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       go(b.e.querySelector('.hs-health .hs-numeral'), [{ scale: '1' }, { scale: String(1.35 + hard * 0.05), offset: 0.2 }, { scale: '.94', offset: 0.65 }, { scale: '1' }], { duration: 340, delay: late });
     }
   };
+  /** What a blow took of a pane, or light gave back to it, is said over its breast: beside its heart is the neighbour's sword. One that is
+   * on its way home (`off`: how far from there it is struck) has the number with it; that of one who falls is gone before the others close up. */
+  const tells = (id: string, at: Spot, by: number, late: number, dies = false, off: Spot = { x: 0, y: 0 }) => {
+    const float = over && by ? flies(over, { of: `${id} breast`, by, late, much: 0.12 + Math.min(12, Math.abs(by)) / 14 }, at.y + 14 * pane, () => at.x) : undefined;
+    if (!float) return;
+    float.dataset.on = 'pane';
+    if (dies) float.style.animationDuration = `${690 * slow}ms`;
+    if (off.x || off.y) {
+      const there = `calc(-50% + ${off.x}px) calc(-50% + ${off.y}px)`, held = (BLOW.held + 40) * slow, ms = held + BLOW.home * slow;
+      go(float, [{ translate: there }, { translate: there, offset: held / ms, easing: 'cubic-bezier(.25,.6,.2,1)' }, { translate: '-50% -50%' }], { duration: ms, delay: late, fill: 'backwards' });
+    }
+  };
   /** The likeness of one that is gone comes down in pieces, from where it is by then. */
   const falls = (id: string, b: Body, way: Spot, much: number, late: number, off: Spot = { x: 0, y: 0 }) => {
     const picture = b.e.querySelector<HTMLCanvasElement>('.hs-on')!, r = { x: b.at.x - b.w / 2 + off.x, y: b.at.y - b.h / 2 + off.y, w: b.w, h: b.h };
     sheet.add(acts.breaks(r, picture, way, 170 + Math.min(12, much) * 34, [...id].reduce((n, c) => n + c.charCodeAt(0), 0), t0 + late), acts.glow(centre({ left: r.x, top: r.y, width: r.w, height: r.h }), 150 * pane, '#fff2c4', t0 + late + acts.STANDS_MS, 360));
-    if (much > 0) says(b.e, '.hs-health', -much, late);
+    if (much > 0) tells(id, { x: b.at.x + off.x, y: b.at.y + off.y }, -much, late, true);
     setTimeout(() => b.e.remove(), late + 8);
   };
   const drawn = (look: Look, from: Spot, to: Spot, id: string, much: number, thrown: boolean, late: number) => {
@@ -464,6 +479,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- the blow of one that goes there itself
   const struck = new Set<string>();
+  let ran: { id: string; to: Spot } | null = null;
   if (d.kind === 'attack' && source && d.source) {
     const id = d.source, on = d.targets[0], a = body(id), b = body(on), look = lookOf(source), hero = source.kind === 'hero', thrown = hero || THROWS.has(look), much = d.hits.get(on)?.much ?? 0, back = d.hits.get(id)?.much ?? 0;
     const C = (BLOW.back + BLOW.drive) * slow, held = (BLOW.held + Math.min(10, much) * 4) * slow, whole = C + held + BLOW.home * slow;
@@ -491,18 +507,19 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       lands(on, b, much, way, edge, C, look);
       if (b.gone) falls(on, b, way, much, C);
       struck.add(on).add(id);
+      if (!thrown) ran = { id, to: { x: way.x * runs, y: way.y * runs } };
       if (back > 0) {
         const theirs = cardIn(d, on), look2 = theirs ? lookOf(theirs) : 'Neutral', home = { x: -way.x, y: -way.y };
-        if (a.gone) falls(id, a, home, back, C + 20, thrown ? undefined : { x: way.x * runs, y: way.y * runs });
+        if (a.gone) falls(id, a, home, back, C + 20, ran?.to);
         else sheet.add(acts.splinters(edge, { n: 4 + back, colours: [...tint(id)], u: pane, way: Math.atan2(home.y, home.x), spread: 1.8, speed: 380 + back * 40, size: 5 }, t0 + C, 480));
         if (THROWS.has(look2)) drawn(look2, b.at, a.at, id, back, true, C + 60);
-      } else if (a.gone) falls(id, a, { x: -way.x, y: -way.y }, 0, C + 30, thrown ? undefined : { x: way.x * runs, y: way.y * runs });
+      } else if (a.gone) falls(id, a, { x: -way.x, y: -way.y }, 0, C + 30, ran?.to);
     }
   }
 
   // ---- those that have become stronger: gold runs round them, and they swell with it
-  for (const [id, { by: more, at }] of d.grown) {
-    const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, more), small = l.phone ? 0.7 : 1;
+  for (const [id, { by: grew, at }] of d.grown) {
+    const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, grew), small = l.phone ? 0.7 : 1;
     if (!b || !e) continue;
     const foot = { x: b.at.x, y: b.at.y + b.h * 0.48 };
     // It swells, and may be closing a gap meanwhile: what lies on it goes with it.
@@ -520,9 +537,14 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     );
     go(e, [{ transform: 'none', easing: 'ease-in' }, { transform: `translateY(${-(2 + hard) * pane}px) scale(${1.03 + hard * 0.014})`, offset: 0.52, easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: `translateY(${hard * 0.2 * pane}px) scale(.99)`, offset: 0.8 }, { transform: 'none' }], { duration: (at - starts) * 1.9, delay: starts, composite: 'add' });
     go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 320, delay: at });
-    const attack = (b: Hearthstone) => { const c = b.cards[id]; return known(c) ? c.attack ?? 0 : 0; };
-    says(e, '.hs-attack', Math.max(0, attack(board) - attack(before)), at); // the frame says the health
+    says(e, '.hs-attack', Math.max(0, more(id, 'attack')), at);
+    says(e, '.hs-health', Math.max(0, more(id, 'max_health')), at);
     for (const gem of ['.hs-attack', '.hs-health']) go(e.querySelector(`${gem} .hs-numeral`), [{ scale: '1' }, { scale: String(1.3 + hard * 0.05), offset: 0.2 }, { scale: '.95', offset: 0.65 }, { scale: '1' }], { duration: 340, delay: at });
+  }
+  // ---- what each that still stands has lost, or got back
+  for (const id of [...board.you.minions, ...board.foe.minions]) {
+    const at = stood.has(id) ? stands.get(id) : undefined;
+    if (at) tells(id, at, more(id, 'health') - Math.max(0, more(id, 'max_health')), d.hits.get(id)?.at ?? HIT_MS, false, ran?.id === id ? ran.to : undefined);
   }
   // ---- a weapon comes into the hero's hand, plates close over them, and what freezes is white for a moment
   for (const who of ['you', 'foe'] as const) {
