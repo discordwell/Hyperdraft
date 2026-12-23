@@ -17,7 +17,8 @@
 }
 /* An open pile: on a runner of the same cloth. */
 .t-table[data-game=mtg] .t-sheet.t-stuff { --tooth: 21px; --row: 12px; padding: 36px 26px 40px; box-shadow: 0 20px 36px rgb(14 8 20 / .6); }
-.t-table[data-game=mtg] .t-sheet.t-stuff:is(::before, ::after) { width: 15px; }
+.t-table[data-game=mtg] .t-sheet.t-stuff::before, .t-table[data-game=mtg] .t-sheet.t-stuff::after { width: 15px; }
+@media (max-width: 700px) { .t-table[data-game=mtg] .t-sheet.t-stuff::before, .t-table[data-game=mtg] .t-sheet.t-stuff::after { width: 6px; } }
 .t-table[data-game=mtg] .t-stuff .t-sheet-head { font: 800 25px/1 var(--t-display); }
 .t-table[data-game=mtg] .t-read[data-pinned] .t-read-words::before { content: none; }
 .t-table[data-game=mtg] :is(.t-read-words, .t-sheet.t-stuff)::before { right: 100%; } .t-table[data-game=mtg] :is(.t-read-words, .t-sheet.t-stuff)::after { left: 100%; }
