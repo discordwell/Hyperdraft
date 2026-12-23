@@ -251,8 +251,18 @@ describe("the front gate", () => {
     expect(saidIn(panelsOf(told, "ending"))).toEqual(all.filter((_, i) => i === 4 || i >= 6));
     expect(told.some((e) => e.e === "runEnded" && e.result === "won")).toBe(true);
     const chain = (game.content.cases[BOSSES_LATER.cases.gate]!.mech?.[CAGE] as { readonly gate: { readonly won: string; readonly kept: string } }).gate;
-    const through = cloneState(gate);
-    through.run.flags = [...through.run.flags, chain.won, chain.kept] as typeof through.run.flags;
-    expect(saidIn(panelsOf(won(through).events, "ending"))).toEqual(all.filter((_, i) => i !== 4));
+    const endingWith = (...flags: string[]) => {
+      const through = cloneState(gate);
+      through.run.flags = [...through.run.flags, ...flags] as typeof through.run.flags;
+      return panelsOf(won(through).events, "ending");
+    };
+    const kept = endingWith(chain.won, chain.kept);
+    expect(saidIn(kept)).toEqual(all.filter((_, i) => i !== 4));
+    expect(kept.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end", "scene/a3-end"]);
+    // Regression (2026-12-23): through the script with all five loose, his camera stood on a cage with one shut in it.
+    const loose = endingWith(chain.won);
+    expect(saidIn(loose)).toEqual(all.filter((_, i) => i !== 4 && i !== 5));
+    expect(loose.map((p) => p.panel).filter((p) => p === "scene/a3-end")).toEqual([]);
+    expect(loose.slice(0, 2).map((p) => p.panel)).toEqual(["scene/a3-end-loose", "scene/a3-end-loose"]);
   });
 });
