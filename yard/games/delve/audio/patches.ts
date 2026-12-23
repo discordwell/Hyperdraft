@@ -104,7 +104,7 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
   // A slab in the rock of a won fight's room (client/slabs.tsx): it grates out of its bed by a hand's breadth, and stands with a stone's knock.
-  "slab.stands": fx(430, -6, (s) => {
+  "slab.stands": fx(430, -5, (s) => {
     for (let i = 0; i < 5; i++) scrape(s, i * 0.046, 0.075, 330 + 45 * i, 420 + 50 * i, 0.75 + 0.06 * i);
     grit(s, 0.02, 0.21, 16, 800, 2600, [-14, -5]);
     knock(s, 0.24, 205, 0.09, 0.75);
