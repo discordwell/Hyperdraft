@@ -44,7 +44,7 @@ export function Menu() {
       {obs !== null && (
         <section className="sa-go">
           <button type="button" data-control="to-title" onClick={() => store.send({ kind: "title" })}>Back to the title</button>
-          <button type="button" data-control="how" onClick={shows("how")}>How a turn goes</button>
+          <button type="button" data-control="how" onClick={shows("how")}>Signs</button>
           {pageNow()?.lesson && <button type="button" data-control="lesson" onClick={shows("lesson")}>The first lesson again</button>}
           <button type="button" data-control="wiki" onClick={() => openWiki()}>Rules</button>
           <small>The run is saved after every order.</small>

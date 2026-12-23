@@ -70,5 +70,7 @@ export function makeCards({ R }) {
   }
   /** The thing alone, as it stands on a lift, w by h points, or null. tube: it stands in one with its nose up, and the picture ends at the rim; else its foot stands so far down in the picture. turns: it stands on a round mount, left of the middle. up: from how high it is looked at. */
   const stand = (id, w, h, { up = 32, tube = false, foot = 0.6, wide = 0.8, turns = false } = {}, later = false) => { const q = STANDS[id]; return q ? picture([0, up, (a) => { a.turn(q[0]); q[1](a) }], w, h, { at: [turns ? 0.4 : 0.5], turns, wide, ...(tube ? { top: 0.03 } : { stands: foot }) }, true, later) : null }
-  return { draw, above, stand, ready, ids: () => Object.keys(PICTURES) }
+  /** A small ship, a torpedo or a mine from above, bow to the right, as it is on the board: for a sign beside a number (../board/icons.js). name: its hull in fleet.js */
+  const small = (name, his, w, h, later = false) => picture([0, 74, (a) => a.ship(name, { his, run: 0 })], w, h, { at: [0.5, 0.5], wide: 0.96, high: 0.96 }, true, later)
+  return { draw, above, stand, small, ready, ids: () => Object.keys(PICTURES) }
 }

@@ -53,5 +53,5 @@ export function bursts(room) {
     const a = e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { translate: `${(r() - 0.2) * 26}px ${side * (18 + r() * 14)}px`, rotate: `${(r() - 0.5) * 150}deg`, scale: 0.55, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.1,.7,.5,1)' }); a.onfinish = a.oncancel = () => e.remove(); return a
   })
 }
-/** One notch for each of so many turns, or stops: what is over is dark, the one that is now stands out. */
-export const notches = (now, of) => (of ? `<span class="notches">${Array.from({ length: of }, (_, i) => `<u class="${i + 1 < now ? 'gone' : i + 1 === now ? 'now' : ''}"></u>`).join('')}</span>` : '')
+/** One notch for each of so many turns, or stops: what is over is dark, the one that is now stands out. Where they have no end there are as many as there were, at most 14. */
+export const notches = (now, of) => { const all = of ?? Math.min(now, 14), on = of ? now : all; return `<span class="notches">${Array.from({ length: all }, (_, i) => `<u class="${i + 1 < on ? 'gone' : i + 1 === on ? 'now' : ''}"></u>`).join('')}</span>` }
