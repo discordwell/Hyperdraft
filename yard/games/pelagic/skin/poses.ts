@@ -10,7 +10,7 @@ export const moment = { idle: 0, attack: .54, hit: .32, recover: .52, defeat: 1,
  * boss is, 0 to 1. Only a fight's page gives them. `shut`: how far Maren's lids are down, 0 to 1. `look`: where she looks from
  * straight ahead, across and up, each -1 to 1.
  */
-export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number, shut?: number, look?: readonly [across: number, up: number] }
+export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number, away?: boolean, shut?: number, look?: readonly [across: number, up: number] }
 export type Move = (m: Motion) => void
 const ease = T.MathUtils.smoothstep
 // t is seconds for idle, normalized beat progress otherwise.
