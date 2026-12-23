@@ -174,7 +174,7 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   return <Bubble key={step.id} id={step.id} at={target} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
-type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -239,7 +239,7 @@ const liveControls = (box: HTMLElement, scale: number): Box[] =>
   drawn(box, scale, `${ACTING}, [data-control], [data-card-zone=hand]`, (el) => (el as HTMLButtonElement).disabled !== true && el.getAttribute("aria-disabled") !== "true");
 
 /** Where everything `what` names is drawn in `box`, in its design pixels: a box, not hidden, not under an inert layer, not the guide's own. */
-function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {
+export function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {
   const b = box.getBoundingClientRect();
   const out: Box[] = [];
   for (const el of box.querySelectorAll<HTMLElement>(what)) {
