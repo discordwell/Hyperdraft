@@ -273,8 +273,11 @@ describe("a hunter's own rule on the page", () => {
     let turn = 0;
     const glim = HUNTER_SPECS["boss-2"]!.own!;
     if (glim.word !== "mouth") throw new Error("no mouth");
-    // Two strike first, and leave her light a little; the third puts it out.
-    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: glim.at + 2 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
+    // Two strike first, and leave her light a little; the third puts it out. How much is to go the page says itself, as
+    // her health and her light's are by the difficulty.
+    const glims = { hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"] };
+    const toGo = turns({ ...glims, health: glim.at }, 1, none)[0]!.was.hunter!.own!.count!.n;
+    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ ...glims, health: glim.at - toGo + 8 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
     const mouth = (b: Board) => (b.hunter!.fate?.word === "mouth" ? b.hunter!.fate : null)!;
     const sent = went.was.fish.filter((f) => f.order.kind === "s");
     expect([mouth(went.was).enters, mouth(went.was).opens, sent.map((f) => f.goes)]).toEqual([sent.map((f) => f.id), false, ["in", "in"]]);
