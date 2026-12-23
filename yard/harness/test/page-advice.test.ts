@@ -37,7 +37,7 @@ describe("what a game's words, sound and scenes lack", () => {
 
   it("says a client gives the page no sound only where the game has a table of it", () => {
     expect(soundAdvice(m, null)).toEqual([]);
-    put("audio/table.ts", 'export const audio = { beds: [{ title: "Meadow Thoughts", author: "Écrivain", evidence: "https://example.org/meadow?a=1&b=2" }] };\n');
+    put("audio/table.ts", 'export const audio = { beds: [{ title: "Meadow Thoughts", author: "Écrivain", evidence: "https://example.org/meadow?a=1&b=2" }, { title: "hum", author: "made here", evidence: "" }] };\n');
     expect(soundAdvice(m, null).map((f) => f.code)).toEqual(["sound"]);
     expect(soundAdvice(m, { sounds: {} })).toEqual([]);
   });
@@ -51,7 +51,7 @@ describe("what a game takes from elsewhere", () => {
   const whole = row(`&quot;A Shed&quot; by Moto, licensed under CC BY-SA 3.0. A foe is based on it. What the game makes from it is shared under the same licence.`) + row('&quot;Meadow Thoughts&quot; by Écrivain. <a href="https://example.org/meadow?a=1&amp;b=2">Its page</a>');
   const said = (page: string, wiki: string | null = whole, title = button) => creditsAdvice(m, sources, { page, title, settings: button }, wiki).map((f) => `${f.path}: ${f.message}`);
 
-  it("is read from its story's credits and its tracks", async () => {
+  it("is read from its story's credits and its tracks, but for one made here", async () => {
     put("bible/story.ts", `export const story = { strings: [{ path: "credits/shed", text: ${JSON.stringify(entry)} }, { path: "title", text: "Demo" }] };\n`);
     expect(await sourcesOf(m)).toEqual(sources);
   });

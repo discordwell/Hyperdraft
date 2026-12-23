@@ -33,7 +33,8 @@ export async function sourcesOf(m: Manifest): Promise<readonly Source[]> {
   const { audio } = await read<{ audio: { readonly beds?: readonly { readonly title: string; readonly author: string; readonly evidence: string }[] } }>(tableOf(m));
   return [
     ...(story?.strings ?? []).filter((s) => s.path.startsWith("credits/")).map((s) => ({ line: flat(s.text) })),
-    ...(audio?.beds ?? []).map((b) => ({ title: b.title, author: b.author, page: b.evidence })),
+    // A bed made here has no page it came from (games/pelagic/audio/table.ts).
+    ...(audio?.beds ?? []).filter((b) => b.evidence !== "").map((b) => ({ title: b.title, author: b.author, page: b.evidence })),
   ];
 }
 
