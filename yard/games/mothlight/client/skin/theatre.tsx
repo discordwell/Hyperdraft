@@ -18,6 +18,7 @@ import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { FELT_MS } from "../fell.ts";
+import { TAKEN_MS } from "../pace.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, PAGE, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Place } from "./places.ts";
@@ -48,6 +49,8 @@ class Drift {
 }
 
 const NEVER = -1e9;
+/** How long the coast is on its way from one stop to the next. */
+const COASTS_MS = 3200;
 const HERO = "hero";
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
@@ -86,7 +89,7 @@ export function makePace() {
 
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
-  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(first.alive), dark = new Drift(0), cover = new Drift(eclipseOf(first.act, first.tier));
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(first.alive), dark = new Drift(0), cover = new Drift(eclipseOf(first.act, first.tier, first.near)), near = new Drift(first.near);
   let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER, given = false;
   return {
     mood: () => mood,
@@ -94,7 +97,9 @@ function makeWeather(first: Mood) {
       const lit = next.energy === CATCHES, catches = lit && mood.energy !== CATCHES;
       flame.send(t, next.flame, still ? 0 : 420);
       caught.send(t, lit ? 1 : 0, still ? 0 : lit ? 180 : 260);
-      cover.send(t, eclipseOf(next.act, next.tier), still || next.page === PAGE.covered ? 0 : 900);
+      cover.send(t, eclipseOf(next.act, next.tier, next.near), still || next.page === PAGE.covered ? 0 : 900);
+      // The coast is seen to come nearer as Pip comes to the next stop, or to stay behind as a run sets out.
+      near.send(t, next.near, still ? 0 : COASTS_MS);
       if (catches && !still) caughtAt = t;
       if (next.waiting !== mood.waiting) come = false;
       mood = next;
@@ -120,26 +125,26 @@ function makeWeather(first: Mood) {
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
         afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
-        cover: cover.at(t) * (1 - beacon.beam), beacon, dark: dark.at(t),
+        cover: cover.at(t) * (1 - beacon.beam), near: near.at(t), beacon, dark: dark.at(t),
       };
     },
     /** Something of it still moving at `t`. */
-    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || !cover.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
+    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || !cover.still(t) || !near.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
   };
 }
 
 /** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
 function makeTold() {
-  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number; gapes: readonly [from: number, until: number]; belly: { readonly said: number; readonly own: number | null } }>();
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number; gapes: readonly [from: number, until: number]; holds: { readonly said: number; readonly own: number | null } }>();
   return {
     /** `came`: it joined a fight under way, so it is seen to get up. */
     set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       // What it was seen to swallow or give up stands until the page says as much.
-      const said = now.belly ?? 0, own = f?.belly.said === said && !still ? f.belly.own : null, next = own === null ? now : { ...now, belly: own };
-      if (f !== undefined) f.belly = { said, own };
+      const kept = now.thief === undefined ? "belly" : "thief", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
+      if (f !== undefined) f.holds = { said, own };
       if (f === undefined) {
-        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], belly: { said, own } }));
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], holds: { said, own } }));
         const fresh = new Drift(came && !still ? 1 : 0);
         fresh.send(t + 200, 0, 1300);
         f.numbers.set("fresh", fresh);
@@ -153,11 +158,18 @@ function makeTold() {
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
       const f = figures.get(id), had = f?.numbers.get("belly");
-      if (f === undefined || had === undefined) return;
+      if (f === undefined || had === undefined || f.numbers.has("thief")) return;
       const down = n !== "up", late = down ? 520 : 60;
-      f.belly = { ...f.belly, own: down ? had.to + n : 0 };
-      had.send(t + late, f.belly.own!, 420);
+      f.holds = { ...f.holds, own: down ? had.to + n : 0 };
+      had.send(t + late, f.holds.own!, 420);
       f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
+    },
+    /** From `t` on it has one more card in its beak. */
+    takes(t: number, id: string) {
+      const f = figures.get(id), had = f?.numbers.get("thief");
+      if (f === undefined || had === undefined) return;
+      f.holds = { ...f.holds, own: had.to + 1 };
+      had.send(t, f.holds.own!, 60);
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */
@@ -176,7 +188,7 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
@@ -378,6 +390,7 @@ export function Crossing(props: StageProps) {
       if (!still) for (const b of cue.beats) {
         const gulp = b.beat === "pose" ? /^gulp:(\d+)$/.exec(b.pose) : null;
         if (b.beat === "pose" && gulp !== null) told.gapes(t, b.who, Number(gulp[1]));
+        if (b.beat === "own" && b.move === say.takes) told.takes(t + (TAKEN_MS - 30) * (replay.progress()?.factor ?? 1), b.who);
         if (b.beat === "card" && b.from === "taken") for (const id of director.rigs.keys()) told.gapes(t, id, "up");
       }
       // As the last of those who belonged there falls, the fight goes where the next of them stand.
