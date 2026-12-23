@@ -52,6 +52,65 @@ export function limb(points: readonly (readonly [x: number, y: number, z: number
   };
 }
 
+/** A stretch of cloth or body: ovals one over another, each `[y, x, z, half across, half deep]`, run into one another and cut off flat at both ends as a hem is. `fold` pushes its surface in and out. */
+export function column(rows: readonly (readonly [y: number, x: number, z: number, a: number, b: number])[], soft = SOFT, fold?: (x: number, y: number, z: number) => number): Solid {
+  const up = [...rows].sort((a, b) => a[0] - b[0]);
+  const n = up.length;
+  const [low, high] = [up[0]![0], up[n - 1]![0]];
+  const most = (i: 1 | 2, w: 3 | 4, side: 1 | -1): number => side * Math.max(...up.map((r) => side * r[i] + r[w])) + side * 0.02;
+  const at = [0, 0, 0, 0, 0];
+  return {
+    d: (x, y, z) => {
+      const h = Math.max(low, Math.min(high, y));
+      let k = 0;
+      while (k < n - 2 && up[k + 1]![0] < h) k++;
+      const [r0, r1, r2, r3] = [up[Math.max(0, k - 1)]!, up[k]!, up[k + 1]!, up[Math.min(n - 1, k + 2)]!];
+      const t = (h - r1[0]) / (r2[0] - r1[0]);
+      for (let i = 1; i < 5; i++) {
+        const [m1, m2] = [((r2[i]! - r0[i]!) / (r2[0] - r0[0])) * (r2[0] - r1[0]), ((r3[i]! - r1[i]!) / (r3[0] - r1[0])) * (r2[0] - r1[0])];
+        at[i] = (2 * t ** 3 - 3 * t * t + 1) * r1[i]! + (t ** 3 - 2 * t * t + t) * m1 + (-2 * t ** 3 + 3 * t * t) * r2[i]! + (t ** 3 - t * t) * m2;
+      }
+      const [a, b] = [at[3]!, at[4]!];
+      const [px, pz] = [(x - at[1]!) / a, (z - at[2]!) / b];
+      const k0 = Math.sqrt(px * px + pz * pz);
+      const k1 = Math.sqrt((px / a) ** 2 + (pz / b) ** 2);
+      const side = k1 === 0 ? -Math.min(a, b) : (k0 * (k0 - 1)) / k1;
+      return Math.max(side + (fold === undefined ? 0 : fold(x, y, z)), low - y, y - high);
+    },
+    lo: [most(1, 3, -1), low, most(2, 4, -1)],
+    hi: [most(1, 3, 1), high, most(2, 4, 1)],
+    soft,
+  };
+}
+
+/** How far a point is from the skin over `solids`. */
+export function field(solids: readonly Solid[]): (x: number, y: number, z: number) => number {
+  return (x, y, z) => {
+    let d = 1e3;
+    for (const s of solids) {
+      const e = s.d(x, y, z);
+      const h = Math.max(s.soft - Math.abs(d - e), 0) / s.soft;
+      d = Math.min(d, e) - (h * h * s.soft) / 4;
+    }
+    return d;
+  };
+}
+
+/** Where a line of the pen lies on `solids`: its points are given as they are seen from in front, across and up. */
+export function drawnOn(solids: readonly Solid[], points: readonly (readonly [x: number, y: number])[], r: number): Solid {
+  const f = field(solids);
+  const at: [number, number, number, number][] = [];
+  for (let i = 0; i + 1 < points.length; i++)
+    for (let k = 0; k < 5; k++) {
+      const t = k / 5;
+      const [x, y] = [points[i]![0] + (points[i + 1]![0] - points[i]![0]) * t, points[i]![1] + (points[i + 1]![1] - points[i]![1]) * t];
+      let z = 0.45;
+      while (z > -0.3 && f(x, y, z) > 0.001) z -= Math.max(0.001, f(x, y, z) * 0.7);
+      if (z > -0.3) at.push([x, y, z, r * (0.55 + 0.45 * Math.sin((Math.PI * (i + t)) / (points.length - 1)))]);
+    }
+  return limb(at.length > 1 ? at : [[0, -9, 0, r], [0, -9.1, 0, r]], 0.002);
+}
+
 /** A block with rounded edges, turned by `turn` (radians about x, y, z). */
 export function slab(c: Vec, half: Vec, round: number, turn: Vec = [0, 0, 0], soft = SOFT): Solid {
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).elements;

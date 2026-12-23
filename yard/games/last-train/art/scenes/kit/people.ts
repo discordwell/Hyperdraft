@@ -1,38 +1,45 @@
-// The people of the scenes: ordinary ones, a little large in the head and the hands, none of them anybody. One function
-// makes them all from what they wear and how they hold themselves, so that they are one hand's work. Metres; one metre
-// seventy-five tall unless `tall` says otherwise; they look along +z.
+// The people of the scenes: ordinary ones, none of them anybody. One function makes them all from what they wear and how
+// they hold themselves, so that they are one hand's work: their bodies are cloth cut and hemmed (solids.ts `column`),
+// their faces are drawn (face.ts). Metres; one metre seventy-five tall unless `tall` says otherwise; they look along +z.
 
 import * as THREE from "three";
 import type { Board } from "./boards.ts";
 import { board } from "./boards.ts";
+import type { Face } from "./face.ts";
+import { FACE, face, toned } from "./face.ts";
 import type { Solid, Vec } from "./solids.ts";
-import { ball, limb, over, skin, slab } from "./solids.ts";
+import { ball, column, drawnOn, limb, over, skin, slab } from "./solids.ts";
 import type { Paint, Stage } from "./stage.ts";
 
-type Arm = { readonly elbow: Vec; readonly hand: Vec };
-export type Face = {
-  /** How far the eyes are open, 0 shut to 1; how the brows stand, from -1 (troubled) to 1 (cross); the mouth. */
-  readonly eyes: number;
-  readonly brows: number;
-  readonly mouth: "grin" | "line" | "down" | "open" | "chew";
-  readonly glasses?: boolean;
-  readonly beard?: string;
+export type Arm = {
+  readonly elbow: Vec;
+  readonly wrist: Vec;
+  /** Which way the thumb's side of the hand is, and how far the fingers are bent, 0 flat to 1 a fist. */
+  readonly thumb: Vec;
+  readonly bent: number;
 };
+export type Hair = { readonly color: string; readonly cut: "short" | "parted" | "bald" | "bob" | "bun" | "long" | "visor" | "cap"; readonly hat?: string };
 export type Person = {
   readonly at: Vec;
-  /** Which way they are turned: 0 to us, more turns them to our right. Radians. */
+  /** Which way they are turned: 0 to us, more turns them to the picture's right. Radians. */
   readonly turn: number;
   readonly tall?: number;
-  /** How much of a belly, metres. */
+  /** How much of a belly, metres; shares of the usual for the shoulders and the hips. */
   readonly belly?: number;
+  readonly shoulders?: number;
+  readonly hips?: number;
+  /** How far the weight is on one leg, metres to the picture's right. */
+  readonly leans?: number;
+  readonly stoop?: number;
   readonly skin: string;
-  readonly hair: { readonly color: string; readonly cut: "short" | "bald" | "bob" | "bun" | "long" | "visor" | "cap"; readonly hat?: string };
+  readonly hair: Hair;
   readonly shirt: string;
   /** Sleeves down to the wrist. */
   readonly long?: boolean;
   readonly vest?: string;
   readonly apron?: string;
-  readonly skirt?: string;
+  /** What is printed on the apron, `w` by `h` metres, its middle `y` metres up. */
+  readonly print?: { readonly map: THREE.Texture; readonly w: number; readonly h: number; readonly y: number };
   readonly trousers: string;
   readonly shoes?: string;
   readonly lanyard?: string;
@@ -42,139 +49,213 @@ export type Person = {
   /** The head: turned, tipped forward, tilted to a side. */
   readonly head?: Vec;
   readonly face: Face;
-  readonly stoop?: number;
-  readonly legs?: number;
   /** What they hold, in their own metres, as further parts of them. */
   readonly holds?: (add: (shape: THREE.BufferGeometry, color: string, paint?: Paint) => THREE.Mesh) => void;
 };
 
+const INK = "#321a3a";
 /** An arm that hangs. */
-export const HANGS = (side: 1 | -1): Arm => ({ elbow: [side * 0.27, 1.13, -0.02], hand: [side * 0.26, 0.86, 0.06] });
-const INK = "#2b1433";
+export const hangs = (side: 1 | -1): Arm => ({ elbow: [side * 0.265, 1.13, -0.03], wrist: [side * 0.265, 0.9, 0.05], thumb: [-side * 0.5, 0, 1], bent: 0.42 });
+
+const add3 = (a: Vec, b: Vec, k = 1): Vec => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const unit = (a: Vec): Vec => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const across = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** A hand at the end of an arm: a palm, four fingers and a thumb. `side`: whose, their right (-1) or left (1). */
+function hand(a: Arm, side: 1 | -1, k = 1.18): readonly Solid[] {
+  const along = unit(add3(a.wrist, a.elbow, -1));
+  const over1 = a.thumb;
+  const dot = over1[0] * along[0] + over1[1] * along[1] + over1[2] * along[2];
+  const thumb = unit(add3(over1, along, -dot));
+  const palm = across(along, thumb).map((v) => v * -side) as unknown as Vec;
+  const at = (l: number, t: number, p: number): Vec => add3(add3(add3(a.wrist, along, l * k), thumb, t * k), palm, p * k);
+  const made: Solid[] = [
+    limb([[...at(-0.012, 0, 0), 0.025 * k], [...at(0.052, 0.021, 0), 0.018 * k]], 0.024),
+    limb([[...at(-0.012, 0, 0), 0.025 * k], [...at(0.05, -0.02, 0), 0.017 * k]], 0.024),
+    limb([[...at(0.01, 0.012, 0.004), 0.019 * k], [...at(0.036, 0.042, 0.012), 0.0125 * k], [...at(0.062 - a.bent * 0.012, 0.046 - a.bent * 0.02, 0.018 + a.bent * 0.022), 0.0105 * k]], 0.01),
+  ];
+  for (let i = 0; i < 4; i++) {
+    const t = 0.0285 - i * 0.0185;
+    const long = [0.031, 0.034, 0.032, 0.025][i]!;
+    let [l, p] = [0.056 - Math.abs(i - 1.2) * 0.004, 0];
+    const points: [number, number, number, number][] = [[...at(l - 0.012, t * 0.92, p), 0.0125 * k]];
+    let turn = 0.12 + i * 0.05;
+    for (let j = 0; j < 3; j++) {
+      turn += a.bent * [1.25, 1.5, 0.9][j]!;
+      l += Math.cos(turn) * long * [1, 0.8, 0.55][j]!;
+      p += Math.sin(turn) * long * [1, 0.8, 0.55][j]!;
+      points.push([...at(l, t, p), (0.0112 - j * 0.0011) * k]);
+    }
+    made.push(limb(points, 0.004));
+  }
+  return made;
+}
 
 export function person(stage: Stage, p: Person): THREE.Group {
   stage.thing();
   const body = new THREE.Group();
-  const [bx, by, bz] = p.at;
-  body.position.set(bx, by, bz);
+  body.position.set(...p.at);
   body.rotation.y = p.turn;
   body.scale.setScalar((p.tall ?? 1.75) / 1.75);
-  const cell = 0.011;
+  const cell = 0.0095;
   const add = (g: THREE.BufferGeometry, color: string, paint: Paint = {}, to: THREE.Object3D = body, same = false): THREE.Mesh => {
     const m = stage.mesh(g, color, paint, same);
     to.add(m);
     return m;
   };
-  const b = p.belly ?? 0;
-  const stoop = p.stoop ?? 0;
+  const pen = (lines: readonly Solid[], fine = 0.0035): THREE.Mesh => add(skin(lines, fine), INK, { ink: 0, rim: 0 });
+  const [b, stoop, lean] = [p.belly ?? 0, p.stoop ?? 0, p.leans ?? 0.012];
+  const [sh, hip] = [p.shoulders ?? 1, p.hips ?? 1];
 
-  const apart = p.legs ?? 0.11;
-  const legs: Solid[] = [ball([0, 0.93, 0], [0.155 + b * 0.5, 0.12, 0.115 + b * 0.5], 0.05)];
-  for (const s of [-1, 1]) legs.push(limb([[s * 0.085, 0.88, 0, 0.088], [s * apart, 0.48, 0.015, 0.066], [s * (apart + 0.01), 0.09, 0, 0.055]], 0.05));
-  add(skin(p.skirt === undefined ? legs : [...legs, limb([[0, 0.92, 0, 0.15], [0, 0.56, 0, 0.2]], 0.05)], cell), p.skirt ?? p.trousers);
-  add(skin([-1, 1].flatMap((s) => [ball([s * (apart + 0.015), 0.045, 0.05], [0.055, 0.05, 0.125]), ball([s * (apart + 0.01), 0.08, -0.01], [0.05, 0.06, 0.06])]), cell), p.shoes ?? "#3a3550", { gloss: 0.5 });
+  // Trousers: a seat and two legs, that break over the shoe.
+  const crumple = (x: number, y: number, z: number): number => {
+    const low = Math.max(0, 1 - Math.abs(y - 0.12) / 0.12);
+    const knee = Math.max(0, 1 - Math.abs(y - 0.5) / 0.1);
+    return 0.0055 * low * Math.sin(y * 105 + x * 24 + z * 14) + 0.003 * knee * Math.sin(y * 80 - x * 40);
+  };
+  const legs = [-1, 1].map((s) => {
+    const bends = s * lean > 0 ? 0 : 0.03;
+    return column([[1.0, lean + s * 0.062, 0, 0.1 * hip, 0.11 + b * 0.4], [0.86, lean + s * 0.08, 0, 0.094 * hip, 0.105], [0.68, lean * 0.6 + s * 0.09, 0.006 + bends * 0.5, 0.08, 0.086], [0.49, s * 0.098, 0.014 + bends, 0.066, 0.07], [0.3, s * 0.106, 0.0 + bends * 0.4, 0.063, 0.068], [0.1, s * 0.112, 0, 0.07, 0.078], [0.055, s * 0.113, 0.006, 0.073, 0.084]], 0.035, crumple);
+  });
+  add(skin(legs, cell), p.trousers);
+  pen([drawnOn(legs, [[lean + 0.004, 0.9], [lean - 0.004, 0.83]], 0.0045), drawnOn(legs, [[lean + 0.02, 0.84], [lean + 0.07, 0.8], [lean + 0.1, 0.79]], 0.0034), drawnOn(legs, [[lean - 0.02, 0.84], [lean - 0.075, 0.795]], 0.0034), ...[-1, 1].map((s) => drawnOn(legs, [[s * 0.06, 0.5], [s * 0.1, 0.475], [s * 0.13, 0.48]], 0.003))]);
+  add(skin([-1, 1].flatMap((s) => [ball([s * 0.122, 0.04, 0.095], [0.05, 0.036, 0.075], 0.03), ball([s * 0.114, 0.05, 0.005], [0.043, 0.05, 0.06], 0.03)]), 0.008, [slab([0, -0.09, 0], [0.5, 0.1, 0.5], 0.001)]), p.shoes ?? "#4a4060", { gloss: 0.4 });
 
+  // The shirt, its hem over the belt.
+  const waist = (x: number, y: number, z: number): number => {
+    const w = Math.max(0, 1 - Math.abs(y - 0.97) / 0.13);
+    return 0.0045 * w * Math.sin((y * 0.9 + Math.abs(x) * 0.5) * 75 + z * 20);
+  };
   const trunk: readonly Solid[] = [
-    ball([0, 1.27, stoop * 0.5], [0.185, 0.2, 0.12], 0.08),
-    ball([0, 1.05, 0.015 + b * 0.7], [0.16 + b * 0.75, 0.18, 0.115 + b], 0.08),
-    limb([[-0.16, 1.4, stoop, 0.062], [0.16, 1.4, stoop, 0.062]], 0.08),
+    column([[0.86, lean, 0.004 + b * 0.35, 0.162 * hip + b * 0.45, 0.12 + b * 0.62], [0.98, lean * 0.8, 0.006 + b * 0.55, 0.158 * hip + b * 0.62, 0.115 + b * 0.85], [1.12, lean * 0.4, 0.008 + b * 0.4, 0.158 + b * 0.5, 0.113 + b * 0.6], [1.28, 0, 0.004 + stoop * 0.5, 0.176 * sh + b * 0.15, 0.12], [1.39, 0, stoop, 0.15 * sh, 0.092], [1.465, 0, stoop + 0.004, 0.075, 0.068]], 0.05, waist),
+    limb([[-0.15 * sh, 1.385, stoop, 0.062], [0.15 * sh, 1.385, stoop, 0.062]], 0.06),
   ];
-  const arms = ([[-1, p.right], [1, p.left]] as const).map(([s, a]) => {
-    const wrist = [a.elbow[0] + (a.hand[0] - a.elbow[0]) * 0.84, a.elbow[1] + (a.hand[1] - a.elbow[1]) * 0.84, a.elbow[2] + (a.hand[2] - a.elbow[2]) * 0.84] as const;
-    const mid = [s * 0.19 + (a.elbow[0] - s * 0.19) * 0.7, 1.39 + (a.elbow[1] - 1.39) * 0.7, stoop + (a.elbow[2] - stoop) * 0.7] as const;
-    return { s, ...a, wrist, mid };
+  const arms = ([[-1, p.right], [1, p.left]] as const).map(([s, a]) => ({ s, a, from: [s * 0.175 * sh, 1.385, stoop] as Vec }));
+  const toward = (a: Vec, c: Vec, t: number): Vec => add3(a, add3(c, a, -1), t);
+  const sleeves = arms.map(({ s, a, from }) =>
+    p.long === true
+      ? [limb([[...from, 0.068], [...toward(from, a.elbow, 0.5), 0.06], [...a.elbow, 0.056]], 0.02), limb([[...a.elbow, 0.055], [...toward(a.elbow, a.wrist, 0.5), 0.051], [...toward(a.elbow, a.wrist, 0.88), 0.041]], 0.012), ball(add3(toward(from, a.elbow, 0.86), [-s * 0.01, 0, 0.018]), [0.05, 0.024, 0.045], 0.012)]
+      : [limb([[...from, 0.07], [...toward(from, a.elbow, 0.42), 0.069], [...toward(from, a.elbow, 0.66), 0.071]], 0.02)],
+  );
+  add(skin([...trunk, ...sleeves.flat()], cell), p.shirt);
+  if (p.long === true) for (const [i, { a }] of arms.entries()) add(skin([limb([[...toward(a.elbow, a.wrist, 0.86), 0.044], [...toward(a.elbow, a.wrist, 0.99), 0.041]], 0.01)], 0.006), toned(p.shirt, 0.08), {}, body, i > 0);
+  const bare: Solid[] = arms.map(({ a, from }) => (p.long === true ? limb([[...toward(a.elbow, a.wrist, 0.8), 0.028], [...a.wrist, 0.028]], 0.01) : limb([[...toward(from, a.elbow, 0.55), 0.046], [...a.elbow, 0.043], [...toward(a.elbow, a.wrist, 0.35), 0.042], [...a.wrist, 0.028]], 0.02)));
+  add(skin([...bare, limb([[0, 1.42, stoop, 0.06], [0, 1.55, stoop + 0.018, 0.055]], 0.03)], cell), p.skin);
+  for (const { s, a } of arms) add(skin(hand(a, s), 0.0048), p.skin, {}, body, true);
+
+  // A collar: a band round the neck and its two points.
+  const band = Array.from({ length: 13 }, (_, i) => {
+    const t = 0.75 + (i / 12) * (Math.PI * 2 - 1.5);
+    return [Math.sin(t) * 0.073, 1.478 - Math.cos(t) * 0.014, stoop + 0.008 + Math.cos(t) * 0.066, 0.017] as const;
   });
-  const sleeves = arms.map((a) => (p.long === true ? limb([[a.s * 0.18, 1.39, stoop, 0.068], [...a.elbow, 0.056], [...a.wrist, 0.047]], 0.04) : limb([[a.s * 0.18, 1.39, stoop, 0.07], [...a.mid, 0.066]], 0.04)));
-  add(skin([...trunk, ...sleeves], cell), p.shirt);
-  const bare: Solid[] = arms.flatMap((a) => {
-    const [dx, dy, dz] = [a.hand[0] - a.wrist[0], a.hand[1] - a.wrist[1], a.hand[2] - a.wrist[2]];
-    const l = Math.hypot(dx, dy, dz) || 1;
-    return [
-      p.long === true ? limb([[...a.wrist, 0.034], [...a.hand, 0.04]], 0.03) : limb([[...a.mid, 0.046], [...a.elbow, 0.046], [...a.wrist, 0.034], [...a.hand, 0.04]], 0.03),
-      ball(a.hand, 0.05, 0.03),
-      limb([[...a.hand, 0.03], [a.hand[0] + (dx / l) * 0.06 - a.s * 0.012, a.hand[1] + (dy / l) * 0.06, a.hand[2] + (dz / l) * 0.06, 0.026]], 0.02),
-      limb([[...a.hand, 0.02], [a.hand[0] - a.s * 0.045 + (dx / l) * 0.03, a.hand[1] + 0.025, a.hand[2] + (dz / l) * 0.03, 0.018]], 0.015),
-    ];
-  });
-  add(skin([...bare, limb([[0, 1.42, stoop, 0.062], [0, 1.54, stoop + 0.015, 0.058]], 0.03)], cell), p.skin);
-  add(skin([over(limb([[-0.03, 1.475, stoop + 0.03, 0.045], [0.03, 1.475, stoop + 0.03, 0.045]], 0.02), 0.012), ball([0, 1.47, stoop], [0.085, 0.03, 0.075])], cell, [ball([0, 1.53, stoop + 0.02], [0.062, 0.09, 0.06])]), p.shirt);
+  add(skin([limb(band, 0.01), ...[-1, 1].map((s) => slab([s * 0.052, 1.447, stoop + 0.078], [0.036, 0.022, 0.007], 0.006, [-0.75, s * 0.25, s * -0.62], 0.012))], 0.006), toned(p.shirt, -0.12));
+  if (p.apron === undefined) pen([drawnOn(trunk, [[0.004, 1.42], [0.006, 1.36], [0.004, p.long === true ? 0.9 : 1.28]], 0.0034), ...(p.long === true ? [1.34, 1.24, 1.14, 1.04] : [1.36, 1.31]).map((y) => drawnOn(trunk, [[-0.007, y], [-0.0045, y]], 0.006))]);
 
   if (p.vest !== undefined) {
-    const coat = trunk.map((s) => over(s, 0.022));
-    const gap = slab([0, 1.15, 0.3 + b], [0.035, 0.6, 0.3 + b], 0.01);
-    const off = [-1, 1].map((s) => limb([[s * 0.24, 1.4, stoop, 0.09], [s * 0.36, 1.2, stoop, 0.12]]));
-    add(skin([...coat, limb([[-0.075, 1.47, stoop, 0.045], [0.075, 1.47, stoop, 0.045]], 0.03)], cell, [gap, ...off, ball([0, 1.56, stoop + 0.03], [0.075, 0.12, 0.09])]), p.vest);
+    const coat = trunk.map((s) => over(s, 0.02));
+    const gap = slab([lean * 0.5, 1.1, 0.4], [0.042, 0.62, 0.4], 0.02);
+    const off = [-1, 1].map((s) => limb([[s * 0.232 * sh, 1.41, stoop, 0.083], [s * 0.36, 1.2, stoop, 0.12]]));
+    const neck = Array.from({ length: 13 }, (_, i) => {
+      const t = 0.7 + (i / 12) * (Math.PI * 2 - 1.4);
+      return [Math.sin(t) * 0.093, 1.474 - Math.cos(t) * 0.012, stoop + 0.004 + Math.cos(t) * 0.083, 0.021] as const;
+    });
+    const wool = [...coat, limb(neck, 0.02)];
+    add(skin(wool, cell, [gap, ...off, ball([0, 1.56, stoop + 0.02], [0.07, 0.1, 0.075]), slab([0, 0.76, 0], [0.6, 0.115, 0.6], 0.001)]), p.vest);
+    pen([-1, 1].map((s) => drawnOn(coat, [[s * 0.075 + lean, 1.03], [s * (0.13 + b * 0.3) + lean, 0.965]], 0.0042)));
   }
-  if (p.apron !== undefined) add(skin([over(trunk[1]!, 0.02), over(ball([0, 1.22, 0.02], [0.13, 0.16, 0.115], 0.06), 0.02), slab([0, 0.78, 0.11 + b * 0.6], [0.17 + b * 0.5, 0.22, 0.02], 0.015, [-0.05, 0, 0], 0.06)], cell, [slab([0, 1, -0.3], [0.5, 0.6, 0.32], 0.01)]), p.apron);
-  const front = (y: number): number => 0.13 + stoop * 0.6 + (p.vest !== undefined || p.apron !== undefined ? 0.022 : 0) + (y < 1.15 ? b * 1.5 : b * 0.6);
+  if (p.apron !== undefined) {
+    const cloth = [over(trunk[0]!, 0.012), column([[0.55, lean, 0.03 + b * 0.5, 0.2 + b * 0.4, 0.13 + b * 0.3], [0.88, lean, b * 0.5, 0.175 + b * 0.5, 0.135 + b * 0.55]], 0.05, (x, y) => 0.006 * Math.max(0, 1 - (y - 0.5) / 0.35) * Math.sin(x * 48))];
+    const g = skin(cloth, cell, [slab([0, 1, -0.42], [0.7, 0.8, 0.46], 0.01), ...[-1, 1].map((s) => slab([s * 0.265, 1.33, 0.1], [0.15, 0.17, 0.4], 0.03, [0, 0, s * 0.12])), slab([0, 1.52, 0.1], [0.4, 0.135, 0.4], 0.01)]);
+    const print = p.print;
+    if (print !== undefined) {
+      const [at, uv] = [g.attributes["position"] as THREE.BufferAttribute, g.attributes["uv"] as THREE.BufferAttribute];
+      for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / print.w + 0.5, (at.getY(i) - print.y) / print.h + 0.5);
+    }
+    add(g, p.apron, print === undefined ? {} : { map: print.map });
+    add(skin([-1, 1].map((s) => drawnOn(trunk, [[s * 0.115, 1.37], [s * 0.1, 1.43], [s * 0.075, 1.47]], 0.011)), 0.006), p.apron, { ink: 0.8 });
+  }
+  const worn: readonly Solid[] = p.vest !== undefined ? trunk.map((s) => over(s, 0.02)) : p.apron !== undefined ? trunk.map((s) => over(s, 0.013)) : trunk;
   if (p.lanyard !== undefined) {
-    add(skin([-1, 1].map((s) => limb([[s * 0.075, 1.46, 0.05 + stoop, 0.009], [s * 0.05, 1.3, front(1.3) - 0.004, 0.009], [0, 1.13, front(1.13), 0.009]], 0.005)), 0.006), p.lanyard);
-    add(skin([slab([0, 1.07, front(1.07) + 0.012], [0.045, 0.06, 0.007], 0.006)], 0.006), "#f0ecf5");
-    add(skin([slab([0, 1.08, front(1.07) + 0.02], [0.02, 0.024, 0.004], 0.003)], 0.005), p.lanyard);
+    add(skin([-1, 1].map((s) => over(drawnOn(worn, [[s * 0.078, 1.45], [s * 0.055, 1.3], [0.004 * s, 1.15]], 0.0075), 0.003)), 0.0055), p.lanyard, { ink: 0.8 });
+    const low = drawnOn(worn, [[0, 1.12], [0, 1.06]], 0.002);
+    const z = low.hi[2];
+    add(skin([slab([0, 1.09, z + 0.008], [0.042, 0.056, 0.006], 0.005, [-0.06, 0, 0])], 0.006), "#efe9f5");
+    add(skin([slab([0, 1.1, z + 0.016], [0.018, 0.021, 0.003], 0.002)], 0.005), p.lanyard, { ink: 0.5 });
+    pen([limb([[-0.022, 1.062, z + 0.016, 0.003], [0.022, 1.062, z + 0.016, 0.003]])], 0.003);
   }
   if (p.sticker !== undefined) {
+    const z = drawnOn(worn, [[0.1, 1.33], [0.11, 1.3]], 0.002).hi[2];
     const m = add(new THREE.PlaneGeometry(p.sticker.w, p.sticker.h), "#ffffff", { map: board(p.sticker, 1800), ink: 0.7 });
-    m.position.set(0.105, 1.315, front(1.31) - 0.004);
-    m.rotation.set(-0.08, 0.28, 0.06);
+    m.position.set(0.108, 1.315, z + 0.006);
+    m.rotation.set(-0.1, 0.34, 0.06);
   }
 
-  // The head, on its own joint.
-  const head = new THREE.Group();
-  head.position.set(0, 1.53, stoop + 0.015);
-  const [turned, forward, tilt] = p.head ?? [0, 0, 0];
-  head.rotation.set(forward, turned, tilt, "YXZ");
-  head.scale.setScalar(1.28);
-  body.add(head);
-  const bones: readonly Solid[] = [ball([0, 0.135, 0], [0.098, 0.115, 0.108], 0.05), ball([0, 0.06, 0.028], [0.07, 0.072, 0.075], 0.05)];
-  add(skin([...bones, limb([[0, 0.125, 0.105, 0.012], [0, 0.092, 0.127, 0.02]], 0.02), ...[-1, 1].map((s) => ball([s * 0.1, 0.11, -0.008], [0.016, 0.032, 0.022], 0.012))], 0.006), p.skin, {}, head);
-  const { eyes, brows, mouth } = p.face;
-  for (const s of [-1, 1]) {
-    const at: Vec = [s * 0.038, 0.13, 0.089];
-    if (eyes <= 0.05) add(skin([limb([[s * 0.02, 0.128, 0.105, 0.004], [s * 0.038, 0.123, 0.101, 0.0045], [s * 0.056, 0.128, 0.091, 0.004]])], 0.004), INK, { ink: 0 }, head);
-    else {
-      add(skin([ball(at, [0.021, 0.0245, 0.014])], 0.004), "#f6f1ea", { ink: 0.7, rim: 0 }, head);
-      add(skin([ball([at[0] - s * 0.003, at[1] - 0.003, at[2] + 0.0095], [0.0095, 0.0125, 0.007])], 0.003), INK, { ink: 0 }, head);
-      const lid = 0.026 * 2 * (1 - eyes);
-      add(skin([ball(at, [0.0235, 0.0275, 0.0185])], 0.004, [slab([at[0], at[1] + 0.0275 - lid - 0.05, at[2]], [0.05, 0.05, 0.05], 0.002)]), p.skin, { ink: 0.8, rim: 0 }, head);
-    }
-    add(skin([limb([[s * 0.018, 0.168 - brows * 0.009, 0.103, 0.0055], [s * 0.058, 0.168 + brows * 0.009, 0.088, 0.005]])], 0.004), p.hair.color === "#d9d3dc" ? "#b9b2c0" : p.hair.color, { ink: 0.35, rim: 0 }, head);
-  }
-  const lips = (points: readonly (readonly [number, number])[], r: number, color = INK): void => void add(skin([limb(points.map(([x, y]) => [x, y, 0.1 - x * x * 7 + (y < 0.05 ? 0.002 : 0), r] as const))], 0.0035), color, { ink: 0, rim: 0 }, head);
-  if (mouth === "grin") {
-    add(skin([ball([0, 0.052, 0.088], [0.038, 0.019, 0.022])], 0.004, [slab([0, 0.115, 0.1], [0.08, 0.05, 0.08], 0.002)]), "#f6f1ea", { ink: 0.8, rim: 0 }, head);
-    lips([[-0.042, 0.068], [-0.02, 0.063], [0.02, 0.063], [0.042, 0.068]], 0.0035);
-  } else if (mouth === "open") add(skin([ball([0, 0.048, 0.088], [0.021, 0.021, 0.02])], 0.004), "#5a2440", { ink: 0.8, rim: 0 }, head);
-  else if (mouth === "line") lips([[-0.024, 0.053], [0.024, 0.053]], 0.0038);
-  else if (mouth === "down") lips([[-0.028, 0.045], [-0.012, 0.055], [0.012, 0.055], [0.028, 0.045]], 0.0038);
-  else {
-    lips([[-0.02, 0.053], [0.012, 0.056], [0.024, 0.05]], 0.0038);
-    add(skin([ball([0.05, 0.065, 0.062], [0.03, 0.03, 0.026])], 0.005), p.skin, { ink: 0.25 }, head, false);
-  }
-  if (p.face.glasses === true)
-    for (const s of [-1, 1]) {
-      const ring = new THREE.TorusGeometry(0.03, 0.0036, 8, 28);
-      add(ring, INK, { ink: 0 }, head).position.set(s * 0.038, 0.128, 0.112);
-      add(skin([limb([[0, 0.132, 0.12, 0.003], [s * 0.012, 0.132, 0.117, 0.003]]), limb([[s * 0.066, 0.13, 0.108, 0.003], [s * 0.104, 0.13, 0.01, 0.003]])], 0.003), INK, { ink: 0 }, head);
-    }
-  if (p.face.beard !== undefined) add(skin([over(bones[1]!, 0.012), limb([[-0.04, 0.074, 0.088, 0.012], [0.04, 0.074, 0.088, 0.012]], 0.02)], 0.006, [ball([0, 0.052, 0.12], [0.028, 0.013, 0.05]), slab([0, 0.16, 0.05], [0.2, 0.07, 0.2], 0.01)]), p.face.beard, {}, head);
-
-  const { cut, color } = p.hair;
-  const scalp = over(bones[0]!, 0.014);
-  const brow = slab([0, 0.08, 0.16], [0.2, 0.115, 0.115], 0.02, [-0.25, 0, 0]);
-  const neck = slab([0, -0.02, 0], [0.3, 0.08, 0.3], 0.01);
-  if (cut === "short") add(skin([scalp, limb([[-0.05, 0.236, 0.06, 0.026], [0.045, 0.25, 0.055, 0.032]], 0.03)], 0.006, [brow, neck]), color, {}, head);
-  else if (cut === "bald") add(skin([over(bones[0]!, 0.01)], 0.006, [brow, slab([0, 0.28, 0], [0.3, 0.12, 0.3], 0.01), neck]), color, {}, head);
-  else if (cut === "bob") add(skin([scalp, limb([[-0.1, 0.13, -0.01, 0.04], [-0.105, 0.03, 0, 0.042]], 0.04), limb([[0.1, 0.13, -0.01, 0.04], [0.105, 0.03, 0, 0.042]], 0.04), ball([0, 0.07, -0.07], [0.1, 0.1, 0.06], 0.04)], 0.006, [slab([0, 0.05, 0.13], [0.074, 0.13, 0.12], 0.03, [-0.12, 0, 0])]), color, {}, head);
-  else if (cut === "bun") add(skin([scalp, ball([0, 0.285, -0.05], 0.052, 0.02)], 0.006, [brow, neck]), color, {}, head);
-  else if (cut === "long") add(skin([scalp, limb([[0, 0.14, -0.06, 0.09], [0, -0.08, -0.09, 0.085], [0.02, -0.2, -0.08, 0.05]], 0.05), ...[-1, 1].map((s) => limb([[s * 0.092, 0.15, 0, 0.034], [s * 0.1, -0.04, 0.0, 0.032], [s * 0.095, -0.13, 0.02, 0.018]], 0.03))], 0.006, [slab([0, 0.05, 0.13], [0.07, 0.13, 0.12], 0.03, [-0.12, 0, 0])]), color, {}, head);
-  else {
-    add(skin([over(bones[0]!, 0.01)], 0.006, [brow, neck]), color, {}, head);
-    const hat = p.hair.hat ?? "#4a68b8";
-    const peak = ball([0, 0.185, 0.14], [0.085, 0.012, 0.085], 0.02);
-    if (cut === "cap") add(skin([over(bones[0]!, 0.024), peak], 0.006, [slab([0, 0.05, 0], [0.3, 0.125, 0.3], 0.005, [-0.08, 0, 0])]), hat, {}, head);
-    else add(skin([over(bones[0]!, 0.024), peak], 0.006, [slab([0, 0.05, 0], [0.3, 0.125, 0.3], 0.005, [-0.08, 0, 0]), slab([0, 0.32, 0], [0.3, 0.11, 0.3], 0.005, [-0.08, 0, 0])]), hat, {}, head);
-  }
-  p.holds?.((g, color2, paint) => add(g, color2, paint));
+  head(add, body, p, stoop);
+  p.holds?.((g, color, paint) => add(g, color, paint));
   stage.scene.add(body);
   return body;
+}
+
+type Add = (g: THREE.BufferGeometry, color: string, paint?: Paint, to?: THREE.Object3D, same?: boolean) => THREE.Mesh;
+
+/** The head, on its own joint, its face drawn on it. */
+function head(add: Add, body: THREE.Object3D, p: Person, stoop: number): void {
+  const on = new THREE.Group();
+  on.position.set(0, 1.535, stoop + 0.018);
+  const [turned, forward, tilt] = p.head ?? [0, 0, 0];
+  on.rotation.set(forward, turned, tilt, "YXZ");
+  on.scale.setScalar(1.2);
+  body.add(on);
+  const f = p.face;
+  const [long, jaw, nose] = [f.long ?? 1, f.jaw ?? 1, f.nose ?? 1];
+  const skull = ball([0, 0.142, -0.008], [0.089, 0.108, 0.105], 0.05);
+  const chin = 0.062 - 0.012 * long;
+  const bones: readonly Solid[] = [
+    skull,
+    column([[chin - 0.052 * long, 0, 0.052, 0.026 * jaw, 0.03], [chin - 0.03 * long, 0, 0.042, 0.049 * jaw, 0.052], [chin + 0.01, 0, 0.03, 0.068 * jaw, 0.069], [0.1, 0, 0.014, 0.08, 0.083], [0.14, 0, 0, 0.086, 0.094]], 0.03),
+  ];
+  const bump = [limb([[0, 0.128, 0.098, 0.0085], [0, 0.093, 0.108 + 0.012 * nose, 0.0145 * nose]], 0.014), ...[-1, 1].map((s) => ball([s * 0.0125 * nose, 0.086, 0.104], [0.0095 * nose, 0.0085 * nose, 0.011], 0.007))];
+  const ears = [-1, 1].map((s) => ball([s * 0.089, 0.108, -0.006], [0.0125, 0.031, 0.02], 0.007));
+  const full = f.mouth === "full" ? [ball([0.047, 0.05, 0.062], [0.03, 0.028, 0.028], 0.018)] : [];
+  const g = skin([...bones, ...bump, ...ears, ...full], 0.0048, [-1, 1].map((s) => ball([s * 0.103, 0.111, 0.003], [0.0085, 0.018, 0.01])));
+  const [at, uv] = [g.attributes["position"] as THREE.BufferAttribute, g.attributes["uv"] as THREE.BufferAttribute];
+  // The drawing goes round the head a little, so that a cheek seen from the side is not drawn out.
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const round = Math.atan2(x, Math.max(0.001, z + 0.06)) * 0.128;
+    const back = z < -0.02;
+    uv.setXY(i, back ? 0.02 : ((x * 0.55 + round * 0.45) * 100 - FACE.x) / FACE.w, back ? 0.95 : (y * 100 - FACE.y) / FACE.h);
+  }
+  add(g, "#ffffff", { map: face(f, p.skin, p.hair.color) }, on);
+  if (f.glasses === true)
+    for (const s of [-1, 1]) {
+      const ring = new THREE.TorusGeometry(0.0255, 0.003, 8, 28);
+      ring.scale(1.08, 0.86, 1);
+      add(ring, INK, { ink: 0, rim: 0 }, on, s > 0).position.set(s * 0.0375, 0.129, 0.113);
+      add(skin([limb([[0, 0.132, 0.122, 0.0026], [s * 0.012, 0.132, 0.116, 0.0026]]), limb([[s * 0.064, 0.132, 0.107, 0.0026], [s * 0.092, 0.126, 0.02, 0.0026]])], 0.0026), INK, { ink: 0, rim: 0 }, on, true);
+    }
+
+  const { cut, color } = p.hair;
+  const scalp = over(skull, 0.013);
+  const brow = slab([0, 0.085, 0.15], [0.2, 0.115, 0.115], 0.03, [-0.32, 0, 0]);
+  const nape = slab([0, -0.03, 0], [0.3, 0.1, 0.3], 0.01);
+  const sides = [-1, 1].map((s) => slab([s * 0.1, 0.02, 0.055], [0.05, 0.1, 0.05], 0.015));
+  const lock = (points: readonly Vec[], r: number): Solid => limb(points.map((v, i) => [...v, r * (1 - i / (points.length - 0.6))] as const), 0.008);
+  const put = (solids: readonly Solid[], less: readonly Solid[] = [], c = color): void => void add(skin(solids, 0.0052, less), c, {}, on);
+  if (cut === "short") put([scalp, ...[-0.07, -0.035, 0, 0.035, 0.068].map((x, i) => lock([[x * 0.8, 0.236 - x * x * 6, 0.0], [x + 0.008, 0.247 - x * x * 7 + (i % 2) * 0.008, 0.06], [x * 1.05 + 0.026, 0.222 - x * x * 7, 0.1]], 0.036))], [brow, nape, ...sides]);
+  else if (cut === "parted") put([scalp, lock([[-0.045, 0.244, 0.01], [-0.02, 0.254, 0.065], [0.05, 0.232, 0.088], [0.094, 0.186, 0.06]], 0.034), lock([[-0.05, 0.24, 0.0], [-0.074, 0.216, 0.05], [-0.09, 0.176, 0.046]], 0.028), lock([[0.0, 0.25, -0.02], [0.05, 0.24, 0.03], [0.096, 0.17, 0.02]], 0.03)], [brow, nape, ...sides]);
+  else if (cut === "bald") put([over(skull, 0.007)], [brow, slab([0, 0.29, 0], [0.3, 0.125, 0.3], 0.01, [0.12, 0, 0]), nape, ...sides]);
+  else if (cut === "bob") put([scalp, ...[-1, 1].map((s) => limb([[s * 0.078, 0.18, 0.02, 0.034], [s * 0.095, 0.1, 0.018, 0.034], [s * 0.088, 0.016, 0.03, 0.024]], 0.03)), ball([0, 0.075, -0.065], [0.098, 0.1, 0.058], 0.04), lock([[0.03, 0.246, 0.03], [-0.02, 0.236, 0.085], [-0.072, 0.17, 0.088]], 0.036), lock([[0.03, 0.246, 0.03], [0.066, 0.222, 0.074], [0.088, 0.16, 0.06]], 0.03)], [slab([0, 0.05, 0.12], [0.066, 0.14, 0.12], 0.03, [-0.1, 0, 0])]);
+  else if (cut === "bun") put([scalp, ball([0, 0.285, -0.055], [0.05, 0.043, 0.05], 0.012), lock([[0.02, 0.242, 0.05], [-0.04, 0.226, 0.086], [-0.084, 0.16, 0.052]], 0.024), lock([[0.02, 0.242, 0.05], [0.06, 0.216, 0.08], [0.09, 0.15, 0.045]], 0.022)], [brow, nape, ...sides]);
+  else if (cut === "long") put([scalp, limb([[0, 0.14, -0.06, 0.088], [0, -0.06, -0.088, 0.085], [0.02, -0.2, -0.075, 0.045]], 0.05), ...[-1, 1].map((s) => limb([[s * 0.085, 0.16, 0.02, 0.03], [s * 0.1, 0.02, 0.012, 0.031], [s * 0.098, -0.12, 0.034, 0.014]], 0.03)), lock([[0.02, 0.248, 0.03], [-0.035, 0.236, 0.084], [-0.086, 0.16, 0.07]], 0.032), lock([[0.02, 0.248, 0.03], [0.055, 0.226, 0.08], [0.09, 0.15, 0.06]], 0.03)], [slab([0, 0.04, 0.12], [0.066, 0.15, 0.12], 0.03, [-0.1, 0, 0])]);
+  else {
+    put([over(skull, 0.007)], [brow, nape, ...sides]);
+    const hat = p.hair.hat ?? "#4a68b8";
+    const less = [slab([0, 0.06, 0], [0.3, 0.125, 0.3], 0.005, [-0.1, 0, 0])];
+    if (cut === "visor") less.push(slab([0, 0.335, 0], [0.3, 0.11, 0.3], 0.005, [-0.1, 0, 0]));
+    put([over(skull, 0.02), ball([0, 0.187, 0.13], [0.078, 0.009, 0.086], 0.02)], less, hat);
+  }
 }

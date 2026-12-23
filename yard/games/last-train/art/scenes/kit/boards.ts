@@ -77,8 +77,8 @@ export function drawing(w: number, h: number, draw: (pen: CanvasRenderingContext
   return map;
 }
 
-/** One letter of a sign that stands by itself, `tall` metres high: its body, and where the bulbs go along the middle of its strokes, `apart` metres from each other. */
-export function letter(char: string, tall: number, face: Face, apart: number): { readonly wide: number; readonly body: (thick: number, by: number) => Solid; readonly bulbs: readonly (readonly [x: number, y: number])[] } {
+/** One letter of a sign that stands by itself, `tall` metres high: its body, and where the bulbs go along the middle of its strokes, `apart` metres from each other. `narrow`: how wide it is drawn, 1 as it is cut. */
+export function letter(char: string, tall: number, face: Face, apart: number, narrow = 1): { readonly wide: number; readonly body: (thick: number, by: number) => Solid; readonly bulbs: readonly (readonly [x: number, y: number])[] } {
   const px = 130;
   const c = document.createElement("canvas");
   const pen = c.getContext("2d", { willReadFrequently: true })!;
@@ -86,10 +86,12 @@ export function letter(char: string, tall: number, face: Face, apart: number): {
   pen.font = font;
   const size = pen.measureText(char);
   const pad = 26;
-  const [w, h] = [Math.ceil(size.actualBoundingBoxLeft + size.actualBoundingBoxRight) + 2 * pad, Math.ceil(size.actualBoundingBoxAscent + size.actualBoundingBoxDescent) + 2 * pad];
+  const [w, h] = [Math.ceil((size.actualBoundingBoxLeft + size.actualBoundingBoxRight) * narrow) + 2 * pad, Math.ceil(size.actualBoundingBoxAscent + size.actualBoundingBoxDescent) + 2 * pad];
   [c.width, c.height] = [w, h];
   pen.font = font;
-  pen.fillText(char, pad + size.actualBoundingBoxLeft, pad + size.actualBoundingBoxAscent);
+  pen.setTransform(narrow, 0, 0, 1, pad, pad);
+  pen.fillText(char, size.actualBoundingBoxLeft, size.actualBoundingBoxAscent);
+  pen.setTransform(1, 0, 0, 1, 0, 0);
   const a = pen.getImageData(0, 0, w, h).data;
   const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3]! > 127;
   const edge: [number, number][] = [];

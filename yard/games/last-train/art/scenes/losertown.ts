@@ -8,8 +8,8 @@ import type { Board } from "./kit/boards.ts";
 import { board, letter } from "./kit/boards.ts";
 import { cutOut } from "./kit/cutout.ts";
 import { DAISY_DEADPAN, DEVIL_AT_HIS_BOOK } from "./kit/figures.ts";
-import { HANGS, person } from "./kit/people.ts";
-import { block, ground, pipe, sky, smoke, stand } from "./kit/set.ts";
+import { hangs, person } from "./kit/people.ts";
+import { block, ground, lantern, pipe, sky, smoke, stand } from "./kit/set.ts";
 import { ball, limb, skin } from "./kit/solids.ts";
 import { Stage } from "./kit/stage.ts";
 
@@ -45,7 +45,7 @@ export async function losertown(): Promise<HTMLCanvasElement> {
       rim: { from: [0.3, 0.9], color: "#ffb4dc" },
       haze: { color: "#7d5fb4", near: 9, far: 60, most: 0.9 },
       lamps: [
-        { at: [2.5, 3.0, -4.6], reach: 3.2, color: "#f3f08c", strength: 0.35 },
+        { at: [0.75, 1.42, -4.72], reach: 2.7, color: "#ff7fb4", strength: 0.6 },
         { at: [3.6, 7.6, -18.2], reach: 6.5, color: "#f3e98c", strength: 0.5 },
         { at: [-0.5, 7.4, -18.2], reach: 5, color: "#f3e98c", strength: 0.35 },
       ],
@@ -53,10 +53,10 @@ export async function losertown(): Promise<HTMLCanvasElement> {
       shadows: { middle: [0.5, 0.8, -7], reach: 7 },
     },
   );
-  sky(stage, { colors: [[0, "#2b1c5c"], [0.3, "#4a2f86"], [0.55, "#8a55b0"], [0.68, "#c987c4"]], cloud: "#6d4aa0", clouds: 0.9, stars: 46, seed: 12 });
+  sky(stage, { colors: [[0, "#2a1c5a"], [0.28, "#472d82"], [0.48, "#8a4a9c"], [0.62, "#de7fa6"]], cloud: "#6d4aa0", clouds: 0.9, stars: 46, seed: 12 });
 
   // Bare ground, and the works of the place far off in their haze.
-  ground(stage, "#8f80ad");
+  ground(stage, "#9a8ba6", 0.16);
   stage.thing();
   stage.put(skin(Array.from({ length: 16 }, (_, i) => ball([-28 + i * 1.9, 0.6 + ((i * 5) % 4) * 0.7, -48 + (i % 3)], [2.6, 2.4 + ((i * 7) % 5) * 0.6, 2], 1)), 0.4), "#5a4590", [0, 0, 0], { ink: 0.7 });
   for (const [x, h] of [[-15, 7], [-12.6, 9.5], [-10.4, 6]] as const) {
@@ -72,15 +72,20 @@ export async function losertown(): Promise<HTMLCanvasElement> {
   const [x1] = stage.spot(1.06, 0, OFF);
   const wide = x1 - x0;
   const mid = (x0 + x1) / 2;
+  const step = stage.width(OFF) * 0.13;
+  const first = stage.spot(0.395, 0, OFF)[0];
   stage.thing();
-  stage.put(block(wide, FLOOR * 2, 3, 0.05), "#6a5f9e", [mid, FLOOR, -OFF - 1.5]);
+  stage.put(block(wide, FLOOR * 2, 3, 0.05), "#5d6aa2", [mid, FLOOR, -OFF - 1.5]);
+  // Behind him no lamp is lit.
+  const dark = first + 2.5 * step;
+  stage.put(block(x1 - dark, FLOOR * 2 - 0.02, 0.06, 0.01), "#3b4179", [(x1 + dark) / 2, FLOOR, -OFF + 0.02], { ink: 0.4 });
   stage.put(block(wide + 0.8, 0.2, 4, 0.06), "#3f3868", [mid, FLOOR * 2 + 0.1, -OFF - 1.2], { gloss: 0.4 });
   stage.put(block(wide + 0.8, 0.08, 0.1, 0.02), "#e0457f", [mid, FLOOR * 2 + 0.1, -OFF + 0.82], { glow: 0.5 });
   stage.put(block(wide + 0.4, 0.14, 0.8, 0.04), "#4b4478", [mid, FLOOR - 0.07, -OFF + 0.4], { gloss: 0.3 });
-  const step = stage.width(OFF) * 0.137;
-  const first = stage.spot(0.402, 0, OFF)[0];
-  WORDS.above.forEach((d, i) => door(stage, d, first + i * step, FLOOR, i));
+  // The bare stretch of the upper floor is where his hat is.
+  WORDS.above.forEach((d, i) => door(stage, d, first + (i < 3 ? i : 4) * step, FLOOR, i));
   WORDS.below.forEach((d, i) => door(stage, d, first + i * step, 0, i + 4));
+  door(stage, null, first + 2 * step, 0, 6);
   // The rail of the upper floor, low, so that it hides no door.
   stage.thing();
   stage.put(block(wide + 0.4, 0.05, 0.05, 0.02), "#a5a1c8", [mid, FLOOR + 0.5, -OFF + 0.75], { gloss: 1 });
@@ -91,26 +96,37 @@ export async function losertown(): Promise<HTMLCanvasElement> {
 
   // Those who wait.
   const spot = (x: number, d: number) => [stage.spot(x, 0, d)[0], 0, -d] as const;
-  person(stage, { at: spot(0.415, 8.4), turn: 0.75, tall: 1.72, stoop: 0.05, skin: "#e2b7a4", hair: { color: "#8a6a5e", cut: "bald" }, shirt: "#9fb4d6", trousers: "#8a7f98", right: HANGS(-1), left: HANGS(1), head: [0.1, 0.5, 0], face: { eyes: 0.35, brows: -1, mouth: "down" } });
   person(stage, {
-    at: spot(0.49, 8.9), turn: 0.6, tall: 1.64, stoop: 0.04, skin: "#b98069", hair: { color: "#3c2947", cut: "bob" }, shirt: "#d6c2de", long: true, vest: "#6f8f9a", trousers: "#5f5a85",
-    right: { elbow: [-0.26, 1.1, 0.1], hand: [-0.12, 1.06, 0.28] }, left: { elbow: [0.26, 1.1, 0.1], hand: [0.12, 1.06, 0.28] }, head: [0.1, 0.45, 0.08], face: { eyes: 0.4, brows: -1, mouth: "down" },
-    holds: (add) => void add(block(0.36, 0.24, 0.26, 0.01).translate(0, 1.12, 0.36), "#c49a78"),
+    at: spot(0.392, 8.0), turn: 0.32, tall: 1.6, belly: 0.03, shoulders: 0.95, leans: 0.03, stoop: 0.045, skin: "#e2b7a4", hair: { color: "#8a6a5e", cut: "bald" }, shirt: "#9fb4d6", trousers: "#8a7f98", right: hangs(-1), left: hangs(1),
+    head: [0.05, 0.3, 0.07], face: { eyes: 0.3, look: [0.3, -0.7], brows: [0.2, 0.2, -1], mouth: "down", worn: true, long: 1.2, nose: 1.3 },
   });
-  person(stage, { at: spot(0.565, 9.4), turn: 0.75, tall: 1.8, stoop: 0.05, belly: 0.05, skin: "#eac3b0", hair: { color: "#a5764f", cut: "short" }, shirt: "#f0ebf6", long: true, trousers: "#54507c", right: HANGS(-1), left: HANGS(1), head: [0.1, 0.4, -0.05], face: { eyes: 0.4, brows: -0.9, mouth: "down", glasses: true } });
+  person(stage, {
+    at: spot(0.468, 8.5), turn: 0.24, tall: 1.54, hips: 1.05, shoulders: 0.86, leans: -0.02, stoop: 0.035, skin: "#b98069", hair: { color: "#3c2947", cut: "bob" }, shirt: "#d6c2de", long: true, vest: "#6f8f9a", trousers: "#5f5a85",
+    right: { elbow: [-0.27, 1.08, 0.1], wrist: [-0.2, 0.99, 0.26], thumb: [-0.3, 1, 0], bent: 0.3 }, left: { elbow: [0.27, 1.08, 0.1], wrist: [0.2, 0.99, 0.26], thumb: [0.3, 1, 0], bent: 0.3 }, head: [0.0, 0.26, 0.1], face: { eyes: 0.35, look: [0, -0.7], brows: [0.3, 0.3, -1], mouth: "down", worn: true, nose: 0.9, jaw: 0.94 },
+    holds: (add) => {
+      add(block(0.38, 0.22, 0.26, 0.01).translate(0, 1.07, 0.36), "#c49a78");
+      add(skin([limb([[0.06, 1.17, 0.37, 0.012], [0.07, 1.3, 0.37, 0.01]]), limb([[0.07, 1.26, 0.37, 0.008], [0.03, 1.32, 0.38, 0.02], [-0.04, 1.31, 0.4, 0.006]], 0.004), limb([[0.07, 1.27, 0.37, 0.008], [0.11, 1.34, 0.38, 0.022], [0.18, 1.31, 0.4, 0.006]], 0.004), limb([[0.07, 1.28, 0.37, 0.008], [0.07, 1.38, 0.37, 0.022], [0.05, 1.44, 0.38, 0.006]], 0.004)], 0.006), "#7ba36a");
+    },
+  });
+  person(stage, {
+    at: spot(0.545, 9.0), turn: 0.36, tall: 1.68, belly: 0.05, leans: 0.03, stoop: 0.045, skin: "#eac3b0", hair: { color: "#a5764f", cut: "parted" }, shirt: "#efe3c2", trousers: "#54507c", right: hangs(-1), left: hangs(1), lanyard: "#e57fa5",
+    head: [0.05, 0.24, -0.08], face: { eyes: 0.35, look: [0.5, -0.6], brows: [0.2, 0.3, -1], mouth: "flat", glasses: true, worn: true },
+  });
 
   // His desk, his lamp and himself.
   const at = 5.2;
-  const [dl, dt] = stage.spot(0.625, 0.795, at);
+  const [dl, dt] = stage.spot(0.588, 0.815, at);
   const [dr] = stage.spot(1.04, 0, at);
   const dw = dr - dl;
   stage.thing();
-  stage.put(block(dw, 0.075, 1.0, 0.02), "#a08a9c", [dl + dw / 2, dt, -at - 0.1]);
-  stage.put(block(dw - 0.16, dt - 0.04, 0.8, 0.02), "#7d6a86", [dl + dw / 2, dt / 2 - 0.02, -at - 0.1]);
-  for (const x of [0.06, dw / 2, dw - 0.06]) stage.put(block(0.1, dt, 0.1, 0.02), "#8d7890", [dl + x + 0.03, dt / 2, -at + 0.34]);
-  const devil = await cutOut(DEVIL_AT_HIS_BOOK, 2.4);
-  const [mx] = stage.spot(0.815, 0, at);
-  stand(stage, devil, [mx, dt + 0.02, -at], stage.width(at) * 0.285 * (devil.h / devil.w), [0.5, 0.985]);
+  stage.put(block(dw, 0.075, 1.0, 0.02), "#96809a", [dl + dw / 2, dt, -at - 0.1]);
+  stage.put(block(dw - 0.16, dt - 0.04, 0.8, 0.02), "#75628a", [dl + dw / 2, dt / 2 - 0.02, -at - 0.1]);
+  for (const x of [0.06, dw * 0.36, dw * 0.68, dw - 0.06]) stage.put(block(0.1, dt, 0.1, 0.02), "#85708f", [dl + x + 0.03, dt / 2, -at + 0.34]);
+  const devil = await cutOut(DEVIL_AT_HIS_BOOK, 2.8);
+  const [mx] = stage.spot(0.805, 0, at);
+  stand(stage, devil, [mx, dt + 0.02, -at], stage.width(at) * 0.345 * (devil.h / devil.w), [0.5, 0.985]);
+  const [lx] = stage.spot(0.612, 0, at);
+  lantern(stage, [lx, dt + 0.04, -at + 0.1], 0.62, 0.7, { glass: "#ffc4da", light: "#ff86b8" });
 
   const daisy = await cutOut(DAISY_DEADPAN, 4.6);
   const near = 2.4;
@@ -120,30 +136,33 @@ export async function losertown(): Promise<HTMLCanvasElement> {
   return stage.draw();
 }
 
-/** A door on a floor: its sign over it, a lamp on that, and through the gap a little of what waits behind. */
-function door(stage: Stage, d: Door, x: number, y: number, n: number): void {
+/** A door on a floor: its sign over it, and through the gap a little of what waits behind. Without words its light is out and it is shut. */
+function door(stage: Stage, d: Door | null, x: number, y: number, n: number): void {
   const [w, h] = [0.84, 1.52];
   const wall = -OFF;
   stage.thing();
   stage.put(block(w + 0.2, h + 0.1, 0.08, 0.02), "#3f3868", [x, y + h / 2 + 0.05, wall + 0.02]);
-  stage.put(block(w, h, 0.02, 0.01), "#f2ef9c", [x, y + h / 2, wall + 0.055], { glow: 0.85, ink: 0.5 });
-  behind(stage, d.behind, x, y, wall + 0.08);
+  if (d !== null) {
+    stage.put(block(w, h, 0.02, 0.01), "#f2ef9c", [x, y + h / 2, wall + 0.055], { glow: 0.85, ink: 0.5 });
+    behind(stage, d.behind, x, y, wall + 0.08);
+  }
   // The door itself, ajar.
   const leaf = new THREE.Group();
   leaf.position.set(x + w / 2, y, wall + 0.1);
-  leaf.rotation.y = 0.95;
-  const color = ["#7fb0b8", "#c06a92", "#8f86c8", "#8fb58a", "#c9a56e", "#7fa0cc"][n % 6]!;
+  leaf.rotation.y = d === null ? 0 : 0.95;
+  const color = d === null ? "#4c4f86" : ["#7fb0b8", "#c06a92", "#8f86c8", "#8fb58a", "#c9a56e", "#7fa0cc"][n % 6]!;
   const panel = stage.mesh(block(w, h, 0.05, 0.012), color, { gloss: 0.15 });
   panel.position.set(-w / 2, h / 2, 0);
-  const knob = stage.mesh(new THREE.SphereGeometry(0.05, 14, 10), "#e9e4a0", { gloss: 1 });
+  const knob = stage.mesh(new THREE.SphereGeometry(0.05, 14, 10), d === null ? "#77749c" : "#e9e4a0", { gloss: 1 });
   knob.position.set(-w + 0.1, h * 0.47, 0.06);
   leaf.add(panel, knob);
   stage.scene.add(leaf);
 
-  const sign: Board = { words: d.words, w: 2.26, h: 0.98, ground: "#f6f0e2", letters: "#38205c", size: d.words.length === 1 ? 0.56 : 0.475, border: { color: "#c23a72", in: 0.035, wide: 0.022 } };
+  const words = d?.words ?? [];
+  const sign: Board = { words, w: 2.16, h: 0.98, ground: d === null ? "#57538a" : "#f6f0e2", letters: "#38205c", size: words.length === 1 ? 0.56 : 0.475, border: { color: d === null ? "#6b5590" : "#c23a72", in: 0.035, wide: 0.022 } };
   stage.thing();
   stage.put(block(sign.w + 0.07, sign.h + 0.07, 0.06, 0.02), "#4b4478", [x, y + h + 0.62, wall + 0.2]);
-  stage.put(new THREE.PlaneGeometry(sign.w, sign.h), "#ffffff", [x, y + h + 0.62, wall + 0.24], { map: board(sign, 520), glow: 0.35, ink: 0.7, rim: 0 });
+  stage.put(new THREE.PlaneGeometry(sign.w, sign.h), "#ffffff", [x, y + h + 0.62, wall + 0.24], { map: board(sign, 520), glow: d === null ? 0 : 0.35, ink: 0.7, rim: 0 });
 }
 
 function behind(stage: Stage, what: Behind, x: number, y: number, z: number): void {
@@ -162,7 +181,7 @@ function losertownSign(stage: Stage): void {
   const [left, foot] = stage.spot(0.5, 0.236, off);
   const [right, top] = stage.spot(0.965, 0.115, off);
   const tall = top - foot;
-  const made = [...WORDS.sign].map((c) => letter(c, tall, "words", 0.2));
+  const made = [...WORDS.sign].map((c) => letter(c, tall, "words", 0.2, 0.84));
   const gap = (right - left - made.reduce((n, l) => n + l.wide, 0)) / (made.length - 1);
   stage.thing();
   for (const y of [0.25, 0.8]) stage.put(block(right - left + 0.3, 0.06, 0.06, 0.02), "#5a5288", [(left + right) / 2, foot + tall * y, -off - 0.25], { ink: 0.8 });

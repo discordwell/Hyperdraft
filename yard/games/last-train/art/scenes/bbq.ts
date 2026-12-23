@@ -4,13 +4,13 @@
 // Change a word here and run `node games/last-train/art/scenes/render.ts bbq` (from yard/).
 
 import * as THREE from "three";
-import { board } from "./kit/boards.ts";
-import { cutOut } from "./kit/cutout.ts";
-import { HANGS, person } from "./kit/people.ts";
+import { board, drawing } from "./kit/boards.ts";
+import { cutOut, round } from "./kit/cutout.ts";
+import { hangs, person } from "./kit/people.ts";
 import { block, ground, lamps, pipe, sky, smoke, stand, tufts } from "./kit/set.ts";
 import { ball, limb, skin, slab } from "./kit/solids.ts";
 import { Stage } from "./kit/stage.ts";
-import { DAISY_NEAR } from "./kit/figures.ts";
+import { DAISY_NEAR, chewing } from "./kit/figures.ts";
 
 export const WORDS = {
   // 2026-12-23, the owner's wording.
@@ -18,11 +18,15 @@ export const WORDS = {
   stickers: ["Doug", "Ask me!", "Brenda"],
 } as const;
 
-export async function bbq(): Promise<HTMLCanvasElement> {
+/** In the picture her jaw is to one side. Two more stills of her muzzle alone, her jaw to the other side and at rest, for the page to lay over the picture so that she chews: where that part is, as shares of the picture. */
+export const MOVES = { name: "chew", at: { x: 0.2, y: 0.69, w: 0.17, h: 0.115 }, frames: [-1, 0] } as const;
+
+/** `jaw`: to which side it is, in the picture or in one of `MOVES.frames`. */
+export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
   const stage = new Stage(
     { at: [0, 1.55, 0], field: 30, horizon: 0.43 },
     {
-      from: [-0.45, 0.8, 0.6],
+      from: [-0.5, 0.75, 0.6],
       lit: "#fbf4ff",
       shade: "#8d7cb6",
       rim: { from: [0.5, 0.8], color: "#ffb7dd" },
@@ -40,7 +44,9 @@ export async function bbq(): Promise<HTMLCanvasElement> {
 
   // The lawn, and the company's block behind it.
   ground(stage, "#5f7a63");
-  tufts(stage, 260, (r) => { const z = -3.6 - r() ** 1.6 * 12; return { at: [(r() - 0.5) * -z * 1.1, 0, z], size: 0.1 + r() * 0.08 }; }, ["#6f8b6b", "#54705c"], 3);
+  // Grass stands where nobody has trodden: in clumps, at the foot of things and at the picture's edges.
+  const clumps = [[0.29, 4.4], [0.335, 4.1], [0.37, 5.2], [0.3, 6.4], [0.45, 9.2], [0.4, 9.6], [0.475, 8.5], [0.98, 8.4], [0.995, 6.9], [0.66, 12], [0.86, 12.5], [0.35, 12]] as const;
+  tufts(stage, 96, (r) => { const [x, d] = clumps[Math.floor(r() * clumps.length)]!; const off = d + (r() - 0.5) * 0.9; return { at: [stage.spot(x + (r() - 0.5) * 0.05, 0, off)[0], 0, -off], size: 0.09 + r() * 0.13 }; }, ["#6f8f70", "#5a785f", "#83a07a"], 3);
   stage.thing();
   for (const [x, w, h] of [[8.4, 17, 9]] as const) {
     stage.put(block(w, h, 6, 0.1), "#4a4280", [x, h / 2, -29]);
@@ -82,7 +88,7 @@ export async function bbq(): Promise<HTMLCanvasElement> {
   stage.put(pipe([[sx - 0.72, 1.3, -8.2], [sx - 0.72, 2.0, -8.2]], 0.085), "#56527a", [0, 0, 0], { gloss: 1 });
   stage.put(block(0.4, 0.05, 0.05, 0.02), "#a7a5c4", [sx, 0.98, -7.76], { gloss: 1 });
   for (const x of [-0.5, 0.5]) stage.put(pipe([[sx + x, 0.68, -8], [sx + x * 1.15, 0, -7.9]], 0.035), "#56527a");
-  smoke(stage, [sx - 0.72, 2.05, -8.8], [sx + 1.2, 4.6, -10], 0.1, 0.5, "#8d79b4", 4, { ink: 0.3 });
+  smoke(stage, [sx - 0.72, 2.12, -8.8], [sx + 1.6, 4.7, -10], 0.1, 0.42, "#9581bb", 4, { ink: 0.4 });
 
   // The grill, and the man pleased with his tongs.
   const [gx] = stage.spot(0.55, 0, 5.9);
@@ -94,48 +100,51 @@ export async function bbq(): Promise<HTMLCanvasElement> {
   for (const a of [0.6, 2.7, 4.7]) stage.put(pipe([[gx + Math.cos(a) * 0.2, 0.65, -5.9 + Math.sin(a) * 0.2], [gx + Math.cos(a) * 0.36, 0, -5.9 + Math.sin(a) * 0.36]], 0.022), "#8f8db0", [0, 0, 0], { gloss: 1 });
   stage.glow([gx, 0.95, -5.9], 0.75, "#f0ee80", 0.5);
 
-  const sticker = (name: string) => ({ words: [name], w: 0.12, h: 0.075, ground: "#fdfbff", letters: "#3a3550", size: 0.045, border: { color: "#5b62c8", in: 0.004, wide: 0.012 } });
+  const sticker = (name: string) => ({ words: [name], w: 0.125, h: 0.078, ground: "#fdfbff", letters: "#3a3550", size: 0.05, border: { color: "#5b62c8", in: 0.004, wide: 0.012 } });
   const spot = (x: number, d: number) => [stage.spot(x, 0, d)[0], 0, -d] as const;
   person(stage, {
-    at: spot(0.615, 6.6), turn: -0.25, tall: 1.76, belly: 0.09, skin: "#eab9a2", hair: { color: "#7b5a4e", cut: "short" }, shirt: "#7fa6d8", trousers: "#b7a48f", apron: "#f3edf6",
-    lanyard: "#8fd0c0", right: { elbow: [-0.36, 1.2, 0.1], hand: [-0.34, 1.5, 0.22] }, left: { elbow: [0.4, 1.14, -0.04], hand: [0.2, 0.97, 0.12] },
-    head: [-0.15, -0.08, 0.08], face: { eyes: 0.75, brows: -0.2, mouth: "grin" },
+    at: spot(0.618, 6.6), turn: -0.1, tall: 1.8, belly: 0.085, shoulders: 1.12, leans: 0.03, skin: "#e9b8a0", hair: { color: "#7b5a4e", cut: "parted" }, shirt: "#7fa6d8", trousers: "#b7a48f", apron: "#f3edf6", print: chart(),
+    right: { elbow: [-0.37, 1.16, 0.08], wrist: [-0.35, 1.4, 0.2], thumb: [1, 0.1, 0.5], bent: 0.8 },
+    left: { elbow: [0.43, 1.12, -0.05], wrist: [0.25, 1.0, 0.07], thumb: [0, 0.7, -0.7], bent: 0.5 },
+    head: [-0.16, -0.12, 0.09], face: { eyes: "joy", brows: [0.7, 0.7, -0.15], mouth: "grin", jaw: 1.14, long: 1.12, nose: 1.1 },
     holds: (add) => {
-      add(skin([limb([[-0.34, 1.5, 0.24, 0.011], [-0.31, 1.74, 0.31, 0.012], [-0.345, 1.92, 0.35, 0.015]]), limb([[-0.34, 1.5, 0.24, 0.011], [-0.39, 1.74, 0.31, 0.012], [-0.375, 1.92, 0.35, 0.015]])], 0.006), "#c9c8de", { gloss: 1 });
-      add(skin([ball([-0.36, 1.945, 0.36], [0.085, 0.03, 0.08])], 0.007), "#7a4346");
+      add(skin([limb([[-0.345, 1.45, 0.24, 0.011], [-0.31, 1.7, 0.31, 0.013], [-0.345, 1.88, 0.35, 0.016]]), limb([[-0.345, 1.45, 0.24, 0.011], [-0.39, 1.7, 0.31, 0.013], [-0.375, 1.88, 0.35, 0.016]])], 0.006), "#c9c8de", { gloss: 1 });
+      add(skin([ball([-0.36, 1.91, 0.36], [0.088, 0.032, 0.08])], 0.006), "#7a4346");
     },
   });
-  // Two who eat, and one who takes a call.
+  // Nobody notices her, but for one with her mouth full, who has been looking a moment too long.
   person(stage, {
-    at: spot(0.735, 7.1), turn: 0.2, tall: 1.58, skin: "#c98f77", hair: { color: "#4b3350", cut: "bob" }, shirt: "#e8b9cf", long: true, trousers: "#54507c", vest: "#6b74b8",
-    lanyard: "#e9e06a", right: { elbow: [-0.3, 1.14, 0.06], hand: [-0.09, 1.36, 0.24] }, left: { elbow: [0.29, 1.12, 0.06], hand: [0.12, 1.14, 0.3] },
-    head: [0.1, 0.12, 0], face: { eyes: 0.5, brows: -0.3, mouth: "chew" },
+    at: spot(0.735, 6.9), turn: -0.12, tall: 1.62, hips: 1.08, shoulders: 0.86, leans: -0.025, skin: "#c98f77", hair: { color: "#4b3350", cut: "bob" }, shirt: "#e8b9cf", long: true, trousers: "#54507c", vest: "#6b74b8", sticker: sticker(WORDS.stickers[2]),
+    right: { elbow: [-0.27, 1.12, 0.1], wrist: [-0.12, 1.24, 0.22], thumb: [0.2, 1, 0.1], bent: 0.7 }, left: { elbow: [0.27, 1.1, 0.06], wrist: [0.17, 1.05, 0.26], thumb: [0.7, 0.3, 0.4], bent: 0.25 },
+    head: [-0.4, 0.02, -0.04], face: { eyes: 0.8, look: [-0.9, 0], brows: [0.6, 0.9, -0.2], mouth: "full", jaw: 0.92, nose: 0.85, lips: "#b5566e" },
     holds: (add) => {
-      add(skin([ball([-0.09, 1.4, 0.3], [0.07, 0.036, 0.065])], 0.006), "#d8a878");
-      add(new THREE.CylinderGeometry(0.13, 0.09, 0.022, 30).translate(0.12, 1.2, 0.34), "#fbf8ff");
-    },
-  });
-  person(stage, {
-    at: spot(0.835, 6.7), turn: -0.45, tall: 1.7, belly: 0.05, skin: "#eec4ae", hair: { color: "#b6aebf", cut: "bald" }, shirt: "#e9e4f2", long: true, trousers: "#6f6a92", vest: "#4d5b8c", sticker: sticker(WORDS.stickers[1]),
-    lanyard: "#e57fa5", right: { elbow: [-0.31, 1.13, 0.08], hand: [-0.16, 1.12, 0.32] }, left: { elbow: [0.33, 1.14, 0.0], hand: [0.36, 1.42, 0.2] },
-    head: [-0.15, 0.05, -0.06], face: { eyes: 0.85, brows: -0.5, mouth: "open", glasses: true },
-    holds: (add) => {
-      add(new THREE.CylinderGeometry(0.13, 0.09, 0.022, 30).translate(-0.16, 1.18, 0.36), "#fbf8ff");
-      add(skin([ball([-0.16, 1.215, 0.36], [0.07, 0.03, 0.065])], 0.006), "#d8a878");
+      add(skin([ball([-0.055, 1.31, 0.3], [0.066, 0.026, 0.06]), ball([-0.055, 1.27, 0.3], [0.066, 0.02, 0.06])], 0.0055, [ball([0.0, 1.31, 0.34], 0.036), ball([-0.02, 1.27, 0.365], 0.03)]), "#dfae7c");
+      add(skin([ball([-0.055, 1.288, 0.3], [0.07, 0.01, 0.064])], 0.005, [ball([0.0, 1.3, 0.34], 0.036)]), "#8fbf6a", { ink: 0.7 });
+      add(new THREE.CylinderGeometry(0.13, 0.085, 0.02, 34).translate(0.15, 1.085, 0.37), "#fbf8ff");
     },
   });
   person(stage, {
-    at: spot(0.94, 7.4), turn: 0.9, tall: 1.68, skin: "#b57c62", hair: { color: "#352640", cut: "visor", hat: "#d7e27a" }, shirt: "#a9d3c5", trousers: "#a99a8c",
-    lanyard: "#6b74b8", right: { elbow: [-0.33, 1.2, 0.1], hand: [-0.17, 1.6, 0.08] }, left: { elbow: [0.36, 1.14, 0.12], hand: [0.3, 1.32, 0.4] },
-    head: [0.1, 0.05, 0.12], face: { eyes: 0.6, brows: 0.9, mouth: "open" }, holds: (add) => void add(block(0.035, 0.17, 0.08).translate(-0.19, 1.65, 0.07), "#3a3550"),
+    at: spot(0.838, 6.6), turn: 0.22, tall: 1.76, belly: 0.06, shoulders: 1.05, leans: 0.02, skin: "#ecc0aa", hair: { color: "#b9afc0", cut: "bald" }, shirt: "#e9e4f2", long: true, trousers: "#7d7698", vest: "#4d5b8c", sticker: sticker(WORDS.stickers[1]),
+    lanyard: "#e57fa5", right: { elbow: [-0.31, 1.11, 0.08], wrist: [-0.19, 1.06, 0.27], thumb: [-0.7, 0.3, 0.4], bent: 0.25 }, left: { elbow: [0.35, 1.13, 0.05], wrist: [0.3, 1.33, 0.2], thumb: [-0.3, 0.2, 1], bent: 0.3 },
+    head: [0.12, -0.02, -0.06], face: { eyes: 0.35, look: [0.8, 0], brows: [0.4, 0.8, -0.1], mouth: "smug", glasses: true, long: 1.2, nose: 1.25 },
+    holds: (add) => {
+      add(new THREE.CylinderGeometry(0.13, 0.085, 0.02, 34).translate(-0.17, 1.095, 0.39), "#fbf8ff");
+      add(skin([ball([-0.19, 1.13, 0.39], [0.062, 0.028, 0.058])], 0.006), "#dfae7c");
+      add(skin([ball([-0.1, 1.115, 0.4], [0.035, 0.018, 0.03])], 0.005), "#8fbf6a");
+    },
   });
-  person(stage, { at: spot(0.695, 10.5), turn: -0.7, tall: 1.6, skin: "#e5b49c", hair: { color: "#a0714f", cut: "bun" }, shirt: "#c7a9da", trousers: "#5c5784", vest: "#5f6aa8", right: HANGS(-1), left: { elbow: [0.3, 1.13, 0.05], hand: [0.14, 1.2, 0.3] }, face: { eyes: 0.6, brows: 0, mouth: "line" } });
-  person(stage, { at: spot(0.9, 11), turn: -0.2, tall: 1.66, skin: "#8d5c4c", hair: { color: "#2f2438", cut: "short" }, shirt: "#e2d38c", trousers: "#6a658e", vest: "#56609b", right: HANGS(-1), left: { elbow: [0.3, 1.13, 0.05], hand: [0.14, 1.2, 0.3] }, face: { eyes: 0.6, brows: 0, mouth: "line" } });
+  person(stage, {
+    at: spot(0.94, 7.3), turn: 0.45, tall: 1.72, shoulders: 1.02, leans: -0.03, skin: "#b57c62", hair: { color: "#352640", cut: "visor", hat: "#d7e27a" }, shirt: "#a9d3c5", trousers: "#a99a8c",
+    lanyard: "#6b74b8", right: { elbow: [-0.37, 1.24, 0.1], wrist: [-0.22, 1.47, 0.1], thumb: [0.2, 0.3, 1], bent: 0.7 }, left: { elbow: [0.35, 1.12, 0.12], wrist: [0.3, 1.3, 0.3], thumb: [-1, 0, 0.3], bent: 0.75 },
+    head: [0.1, 0.0, 0.1], face: { eyes: 0.3, look: [0.7, 0.3], brows: [0.3, 0.3, 0.7], mouth: "talks", jaw: 1.08, nose: 1.1 }, holds: (add) => void add(block(0.022, 0.17, 0.085, 0.008).rotateZ(-0.12).rotateX(-0.25).translate(-0.17, 1.6, 0.1), "#4a4672", { gloss: 1 }),
+  });
+  person(stage, { at: spot(0.688, 10.2), turn: 0.45, tall: 1.6, shoulders: 0.88, hips: 1.05, skin: "#e5b49c", hair: { color: "#a0714f", cut: "bun" }, shirt: "#c7a9da", long: true, trousers: "#5c5784", vest: "#5f6aa8", right: hangs(-1), left: { elbow: [0.28, 1.12, 0.06], wrist: [0.18, 1.2, 0.24], thumb: [0, 1, 0], bent: 0.7 }, face: { eyes: "joy", brows: [0.5, 0.5, 0], mouth: "grin", jaw: 0.92 }, holds: (add) => void add(new THREE.CylinderGeometry(0.04, 0.032, 0.11, 20).translate(0.14, 1.27, 0.29), "#7c8fd6") });
+  person(stage, { at: spot(0.775, 10.8), turn: -0.5, tall: 1.78, belly: 0.04, skin: "#8d5c4c", hair: { color: "#2f2438", cut: "short" }, shirt: "#e2d38c", trousers: "#6a658e", right: { elbow: [-0.28, 1.12, 0.06], wrist: [-0.18, 1.2, 0.24], thumb: [0, 1, 0], bent: 0.7 }, left: hangs(1), face: { eyes: 0.4, brows: [0.4, 0.4, 0], mouth: "smug" }, holds: (add) => void add(new THREE.CylinderGeometry(0.04, 0.032, 0.11, 20).translate(-0.14, 1.27, 0.29), "#7c8fd6") });
 
   // The table nearest to us, and what is left of her on it.
   stage.thing();
   const [tl] = stage.spot(0.41, 0, 3.6);
-  stage.put(block(3.4, 0.045, 0.8, 0.02), "#cfc8e2", [tl + 1.7, 0.72, -3.75]);
+  stage.put(block(3.4, 0.045, 0.8, 0.02), "#b9b3d6", [tl + 1.7, 0.72, -3.75]);
   for (const x of [0.15, 1.6]) stage.put(pipe([[tl + x, 0.7, -3.5], [tl + x, 0, -3.5]], 0.02), "#8f8db0", [0, 0, 0], { gloss: 1 });
   const plate = (x: number, d: number, s: number): void => {
     stage.thing();
@@ -152,13 +161,65 @@ export async function bbq(): Promise<HTMLCanvasElement> {
     stage.put(skin([limb([[0, 0.04, 0, 0.04], [0, 0.15, 0, 0.036]], 0.02), limb([[0, 0.17, 0, 0.022], [0, 0.23, 0, 0.007]], 0.01)], 0.006), c, [ux + x, 0.74, -3.95]);
   }
 
+  // Paper cups, a salad nobody has touched, napkins.
+  for (const [x, d] of [[1.18, 3.9], [1.27, 3.82], [1.33, 3.98]] as const) {
+    stage.thing();
+    stage.put(new THREE.CylinderGeometry(0.045, 0.034, 0.12, 28), "#7c8fd6", [ux + x, 0.803, -d]);
+    stage.put(new THREE.CylinderGeometry(0.0455, 0.0425, 0.03, 28), "#f3eefb", [ux + x, 0.832, -d], { ink: 0.6 });
+    stage.put(new THREE.CylinderGeometry(0.04, 0.04, 0.003, 28), "#4b3a63", [ux + x, 0.865, -d], { ink: 0.6 });
+  }
+  stage.thing();
+  stage.put(skin([ball([0, 0.09, 0], [0.17, 0.1, 0.15])], 0.007, [slab([0, 0.19, 0], [0.3, 0.1, 0.3], 0.005)]), "#d7d2ea", [ux + 1.62, 0.742, -3.85]);
+  stage.put(skin(Array.from({ length: 15 }, (_, i) => ball([Math.cos(i * 2.4) * 0.028 * Math.sqrt(i), 0.1 + 0.03 * ((i * 7) % 3) * 0.5, Math.sin(i * 2.4) * 0.026 * Math.sqrt(i)], [0.045, 0.02, 0.034], 0.006)), 0.005), "#8fbf6a", [ux + 1.62, 0.742, -3.85]);
+
   // Daisy, nearer than all of it.
-  const daisy = await cutOut({ ...DAISY_NEAR, flip: true }, 4.2);
+  const daisy = await cutOut({ ...DAISY_NEAR, flip: true }, 4.2, chewing(jaw));
   const near = 2.5;
   const wide = stage.width(near) * 0.385;
   const [dx, dy, dz] = stage.spot(0, 1.0, near);
   stand(stage, daisy, [dx - 0.012, dy - 0.02, dz], (wide * daisy.h) / daisy.w, [0, 1]);
+  // She chews: a stalk in the corner of her mouth, that goes with her jaw, and the marks of it.
+  const mouth = (x: number, y: number) => stage.spot(0.285 + x + jaw * -0.0035, 0.757 + y + Math.abs(jaw) * 0.003, near - 0.04);
+  const stalk = [[-0.01, -0.001, 0.0042], [0.012, 0.01, 0.0042], [0.036, 0.014, 0.0038], [0.058, 0.008 + jaw * 0.006, 0.0034]].map(([x, y, r]) => [...mouth(x!, y!), r!] as const);
+  stage.thing();
+  stage.put(skin([limb(stalk, 0.004)], 0.0024), "#b9cf6a", [0, 0, 0], { ink: 0.5, rim: 0 });
+  stage.put(skin([[0.058, 0.004], [0.065, -0.004], [0.069, 0.009], [0.075, -0.002]].map(([x, y]) => ball(mouth(x!, y! + jaw * 0.007), [0.0085, 0.0062, 0.005], 0.003)), 0.0022), "#d7dc80", [0, 0, 0], { ink: 0.5, rim: 0 });
+  const [cx, cy, cz] = stage.spot(0.322, 0.7, near - 0.05);
+  stage.put(new THREE.PlaneGeometry(0.09, 0.12), "#ffffff", [cx, cy, cz], { glow: 1, ink: 0, map: drawing(0.09, 0.12, (pen) => {
+    pen.strokeStyle = "#e9eb8d";
+    pen.lineCap = "round";
+    for (const [x, r, w] of [[0.004, 0.036, 0.0052], [0.028, 0.048, 0.0044]] as const) {
+      pen.lineWidth = w;
+      pen.beginPath();
+      pen.arc(x - r + 0.02, 0.06, r, -0.62, 0.62);
+      pen.stroke();
+    }
+  }, 3000) });
   return stage.draw();
+}
+
+/** What is printed on his apron: how a cow is cut up. */
+function chart(): { readonly map: THREE.Texture; readonly w: number; readonly h: number; readonly y: number } {
+  const [w, h] = [0.44, 0.3];
+  const map = drawing(w, h, (pen) => {
+    pen.fillStyle = "#ffffff";
+    pen.fillRect(0, 0, w, h);
+    pen.translate(w / 2, h / 2);
+    pen.scale(0.00135, 0.00135);
+    pen.fillStyle = "#c98a9c";
+    pen.strokeStyle = "#4a2142";
+    pen.lineWidth = 5;
+    pen.lineJoin = "round";
+    round(pen, [[-96, -38], [-40, -44], [30, -44], [70, -58], [92, -66], [110, -60], [124, -40], [134, -26], [128, -16], [108, -20], [92, -8], [84, 14], [74, 24], [72, 62], [58, 62], [56, 28], [0, 32], [-50, 28], [-62, 30], [-66, 62], [-80, 62], [-84, 24], [-100, 6], [-104, -24]]);
+    pen.fill();
+    pen.stroke();
+    pen.setLineDash([9, 7]);
+    pen.lineWidth = 4;
+    pen.beginPath();
+    for (const [x0, y0, x1, y1] of [[-58, -42, -58, 26], [-14, -44, -14, 30], [30, -44, 32, 28], [70, -56, 62, 24], [-58, -4, 66, -2]] as const) pen.moveTo(x0, y0), pen.lineTo(x1, y1);
+    pen.stroke();
+  }, 1600);
+  return { map, w, h, y: 1.04 };
 }
 
 /** A burger with her ear tag in it, as a flag is stuck in one. */

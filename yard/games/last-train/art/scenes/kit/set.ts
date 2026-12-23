@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { drawing } from "./boards.ts";
 import type { Figure } from "./cutout.ts";
-import type { Vec } from "./solids.ts";
-import { ball, skin } from "./solids.ts";
+import type { Solid, Vec } from "./solids.ts";
+import { ball, limb, skin } from "./solids.ts";
 import type { Paint, Stage } from "./stage.ts";
 
 /** The same every time it is drawn: a picture rendered twice is one picture. */
@@ -78,7 +78,7 @@ export function sky(stage: Stage, s: { readonly colors: readonly (readonly [at: 
 }
 
 /** The ground, from just before us to where the haze has it. */
-export function ground(stage: Stage, color: string): void {
+export function ground(stage: Stage, color: string, grain = 0.2): void {
   stage.thing();
   const g = new THREE.PlaneGeometry(1, 1, 1, 60);
   const at = g.attributes["position"] as THREE.BufferAttribute;
@@ -87,27 +87,34 @@ export function ground(stage: Stage, color: string): void {
     at.setXYZ(i, at.getX(i) * off * 3, 0, -off);
   }
   g.computeVertexNormals();
-  stage.put(g, color, [0, 0, 0], { ink: 0.6, rim: 0 });
+  stage.put(g, color, [0, 0, 0], { ink: 0.6, rim: 0, grain });
 }
 
 /** A painted figure, flat to us: the point `foot` of it (shares of its own picture) stands at `at`, and it is `tall` metres high. */
 export function stand(stage: Stage, f: Figure, at: Vec, tall: number, foot: readonly [number, number] = [0.5, 1], paint: Paint = {}): THREE.Mesh {
   stage.thing();
   const wide = (tall * f.w) / f.h;
-  return stage.put(new THREE.PlaneGeometry(wide, tall), "#ffffff", [at[0] + (0.5 - foot[0]) * wide, at[1] + (foot[1] - 0.5) * tall, at[2]], { ink: 0.45, rim: 0, ...paint, map: f.map });
+  return stage.put(new THREE.PlaneGeometry(wide, tall), "#ffffff", [at[0] + (0.5 - foot[0]) * wide, at[1] + (foot[1] - 0.5) * tall, at[2]], { ink: 0.3, rim: 0, ...paint, map: f.map });
 }
 
-/** Smoke that rolls off to one side: round heads, larger as they go. */
+/** Smoke that rolls off to one side: round heads on heads, larger as they go. */
 export function smoke(stage: Stage, from: Vec, to: Vec, r0: number, r1: number, color: string, seed: number, paint: Paint = {}): void {
   const roll = dice(seed);
-  const heads = Array.from({ length: 22 }, (_, i) => {
-    const t = (i + roll() * 0.6) / 22;
-    const r = (r0 + (r1 - r0) * t) * (0.75 + roll() * 0.5);
-    const s = (r0 + (r1 - r0) * t) * 0.9;
-    return ball([from[0] + (to[0] - from[0]) * t + (roll() - 0.5) * s, from[1] + (to[1] - from[1]) * Math.sqrt(t) + (roll() - 0.5) * s, from[2] + (to[2] - from[2]) * t + (roll() - 0.5) * s * 0.5], r, r * 0.35);
-  });
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const heads: Solid[] = [];
+  for (let went = 0; went < long; ) {
+    const t = went / long;
+    const r = r0 + (r1 - r0) * t;
+    const at: Vec = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * Math.sqrt(t), from[2] + (to[2] - from[2]) * t];
+    heads.push(ball(at, r, r * 0.3));
+    for (let i = 0; i < 4; i++) {
+      const [a, s] = [roll() * Math.PI * 2, r * (0.45 + roll() * 0.3)];
+      heads.push(ball([at[0] + Math.cos(a) * r * 0.85, at[1] + Math.sin(a) * r * 0.75, at[2] + roll() * r * 0.8], s, s * 0.14));
+    }
+    went += r * 0.75;
+  }
   stage.thing();
-  stage.put(skin(heads, Math.max(r0, r1) / 11), color, [0, 0, 0], { ink: 0.35, ...paint });
+  stage.put(skin(heads, Math.max(r0, r1) / 16), color, [0, 0, 0], { ink: 0.35, ...paint });
 }
 
 /** Grass: tufts of blades wherever `where` puts one. */
@@ -139,7 +146,7 @@ export function tufts(stage: Stage, count: number, where: (roll: () => number) =
     s.setAttribute("position", new THREE.BufferAttribute(new Float32Array(g.pos), 3));
     s.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(g.normal), 3));
     s.setAttribute("uv", new THREE.BufferAttribute(new Float32Array((g.pos.length / 3) * 2), 2));
-    stage.put(s, colors[i]!, [0, 0, 0], { ink: 0.35, rim: 0 });
+    stage.put(s, colors[i]!, [0, 0, 0], { ink: 0.16, rim: 0 });
   });
 }
 
@@ -154,4 +161,21 @@ export function lamps(stage: Stage, from: Vec, to: Vec, sag: number, count: numb
     stage.put(new THREE.SphereGeometry(0.065, 20, 14), "#fff9c9", [x, y - 0.12, z], { glow: 1, ink: 0.6 });
     stage.glow([x, y - 0.12, z], glow, "#f0f08a", 0.55);
   }
+}
+
+/** A lantern as his desk and his stations have them, standing at `at`; `s` times half a metre high. */
+export function lantern(stage: Stage, at: Vec, s: number, glow: number, c: { readonly glass: string; readonly light: string }): void {
+  stage.thing();
+  const put = (g: THREE.BufferGeometry, color: string, y: number, paint: Paint = {}, x = 0, z = 0): void => void stage.put(g.scale(s, s, s), color, [at[0] + x * s, at[1] + y * s, at[2] + z * s], paint);
+  put(new THREE.CylinderGeometry(0.13, 0.15, 0.06, 8), "#5a5f86", 0.03, { gloss: 1 });
+  put(new THREE.CylinderGeometry(0.115, 0.1, 0.24, 8), c.glass, 0.18, { glow: 1, ink: 0.8 });
+  put(skin([ball([0, 0.13, 0], [0.035, 0.05, 0.03]), limb([[0, 0.15, 0, 0.028], [0.008, 0.24, 0, 0.005]], 0.03)], 0.006), "#fffff0", 0, { glow: 1, ink: 0 }, 0, 0.12);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    put(pipe([[Math.sin(a) * 0.102, 0.06, Math.cos(a) * 0.102], [Math.sin(a) * 0.118, 0.3, Math.cos(a) * 0.118]], 0.009), "#5a5f86", 0, { gloss: 1, ink: 0.6 });
+  }
+  put(new THREE.CylinderGeometry(0.05, 0.165, 0.1, 8), "#5a5f86", 0.35, { gloss: 1 });
+  put(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8), "#5a5f86", 0.42, { gloss: 1 });
+  put(new THREE.TorusGeometry(0.06, 0.011, 8, 24), "#5a5f86", 0.49, { gloss: 1 });
+  stage.glow([at[0], at[1] + 0.18 * s, at[2] + 0.1], glow, c.light, 0.6);
 }

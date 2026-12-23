@@ -34,6 +34,8 @@ export type Paint = {
   /** How heavy its line is; 0 draws none. */
   readonly ink?: number;
   readonly rim?: number;
+  /** How much its colour is broken, as grass or dust is. */
+  readonly grain?: number;
   readonly map?: THREE.Texture;
 };
 
@@ -62,7 +64,7 @@ uniform int uPass; uniform vec3 uEye;
 uniform vec3 uFrom, uLit, uShade, uRimColor, uHaze; uniform vec2 uRimFrom; uniform vec3 uHazeAt;
 uniform vec4 uLamp[${MOST_LAMPS}]; uniform vec3 uLampColor[${MOST_LAMPS}];
 uniform sampler2D uShadow; uniform mat4 uShadowAt;
-uniform vec3 uColor; uniform sampler2D uMap; uniform float uHasMap, uGloss, uGlow, uInk, uRim, uId;
+uniform vec3 uColor; uniform sampler2D uMap; uniform float uHasMap, uGloss, uGlow, uInk, uRim, uId, uGrain;
 float hash(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
@@ -76,6 +78,12 @@ void main() {
   if (dot(n, toEye) < 0.) n = -n;
   vec3 seen = normalize((viewMatrix * vec4(n, 0.)).xyz);
   vec3 base = uColor * map.rgb;
+  if (uGrain > 0.) {
+    // Long flat strokes that lie along the ground, wider the nearer they are.
+    float a = noise(vec3(vWorld.x * .9, vWorld.z * 2.6, 1.)), b = noise(vec3(vWorld.x * 2.6, vWorld.z * 7., 5.));
+    float m = a * .6 + b * .4;
+    base *= 1. + uGrain * (smoothstep(.5, .56, m) * .5 + smoothstep(.62, .67, m) * .4 - smoothstep(.42, .36, m) * .55 - smoothstep(.3, .25, m) * .35);
+  }
   // The brush: broad, faint strokes that no surface is without, as large on the page far off as near.
   vec2 page = gl_FragCoord.xy + 13. * seen.xy;
   float brush = noise(vec3(page * vec2(.0062, .011), uId)) * .6 + noise(vec3(page * vec2(.02, .034), uId)) * .4 - .5;
@@ -98,7 +106,9 @@ void main() {
     color += (base * .8 + .06) * uLampColor[i] * near;
   }
   float edge = 1. - max(dot(n, toEye), 0.);
-  float rim = smoothstep(.52, .7, edge) * smoothstep(.1, .5, dot(normalize(seen.xy + 1e-4), uRimFrom)) * uRim;
+  // Only what is rounded has a rim: a table's top seen from the side is no edge.
+  float bend = smoothstep(.0006, .002, length(fwidth(n)));
+  float rim = bend * smoothstep(.52, .7, edge) * smoothstep(.1, .5, dot(normalize(seen.xy + 1e-4), uRimFrom)) * uRim;
   color = mix(color, uRimColor, rim * .75);
   if (uGloss > 0.) {
     vec3 h = normalize(uFrom + toEye);
@@ -170,6 +180,7 @@ export class Stage {
         uGlow: { value: paint.glow ?? 0 },
         uInk: { value: paint.ink ?? 1 },
         uRim: { value: paint.rim ?? 1 },
+        uGrain: { value: paint.grain ?? 0 },
         uId: { value: this.#things * 256 + this.#part },
       },
     });
