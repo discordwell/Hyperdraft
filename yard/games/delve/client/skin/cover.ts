@@ -7,12 +7,14 @@
 import { GROUND, INK as I, ramp, tinted, tone } from "../skin.tsx";
 import { modelOf } from "./cast.ts";
 import { groundAt, headland, heights, land, star } from "./land.ts";
+import { thingsOf } from "./lives.ts";
 import { Model, Raster, noise } from "./voxels.ts";
 import { REST, wren } from "./wren.ts";
 
-const W = 240, H = 150, U = 24, MOON = { x: 74, y: 118 } as const;
+const W = 240, H = 150, U = 24, MOON = { x: 88, y: 121 } as const;
 /** What gives light of its own, and the sky: no night falls on it. */
-const BRIGHT = new Set([GROUND.fell.sky, ...[I.lamp, I.moon, I.mist, I.litEye, I.bluesilver, I.rime].flatMap(ink => ramp(ink).slice(8))]);
+const BRIGHT = new Set([GROUND.fell.sky, ...[I.lamp, I.moon, I.mist, I.litEye].flatMap(ink => ramp(ink).slice(8))]);
+const SHINES = new Set([I.lamp, I.litEye]);
 /** How many steps darker than on the stage a figure is where no lamp reaches it. */
 const NIGHT = -5;
 
@@ -22,7 +24,7 @@ function stand(r: Raster, m: Model, at: { readonly x: number; readonly z: number
   for (const b of blocks) r.turned(
     [at.x+way*(b.middle[0]-cx)*k, b.middle[1]*k, at.z+(b.middle[2]-cz)*k],
     [[way*b.axes[0][0],b.axes[0][1],b.axes[0][2]],[way*b.axes[1][0],b.axes[1][1],b.axes[1][2]],[way*b.axes[2][0],b.axes[2][1],b.axes[2][2]]],
-    [b.half[0]*k,b.half[1]*k,b.half[2]*k], b.ink, b.grain, b.light+(b.grain === "glass" ? 0 : light), b.seed);
+    [b.half[0]*k,b.half[1]*k,b.half[2]*k], b.ink, b.grain, b.light+(SHINES.has(b.ink) ? 0 : light), b.seed);
 }
 
 /** The meadow with all who stand in it; not `lit`, as no lamp burned. */
@@ -30,18 +32,20 @@ function meadow(lit: boolean): Raster {
   const r = land(W, H);
   r.fill(0, 0, W, H, GROUND.fell.sky);
   for (let i = 0; i < 60; i++) star(r, noise(i, 5)%W, H-1-noise(i)%80, i%5 ? I.mist : I.moon);
-  for (let j = -21; j <= 21; j++) for (let k = -21; k <= 21; k++) if (j*j+k*k < 450) r.fill(MOON.x+j, MOON.y+k, 1, 1, I.moon);
+  for (let j = -18; j <= 18; j++) for (let k = -18; k <= 18; k++) if (j*j+k*k < 330) r.fill(MOON.x+j, MOON.y+k, 1, 1, I.moon);
   heights(r, false);
-  const hill = groundAt(r, W*.56, 70, 4);
+  const hill = groundAt(r, W*.585, 70, 4);
   if (lit) r.lamp(hill.x-6, 27, hill.z-20, 34, 5);
-  headland(r, W*.56, 70, 1.6);
-  for (let i = 0; i < 9; i++) r.fill(Math.round(W*.56)+21+Math.round(3*Math.sin(i*.9))+i, 124+3*i, 5-(i>>2), 3, tone(I.slateLight, -2-i));
+  headland(r, W*.585, 70, 1.6);
+  // The smoke is the one that lives on the stage, at one of its steps.
+  r.living.splice(0, r.living.length, ...r.living.filter(o => o.what === "smoke"));
+  for (const o of thingsOf(r)) o.at(5)?.pixels.forEach((ink, i) => { if (ink) r.pixels[(o.y+Math.floor(i/o.w))*W+o.x+i%o.w] = ink; });
   r.layer();
-  const her = groundAt(r, 62, 44, 1), wolf = groundAt(r, 176, 44, 1), miner = groundAt(r, 218, 60, 1);
+  const her = groundAt(r, 60, 44, 1), wolf = groundAt(r, 176, 44, 1), miner = groundAt(r, 218, 60, 1);
   // Her lamp, and where its light falls on the way to the wolf.
   if (lit) {
-    r.lamp(her.x+16, 62, her.z-22, 48, 9);
-    for (const [u, reach, most] of [[92,30,6],[118,34,8],[146,38,9]] as const) { const at = groundAt(r, u, 42, 1); r.lamp(at.x, 8, at.z, reach, most); }
+    r.lamp(her.x+20, 58, her.z-24, 62, 10);
+    for (const [u, reach, most] of [[76,26,6],[96,32,7],[118,34,8],[146,38,9]] as const) { const at = groundAt(r, u, 42, 1); r.lamp(at.x, 8, at.z, reach, most); }
     r.lamp(wolf.x-18, 28, wolf.z-14, 46, 9);
   }
   for (let i = -16; i <= 16; i++) for (let j = -14; j <= 16; j++) {
@@ -49,9 +53,9 @@ function meadow(lit: boolean): Raster {
     if (z/2-x/4 < 68) r.box(x, -12, z, 12, 12, 12, seed%5 === 0 ? I.hill : GROUND.fell.top, "rock", -6-seed%3, seed);
   }
   const m = new Model();
-  wren(m, { ...REST, look: 24, yaw: 10 }, { lead: { kind: "pick" }, off: null });
-  stand(r, m, her, 2.25, true, NIGHT);
-  stand(r, modelOf("enemy/delve_wolf", "attack"), wolf, 1.7, false, NIGHT);
+  wren(m, { ...REST, yaw: 22, look: 33, twist: 5, hx: 14, hy: 22, hz: -3, ta: 14, fx: 2, bx: -1 }, { lead: { kind: "pick" }, off: null });
+  stand(r, m, her, 2.4, true, NIGHT);
+  stand(r, modelOf("enemy/delve_wolf", "attack"), wolf, 1.85, false, NIGHT);
   stand(r, modelOf("enemy/delve_hallminer", "idle"), miner, 1.75, false, NIGHT-2);
   return r.contact();
 }
@@ -59,26 +63,30 @@ function meadow(lit: boolean): Raster {
 /** The row she lays, along the picture's foot: blocks `U` across, and in two of them ore that glows on the stone about it. */
 function row(r: Raster) {
   for (let i = 0; i < 10; i++) {
-    const one = new Raster(U+U/2, U+U/2), ore = i === 3 || i === 6;
-    one.box(0, 0, 0, U, U, U, GROUND.fell.course, "rock", ore ? 0 : -3, i);
-    if (ore) for (let k = 0; k < 5; k++) {
-      const x = 2+k*4, y = 3+[4,8,6,10,14][k]!;
-      one.fill(x, y-2, 6, 8, I.coal);
-      one.fill(x, y, 6, 4, I.bluesilver);
-      one.fill(x, y+3, 4, 2, I.rime);
+    const one = new Raster(U+U/2, U+U/2), ore = i === 3 || i === 6, nuggets = ore ? [0,1,2,3,4].map(k => [4+4*k, 6+[2,7,5,10,14][k]!] as const) : [];
+    one.box(0, 0, 0, U, U, U, GROUND.fell.course, "rock", ore ? -2 : -4, i);
+    const glow = (at: number) => Math.min(...nuggets.map(([x, y]) => Math.hypot(at%one.w-x, one.h-1-Math.floor(at/one.w)-y)));
+    one.pixels.forEach((ink, at) => { if (ink) one.pixels[at] = tinted(tinted(ink, I.deep, .4), I.bluesilver, Math.ceil(4*Math.max(0, .5-glow(at)/22))/8); });
+    for (const [x, y] of nuggets) {
+      one.fill(x-3, y-3, 6, 6, I.coal);
+      one.fill(x-3, y-1, 6, 4, I.bluesilver);
+      one.fill(x-3, y+1, 4, 2, I.rime);
     }
     one.pixels.forEach((ink, at) => {
       const x = i*(U+3)-9+at%one.w, y = H+5-one.h+Math.floor(at/one.w);
-      if (ink && x >= 0 && x < W && y < H) r.pixels[y*W+x] = ore && !BRIGHT.has(ink) ? tinted(ink, I.bluesilver, .25) : ore ? ink : tinted(ink, I.deep, .35);
+      if (ink && x >= 0 && x < W && y < H) r.pixels[y*W+x] = ink;
     });
   }
 }
 
+const bright = (ink: string) => [1, 3, 5].reduce((sum, i) => sum+parseInt(ink.slice(i, i+2), 16), 0);
 export function cover(): Raster {
   const r = meadow(true), dark = meadow(false);
+  // Blue where no lamp reaches, a warm gold where one does, and between the two by steps, as its light goes out.
   r.pixels.forEach((ink, i) => {
     if (BRIGHT.has(ink)) return;
-    r.pixels[i] = ink === dark.pixels[i] ? tinted(ink, I.deep, .4) : tinted(ink, I.gemLight, .16);
+    const lit = Math.min(4, Math.floor((bright(ink)-bright(dark.pixels[i]!))/28));
+    r.pixels[i] = lit < 2 ? tinted(ink, I.deep, .4-.15*lit) : tinted(ink, I.amber, .07*(lit-1));
   });
   row(r);
   return r;
