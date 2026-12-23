@@ -244,9 +244,9 @@ four of them, `taken-rare.ts`. The machines off ships are in `GRAFTS.md`.
 - **Metal, Any Scar:** a slate line runs along the ribs, and a wound that closes under any other hand brings an arm as well.
 
 ### Shared Vein (`badBlood`)
-- **Is:** a round valve beside her heart, with one long clear vessel for each ship.
+- **Is:** a round valve beside her heart, with one long clear vessel to the nearest ship and hair-thin ones to all the others.
 - **Moves:** she bleeds. As much as leaves the wound runs out through every one of the vessels, and where they touch a hull it is eaten away.
-- **Outline:** a round valve, long thin vessels spread from it like a fan.
+- **Outline:** a round valve, one thick vessel going out of it, a few hair-thin ones beside it.
 - **Own, Return Flow:** when a ship bleeds, the vessels run the other way.
 - **Metal, Drains Them First:** a slate pump sends it to the ships before the wound opens, and if none is left the wound stays shut.
 

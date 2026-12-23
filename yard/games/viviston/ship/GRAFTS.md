@@ -101,10 +101,10 @@ space, and a captured part is a machine that stands in one of them. The rules ar
 ### Breaker's Saw (`fishSlice`), off a Melk breaking ship, sold at a dock
 - **Was:** the disc with which the Melk take captured ships apart.
 - **Sits:** across two bays, the disc between them, a collar on either side of its axle. A bed of muscle lies under it to carry a wreck along.
-- **Moves:** the fight is over. The bed draws the wreck through the disc from end to end, slowly, and two equal halves lie on it. In the fight the disc stands still and only the hand holds.
+- **Moves:** the hand takes hold of a wreck or a caught ship, and the disc runs up until its teeth are one bright edge. When the fight is over the bed draws the wreck through it from end to end, and two equal halves lie there.
 - **Outline:** a large toothed disc standing upright between two nodes.
 - **Own, Full Strip:** the bed of muscle has grown along the frame and brings every other wreck she holds to the same disc.
-- **Metal, Loose Plate:** the disc turns during the fight too, and a plate as large as the squeeze drifts off the ship.
+- **Metal, Loose Plate:** the disc cuts during the fight too, and a plate as large as the squeeze drifts off the ship.
 
 ### Slow Fuse (`stillTicking`), off a Fuse
 - **Was:** the primer of a Fuse, a cylinder of cells that light one after another until the ship goes off.
@@ -116,10 +116,10 @@ space, and a captured part is a machine that stands in one of them. The rules ar
 
 ### Hull Iron (`paperweight`), off a Melk hull that nobody has named
 - **Was:** a corner of armour, four plates thick, with a hole where something went through.
-- **Sits:** loose in a cup of cartilage that fills its bay and is open to the outside. One clear filament goes through the hole.
-- **Moves:** another hand takes it out of the cup and throws it at once. The filament runs out behind it, and later draws it back into the cup.
-- **Outline:** one thick, broken lump with a round hole.
-- **Own, Stowed:** the rim of the cup has grown fingers of cartilage, which hold the piece without an arm.
+- **Sits:** in a clamp of its own in the bay, two short bars of slate in the collar, open to the outside. One clear filament goes through the hole.
+- **Moves:** another hand takes it out of the clamp and throws it at once. The filament runs out behind it, and later draws it home into the clamp.
+- **Outline:** one thick, broken lump with a round hole, between two short bars.
+- **Own, Stowed:** the collar has grown up round the clamp and holds the piece without an arm.
 - **Metal, Gathers Iron:** each time it comes back, a plate of what it struck is fused to it.
 
 ## Off the Bitaxi
