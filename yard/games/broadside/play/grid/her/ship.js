@@ -15,6 +15,7 @@ import { CAPTAINS } from './captains.js'
 import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
+import { burning, fitted } from './fit.js'
 import { BREAKS, DIES, ends, lies, LONG, mends, ready, RUNS } from './wreck.js'
 export { hear } from './voice.js'
 
@@ -93,13 +94,17 @@ function load(p, b, name, holds) {
 export function make(kind, { side: whose = 'you', square = S } = {}) {
   const p = new T.Group(), { build } = GREATS[kind], g = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
-  p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull
+  p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves))
   Object.assign(p, { kind, build, uni, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); ships.add(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); if (o.sunk === false) mends(p); else if (o.sunk && !p.end) ends(p, p.met ?? MET[p.side] ?? { x: -14, z: 24 }, clock - LONG); return put(p) }
-export function drop(p) { mends(p); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
+/** the parts that are bolted to her: [{ id, bay: 0 to 5 }], fit.js */
+export function fit(p, list) { const key = list.map((q) => `${q.id}${q.bay}`).join(); if (key === (p.has ?? '')) return; p.has = key; const old = p.hull.geometry; p.hull.geometry = list.length ? fitted(p.bare, list) : p.bare; if (old !== p.bare) old.dispose(); p.more = burning(list) }
+/** where a part sits at bay i, in cells from her middle: ahead, and to starboard */
+export const seat = (i) => [BAYS[i].x / S, BAYS[i].s * 22 / S]
+export function drop(p) { mends(p); fit(p, []); ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.hush = o.hush ?? 0; return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }
 const own = (p, [X, Z]) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), x = X - p.at0.x, z = Z - p.at0.z; return [(x * c + z * n) / p.u, (-x * n + z * c) / p.u] }
@@ -149,7 +154,7 @@ export function frame(camera, seconds) {
   U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); if (ships.size) shadows(); light.end(seconds)
 }
 /** shadows are painted again when a great ship, the light, a lid or a gun has moved */
-function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40])])], clock, 5) }
+function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40])])], clock, 5) }
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   step(p); sway(p, late(p, dt), dt)
@@ -195,6 +200,7 @@ function burns(p, dt) {
   p.runs += (clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26) - p.runs) * (1 - Math.exp(-dt * 4)); const run = p.uni.uRun.value = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
   /** two long points, one in the other: pale, and what is hottest in it */
   const flame = (from, to, r, k) => { light.streak(to, from, r * 1.5, warm, 1, 0.02); light.streak(from.clone().lerp(to, 0.55), from, r * 0.95, hot, 1, 0.05) }
-  if (run > 0.02) p.build.engines.forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })
+  if (run > 0.02) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })
   const push = p.act ? p.at0.thrust ?? 0 : 0, turn = Math.abs(push), s = Math.sign(push); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-11, 0, 11]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 14 + 62 * k)), 5.4, k) })
+  if (turn > 0.03) p.more.jets.forEach(([x, y, z, r], i) => { if (Math.sign(z) !== (x > 0 ? -1 : 1) * s) return; const k = turn * flick(i + 5); flame(at(x, y, z), at(x, y, z + Math.sign(z) * (14 + 70 * k)), r, k) })
 }
