@@ -44,7 +44,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The crew they hire rises out of the water', at: '2026-12-23T17:34:44Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Your robots keep their places as more are built', at: '2026-12-23T16:54:05Z' } },
+    news: { said: 'What a blow takes reads as -1, not =1', at: '2026-12-23T17:50:52Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
 ];
