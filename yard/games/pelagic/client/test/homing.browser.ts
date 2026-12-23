@@ -151,12 +151,18 @@ for (const motion of ["light", "off"] as const) {
   await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter!(at(STOP.shop, 900)) as unknown);
   await still(page);
   await page.locator('[data-action-key^="buyCard"]').first().tap();
+  const free = async (what: string): Promise<void> => {
+    const under = await page.locator('[data-action-key^="leaveFence"]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].filter((k) => !el.contains(document.elementFromPoint(r.x + k * r.width, r.y + r.height / 2)));
+    });
+    if (under.length > 0) fault(what, "LEAVE is covered at", under.join(", "), "of its width");
+  };
+  await page.locator('[data-region="stays"]').waitFor({ timeout: 10_000 }).catch(() => fault("she is not asked who stays home"));
+  await free("asked who stays home,");
+  await page.locator("[data-one] button").first().tap();
   await page.locator('[data-region="went"]').waitFor({ timeout: 10_000 }).catch(() => fault("nobody stays home"));
-  const under = await page.locator('[data-action-key^="leaveFence"]').evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return [0.1, 0.5, 0.9].filter((k) => !el.contains(document.elementFromPoint(r.x + k * r.width, r.y + r.height / 2)));
-  });
-  if (under.length > 0) fault("LEAVE is covered at", under.join(", "), "of its width");
+  await free("one sent home,");
   console.log(doing, "LEAVE is free");
 }
 await browser.close();

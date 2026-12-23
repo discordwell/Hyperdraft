@@ -107,17 +107,39 @@ const SHORT = `
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] button { background: transparent; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
+[data-part^="reach-"] { opacity: 0; }
 `;
-const SHAKE = { transform: ["translateX(0)", "translateX(-6px)", "translateX(5px)", "translateX(-4px)", "translateX(2px)", "translateX(0)"] };
+/** The great fish's No, in ms from the press: his teeth `meet`, and he has opened again after `ms`. Hers is over after `hers`. */
+export const NO = { meets: 100, ms: 250, hers: 300 } as const;
 
-/** Pressed, it says why it stays: its price shakes, and so does the catch on the bar it is more than. */
+/** He shuts his mouth a finger's breadth and opens it again; what works in it is carried in by the water and out; and the arm she put out for the thing comes back empty. */
+function saysNo(): void {
+  const part = (name: string): NodeListOf<Element> => document.querySelectorAll(`[data-part="${name}"]`);
+  const at = NO.meets / NO.ms;
+  const o = { duration: NO.ms, easing: "ease-in" } as const;
+  part("mouth").forEach((el) => el.animate([{ scale: "1 1" }, { scale: "1 .944", offset: at, easing: "linear" }, { scale: "1 .948", offset: at + 0.16, easing: "ease-in-out" }, { scale: "1 1" }], o));
+  document.querySelectorAll('[data-own="wrasse"], [data-own="shrimp"]').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const inward = r.x + r.width / 2 < window.innerWidth / 2 ? 1 : -1;
+    el.animate([{ translate: "0 0" }, { translate: `${inward * 16}px -6px`, offset: at }, { translate: "0 0" }], { ...o, duration: NO.hers });
+  });
+  // Drawn half way and all the way out: there as his teeth meet, and back the way it went.
+  const seen = (from: number, to: number): Keyframe[] => [0, from, to, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 1 : 0, easing: "steps(1,end)" }));
+  const half = [seen(0.1, 0.24), seen(0.52, 0.76)];
+  part("reach-1").forEach((el) => half.forEach((k) => el.animate(k, { duration: NO.hers, composite: "add" })));
+  part("reach-2").forEach((el) => el.animate(seen(0.24, 0.52), { duration: NO.hers }));
+  if (part("reach-1").length > 0) part("hers").forEach((el) => el.animate([0, 0.1, 0.76, 1].map((offset, i) => ({ offset, opacity: i === 1 ? 0 : 1, easing: "steps(1,end)" })), { duration: NO.hers }));
+}
+
+/** Pressed, the great fish says why it stays: his mouth is shut on it (`NO`). Its price and her catch, which it is more than, light up red and stay where they are. */
 function useShort(still: boolean): void {
   useEffect(() => {
     const press = (e: PointerEvent): void => {
       const thing = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-short]") ?? null;
       if (thing === null) return;
       const catches = document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.parentElement;
-      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ ...(still ? {} : SHAKE), color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      for (const el of [thing.querySelector("[data-price]"), catches]) el?.animate?.({ color: ["var(--game-hurt)", "var(--game-hurt)", getComputedStyle(el).color] }, { duration: 240, easing: "ease-out" });
+      if (!still) saysNo();
     };
     window.addEventListener("pointerdown", press, { capture: true, passive: true });
     return () => window.removeEventListener("pointerdown", press, { capture: true });

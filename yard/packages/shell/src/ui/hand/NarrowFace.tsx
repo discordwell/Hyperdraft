@@ -102,8 +102,9 @@ export function NarrowFace(props: {
       </svg>
       {slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} /> : slots.rarity(f)}
       <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+        {/* Asked for in a card picture's own shape, twice as wide as high: a game that draws to the size asked for squeezed it into the window. */}
         <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
-          {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
+          {f.art !== null ? <Art artKey={f.art} w={2 * h} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
         </div>
         {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
         {rows.length > 0 && h >= MARKS_AT && (

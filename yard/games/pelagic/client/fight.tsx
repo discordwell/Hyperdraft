@@ -246,7 +246,7 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
 
 /**
  * Why a card or a fish was refused, at the place it was, for a moment (board/live.ts `say`). It says the rule in a few
- * words; the head-shake and the card's own shake say the no.
+ * words; that the current carries it back says the no (carried.ts).
  */
 function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly phone: boolean; readonly width: number }) {
   const w = useSyncExternalStore(live.subscribe, live.said, live.said);

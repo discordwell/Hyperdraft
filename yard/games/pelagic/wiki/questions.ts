@@ -147,5 +147,5 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:mana": [{ id: "mana-kept", q: "Can I save mana for the next turn?", a: "No. What you did not spend is gone as your turn ends." }],
   "t:spent-pile": [{ id: "deck-empty", q: "What if my deck runs out?", a: "Your spent pile is shuffled and becomes your deck. What you played this turn stays spent until your next turn. An empty deck never loses you a fight.", also: ["Can I play the same trick twice in a turn?"] }],
   "t:hand-limit": [{ id: "hand-over", q: "What if I hold too many cards as my turn ends?", a: "The ones above the limit go to your spent pile, and you choose which." }],
-  "t:held": [{ id: "held-two", q: "Do two of the same trick add up when both last for the rest of the fight?", a: "Yes. Each stays in an arm of its own and each works." }],
+  "t:held": [{ id: "held-two", q: "Do two of the same trick add up when both say This fight?", a: "Yes. Each stays in an arm of its own and each works." }],
 };
