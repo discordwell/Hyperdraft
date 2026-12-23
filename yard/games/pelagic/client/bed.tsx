@@ -232,6 +232,8 @@ const SHEET = `
 .bed-lies p { margin: 0; font-size: var(--note); line-height: 1.3; text-align: center; text-wrap: balance; max-width: 400px; }
 [data-bed] [role="radio"] { font-size: var(--word); letter-spacing: 0; border-radius: 10px; white-space: normal; }
 [data-bed] [role="radio"][aria-checked="true"] { font-weight: 800; }
+[data-bed] [data-scroll-more] { background: linear-gradient(transparent, ${sand.deep} 40%) !important; border-top: none !important; }
+[data-bed] [data-control="scroll-more"] { color: var(--ink); background: none; border: none; }
 [data-bed] [role="radio"]:not([aria-checked="true"]):hover { background: color-mix(in srgb, ${sand.lit} 70%, transparent); }
 .bed-ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; align-content: center; gap: 18px 26px; }
 /* On a desk the clams lie in the first column, and each row of them is a row of the others too. */

@@ -55,11 +55,17 @@ body { background: none; }
 [data-title-words="phone"] > * { top: 19% !important; padding-block: 0 !important; justify-content: flex-start !important; align-items: flex-start !important; }
 [data-title-words="phone"] [data-region="title"] { gap: 20px !important; }
 [data-title-words="phone"] [data-region="title"] > :last-child { min-width: 200px !important; }
-[data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) { width: 280px; flex-wrap: nowrap; }
-[data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) > button { flex: 1; }
+[data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 280px; flex-wrap: nowrap; }
+[data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) > button { flex: 1; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
+[data-title-words] [data-control="story"] { position: absolute; left: 0; right: 0; top: calc(100% + 18px); width: fit-content; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--paper); text-shadow: 0 1px 6px ${p.ink}; }
+[data-title-words="phone"] [data-control="story"] { left: calc(100% + 12px); right: auto; top: -8px; gap: 3px; font-size: 17px; white-space: nowrap; }
+[data-bubble] { position: relative; flex: none; box-sizing: border-box; overflow: hidden; border: 3px solid ${p.foam}; border-radius: 50%; outline: 3px solid var(--ink); background: color-mix(in srgb, ${p.glass} 30%, transparent); transition: scale 150ms cubic-bezier(.3,1.5,.5,1); }
+[data-bubble]::after { content: ""; position: absolute; left: 14%; top: 12%; width: 26%; height: 15%; border-radius: 50%; background: #fff; opacity: .75; rotate: -38deg; }
+[data-control="story"]:is(:hover, :focus-visible) [data-bubble] { scale: 1.08; }
+body:has([data-region="new-run"] [data-control="story"]) [data-region="page-rules"] [data-control="story"] { display: none; }
 [data-title-words] :is([data-control="continue"]:not([data-control="new-run"] ~ *), [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
 
