@@ -25,7 +25,7 @@ export const SOUNDS = [
   "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
   // The noise
-  "noise.mark", "noise.tell",
+  "noise.heard", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "status.rise", "status.ravenous", "status.other",
   "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
@@ -195,9 +195,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
 /** What a foe does to something of hers (types.ts `FoeSign`), by its kind, where no other event of the act is heard. */
 const SIGN_SOUND: { readonly [K in FoeSign["kind"]]?: DelveSound } = { frost: "course.frost" };
 
-/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`). */
+/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`), and a mark passed once its last ring is there (client/heard.ts `noiseBeats`). */
 const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
-  marked: "noise.mark",
+  marked: null,
   arrived: null,
   neverCame: null,
   forward: null,

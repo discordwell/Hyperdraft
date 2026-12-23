@@ -273,6 +273,13 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   }),
 
   // ---- The noise: what hears you below
+  // A swing heard: the rock takes it, one hollow knock further in, as its ring lights a mark. Each nearer one is asked for
+  // louder and higher (client/heard.ts `knockAt`).
+  "noise.heard": fx(300, -5, (s) => {
+    thump(s, 0, 84, 0.16, 0.8);
+    knock(s, 0, 190, 0.11, 0.9);
+    s.burst({ at: 0.004, dur: 0.18, type: "bandpass", freq: 420, q: 1.4, attack: 0.003, peak: 0.3 });
+  }),
   // A mark passed: two deep knocks from under the floor, as if something knocked back.
   "noise.mark": fx(920, -1, (s) => {
     thump(s, 0, 52, 0.5);
