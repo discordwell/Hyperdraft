@@ -10,8 +10,9 @@ import type { Burst } from "./bits.ts";
 import { lasts } from "./bits.ts";
 import type { Blow } from "./blows.ts";
 import { lead } from "./blows.ts";
-import { outlineOf, reachOf, tallOf } from "./outline.ts";
+import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
+import { reachOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
 import { CAST_AT, LANDS_MS, MOULT, QUIET, cardBlow, grown, moveBlow, readMove, wordAt } from "./told.ts";
@@ -72,7 +73,7 @@ type Doing =
   | { readonly is: "blow"; readonly t: number; readonly blow: Blow; readonly step: Step; hits: number[]; readonly quiet: boolean; readonly from: Sample; /** How far down she bends to it, and how high over the ground it lands, px. */ readonly dip: number; readonly high: number; /** Who it was struck at first, and the next it goes on into. */ readonly at: FigureId | null; on: { readonly t: number; readonly from: number; readonly to: number; readonly up: number } | null }
   | { readonly is: "moult"; readonly t: number; readonly m: Moulting; readonly from: Sample }
   /** `far`, `high`: from where, px off its place: out of the shell that broke, or from where he fetched one. */
-  | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "ground" | "rolls" | "back" | "grows"; readonly far?: number; readonly high?: number }
+  | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "ground" | "rolls" | "back" | "grows" | "again"; readonly far?: number; readonly high?: number }
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
   | { readonly is: "leave"; readonly t: number; readonly ms: number; readonly to?: number }
   | { readonly is: "turn"; readonly t: number; readonly ms: number };
@@ -138,8 +139,14 @@ const FLINCHES = new Set(["hurt", "guard", "slip"]);
 
 /** How high what she strikes with is in a picture, a share of her height. */
 const TIPS: Readonly<Record<string, number>> = { "hero/crush": 0.52, "hero/jab": 0.82, "hero/soft-crush": 0.71, "hero/soft-jab": 0.61, "hero/guard": 0.5, "hero/idle": 0.86 };
-const picOf = (key: string) => PICTURES[key] ?? outlineOf(key);
+/** The painted picture; of a foe that is not painted at all, the outline. */
+const picOf = (key: string) => PICTURES[key] ?? (key.startsWith("foe/") && PICTURES[`${key.slice(0, key.lastIndexOf("/"))}/rest`] !== undefined ? undefined : outlineOf(key));
 const has = (key: string): boolean => picOf(key) !== undefined;
+/** Where a foe's pictures are. Loy in the shell of a boss has that boss's own. */
+const dirOf = (foe: string): string => {
+  const id = foe.replaceAll("_", "-"), boss = id.replace(/^loy-/, "");
+  return `foe/${PICTURES[`foe/${id}/rest`] === undefined && PICTURES[`foe/${boss}/rest`] !== undefined ? boss : id}`;
+};
 
 export class Company {
   private readonly actors = new Map<FigureId, Actor>();
@@ -352,6 +359,13 @@ export class Company {
   /** The shell it is in breaks, and what was in it falls out on the ground. */
   private becomes(a: Actor, foe: string, t: number): void {
     const from = this.sample(a, t), pic = this.picture(a, a.pose), was = a.tall;
+    if (foe === a.foe) {
+      // The same beast, only its head is off: flat on the ground, a moment of nothing, and up on its legs again.
+      this.burst({ kind: "chips", t, x: a.x + a.face * this.front(a, pic) * 0.6, y: a.y - was * 0.5, dir: -a.face, force: 0.8, size: was, of: pic, floor: a.y, n: 6, big: true });
+      a.pose = "headless";
+      a.doing = this.still ? null : { is: "enter", t, ms: 1050, how: "again" };
+      return;
+    }
     if (tallOf(foe) > tallOf(a.foe)) {
       // One that stands up larger out of what it was.
       const less = tallOf(a.foe) / tallOf(foe);
@@ -648,7 +662,7 @@ export class Company {
       return has(`hero/${pose}`) ? `hero/${pose}` : "hero/idle";
     }
     if (a.shut && !a.fallen && has("cast/stand")) return "cast/stand";
-    const dir = `foe/${a.foe.replaceAll("_", "-")}`;
+    const dir = dirOf(a.foe);
     if (pose !== "" && has(`${dir}/${pose}`)) return `${dir}/${pose}`;
     if (a.pose !== "" && has(`${dir}/${a.pose}`)) return `${dir}/${a.pose}`;
     return `${dir}/rest`;
@@ -756,6 +770,10 @@ export class Company {
           const to = (d.far ?? 0.6) + (1 - (d.far ?? 0.6)) * ease.over(k);
           return { ...stay, s: add(rest, { sx: to, sy: to, shake: 0.008 * (1 - k) }) };
         }
+        if (d.how === "again") {
+          const down = 1 - 0.46 * ease.out(clamp(k / 0.14)), up = ease.over(clamp((k - 0.52) / 0.48));
+          return { ...stay, s: add(rest, { sy: down + (1 - down) * up, sx: 1 + 0.1 * (1 - up), shake: k > 0.36 && k < 0.6 ? 0.014 : 0 }) };
+        }
         if (d.how === "rolls") {
           // Out of the middle of it, over once, and up.
           const fall = clamp(k / 0.45), y = (d.high ?? 0) * (1 - ease.in(fall)), over = ease.out(clamp(k / 0.8));
@@ -772,7 +790,7 @@ export class Company {
       case "fall": {
         const f = a.beast!.falls;
         const k = part(u, 0, f.ms);
-        const lying = a.foe !== "" && has(`foe/${a.foe.replaceAll("_", "-")}/${f.pose}`);
+        const lying = a.foe !== "" && has(`${dirOf(a.foe)}/${f.pose}`);
         const swap = f.lands * 0.72;
         // Down, it goes flat among the leaves, a little up the path, out of everybody's way.
         const away = f.stays === true ? 0 : ease.both(part(t, d.t + f.ms * f.lands, d.t + f.ms * f.lands + 420)), sinks = 1.02 * ease.in(part(t, a.leaves, a.leaves + SINKS_MS));
@@ -1071,7 +1089,7 @@ export class Company {
         if (t < d.t + over) return true;
         // A quiet thing done keeps the shape it was done in until the page says how it stands.
         if (d.is === "blow") {
-          if (d.quiet && a.kind === "foe") a.pose = has(`foe/${a.foe.replaceAll("_", "-")}/${d.blow.poses[1]}`) ? d.blow.poses[1] : a.pose;
+          if (d.quiet && a.kind === "foe") a.pose = has(`${dirOf(a.foe)}/${d.blow.poses[1]}`) ? d.blow.poses[1] : a.pose;
           if (this.last?.doing === d) this.last = null;
         }
         if (d.is === "leave") a.gone = true;

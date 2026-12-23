@@ -9,18 +9,24 @@ export const PICTURES: Readonly<Record<string, Pic>> = {
   "foe/annis/rest": { url: new URL("../pictures/foe/annis/rest.webp", import.meta.url).href, w: 567, h: 989, foot: [0.478, 0.999], tall: 1 },
   "foe/antlion/rest": { url: new URL("../pictures/foe/antlion/rest.webp", import.meta.url).href, w: 1373, h: 903, foot: [0.499, 0.999], tall: 1 },
   "foe/bombardier/rest": { url: new URL("../pictures/foe/bombardier/rest.webp", import.meta.url).href, w: 1246, h: 602, foot: [0.564, 0.999], tall: 1 },
+  "foe/chinch/full": { url: new URL("../pictures/foe/chinch/full.webp", import.meta.url).href, w: 1098, h: 543, foot: [0.408, 0.999], tall: 1.404 },
+  "foe/chinch/rest": { url: new URL("../pictures/foe/chinch/rest.webp", import.meta.url).href, w: 1160, h: 387, foot: [0.462, 0.998], tall: 1 },
   "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
   "foe/grub/rest": { url: new URL("../pictures/foe/grub/rest.webp", import.meta.url).href, w: 437, h: 301, foot: [0.682, 0.999], tall: 1 },
   "foe/hornet/rest": { url: new URL("../pictures/foe/hornet/rest.webp", import.meta.url).href, w: 1511, h: 998, foot: [0.622, 0.999], tall: 1 },
   "foe/ked/rest": { url: new URL("../pictures/foe/ked/rest.webp", import.meta.url).href, w: 737, h: 310, foot: [0.453, 0.999], tall: 1 },
+  "foe/long-legs/rest": { url: new URL("../pictures/foe/long-legs/rest.webp", import.meta.url).href, w: 1752, h: 851, foot: [0.5, 0.999], tall: 1 },
   "foe/pismire/rest": { url: new URL("../pictures/foe/pismire/rest.webp", import.meta.url).href, w: 772, h: 387, foot: [0.617, 0.999], tall: 1 },
+  "foe/sabre-wasp/rest": { url: new URL("../pictures/foe/sabre-wasp/rest.webp", import.meta.url).href, w: 2146, h: 701, foot: [0.297, 0.999], tall: 1 },
   "foe/sexton-hen/rest": { url: new URL("../pictures/foe/sexton-hen/rest.webp", import.meta.url).href, w: 1296, h: 533, foot: [0.421, 0.999], tall: 1 },
   "foe/sexton/rest": { url: new URL("../pictures/foe/sexton/rest.webp", import.meta.url).href, w: 1249, h: 619, foot: [0.55, 0.999], tall: 1 },
   "foe/slater/rest": { url: new URL("../pictures/foe/slater/rest.webp", import.meta.url).href, w: 2137, h: 692, foot: [0.382, 0.999], tall: 1 },
   "foe/snail-hunter/rest": { url: new URL("../pictures/foe/snail-hunter/rest.webp", import.meta.url).href, w: 1582, h: 602, foot: [0.563, 0.999], tall: 1 },
+  "foe/spitter/rest": { url: new URL("../pictures/foe/spitter/rest.webp", import.meta.url).href, w: 1321, h: 817, foot: [0.588, 0.999], tall: 1 },
   "foe/squire/rest": { url: new URL("../pictures/foe/squire/rest.webp", import.meta.url).href, w: 702, h: 843, foot: [0.636, 0.999], tall: 1 },
   "foe/stag/rest": { url: new URL("../pictures/foe/stag/rest.webp", import.meta.url).href, w: 1299, h: 1002, foot: [0.559, 0.999], tall: 1 },
   "foe/trapjaw/rest": { url: new URL("../pictures/foe/trapjaw/rest.webp", import.meta.url).href, w: 1368, h: 688, foot: [0.569, 0.999], tall: 1 },
+  "foe/victuallers-man/rest": { url: new URL("../pictures/foe/victuallers-man/rest.webp", import.meta.url).href, w: 250, h: 860, foot: [0.443, 0.999], tall: 1 },
   "foe/wallfish/rest": { url: new URL("../pictures/foe/wallfish/rest.webp", import.meta.url).href, w: 1715, h: 874, foot: [0.59, 0.999], tall: 1 },
   "foe/watchman/rest": { url: new URL("../pictures/foe/watchman/rest.webp", import.meta.url).href, w: 1236, h: 817, foot: [0.524, 0.999], tall: 1 },
   "ground/chalk-hole": { url: new URL("../pictures/ground/chalk-hole.webp", import.meta.url).href, w: 1536, h: 1024, foot: [0.5, 1], tall: 1 },
@@ -51,4 +57,4 @@ export const PICTURES: Readonly<Record<string, Pic>> = {
 };
 
 /** How high each stands against her, hers 1. */
-export const TALL: Readonly<Record<string, number>> = {"hero":1,"cast":1,"watchman":0.95,"trapjaw":0.8,"corpse-carrier":0.95,"bombardier":0.7,"sexton":0.72,"sexton-hen":0.62,"grub":0.35,"ked":0.36,"pismire":0.45,"snail-hunter":0.7,"squire":0.98,"antlion":1.05,"slater":0.9,"annis":1.15,"stag":1.4,"wallfish":1.75,"hornet":1.25};
+export const TALL: Readonly<Record<string, number>> = {"hero":1,"cast":1,"watchman":0.95,"trapjaw":0.8,"corpse-carrier":0.95,"bombardier":0.7,"sexton":0.72,"sexton-hen":0.62,"grub":0.35,"ked":0.36,"pismire":0.45,"snail-hunter":0.7,"squire":0.98,"antlion":1.05,"slater":0.9,"annis":1.15,"stag":1.4,"wallfish":1.75,"hornet":1.25,"victuallers-man":1,"sabre-wasp":0.95,"chinch":0.45,"dubber":0.8,"spitter":0.95,"long-legs":1.25,"blackbeetle":0.7,"chucker-out":1.2,"earwig":1,"earwig-young":0.3,"thumb-splitter":1.3,"queue-1":1.3,"queue-2":1.15,"queue-3":1,"queue-4":0.85,"death-watch":1.4,"number-nine":1.5,"robber":1.8,"victualler":1.6,"vinegaroon":1.1,"seam-louse":0.6,"courser":0.9,"doorhead":1.2,"master-gunner":1,"barber-surgeon":1.4,"taster":0.8,"headsman":1.5,"petitioner":0.6,"sir-aubrey":1.2,"bet-hannaway":0.9,"kings-leg":3,"kings-tongue":1.8,"dowager-1":1.2,"dowager-2":1.8,"king-at-nineteen":3,"loy-king":3,"loy-her":1.1,"loy-open":0.8,"loy":0.55};

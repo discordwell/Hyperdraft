@@ -20,5 +20,13 @@
  "foe/loy-running": {"as": "foe/loy-open/rest"},
  "foe/loy-running/rest": {"as": "foe/loy-open/rest"},
  "foe/loy-sitting": {"as": "foe/loy/rest"},
- "foe/loy-sitting/rest": {"as": "foe/loy/rest"}
+ "foe/loy-sitting/rest": {"as": "foe/loy/rest"},
+ "foe/chinch-full": {"as": "foe/chinch/full"},
+ "foe/chinch-full/rest": {"as": "foe/chinch/full"},
+ "foe/blackbeetle-headless": {"as": "foe/blackbeetle/headless"},
+ "foe/blackbeetle-headless/rest": {"as": "foe/blackbeetle/headless"},
+ "foe/number-nine-shut": {"as": "foe/number-nine/shut"},
+ "foe/number-nine-shut/rest": {"as": "foe/number-nine/shut"},
+ "foe/doorhead-open": {"as": "foe/doorhead/open"},
+ "foe/doorhead-open/rest": {"as": "foe/doorhead/open"}
 }

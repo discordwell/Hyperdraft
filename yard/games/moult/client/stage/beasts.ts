@@ -19,8 +19,8 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     holds: { charge: "open", back: "back" },
     moves: {
       shove: rush({ draw: { x: -0.1, sy: 0.93, lean: -0.05 }, hit: { lean: 0.12, sy: 0.97, rear: -0.05 }, poses: ["rest", "rest"], force: 0.5 }),
-      wings: quiet({ wind: 420, poses: ["rest", "open"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 }, sounds: ["wings.up", null] }),
-      charge: rush({ wind: 430, wait: 60, go: 300, stop: 170, stay: 60, back: 420, step: 1.15, leap: 0.3, draw: { x: -0.2, sy: 0.88, rear: -0.06, shake: 0.012 }, hit: { rot: 0.16, lean: 0.06, rear: -0.08 }, poses: ["open", "charge"], at: 0.55, force: 1, sounds: ["wings.go", "blow.body"] }),
+      wings: quiet({ wind: 420, poses: ["rest", "open"], draw: { sy: 0.9, rear: 0.05 }, hit: { sy: 1.03, rear: 0.03 } }),
+      charge: rush({ wind: 430, wait: 60, go: 300, stop: 170, stay: 60, back: 420, step: 1.15, leap: 0.3, draw: { x: -0.2, sy: 0.88, rear: -0.06, shake: 0.012 }, hit: { rot: 0.16, lean: 0.06, rear: -0.08 }, poses: ["open", "charge"], at: 0.55, force: 1 }),
       back: quiet({ wind: 300, poses: ["back", "back"], draw: { shake: 0.014 }, hit: { shake: 0.01 } }),
       lunge: rush({ wind: 90, wait: 0, go: 150, step: 1.1, hit: { rot: 0.08, lean: 0.1 }, poses: ["rest", "rest"], force: 0.55 }),
     },
@@ -30,7 +30,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [2600, 0.008], heavy: 1.2, hurt: { x: -0.1, shake: 0.03, rear: 0.03 }, falls: { ...crumple, to: { rot: 0.32, sy: 0.8, y: -0.02 }, lands: 0.4 },
     holds: { stings: "shut", spent: "shut" },
     moves: {
-      jaws: bite({ wind: 0, wait: 0, go: 24, stop: 60, stay: 0, back: 420, step: 1, draw: {}, hit: { reach: 0.04 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6, sounds: [null, "jaws.go"] }),
+      jaws: bite({ wind: 0, wait: 0, go: 24, stop: 60, stay: 0, back: 420, step: 1, draw: {}, hit: { reach: 0.04 }, poses: ["rest", "shut"], mark: "crush", at: 0.4, force: 0.6 }),
       stings: point({ wind: 220, wait: 60, go: 90, draw: { bend: 0.12, sy: 0.92 }, hit: { bend: 0.2, reach: 0.04, sy: 0.96 }, poses: ["shut", "sting"], at: 0.3, force: 0.3 }),
       spent: quiet({ poses: ["shut", "shut"] }),
     },
@@ -40,7 +40,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [4200, 0.01], heavy: 0.9, hurt: { x: -0.06, bend: -0.1, sy: 0.95 }, sheds: "bodies",
     moves: {
       stab: point({ wind: 300, wait: 170, go: 55, draw: { x: 0.12, sy: 0.93, rear: -0.04 }, hit: { reach: 0.16, rear: 0.06 }, poses: ["rest", "stab"], at: 0.45, force: 0.45 }),
-      sticks: quiet({ wind: 420, stay: 260, draw: { bend: -0.16, sy: 0.93, shake: 0.01 }, hit: { bend: -0.1, sy: 0.96 }, poses: ["rest", "rest"], sounds: ["glue", null] }),
+      sticks: quiet({ wind: 420, stay: 260, draw: { bend: -0.16, sy: 0.93, shake: 0.01 }, hit: { bend: -0.1, sy: 0.96 }, poses: ["rest", "rest"] }),
       lunge: point({ wind: 60, wait: 0, go: 150, step: 1.05, draw: {}, hit: { lean: 0.12, reach: 0.12, rot: 0.06 }, poses: ["rest", "stab"], force: 0.5 }),
     },
   },
@@ -48,7 +48,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   bombardier: {
     ...PLAIN, breath: [3000, 0.014], hurt: { x: -0.2, rot: -0.05, rear: -0.03 },
     moves: {
-      spray: point({ wind: 260, wait: 160, go: 170, stop: 60, stay: 260, back: 260, step: 0, draw: { sy: 0.9, sx: 1.05, bend: 0.05 }, hit: { sy: 0.93, x: -0.05, shake: 0.03 }, poses: ["rest", "spray"], mark: "splash", at: 0.5, force: 0.5, flies: "spray", sounds: ["spray.mix", "spray"] }),
+      spray: point({ wind: 260, wait: 160, go: 170, stop: 60, stay: 260, back: 260, step: 0, draw: { sy: 0.9, sx: 1.05, bend: 0.05 }, hit: { sy: 0.93, x: -0.05, shake: 0.03 }, poses: ["rest", "spray"], mark: "splash", at: 0.5, force: 0.5, flies: "spray" }),
       refills: quiet({ wind: 460, stay: 200, draw: { sy: 0.84, sx: 1.06 }, hit: { sy: 0.87, sx: 1.05, shake: 0.006 }, poses: ["rest", "rest"] }),
       lunge: rush({ wind: 80, wait: 0, go: 120, hit: { rot: -0.1, lean: 0.1 }, poses: ["rest", "rest"], at: 0.3, force: 0.4 }),
     },
@@ -58,31 +58,31 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3300, 0.013], heavy: 0.95, hurt: { x: -0.12, y: 0.025, rot: -0.13, rear: 0.07 }, falls: { ...over, to: { rot: -1.7, about: 1, y: -0.1 } },
     moves: {
       bite: bite({ go: 120, draw: { x: -0.08, sy: 0.9, rear: -0.04 }, hit: { reach: 0.08, rear: 0.09, rot: 0.03 }, poses: ["rest", "bite"], at: 0.3 }),
-      digs: quiet({ wind: 420, stay: 200, draw: { sink: 0.1, rear: -0.1, rot: 0.07, shake: 0.01 }, hit: { sink: 0.14, rear: -0.1, rot: 0.08 }, poses: ["rest", "dig"], sounds: ["digs", null] }),
-      buries: quiet({ wind: 460, stay: 300, draw: { rear: -0.14, sy: 0.92 }, hit: { rear: 0.1, sy: 1.04 }, poses: ["rest", "lift"], sounds: ["digs", null] }),
+      digs: quiet({ wind: 420, stay: 200, draw: { sink: 0.1, rear: -0.1, rot: 0.07, shake: 0.01 }, hit: { sink: 0.14, rear: -0.1, rot: 0.08 }, poses: ["rest", "dig"] }),
+      buries: quiet({ wind: 460, stay: 300, draw: { rear: -0.14, sy: 0.92 }, hit: { rear: 0.1, sy: 1.04 }, poses: ["rest", "lift"] }),
       lunge: bite({ wind: 60, wait: 0, go: 130, hit: { lean: 0.12, reach: 0.1, rot: 0.06 }, poses: ["rest", "bite"], at: 0.3, force: 0.5 }),
     },
   },
-  grub: { ...PLAIN, sheds: "wet", breath: [1900, 0.03], heavy: 1.5, moves: { bite: bite({ wind: 90, wait: 0, go: 100, leap: 0.3, draw: { sy: 0.8, sx: 1.12 }, hit: { sy: 1.1, rear: 0.1 }, poses: ["rest", "rest"], at: 0.15, force: 0.15, sounds: [null, "bite.small"] }) } },
+  grub: { ...PLAIN, sheds: "wet", breath: [1900, 0.03], heavy: 1.5, moves: { bite: bite({ wind: 90, wait: 0, go: 100, leap: 0.3, draw: { sy: 0.8, sx: 1.12 }, hit: { sy: 1.1, rear: 0.1 }, poses: ["rest", "rest"], at: 0.15, force: 0.15 }) } },
   // Lands and runs sideways under the edge of a plate; hit, it slips flat and the blow skids; dead, it drops like a button.
   ked: {
     ...PLAIN, breath: [900, 0.012], heavy: 1.4, hurt: { sy: 0.7, sx: 1.12, x: -0.12 }, falls: { ms: 340, to: { sy: 0.5, sx: 1.06 }, pose: "rest", hop: 0.3, lands: 0.7, force: 0.05 }, holds: { drinks: "on" },
     moves: {
-      bite: bite({ wind: 70, wait: 30, go: 130, leap: 0.9, stay: 90, draw: { sy: 0.82 }, hit: { rot: 0.2 }, poses: ["rest", "rest"], at: 0.6, force: 0.12, sounds: [null, "bite.small"] }),
-      drinks: bite({ wind: 120, wait: 0, go: 60, step: 0, draw: { sy: 0.94 }, hit: { sy: 1.06, sx: 0.97 }, poses: ["on", "on"], at: 0.6, force: 0.1, sounds: [null, "drinks"] }),
+      bite: bite({ wind: 70, wait: 30, go: 130, leap: 0.9, stay: 90, draw: { sy: 0.82 }, hit: { rot: 0.2 }, poses: ["rest", "rest"], at: 0.6, force: 0.12 }),
+      drinks: bite({ wind: 120, wait: 0, go: 60, step: 0, draw: { sy: 0.94 }, hit: { sy: 1.06, sx: 0.97 }, poses: ["on", "on"], at: 0.6, force: 0.1 }),
     },
   },
   // Runs in, holds on, sprays the place it bit; hit, it rolls and is up at once.
   pismire: {
     ...PLAIN, breath: [1500, 0.012], heavy: 1.4, hurt: { x: -0.34, rot: -0.9, about: 1 },
-    moves: { bite: bite({ wind: 70, wait: 0, go: 120, stop: 50, stay: 170, back: 260, draw: { sy: 0.92 }, hit: { bend: 0.1, shake: 0.012 }, poses: ["rest", "bite"], at: 0.25, force: 0.18, sounds: [null, "bite.small"] }) },
+    moves: { bite: bite({ wind: 70, wait: 0, go: 120, stop: 50, stay: 170, back: 260, draw: { sy: 0.92 }, hit: { bend: 0.1, shake: 0.012 }, poses: ["rest", "bite"], at: 0.25, force: 0.18 }) },
   },
   // The body stays where it is and the face keeps coming.
   snail_hunter: {
     ...PLAIN, breath: [3000, 0.012], hurt: { x: -0.2, rear: 0.08, bend: -0.08 }, falls: { ...crumple, ms: 760, to: { rear: -0.2, rot: 0.14 }, lands: 0.4 }, holds: { reaches: "squeak" },
     moves: {
       nip: bite({ step: 0.75, hit: { reach: 0.24, rear: 0.02 }, poses: ["rest", "reach"], at: 0.45, force: 0.3 }),
-      squeaks: quiet({ wind: 320, stay: 260, draw: { rear: -0.14, x: -0.12, shake: 0.016 }, hit: { rear: -0.12, x: -0.12, shake: 0.008 }, poses: ["rest", "squeak"], sounds: ["squeak", null] }),
+      squeaks: quiet({ wind: 320, stay: 260, draw: { rear: -0.14, x: -0.12, shake: 0.016 }, hit: { rear: -0.12, x: -0.12, shake: 0.008 }, poses: ["rest", "squeak"] }),
       reaches: point({ wind: 220, wait: 200, go: 260, stop: 150, stay: 160, back: 420, step: 0.35, draw: { x: -0.05, rear: -0.1 }, hit: { reach: 0.5, rear: 0.05 }, poses: ["rest", "reach"], at: 0.62, force: 0.6 }),
       lunge: bite({ wind: 50, wait: 0, go: 110, hit: { reach: 0.16, lean: 0.08 }, poses: ["rest", "reach"], force: 0.45 }),
     },
@@ -93,7 +93,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     moves: {
       boathook: point({ wind: 260, wait: 140, go: 110, stay: 40, back: 360, step: 0.7, draw: { x: 0.05, lean: -0.06 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "poke"], at: 0.55, force: 0.3 }),
       watches: quiet({ wind: 420, stay: 200, draw: { lean: 0.08, bend: 0.08 }, hit: { lean: 0.1, bend: 0.1 }, poses: ["rest", "rest"] }),
-      swings: rush({ wind: 320, wait: 160, go: 170, stop: 130, back: 480, draw: { lean: -0.18, sy: 0.95 }, hit: { lean: 0.26, sy: 0.95, rot: 0.05 }, poses: ["dressed", "dressed-swing"], mark: "crush", force: 0.75, sounds: [null, "blow.crusher"] }),
+      swings: rush({ wind: 320, wait: 160, go: 170, stop: 130, back: 480, draw: { lean: -0.18, sy: 0.95 }, hit: { lean: 0.26, sy: 0.95, rot: 0.05 }, poses: ["dressed", "dressed-swing"], mark: "crush", force: 0.75 }),
       lunge: point({ wind: 60, wait: 0, go: 150, step: 0.9, hit: { reach: 0.12, lean: 0.16 }, poses: ["rest", "poke"], force: 0.5 }),
     },
   },
@@ -101,15 +101,15 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   antlion: {
     ...PLAIN, breath: [2800, 0.012], heavy: 0.4, hurt: { sink: 0.16, sy: 0.97 }, falls: { ms: 1300, to: { sink: 0.2, rot: -0.12 }, pose: "dead", lands: 0.5, force: 0.2, how: "sinks" },
     moves: {
-      sand: point({ wind: 260, wait: 60, go: 250, stop: 40, stay: 90, back: 360, step: 0, draw: { rear: -0.16, lean: 0.1 }, hit: { rear: 0.26, lean: -0.12 }, poses: ["rest", "sand"], mark: "splash", at: 0.6, force: 0.45, flies: "sand", sounds: [null, "sand"] }),
-      jaws: bite({ wind: 340, wait: 320, go: 60, stop: 240, stay: 260, back: 520, step: 1, draw: { sink: 0.12, rear: -0.06, shake: 0.01 }, hit: { reach: 0.14, rear: 0.05 }, poses: ["rest", "snap"], mark: "crush", at: 0.4, force: 1, sounds: ["sand.slides", "jaws.great"] }),
+      sand: point({ wind: 260, wait: 60, go: 250, stop: 40, stay: 90, back: 360, step: 0, draw: { rear: -0.16, lean: 0.1 }, hit: { rear: 0.26, lean: -0.12 }, poses: ["rest", "sand"], mark: "splash", at: 0.6, force: 0.45, flies: "sand" }),
+      jaws: bite({ wind: 340, wait: 320, go: 60, stop: 240, stay: 260, back: 520, step: 1, draw: { sink: 0.12, rear: -0.06, shake: 0.01 }, hit: { reach: 0.14, rear: 0.05 }, poses: ["rest", "snap"], mark: "crush", at: 0.4, force: 1 }),
     },
   },
   // Does not strike: only walks forward and keeps walking. Hit, the plates close up with a clack.
   slater: {
     ...PLAIN, breath: [4600, 0.008], heavy: 0.35, hurt: { sy: 0.93, sx: 0.97 }, falls: { ...crumple, ms: 900, to: { bend: 0.3, sy: 0.92, rot: -0.12 }, lands: 0.6 }, sheds: "chips",
     moves: {
-      grows: quiet({ wind: 520, draw: { sy: 0.92 }, hit: { sy: 1.05 }, poses: ["rest", "rest"], sounds: ["shell.on", null] }),
+      grows: quiet({ wind: 520, draw: { sy: 0.92 }, hit: { sy: 1.05 }, poses: ["rest", "rest"] }),
       leans: rush({ wind: 260, wait: 0, go: 420, stop: 160, stay: 200, back: 520, step: 1.25, draw: { rear: 0.04 }, hit: { rear: 0.1, x: 0.05 }, poses: ["rest", "lean"], mark: "press", at: 0.4, force: 0.75 }),
       back: rush({ wind: 300, wait: 60, go: 360, stop: 120, step: 1.2, draw: { bend: -0.1, shake: 0.02 }, hit: { rear: 0.08 }, poses: ["rest", "lean"], mark: "press", force: 0.6 }),
       front: rush({ wind: 300, wait: 60, go: 360, stop: 120, step: 1.2, draw: { bend: 0.1, shake: 0.02 }, hit: { rear: 0.08 }, poses: ["rest", "lean"], mark: "press", force: 0.6 }),
@@ -120,14 +120,14 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   annis: {
     ...PLAIN, breath: [3800, 0.012], heavy: 0.6, hurt: { x: -0.06, bend: -0.06, rot: -0.05 }, falls: { ms: 1500, reels: { x: -0.12, lean: -0.16, rot: -0.06, sy: 0.98 }, to: { x: -0.06, sy: 0.72, bend: 0.2, lean: 0.12 }, pose: "done", lands: 0.6, force: 0.7, how: "sits", stays: true },
     moves: {
-      crusher: rush({ wind: 300, wait: 160, go: 90, stop: 130, draw: { lean: -0.14, sy: 0.95 }, hit: { lean: 0.22, sy: 0.95 }, poses: ["windup", "crush"], mark: "crush", force: 0.7, sounds: ["crusher.opens", "blow.crusher"] }),
-      wedge: point({ wind: 240, wait: 120, go: 80, draw: { lean: -0.08 }, hit: { lean: 0.14, reach: 0.08 }, poses: ["windup", "cut"], force: 0.5, sounds: [null, "wedge"] }),
-      mallet: rush({ wind: 460, wait: 340, go: 80, stop: 220, stay: 180, back: 560, draw: { lean: -0.26, sy: 1.03, bend: -0.12 }, hit: { lean: 0.34, sy: 0.88, sx: 1.08 }, poses: ["windup", "crush"], mark: "crush", at: 0.7, force: 1, sounds: ["crusher.opens", "blow.crusher"] }),
+      crusher: rush({ wind: 300, wait: 160, go: 90, stop: 130, draw: { lean: -0.14, sy: 0.95 }, hit: { lean: 0.22, sy: 0.95 }, poses: ["windup", "crush"], mark: "crush", force: 0.7 }),
+      wedge: point({ wind: 240, wait: 120, go: 80, draw: { lean: -0.08 }, hit: { lean: 0.14, reach: 0.08 }, poses: ["windup", "cut"], force: 0.5 }),
+      mallet: rush({ wind: 460, wait: 340, go: 80, stop: 220, stay: 180, back: 560, draw: { lean: -0.26, sy: 1.03, bend: -0.12 }, hit: { lean: 0.34, sy: 0.88, sx: 1.08 }, poses: ["windup", "crush"], mark: "crush", at: 0.7, force: 1 }),
       pulls: point({ wind: 200, wait: 60, go: 90, stop: 160, stay: 40, back: 360, hit: { lean: 0.12, reach: 0.06 }, poses: ["rest", "cut"], mark: "rake", force: 0.4 }),
-      cutter: point({ wind: 150, wait: 40, go: 60, stop: 45, stay: 40, draw: { lean: -0.05 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "cut"], mark: "snip", force: 0.35, sounds: [null, "blow.cut"] }),
-      cutter2: point({ wind: 170, wait: 60, go: 55, stop: 45, stay: 40, draw: { lean: -0.05 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "cut"], mark: "snip", force: 0.4, sounds: [null, "blow.cut"] }),
+      cutter: point({ wind: 150, wait: 40, go: 60, stop: 45, stay: 40, draw: { lean: -0.05 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "cut"], mark: "snip", force: 0.35 }),
+      cutter2: point({ wind: 170, wait: 60, go: 55, stop: 45, stay: 40, draw: { lean: -0.05 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "cut"], mark: "snip", force: 0.4 }),
       waits: quiet({ wind: 460, draw: { lean: -0.06, sy: 1.02 }, hit: { lean: -0.05, sy: 1.02 }, poses: ["rest", "rest"] }),
-      kicks: rush({ wind: 180, wait: 40, go: 90, draw: { lean: 0.05, sy: 0.94 }, hit: { lean: -0.16, reach: 0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.12, force: 0.7, sounds: [null, "blow.kick"] }),
+      kicks: rush({ wind: 180, wait: 40, go: 90, draw: { lean: 0.05, sy: 0.94 }, hit: { lean: -0.16, reach: 0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.12, force: 0.7 }),
     },
   },
   // Slow, square, everything from the back legs; hit, he does not move, and a chip flies off.
@@ -137,7 +137,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     moves: {
       shoulders: rush({ wind: 380, wait: 120, go: 230, stop: 150, stay: 90, back: 560, step: 1.05, draw: { x: -0.07, sy: 0.96, rear: -0.03 }, hit: { x: 0.02, rot: 0.05, rear: -0.06 }, poses: ["rest", "rest"], force: 0.85 }),
       under: quiet({ wind: 640, stay: 300, draw: { rear: -0.24, x: 0.05 }, hit: { rear: -0.28, x: 0.12, sy: 0.96 }, poses: ["rest", "low"] }),
-      throws: rush({ wind: 260, wait: 200, go: 130, stop: 120, stay: 420, back: 620, step: 1.1, draw: { rear: -0.3, sy: 0.92 }, hit: { rear: 0.34, rot: -0.2, sy: 1.05 }, poses: ["low", "throw"], mark: "shove", at: 0.1, force: 1, sounds: [null, "stag.throws"] }),
+      throws: rush({ wind: 260, wait: 200, go: 130, stop: 120, stay: 420, back: 620, step: 1.1, draw: { rear: -0.3, sy: 0.92 }, hit: { rear: 0.34, rot: -0.2, sy: 1.05 }, poses: ["low", "throw"], mark: "shove", at: 0.1, force: 1 }),
       lands: rush({ wind: 300, wait: 60, go: 260, stop: 180, stay: 120, back: 620, step: 1.15, leap: 0.5, draw: { sy: 0.88, sx: 1.04 }, hit: { rot: 0.16, rear: -0.1 }, poses: ["rest", "land"], mark: "press", at: 0.7, force: 1 }),
       lunge: rush({ wind: 150, wait: 0, go: 190, stop: 130, step: 1.1, hit: { rear: 0.12, rot: 0.04 }, poses: ["rest", "throw"], mark: "rake", force: 0.85 }),
     },
@@ -146,9 +146,9 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   wallfish: {
     ...PLAIN, breath: [6200, 0.016], sheds: "wet", heavy: 0.15, hurt: { reach: -0.05, sy: 0.985 }, falls: { ms: 2300, reels: { rot: 0.16, rear: 0.2, reach: -0.06 }, to: { rot: -1.35, about: 1, y: -0.12, sy: 0.96 }, pose: "dead", lands: 0.62, force: 1, how: "sinks", stays: true }, holds: { dart: "dart", shut: "shut" },
     moves: {
-      rasps: rush({ wind: 520, wait: 120, go: 220, stop: 120, stay: 300, back: 640, step: 0.95, draw: { rear: 0.16 }, hit: { rear: -0.1, reach: 0.12 }, poses: ["rear", "rest"], mark: "rake", force: 0.6, sounds: [null, "rasp"] }),
+      rasps: rush({ wind: 520, wait: 120, go: 220, stop: 120, stay: 300, back: 640, step: 0.95, draw: { rear: 0.16 }, hit: { rear: -0.1, reach: 0.12 }, poses: ["rear", "rest"], mark: "rake", force: 0.6 }),
       draws: quiet({ wind: 640, draw: { reach: -0.08, rear: 0.06 }, hit: { reach: -0.1, rear: 0.07 }, poses: ["rest", "rest"] }),
-      dart: point({ wind: 200, wait: 260, go: 40, stop: 160, stay: 0, back: 160, step: 0.5, draw: { reach: -0.1 }, hit: { reach: 0.06 }, poses: ["rest", "dart"], at: 0.55, force: 0.9, flies: "dart", sounds: [null, "dart"] }),
+      dart: point({ wind: 200, wait: 260, go: 40, stop: 160, stay: 0, back: 160, step: 0.5, draw: { reach: -0.1 }, hit: { reach: 0.06 }, poses: ["rest", "dart"], at: 0.55, force: 0.9, flies: "dart" }),
       rolls: rush({ wind: 420, wait: 60, go: 460, stop: 200, stay: 200, back: 800, step: 1.2, draw: { rear: 0.1 }, hit: { rot: 0.16 }, poses: ["rear", "rest"], mark: "press", at: 0.6, force: 1 }),
       shut: quiet({ wind: 300, poses: ["shut", "shut"] }),
       out: quiet({ wind: 460, poses: ["shut", "rest"], draw: { shake: 0.01 }, hit: { reach: 0.06 } }),

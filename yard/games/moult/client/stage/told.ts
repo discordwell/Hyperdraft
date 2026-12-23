@@ -44,7 +44,7 @@ export function readMove(word: string): Move | null {
 export const moveBlow = (m: Move): Blow => moveOf(m.foe, m.move, m.hits, m.most);
 export const cardWord = (card: string): string => `blow:${card}`;
 
-/** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing (CUES.md). */
+/** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
 export const MOULT = {
   first: { splits: 380, out: 560, round: 1180, home: 1540, holds: 1240 },
   again: { splits: 120, out: 170, round: 380, home: 560, holds: 380 },

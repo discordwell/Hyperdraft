@@ -9,18 +9,18 @@ export const make = (b: Blow) => (more: Partial<Blow> = {}): Blow => ({ ...b, ..
 export const rush = make({
   wind: 200, wait: 70, go: 130, stop: 90, stay: 50, back: 340, step: 1.08, leap: 0,
   draw: { x: -0.12, lean: -0.08, sy: 0.94, sx: 1.04 }, hit: { lean: 0.08, reach: 0.06, sx: 1.04 },
-  poses: ["wind", "strike"], mark: "shove", at: 0.45, force: 0.55, sounds: [null, "blow.body"],
+  poses: ["wind", "strike"], mark: "shove", at: 0.45, force: 0.55,
 });
 export const bite = make({
   wind: 130, wait: 40, go: 90, stop: 70, stay: 70, back: 300, step: 1, leap: 0,
   draw: { x: -0.07, sy: 0.95, rear: 0.05 }, hit: { reach: 0.1, rear: -0.04, lean: 0.05 },
-  poses: ["wind", "bite"], mark: "bite", at: 0.4, force: 0.4, sounds: [null, "bite"],
+  poses: ["wind", "bite"], mark: "bite", at: 0.4, force: 0.4,
 });
 /** One point, straight. */
 export const point = make({
   wind: 190, wait: 90, go: 60, stop: 90, stay: 60, back: 280, step: 0.95, leap: 0,
   draw: { x: -0.08, lean: -0.05, bend: -0.05 }, hit: { reach: 0.2, lean: 0.06 },
-  poses: ["wind", "strike"], mark: "stab", at: 0.5, force: 0.45, sounds: [null, "stab"],
+  poses: ["wind", "strike"], mark: "stab", at: 0.5, force: 0.45,
 });
 /** Something it does that strikes nobody. */
 export const quiet = make({
