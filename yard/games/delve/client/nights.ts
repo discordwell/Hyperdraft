@@ -55,7 +55,7 @@ export function nightBeats(cue: Cue<DelveEvent>, level: MotionLevel | undefined)
       return [heard("night.burn", 0, e === burned[0] ? 0 : -5), hold(e === burned.at(-1) ? NIGHT.burn.after : NIGHT.burn.next)];
     }
     case "day":
-      return [{ beat: "pace", rate: 1 }, { beat: "cut" }];
+      return [{ beat: "pace", rate: 1 }, { beat: "cut" }, heard("day.dawn", 0)];
     default:
       return null;
   }

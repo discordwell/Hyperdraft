@@ -89,7 +89,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   relic: ["keepsake.take"],
   triggered: ["keepsake.wake"],
   piece: ["kit.take"],
-  day: ["day.dawn"],
+  // A morning is heard where it is seen to come, after a night at the bunk (client/nights.ts). Any other stop left is heard
+  // as its page goes, and a fight that a day opens on as the fight.
+  day: "silent",
   actStarted: ["act.deeper"],
   // The act's closing picture plays over its bed, and the next act's start is heard.
   actEnded: "silent",
