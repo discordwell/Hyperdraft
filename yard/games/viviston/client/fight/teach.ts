@@ -76,7 +76,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
   say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
-  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
+  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first two acts wait a turn.");
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
   say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");

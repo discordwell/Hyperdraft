@@ -728,6 +728,18 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(ask(t).caught(t.foes[0]!)).toBe(true);
     expect(end(t).foes.map((f) => f.kind)).toEqual(Array.from({ length: numberOf("loft", "rest") }, () => "pigeon"));
   },
+  usualChannels: () => {
+    const s = board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4"], foes: ["usualChannels"], crates: 3, on: { a0: "c0", a1: "c1" }, turn: 3 }), of = (t: ReturnType<typeof board>, id: string) => t.arms.find((a) => a.id === id);
+    const put = press(s, "put:c0:3", "drop:a1", "grab:a2:c2");
+    expect([of(put, "a0")?.waits, of(put, "a2")?.waits, of(end(put), "a2")?.on]).toEqual([null, "grab:a2:c2", "c2"]);
+    expect(["grab:a2:f1", "grab:a2:c1"].some((key) => allowed(put, key))).toBe(false);
+    // What is gone by then is lost to it.
+    const late = press(board({ hand: ["palm:4", "bootScraper", "palm"], foes: ["usualChannels", { kind: "picket", hull: 2 }], turn: 2 }), "grab:a0:f2", "strike:a1:f2");
+    expect([late.foes.length, end(late).arms.some((a) => a.on === "f2")]).toEqual([1, false]);
+    // Caught in the middle of a turn: what waits goes on waiting, and nothing more is put off.
+    const mid = press(board({ hand: ["palm:4", "palm:4", "palm:4", "palm:20", "palm:4"], foes: ["usualChannels"], crates: 2, turn: 3 }), "grab:a0:c0", "grab:a1:f1", "grab:a3:f1", "grab:a4:c1");
+    expect([ask(mid).caught(mid.foes[0]!), ...["a0", "a4"].map((id) => of(mid, id)?.waits ?? null)]).toEqual([true, "grab:a0:c0", null]);
+  },
   monitor: () => {
     const on = (turn: number, grip: number) => end(board({ hand: [`palm:${grip}`], foes: ["monitor"], turn, on: { a0: "f1" } })), every = numberOf("monitor", "every");
     expect([on(every, 1).lights, on(every, 20).lights, on(every, 90).lights, on(every, 20).foes[0]?.acts[0]]).toEqual([39, 39, 40, { t: "load", in: every - 1, always: true }]);

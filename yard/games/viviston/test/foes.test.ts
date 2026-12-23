@@ -179,6 +179,34 @@ describe("a Tagalong", () => {
 });
 
 // The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
+// It took 2 blood and ended no run: one act came late, and one could always wait (2026-12-23).
+describe("until The Harrow is caught, our first two acts of a turn come with the next, and three once it is half gone", () => {
+  const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
+  const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
+  const waits = (s: State): readonly boolean[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.waits != null);
+  it("those we ask for first wait, whatever they are, and the next is done at once", () => {
+    const s = press(at(), "grab:a0:f1", "grab:a1:w1", "grab:a2:c0", "grab:a3:c1");
+    expect([on(s), waits(s)]).toEqual([[null, null, "c0", "c1", null], [true, true, false, false, false]]);
+    const next = end(s);
+    expect([on(next).slice(0, 2), waits(next).slice(0, 2)]).toEqual([["f1", "w1"], [false, false]]);
+    // Done as this turn begins, they are none of its two.
+    expect(waits(press(next, "move:a0:c2", "move:a1:f1", "move:a2:w1")).slice(0, 3)).toEqual([true, true, false]);
+  });
+  it("half gone, it puts off one more", () => {
+    const s = at(), worn = { ...s, foes: s.foes.map((f) => ({ ...f, hull: f.max / 2 })) };
+    expect(waits(press(worn, "grab:a0:f1", "grab:a1:w1", "grab:a2:c0", "grab:a3:c1"))).toEqual([true, true, true, false, false]);
+  });
+  it("letting go and hits count for none, and are done at once", () => {
+    const s = at({ hand: ["palm:4", "bootScraper", "palm:4", "palm:4", "palm:4"], on: { a0: "c0" } }), after = press(s, "drop:a0", "strike:a1:f1", "grab:a2:f1", "grab:a3:f1", "grab:a4:f1");
+    expect([after.foes[0]!.hull < 50, waits(after)]).toEqual([true, [false, false, true, true, false]]);
+  });
+  it("from the third turn on enough hands on it end that, and what comes late in the second brings them there", () => {
+    const s = press(at(), "grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "grab:a3:f1"), third = end(s), free = third.arms.filter((a) => a.on === null);
+    expect([third.turn, ask(third).caught(third.foes[0]!)]).toEqual([3, true]);
+    expect(press(third, `grab:${free[0]!.id}:c1`).arms.some((a) => a.waits !== null)).toBe(false);
+  });
+});
+
 describe("the Successor takes the wreck of another ship that breaks", () => {
   const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, {}], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 });
   const wrecks = (s: State): readonly string[] => s.things.filter((x) => x.kind === "wreck").map((x) => String(x.of));
