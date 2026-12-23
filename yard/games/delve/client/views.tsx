@@ -58,7 +58,7 @@ import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsO
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
-import { BestWork, DEALS_H, DigPicture, DigSpots, clearOf, digRoom, dugOf, useDigFrame } from "./lastdig.tsx";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { ACTS } from "./skin/lastdig.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
@@ -1073,7 +1073,7 @@ function Ending(props: Props) {
     </div>
   );
   const heading = (words: string, style: CSSProperties = {}) => (
-    <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", ...style }}>
+    <h1 className="display" style={{ margin: 0, fontSize: phone ? 26 : "var(--fs-title)", textAlign: "center", ...style }}>
       {words}
     </h1>
   );
@@ -1093,19 +1093,23 @@ function Ending(props: Props) {
         </div>
       </Page>
     );
+  // How it ended stands on one line, beside what the sky has to its right.
+  const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
+  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
+  const large = Math.min(phone ? (offer ? 19 : 26) : offer ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
   const words = (
-    <div data-region="ending-words" className="row" style={{ gap: phone ? 16 : 44, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
+    <div data-region="ending-words" className="row" style={{ gap, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       <div className="col" style={{ alignItems: "center", gap: phone ? 2 : 8 }}>
-        {heading(won ? ENDING.won : ENDING.lost, { fontSize: phone ? "var(--fs-lg)" : offer ? 36 : "var(--fs-title)" })}
+        {heading(ended, { fontSize: large, whiteSpace: "nowrap", ...(phone ? { lineHeight: 1.2 } : {}) })}
         <div className="row" style={{ gap: 20, alignItems: "center", justifyContent: "center" }}>
           <EndLine style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }} />
           {!phone && <LastRuns />}
         </div>
       </div>
       <BestWork o={o} size={phone ? 30 : 44} />
-      {won && !(offer && phone) && <RunDeal />}
+      {dealt && <RunDeal />}
     </div>
   );
   // The King's next wagers, after a win on Hard.
@@ -1124,14 +1128,14 @@ function Ending(props: Props) {
         </div>
       </Page>
     );
-  const rock = room.foot - (offer ? DEALS_H[form] : 0);
+  const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
     <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
       <div {...ending} style={{ position: "absolute", inset: 0 }}>
         <DigPicture dug={dug} {...measure} />
-        <div style={{ position: "absolute", left: clearOf(measure), right: "8%", top: 0, height: room.sky * (phone ? 0.8 : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock - (phone ? 4 : 8), height: DEALS_H[form] })}
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: rock - (phone ? 4 : 8), display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (offer ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
+        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
         <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>

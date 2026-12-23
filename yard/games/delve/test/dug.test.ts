@@ -9,6 +9,7 @@ import type { Game, GameState, Json } from "../../../packages/core/src/index.ts"
 import { cloneState, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import type { Dig } from "../mechanics/course/dug.ts";
 import { digOf } from "../mechanics/course/dug.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -124,9 +125,12 @@ describe("a run begun before the way was kept", () => {
     const bot = makeBot(quick, { bot: "t2", t2: { beam: 2, maxNodes: 6 } });
     let s = older(run[from]!);
     for (let i = 0; i < 4000 && s.screen.screen !== "over"; i++) s = press(s, bot.decide(observe(quick, s), publicModel(quick, s)).key);
-    const seen = digOf(quick, s.run);
-    expect(seen.stops.map((x) => [x.act, x.row])).toEqual(dig.stops.map((x) => [x.act, x.row]));
+    const seen = digOf(quick, s.run), of = (d: Dig, act: number) => d.stops.filter((x) => x.act === act);
+    for (const act of [2, 3]) expect(of(seen, act).map((x) => [x.row, x.kind])).toEqual(of(dig, act).map((x) => [x.row, x.kind]));
     expect(seen.stops.at(-1)!.came).toBeGreaterThan(0);
+    // Of the act before, all but the trader's stops, each on a row of its own.
+    expect(of(seen, 1)).toHaveLength(of(dig, 1).filter((x) => x.kind !== "door").length);
+    expect(new Set(of(seen, 1).map((x) => x.row)).size).toBe(of(seen, 1).length);
   });
 
   it("shows the fights it has won and the map it stands on, and no health it was not told", () => {

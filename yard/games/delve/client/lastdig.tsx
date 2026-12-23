@@ -87,10 +87,11 @@ export function hollowWords(o: DelveObs, s: DugStop): TipWords {
 /** The page under the bar, in design px: how much of its top is sky, for the words, and of its foot closed rock, for the ways on. */
 export type DigRoom = Size & { readonly sky: number; readonly foot: number };
 
-/** The deals under a won run on Hard, how tall they are laid. */
-export const DEALS_H = { desk: 250, phone: 140 } as const;
+/** The deals under a won run on Hard, how tall they are laid, and the rock left over them for the last gallery's floor. */
+export const DEALS_H = { desk: 276, phone: 140 } as const;
+const OVER_DEALS = { desk: 26, phone: 14 } as const;
 /** The ways on, in one row on the rock. */
-const WAYS_H = { desk: 84, phone: PHONE.tap + 10 } as const;
+export const WAYS_H = { desk: 84, phone: PHONE.tap + 10 } as const;
 /** Less than this for each act's ground, and the page has the house alone (a phone 300 px high with the deals laid out). */
 const LEAST = 26;
 
@@ -99,8 +100,8 @@ const LEAST = 26;
  * ended in its first act, the most common of all, has more sky and one tall gallery.
  */
 export function digRoom({ w, h }: Size, form: Form, reached: number, deals: boolean): DigRoom | null {
-  const foot = WAYS_H[form] + (deals ? DEALS_H[form] + (form === "phone" ? 8 : 16) : 0);
-  const sky = form === "phone" ? (deals ? 44 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (reached === 0 ? 0.26 : 0.2));
+  const foot = WAYS_H[form] + (deals ? DEALS_H[form] + OVER_DEALS[form] : 0);
+  const sky = form === "phone" ? (deals ? 50 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (reached === 0 ? 0.26 : 0.2));
   return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot };
 }
 
@@ -115,6 +116,10 @@ export function digFrame(room: DigRoom, form: Form, px: number, reached: number)
 
 /** Where the sky is clear of the house and the lamp by it, from the page's left, in design px (skin/lastdig.ts stands them by the sky's height). */
 export const clearOf = ({ frame, cell }: ReturnType<typeof digFrame>): number => (frame.w * 0.04 + 12 + 66 * Math.max(1, Math.round(frame.sky / 48))) * cell;
+
+/** The largest size, in px, at which `words` stand on one line in so much room: the display face's capitals are this wide at most. */
+const CAPITAL = 0.66;
+export const oneLine = (words: string, room: number): number => Math.floor(room / (words.length * CAPITAL));
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
 

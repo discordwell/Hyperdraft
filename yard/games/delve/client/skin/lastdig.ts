@@ -218,7 +218,7 @@ function waiting(r: Raster, f: Frame, s: Seat, o: Shut) {
 
 /** Her health along the way, under its floors and beside its ladders: a groove as wide as her most, and in it what she had. */
 function health(r: Raster, f: Frame, dug: Dug, seats: readonly Seat[], top: number) {
-  const most = 7, half = 3, gap = 4;
+  const low = bandOf(f, 0).high < 48, most = low ? 5 : 7, half = most >> 1, gap = low ? 3 : 4;
   const beside = (act: number): number => {
     const s = seatOf(f, act, 0);
     return goesRight(act) ? s.x - gap - half : s.x + s.w + gap + half;
@@ -269,7 +269,7 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
   // The sky: morning over a house that stands, night over one the miners got past.
   r.fill(0, 0, w, h, dug.won ? RUN.sky : GROUND.fell.sky);
   if (!dug.won) for (let i = 0; i < w / 9; i++) r.fill(noise(i, 5) % w, top + 14 + (noise(i) % Math.max(1, f.sky - 14)), 1, 1, i % 5 ? I.mist : I.moon);
-  for (let x = -12; x < w; x += 10) r.box(x, grassAt(f, x) - 20, 34, 11, 26 + (noise(x, 23) % 12), 8, dug.won ? I.hill : GROUND.fell.far, "bed", -3, x);
+  for (let x = -12; x < w; x += 10) r.box(x, grassAt(f, x) - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, f.sky / 80)), 8, dug.won ? I.hill : GROUND.fell.far, "bed", -3, x);
   yield;
   // The way down from the house, and every opening after it: into each act by a shaft, and on from stop to stop.
   const shafts: { readonly way: Seat; readonly floor: number }[] = [], ways: Seat[] = [];

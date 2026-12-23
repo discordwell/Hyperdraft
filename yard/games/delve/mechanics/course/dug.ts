@@ -167,7 +167,8 @@ const isBoss = (game: Game, id: string): boolean => enemyDef(game.content, id as
 export function digOf(game: Game, run: RunState): Dig {
   const r = (run.mech?.[COURSE] ?? null) as CourseRun | null, dug = dugIn(r);
   const kept = stopsIn(dug), now = run.map?.act ?? run.act;
-  const read = [...game.content.acts.filter((a) => a.act < now).flatMap((a) => before(game, run, a.act, kept)), ...(r?.met ?? []).map((m): DugStop => ({ act: m.act, row: rowOf(m.stop), kind: "bench", event: m.event })), ...onMap(game, run)];
+  const met = (r?.met ?? []).map((m): DugStop => ({ act: m.act, row: rowOf(m.stop), kind: "bench", event: m.event }));
+  const read = [...game.content.acts.filter((a) => a.act < now).flatMap((a) => before(game, run, a.act, [...kept, ...met])), ...met, ...onMap(game, run)];
   const stops: DugStop[] = [...kept];
   for (const s of read) {
     const at = stops.findIndex((x) => sameStop(x, s));
