@@ -14,7 +14,8 @@ import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { COIN, DEALS, TAKES_MS, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { COIN, DEALS, TAKES_MS, TRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
 import { FALLS, GREAT, STUFF, foeOf } from "./foes.ts";
 import type { SoundName } from "./table.ts";
@@ -305,6 +306,44 @@ const deals = (at: At): Ask[] => {
 
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
+/**
+ * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
+ * sound. What falls and is gone is heard as it falls.
+ */
+type Traded = { readonly sound: SoundName; readonly into?: number; readonly rate?: number; readonly gain?: number };
+const TRADED: Readonly<Record<Exclude<Told["glyph"], "gold">, { readonly pays: Traded; readonly gets: Traded }>> = {
+  health: { pays: { sound: "hurt.2", gain: -3 }, gets: { sound: "heal", into: 120 } },
+  most: { pays: { sound: "hurt.2", rate: 0.8, gain: -3 }, gets: { sound: "heal", into: 150, rate: 0.8 } },
+  shell: { pays: { sound: "shell.over", into: 45, gain: 5 }, gets: { sound: "shell.on", into: 52 } },
+  holds: { pays: { sound: "shell.over", into: 45, rate: 0.8, gain: 5 }, gets: { sound: "shell.on", into: 70, rate: 0.75 } },
+  limb: { pays: { sound: "limb.off", into: 46, gain: -4 }, gets: { sound: "shell.on", into: 52, rate: 1.2 } },
+  might: { pays: { sound: "might", rate: 0.75, gain: -3 }, gets: { sound: "might" } },
+  cast: { pays: { sound: "cast.held" }, gets: { sound: "cast.stands", into: 80 } },
+  cracked: { pays: { sound: "mark.cracked" }, gets: { sound: "mark.cracked" } },
+  leaking: { pays: { sound: "mark.leaking", into: 122 }, gets: { sound: "mark.leaking", into: 122 } },
+  upgrade: { pays: { sound: "card.better", into: 370 }, gets: { sound: "card.better", into: 370 } },
+  remove: { pays: { sound: "card.gone", into: TRADES.pays - 40 }, gets: { sound: "card.gone", into: TRADES.gets - 40 } },
+  card: { pays: { sound: "card.gone", into: TRADES.pays - 40 }, gets: { sound: "card.gain", into: 152 } },
+  relic: { pays: { sound: "relic", into: 174, rate: 0.85 }, gets: { sound: "relic", into: 174 } },
+  jar: { pays: { sound: "jar.opens" }, gets: { sound: "jar.kept" } },
+};
+/** What her answer just did, while its page is still held; null anywhere else. */
+const tradeIn = (day: Block<GameEvent> | null, at: At): CameAt | null => (day?.label !== "mech" || at.level === "off" || died(at) ? null : ((at.obs as { readonly came?: CameAt | null } | null)?.came ?? null));
+function traded({ pays, gets }: CameAt): Ask[] {
+  const one = (x: Told, side: "pays" | "gets", there: number): Ask[] => {
+    if (x.glyph === "gold") {
+      const n = x.n ?? 0, sound = side === "pays" ? "gold.paid" : "gold.coin";
+      return n <= 0 ? [] : [{ sound, after: there }, ...(n > 36 ? [{ sound: "gold.handful", after: there + 20, gain: side === "pays" ? -4 : 0 } as const] : n > 12 ? [{ sound, after: there + 55, rate: 1.15, gain: -1 } as const] : [])];
+    }
+    // There was nothing of the kind to take or give.
+    if (["upgrade", "remove", "card", "relic", "jar"].includes(x.glyph) && x.card === undefined && x.cards === undefined && x.relic === undefined && x.jar === undefined) return [];
+    // A card that is no good goes into her deck, whichever side it stands on.
+    const { sound, into = 0, rate = 1, gain = 0 }: Traded = x.glyph === "card" && x.card !== undefined && isJunk(x.card.id) ? { sound: "card.bad", into: 148 } : TRADED[x.glyph][side];
+    return [{ sound, after: Math.max(0, Math.round(there - into / rate)), rate, gain }];
+  };
+  const paid = pays.length > 0 ? TRADES.pays : 0;
+  return [...pays.flatMap((x) => one(x, "pays", TRADES.pays)), ...gets.flatMap((x) => one(x, "gets", paid + TRADES.gets))];
+}
 /** At a rest: what a night does, up to the next day. */
 const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
 
@@ -402,7 +441,7 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
-    if (gone(e, cue.within, at)) return [];
+    if (gone(e, cue.within, at) || tradeIn(inside(cue.within, "day"), at) !== null) return [];
     const ends = seen.some((b) => b.beat === "own" && b.move === "dies"), told = ofEvent(e, cue.within, at);
     // The blow that ends her is the worst there is, however little she had left.
     const dries: readonly Ask[] = seen.some((b) => b.beat === "own" && b.move === "hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : [];
@@ -410,7 +449,11 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
   }
-  if (cue.t !== "block" || cue.edge !== "start") return [];
+  if (cue.t !== "block") return [];
+  // From a boss's prize to the cards he leaves a leaf turns too, and they are dealt.
+  const [was, is] = [at.before?.screen, at.obs?.screen];
+  if (cue.edge === "end" && cue.block.block === "reward" && was?.view === "reward" && is?.view === "reward" && was.choice.choice !== is.choice.choice) return [{ sound: "page" }, ...deals(at)];
+  if (cue.edge !== "start") return [];
   const { block } = cue.block;
   if (block === "play") {
     // A play that waits on a choice goes on in a second block of its own; the card is laid once.
@@ -420,6 +463,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   // She walks there on the map (pages/walker.tsx), on what the act is made of. The road to an oyster ends with its page, and there it is pulled open.
   if (block === "day") {
     if (sleeps(cue.within)) return [{ sound: "sleeps", dip: 10 }];
+    const trade = tradeIn(cue.block, at);
+    if (trade !== null) return traded(trade);
     if (cue.block.label !== "travel" || at.level === "off") return [];
     const foot = footOf((at.before ?? at.obs)?.run.act);
     return [
