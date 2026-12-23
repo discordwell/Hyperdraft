@@ -1,7 +1,7 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
+import { Arrow, Painting, Thing, pic, useArrival, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
 import { LaidOn, useLaid } from './lay';
@@ -252,16 +252,19 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
   const shown = later ?? card;
   return (
-    <div className="pk-strikes">
-      <AbilityTag id={id} card={card} active />
-      {(shown.attacks ?? []).map((a, i) => {
-        const move = whose === 'you' ? table.moves.find((m) => m.id === `attack|${i}`) : undefined;
-        const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
-        const lit = !!later && ready(a) && !ready(was);
-        return move && !later ? <StrikePlate key={a.name} move={move} a={a} target={board.foe.active} by={id} />
-          : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined}><StrikeFace a={a} was={was} />{a.text && <p>{a.text}</p>}</div>;
-      })}
-    </div>
+    <>
+      {card.art && <span className="pk-foot" aria-hidden><i style={{ backgroundImage: `url("${pic(card.art, 80)}")` }} /></span>}
+      <div className="pk-strikes">
+        <AbilityTag id={id} card={card} active />
+        {(shown.attacks ?? []).map((a, i) => {
+          const move = whose === 'you' ? table.moves.find((m) => m.id === `attack|${i}`) : undefined;
+          const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
+          const lit = !!later && ready(a) && !ready(was);
+          return move && !later ? <StrikePlate key={a.name} move={move} a={a} target={board.foe.active} by={id} />
+            : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined}><StrikeFace a={a} was={was} />{a.text && <p>{a.text}</p>}</div>;
+        })}
+      </div>
+    </>
   );
 }
 

@@ -23,7 +23,7 @@ interface Happened {
 }
 
 /** How long the two parts of a blow are told: until what is struck gives way, and then until what it takes reaches a life. */
-const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15;
+const STRIKES = 0.56, BREAKS = 0.6, OWN = 0.15, SHOWN = 1.9;
 /** The blow that ends the match has longer for both. */
 const LAST = 1.65;
 
@@ -142,7 +142,8 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       return was < 0 ? null : show({ [`${from}.monsters`]: put(board[from].monsters, was, null), ...comes(id!, who, 'monsters', {}, board, after) });
     }
     case 'swallow': return show(b.target ? gone([b.target], board, after) : {});
-    case 'guess': return show({}, { words: undefined });
+    // One that was guessed right is seen before it breaks (Guessed.tsx).
+    case 'guess': return show(b.right && after.cards[id!] && !after.cards[id!].hidden ? { [`cards.${id}`]: { ...after.cards[id!], up: true, down: false } } : {}, { words: undefined, lasts: b.right ? SHOWN : 1.1 });
     default: return null; // draws, searches and the like are seen when the step's own board comes
   }
 }
