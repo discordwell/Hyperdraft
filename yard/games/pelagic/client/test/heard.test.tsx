@@ -102,6 +102,14 @@ describe("with closed eyes one hears where one is", () => {
     expect([come(STOP.shop), come(STOP.rest), stood(1, STOP.unknown)].map(at)).toEqual(["shop", "den", "unknown"]);
   });
 
+  it("in a hunt by its stage, and by whether END TURN as it stands would take her last arm", () => {
+    const { s } = offering(/^order:/);
+    const hurt = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 1 } } };
+    const [well, ill] = [s, hurt].map((x) => bedAt(game)(engine.observe(x)));
+    expect(well).toMatchObject({ act: 1, boss: false, stage: 1, dies: false });
+    expect(ill).toMatchObject({ stage: 1, dies: true });
+  });
+
   it("at a run's end the tune of the depth it was lost at, or the light", () => {
     expect([at(over(1, "lost")), at(over(2, "lost")), at(over(3, "lost")), at(over(3, "won"))]).toEqual(["blue-lost", "sparks-lost", "bottom-lost", "won"]);
   });

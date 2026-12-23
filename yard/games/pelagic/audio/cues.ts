@@ -13,7 +13,8 @@ import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts"
 import type { Colour, FallEv, ToldOf, Was } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { HEAVY } from "../client/blow.ts";
-import type { BedId } from "./beds.ts";
+import type { BedId, Hunted } from "./beds.ts";
+import { MEASURE, VOICES } from "./beds.ts";
 
 export const RUNGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export type Rung = (typeof RUNGS)[number];
@@ -335,7 +336,13 @@ const OTHER: Readonly<Record<string, BedId>> = { hunter_boss_1b: "gloves", hunte
 /** Where a page stands, beside its kind: which of the services it is, and how the run ended (client/audio.ts `bedAt`). */
 export type Place = "shop" | "unknown" | "won" | "lost";
 /** What the client reads of the run for its music (the shell's `BedAt`, and more). */
-export type Where = BedAt & { readonly place?: Place };
+export type Where = BedAt & {
+  readonly place?: Place;
+  /** In a hunt, the hunter's stage: it circles, it hunts, it frenzies. */
+  readonly stage?: 1 | 2 | 3;
+  /** END TURN as the turn stands would take her last arm. */
+  readonly dies?: boolean;
+};
 
 /**
  * The music of a page, by which she would know with closed eyes where she is: the depth's own water on its slope and
@@ -361,3 +368,16 @@ export function bedFor(page: PageKind, at: Where): BedId {
       return d.calm;
   }
 }
+
+const isHunted = (id: BedId): id is Hunted => Object.hasOwn(MEASURE, id);
+/** The voices of a hunt's piece at this stage of the hunter: none as it circles, one as it hunts, both as it frenzies. */
+const voicesOf = (id: BedId, stage: 1 | 2 | 3): readonly BedId[] => (isHunted(id) ? VOICES.slice(0, stage - 1).map((v) => `${id}-${v}` as const) : []);
+
+/** All a page plays together: its piece, and in a hunt the voices of the hunter on it. */
+export const bedsFor = (page: PageKind, at: Where): readonly [BedId, ...BedId[]] => {
+  const id = bedFor(page, at);
+  return [id, ...voicesOf(id, at.stage ?? 1)];
+};
+
+/** What will be wanted next, to have ready: on the slope the depth's hunt, in a hunt the hunter's voices. */
+export const bedsNext = (page: PageKind, at: Where): readonly BedId[] => (page === "fight" ? voicesOf(bedFor(page, at), 3) : page === "run" ? [bedFor("fight", { act: at.act, boss: false })] : []);

@@ -11,17 +11,17 @@ import type { Beat, GameShape } from "../../../packages/shell/src/game.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
-import { BEDS } from "./beds.ts";
+import { BEDS, TAPE_RATE } from "./beds.ts";
 import { buildBed, play } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
 import { heardComing, heardGoing, heardLanding } from "../client/blow.ts";
 import { WORKS, heardOf } from "../client/works.ts";
-import type { Cue, PelagicSound } from "./cues.ts";
+import type { Cue, PelagicSound, Where } from "./cues.ts";
 import { CUES, FALL_CUES, HOMES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import type { Read } from "./play.ts";
 import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
-import { TAPE_RATE } from "./tape.ts";
+
 
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const was = (power: number, toughness: number) => ({ key: "x", side: "mine", power, toughness, growth: 0, card: null });
@@ -145,15 +145,57 @@ describe("the beds", () => {
     places.push(bedFor("fight", { act: 1, boss: true, who: "hunter_boss_1b" }), bedFor("fight", { act: 2, boss: true, who: "hunter_boss_2b" }));
     places.push(bedFor("title", { act: null, boss: false }), bedFor("rest", { act: 2, boss: false }), bedFor("ending", { act: 3, boss: false, place: "won" }));
     for (const place of ["shop", "unknown"] as const) places.push(bedFor("service", { act: 3, boss: false, place }));
-    expect([...places].sort()).toEqual(BEDS.map((b) => b.id).sort());
+    expect([...places].sort()).toEqual(BEDS.flatMap((b) => (b.over === undefined ? [b.id] : [])).sort());
   });
 
   test("a checkout that has not built them plays none, and one that has names the smaller file first", () => {
     const at: Read<GameShape> = { at: () => ({ act: 1, boss: false }), held: () => { throw new Error("no page"); } };
-    expect(pelagicAudio(at, {}).bed("run", { act: 1, boss: false })).toBeNull();
+    expect(pelagicAudio(at, {}).bed("run", { act: 1, boss: false })).toEqual([]);
     const beds = bedsOf({ "./built/blue.m4a": "/b.m4a", "./built/blue.webm": "/b.webm" });
     expect(beds).toEqual({ blue: { files: ["/b.webm", "/b.m4a"] } });
-    expect(pelagicAudio(at, beds).bed("run", { act: 1, boss: false })).toBe("blue");
+    expect(pelagicAudio(at, beds).bed("run", { act: 1, boss: false })).toEqual(["blue"]);
+  });
+
+  describe("in a hunt, as the hunter comes on", () => {
+    const every = bedsOf(Object.fromEntries(BEDS.map((b) => [`./built/${b.id}.webm`, `/${b.id}.webm`])));
+    const hunt = (stage: 1 | 2 | 3, dies = false): Where => ({ act: 2, boss: false, stage, dies });
+
+    test("one voice more as it hunts and one as it frenzies, all of them ready before", () => {
+      const audio = pelagicAudio({ at: () => hunt(1), held: () => { throw new Error("no page"); } }, every);
+      expect(([1, 2, 3, 2] as const).map((s) => audio.bed("fight", hunt(s)))).toEqual([["sparks-fight"], ["sparks-fight", "sparks-fight-hunts"], ["sparks-fight", "sparks-fight-hunts", "sparks-fight-frenzies"], ["sparks-fight", "sparks-fight-hunts"]]);
+      expect(audio.soon!("run", { act: 2, boss: false })).toEqual(["sparks-fight"]);
+      expect(audio.soon!("fight", hunt(1))).toEqual(["sparks-fight-hunts", "sparks-fight-frenzies"]);
+    });
+
+    test("each voice is a layer of its piece, and the piece is so many of its rounds long, so they stay in step", () => {
+      for (const b of BEDS) {
+        if (b.over === undefined) continue;
+        const [piece, voice] = [every[b.over]!, every[b.id]!];
+        if ("files" in piece || "files" in voice) throw new Error(`${b.id} is played from its file, where nothing is in step`);
+        expect(voice.layerOf).toBe(b.over);
+        expect(Math.abs(piece.seconds / voice.seconds - Math.round(piece.seconds / voice.seconds)), b.id).toBeLessThan(1e-9);
+      }
+    });
+
+    test("where END TURN would take her last arm the music is heard from under water, and no longer as she guards", () => {
+      let dies = true;
+      const audio = pelagicAudio({ at: () => hunt(3, dies), held: () => { throw new Error("no page"); } }, every);
+      expect([audio.muffled!("fight", {} as never), audio.muffled!("reward", {} as never), audio.muffled!("title", null)]).toEqual([true, false, false]);
+      dies = false;
+      expect(audio.muffled!("fight", {} as never)).toBe(false);
+    });
+
+    test("no voice comes in on a piece that is over; where she has a turn again they are back with it", () => {
+      const held = (turn: number | null) => ({ drawer: null, list: false, fish: null, arms: 0, turn, orders: new Map(), home: "", undo: 0 });
+      const audio = pelagicAudio({ at: () => hunt(1), held } as unknown as Read<GameShape>, every);
+      const stands = (stage: 1 | 2 | 3) => (audio.bed("fight", hunt(stage)) as readonly string[]).length;
+      audio.bedHand!({ sink: () => {}, end: () => {}, again: () => {}, play: () => {} });
+      expect(stands(2)).toBe(2);
+      audio.beat!({ beat: "own", move: "fell", who: "f", ms: 2000 } as Beat);
+      expect(stands(3)).toBe(1);
+      audio.model!(null as never, 1 as never);
+      expect(stands(3)).toBe(3);
+    });
   });
 
   test("the music of a hunt is over with the blow that ends it, and at once as Maren falls; where she has a turn again it begins again", () => {

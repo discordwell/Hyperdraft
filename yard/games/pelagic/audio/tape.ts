@@ -7,8 +7,8 @@
 
 import type { Rng } from "../../../packages/client/tools/audio/synth.ts";
 import { hashString, mulberry32 } from "../../../packages/client/tools/audio/synth.ts";
+import { TAPE_RATE } from "./beds.ts";
 
-export const TAPE_RATE = 24_000;
 /** Gains, pitches and filters move every this many samples; a gain goes in a line between. */
 const STEP = 32;
 const TAU = 2 * Math.PI;
