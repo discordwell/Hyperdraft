@@ -27,7 +27,7 @@ export function hit(es: EncSim, s: FallState, at: Hit, n: number, cause: Cause, 
   for (const uid of hunter === null ? kin : [...kin, hunter]) {
     const e = enemyByUid(es, uid);
     if (e === null) continue;
-    foeTakes(es, s, uid, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.hit, lost, { who: { e: uid }, cause }) });
+    foeTakes(es, s, uid, n, FALL_SOURCE, { told: (took) => tell(es, s, FALL_EV.hit, took, { who: { e: uid }, cause }) });
     if (isKin(es, e)) hurtFrom(e, cause);
   }
   let sunk = 0;
@@ -56,7 +56,8 @@ export function pump(es: EncSim, s: FallState, who: Follower, power: number, tou
   const f = topOf(s, who);
   f.pump.power = Math.min(MOST, f.pump.power + power);
   f.pump.toughness = Math.min(MOST, f.pump.toughness + toughness);
-  tell(es, s, FALL_EV.pump, power, { who: { f: f.id }, cause });
+  if (power === 0 && toughness > 0) tell(es, s, FALL_EV.given, toughness, { who: { f: f.id }, cause, gives: "toughness" });
+  else tell(es, s, FALL_EV.pump, power, { who: { f: f.id }, cause });
 }
 /** Its power doubles this turn: the power it has at this moment is added (Shoal comes later, as it strikes). */
 export const double = (es: EncSim, s: FallState, f: Follower, cause: Cause): void => pump(es, s, f, powerOf(es, s, f), 0, cause);

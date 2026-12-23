@@ -113,7 +113,7 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
-  | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
+  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
   | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**
@@ -131,7 +131,7 @@ export type TurnCount =
   | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks"
   /** Health lost: Maren's to the hunt's strikes, and the hunter's to anything. */
   | "bled" | "hunterbled";
-export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "fries" | "sourcessunk";
+export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "joins" | "sourcessunk";
 export type Ledger = {
   turn: Record<TurnCount, number>;
   last: Record<TurnCount, number>;
@@ -508,13 +508,14 @@ export const FALL_EV = {
   // the round
   spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
-  strike: "strike", // a striker wounds the hunter; n: damage
+  strike: "strike", // a striker wounds the hunter; n: damage, also where it has less health left
   blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
-  reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
+  reaches: "reaches", // a strike of the hunt's reaches Maren; n: how hard, also where she has less health left; about.foe
   rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
+  noEats: "no-eats", // a foe that goes to eat is kept from it by Blot; n: 0
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
   fed: "fed", // a kin that ate before her followers is done for this round, and tapped; about.foe
@@ -558,11 +559,11 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `past`, of a `strike`: it is what a blow on the kin that blocks it carried past (Through), and no strike of its own. So each `blow`, and each `strike` without it, is where one strike of hers lands. */
 export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
 /**
- * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise. She: a source more to lay,
+ * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise, toughness this turn. She: a source more to lay,
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
  * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils" | "toughness";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 
@@ -575,19 +576,23 @@ export type RingAhead = { readonly places: number; readonly sinks: readonly numb
 /**
  * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
  * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
- * fight is over before it; and `stings` and `ring`: what comes just past `after`, before she can do anything about it.
+ * fight is over before it; and `stings`, `ring` and `back`: what comes just past `after`, before she can do anything about it.
+ * `back`: who joins her as her next turn starts, by their ids, up to the first card nobody has seen, and the fight as it then stands; null for nobody.
  */
-export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null };
+export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null; readonly back: { readonly ids: readonly number[]; readonly after: S } | null };
 /**
  * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
  * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look
  * answered in each: what is the same in all of them comes so whatever the cards are, and what is not hangs on them.
  * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ * `whole`: of an END TURN that is the end of her, the same turn with health enough to stand through every strike of it: what
+ * would have come after the one that felled her is in no other place. Null where she lives.
  */
 export type Ahead<S> = Playing<S> & {
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly others: () => readonly Playing<S>[];
   readonly blind: readonly number[];
+  readonly whole: Playing<S> | null;
 };
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------

@@ -736,8 +736,6 @@ const CARDS: Readonly<Record<string, Rows>> = {
     plain: [
       [{ hand: ["hot-plume"], food: 7, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume"), { dealt: 21, kin: ["kin-thread-1 1/1"], food: 2 }],
       [{ hand: ["hot-plume"], food: 150, health: 1000 }, (w) => w.cast("hot-plume"), { dealt: 450, food: 0 }],
-      // The Kettle's first Vent burns 1 more than there is.
-      [{ hand: ["hot-plume"], food: 7, keepsakes: ["kettle"] }, (w) => w.cast("hot-plume"), { dealt: 24, food: 0 }],
     ],
     // Vent the whole fall. Each kin takes 1 for each food burned.
     practised: [[{ hand: ["hot-plume+"], food: 2, kin: ["kin-squid-1", "kin-thread-1"] }, (w) => w.cast("hot-plume+"), { dealt: 6, kin: ["kin-thread-1 1/1"], food: 2 }]],

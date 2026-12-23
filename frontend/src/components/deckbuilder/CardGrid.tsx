@@ -8,7 +8,7 @@
 
 import { useCallback, useRef, useEffect } from 'react';
 import { useDeckbuilderStore } from '../../stores/deckbuilderStore';
-import { SketchCard } from '../gatherer/SketchCard';
+import { SketchCard } from './SketchCard';
 
 export function CardGrid() {
   const {

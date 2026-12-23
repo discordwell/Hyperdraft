@@ -169,6 +169,8 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
     pays: payLines(enc),
+    owed: live ? (enc.rack?.length ?? 0) : 0,
+    inPlay: pv.habits.length,
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the

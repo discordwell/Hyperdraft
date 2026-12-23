@@ -79,10 +79,9 @@ export const BURNED = "burned";
 
 /** Burns up to `n` food; the hunter takes the tuning's `vent` for each. With no food it is no Vent. Returns the food burned. */
 export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number {
-  const more = s.ledger.turn.vented === 0 ? keepsakeStatic(es, s, "kettle") : 0;
-  const burned = Math.min(n, s.fall + more);
+  const burned = Math.min(n, s.fall);
   if (burned <= 0) return 0;
-  s.fall = Math.max(0, s.fall - burned);
+  s.fall -= burned;
   const each = fallTuning(es.game).vent + keepsakeStatic(es, s, "vent_more");
   let damage = burned * each;
   if (s.kept.length > 0) {

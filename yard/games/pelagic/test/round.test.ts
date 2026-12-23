@@ -83,9 +83,9 @@ describe("the strikes of a round", () => {
 describe("the keepsakes that change a round", () => {
   const wall: TestHunt = { kin: { wall: { power: 1, toughness: 8 } }, comes: { 2: ["wall"] } };
 
-  it("Sea Glass: nothing blocks four who strike together, and three are blocked", () => {
-    const [g, s] = at(wall, { keepsakes: ["sea_glass"], floor: [body(2, 2), body(2, 2), body(2, 2), body(2, 2)] });
-    expect([hurt(g, s, "1:s,2:s,3:s,4:s"), hurt(g, s, "1:s,2:s,3:s")]).toEqual([8, 4]);
+  it("Sea Glass: nothing blocks two who strike together, and one alone is blocked", () => {
+    const [g, s] = at(wall, { keepsakes: ["sea_glass"], floor: [body(2, 2), body(2, 2)] });
+    expect([hurt(g, s, "1:s,2:s"), hurt(g, s, "1:s")]).toEqual([4, 0]);
   });
 
   it("Bill Chip: the first to strike has Through and 2 more for each turn of the fight, and only the first", () => {
@@ -94,12 +94,12 @@ describe("the keepsakes that change a round", () => {
     expect([hurt(g, s, "1:s"), hurt(g, s, "1:s,2:s")]).toEqual([5, 9]);
   });
 
-  it("Gizzard Stone: those that guard or eat gulp too, after the strikers", () => {
+  it("Gizzard Stone: those that guard or eat gulp too, after the strikers, and one with no Gulp gulps 1", () => {
     const gulper: TestCard = { power: 1, toughness: 1, keywords: [{ kw: "gulp", n: 2 }] };
     const h: TestHunt = { turns: [[wait], [strike(1, "heavy")]] };
     const [g, s] = at(h, { fall: 5, keepsakes: ["gizzard_stone"], floor: [card("gulper", gulper), card("gulper", gulper), body(1, 1)] }, { gulper });
     const after = endTurn(g, s, "1:g>h,2:s,3:g>h").state;
-    expect([1, 2, 3].map((id) => follower(g, after, id)?.growth)).toEqual([2, 2, 0]);
+    expect([1, 2, 3].map((id) => follower(g, after, id)?.growth)).toEqual([2, 2, 1]);
   });
 });
 

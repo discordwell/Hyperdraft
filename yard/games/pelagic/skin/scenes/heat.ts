@@ -5,17 +5,18 @@ import { animal, arm, at, beams, blob, bubbles, burst, coat, edge, eye, fireLigh
 const grey = ['#5f7672','#8fa39b','#c3b5c4'], fire = '#ffdf4f'
 
 export const heat: Scenes = {
-  // One of her own, thrown whole at the hunter: a ball of a fish, and the snout it lands on.
+  // One of her own, thrown whole at the hunter: a ball of a fish, and the snout it lands on, in the middle, for a reward's
+  // window has only the 1020 in the middle.
   cannonball: () => scene(grey,inked('bottom',() => {
-    const hunter = shape('M1640 60C1450 40 1270 110 1160 230Q1060 300 1150 360Q1210 410 1140 470Q1090 520 1180 590C1300 690 1480 740 1640 740Z',coat('#5f7391','#b9c4cf')) +
+    const hunter = shape('M1840 60H1640C1450 40 1270 110 1160 230Q1060 300 1150 360Q1210 410 1140 470Q1090 520 1180 590C1300 690 1480 740 1640 740H1840Z',coat('#5f7391','#b9c4cf')) +
       eye(1390,270,74,[-.1,.08],p.hunt) + stroke('M1300 170Q1380 120 1480 170',line(),20) + path('M1172 590L1230 560L1236 622L1296 590L1304 660L1366 624L1380 690',p.foam,line(),9) +
       stroke('M1500 420Q1470 500 1500 580M1560 410Q1530 500 1560 590',line(),14,.6)
     const ball = shape('M-150 -160Q-250 -260 -330 -190Q-250 -150 -220 -40ZM-160 150Q-260 250 -330 180Q-250 140 -220 40Z','#b0444a') +
       shape(ring(0,0,236),coat('#d9534a','#ffcf8a')) + shape('M-30 40Q-150 60 -190 130Q-90 170 20 100Z','#b0444a',10) + eye(86,-60,76,[.12,-.02]) +
       oval(170,76,40,48,line()) + oval(172,82,24,30,'#7a2434') + stroke('M20 -170Q80 -190 140 -160',line(),16)
-    return beams(500,800,4) + path('M-20 200Q420 210 830 190L840 610Q420 610 -20 560L180 480L-20 420L160 360L-20 300Z',fire) +
+    return beams(500,800,4) + at(-180,0,path('M-20 200Q420 210 830 190L840 610Q420 610 -20 560L180 480L-20 420L160 360L-20 300Z',fire) +
       path('M100 290Q480 270 840 260V540Q480 540 120 500L330 420L200 380Z',p.foam) + hunter + shape(burst(1080,440,11,290,160,.1),fire,10) + path(burst(1080,440,11,200,110,.1),p.foam) + at(820,400,ball,-8,.98) +
-      stroke('M30 130H420M-10 660H380',p.foam,16,.7)
+      stroke('M210 130H480M210 660H440',p.foam,16,.7))
   })),
   // The crater boils over, and boils over again.
   boil_up: () => scene(['#46696a','#86a098','#d9cfae'],inked('bottom',() => {
@@ -35,10 +36,10 @@ export const heat: Scenes = {
       [560,680,920,1040,620,980].map((x,i) => food(x,i < 4 ? 740 : 690,46,'#ffd98a')).join('')
   }),fireLight),
   // One hard squirt of hot water.
-  jet: () => scene(['#e08a5a','#b9584c','#6d2f42'],inked('bottom',() => path('M300 270Q760 330 1090 300L1100 520Q760 470 300 540Z','#ffd23a').replace('/>',' opacity=".55"/>') + animal('pack_squid','bottom',1290,390,640,64) +
-    shape('M230 330Q700 380 1120 370V444Q700 440 230 480Z','#fff6b8',10) + path('M260 380Q700 402 1100 398V416Q700 424 260 432Z',p.foam) + shape(burst(1130,408,10,230,110,.3),'#ffd23a',12) + path(burst(1130,408,10,150,80,.3),p.foam) +
-    shape('M-40 180C80 170 180 260 300 300Q340 400 300 510C180 550 80 640 -40 630Z',coat(flesh.back,'#d9a9c6')) + shape(ring(292,406,40,104),'#5a2448') + path(ring(296,406,18,64),'#fff6b8') + freckles([[60,280],[130,360],[40,430],[140,480],[70,560]],24) +
-    bubbles([480,220,34],[640,250,22],[820,230,30],[560,600,28],[760,570,20],[930,590,34])),fireLight),
+  jet: () => scene(['#e08a5a','#b9584c','#6d2f42'],inked('bottom',() => path('M360 270Q640 330 850 300L860 520Q640 470 360 540Z','#ffd23a').replace('/>',' opacity=".55"/>') + animal('pack_squid','bottom',1060,390,600,64) +
+    shape('M290 330Q600 380 890 370V444Q600 440 290 480Z','#fff6b8',10) + path('M320 380Q600 402 870 398V416Q600 424 320 432Z',p.foam) + shape(burst(900,408,10,210,100,.3),'#ffd23a',12) + path(burst(900,408,10,136,72,.3),p.foam) +
+    shape('M-40 180C120 170 240 260 360 300Q400 400 360 510C240 550 120 640 -40 630Z',coat(flesh.back,'#d9a9c6')) + shape(ring(352,406,40,104),'#5a2448') + path(ring(356,406,18,64),'#fff6b8') + freckles([[60,280],[130,360],[40,430],[140,480],[70,560]],24) +
+    bubbles([480,220,34],[620,250,22],[740,200,30],[560,600,28],[720,580,20],[1330,220,30],[1420,560,24])),fireLight),
   // Some fish hunt better with a word in the ribs.
   punch: () => scene(['#f0c26a','#d98f4a','#9c5a4c'],inked('bottom',() => glow(760,440,700,400,'#fff0a8') + animal('bosun','bottom',1110,330,860,-17) + stroke('M560 180L620 260M470 300L560 340M740 660L800 730M900 690L980 740',p.foam,22) +
     [[640,140,54,.2],[1500,110,46,.5],[470,170,38,0]].map(([x,y,r,t]) => shape(burst(x!,y!,5,r!,r!*.45,t),'#fff08a',9)).join('') +

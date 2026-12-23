@@ -1,0 +1,202 @@
+"""The Pokémon wiki: the rules with their small questions, the words, every served card and the six decks.
+
+`build()` reads the core (`src/engine/pokemon_core.py`), the printed cards and the decks (`src/cards/pokemon/printed/`).
+Every number comes through a `{NAME}` slot out of `constants()`. The sentences of `GLOSSARY` are the ones the board
+shows on hover (`frontend/src/table/games/pokemon/terms.ts`); `tests/cards/pokemon/test_pokemon_wiki.py` holds the two
+together.
+"""
+
+from __future__ import annotations
+
+from src.cards.pokemon.printed import cards as printed
+from src.cards.pokemon.printed.cards import CARDS
+from src.cards.pokemon.printed.decks import DECKS, FACES, LINES, deck_list
+from src.engine import pokemon_core as C
+from src.engine.pokemon_core import Card
+from src.table.games.pokemon import KINDS, STAGES, TYPES, picture
+
+from . import render, schema
+
+_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven")
+_RULES = "tests/cards/pokemon/test_printed_cards.py::"
+
+GROUPS = {C.POKEMON: "Pokémon", C.SUPPORTER: "Supporters", C.ITEM: "Items", C.TOOL: "Tools", C.STADIUM: "Stadiums", C.ENERGY: "Energy"}
+
+
+def constants() -> dict[str, object]:
+    copies = max(n for deck in DECKS.values() for card, n in deck.items() if CARDS[card].kind != C.ENERGY)
+    ex = next(c for c in CARDS.values() if "ex" in c.tags)
+    return {
+        "PRIZES": _WORDS[C.PRIZES], "PRIZES_AT_FIRST": _WORDS[C.PRIZES].capitalize(), "BENCH": _WORDS[C.BENCH], "HAND": _WORDS[C.HAND],
+        "EX_PRIZES": _WORDS[ex.prizes], "COPIES": _WORDS[copies], "DECK": len(deck_list(next(iter(DECKS)))),
+        "TIMES": {2: "twice"}[C.WEAKNESS], "RESISTANCE": C.RESISTANCE,
+        "STAGE_1": STAGES[1], "STAGE_2": STAGES[2],
+        "POISON": C.POISON, "BURN": C.BURN, "CONFUSION": C.CONFUSION, "COUNTER": 10,
+    }
+
+
+# id, heading, paragraphs, questions, the test that plays it
+MANUAL = (
+    ("winning", "Winning", (
+        "Each side has {PRIZES} of its own cards lying face down: its Prize cards. Knock Out a Pokémon and you take one of yours into "
+        "your hand; for a Pokémon ex you take {EX_PRIZES}. Take your last one and you win.",
+        "You also win when the other side has no Pokémon left in play, and when it has no card to draw as its turn begins.",
+    ), (
+        ("What if both sides win at the same moment?", "Whoever wins in more ways at once wins: the last Prize card taken and nobody left "
+         "on the other side beats the last Prize card alone. If that is equal too, nobody wins."),
+        ("Do I choose which Prize card I take?", "No. They lie face down, and none is better than another until you see it."),
+    ), "test_the_game_ends_by_prizes_by_an_empty_table_and_by_an_empty_deck"),
+    ("beginning", "Before the first turn", (
+        "The winner of a coin flip says who goes first. Each side draws {HAND} cards and puts a Basic Pokémon in front, and as many "
+        "more on its Bench as it likes. They lie face down until both sides are ready. Then the Prize cards are laid out.",
+    ), (
+        ("What if there is no Basic Pokémon in my hand?", "The hand is shown, shuffled into the deck and dealt again. For each time "
+         "that only you had to, the other side draws one more card."),
+        ("What does going first cost?", "On the very first turn there is no attack and no Supporter."),
+    ), "test_the_first_turns"),
+    ("turn", "A turn", (
+        "Draw a card. Then do as much as your cards allow, in any order: put Basic Pokémon on the Bench, evolve, use Abilities, play "
+        "Items and Tools. Once in a turn each: attach an Energy card from your hand, play a Supporter, play a Stadium, retreat.",
+        "Attack last. An attack ends the turn; you may also end it without one.",
+    ), (
+        ("Does an Energy card that a card or an Ability attaches count as the one for the turn?", "No. Only the one you attach from your hand by yourself."),
+        ("How many cards may I hold?", "As many as you like."),
+    ), "test_what_a_turn_allows_once"),
+    ("energy", "Energy", (
+        "An attack needs the Energy that is printed beside it to lie on the Pokémon. It is not used up: it stays there turn after turn, "
+        "until a retreat, a card or a Knock Out takes it away.",
+        "The star, Colorless, is paid by any Energy. Every other sign needs its own kind.",
+    ), (
+        ("How much Energy can one Pokémon hold?", "Any amount, of any kinds."),
+        ("Can I move Energy to another Pokémon?", "Only with a card or an Ability that says so."),
+    ), "test_an_attack_needs_its_energy_and_keeps_it"),
+    ("evolving", "Evolving", (
+        "A {STAGE_1} card goes on top of the Pokémon it names, and a {STAGE_2} on top of that {STAGE_1}. The Pokémon keeps its Energy, its "
+        "Tool and its damage. Special Conditions end.",
+        "A Pokémon evolves once a turn at most, never on the turn it came into play, and nobody evolves on their own first turn.",
+    ), (
+        ("Can I still use the attacks of the card underneath?", "No. Only the card on top counts."),
+        ("What does Rare Candy change?", "It puts a {STAGE_2} straight onto the Basic. The Pokémon must have been in play since before this turn all the same."),
+    ), "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
+    ("damage", "Damage and Knock Outs", (
+        "Damage stays on a Pokémon until something heals it. When it has no Hit Points left it is Knocked Out: it goes to the discard pile "
+        "with everything on it, the other side takes its Prize cards, and its owner sends in a new Active Pokémon from the Bench.",
+        "In front, a Pokémon takes {TIMES} the damage from attacks of the type it is weak to, and {RESISTANCE} less from the type it resists.",
+    ), (
+        ("Do Weakness and Resistance count on the Bench?", "No. Only for the Active Pokémon."),
+        ("In which order is it counted?", "First what a Tool or another card adds, then Weakness, then Resistance."),
+        ("Is a damage counter the same as damage?", "It is {COUNTER} damage that is put there, not done by a blow. Weakness, Resistance and what "
+         "protects from attack damage do not change it."),
+        ("Can one attack Knock Out several Pokémon?", "Yes, and you take the Prize cards for all of them."),
+    ), "test_weakness_doubles_the_active_and_never_the_bench"),
+    ("retreating", "Changing who stands in front", (
+        "Once a turn you may retreat: discard as much Energy from your Active Pokémon as its Retreat Cost says, and send in another from the "
+        "Bench. It keeps everything else, and its Special Conditions end.",
+        "Cards like Switch cost no Energy, and are not your retreat for the turn. Boss's Orders, Counter Catcher and Prime Catcher bring one "
+        "of theirs to the front.",
+    ), (
+        ("Can a Pokémon that is Asleep or Paralyzed go back?", "Not by retreating. A card like Switch moves it."),
+    ), "test_what_a_turn_allows_once"),
+    ("conditions", "Special Conditions", (
+        "They only touch the Active Pokémon. Going to the Bench or evolving ends them all.",
+        "Asleep: it can neither attack nor retreat. Between turns a coin is flipped, and heads wakes it. Paralyzed: the same, until the end of its own next turn. "
+        "Confused: when it attacks, a coin is flipped, and on tails it hurts itself for {CONFUSION} instead.",
+        "Poisoned: it loses {POISON} between turns. Burned: it loses {BURN} between turns, and then a coin is flipped: heads puts the fire out.",
+    ), (
+        ("Can it have several at once?", "Asleep, Confused and Paralyzed push each other out: the newest stays. Poison and burns come on top."),
+        ("Can a Pokémon be Knocked Out between turns?", "Yes, and the other side takes its Prize cards as always."),
+    ), "test_conditions_between_turns"),
+    ("trainers", "Items, Supporters, Tools and Stadiums", (
+        "Items: as many a turn as you like. Supporters: one a turn. A Tool goes on one of your Pokémon and stays there; each can hold one. "
+        "A Stadium is the place you both play in, and stays until another is played.",
+    ), (
+        ("Can I play the Stadium that is already there?", "No, only one with another name."),
+        ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn."),
+    ), "test_what_a_turn_allows_once"),
+    ("decks", "The decks", (
+        "A deck has {DECK} cards, and no more than {COPIES} of one name, except basic Energy. It holds one ACE SPEC card and at most one Radiant Pokémon.",
+    ), (), "test_every_deck_is_legal"),
+)
+
+# term, sentence, the test that plays it
+GLOSSARY = (
+    ("Knocked Out", "It has no Hit Points left. It leaves play with everything on it, and the other side takes a Prize card.", "test_the_game_ends_by_prizes_by_an_empty_table_and_by_an_empty_deck"),
+    ("Prize card", "{PRIZES_AT_FIRST} of your own cards, face down at the start. Take one for each Pokémon you Knock Out. Take the last and you win.", "test_the_game_ends_by_prizes_by_an_empty_table_and_by_an_empty_deck"),
+    ("Active Pokémon", "The one in front. Only it attacks, and most attacks hit only it.", "test_weakness_doubles_the_active_and_never_the_bench"),
+    ("Bench", "Up to {BENCH} Pokémon behind the Active one.", "test_what_a_turn_allows_once"),
+    ("Energy", "Attach one a turn. It stays on the Pokémon, and an attack needs its Energy to be there.", "test_an_attack_needs_its_energy_and_keeps_it"),
+    ("Weakness", "Attacks of that type do {TIMES} the damage to it in front.", "test_weakness_doubles_the_active_and_never_the_bench"),
+    ("Resistance", "Attacks of that type do {RESISTANCE} less damage to it in front.", "test_weakness_doubles_the_active_and_never_the_bench"),
+    ("Special Condition", "Asleep, Burned, Confused, Paralyzed or Poisoned. Going to the Bench or evolving ends it.", "test_conditions_between_turns"),
+    ("Asleep", "It can neither attack nor retreat. Between turns a coin is flipped: heads wakes it.", "test_conditions_between_turns"),
+    ("Paralyzed", "It can neither attack nor retreat until the end of its own next turn.", "test_conditions_between_turns"),
+    ("Confused", "When it attacks, a coin is flipped: on tails it hurts itself for {CONFUSION} instead.", "test_a_confused_attacker_may_hit_itself"),
+    ("Poisoned", "It loses {POISON} between turns.", "test_conditions_between_turns"),
+    ("Burned", "It loses {BURN} between turns. Then a coin is flipped: heads puts it out.", "test_conditions_between_turns"),
+    ("damage counter", "{COUNTER} damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance.", "test_phantom_dive_puts_each_counter_where_it_is_told"),
+    ("Retreat Cost", "The Energy you discard to send in another Pokémon, once a turn.", "test_what_a_turn_allows_once"),
+    ("Ability", "Is used in your turn without ending it, or always works.", "test_cursed_blast_costs_the_pokemon_that_uses_it"),
+    ("Tool", "One on each Pokémon. It stays until the Pokémon leaves play.", "test_what_a_turn_allows_once"),
+    ("Supporter", "One a turn, and none on the very first turn.", "test_the_first_turns"),
+    ("Stadium", "The place, for both sides, until another is played. One a turn.", "test_what_a_turn_allows_once"),
+    ("Basic Pokémon", "Can be put on your Bench from the hand.", "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
+    ("Rule Box", "The words at the foot of a Pokémon ex or a Radiant Pokémon.", "test_every_deck_is_legal"),
+    ("ex", "When it is Knocked Out, the other side takes {EX_PRIZES} Prize cards.", "test_amp_takes_one_prize_more_and_only_for_a_knock_out_by_its_damage"),
+    ("Tera", "Takes no damage from attacks while it is on the Bench.", "test_a_tera_pokemon_takes_no_attack_damage_on_the_bench_but_counters_reach_it"),
+    ("ACE SPEC", "A deck holds only one of these.", "test_every_deck_is_legal"),
+)
+
+
+def _cost(letters: str) -> str:
+    return ", ".join(f"{letters.count(c)} {TYPES[c]}" for c in dict.fromkeys(letters)) or "no Energy"
+
+
+def _rules_text(card: Card) -> str:
+    lines = []
+    if card.ability is not None and card.kind == C.POKEMON:
+        lines.append(f"{card.ability.name} (Ability): {card.ability.text}")
+    for a in card.attacks:
+        does = " ".join(filter(None, (f"{a.damage}{a.sign} damage." if a.damage else "", a.text)))
+        lines.append(f"{a.name} ({_cost(a.cost)}): {does}")
+    return "\n".join([*([card.text] if card.text else []), *lines])
+
+
+def _key(name: str) -> schema.CardKey:
+    return schema.CardKey(module=printed.__name__, name=name)
+
+
+def _card(card: Card) -> schema.WikiCard:
+    stats: dict[str, int | str] = {}
+    line = [KINDS[card.kind]]
+    if card.kind == C.POKEMON:
+        line = [STAGES[card.stage], TYPES[card.type]]
+        if card.evolves_from:
+            stats["Evolves from"] = card.evolves_from
+        if card.weak:
+            stats["Weakness"] = TYPES[card.weak]
+        if card.resist:
+            stats["Resistance"] = TYPES[card.resist]
+        stats |= {"Retreat Cost": card.retreat, "Prize cards": card.prizes}
+    line += [words for tag, words in (("tera", "Tera"), ("radiant", "Radiant"), ("ace", "ACE SPEC")) if tag in card.tags]
+    if card.artist:
+        stats["Picture by"] = card.artist
+    return render.card(
+        printed.__name__, card.name, rules_text=_rules_text(card), cost=None, type_line=" · ".join(line),
+        face_stats={"HP": card.hp} if card.hp else None, stats=stats, art=picture(card), group=GROUPS[card.kind])
+
+
+def build() -> schema.WikiPayload:
+    numbers = constants()
+    served = {name for cards_in in DECKS.values() for name in cards_in}
+    cards = [_card(c) for kind in GROUPS for c in CARDS.values() if c.kind == kind and c.name in served]
+    return schema.WikiPayload(
+        game="pokemon",
+        title="Pokémon",
+        rules_version=render.rules_version(numbers, cards),
+        manual=[render.section(numbers, sid, heading, paragraphs, _RULES + proof, questions)
+                for sid, heading, paragraphs, questions, proof in MANUAL],
+        glossary=[render.glossary_entry(numbers, term, sentence, _RULES + proof) for term, sentence, proof in GLOSSARY],
+        cards=cards,
+        decks=[render.deck(name, {_key(n): k for n, k in cards_in.items()},
+                           line=LINES[name], art=picture(CARDS[FACES[name]])) for name, cards_in in DECKS.items()],
+    )

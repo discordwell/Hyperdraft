@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { KeyPress } from "../src/app/keys.ts";
 import { pageTakenBy, routeKey, spendsOnSpace } from "../src/app/keys.ts";
 import { undoKey } from "../src/app/machine.ts";
+import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
@@ -65,6 +66,20 @@ describe("a key under a layer that takes the page", () => {
     expect(t.store.getSnapshot().obs).toBe(obs);
     // Pressed on, the introduction goes and the keys are the game's again.
     t.store.closeIntro();
+    expect(routeKey(t.store, press("e"))).toBe(true);
+    expect(rev(t)).toBe(r + 1);
+  });
+
+  // Regression (a player's look, 2026-12-22): E ended the turn while a card was held over a foe, which then went back to
+  // the hand of the next turn.
+  it("changes nothing while a card is in the air, and Escape still goes through", () => {
+    const t = played();
+    const r = rev(t);
+    drags.set({ uid: 1, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 140, over: null });
+    for (const k of [press("e"), press("1"), press("Enter"), press("z", { ctrl: true })]) expect(routeKey(t.store, k)).toBe(false);
+    expect(rev(t)).toBe(r);
+    expect(routeKey(t.store, press("Escape"))).toBe(true);
+    drags.set(null);
     expect(routeKey(t.store, press("e"))).toBe(true);
     expect(rev(t)).toBe(r + 1);
   });

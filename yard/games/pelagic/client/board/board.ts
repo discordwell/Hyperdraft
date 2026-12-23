@@ -369,6 +369,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // Regression (the player of 2026-12-22): a Coelacanth that comes from the hand as the fourth of hers sinks was in no number before END TURN.
   const ghosts = [...cast, ...(playing ? [] : (out?.joins ?? [])).map((f): Ghost => ({ id: f.id, name: f.name, art: figureOf("follower", f.kind), plate: f.plate, goes: false, late: true, sleeps: false }))];
 
+  // A kin the card in the hand would bring, one that the hunter had swallowed, say: with those still to come, as the first of them.
+  const brought = playing ? [] : (key?.fall.kin ?? []).filter((x) => !fall.kin.some((k) => k.uid === x.uid)).map((x) => ({ name: x.name, art: artOfKin(x.name) }));
+
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;
   return {
@@ -389,7 +392,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     ghosts,
     draws: key?.unknown.draws ?? 0,
     // None comes once the hunt has turned, and the plan that turns it says so.
-    comes: (hunter?.own?.turns === true ? [] : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) })),
+    comes: [...(brought.length === 0 ? [] : [{ turn: enc.turn, kin: brought }]), ...(hunter?.own?.turns === true ? [] : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) }))],
     acting: t !== null && fall.followers.some((f) => f.id === acting && f.act?.can === true) ? acting : null,
   };
 }

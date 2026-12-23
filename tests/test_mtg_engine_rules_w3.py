@@ -5,7 +5,7 @@ player meets: the legal-action list (``PrioritySystem.get_legal_actions``),
 the action's execution, auto-pay (``ManaSystem.can_cast`` / ``pay_cost``),
 the event pipeline and the packets a bot reads.
 """
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import ActionType, EventType, Game, PlayerAction
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
@@ -22,7 +22,7 @@ def _game():
 
 
 def _card(game, player, name, zone=ZoneType.BATTLEFIELD, card_def=None):
-    card_def = card_def or ALL_CARDS[name]
+    card_def = card_def or CARDS[name]
     obj = game.create_object(
         name=card_def.name, owner_id=player.id, zone=zone,
         characteristics=card_def.characteristics, card_def=card_def,
@@ -128,7 +128,7 @@ def _spell(game, player, name, types, subtypes=(), mana_cost="{G}", zone=ZoneTyp
 
 def _reading(name, source=None):
     from src.engine.mana import parse_spend_restriction
-    return parse_spend_restriction(ALL_CARDS[name].text, source=source)
+    return parse_spend_restriction(CARDS[name].text, source=source)
 
 
 def test_each_restriction_reads_as_printed():
@@ -152,7 +152,6 @@ def test_each_restriction_reads_as_printed():
     assert admits("Cavern of Souls", *everything, source=cavern) == ["Elf"]
     assert admits("Secluded Courtyard", *everything, source=cavern) == ["Elf"]
     assert admits("Eclipsed Realms", *everything, source=cavern) == ["Elf", "Elf Kindred Instant"]
-    assert admits("Interdimensional Web Watch", *everything) == ["Exiled Instant"]
     assert admits("Maelstrom of the Spirit Dragon", *everything) == ["Dragon"]
     assert admits("Rockface Village", *everything) == ["Elf", "Goblin", "Dragon", "Elemental"]
     assert admits("Flamebraider", *everything) == ["Elemental"]
@@ -639,7 +638,7 @@ def _flyers():
     import dataclasses
     game, a, b = _game()
     printed = _card(game, b, "Leonin Skyhunter")
-    base = ALL_CARDS["Leonin Skyhunter"]
+    base = CARDS["Leonin Skyhunter"]
 
     def body(name, abilities):
         return dataclasses.replace(base, name=name, text="", characteristics=dataclasses.replace(

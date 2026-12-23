@@ -1,8 +1,13 @@
 // The keepsakes: things Maren keeps for the run, each changing a rule. A keepsake's lines are the cards' own
 // (mechanics/fall/lines.ts); `fight:`, `won:` and `run:` lines are read outside a turn. The pack makes each a relic whose
-// `mech` is its rule. One that waits for a part of the game not there yet says for what, and is in no offer until it comes.
+// `mech` is its rule.
+//
+// Each is worth having in most decks with no other card in hand, and one certain card makes it better: the one that rewards
+// a Vent makes one, the one that rewards Gulp gives it to somebody (test/keepsakes.test.ts, "with none of its cards").
+//
+// One that waits for a part of the game not there yet says for what, and is in no offer until it comes.
 
-import type { RelicDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Keepsake } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -17,6 +22,8 @@ export type NamedKeepsake = {
   readonly name: string;
   readonly rarity: RelicDef["rarity"];
   readonly data: { readonly [FALL]: Keepsake };
+  /** The acts it can be met in; every act without. */
+  readonly acts?: readonly ActNo[];
   /** The boss that alone gives it, by its fight. */
   readonly of?: FightKey;
   /** What the game must have before it is offered. */
@@ -25,6 +32,8 @@ export type NamedKeepsake = {
 
 const keepsake = (name: string, rarity: RelicDef["rarity"], text: string, ...rule: readonly string[]): NamedKeepsake => ({ name, rarity, data: { [FALL]: { rule, text } } });
 const boss = (of: FightKey, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), of });
+/** Half of a pair that breaks the game, and the other half is on the first pages of Act 1: this one is not met before Act 2. */
+const fromActTwo = (k: NamedKeepsake): NamedKeepsake => ({ ...k, acts: [2, 3] });
 const waits = (what: Waits, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
 
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
@@ -44,15 +53,15 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- many small ones -------------------------------------------------------------------------------------------
 
   "bright-pebble": keepsake("Bright Pebble", "common", "Each fight starts with a fry on your floor.", "fight: fry(1)"),
-  "sea-glass": keepsake("Sea Glass", "uncommon", "When four or more followers strike together, nothing can block them.", "static mass_clear: 4"),
-  "mermaids-purse": keepsake("Mermaid's Purse", "uncommon", "Every third fry that joins you in a fight is a 3/3 pup.", "static third_pup: 1"),
+  "sea-glass": keepsake("Sea Glass", "uncommon", "When two or more followers strike together, nothing can block them.", "static mass_clear: 2"),
+  "mermaids-purse": keepsake("Mermaid's Purse", "uncommon", "Every third follower to join you in a fight has grown 2.", "static third_grown: 2"),
   "full-net": keepsake("Full Net", "uncommon", "The first time each turn a follower finds no room on your floor, draw a card.", "noroom once: draw(1)"),
-  "lantern-shard": keepsake("Lantern Shard", "rare", "Shoal gives +2 for each other striker, not +1.", "static shoal_each: 2"),
+  "lantern-shard": fromActTwo(keepsake("Lantern Shard", "rare", "Your biggest follower has Shoal. Shoal gives +2 for each other striker, not +1.", "static big_shoal: 1", "static shoal_each: 2")),
 
   // ---- up and back again -----------------------------------------------------------------------------------------
 
-  "brass-pulley": keepsake("Brass Pulley", "common", "The first follower you take back each turn costs 1 less to cast.", "lifted yours once: cheaper(it,1)"),
-  "egg-case": keepsake("Egg Case", "common", "When a follower goes back to your hand, drop 1 food.", "lifted yours: drop(1)"),
+  "brass-pulley": keepsake("Brass Pulley", "common", "The first follower you cast each fight has Rise from then on. The first you take back each turn costs 1 less to cast.", "static first_rise: 1", "lifted yours once: cheaper(it,1)"),
+  "egg-case": keepsake("Egg Case", "common", "When you cast a follower, drop 1 food.", "plays if follower(it): drop(1)"),
   cork: keepsake("Cork", "uncommon", "When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card.", "joins yours if n==4: mana(2); draw(1)"),
   barnacles: keepsake("Barnacles", "uncommon", "The first follower to join each turn has grown 1.", "joins yours if n==1: grow(it,1)"),
   "divers-weight": keepsake("Diver's Weight", "rare", "What the first follower you cast each fight does as it joins happens three times.", "static first_thrice: 1"),
@@ -61,29 +70,29 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   "lunch-tin": keepsake("Lunch Tin", "common", "The first time food drops each fight, 3 more drop.", "drops oncefight: drop(3)"),
   "crab-claw": keepsake("Crab Claw", "common", "When a kin sinks, your smallest follower grows 1.", "sinks kin: grow(small,1)"),
-  jawbone: keepsake("Jawbone", "uncommon", "Gulp eats up to 1 more.", "static gulp_more: 1"),
-  "gizzard-stone": keepsake("Gizzard Stone", "uncommon", "Gulp also works when a follower guards or eats. Strikers gulp first.", "static gulp_any: 1"),
+  jawbone: keepsake("Jawbone", "uncommon", "Your biggest follower gains Gulp 1. Every Gulp eats up to 1 more.", "static big_gulp: 1", "static gulp_more: 1"),
+  "gizzard-stone": keepsake("Gizzard Stone", "uncommon", "Followers that guard or eat gulp too, at least 1 food each. Strikers gulp first.", "static gulp_any: 1"),
   "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
-  "hollow-stone": keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2"),
+  "hollow-stone": fromActTwo(keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2")),
   "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
   "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
-  kettle: keepsake("Kettle", "common", "Your first Vent each turn burns 1 food more than there is.", "static kettle: 1"),
+  kettle: keepsake("Kettle", "common", "As your turn ends, Vent 1.", "ends: vent(1)"),
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
-  pumice: keepsake("Pumice", "uncommon", "When you Vent, each kin takes 1 for every two food burned, at least 1.", "vents: hit(kins,max(1,n//2))"),
-  "ash-tray": keepsake("Ash Tray", "uncommon", "For every three food you Vent at once, drop 1.", "vents: drop(n//3)"),
-  "warm-stone": keepsake("Warm Stone", "rare", "Vent deals 1 more for each food.", "static vent_more: 1"),
+  pumice: keepsake("Pumice", "uncommon", "When a kin sinks, Vent 1. When you Vent, each kin takes 1 for every two food burned, at least 1.", "sinks kin: vent(1)", "vents: hit(kins,max(1,n//2))"),
+  "ash-tray": keepsake("Ash Tray", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),
+  "warm-stone": keepsake("Warm Stone", "rare", "When you lay a source, Vent 1. Vent deals 1 more for each food.", "lays: vent(1)", "static vent_more: 1"),
 
   // ---- the dead --------------------------------------------------------------------------------------------------
 
   "glass-bottle": keepsake("Glass Bottle", "common", "The first follower to sink each fight leaves 3 more food.", "sinks yours oncefight: drop(3)"),
   "picked-bones": keepsake("Picked Bones", "common", "Your followers leave 1 more food when they sink.", "sinks yours: drop(1)"),
   "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 2.", "sinks yours once: hit(hunter,2)"),
-  "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the two dearest followers you left at home in your spent pile.", "fight: homebones(2)")),
-  "rib-cage": keepsake("Rib Cage", "uncommon", "Followers that join from your spent pile are Quick and have grown 2.", "static fromspent: 2"),
+  "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the dearest follower you left at home in your hand, and the next dearest in your spent pile.", "fight: fromhome(1,1)")),
+  "rib-cage": keepsake("Rib Cage", "uncommon", "On your fourth turn of each fight, the dearest follower in your spent pile joins. Any that joins from there is Quick and has grown 2.", "starts if turn==4: raiseup(it)", "static fromspent: 2"),
   "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
   "grave-goods": keepsake("Grave Goods", "rare", "When four followers have sunk in a fight, you have one more mana each turn for that fight.", "sinks yours if n==4: stone(1)"),
 
@@ -92,7 +101,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "spiny-shell": keepsake("Spiny Shell", "common", "The first time a follower is hit each round, the hunter takes 2.", "struck yours once: hit(hunter,2)"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
   "loose-spine": keepsake("Loose Spine", "uncommon", "The first foe to strike one of your guards each round is Stung 1.", "struck yours if not raked once: sting(it,1)"),
-  "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
+  "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "The first foe a follower hurts each turn is Stung 1. Whenever a foe is Stung, it is Stung 1 more.", "hurts yours once: sting(it,1)", "static sting_more: 1")),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------
 
@@ -101,21 +110,21 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   squirt: keepsake("Squirt", "uncommon", "When you ink, each foe takes 1 for each ink this fight.", "ink: hit(foes,inks)"),
   cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand, but none you just inked.", "ink: regaintrick()"),
   "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
-  "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third trick in a turn, gain three mana of any colour.", "trick if tricks==3: mana(3)"),
-  inkwell: keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1"),
-  blot: keepsake("Blot", "rare", "On a turn you ink, no foe eats and no kin arrives.", "static blot: 1"),
+  "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third card in a turn, gain 2 mana of any colour.", "plays if n==3: mana(2)"),
+  inkwell: fromActTwo(keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1")),
+  blot: keepsake("Blot", "rare", "On a turn you ink, no foe eats, and no kin arrives as your next turn starts.", "static blot: 1"),
 
   // ---- sources, guests and giants --------------------------------------------------------------------------------
 
   "pearl-shell": keepsake("Pearl Shell", "common", "When you lay a source, drop 1 food.", "lays: drop(1)"),
   "cracked-stone": keepsake("Cracked Stone", "uncommon", "When you lay a source, each foe takes 1.", "lays: hit(foes,1)"),
-  driftwood: keepsake("Driftwood", "uncommon", "When one of your sources sinks, take it back to your hand.", "sourcesinks: sourceback()"),
+  driftwood: keepsake("Driftwood", "uncommon", "Each source you ink with, or that sinks, gives you 2 mana of any colour.", "ink if inkedsources>0: mana(2*inkedsources)", "sourcesinks: mana(2)"),
   cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
-  "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "A follower with a guest has +0/+2.", "static host_tough: 2")),
-  "rent-book": waits(4, keepsake("Rent Book", "rare", "A follower with two guests strikes once more.", "static two_guests: 1")),
+  "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "Your guards have +0/+1. A follower with a guest has +0/+2.", "static guard_tough: 1", "static host_tough: 2")),
+  "rent-book": waits(4, keepsake("Rent Book", "rare", "Your biggest follower strikes once more if you leave 2 mana unspent. One with two guests does so for nothing.", "static big_strikes: 1 if unspent>=2 else 0", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
   ambergris: keepsake("Ambergris", "uncommon", "The first time each turn a follower hits the hunter for 6 or more, draw two cards.", "hurts yours if n>=6 and it is hunter once: draw(2)"),
-  "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 5 or more joins with a twin.", "static twin: 5"),
+  "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.", "static twin: 4"),
 
   // ---- the bosses' own -------------------------------------------------------------------------------------------
 
@@ -123,7 +132,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "bill-chip": boss("boss-1", "Bill Chip", "Your first strike each turn has Through, and +2 power for each turn of the fight so far.", "static firststriker: 2*turn"),
   "torn-sail": boss("boss-1", "Torn Sail", "The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn.", "sinks yours: sail(it)", "static sails: 1"),
   "silkys-tooth": boss("boss-1b", "Silky's Tooth", "If the hunter has lost health this turn, each of your guards bites it for 2.", "guards yours if hunterbled>0: hit(hunter,2)", "static guards_bite: 2"),
-  "white-glove": boss("boss-1b", "White Glove", "If you lost no health last turn, your followers join Quick.", "static clean_quick: 1"),
+  "white-glove": boss("boss-1b", "White Glove", "If you lost 3 health or less last turn, your followers join Quick.", "static clean_quick: 3"),
   "scrap-of-glims-light": boss("boss-2", "Scrap of Glim's Light", "Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.", "dazzled kin once: takeit(it)", "dazzled any if it is hunter once: fry(1)"),
   "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
   "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),

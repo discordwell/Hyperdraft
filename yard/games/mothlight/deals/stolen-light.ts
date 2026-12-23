@@ -7,6 +7,6 @@ import { THEIRS } from "../mechanics/deals.ts";
 
 export const STOLEN_LIGHT: DealFile = {
   name: "Stolen Light",
-  face: `Every foe starts with ${THEIRS} more Flame. When one falls, you gain all its Flame. You carry the last one's into your next fight.`,
+  face: `Every foe starts with ${THEIRS} more Flame, except at a beacon. When one falls, you gain all its Flame. You carry the last one's into your next fight.`,
   sets: {},
 };

@@ -94,6 +94,13 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   let f: Follower;
   let growth = o.growth ?? 0;
   let { keepsake } = o;
+  s.ledger.fight.joins += 1;
+  // Counted here and not heard: what the third brings with it as it joins is not to be taken for the third.
+  const third = s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+  if (third > 0) {
+    growth += third;
+    keepsake = keepsakeOf(es, s, "third_grown", third);
+  }
   if ("card" in who) {
     const card = cardByUid(es, who.card);
     if (card === null || card.data.kind !== "follower") throw new Error(`card ${who.card} is no follower`);
@@ -116,13 +123,6 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
-    if (who.key === "fry") {
-      s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) {
-        f = newBody(id, "pup", 0, null, 3, 3);
-        keepsake = keepsakeOf(es, s, "third_pup");
-      }
-    }
     f.young = o.needs ?? null;
   }
   f.growth = growth;
@@ -154,7 +154,8 @@ function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
-  if (!(s.ledger.last.bled > 0) && keepsakeStatic(es, s, "clean_quick") > 0) f.quick = true;
+  const spot = keepsakeStatic(es, s, "clean_quick");
+  if (spot > 0 && s.ledger.last.bled <= spot) f.quick = true;
   const who = { f: f.id };
   tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f), ...(keepsake === undefined ? {} : { keepsake }) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });

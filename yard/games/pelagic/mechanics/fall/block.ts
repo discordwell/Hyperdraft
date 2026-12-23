@@ -15,7 +15,7 @@ import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
 import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
@@ -312,6 +312,8 @@ const LIFTED = "turn.lifted";
 export function guardsSet(es: EncSim, s: FallState): void {
   const guards = allGuards(s);
   const all = floorStatic(es, s, "guard_all") > 0;
+  const rope = keepsakeStatic(es, s, "guard_tough");
+  if (rope > 0) for (const f of guards) pump(es, s, f, 0, rope, { by: "keepsake", key: keepsakeOf(es, s, "guard_tough")!.key });
   for (const f of guards) if (all || staticOf(es, s, f, "guard_each") > 0) pump(es, s, f, guards.length - 1, guards.length - 1, causeOf(f));
   s.flags[GUARDS] = guards.length;
   s.flags[LIFTED] = s.ledger.turn.lifted;
@@ -332,8 +334,9 @@ function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[]
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
 
-/** The flag that keeps how hard the strike that comes now is, before any guard. */
+/** The flags that keep how hard the strike that comes now is, before any guard, and how much of it is past them. */
 const COMES = "turn.comes";
+const PAST = "turn.past";
 /** The strike that comes now, for what is told of it. A kin may have sunk on its guard by then. */
 const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
 
@@ -459,6 +462,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   }
   const draws = s.flags["turn.wakedraws"] ?? 0;
   if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
+  s.flags[PAST] = n;
   return { pass: n, block: true, amount };
 }
 
@@ -468,7 +472,7 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   s.touched = true;
   countTurn(s.ledger, "bled", lost);
   if (hit.source.src !== "enemy") return;
-  tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
+  tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
   // A squeeze is made with the arms that have her already.
   if (hit.source.enemy === theHunter(es) && !hit.flags.includes("squeeze")) ownHears(es, s, "reached", lost);
 }

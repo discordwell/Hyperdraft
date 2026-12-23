@@ -325,8 +325,8 @@ def test_make_ward_fires_each_opponent_spell():
 
 def _lands(game, owner, n, name="Mountain"):
     """``n`` untapped basic lands for ``owner``, on the battlefield."""
-    from src.cards import ALL_CARDS
-    card_def = ALL_CARDS[name]
+    from mtg_small_cards import CARDS
+    card_def = CARDS[name]
     return [game.create_object(name=name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
                                characteristics=card_def.characteristics, card_def=card_def)
             for _ in range(n)]
@@ -493,143 +493,6 @@ def test_aura_grants_ward_to_enchanted():
 # =============================================================================
 # Card-level wiring smoke tests
 # =============================================================================
-
-def test_armored_armadillo_grants_ward():
-    """ARMORED_ARMADILLO from outlaws_thunder_junction wires ward {1}."""
-    print("\n=== Test: ARMORED_ARMADILLO has ward {1} ===")
-    from src.cards.outlaws_thunder_junction import ARMORED_ARMADILLO
-    import copy
-    game, p1, p2 = create_test_game()
-
-    # Recreate the card on the battlefield via the standard create_object path.
-    armadillo = game.create_object(
-        name=ARMORED_ARMADILLO.name,
-        owner_id=p1.id,
-        zone=ZoneType.HAND,
-        characteristics=copy.deepcopy(ARMORED_ARMADILLO.characteristics),
-        card_def=ARMORED_ARMADILLO,
-    )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': armadillo.id,
-            'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-
-    # Opponent targets the armadillo.
-    item, spell_obj = push_targeted_spell(game, p2, armadillo.id, name="Opp Removal")
-    assert game.stack.size() == 0, "Armored Armadillo should be ward-protected"
-    print("  ARMORED_ARMADILLO wired ward {1}")
-
-
-def test_lavaspur_boots_grants_ward_to_equipped():
-    """LAVASPUR_BOOTS grants ward {1} to its equipped creature."""
-    print("\n=== Test: LAVASPUR_BOOTS grants ward to equipped ===")
-    from src.cards.outlaws_thunder_junction import LAVASPUR_BOOTS
-    import copy
-    game, p1, p2 = create_test_game()
-
-    boots = game.create_object(
-        name=LAVASPUR_BOOTS.name, owner_id=p1.id, zone=ZoneType.HAND,
-        characteristics=copy.deepcopy(LAVASPUR_BOOTS.characteristics),
-        card_def=LAVASPUR_BOOTS,
-    )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': boots.id, 'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield', 'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-    creature = make_creature_obj(game, p1, "Wearer", 2, 2)
-    game.emit(Event(
-        type=EventType.ATTACH,
-        payload={'object_id': boots.id, 'target_id': creature.id},
-        source=boots.id, controller=p1.id,
-    ))
-
-    item, spell_obj = push_targeted_spell(game, p2, creature.id, name="Opp Bolt")
-    assert game.stack.size() == 0, (
-        "Equipped creature should be ward-protected by Lavaspur Boots"
-    )
-    print("  LAVASPUR_BOOTS grants ward {1} to equipped")
-
-
-def _assert_card_wires_ward(card_def, label):
-    """Helper: place ``card_def`` on the battlefield, verify opponent's
-    targeted spell is countered by ward."""
-    import copy
-    game, p1, p2 = create_test_game()
-    obj = game.create_object(
-        name=card_def.name,
-        owner_id=p1.id,
-        zone=ZoneType.HAND,
-        characteristics=copy.deepcopy(card_def.characteristics),
-        card_def=card_def,
-    )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': obj.id,
-            'from_zone': f'hand_{p1.id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-    item, spell_obj = push_targeted_spell(game, p2, obj.id, name="Opp Removal")
-    assert game.stack.size() == 0, (
-        f"{label} should ward-counter opponent's spell; stack still has "
-        f"{game.stack.size()} items"
-    )
-
-
-def test_noop_ward_cards_wired():
-    """All previously-noop ward cards now wire ward via setup_interceptors.
-    Covers Toadstool Admirer, Roaming Throne, Tolarian Terror, Spider-Rex,
-    Fblthp, Spinewoods Armadillo, and the MKM disguise placeholder set.
-    """
-    print("\n=== Test: previously noop ward cards now wire ward ===")
-    from src.cards.wilds_of_eldraine import TOADSTOOL_ADMIRER
-    from src.cards.lost_caverns_ixalan import ROAMING_THRONE
-    from src.cards.murders_karlov_manor import (
-        DEFENESTRATED_PHANTOM, ESSENCE_OF_ANTIQUITY, MISTWAY_SPY,
-        BOLRACCLAN_BASHER, FUGITIVE_CODEBREAKER, PYROTECHNIC_PERFORMER,
-        NERVOUS_GARDENER, DOG_WALKER, FAERIE_SNOOP, RIFTBURST_HELLION,
-        LUMBERING_LAUNDRY, BRANCH_OF_VITUGHAZI,
-    )
-    from src.cards.outlaws_thunder_junction import (
-        FBLTHP_LOST_ON_THE_RANGE, SPINEWOODS_ARMADILLO,
-    )
-    from src.cards.foundations import TOLARIAN_TERROR
-    from src.cards.spider_man import SPIDERREX_DARING_DINO
-
-    # Each entry: (card_def, label). All use ward {2} except SPINEWOODS ({3}).
-    candidates = [
-        (TOADSTOOL_ADMIRER, "Toadstool Admirer"),
-        (ROAMING_THRONE, "Roaming Throne"),
-        (DEFENESTRATED_PHANTOM, "Defenestrated Phantom"),
-        (ESSENCE_OF_ANTIQUITY, "Essence of Antiquity"),
-        (MISTWAY_SPY, "Mistway Spy"),
-        (BOLRACCLAN_BASHER, "Bolrac-Clan Basher"),
-        (FUGITIVE_CODEBREAKER, "Fugitive Codebreaker"),
-        (PYROTECHNIC_PERFORMER, "Pyrotechnic Performer"),
-        (NERVOUS_GARDENER, "Nervous Gardener"),
-        (DOG_WALKER, "Dog Walker"),
-        (FAERIE_SNOOP, "Faerie Snoop"),
-        (RIFTBURST_HELLION, "Riftburst Hellion"),
-        (LUMBERING_LAUNDRY, "Lumbering Laundry"),
-        (BRANCH_OF_VITUGHAZI, "Branch of Vitu-Ghazi"),
-        (FBLTHP_LOST_ON_THE_RANGE, "Fblthp, Lost on the Range"),
-        (SPINEWOODS_ARMADILLO, "Spinewoods Armadillo"),
-        (TOLARIAN_TERROR, "Tolarian Terror"),
-        (SPIDERREX_DARING_DINO, "Spider-Rex, Daring Dino"),
-    ]
-    for card_def, label in candidates:
-        _assert_card_wires_ward(card_def, label)
-    print(f"  {len(candidates)} previously-noop ward cards now ward-protected")
 
 
 # =============================================================================
@@ -1113,9 +976,6 @@ if __name__ == "__main__":
         test_equipment_grants_ward_to_equipped,
         test_equipment_ward_does_not_protect_self,
         test_aura_grants_ward_to_enchanted,
-        test_armored_armadillo_grants_ward,
-        test_lavaspur_boots_grants_ward_to_equipped,
-        test_noop_ward_cards_wired,
         # W22 — TriggeredStackItem framework integration
         test_ward_marked_as_triggered_ability,
         test_ward_waits_for_the_next_priority_window,

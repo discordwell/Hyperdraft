@@ -20,7 +20,7 @@ export function ownOf(page: string): Own {
   return { tension: tension === "" || tension.startsWith("(") || tension.startsWith("|") ? null : tension, open: rows.filter((r) => r.length < 2 || r.at(-1) === "").map((r) => r[0]!), rows: rows.length };
 }
 
-/** The starter's stand-in for his words, which `yard new` writes the sentence over. */
+/** The starter's stand-in for his words. */
 export const NOT_SAID = "(paste them here)";
 
 /** His message as the head of the page quotes it (its lines that start with ">", up to the tension or the first table), or null. */
@@ -28,6 +28,13 @@ export function worldOf(page: string): string | null {
   const head = page.split(/^(?:\*\*Its one tension|\|)/m)[0]!;
   const said = [...head.matchAll(/(?:^>[^\n]*(?:\n|$))+/gm)].map(([q]) => q.replace(/^> ?/gm, "").trim()).join("\n\n");
   return said === "" || said === NOT_SAID ? null : said;
+}
+
+/** The page with his message at its head: over the starter's stand-in, or under the title of a page that has no place for it. */
+export function withWorld(page: string, message: string): string {
+  const said = message.trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n");
+  const standIn = `> ${NOT_SAID}`;
+  return page.includes(standIn) ? page.replace(standIn, () => said) : page.replace(/^(?:# [^\n]*\n)?/, (title) => `${title}\n**His message, whole:**\n\n${said}\n`);
 }
 
 /** What `yard playable` says of it, or null: a game with no page began before there was one, or has answered. */

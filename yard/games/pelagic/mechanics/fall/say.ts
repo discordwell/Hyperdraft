@@ -414,6 +414,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} rises to your hand, and costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case FALL_EV.huntEats:
       return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
+    case FALL_EV.noEats:
+      return `${foeOfTold(es, t, who)} eats nothing this turn`;
     case FALL_EV.huntGrows:
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
@@ -510,6 +512,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
     case "allrise":
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
+    case "toughness":
+      return `${who} has +${n} toughness this turn`;
     case "next":
       return `${who} keeps ${n} of what it has grown for the next fight it joins`;
     case "costs":
