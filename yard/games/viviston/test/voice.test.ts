@@ -57,3 +57,19 @@ test("whoever strikes first has the time to come in, at a hand too", () => {
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "snip" }, { t: "letgo", arm: "a1", from: "f1", why: "made" })).toBeGreaterThanOrEqual(500);
   expect(first({ t: "hurt", id: "f1", n: 3 }, { t: "act", by: "f1", act: "graze" }, { t: "bleed", rib: null, n: 1 })).toBeLessThan(500);
 });
+test("in the new look each ship of the first act strikes or takes with a sound of its own, once; without it they have the weapons they had", async () => {
+  const eight = ["picket", "greaser", "bailiff", "wrecker", "limpet", "tagalong", "fireship", "bumboat"], there = eight.map((kind, i) => foe(`f${i}`, kind));
+  const does = (kind: string, by: string): readonly Ev[] => kind === "limpet" ? [{ t: "stick", by, arm: "a1" }] : kind === "bumboat" ? [{ t: "seize", by, id: "c1" }] : kind === "fireship" ? [{ t: "blast", id: by, n: 8 }, { t: "wound", by, rib: 1, n: 8 }] : [{ t: "wound", by, rib: 1, n: 8 }];
+  const heardIn = async (): Promise<unknown[]> => {
+    vi.resetModules();
+    const v = (await import("../client/fight/voice.ts")).voice();
+    v.knows(fight(there));
+    return eight.map((kind, i) => { heard.length = 0; does(kind, `f${i}`).forEach(v.say); return heard.filter(([name]) => name === "bite" || name === "blow" || name === "taking").map(([, what]) => what); });
+  };
+  vi.stubGlobal("document", {});
+  const anew = await heardIn();
+  vi.unstubAllGlobals();
+  expect(anew.map((x) => (x as unknown[]).length)).toEqual(eight.map(() => 1));
+  expect(new Set(anew.flatMap((x) => x as unknown[])).size).toBe(eight.length);
+  expect((await heardIn()).slice(0, 4)).toEqual([["ram"], ["saw"], ["weight"], ["weight"]]);
+});
