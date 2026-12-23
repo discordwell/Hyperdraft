@@ -64,9 +64,14 @@ const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((
   return wordsOf(what).every((w) => there.has(w));
 });
 const counted = (s: string): string => s.replace(/\b1 cards\b/g, '1 card');
+/** The one number (or picture with a name) that stands on a plate. */
+const numberIn = (plate: Element): string => {
+  const all = [...plate.querySelectorAll('[aria-label]')].filter((e) => named(e) && shows(e));
+  return all.length === 1 ? nameOf(all[0]) : '';
+};
 /** What is told of a sign: a number that has only its name, with what the plate under it says of it; and nothing twice. */
 export function tellOf(el: Element): { name: string; text: string } {
-  const plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), name = counted(nameOf(el)), text = counted(plate ? saidOf(plate) : '');
+  const plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), name = counted(nameOf(el) || numberIn(el)), text = counted(plate ? saidOf(plate) : '');
   if (saidIn(name, text)) return { name: '', text };
   const rest = sentencesOf(text);
   while (rest.length && saidIn(rest[0], name)) rest.shift(); // "Your money. It pays for cards", under "Your money 3"
@@ -121,15 +126,18 @@ function signAbout(root: Element, top: Element, x: number, y: number, touch: boo
   return best?.el ?? null;
 }
 
-/** What is told at a point: the uppermost small sign or card there, and else the sign about it. */
+/** What is told at a point: the uppermost small sign or card there, and else the sign about it. One that has only a name does not hide the card under it. */
 export function toldAt(root: Element, x: number, y: number, touch: boolean, isCard: IsCard): Asked | null {
   const drawn = drawnAt(root, x, y), [top] = drawn;
   if (!top) return null;
+  let number: Element | null = null;
   for (const el of drawn) {
     const card = cardOf(el, isCard);
     if (card) return { ...card, on: el };
     if (el.closest('button, a') || el.closest(PANEL)) break;
-    if (small(el) && tells(el, touch) && shows(el)) return { sign: fuller(el as HTMLElement) };
+    if (!small(el) || !tells(el, touch) || !shows(el)) continue;
+    if (saidOf(el)) return { sign: fuller((number && el.contains(number) ? number : el) as HTMLElement) };
+    number ??= el;
   }
   const sign = signAbout(root, top, x, y, touch, isCard);
   return sign && { sign: fuller(sign) };

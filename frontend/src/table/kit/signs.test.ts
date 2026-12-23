@@ -10,6 +10,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 describe('what is told of a sign', () => {
   it.each([
     ['a number with what its plate says of it', '<span data-say="It pays for cards."><b id="on" aria-label="Your money 3">3</b></span>', { name: 'Your money 3', text: 'It pays for cards.' }],
+    ['a plate with the one number on it', '<span id="on" data-say="Whoever gets in sees one."><i></i><b aria-label="Cards in the office 3">3</b></span>', { name: 'Cards in the office 3', text: 'Whoever gets in sees one.' }],
     ['its name and what it means', '<span id="on" title="Last one out loses." aria-label="Candles: 2">2</span>', { name: 'Candles: 2', text: 'Last one out loses.' }],
     ['nothing twice', '<span id="on" title="Flying: only what flies can block it." aria-label="Flying">f</span>', { name: '', text: 'Flying: only what flies can block it.' }],
     ['its name, where that is not how the words begin', '<span id="on" title="Borrowed on somebody: 1 more." aria-label="Borrow"></span>', { name: 'Borrow', text: 'Borrowed on somebody: 1 more.' }],
