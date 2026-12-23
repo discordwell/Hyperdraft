@@ -81,8 +81,10 @@ const PLATE_W = 230;
 /** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
 const PLATE_LEAST = 132, PLATE_FOUR = 200;
 const GAP = 10;
-/** What a figure's shadow wants beside it at the page's edge. */
-const SHADOW = 34;
+/** The painted border at the leaf's right edge, and a hair of ground before it. */
+const EDGE = 48;
+/** How far figures in a row may stand before one another before all of them are made smaller, shares of their width. */
+const LAPS = [0.95, 0.82] as const;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
 const HERO_TALL = 0.455;
 /**
@@ -128,7 +130,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height - 12) },
   });
   const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + UNDER.plate, w: 92, h: 40 });
-  const from = win.x + w * 0.41, room = win.x + w - SHADOW - from;
+  const from = win.x + w * 0.41, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   // One that has become another since is as large as what it is now.
@@ -142,14 +144,17 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     const height = Math.min(hangs === undefined ? top : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
-  // All of each is in the page, side by side with a leg's length between: smaller where there are more of them.
-  const lap = row.length > 1 ? 0.95 : 1, between = GAP * (row.length - 1);
-  const k = Math.min(1, (room - between) / Math.max(1, sized.reduce((n, e) => n + e.wide * lap, 0)));
+  // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
+  const between = GAP * (row.length - 1), widths = sized.reduce((n, e) => n + e.wide, 0), ends = row.length > 1 ? sized[0]!.wide + sized.at(-1)!.wide : 0;
+  const lap = row.length > 1 ? Math.max(LAPS[1], Math.min(LAPS[0], (room - between - ends * 0.1) / Math.max(1, widths))) : 1;
+  const k = Math.min(1, (room - between) / Math.max(1, widths * lap + (ends * (1 - lap)) / 2));
   // A thin one has a plate's width all the same, and four marks' where there is room.
   const least4 = sized.map((e) => Math.max(PLATE_LEAST, e.wide * lap * k)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
-  const share = short === 0 ? 0 : Math.min(1, Math.max(0, room - between - least4.reduce((n, s) => n + s, 0)) / short);
+  // The first and the last stand out of their slots at the row's ends.
+  const over = (i: number, slot: number): number => (row.length > 1 ? Math.max(0, (sized.at(i)!.wide * k - slot) / 2) : 0), head = over(0, least4[0] ?? 0), tail = over(-1, least4.at(-1) ?? 0), free = room - between - head - tail;
+  const share = short === 0 ? 0 : Math.min(1, Math.max(0, free - least4.reduce((n, s) => n + s, 0)) / short);
   const slots = least4.map((s) => s + share * Math.max(0, PLATE_FOUR + GAP - s));
-  let x = from + Math.max(0, room - slots.reduce((n, s) => n + s, 0) - between) * (row.length === 1 ? 0.55 : 0.6);
+  let x = from + head + Math.max(0, free - slots.reduce((n, s) => n + s, 0)) * (row.length === 1 ? 0.55 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
