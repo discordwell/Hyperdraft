@@ -40,8 +40,8 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
-  /** `but`: moves of its that are no blow. `loy`: it is a shell he is in. */
-  | { readonly is: "strikesFirst"; readonly but: readonly string[]; readonly loy?: true }
+  /** `but`: moves of its that are no blow. */
+  | { readonly is: "strikesFirst"; readonly but: readonly string[] }
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
@@ -114,6 +114,9 @@ function fastens(a: At): void {
 
 /** It has made a move that is a blow, since it came or became what it is. */
 const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
+
+/** What no hit takes it below, as a mark of its own. */
+const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
 
 /** The shells the Dowager has left standing. */
 const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
@@ -343,10 +346,13 @@ export const KING: Table<KingRule> = {
     },
   },
   // flat: it is stepping out.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
     takes: (a, _r, n) => (isRest(a) ? 0 : n),
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    marks: (a) => (a.mine.flat ? [notBelow(a, `No hit takes it below ${quarterOf(a.e)} this turn.`)] : []),
     gone(a, r, was) {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
@@ -363,12 +369,12 @@ export const KING: Table<KingRule> = {
       a.e.cursor.taken = 0;
     },
   },
-  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and nobody in the late rooms lived to strike. A deck that needs two turns for it never meets this.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
   strikesFirst: {
-    words: { name: "Strikes before it breaks", says: (r) => `Until ${r.loy === true ? "Loy has struck from it" : "it has struck once"}, no hit takes it below a quarter.` },
+    words: { name: "Strikes before it breaks", says: () => "Until Loy has struck from it, no hit takes it below a quarter." },
     floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
     over: hasStruck,
-    marks: (a, r) => (hasStruck(a, r) ? [] : [{ id: "keeps", name: "Not below", n: quarterOf(a.e), says: `That is ${quarterOf(a.e)}.` }]),
+    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}.`)]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
