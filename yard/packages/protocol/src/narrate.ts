@@ -22,7 +22,7 @@ type Names = {
    * An enemy that arrives, by its uid and kind: as a screen names it, or by its kind and uid when no screen in the step
    * shows it (a wave that comes in and a case that closes in one spend: "Yard Bull 3", not "enemy 3").
    */
-  arrival(uid: number, def: string): string;
+  arrival(uid: number, def: string, name?: string): string;
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
@@ -146,9 +146,9 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     does: (who, one, many) => (several.has(who) ? many : one),
-    arrival: (uid, def) => {
-      // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
-      const kind = kinds.get(def);
+    arrival: (uid, def, own) => {
+      // A kind no screen named (one called in and beaten within one step) has the name its arrival brings; in an old log, its id in words, "debtor" as "A debtor".
+      const kind = kinds.get(def) ?? own;
       const name = enemies.get(uid) ?? called?.(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
@@ -618,7 +618,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "arrived":
         arrivedNow.add(e.enemy);
-        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (${healthWord(w)} ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def, e.name)} arrives (${healthWord(w)} ${e.hp}).`);
         break;
       case "waveIn":
         // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are

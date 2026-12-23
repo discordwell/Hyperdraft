@@ -38,7 +38,7 @@ const asked = new WeakSet<object>();
 /**
  * Throws, in development and in a test, for an engine that gives no `contentHash` for one of its deals: a run on it is
  * saved, and refused as another build's once the page is loaded again. A deal's tuning is none of the `variants`.
- * Regression (Only Skating, 2026-12-23): a player's second run, on a deal, could not be gone on with.
+ * Regression (a game's lead, 2026-12-23): a player's second run, on a deal, could not be gone on with.
  */
 function goesOn<G extends GameShape>(engine: GameClient<G>["engine"]): void {
   if (asked.has(engine)) return;

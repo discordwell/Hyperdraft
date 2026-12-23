@@ -29,6 +29,8 @@ for (const size of [
           .map((f) => f.id),
       );
       test.skip(ids.length === 0, "the game draws no fight");
+      // Some games script a hundred fights, each half a second and more to stand.
+      test.setTimeout(60_000 + ids.length * 2_000);
       const faults: string[] = [];
       let read = 0;
       for (const id of ids) {
@@ -41,6 +43,7 @@ for (const size of [
         if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
         const got = await page.evaluate(() => {
           const out: string[] = [];
+          let n = 0;
           const things = document.querySelectorAll<HTMLElement>('[data-status], [data-intent-of] [role="img"], [data-region="run-bar"] [data-tip], [data-region="run-bar"] button');
           const name = (e: Element | null) => (e === null ? "nothing" : `${e.tagName.toLowerCase()}${e.getAttribute("data-tip") === null ? "" : `[${e.getAttribute("data-tip")}]`}`);
           for (const el of things) {
@@ -49,6 +52,10 @@ for (const size of [
             if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight) continue;
             const cx = r.left + r.width / 2;
             const cy = r.top + r.height / 2;
+            // Covered at its middle, it takes no press of its own here: a figure whose one press says its intent and its
+            // marks too, a card read over the bar. (The facts walker names a control something covers: `coveredBy`.)
+            if (!el.contains(document.elementFromPoint(cx, cy))) continue;
+            n++;
             for (const [edge, x, y] of [
               ["top", cx, r.top + 1],
               ["bottom", cx, r.bottom - 1],
@@ -59,7 +66,7 @@ for (const size of [
               if (at === null || !(at === el || el.contains(at))) out.push(`${el.getAttribute("data-tip") ?? el.getAttribute("data-status") ?? el.tagName} ${Math.round(r.width)}x${Math.round(r.height)}: its ${edge} edge under ${name(at)}`);
             }
           }
-          return { out, n: things.length };
+          return { out, n };
         });
         read += got.n;
         faults.push(...got.out.map((f) => `${id}: ${f}`));

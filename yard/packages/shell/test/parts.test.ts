@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { CardFace, Skin } from "../src/game.ts";
 import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
-import { Card } from "../src/ui/card/Card.tsx";
+import { Card, OVER_FOOT } from "../src/ui/card/Card.tsx";
+import { CARD_CSS } from "../src/ui/card/style.ts";
 import { ThingOffer } from "../src/ui/Offer.tsx";
 import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
@@ -59,6 +60,22 @@ describe("a card", () => {
     expect(tagsWith(m, { "data-own-band": "yes" })).toHaveLength(1);
     expect(m).not.toContain("card-cost");
     expect(m).not.toContain("data-rarity-mark");
+  });
+
+  // Regression (a game's players, 2026-12-23): in a hand of ten the dotted line under a last keyword stood on the foot. A
+  // box made shorter for it would have drawn 126 of that game's 420 faces with smaller words or a lower picture.
+  it("keeps the words 3 px clear of a foot its game draws, and their box as tall as before", () => {
+    const footed: Skin = { ...tinySkin, card: { band: () => "2/3" } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [footed], pick: () => footed } } });
+    const stands = Number(/\.card-band \{[^}]*bottom: (\d+)px/.exec(CARD_CSS)![1]);
+    for (const w of [120, 152]) {
+      const html = render(store, createElement(Card, { face: face({}), w, h: 212 }));
+      const words = Number(/bottom:(\d+)px;display:flex;flex-direction:column/.exec(html)![1]);
+      const foot = stands + Number(/class="card-band" style="height:(\d+)px/.exec(html)![1]);
+      expect(words - foot, `${w} wide`).toBeGreaterThanOrEqual(3);
+      expect(html, `${w} wide`).toMatch(new RegExp(`class="card-text"[^>]*margin-top:-${OVER_FOOT}px`));
+      expect(render(testStore().store, createElement(Card, { face: face({}), w, h: 212 }))).not.toMatch(/class="card-text"[^>]*margin-top/);
+    }
   });
 
   // Regression (ask delve T7-card-metal, 2026-12-11): an uncommon or rare face was stroked in its rarity's ink over the
