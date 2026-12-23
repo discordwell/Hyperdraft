@@ -307,12 +307,18 @@ export const rules: Rules = {
     return best;
   },
   next(f) { let it = nexts.get(f); if (it === undefined) nexts.set(f, (it = begins(f))); return it; },
-  // Asked for so by the lead, 2026-12-23: her bet stands where the player decides.
-  bet(f) {
-    if (!state(f).people.some((p) => p.id === "sunny")) return null;
-    const { by, late } = PEOPLE.sunny.fight.n, who = "Sunny";
-    if (f.turn <= by) return { says: `${who} pays if we win by turn ${by}`, lost: false };
-    return f.turn <= late ? { says: `Bet lost. ${who} takes a container if we don't win by turn ${late}`, lost: true } : { says: `Bet lost. ${who} takes a container`, lost: true };
+  // Asked for so by the lead, 2026-12-23: Sunny's bet, and how often Ifeoma still answers, stand where the player decides.
+  stands(f) {
+    const s = state(f), says: { says: string; lost: boolean }[] = [];
+    if (s.people.some((p) => p.id === "ifeoma")) {
+      const left = PEOPLE.ifeoma.fight.n.quiet + new Engine(door.known, s).holders("qifeoma").length - Number(s.notes["ifeoma.had"] ?? 0);
+      says.push(left > 0 ? { says: `Ifeoma keeps ${left} more ${left === 1 ? "turn" : "turns"} quiet`, lost: false } : { says: "Ifeoma keeps no more turns quiet", lost: true });
+    }
+    if (s.people.some((p) => p.id === "sunny")) {
+      const { by, late } = PEOPLE.sunny.fight.n;
+      says.push(f.turn <= by ? { says: `Sunny pays if we win by turn ${by}`, lost: false } : { says: `Bet lost. Sunny takes a container${f.turn <= late ? ` if we don't win by turn ${late}` : ""}`, lost: true });
+    }
+    return says;
   },
   dark: RULES.dark,
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
