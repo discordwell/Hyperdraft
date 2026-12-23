@@ -49,7 +49,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |
 | `sound.brace()` | She holds her breath: somebody is about to strike |
 | `sound.comes({ whose })`, `sound.holds({ whose })` | One of them comes alongside; does something to her that is no blow |
-| `sound.arrives({ whose })` | One more of them comes in the middle of a fight: said as it sets out; its wake strikes her flank 0.6 s later (`ARRIVES`), and its own coming goes on under that |
+| `sound.arrives({ whose })` | One more of them comes in the middle of a fight: said as it sets out; its wake strikes her flank 0.5 s later (`ARRIVES`), as it has its place in the picture, and its own coming goes on under that |
 | `sound.dints()` | Her shield gives, before whatever comes slowly is through it: some 300 ms ahead of the blow |
 | `sound.blow(weapon, harm, { whose })` | A weapon of theirs is in one of her ribs, now. `weaponOf(kind)` knows which |
 | `sound.taking(tool)` | They take something of ours, or keep it off: hook, magnet, scoop, net, noose. `takesOf(kind)` |

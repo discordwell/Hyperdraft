@@ -15,7 +15,7 @@ import { BOOK, K, board, end } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), blunt: () => false, rain: () => "", act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
@@ -128,7 +128,7 @@ test("under a Reading Lamp a ship's shots are told at the rib they come to, and 
   // A player (2026-12-22): "Shoots 10, at the second rib. 8 is stopped, 12 gets through."
   const shot = (rib: number, n: number) => ({ t: "shot", rib, n }) as const;
   const s = board({ hand: ["readingLamp", "palm"], foes: [{ kind: "picket", hull: 90, acts: [shot(0, 10), shot(1, 10), shot(4, 7)] }], wounds: { 3: 9 }, on: { a0: "w3" }, turn: 2, blood: 60 });
-  const text = foretell(s as unknown as Fight, "f1", ends(s), { adds: () => [], caught: () => false, goesOn: () => false, act: (_, a) => `[${a.n} at ${a.rib}]`, who: (kind) => kind, grip: () => null });
+  const text = foretell(s as unknown as Fight, "f1", ends(s), { adds: () => [], caught: () => false, goesOn: () => false, blunt: () => false, rain: () => "", act: (_, a) => `[${a.n} at ${a.rib}]`, who: (kind) => kind, grip: () => null });
   expect(text).toBe("[10 at 3] [10 at 3] [7 at 3]");
   expect(ends(s).events.filter((e) => e.t === "wound").map((e) => e.rib)).toEqual([3, 3, 3]);
 });
