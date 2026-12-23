@@ -384,6 +384,8 @@ export type Local = {
 export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
+  /** The fight paid the room's bonus as it was won. */
+  readonly bonus?: true;
 };
 
 /**

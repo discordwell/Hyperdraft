@@ -1600,7 +1600,7 @@ const star: Drawn = (size) => {
  * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
  * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
  * cream body, round at its edges, with one highlight, its lens of night blue toward screen-right, where he stands from the
- * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: no viewfinder, nothing red).
+ * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: nothing red); the red light is the picture's own, at its corner (finder.tsx, 2026-12-23).
  */
 const camera: Drawn = (size) => {
   const slab = (x: number, y: number, w: number, h: number, r: number, ink: string): string => flat(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`, ink);
@@ -1757,6 +1757,10 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
+  // 2026-12-23, asked for so: most fights of a floor stood in the hall, whichever a run opened with too. One of these opens it.
+  beast_catcher: "stair",
+  beast_drains: "drains",
+  beast_wheels: "swing_doors",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
   // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.

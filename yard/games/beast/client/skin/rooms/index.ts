@@ -6,6 +6,7 @@ import { burned } from "./burned.ts";
 import { crates } from "./crates.ts";
 import { cupboard } from "./cupboard.ts";
 import { dock } from "./dock.ts";
+import { drains } from "./drains.ts";
 import { fire_door } from "./fire_door.ts";
 import { floodlights } from "./floodlights.ts";
 import { gym } from "./gym.ts";
@@ -19,7 +20,15 @@ import { nine } from "./nine.ts";
 import { old_wing } from "./old_wing.ts";
 import { padded } from "./padded.ts";
 import { showers } from "./showers.ts";
+import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
+import { swing_doors } from "./swing_doors.ts";
 import { typing } from "./typing.ts";
 
-export const ROOMS: Readonly<Record<RoomName, Room>> = { laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine, old_wing, meeting, lab, lab_last, typing, burned, floodlights, kennels, storm_drains, dock };
+export const ROOMS: Readonly<Record<RoomName, Room>> = {
+  laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine,
+  stair, drains, swing_doors,
+  old_wing,
+  meeting, lab, lab_last, typing, burned,
+  floodlights, kennels, storm_drains, dock,
+};

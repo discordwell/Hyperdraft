@@ -1812,14 +1812,17 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   ];
 }
 
-/** The step's line in the text game and the page's hover: its name, what to do and what it pays, or where it stands now. */
-export function stepLine(v: StepView): string {
-  if (v.now === "lost") return `Bonus, ${v.name}: missed.`;
-  if (v.now === "kept") return `Bonus, ${v.name}: done. It pays ${v.pays} when the fight is won.`;
-  if (v.now === "met") return v.instead ? `Bonus, ${v.name}: yours for this room's prize money, on the next page. It pays ${v.pays}.` : `Bonus, ${v.name}: done. It pays ${v.pays}.`;
+/** What the step asks and what it pays, or where it stands now: what is said after its name. */
+export function stepSays(v: Omit<StepView, "name">): string {
+  if (v.now === "lost") return "missed.";
+  if (v.now === "kept") return `done. It pays ${v.pays} when the fight is won.`;
+  if (v.now === "met") return v.instead ? `yours for this room's prize money, on the next page. It pays ${v.pays}.` : `done. It pays ${v.pays}.`;
   const does = `${v.does.charAt(0).toLowerCase()}${v.does.slice(1).replace(/\.$/, "")}`;
-  return `Bonus, ${v.name}: ${v.instead ? `after the fight, ${does}` : does}. It pays ${v.pays}.`;
+  return `${v.instead ? `after the fight, ${does}` : does}. It pays ${v.pays}.`;
 }
+
+/** The step's line in the text game and in the words of what the cage pays. */
+export const stepLine = (v: StepView): string => `Bonus, ${v.name}: ${stepSays(v)}`;
 
 // ---- the run line and an enemy's words ---------------------------------------------------------------------------
 

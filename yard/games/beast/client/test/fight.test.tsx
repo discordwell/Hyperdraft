@@ -51,7 +51,8 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { corners } from "../corners.ts";
+import { ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -167,7 +168,7 @@ describe("the fight's layout", () => {
     for (const [w, h] of SIZE_GRID) {
       const box = boxAt(w, h);
       const at = `${w}x${h}`;
-      const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
+      const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
       // Every figure on the stage, every line under its home, the cage and its plate, inside the window.
       for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
       expect(inside(l.cage, l.stage, 1), `${at}: the cage on the stage`).toBe(true);
@@ -206,7 +207,7 @@ describe("the fight's layout", () => {
       for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
         const box = boxAt(w, h);
         const roster = enemies.map((_, k) => k + 1);
-        const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
+        const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
         const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
         for (const [k, b] of boxes.entries()) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
@@ -218,7 +219,7 @@ describe("the fight's layout", () => {
 
   it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
     const box = boxAt(1024, 768);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
     for (const t of l.things) {
       const line = l.lines.get(t.uid)!;
       expect(t.box.y + t.box.h).toBeLessThanOrEqual(line.y);
@@ -230,15 +231,16 @@ describe("the fight's layout", () => {
 
   // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
   // and its Loud number was cut by 3 px in a spine 44 px wide.
-  it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {
+  it("stands the cards out and their tag clear of every pile, each wide enough for its Loud chip, and all of them over the tape's counter", () => {
     expect(OUT_CARD.w - 2 * SPINE_PAD).toBeGreaterThanOrEqual(LOUD_CHIP_W);
     for (const [w, h] of SIZE_GRID) {
       const l = render(example(), w, h).layout;
       const at = `${w}x${h}`;
-      expect(l.piles.played.y - TAG_ABOVE, at).toBeGreaterThanOrEqual(l.piles.discard.y + l.piles.discard.h);
-      expect(l.exhausted.y, at).toBeGreaterThanOrEqual(l.piles.played.y + OUT_CARD.h);
-      // Its name under NAMES (11 px) stands in the band.
-      expect(l.exhausted.y + l.exhausted.h + 11, at).toBeLessThanOrEqual(l.bandTop + BAND_H);
+      const { draw, discard, played } = l.piles, tag = played.y - TAG_ABOVE, piles = [draw, discard, l.exhausted], money = corners(l.size).money;
+      expect(tag, at).toBeGreaterThan(l.bandTop);
+      for (const p of piles) expect(p.x + p.w, at).toBeLessThanOrEqual(played.x);
+      expect([discard.y, l.exhausted.y], at).toEqual([draw.y + draw.h, discard.y + discard.h]);
+      for (const p of [l.exhausted, played]) expect(p.y + p.h, at).toBeLessThanOrEqual(money.y);
     }
   });
 
@@ -316,7 +318,7 @@ describe("the fight's layout", () => {
   // bars, every test passed.
   it("lifts the intent of a thing in the cage over the cage's top, clear of its bars", () => {
     const box = boxAt(1440, 900);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
     const caged = l.stands.get(thingFigure(2))!;
     expect(caged.intent.y).toBeLessThanOrEqual(l.cage.y - 6);
     expect(caged.intent.x).toBe(caged.feet.x);
@@ -327,7 +329,7 @@ describe("the fight's layout", () => {
 
   it("gives every thing one home all fight: a loose thing and its line stand where they stood before it ran in", () => {
     const box = boxAt(1440, 900);
-    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
+    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
     const before = lay("loose");
     const after = lay("cage");
     expect(after.stands.get(thingFigure(1))).toEqual(before.stands.get(thingFigure(1)));
@@ -381,8 +383,8 @@ describe("a first turn against SCP-173 and two moths", () => {
       expect(button).toContain(`aria-label="${offer.name}"`);
       expect(button).toContain(`data-tip="${offer.name}"`);
       expect(button).toContain(`data-tip-line="${endLine(offer)}"`);
-      // A right-facing triangle, then a separate upright bar on the same 88 px disc.
-      expect(button).toMatch(/<svg width="88" height="88"[^>]*aria-hidden="true"/);
+      // A right-facing triangle, then a separate upright bar on the same disc.
+      expect(button).toMatch(/<svg width="(\d\d)" height="\1"[^>]*aria-hidden="true"/);
       expect(button).toContain(`<polygon points="27,28 59,50 27,72" fill="${INKS.chalk}"`);
       expect(button).toContain(`<rect x="65" y="28" width="10" height="44" rx="1" fill="${INKS.chalk}"`);
     }
@@ -709,14 +711,14 @@ describe("his dare", () => {
 });
 
 describe("his plate", () => {
-  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
-  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+  // Regression (the coordinator, 2026-12-23): half his plate stood empty from every fight's first second.
+  it("stands as the battery alone with nothing at his feet, where a status or his dares stand when he has one", () => {
     const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
     const bare = foeFight(["bear"], []).s as BeastState;
     expect(row(bare)).toBe(false);
     const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
     expect(row(marked)).toBe(true);
-    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
+    expect(onPage(render(script().frames.find((x) => x.id === "dare")!.save as BeastState).markup, '[data-region="dares"]')).toBe(true);
   });
 });
 
@@ -1152,7 +1154,8 @@ describe("a card's face on the cage", () => {
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
     // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
     expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
-    expect(deadLine({ type: "junk", why: null }).never).toBe(true);
+    // Junk says that it can't be played and no more: that it does nothing is its own words' (2026-12-23).
+    expect(deadLine({ type: "junk", why: null })).toEqual({ never: true, line: "This card can't be played." });
   });
 });
 
