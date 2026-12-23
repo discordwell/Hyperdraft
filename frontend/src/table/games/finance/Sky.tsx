@@ -1,5 +1,5 @@
 /** Rain when the Rate is high, a little paper in the air when it is not, and the scraps of a balloon that bursts. */
-import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MutableRefObject } from 'react';
 import { still } from '../../kit/motion';
 import { imageOf } from './art';
 
@@ -13,13 +13,31 @@ const LIFE = 900;
 export const SWELLS = 110;
 const PARTY = 230;
 
-/** `calm`: nothing falls while a card is held, or while the opening hand lies over the street. `party`: you have won, and all the paper of the street is in the air. */
-export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party: boolean; rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
+const DROPS = { w: 720, h: 960 }, PAPERS = 15;
+/** Always the same numbers from 0 to 1. */
+const some = (i: number) => { const v = Math.sin(i * 127.1 + 3) * 43758.5453; return v - Math.floor(v); };
+/** A sheet of rain, which falls past again and again (`.fi-rain`). */
+const sheet = (n: number, from: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${DROPS.w}" height="${DROPS.h}"><path stroke="#d6e2ff" stroke-width="1.4" stroke-opacity=".46" d="${Array.from({ length: n }, (_, i) => {
+  const long = 16 + 16 * some(from + i * 3);
+  return `M${(5 + some(from + i * 3 + 1) * (DROPS.w - 10)).toFixed(0)} ${(some(from + i * 3 + 2) * (DROPS.h - 34)).toFixed(0)}l${(-long * 0.15).toFixed(1)} ${long.toFixed(0)}`;
+}).join('')}"/></svg>`)}")`;
+const NEAR = sheet(26, 1), FAR = sheet(34, 200);
+
+/** What is in the air all day. The browser moves it by itself, in the same ten to sixteen steps a second for all of it: drawn on a canvas as
+ *  large as the street it took two to three times the work (measured without a graphics card, 2026-12-23). */
+export function Air({ rate }: { rate: number }) {
+  if (rate >= 2) return <>{rate >= 3 && <i className="fi-rain" data-far="" style={{ backgroundImage: FAR }} />}<i className="fi-rain" style={{ backgroundImage: NEAR }} /></>;
+  return <>{Array.from({ length: PAPERS }, (_, i) => {
+    const every = 18 + 2 * ((i * 5) % 7); // even: a step is a tenth of a second for each of them
+    return <i key={i} className="fi-paper" style={{ left: `${(some(i) * 100).toFixed(1)}%`, background: COLOURS[i % COLOURS.length], '--steps': every * 10 / 4, animationDuration: `${every}s, 1.6s`, animationDelay: `${-Math.round(some(i + 40) * every * 10) / 10}s, ${-(i % 16) / 10}s` } as CSSProperties} />;
+  })}</>;
+}
+
+/** The scraps of what bursts; and, `party`, all the paper of the street in the air: you have won. */
+export function Sky({ burst, stood, party }: { party: boolean; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
   const own = useRef<HTMLCanvasElement>(null);
   const scraps = useRef<Scrap[]>([]);
   const wake = useRef<() => void>(() => {});
-  const quiet = useRef(calm);
-  useEffect(() => { quiet.current = calm; if (!calm) wake.current(); }, [calm]);
   useLayoutEffect(() => { // in the very picture in which the balloon itself is gone
     if (!burst || still()) return;
     for (const id of burst.ids) {
@@ -39,48 +57,34 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
     const g = c?.getContext?.('2d');
     if (!c || !g || still()) return;
     let frame = 0, last = 0;
-    const wet = rate >= 2 && !party, every = party ? 33 : wet ? 66 : 90; // the whole street is drawn again each time, and a weak computer feels that
-    const bits = Array.from({ length: party ? PARTY : wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: party ? -0.1 - Math.random() * 1.3 : Math.random(), v: (0.6 + Math.random() * 0.6) * (party ? 7 : 1), k: Math.random() }));
+    const bits = Array.from({ length: party ? PARTY : 0 }, () => ({ x: Math.random(), y: -0.1 - Math.random() * 1.3, v: (0.6 + Math.random() * 0.6) * 7, k: Math.random() }));
     const draw = (now: number) => {
       const flying = scraps.current.length > 0;
-      if (quiet.current && !flying) { frame = 0; return; }
+      c.hidden = !flying && !party;
+      if (c.hidden) { frame = 0; return; }
       frame = requestAnimationFrame(draw);
-      if (!flying && now - last < every) return;
-      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!flying && now - last < 33) return; // the whole street is drawn again each time, and a weak computer feels that
+      const w = c.clientWidth, h = c.clientHeight, dpr = party ? 1 : Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       const dt = Math.min(100, now - last);
       last = now;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      if (wet) {
-        g.strokeStyle = 'rgba(214,226,255,.42)';
-        g.lineWidth = 1.3;
-        g.beginPath();
-        for (const b of bits) {
-          b.y += b.v * dt / 620;
-          b.x -= b.v * dt / 9000;
-          if (b.y > 1) { b.y = -0.05; b.x = Math.random() * 1.05; }
-          g.moveTo(b.x * w, b.y * h);
-          g.lineTo(b.x * w - 4, b.y * h + 24 * b.v);
-        }
-        g.stroke();
-      } else {
-        bits.forEach((b, i) => {
-          b.y += b.v * dt / 24000;
-          if (b.y > 1) { b.y = -0.03; b.x = Math.random(); }
-          g.save();
-          g.translate(b.x * w + Math.sin(now / 900 + i) * 14, b.y * h);
-          g.rotate(now / 700 * (b.k - 0.5) + i);
-          g.fillStyle = COLOURS[i % COLOURS.length];
-          g.globalAlpha = 0.8;
-          const wide = party ? 8 + (i % 3) * 3 : 6, tall = (party ? 19 : 10) * Math.abs(Math.cos(now / (party ? 170 + b.k * 120 : 500) + i));
-          g.fillRect(-wide / 2, -tall / 2, wide, tall);
-          g.restore();
-        });
-      }
+      bits.forEach((b, i) => {
+        b.y += b.v * dt / 24000;
+        if (b.y > 1) { b.y = -0.03; b.x = Math.random(); }
+        g.save();
+        g.translate(b.x * w + Math.sin(now / 900 + i) * 14, b.y * h);
+        g.rotate(now / 700 * (b.k - 0.5) + i);
+        g.fillStyle = COLOURS[i % COLOURS.length];
+        g.globalAlpha = 0.85;
+        const wide = 8 + (i % 3) * 3, tall = 19 * Math.abs(Math.cos(now / (170 + b.k * 120) + i));
+        g.fillRect(-wide / 2, -tall / 2, wide, tall);
+        g.restore();
+      });
       scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
       for (const s of scraps.current) {
-        const early = Math.max(0, s.t0 - now) / SWELLS, t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
+        const early = Math.min(1, Math.max(0, s.t0 - now) / SWELLS), t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
         if (!s.img.complete || !s.img.naturalWidth) continue;
         const far = 1 - (1 - k) ** 3, swell = t ? 1 : 1.16 - 0.16 * early, shiver = t ? 0 : Math.sin(now / 9) * 2.5;
         g.save();
@@ -113,6 +117,6 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', start);
     };
-  }, [rate, party]);
-  return <canvas ref={own} className="fi-sky" aria-hidden />;
+  }, [party]);
+  return <canvas ref={own} className="fi-sky" aria-hidden hidden />;
 }
