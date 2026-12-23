@@ -233,7 +233,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(5)], [heavy(12), light(5)], [light(8), light(6)]],
+    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(6)], [light(8), light(6)], [heavy(12), light(6)], [light(8), light(7)]],
     frenzy: [[light(8), heavy(11)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", health: 62,
@@ -268,7 +268,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
   "a2-phronima": { name: "Pram Bug", health: 86,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "If a strike of its reaches you, your smallest becomes its Pram." },
-    turns: [[grow(1)], [light(7), light(5)], [light(9), light(6)], [light(8), light(6), light(4)], [light(9), light(7)], [light(8), light(6), light(4)]],
+    turns: [[grow(1)], [light(7), light(5)], [light(9), light(7)], [light(8), light(7), light(4)], [light(10), light(8)], [light(8), light(7), light(5)]],
     frenzy: [[light(9), heavy(8), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.

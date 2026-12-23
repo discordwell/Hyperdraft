@@ -71,7 +71,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-cookies": { name: "Round Holes", kin: { 1: ["kin-cookie", "kin-cookie"], 2: ["kin-cookie", "kin-cookie"], 3: ["kin-cookie", "kin-cookie"], 4: ["kin-cookie", "kin-cookie"], 5: ["kin-cookie", "kin-cookie"] } },
   "a2-blackfish": { name: "One Long Run", kin: {} },
   "a2-fangtooth": { name: "Fangtooth", kin: {} },
-  "a2-red": { name: "A Red Light", kin: { 1: ["kin-drawn", "kin-drawn"], 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn", 6: "kin-drawn", 7: "kin-drawn" } },
+  "a2-red": { name: "A Red Light", kin: { 1: ["kin-drawn", "kin-drawn"], 2: "kin-drawn", 3: "kin-drawn", 4: "kin-drawn", 5: "kin-drawn" } },
   "a2-giant": { name: "The Long Arms", kin: {} },
   "a2-swallower": { name: "How Much Bigger?", kin: {} },
   "a2-phronima": { name: "Somebody's Inside", kin: {} },
