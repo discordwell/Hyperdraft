@@ -131,12 +131,14 @@ const leaves = `
  */
 const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
 /**
- * A foe's part of the stone, and what lies in it while something stands on him: his number, and beside it his marks over
- * his bar; and the same where his Block has no room of its own there (kerb-fight.tsx `StonePlate`): on a desk its shield is
- * the first of the marks, on a phone it stands before the bar.
+ * A foe's part of the stone (kerb-fight.tsx `StonePlate`). On a desk his number stands under his middle with his bar under
+ * it, his Block's shield before it and his marks after it: those take from the room on their side, so the number moves only
+ * where they need more. On a phone the bar is beside the number and his marks are over the iron; where his Block has no room
+ * of its own there, its shield stands before the bar.
  */
-const FOES = '.plate[data-plate-owner="enemy"]', MARKED = `[data-region="fight"] ${FOES} :has(> [data-status-row])`;
-const TIGHT = { desk: `[data-form="desk"] [data-region="fight"] [data-tight] ${FOES} :has(> :first-child > [data-hp-bar])`, phone: `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])` } as const;
+const FOES = '.plate[data-plate-owner="enemy"]';
+const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`;
+const MARKED = `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-status-row])`, TIGHT = `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])`;
 const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
 ${RUN} > [data-control="rules"] { order: 1; min-width: 28px; font-size: calc(var(--radio-w) * 0.66) !important; line-height: 1; padding: 0 4px !important; }
@@ -156,23 +158,18 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-[data-region="fight"] .plate [data-hp-bar] { height: 20px !important; }
-[data-form="phone"] [data-region="fight"] .plate [data-hp-bar] { height: 15px !important; }
-[data-form="desk"] ${MARKED} [data-hp-bar] { grid-area: 2 / 3; height: 9px !important; }
-[data-form="desk"] ${MARKED} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
-[data-form="desk"] ${MARKED} > :first-child { display: contents !important; }
-[data-form="desk"] ${MARKED} > :first-child > :not([data-hp-bar]) { grid-row: 1 / 3; }
-[data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
-${TIGHT.desk} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
-${TIGHT.desk} > :first-child { display: contents !important; }
-${TIGHT.desk} > :first-child > [data-value-of] { grid-area: 1 / 1 / 3 / 2; }
-${TIGHT.desk} > :first-child > :not([data-value-of], [data-hp-bar]) { grid-area: 1 / 2; margin-block: 0 !important; }
-${TIGHT.desk} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
-${TIGHT.desk} [data-hp-bar] { grid-area: 2 / 2 / 3 / 4; width: auto; height: 9px !important; }
-${TIGHT.phone} { gap: 0 3px !important; }
-${TIGHT.phone} > [data-value-of] { order: -1; width: 100%; }
-${TIGHT.phone} > [data-hp-bar] { min-width: 0 !important; }
-[data-form="phone"] ${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
+/* A stroke of the brush on the stone, dark where it has run out. */
+[data-region="fight"] .plate [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: var(--game-night) !important; clip-path: polygon(0 14%, 1.5% 0, 60% 6%, 98% 0, 100% 24%, 99.2% 86%, 97% 100%, 40% 93%, 1% 100%, 0.4% 72%); }
+${FOE} { display: grid !important; grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); gap: 3px 5px !important; align-items: center; }
+${FOE} > :first-child { display: contents !important; }
+${FOE} > :first-child > [data-value-of] { grid-area: 1 / 2; }
+${FOE} > :first-child > :not([data-value-of], [data-hp-bar]) { grid-area: 1 / 1; justify-self: end; margin-block: 0 !important; }
+${FOE} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+${FOE} [data-hp-bar] { grid-area: 2 / 1 / 3 / 4; justify-self: center; width: min(100%, 160px); }
+${TIGHT} { gap: 0 3px !important; }
+${TIGHT} > [data-value-of] { order: -1; width: 100%; }
+${TIGHT} > [data-hp-bar] { min-width: 0 !important; }
+${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
 [data-form="phone"] ${FOES} { position: relative; }
 [data-form="phone"] [data-signed] ${FOES} [data-hp-bar], [data-form="phone"] [data-signed="over"] ${FOES} [data-value-of] { visibility: hidden; }
 `;

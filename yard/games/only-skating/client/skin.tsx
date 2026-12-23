@@ -24,6 +24,7 @@ import gothic from "./fonts/league-gothic-400.woff2";
 import { SHEET } from "./sheet.ts";
 import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
+import { SIGN_RED } from "./skin/palette.ts";
 
 export { PALETTE };
 
@@ -121,14 +122,15 @@ export const vigil: Skin = {
     button: { fill: PALETTE.iron, text: PALETTE.bone, frame: PALETTE.ironEdge },
     tip: { fill: PALETTE.slate, text: PALETTE.bone },
     chip: { fill: PALETTE.slate, text: PALETTE.bone, frame: PALETTE.line },
-    // A plate under a figure: its name in bone, health over a trough, Scuff's verdigris and a foe's in the light's shade.
+    // A plate under a figure: its name in bone, health over a trough, Scuff's verdigris and a foe's red, which reads on
+    // the stone from an arm's length (2026-12-23, the owner's nits: a dark red bar on dark stone was hard to see).
     plate: {
       fill: PALETTE.ink,
       text: PALETTE.boneDim,
       frame: PALETTE.line,
       trough: PALETTE.trough,
       back: PALETTE.ink,
-      health: { hero: PALETTE.verdigrisDeep, enemy: PALETTE.roseShade, boss: PALETTE.roseShade },
+      health: { hero: PALETTE.verdigrisDeep, enemy: SIGN_RED, boss: SIGN_RED },
     },
     // A card is slate in a worn frame; its rarity is a shape set in the frame and its ink (pearl, verdigris, brass).
     card: {

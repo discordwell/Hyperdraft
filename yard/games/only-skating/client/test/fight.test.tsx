@@ -47,7 +47,8 @@ import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { stands } from "../hand-moves.tsx";
-import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { NARROW, marginOf } from "../margins.ts";
+import { SCUFF_SHARE, endW, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
@@ -167,9 +168,9 @@ describe("the fight's layout", () => {
       for (const r of hand) expect(r.x >= l.hand.x - 0.5 && r.x + r.w <= l.hand.x + l.hand.w + 0.5, `a card in the hand at ${name}`).toBe(true);
       // Each intent's row (a chip's height over its anchor) stands on the stage.
       for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(l.stage.y);
-      // The sticker's column holds UNDO, 56 wide, and the sticker, 20 from the edge, with room between it and the last card.
-      expect(l.endColumn.w).toBe(END_W);
-      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 56 + 8);
+      // The sticker's column holds the sticker inside the margin, and beside it, on a page that is not narrow, UNDO, 56 wide.
+      expect(l.endColumn.w).toBe(endW(w));
+      expect(l.endColumn.w).toBeGreaterThanOrEqual(marginOf(w, false) + STICKER_W + 8 + (w < NARROW ? 0 : 12 + 56));
       // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
       hand.forEach((_, i) => {
         const large = lookedAtBox(l, 10, i);
@@ -498,6 +499,14 @@ describe("the line's terms", () => {
 });
 
 describe("the line's sum on the page", () => {
+  // Regression (2026-12-23, the owner: "Two numbers stand alone and say nothing of what they are"; and a person's look at the
+  // lesson): a yellow 0 stood in the middle of the wall, and after a landing the sum that was, till the page had drawn again.
+  it.each([[1728, 934], [1024, 768], [844, 390]] as const)("stands there only while something lies on the line, at %i by %i", (w, h) => {
+    const sum = (s: GameState): string => tagsWith(page(s, [w, h]), "data-value-of").find((x) => x.value === VALUE.line)!.tag;
+    expect(sum(troopers())).toContain("visibility:hidden");
+    expect(sum(troopersWithALine())).not.toContain("visibility:hidden");
+  });
+
   // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.
   it("comes to what a landing deals, with plain cards and tricks in one line", () => {
     const spin = tricksOf("spin")[0]!;
@@ -512,6 +521,14 @@ describe("the line's sum on the page", () => {
     const deals = turnOf(s)!.ends.find((e) => e.kind === "land")!.deals!;
     expect(times).toBeGreaterThan(1);
     expect(Math.floor(read1(VALUE.line) * times) + read1(VALUE.linePlain)).toBe(deals);
+  });
+});
+
+describe("what a place favours", () => {
+  const spotAt = (id: "a1-walker" | "a1-first-boots", size: readonly [number, number]) => tagsWith(page(fightOf(game, fight(id), STARTER), size), "data-spot")[0]?.tag;
+  it.each([[1728, 934], [1024, 768], [844, 390]] as const)("has a sign that says what it gives, and none where no kind has anything of it, at %i by %i", (w, h) => {
+    expect(spotAt("a1-walker", [w, h])).toMatch(/data-tip-line="This place favours grinds\. At a grind spot, gain \d+ Block/);
+    expect(spotAt("a1-first-boots", [w, h])).toBeUndefined();
   });
 });
 

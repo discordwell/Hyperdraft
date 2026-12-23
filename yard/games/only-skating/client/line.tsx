@@ -49,7 +49,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
-import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
+import { GOD_TRICK_NAME, KIND_WORD, lineRules } from "../mechanics/line/words.ts";
 import type { Lot, SpotArrival, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
@@ -61,7 +61,7 @@ import { ARROW, Foretold, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOUL
 import { PACE, comesDown, pageRate } from "./pace.ts";
 import type { EndNumbers, Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
-import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
+import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -316,13 +316,10 @@ const SUM_W = 156;
 const COUNT_PX = 20;
 
 /**
- * The room the row takes beside its chips: its padding, the spot, and the points with their multiplier and the plain
- * cards' once dealt. Every number has a longest form (sum.tsx `figure`), so it has a most.
+ * The room the row takes beside its chips: its padding, and the points with their multiplier and the plain cards' once
+ * dealt. Every number has a longest form (sum.tsx `figure`), so it has a most.
  */
-export function countsW(v: Pick<LineView, "spot" | "times" | "points">, dealt: boolean): number {
-  const items = [28 + 14 * ((v.spot.counts ? Math.min(4, v.spot.kinds.length) : 0) + (v.spot.ultimate ? 1 : 0)), dealt ? sumW(sumOf(v)) : 32];
-  return 24 + items.reduce((n, w) => n + w, 0) + GAP * items.length;
-}
+export const countsW = (v: Pick<LineView, "times" | "points">, dealt: boolean): number => 24 + GAP + (dealt ? sumW(sumOf(v)) : 32);
 /** The room of what stands past the sum: Grip while it matters, what Dead Hang holds, and the sand. */
 export const marksW = (v: Pick<LineView, "held" | "marks" | "grip">, grips: boolean): number =>
   [...(grips ? [GLYPH_W + wide(v.grip)] : []), ...(v.held > 0 ? [GLYPH_W + wide(v.held)] : []), ...(v.marks.sand > 0 ? [GLYPH_W + SIGN_W + wide(v.marks.sand)] : [])].reduce((n, w) => n + w + GAP, 0);
@@ -413,6 +410,11 @@ function MoreChip(props: { readonly cards: readonly LineChip[] }) {
 export const sumOf = (v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } => ({ points: v.points.tricks, times: v.times.n, plain: v.points.plain });
 /** Whether the points the multiplier works on are written: not in a line of plain cards alone. */
 export const showsTricks = (s: Pick<ReturnType<typeof sumOf>, "points" | "times" | "plain">): boolean => s.points > 0 || s.times !== 1 || s.plain === 0;
+/**
+ * Whether there is nothing the points are the sum of: then no number stands there. Regression (2026-12-23): a yellow 0
+ * stood alone in the middle of the wall, and after a landing the sum that was, for as long as the page took to draw.
+ */
+export const noSum = (v: Pick<LineView, "cards" | "points">): boolean => v.cards.length === 0 && v.points.tricks === 0;
 /** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
 export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
   const s = sumOf(v);
@@ -446,11 +448,11 @@ const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX
 
 /** The tricks' points, in the size and the gold of the multiplier that takes them: the two are read as one. */
 function Tricks(props: { readonly line: LineView; readonly then: N | undefined }) {
-  const { points: n, times, plain } = sumOf(props.line), look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
+  const { points: n, times, plain } = sumOf(props.line), look = timesLook(times, TIMES_PX.least, TIMES_PX.most), none = noSum(props.line);
   const { tip, attrs } = useTermTip(TERM.line, () => ({ title: "The line", line: `What your tricks add up to: ${n}${times === 1 ? "" : `, times ${figure(times)}`}.${plain > 0 ? ` Your plain cards put ${plain} damage on top.` : ""} Nothing hits until you land it.` }));
   return (
-    <span {...tip} {...attrs} role="img" aria-label={`The line: ${n}`} className="display" style={{ fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
-      <Num now={figure(n)} would={written(props.then)} by={overIt(look.px)} takes={RUNS_UP} ink={wayInk(n, props.then)} holds attrs={{ "data-value-of": wholeFigure(n) ? VALUE.line : undefined }} />
+    <span {...tip} {...attrs} role="img" aria-label={`The line: ${n}`} className="display" style={{ fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)", ...(none ? { pointerEvents: "none" } : {}) }}>
+      <Num unseen={none} now={figure(n)} would={written(props.then)} by={overIt(look.px)} takes={RUNS_UP} ink={wayInk(n, props.then)} holds attrs={{ "data-value-of": wholeFigure(n) ? VALUE.line : undefined }} />
     </span>
   );
 }
@@ -549,39 +551,40 @@ function CardChip(props: { readonly card: LineChip; readonly w: number; readonly
   );
 }
 
-/**
- * The spot in a sentence: what it favours while its bonus stands. One with a trick of its own, or none at all, helps no
- * kind: what the trick is hangs over the stage (spot-board.tsx).
- */
+/** The rule that says what each kind has of a place that favours it (mechanics/line/words.ts). */
+const SPOT_RULE: Readonly<Record<Kind, string>> = { spin: "line.spot-spin", grind: "line.spot-grind", hands: "line.spot-hands", flip: "line.spot-flip" };
+/** The spot in words: the kinds it favours, and what each has of it, as the rules say it. */
 export function spotLine(s: LineView["spot"]): string {
-  if (s.trick !== null) return `Where this fight is skated. ${s.trick.rule}`;
   if (s.bare) return "Where this fight is skated. It helps no kind of trick.";
-  if (!s.bonus) return "Where this fight is skated. Its bonus is eaten for this fight.";
-  const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
-  return `Where this fight is skated. It favours ${s.kinds.map((k) => KIND_NAME[k].many).join(" and ")}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}`;
+  const its = `This place favours ${andList(s.kinds.map((k) => KIND_NAME[k].many))}.`;
+  if (spotEaten(s)) return `${its} Its bonus is eaten for this fight.`;
+  if (!s.bonus) return `${its} What you hold that asks for a place's kinds counts them.`;
+  const rules = lineRules(), says = (id: string): string => rules.find((r) => r.id === id)!.text;
+  return [its, ...s.kinds.map((k) => says(SPOT_RULE[k])), ...(s.ultimate ? [says("line.ultimate-bonus")] : [])].join(" ");
 }
 /** Whether the spot's bonus has been eaten: one with a trick of its own, or bare floor, has none to eat. */
 export const spotEaten = (s: LineView["spot"]): boolean => !s.bonus && s.trick === null && !s.bare;
 
-/** The spot: its shape's symbol and the kinds that count here, the Ultimate bonus where it stands, struck out once eaten. */
-function Spot(props: { readonly line: LineView }) {
-  const s = props.line.spot;
-  const where = SPOT_WORDS[s.shape];
-  const eaten = spotEaten(s);
-  // The spot's term (LN496, LN606): its popout says what the kinds it favours are for, and a click opens its page. Regression
-  // (T7 r5, the verifier's finding 3): titled "This fight's spot: Stairs", which no term names, a click opened nothing.
+/**
+ * Whether the place has a sign of what it favours: only where that helps something. What its own trick is hangs over the
+ * stage (spot-board.tsx), and a place's shape alone says nothing.
+ */
+export const favours = (s: LineView["spot"]): boolean => s.bare !== true && (s.counts || s.ultimate);
+
+/** The kinds the place favours and its Ultimate bonus, beside the place's name, struck out once eaten; what they give is under the pointer. */
+export function SpotSign(props: { readonly line: LineView; readonly size: number }) {
+  const s = props.line.spot, eaten = spotEaten(s), where = SPOT_WORDS[s.shape];
   const { tip, attrs } = useTermTip(TERM.spot, () => ({ title: `This fight's spot: ${where}`, line: spotLine(s) }));
-  // Bare floor helps nothing, so it has no sign to put beside the signs of the kinds: its own read as one of theirs.
-  if (s.bare === true) return null;
+  if (!favours(s)) return null;
   return (
-    <span {...tip} {...attrs} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${where}${eaten ? ", eaten" : ""}`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, flex: "none", opacity: eaten ? 0.45 : 1 }}>
-      <Glyph name={spotGlyph(s.shape)} size={24} />
-      {s.counts && s.kinds.slice(0, 4).map((k) => <Glyph key={k} name={kindGlyph(k)} size={13} />)}
-      {s.ultimate && <Glyph name="ultimate" size={13} />}
+    <span {...tip} {...attrs} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${where}${eaten ? ", eaten" : ""}`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4, flex: "none", opacity: eaten ? 0.45 : 1 }}>
+      {spotMarks(s).map((g) => <Glyph key={g} name={g} size={props.size} />)}
       {eaten && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
   );
 }
+/** The signs of what a place favours. */
+export const spotMarks = (s: LineView["spot"]): readonly GlyphName[] => [...(s.counts ? s.kinds.map(kindGlyph) : []), ...(s.ultimate ? ["ultimate" as const] : [])];
 
 /** 2026-12-19, LN509 (the owner's number, as shape.tsx `ultimatesOn` and mechanics/feats.ts read it): four of a kind is an Ultimate. */
 export const ULTIMATE_AT = 4;
@@ -673,7 +676,6 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         aria-label={named}
         style={{ position: "absolute", left: 0, top: 0, width: w, height: LINE_ROW_H, display: "flex", alignItems: "center", gap: 8, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
       >
-        <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
           {chips.map((t, i) => (
             <CardChip key={`${t.uid}:${chips.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} same={t.uid === props.same} />

@@ -54,7 +54,7 @@ import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
 import { FightKerb, foeFigures } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
-import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landings, lineFace, offWords, signLeast, skateEnd, speaksOfGrip, tagsIn, written } from "../line.tsx";
+import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, favours, landings, lineFace, offWords, signLeast, skateEnd, speaksOfGrip, tagsIn, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
@@ -74,8 +74,8 @@ import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, presentedHand, risesAgain, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
-import { PhoneLine } from "./line.tsx";
-import { END_W, KERB, LINE_PRESS, PILE, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneRow } from "./table.ts";
+import { PhoneLine, SpotCell } from "./line.tsx";
+import { END_W, KERB, LINE_CELL, LINE_PRESS, PILE, STICKER_H, TOP, WHEEL, besideHer, foesPart, phoneCard, phoneRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -404,7 +404,7 @@ export function PhoneFight(props: Props) {
   // A card shows its whole face over the hand while it is pressed, or picked up for its foe, up to the line on the kerb's iron: what the card makes of its points is read there.
   const peekH = Math.min(Math.round(card.h * 1.5), l.hand.y + card.h - l.kerb.y - KERB.iron - 2);
   const peekW = Math.round((peekH * card.w) / card.h);
-  const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, phoneRow(card, peekW), aim, dragged !== null);
+  const lies = on.lay(held.hand.map((x) => x.uid), l.hand.w, { ...phoneRow(card, peekW), middle: l.stage.w / 2 - l.hand.x }, aim, dragged !== null);
   const peeked = held.hand[lies.at] ?? null;
   const bandH = box.size.h - l.bandTop;
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
@@ -427,7 +427,7 @@ export function PhoneFight(props: Props) {
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
-      <FightKerb {...props} o={o} l={l} plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} hpThen={would?.then.hp} name={game.words?.hero ?? "You"} signs={null} said={0} />
+      <FightKerb {...props} o={o} l={l} plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} hpThen={would?.then.hp} name={game.words?.hero ?? "You"} signs={null} said={mech === null || !favours(mech.line.spot) ? 0 : LINE_CELL.spot} spot={mech !== null && <SpotCell line={mech.line} />} />
       {/* The hand's own question hangs where the place's rule does while it waits. */}
       {choice !== null && <span style={{ position: "absolute", left: TOP.edge, top: 0, height: TOP.foot, zIndex: "var(--z-live)" }}><ChoicePrompt choice={choice} /></span>}
       {foes.map((e, nth) => {

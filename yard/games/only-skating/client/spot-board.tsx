@@ -29,6 +29,7 @@ import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Pla
 import { ART, CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
+import { marginOf } from "./margins.ts";
 import { foesPart } from "./phone/table.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
@@ -184,7 +185,7 @@ export function besideWords(said: Rect, w: number, foes: FightLayout["foes"], tr
 /** What the top row leaves right of the board for who is next in, up to the page's edge (fight.tsx). */
 export function besideBoard(w: number, foes: FightLayout["foes"], trick: Pick<SpotTrickView, "state" | "says" | "here"> | null): number {
   const at = trick === null || trick.here === "foes" || trick.state === "done" ? null : boardAt(w, false, foes, trick.says);
-  return at === null ? w * (1 - DESK.from) : w - DESK.edge - NEXT_GAP - at.x - at.w;
+  return at === null ? w * (1 - DESK.from) : w - marginOf(w, false) - NEXT_GAP - at.x - at.w;
 }
 const NEXT_GAP = 8;
 

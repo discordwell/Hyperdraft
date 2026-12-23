@@ -1,7 +1,7 @@
 // The line on a phone: the desk's line (line.tsx `Line`) as one row of cells a finger presses, on the kerb's iron
 // (phone/table.ts `phoneLine`). Every thing that opens words is a tap's size on a phone (`screen.phone-press-size`,
 // targets.ts `screen.phone-press`) and the iron is lower than that, so each cell's press reaches up over the street: the
-// spot, the line's points, the kinds on the bar (the lead ringed) and Grip. Of the kinds and Grip only what is above
+// line's points, the kinds on the bar (the lead ringed) and Grip. Of the kinds and Grip only what is above
 // nought stands there, or would with the card looked at (Grip while a card in her hand speaks of it too), so what does is
 // large enough to read. The cards in the line are stuck before the points and named in their words.
 //
@@ -22,13 +22,13 @@ import type { Gets, LineChip } from "../line.tsx";
 import { Stuck, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, SPOT_WORDS, landingAt, landings, spotEaten, showsTricks, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
+import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, SPOT_WORDS, favours, noSum, spotMarks, landingAt, landings, spotEaten, showsTricks, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
 import { figure, partsSaid, wholeFigure } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView } from "../shape.tsx";
-import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
+import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph } from "../shape.tsx";
 import { KERB, LINE_CELL } from "./table.ts";
 
 /**
@@ -84,17 +84,16 @@ function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; r
   );
 }
 
-/** The spot: its shape's symbol and the kinds that count here under it, the Ultimate bonus where it stands, struck once eaten. */
-function SpotCell(props: { readonly line: LineView }) {
+/** What the place favours as a cell (../line.tsx `SpotSign`), after what is hers: a spot of every kind has five marks (the Last Park), in two rows. */
+export function SpotCell(props: { readonly line: LineView }) {
   const s = props.line.spot;
   const eaten = spotEaten(s);
   // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
   const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: spotLine(s) });
-  if (s.bare === true) return null;
-  const said: GlyphName[] = [...(s.counts ? s.kinds.slice(0, 4).map(kindGlyph) : []), ...(s.ultimate ? ["ultimate" as const] : [])], marks = said.length === 0 ? [spotGlyph(s.shape)] : said;
+  if (!favours(s)) return null;
+  const marks = spotMarks(s);
   return (
-    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { opacity: eaten ? 0.45 : 1 })}>
-      {/* One kind is as large as a count's; a spot of every kind has five marks (the Last Park): two rows of them. */}
+    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { alignSelf: "flex-end", opacity: eaten ? 0.45 : 1 })}>
       <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 42, gap: 1 }}>
         {marks.map((g) => <Glyph key={g} name={g} size={marks.length === 1 ? COUNT.glyph : marks.length === 2 ? 17 : 13} />)}
       </span>
@@ -201,7 +200,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const look = timesLook(times, TIMES_PX.least, TIMES_PX.most);
   // A multiplier grown large takes its room from the stickers, which close up.
   const grown = times === 1 ? 0 : `×${figure(times)}`.length * 0.45 * (look.px - TIMES_PX.least);
-  const room = r.w - LINE_CELL.spot - 2 * LINE_CELL.points - grown - (kinds.length + (grip ? 1 : 0)) * (LINE_CELL.count + 4), n = props.cards.length + (waits && gets!.open ? 1 : 0);
+  const room = r.w - 2 * LINE_CELL.points - grown - (kinds.length + (grip ? 1 : 0)) * (LINE_CELL.count + 4), n = props.cards.length + (waits && gets!.open ? 1 : 0);
   const step = n < 2 ? STICKER.w : Math.min(STICKER.w + 2, (room - STICKER.w) / (n - 1));
   return (
     <div
@@ -212,7 +211,6 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       aria-label={title}
       style={{ ...at(r), zIndex: "var(--z-live)", display: "flex", flexWrap: "nowrap", alignItems: "flex-end", gap: 4, boxSizing: "border-box", whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 3px var(--game-night)", userSelect: "none", willChange: "transform" }}
     >
-      <SpotCell line={v} />
       {/* The line's points are the line: the control a finger holds to read it and drags onto a foe to land it. Every other
           cell of the row explains its own count, so a hold on the row's middle opened a cell's words and never "Your line"
           (T7 r5, the verifier's finding 1, screen.phone-no-hover-only: Grind's). */}
@@ -239,7 +237,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         {/* "46 ×5.25" in one gold, and "+10" in bone after it with plain cards in it too. */}
         {props.dealt && showsTricks(sum) && (
           <span style={{ ...steps, display: "inline-flex", alignItems: "center", gap: 3, fontSize: 25, color: "var(--game-spin)" }}>
-            <Taking now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
+            <Taking unseen={noSum(v)} now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />
             {times !== 1 && (
               <Taking now={`×${figure(times)}`} takes={TIMES} attrs={{ "data-line-times": figure(times) }} style={{ fontSize: look.px, lineHeight: 1, textShadow: look.light }} />
             )}

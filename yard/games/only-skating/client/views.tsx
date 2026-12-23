@@ -68,10 +68,11 @@ import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 import { offTo } from "./ways.ts";
+import { marginOf } from "./margins.ts";
 
 type Props = ViewProps<Shape>;
 
-/** The page's margin. */
+/** What a page keeps over and under what stands on it, and between two of them; its sides are the margin's (margins.ts). */
 const PAD = 16;
 /** The band the offer stands in at a page's foot (the map, a Rest, a reward): the gods' line over a row of gifts and Walk on. */
 const OFFER_BAND = 212;
@@ -94,8 +95,8 @@ function Body(props: { readonly region: string; readonly rect: Rect; readonly ch
 
 /** The region over the kerb, less a band of `bottom` px at its foot. */
 const under = (props: Props, opts: { readonly bottom?: number } = {}): Rect => {
-  const { w, h } = props.box.size;
-  return { x: PAD, y: PAD, w: w - 2 * PAD, h: h - KERB_H - 2 * PAD - (opts.bottom === undefined ? 0 : opts.bottom + PAD) };
+  const { w, h } = props.box.size, x = marginOf(w, false);
+  return { x, y: PAD, w: w - 2 * x, h: h - KERB_H - 2 * PAD - (opts.bottom === undefined ? 0 : opts.bottom + PAD) };
 };
 
 /** The band at the page's foot the gods' offer takes while it stands. */
@@ -106,7 +107,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null; /** The page ha
   const o = props.o;
   if (o === null || bandOf(o) === undefined) return null;
   const { w, h } = props.box.size;
-  const rect = { x: 2 * PAD, y: h - KERB_H - PAD - OFFER_BAND, w: w - 4 * PAD, h: OFFER_BAND };
+  const x = marginOf(w, false) + PAD, rect = { x, y: h - KERB_H - PAD - OFFER_BAND, w: w - 2 * x, h: OFFER_BAND };
   const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => (props.tail === true ? <><Offer {...offer} walkApart onLook={look} /><WalkTail offer={offer.offer} /></> : <Offer {...offer} onLook={look} />)} />;
 }
@@ -261,7 +262,7 @@ function RestStop(props: Props) {
     <>
       <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} foot={KERB_H} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
         <TurnedUp o={o} w={w} h={h - KERB_H} side="left" foot={band ?? 0} />
-        <div style={{ position: "absolute", left: PAD, top: 12 }}>
+        <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
         </div>
       </RestPlace>
@@ -796,7 +797,7 @@ export function storyEnding(o: Observation | null, ending: EndingKey | null): re
 }
 
 /** The room over the kerb a panel over the page stands in. */
-const overRect = (props: Props): Rect => ({ x: PAD, y: PAD, w: props.box.size.w - 2 * PAD, h: props.box.size.h - KERB_H - 2 * PAD });
+const overRect = (props: Props): Rect => under(props);
 
 /**
  * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time; CONTINUE
