@@ -163,6 +163,8 @@ export interface GameModule<B extends Board = Board> {
    * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
    * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
   dies?: Dies;
+  /** How heavily a card goes down on the table, 0 to 1. Default: by its cost, level or strength (`kit/carry.ts`). */
+  heavy?: (card: CardOf<B> | undefined, id: string, board: B) => number;
   /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
   saysGone?: (step: Step<B>, name: string) => boolean;
 }

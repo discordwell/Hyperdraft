@@ -12,7 +12,8 @@
 .t-hand .t-thing[data-can=spot]:not([data-aimed])::after { box-shadow: 0 0 0 2px var(--t-can); } /* cards that can be chosen; none is yet */
 .t-thing[data-aimed]::after, .t-place[data-aimed]::after { opacity: 1; box-shadow: 0 0 0 4px var(--t-aim), 0 0 26px color-mix(in srgb, var(--t-aim) 60%, transparent); }
 .t-place { position: relative; }
-.t-hand-card:is([data-held=drag], [data-held=click]) { opacity: .28; }
+.t-place[data-aimed]::after, .t-play[data-holding] .t-board .t-thing[data-aimed]::after { animation: t-answers .2s cubic-bezier(.2, .8, .3, 1); } /* a place that takes it says so */
+.t-hand-card[data-carried] { opacity: 0; } /* it is with the pointer, and nowhere else */
 .t-thing[data-ghost] { opacity: .5; pointer-events: none; }
 .t-thing[data-acting] { z-index: 3; scale: 1.07; transition: scale .2s; }
 .t-thing[data-struck]::after, .t-place[data-struck]::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px var(--t-aim); pointer-events: none; }
@@ -42,8 +43,10 @@
 .t-hand-gauge { position: absolute; width: var(--t-card-w); visibility: hidden; }
 .t-hand-card {
   position: absolute; left: 50%; bottom: 0; width: var(--t-card-w); margin-left: calc(var(--t-card-w) / -2); aspect-ratio: 5 / 7; transform-origin: 50% 100%;
-  transform: translate(var(--x), var(--sink)) rotate(var(--turn)); transition: transform .16s cubic-bezier(.2, .8, .25, 1), opacity .12s;
+  transform: translate(var(--x), var(--sink)) rotate(var(--turn)); transition: transform .24s cubic-bezier(.2, .8, .25, 1), translate .2s ease-out;
 }
+.t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transition: transform .15s cubic-bezier(.25, 1.35, .45, 1), translate .1s; } /* up at once, down in its own time */
+.t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 9%; } /* the others step back */
 .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { z-index: 30 !important; transform: translate(var(--up-x, var(--x)), -12%) scale(1.28); }
 .t-hand-card > * { width: 100%; height: 100%; }
 
@@ -103,10 +106,15 @@
 /* ---- over the board */
 .t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
 .t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
-.t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
-.t-held[data-aimed] .t-held-card { scale: 1; }
+/* High over the table its shadow lies far below it; over a place that takes it, it comes down, and let go it is there. */
+.t-held-card { transform-origin: 50% 50%; filter: drop-shadow(12px 34px 13px rgb(0 0 0 / .34)); scale: 1.12; transition: scale .13s cubic-bezier(.3, 0, .3, 1), filter .13s; }
+.t-held[data-aimed] .t-held-card { filter: drop-shadow(5px 14px 9px rgb(0 0 0 / .42)); scale: 1.03; }
+.t-held[data-falls] .t-held-card { filter: drop-shadow(1px 3px 3px rgb(0 0 0 / .5)); scale: 1; }
 .t-held-card::after { display: none; }
 .t-moving { position: fixed; inset: 0; z-index: 40; pointer-events: none !important; }
+.t-moving-back { position: absolute; z-index: 1; } .t-moving-back > * { width: 100%; height: 100%; }
+/* What it pushes away under its foot as it comes down: air, dust. A game may draw its own on `t-lands`. */
+.t-thud { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / calc(.2 + .4 * var(--heavy))) 35%, transparent); opacity: 0; animation: t-thud .34s cubic-bezier(.1, .7, .3, 1); }
 .t-line { position: fixed; inset: 0; z-index: 51; width: 100%; height: 100%; pointer-events: none !important; overflow: visible; }
 .t-line g path, .t-line circle { fill: var(--t-aim); stroke: #fff; stroke-width: 2; paint-order: stroke; }
 .t-line:not([data-sure]) { opacity: .7; }
@@ -150,6 +158,8 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-banner span { font-size: 28px; }
 }
 
+@keyframes t-answers { from { opacity: .3; transform: scale(.965); } }
+@keyframes t-thud { from { opacity: 1; transform: scale(.7, .6); } to { opacity: 0; transform: scale(1.25, 1.15); } }
 @keyframes t-pop { from { scale: .5; } }
 @keyframes t-float { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-54px); } }
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }

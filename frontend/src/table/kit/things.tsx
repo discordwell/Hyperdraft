@@ -35,6 +35,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       data-can={standing ?? undefined}
       data-aimed={chosen || aim === thing(id) ? '' : undefined}
       data-held={hold?.source === id ? (play.ways ? 'tap' : play.by ?? '') : undefined}
+      data-carried={!ghost && play.carried && hold?.source === id ? '' : undefined}
       data-fate={fate?.kind}
       data-gathered={gathered ? '' : undefined}
       data-acting={doing?.source === id ? '' : undefined}

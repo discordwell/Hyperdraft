@@ -5,13 +5,15 @@
 import { Component } from 'react';
 import { usePlay, type Play } from '../here';
 import type { Beat, Board, Step } from '../types';
-import { changeAt, diesByDefault, fatesOf } from './compare';
+import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
+import { drawn, goesDown, heavyOf } from './carry';
+import { CardBack } from './face';
 
 interface Stood {
   rect: DOMRect;
-  /** A copy of what may be gone after the step. */
-  copy: HTMLElement | null;
+  /** What may be gone after the step: it is laid to rest itself, with its pictures and its canvases as they were. */
+  gone: HTMLElement | null;
 }
 
 type Snapshot = Map<string, Stood> | null;
@@ -19,19 +21,41 @@ type Snapshot = Map<string, Stood> | null;
 export const still = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A copy that looks the same: canvases keep their picture. */
+const LOOKS = ['position', 'inset', 'display', 'width', 'height', 'margin', 'objectFit', 'objectPosition', 'borderRadius', 'clipPath', 'filter', 'opacity', 'transform', 'zIndex', 'mixBlendMode', 'gridArea', 'flex', 'maskImage'] as const;
+/** A picture that is there with the next frame: a copied `img` is a blank sheet until the browser has gone to look for it again. */
+function painted(from: HTMLImageElement): HTMLElement | null {
+  const w = from.offsetWidth, h = from.offsetHeight;
+  if (!from.complete || !from.naturalWidth || !w || !h) return null;
+  const canvas = document.createElement('canvas'), more = Math.min(1, (Math.max(w, h) * 1.4 * devicePixelRatio) / Math.max(from.naturalWidth, from.naturalHeight)), looks = getComputedStyle(from);
+  canvas.width = from.naturalWidth * more;
+  canvas.height = from.naturalHeight * more;
+  const pen = canvas.getContext('2d');
+  if (!pen) return null;
+  pen.drawImage(from, 0, 0, canvas.width, canvas.height);
+  canvas.className = from.className;
+  for (const look of LOOKS) canvas.style[look] = looks[look];
+  return canvas;
+}
+
+const MARKS = ['data-thing', 'data-fate', 'data-raised', 'data-held', 'data-carried', 'tabindex'];
+/** It is a picture of a thing from now on, and no thing. */
+const unmarked = (el: HTMLElement): HTMLElement => {
+  for (const mark of MARKS) el.removeAttribute(mark);
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+};
+
+/** A copy that looks the same at once: canvases and pictures keep what is on them. */
 export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
-  const from = el.querySelectorAll('canvas');
-  copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')?.drawImage(from[i], 0, 0));
-  copy.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; }); // it is there at once, not after a blank moment
-  copy.removeAttribute('data-thing');
-  copy.removeAttribute('data-fate');
-  copy.removeAttribute('data-raised');
-  copy.removeAttribute('data-held');
-  copy.removeAttribute('tabindex');
-  copy.setAttribute('aria-hidden', 'true');
-  return copy;
+  const drawn = el.querySelectorAll('canvas'), seen = el.querySelectorAll('img'), pictures = copy.querySelectorAll('img');
+  copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')?.drawImage(drawn[i], 0, 0));
+  pictures.forEach((img, i) => {
+    const same = painted(seen[i]);
+    if (same) img.replaceWith(same);
+    else img.decoding = 'sync';
+  });
+  return unmarked(copy);
 }
 
 const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
@@ -44,6 +68,35 @@ export function within(el: HTMLElement | null): void {
 }
 
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+/** From the point a thing is scaled about to its middle, as its own `transform` has them: a card of a fan is scaled about a
+ * point far from where it is seen. */
+export function offCentre(el: HTMLElement): { x: number; y: number } {
+  const { transform, transformOrigin } = getComputedStyle(el), [ox, oy] = transformOrigin.split(' ').map(parseFloat);
+  const [a, b, c, d, e, f] = /^matrix\(/.test(transform) ? transform.slice(7).split(',').map(parseFloat) : [1, 0, 0, 1, 0, 0];
+  const x = el.offsetWidth / 2 - (ox || 0), y = el.offsetHeight / 2 - (oy || 0);
+  return ox === undefined || Number.isNaN(ox) ? { x: 0, y: 0 } : { x: a * x + c * y + e, y: b * x + d * y + f };
+}
+/** How far to move a thing that is drawn `grown` as large, for its middle to be (x, y) away from where it stands. */
+export function awayBy(el: HTMLElement, x: number, y: number, grown: number): { x: number; y: number } {
+  const off = offCentre(el);
+  return { x: x - (grown - 1) * off.x, y: y - (grown - 1) * off.y };
+}
+
+const HAND = /(^|\.)hand(\.|$)/i;
+const APART_MS = 85; // cards drawn together come one after another
+const LIES_MS = 260; // what dies is seen to die before the others close up
+
+/** What a thing of the board tells whoever listens (`bubbles`): that it has come down on the table, at that moment. A game hangs its own dust and light on it. */
+export interface Lands {
+  id: string;
+  /** 0 to 1: a big thing goes down harder. */
+  heavy: number;
+  x: number;
+  y: number;
+}
+declare global {
+  interface HTMLElementEventMap { 't-lands': CustomEvent<Lands> }
+}
 
 /** The way of a thing that jumps to where it stands now, `high` pixels over the straight line. */
 const arc = (x: number, y: number, grown: number, high: number): Keyframe[] => Array.from({ length: 9 }, (_, i) => {
@@ -65,18 +118,20 @@ class Mover extends Component<Drawn & { play: Play }> {
 
   getSnapshotBeforeUpdate(prev: Drawn): Snapshot {
     const { step, board, play } = this.props;
+    const held = prev.board === board ? null : document.querySelector<HTMLElement>('.t-held[data-card]:not([hidden])'), rect = held?.querySelector('.t-held-card')?.getBoundingClientRect();
+    if (rect?.width) play.landed.current = { id: held!.dataset.card!, rect };
     if (!prev.step || !step || prev.board === board || still()) return null;
     const fates = fatesOf(prev.board, board, play.game.dies ?? diesByDefault);
     const stood: Map<string, Stood> = new Map();
     for (const card of document.querySelectorAll<HTMLElement>('.t-announce-card')) {
       const rect = card.querySelector('.t-announce-face')?.getBoundingClientRect();
-      if (rect) stood.set(`held:${card.dataset.card}`, { rect, copy: null });
+      if (rect) stood.set(`held:${card.dataset.card}`, { rect, gone: null });
     }
     for (const key of play.keys()) {
       const el = play.el(key);
       if (!el || !key.startsWith('thing:')) continue;
       const kind = fates.get(key.slice(6))?.kind;
-      stood.set(key, { rect: el.getBoundingClientRect(), copy: kind && kind !== 'comes' ? copyOf(el) : null });
+      stood.set(key, { rect: el.getBoundingClientRect(), gone: kind && kind !== 'comes' ? el : null });
     }
     return stood;
   }
@@ -98,24 +153,36 @@ class Mover extends Component<Drawn & { play: Play }> {
     for (const key of play.keys()) if (/^(thing|stat):/.test(key)) stands.set(key, play.el(key)!.getBoundingClientRect());
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
+    const zones = zonesOf(prev.board), falls = new Set([...fates.values()].flatMap((f) => (f.kind === 'dies' && f.from ? [f.from] : [])));
+    let nth = 0;
     for (const [key, to] of stands) {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width) continue;
-      const id = key.slice(6);
-      const from = landed?.id === id ? landed.rect : (next ? stood.get(`held:${id}`)?.rect : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
+      const id = key.slice(6), fate = fates.get(id), dealt = next && !!fate?.to && HAND.test(fate.to) && !stood.has(key);
+      const shown = landed?.id === id ? landed.rect : next ? stood.get(`held:${id}`)?.rect : undefined;
+      const from = shown ?? stood.get(key)?.rect ?? (dealt ? this.deck(fate!.to!) : undefined);
       if (from?.width) {
         const b = centre(to);
         const { at: a, grown } = this.within(el, from, to, stood, stands);
-        if (Math.hypot(a.x - b.x, a.y - b.y) > 2 || Math.abs(grown - 1) > 0.03) {
-          const leap = next ? Number(el.dataset.leap) || 0 : 0;
-          if (leap) el.animate(arc(a.x - b.x, a.y - b.y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(a.x - b.x, a.y - b.y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
+        const { x, y } = awayBy(el, a.x - b.x, a.y - b.y, grown);
+        const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
+        if (played && !el.dataset.leap) {
+          this.goesDown(el, id, to, x, y, grown);
+        } else if (dealt && this.over) {
+          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
+        } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
+          const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
+          if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
-            [{ translate: `${a.x - b.x}px ${a.y - b.y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
-            { duration: next ? 300 : 180, easing: 'cubic-bezier(.2,.8,.25,1)' },
+            [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
+            { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? LIES_MS : 0, fill: 'backwards' },
           );
         }
       } else if (next) {
-        el.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }], { duration: 260, easing: 'ease-out' });
+        el.animate(
+          dealt ? [{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? nth++ * APART_MS : 0, fill: 'backwards' },
+        );
       }
     }
     if (!next || !this.over) return;
@@ -126,8 +193,8 @@ class Mover extends Component<Drawn & { play: Play }> {
     // What is gone fades where it stood.
     for (const [key, was] of stood) {
       const fate = fates.get(key.slice(6));
-      if (!was.copy || !fate || play.el(key) || !was.rect.width || typeof was.copy.animate !== 'function') continue;
-      const rest = was.copy;
+      if (!was.gone || was.gone.isConnected || !fate || play.el(key) || !was.rect.width || typeof was.gone.animate !== 'function') continue;
+      const rest = unmarked(was.gone);
       rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
       const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
       Object.assign(rest.style, {
@@ -151,7 +218,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     }
 
     // Numbers that changed say by how much.
-    let nth = 0;
+    let late = 0;
     for (const [key, r] of stands) {
       if (!key.startsWith('stat:')) continue;
       const change = changeAt(prev.board, now, key.slice(5));
@@ -169,11 +236,49 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
-      float.style.animationDelay = `${Math.min(nth++, 6) * 50 + Number(el.dataset.late ?? 0)}ms`; // `late`: when what changes it gets there
+      float.style.animationDelay = `${Math.min(late++, 6) * 50 + Number(el.dataset.late ?? 0)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
       within(float);
     }
+  }
+
+  /** It comes down on the table: heavily or lightly, and what stands beside it feels it. */
+  private goesDown(el: HTMLElement, id: string, to: DOMRect, x: number, y: number, grown: number) {
+    const { play, board } = this.props;
+    const card = board.cards[id], heavy = play.game.heavy?.(card, id, board) ?? heavyOf(card);
+    const { frames, ms, lands } = goesDown(x, y, grown, heavy);
+    el.animate(frames, { duration: ms });
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      const thud = document.createElement('span');
+      thud.className = 't-thud';
+      Object.assign(thud.style, { left: `${to.left - to.width * 0.1}px`, top: `${to.bottom - to.width * 0.16}px`, width: `${to.width * 1.2}px`, height: `${to.width * 0.32}px` });
+      thud.style.setProperty('--heavy', heavy.toFixed(2));
+      thud.onanimationend = () => thud.remove();
+      this.over?.append(thud);
+      const { x: cx, y: cy } = centre(to);
+      for (const by of el.parentElement?.children ?? []) {
+        if (by === el || !(by instanceof HTMLElement) || by.dataset.thing === undefined || by.dataset.ghost !== undefined) continue;
+        const r = by.getBoundingClientRect(), far = Math.hypot(centre(r).x - cx, centre(r).y - cy) / Math.max(to.width, to.height), hop = (7 * heavy) / Math.max(1, far);
+        if (hop > 0.8) by.animate([{ translate: '0 0' }, { translate: `0 ${-hop}px`, offset: 0.35 }, { translate: '0 0' }], { duration: 190, delay: far * 22, easing: 'ease-out', composite: 'add' });
+      }
+      el.dispatchEvent(new CustomEvent<Lands>('t-lands', { bubbles: true, detail: { id, heavy, x: cx, y: cy } }));
+    }, lands);
+  }
+
+  /** Drawn from the deck: its back goes first, and it turns over on the way. */
+  private draws(el: HTMLElement, to: DOMRect, from: { x: number; y: number }, moved: { x: number; y: number }, grown: number, delay: number) {
+    const { face, ms } = drawn(moved.x, moved.y, grown), { back } = drawn(from.x, from.y, grown);
+    el.animate(face, { duration: ms, delay, fill: 'backwards' });
+    const sample = this.over?.querySelector<HTMLElement>('.t-moving-back');
+    if (!sample) return;
+    const flies = sample.cloneNode(true) as HTMLElement, w = el.offsetWidth, h = el.offsetHeight;
+    flies.hidden = false;
+    Object.assign(flies.style, { left: `${centre(to).x - w / 2}px`, top: `${centre(to).y - h / 2}px`, width: `${w}px`, height: `${h}px` });
+    this.over!.append(flies);
+    const goes = flies.animate(back, { duration: ms / 2, delay, fill: 'backwards' });
+    goes.onfinish = goes.oncancel = () => flies.remove();
   }
 
   /** Where a thing comes from and how much larger it was, as its own animation must say it: one that lies in another thing
@@ -213,7 +318,7 @@ class Mover extends Component<Drawn & { play: Play }> {
   }
 
   render() {
-    return <div className="t-moving" aria-hidden ref={(el) => { this.over = el; }} />;
+    return <div className="t-moving" aria-hidden ref={(el) => { this.over = el; }}><span className="t-moving-back" hidden><CardBack /></span></div>;
   }
 }
 

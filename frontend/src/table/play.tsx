@@ -289,6 +289,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const ways = chosen ?? (lying?.aimless ? lying.ways : null);
   const beside = ways || !lying ? null : lying.ways;
 
+  // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
+  const aims = useRef(false);
+  if (!sent) aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+  const points = !!hold?.source && aims.current;
+  const carried = !!hold?.source && !points && !ways && by !== 'tap';
+
   /** The moves still open to a hold whose next answer lies nowhere on the board (a card of a pile): they are chosen from in a row of cards. */
   const unseen = useCallback((held: Hold): Move[] | null => {
     const { spots } = questionOf(held);
@@ -745,8 +751,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
           drop();
           note(no.why, no.spot);
         } else if (spot !== null) {
-          const held = document.querySelector('.t-held-card');
-          if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
           letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);
         } else if (athome(e.clientX, e.clientY)) {
@@ -869,13 +873,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, carried, points, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
     make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
+  }), [game, table, board, zone, hold, by, sent, carried, points, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>
