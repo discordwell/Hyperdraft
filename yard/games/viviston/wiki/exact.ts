@@ -168,8 +168,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "Each ship once, a thrown ship too. If something is left after the last one, it drifts.",
-    own: "With what is left of it. The hand has then not let go.",
+    as: "The next one is the next to the right, and each ship is hit once, a thrown ship too. If something is left after the last one, it drifts, no larger than it was. A ship is not thrown in the turn of the grab, nor harder.",
+    own: "With what is left of it, no larger than it was. The hand has then not let go.",
     metal: "Those wrecks are gone, and pay nothing.",
   },
   niceGun: {

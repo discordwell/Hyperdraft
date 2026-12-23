@@ -409,15 +409,17 @@ export const bigLoudOne = part({
 });
 
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: {},
-  text: "If its throw breaks a ship, the rest flies on into the next ship to the right.",
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 7, places: 2, n: { more: 8 },
+  text: "Can throw a container, wreck or missile in the turn it grabs it, {more} harder. If a ship breaks, the rest flies on into the next one.",
   job: "too big is just right",
   on: {
+    again: (c, _a, _n, id) => c.thing(id) !== undefined,
+    weight: (c, _a, n, w, id) => (c.thing(id) ? w + n.more : w),
     fliesOn: (c, _a, _n, id, done) => following(c, c.foe(done.at(-1) ?? null)?.slot ?? -1, [...done, id])?.id ?? null,
     comesBack: () => "there",
   },
-  own: { name: "Comes Round", grip: 7, text: "What is left after the last ship comes back to this hand.", on: { comesBack: () => "hand" } },
-  metal: { name: "Gathers Wrecks", grip: 7, text: "The throw takes along the wreck of each ship it breaks, and grows by its number.", on: { gathers: () => true } },
+  own: { name: "Comes Round", grip: 8, text: "What is left after the last ship comes back to this hand.", on: { comesBack: () => "hand" } },
+  metal: { name: "Gathers Wrecks", grip: 8, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
 });
 
 /** This shoots at the weakest foe, and stays. */

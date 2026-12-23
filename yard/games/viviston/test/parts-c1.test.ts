@@ -362,20 +362,27 @@ describe("taken uncommons", () => {
     expect(wound(end(s), 2)).toBe(3);
   });
 
-  it("Long Nose: what is left flies on, and what is left of that drifts", () => {
-    const s = press(board({ hand: ["longNose"], crates: 1, foes: [{ hull: 1 }, { hull: 2 }] }), "grab:a0:c0", "end", "throw:c0:f1");
+  it("Long Lance: thrown in the turn of the grab, harder; what is left flies on, and drifts no larger than it was", () => {
+    const more = Number(TAKEN.longNose.n.more);
+    expect(hulls(press(board({ hand: ["longNose"], crates: 1 }), "grab:a0:c0", "throw:c0:f1"))).toEqual([100 - 7 - more]);
+    const s = press(board({ hand: ["longNose"], crates: 1, foes: [{ hull: 1 }, { hull: 2 }] }), "grab:a0:c0", "throw:c0:f1");
     expect(hulls(s)).toEqual([]);
-    expect(drifts(s).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([4]);
-    expect(hulls(press(board({ hand: ["longNose"], crates: 1, foes: [{}, { hull: 3 }, {}] }), "grab:a0:c0", "end", "throw:c0:f2"))).toEqual([100, 96]);
+    expect(drifts(s).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([7]);
+    expect(hulls(press(board({ hand: ["longNose"], crates: 1, foes: [{}, { hull: 3 }, {}] }), "grab:a0:c0", "throw:c0:f2"))).toEqual([100, 100 - (7 + more - 3)]);
   });
-  it("Long Nose, Round the Houses: it comes back to this hand", () => {
-    const s = press(board({ hand: ["longNose+own"], crates: 1, foes: [{ hull: 1 }, { hull: 2 }, { hull: 1 }] }), "grab:a0:c0", "end", "throw:c0:f2");
+  it("Long Lance: a ship it holds is thrown as by any hand, and not in the turn of the grab", () => {
+    const s = press(board({ hand: ["longNose"], foes: [{ pull: 2, hull: 30 }, {}] }), "grab:a0:f1");
+    expect(allowed(s, "throw:f1:f2")).toBe(false);
+    expect(hulls(press(s, "end", "throw:f1:f2"))).toEqual([100 - (30 - TAKEN.longNose.grip)]);
+  });
+  it("Long Lance, Comes Round: it comes back to this hand", () => {
+    const s = press(board({ hand: ["longNose+own"], crates: 1, foes: [{ hull: 6 }, { hull: 2 }, { hull: 4 }] }), "grab:a0:c0", "throw:c0:f2");
     expect(hulls(s)).toEqual([]);
-    expect(inHand(s, "a0")?.n).toBe(3);
+    expect(inHand(s, "a0")?.n).toBe(7 + Number(TAKEN.longNose.n.more) - 12);
   });
-  it("Long Nose, Through and Through: takes the wrecks along", () => {
-    const s = press(board({ hand: ["longNose+metal"], crates: 1, foes: [{ hull: 3 }, { hull: 4 }, {}] }), "grab:a0:c0", "end", "throw:c0:f1");
-    expect(hulls(s)).toEqual([100 - (7 - 3 + 6 - 4 + 6)]);
+  it("Long Lance, Gathers Wrecks: takes the wrecks along", () => {
+    const s = press(board({ hand: ["longNose+metal"], crates: 1, foes: [{ hull: 3 }, { hull: 4 }, {}] }), "grab:a0:c0", "throw:c0:f1");
+    expect(hulls(s)).toEqual([100 - (7 + Number(TAKEN.longNose.n.more) - 3 + 6 - 4 + 6)]);
     expect(s.things).toEqual([]);
   });
 

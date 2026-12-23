@@ -225,7 +225,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Long Lance (`longNose`), off a Champion
 - **Was:** the one lance a Champion has, and the ship is built round it.
 - **Joined:** a collar at both ends, muscle on it all the way. What she throws is laid on it as on a rail.
-- **Moves:** the load runs down the lance, leaves its tip, goes through a ship as it breaks, and on into the next without leaving the line.
+- **Moves:** as soon as the hand has a load it can run down the lance. It leaves the tip harder than from any other arm, goes through a ship as it breaks, and on into the next without leaving the line.
 - **Outline:** one long straight line, a square block at its root.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
