@@ -26,8 +26,10 @@ function shapeOf(op: Op): string {
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
 /** A card's clauses at a tier without their numbers (a second card made is one more thing to play, no bigger number), and with only the numbers that scale. */
-const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null])]));
-const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null, d.to ?? null])]));
+const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || d.act === "fill" || d.act === "suits" || d.act === "later" || c.on === "while" ? [d.n, d.every ?? null] : null))));
+/** How many cards of her hand she may pick to Snap. */
+const picksOf = (f: CardFace): number => f.effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : 0), 0);
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 
 /** What a card's fix changes, from its two faces and its line data. */
@@ -37,6 +39,7 @@ function fixOf(def: PlayableCardDef): ReadonlySet<Fix> {
   if (def.base.cost !== def.upgraded.cost) out.add("cost");
   if (d !== null && !sameSymbols(d.symbols[0], d.symbols[1])) out.add("symbols");
   if (faceShape(def.base) !== faceShape(def.upgraded)) out.add("clause");
+  else if (picksOf(def.base) !== picksOf(def.upgraded)) out.add("scale");
   else if (JSON.stringify(def.base.effect) !== JSON.stringify(def.upgraded.effect)) out.add("number");
   const fx = cardFxOf(def)?.fx;
   if (fx !== undefined) {
@@ -125,9 +128,9 @@ describe("the pool", () => {
     }
   });
 
-  it("holds ten readers, the cards that count the bar without their own print", () => {
+  it("holds nine readers, the cards that count the bar without their own print", () => {
     const readers = CARD_KEYS.filter((key) => POOL[key].reader !== undefined).sort();
-    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
+    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "owe_it", "pay_them_back", "showboat"]);
   });
 });
 
@@ -162,10 +165,10 @@ describe("a fix (promise 36)", () => {
       planted("carve", (f) => f, (d) => perFix(d, 5)),
       planted("rail_ride", (f) => withOp(f, (op) => (op.op === "block" ? { ...op, amount: 7 } : op))),
       planted("dig_in", (f) => f, (d) => perFix(d, 4)),
-      planted("darkslide", (f) => f, (d) => perFix(d, 6)),
-      planted("hold_tight", (f) => f, (d) => perFix(d, 6)),
-      planted("late_grab", (f) => f, (d) => perFix(d, 3)),
-      planted("showboat", (f) => f, (d) => perFix(d, 8)),
+      planted("darkslide", (f) => f, (d) => perFix(d, 8)),
+      planted("hold_tight", (f) => f, (d) => perFix(d, 9)),
+      planted("late_grab", (f) => f, (d) => perFix(d, 6)),
+      planted("showboat", (f) => f, (d) => perFix(d, 11)),
     ];
     expect(numberAloneFixes(sixThree)).toEqual(sixThree.map((d) => d.id));
     for (const d of sixThree) expect([d.id, [...fixOf(d)]]).toEqual([d.id, ["number"]]);

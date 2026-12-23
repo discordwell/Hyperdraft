@@ -17,7 +17,7 @@ import { FX, fixture, withContent, withTuning } from "./helpers/fixture.ts";
 const SPIN = [...STARTER, "five_forty", "five_forty", "three_sixty", "three_sixty", "nine_hundred", "frontside_180", "kick_turn", "carve"];
 
 /** The Carver's Frenzy owed from Act 1's stash. */
-const owingFrenzy = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash" }], nextId: 2 });
+const owingFrenzy = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1 }], owed: [{ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash" }], nextId: 2 });
 
 /** A fight of the fixture with the debt's run state set, and its value. */
 const fight = (game: Game, debt?: (r: DebtRun) => DebtRun, deck: readonly string[] = SPIN): GameState => fightOf(game, FX.rail, deck, debt === undefined ? {} : { debt: (r) => debt(r) });
@@ -35,26 +35,18 @@ describe("the debt's value at the leaf", () => {
     expect(valueOf(fixture, fight(fixture))).toBe(0);
   });
 
-  it("prices a debt owed below owing nothing, and two below one", () => {
-    const none = valueOf(fixture, fight(fixture));
-    const one = valueOf(fixture, fight(fixture, owingFrenzy));
-    const two = valueOf(
-      fixture,
-      fight(fixture, (r) => {
-        const o = owingFrenzy(r);
-        return { ...o, blessings: [...o.blessings, { id: "callus", god: "grind", act: 1, debt: 2, awake: false }], owed: [...o.owed, { id: 2, god: "grind", blessing: "callus", act: 1, from: "stash" }], nextId: 3 };
-      }),
-    );
-    expect(one).toBeLessThan(none);
-    expect(two).toBeLessThan(one);
+  it("prices a gift and its debt together: worth something to a deck that can pay, and a debt with no gift only a cost", () => {
+    const owing = fight(fixture, owingFrenzy);
+    const giftless = plant(fixture, owing, (d) => void (d.blessings = []));
+    expect(valueOf(fixture, giftless), "a debt with no gift is a cost").toBeLessThan(0);
+    expect(valueOf(fixture, owing)).toBeGreaterThan(valueOf(fixture, giftless));
   });
 
-  it("a landing that lets a debt go raises the value, its debt gone and its blessing awake for good", () => {
+  it("a landing that lets a debt go raises the value: its Bailiff is on her side", () => {
     const owing = fight(fixture, owingFrenzy);
     const paid = plant(fixture, owing, (d) => {
       d.owed = [];
       d.letGo = [1];
-      d.blessings = d.blessings.map((b) => ({ ...b, awake: true }));
     });
     expect(valueOf(fixture, paid)).toBeGreaterThan(valueOf(fixture, owing));
     expect(valueOf(fixture, paid)).toBeGreaterThan(0);
@@ -66,22 +58,17 @@ describe("the debt's value at the leaf", () => {
     expect(starter).toBeLessThan(spin);
   });
 
-  it("codex: a blessing held works at once and is priced as hers", () => {
-    const codex = withTuning({ bargain: "codex" }, fixture, { bargain: "codex" });
-    const held = fight(codex, (r) => ({ ...owingFrenzy(r), blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1, awake: true }] }));
-    expect(valueOf(codex, held)).toBeGreaterThan(0);
-  });
-
   it("multiplies its terms by runWorth and nothing else", () => {
     const s = fight(fixture, owingFrenzy);
     expect(valueOf(fixture, s, 2.5)).toBeCloseTo(2.5 * valueOf(fixture, s), 9);
     expect(valueOf(fixture, s, 0)).toBeCloseTo(0, 9);
   });
 
-  it("is the same in a fight whose map stands elsewhere only by the fights ahead: a debt costs more with more of the run to go", () => {
+  it("reads the fights ahead: a debt with no gift costs more with more of the run to go", () => {
     const short = withContent((c) => ({ ...c, acts: [c.acts[0]] }), fixture);
     const long = withContent((c) => ({ ...c, acts: [c.acts[0], { ...c.acts[0], act: 2 }, { ...c.acts[0], act: 3 }] }), fixture);
-    expect(valueOf(long, fight(long, owingFrenzy, STARTER))).toBeLessThan(valueOf(short, fight(short, owingFrenzy, STARTER)));
+    const owed = (g: Game) => valueOf(g, plant(g, fight(g, owingFrenzy, STARTER), (d) => void (d.blessings = [])));
+    expect(owed(long)).toBeLessThan(owed(short));
   });
 });
 
@@ -90,8 +77,7 @@ describe("the debt's cards and parts", () => {
     const game: Game = withContent((c) => ({ ...c, cards: { ...c.cards, [SIGN_HERE_DEF.id]: SIGN_HERE_DEF } }), fixture);
     const t = debtTuning(game);
     const h = bailiffHit(t, 1, 0, "grind");
-    // His hits for the turns the weighing says he stands (`weigh.bailiffTurns`), doubling.
-    const hits = Array.from({ length: t.weigh.bailiffTurns }, (_, k) => h * t.bailiff.times ** k).reduce((a, b) => a + b, 0);
+    const hits = h * t.weigh.through[0];
     expect(debtCardWorth(game, SIGN_HERE_DEF.id, false)).toBeCloseTo(-hits, 9);
     for (const k of ["ollie", "five_forty", "boardslide", "owe_it"]) expect(debtCardWorth(game, cardId(k), false), k).toBe(0);
   });

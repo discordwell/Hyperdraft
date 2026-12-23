@@ -1,8 +1,8 @@
 
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { cardUid, createLog, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardUid, createLog, dealsOf, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, stateUnder, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -48,12 +48,15 @@ export const facts: FactsTable<Shape> = {
   paid: (field, log) => {
     if (field !== "energy") return undefined;
     for (const cue of cuesOf(log)) {
-      if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      if (cue.t !== "event") continue;
+      if (cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+      // What a card's words spend is no part of its cost.
+      if (cue.event.e === "mech" && cue.event.ev === "spent") return 0;
     }
     return 0;
   },
   truth: (o) => {
-    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length, lantern: flameOf(o.lantern.lit) };
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.owned.length, lantern: flameOf(o.lantern.lit) };
     const behind = behindCount(game, o);
     if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
@@ -62,7 +65,7 @@ export const facts: FactsTable<Shape> = {
       Object.assign(t, {
         [valueField.block(HERO)]: e.block, energy: e.energy,
         draw: e.unseenCount + e.window.length, discard: e.discard.length, exhausted: e.exhausted.length,
-        habits: e.habits.length, "next-turn": e.nextTurn.length,
+        "next-turn": e.nextTurn.length,
       });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
@@ -163,34 +166,46 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
 }
 
-/** Exercise both mid-play choices through real cards, including the resumed play. */
+/** Both choices a play can stop for, a line set for next turn, the wick alight and a foe's move lost, each by real cards. */
 function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
-  const cards = ["anchor", "dusk", "moult", "hush", "soundings", "locket", "soot", "fold", "wake", "dust", "beam"];
   const coldOpen = g.content.acts[0].coldOpens[0]!;
   const shuffle = rngKeys.shuffle(encounterKey(coldOpen, null), 1);
-  const run = newRun(g, {
-    seed: seed(1), difficulty: "hard", coldOpen,
-    deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
-    forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
-  });
   const play = (s: GameState, key: string) => {
     const entry = legalAction(g, s, key);
     const result = entry && after(g, s, entry.action);
     if (!result) throw new Error(`Mothlight frame could not take ${key}`);
     return result;
   };
-  const fight = play(run, "takeRelic:moth_flint");
-  startEncounter({ game: g, state: fight, log: createLog(false) }, { caseId: g.content.acts[0].coldOpens[0]!, soured: false, street: null });
+  /** The first fight, drawing `cards` in this order, with no lantern to change the count. */
+  const fightWith = (cards: readonly string[]) => {
+    const state = play(newRun(g, {
+      seed: seed(1), difficulty: "hard",
+      deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
+      forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
+    }), "leaveRelic");
+    startEncounter({ game: g, state, log: createLog(false) }, { caseId: coldOpen, soured: false, street: null });
+    return state;
+  };
+  const fight = fightWith(["anchor", "dusk", "kiln", "soundings", "soot", "fold", "shellback", "beam", "wake", "dust"]);
   const choose = play(fight, "play:3");
   push("fight-choice", choose);
-  push("fight-exhausted", play(play(choose, "chooseCard:7"), "doneChoosing"));
-  const top = play(fight, "play:5");
+  push("fight-exhausted", play(play(choose, "chooseCard:5"), "doneChoosing"));
+  const top = play(fight, "play:4");
   push("fight-topdeck", top);
   push("fight-draw", play(top, "chooseCard:6"));
   push("fight-effects", play(play(fight, "play:1"), "play:2"));
-  const anchored = play(play(play(fight, "play:1"), "play:5"), "chooseCard:7");
-  push("fight-wick", play(anchored, "play:9:e1"));
-  push("fight-hesitate", play(fight, "play:4:e1"));
+  push("fight-wick", ["play:1", "endTurn:", "play:6", "play:7"].reduce(play, fightWith(["anchor", "soot", "soot", "soot", "soot", "third", "dust", "soot", "soot", "soot"])));
+  push("fight-hesitate", play(fightWith(["hush", "fold", "beam", "wake", "dust", "soot"]), "play:1:e1"));
+}
+
+/** A cove as someone hurt comes to it, with gold for its bed and without. The walk below meets one only where its cards lead it. */
+function coveFrames(g: Game, push: (id: string, s: GameState) => void) {
+  const s = after(g, newRun(g, { seed: seed(1), difficulty: "hard" }), { t: "leaveRelic" })!;
+  const map = s.run.map!;
+  const cove = map.stops.find((x) => x.kind === "cove")!;
+  for (const [id, gold] of [["cove", 200], ["cove-poor", 20]] as const) {
+    push(id, { ...s, run: { ...s.run, hp: 30, gold, day: cove.row + 1, map: { ...map, at: cove.id, taken: [cove.id] } } });
+  }
 }
 
 function scripted(variant: string | null = null): readonly FrameRecord[] {
@@ -244,7 +259,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      const chart = `run-map-${o.run.act}-${o.run.day}`;
+      // A stop that asks something first, and a cove, are pages of their day too.
+      const pages = out.filter((f) => f.id === chart || f.id.startsWith(`${chart}+`)).length;
+      push(pages === 0 ? chart : `${chart}+${pages}`, s);
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
@@ -276,6 +294,20 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // The deals (skin/deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
+  // fight under one, and on the last page of a run lost with one.
+  const [deal] = dealsOf(game);
+  if (deal !== undefined) {
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const over = (result: "won" | "lost", tuning: string | null): GameState => ({ ...stateUnder(game, s, tuning, "hard"), screen: { ...(s.screen as Extract<GameState["screen"], { screen: "over" }>), result } });
+    if (s.screen.screen === "over") {
+      push("ending-won-deals", over("won", null), [DEALS_TAG]);
+      push("ending-lost-deal", over("lost", deal.tuning));
+    }
+    const first = out.find((f) => f.id === "fight")?.save;
+    if (first !== undefined && first !== null) push("fight-deal", stateUnder(game, first as GameState, deal.tuning, "hard"));
+  }
+  coveFrames(g, push);
   choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {

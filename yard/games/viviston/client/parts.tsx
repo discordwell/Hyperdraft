@@ -178,7 +178,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
-      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} style={props.style}
+      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} style={props.style}
       onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}

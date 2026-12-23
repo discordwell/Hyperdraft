@@ -19,12 +19,12 @@ const card = (f: FoeFight): string => cardSays(turn(f), sureOf(Object.entries(tu
 describe("what a card held says of the things' rules", () => {
   it("Left Shoes in the air say that it misses, and those on the floor do not", () => {
     const f = foeFight(["shoes", "shoes"], ["surprise"]);
-    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}, up in the air.` }]);
+    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}, up out of its reach.` }]);
   });
 
   it("an Office Chair says what rolls on, and to whom", () => {
-    const f = foeFight([{ key: "chair", fright: 7 }, "guard"], ["surprise"]);
-    expect(aimed(f, 0).line).toBe("Office Chair rolls 5 Fright on to Night Guard.");
+    const f = foeFight([{ key: "chair", fright: 7 }, "monitor"], ["surprise"]);
+    expect(aimed(f, 0).line).toBe("Office Chair rolls 5 Fright on to The Hall Monitor.");
     expect(playIn(f, 0, 0).said).toEqual([aimed(f, 0).line]);
   });
 

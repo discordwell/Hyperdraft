@@ -2,7 +2,7 @@
 
 One tool plays any toy of the grid, on squares or hexes, and says in about a minute whether a dull plan wins it.
 
-    node yard/design/broadside/grid/players/table.mjs <toy>             the table; <toy> is a folder with a rules.mjs, or that file
+    node yard/design/broadside/grid/players/table.mjs <toy>             the table; <toy> is a folder with a rules.mjs, or that file; --deck <id> plays one of its decks
     node yard/design/broadside/grid/players/tell.mjs <toy> --who THREE --lineup <id> --seed 4      one fight, turn by turn, on a drawn board
 
 ## What a toy gives: `rules.mjs`

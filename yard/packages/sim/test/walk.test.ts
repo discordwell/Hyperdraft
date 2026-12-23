@@ -8,7 +8,7 @@ import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../
 import type { WalkRun } from "../bin/walk-run.ts";
 import { InvariantError, greedyPolicy, playRun, rand } from "../src/index.ts";
 import { cappedKind, problemOf } from "../bin/census-problem.ts";
-import { bothBlock } from "../../../harness/plants/fights/both-block.plant.ts";
+import { bothBlock } from "./plants/both-block.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const stub = scaffold as unknown as Game;
@@ -48,7 +48,7 @@ describe("a walk", () => {
     const held = plan.held.map((r) => () => walkRun(game, r)).reduce<ReturnType<typeof walkRun> | null>((got, walk) => (got?.finding != null ? got : walk()), null)!;
     expect(held.finding).toMatchObject({ kind: "crash", where: expect.stringMatching(/act 3/) });
     expect(held.finding!.what).toMatch(/threw: .*nowhere.* \(yard\/packages\/core\/src\/[^ ]+\.ts:\d+\)$/);
-  }, 120_000);
+  });
 
   it("finds an action the game offers and refuses", () => {
     let n = 0;
@@ -64,7 +64,7 @@ describe("a walk", () => {
     expect(walkRun(bothBlock(stub), run()).finding).toMatchObject({ kind: "no-end", what: expect.stringContaining("neither a searching player nor one 5 times as wide ends this fight") });
     // A hero whose health is held cannot lose, so his long fight says nothing.
     expect(walkRun(bothBlock(stub), run({ arm: "held" }))).toMatchObject({ end: "cut", finding: null });
-  }, 240_000);
+  });
 
   it("finds a new run that does not start", () => {
     const acts = stub.content.acts.map((a) => ({ ...a, coldOpens: ["nowhere"] })) as unknown as Game["content"]["acts"];
@@ -107,7 +107,7 @@ describe("a problem the fire census met", () => {
   it("is a run that cannot end only where the walk of the same run says so", () => {
     expect(cappedKind(bothBlock(stub), "greedy", 1001, "regular")).toBe("no-end");
     expect(cappedKind(stub, "greedy", 1001, "regular")).toBe("long");
-  }, 240_000);
+  });
 });
 
 describe("the watch over a walk", () => {

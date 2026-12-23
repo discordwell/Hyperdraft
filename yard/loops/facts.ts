@@ -1,7 +1,7 @@
 // `node loops/facts.ts --game <id>`: frame facts (docs/yard/harness/BUILD.md S1; DESIGN.md 7.4), the graphics loop's
-// step that lets a screen check run with no browser. For every frame of the game at every size of the grid
-// (harness/targets.ts SIZE_GRID), one JSON file of facts: each control's box, clip, what covers it and what says why it
-// is disabled; the words at rest; every overlay; intents and statuses as drawn; every number beside the engine's value.
+// step that writes down what each page draws, to be read with no browser. For every frame of the game at every size of
+// the grid (harness/targets.ts SIZE_GRID), one JSON file of facts: each control's box, clip, what covers it and what
+// says why it is disabled; the words at rest; every overlay; intents and statuses as drawn; every number beside the engine's value.
 // The game's client decides the walker (loops/client.ts):
 //
 // - the first game's own client: version 1 (packages/client/src/shared/facts.ts), over its recorded frames
@@ -12,16 +12,11 @@
 // - a game the shell draws: version 2 (packages/shell/gfx/facts.ts), over the frames its page scripts
 //   (`__yard.frames()`, kept in loops/.cache/<id>/frames.jsonl). The walker's verdicts are the one judge: there are no
 //   live checks to hold it to. Then one frame of each kind of page those frames show, drawn with Names on
-//   (`names:on`, `namesFrames`), at every size: the index keeps them apart, and `screen.text-size` alone reads them.
+//   (`names:on`, `namesFrames`), at every size: the index keeps them apart.
 //
 // A game the shell draws is then read as a phone reads it (loops/phone-facts.ts; the YARD kit, DESIGN 1.1): the form its
 // page draws at the first size of the phone grid in a touch context, and for a game drawn in the phone form every frame
 // at every phone size, the anchors of words a finger opens, and the turn upright and back; the index's `phone` holds it.
-// With `--explain`, then what its pages mark and what each mark does (loops/explain-facts.ts; the kit's GRAMMAR.md), which
-// feeds six checks that advise (6 to 25 minutes a game, so it runs when it is asked for): every frame's words,
-// unmarked things and symbols read at 1440 by 900, and the frames at rest walked by the mouse and by a finger in
-// Chromium and in WebKit, each word and thing explained, held, gone into, taken to its wiki page and back, and each card
-// offered held for its upgrades; the index's `explain` holds it. What fails in it is said and fails nothing.
 //
 // Then three planted faults, the ones the owner found by eye (BRIEF 5.12, 5.13; DESIGN 7.4): a move-on control pushed
 // half off the window must show a box outside it, an overlay laid over the cards a choice must leave in sight must show
@@ -34,7 +29,6 @@
 //
 //   node loops/facts.ts [--game ID] [--tag t]... [--id id]... [--frames file.jsonl] [--workers 2] [--size 1440x900]...
 //                       [--dist DIR] [--force] [--no-photo] [--no-live] [--no-plants] [--plants-only] [--no-phone]
-//                       [--explain]
 //   node loops/facts.ts --contract --out DIR      the shell walker over the contract page (packages/shell/gfx/test/page)
 //
 // The client must be built (`pnpm gfx --game <id>` builds it first). It serves the build (or --dist) on YARD_GFX_PORT
@@ -55,7 +49,6 @@ import { serve as serveClient } from "../packages/client/gfx/serve.ts";
 import type { MatchedId, PageRead } from "../packages/client/src/shared/facts.ts";
 import { FACTS_VERSION, MATCHED, collectFacts, compareVerdict, handCovers, moveOnProblems, outsideWindow, wordsProblems } from "../packages/client/src/shared/facts.ts";
 import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
-import { stampMade } from "./made.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
@@ -65,20 +58,12 @@ import { INTRO_TAG, MOMENT_TAG, NAMES_TAG, PAGE_KINDS, STAGING_TAG } from "../pa
 import { WRAPPER_FAN, fanVerdict, layWrapperFan } from "../packages/shell/gfx/plants.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
-import { lookOf } from "../harness/readers/look.ts";
-import { REFERENCE } from "../harness/readers/pictures.ts";
-import { screenOf } from "../harness/checks/screen/screen.ts";
-import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
-import { collectHeld } from "./held.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
 import type { PhonePass } from "./phone-facts.ts";
 import { PHONE_NAMES, phonePass } from "./phone-facts.ts";
 import type { PhoneIndex } from "../packages/shell/gfx/phone.ts";
-import type { ExplainPass } from "./explain-facts.ts";
-import { explainPass } from "./explain-facts.ts";
-import type { ExplainIndex } from "../packages/shell/gfx/marks.ts";
 
 type Browser = Awaited<ReturnType<typeof launch>>;
 type Page = Awaited<ReturnType<Browser["newPage"]>>;
@@ -151,13 +136,8 @@ export function buildId(dist: string): string {
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
 const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
-// The look a reader's answer is filed with (harness/readers/look.ts): a file written before it, or by another grid, is
-// read again.
-const LOOK = readFileSync(new URL("../harness/readers/look.ts", import.meta.url));
-// What the state holds beside the page (loops/held.ts, the screen truth check's): a file written before it is read again.
-const HELD = readFileSync(new URL("./held.ts", import.meta.url));
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -633,8 +613,7 @@ function freePort(): Promise<number> {
 }
 
 /**
- * The fixture's page, for the plants a game carries there: built from this tree (as the readers build it,
- * harness/readers/pictures.ts), served on a free port, its frames read, and the first frame of each kind found by
+ * The fixture's page, for the plants a game carries there: built from this tree, served on a free port, its frames read, and the first frame of each kind found by
  * reading each frame live at 1440 by 900 until one fits.
  */
 async function openReference(browser: Browser, reference: string): Promise<{ readonly url: string; readonly frames: Record<PlantNeed, Frame | undefined>; close(): void }> {
@@ -664,6 +643,9 @@ async function openReference(browser: Browser, reference: string): Promise<{ rea
   }
 }
 
+/** The harness's own game (harness/scaffold), whose page shows every kind the plants are laid on. */
+const REFERENCE = "stub";
+
 type V2Plant = { readonly name: string; readonly need: PlantNeed; lay(page: Page, f: Frame, size: Size): Promise<PlantResult> };
 
 /** The shell's plants, each with the kind of page it is laid on. */
@@ -691,10 +673,14 @@ const V2_PLANTS: readonly V2Plant[] = [
 
 // ---------------------------------------------------------------------------
 
-type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined; phone: boolean; explain: boolean };
+/** A fight at rest with cards in reach, of either walker. */
+const cardsAtRest = (r: PageRead | v2.PageRead): boolean =>
+  "engine" in r ? r.engine.view === "encounter" && r.page.screen === "encounter" && r.page.over === null && r.engine.hand.length > 0 : r.page.kind === "fight" && r.page.over === null && v2.reachCards(r).length > 0;
+
+type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined; phone: boolean };
 
 function args(argv: readonly string[]): Args {
-  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined, phone: true, explain: false };
+  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined, phone: true };
   const dir = (v: string) => (v.endsWith("/") ? v : `${v}/`);
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i + 1];
@@ -713,7 +699,6 @@ function args(argv: readonly string[]): Args {
     else if (k === "--no-plants") a.plants = false;
     else if (k === "--plants-only") a.plantsOnly = true;
     else if (k === "--no-phone") a.phone = false;
-    else if (k === "--explain") a.explain = true;
     else if (k === "--variant" && v !== undefined) ((a.variant = v), i++);
     else throw new Error(`facts: unknown argument ${k}`);
   }
@@ -736,8 +721,8 @@ export type IndexFile = {
   readonly frames: readonly IndexEntry[];
   /**
    * A shell game's frames drawn with Names on (page.ts NAMES_TAG): one of each kind of page its frames show, kept apart
-   * from `frames` so that only `screen.text-size` reads them. Absent on a pass that read only some frames, on the first
-   * game's own client, and on an index written before they were recorded.
+   * from `frames`. Absent on a pass that read only some frames, on the first game's own client, and on an index written
+   * before they were recorded.
    */
   readonly names?: readonly IndexEntry[];
   /**
@@ -747,11 +732,6 @@ export type IndexFile = {
    * written before the phone pass.
    */
   readonly phone?: PhoneIndex;
-  /**
-   * A shell game's explanation pass (loops/explain-facts.ts): every frame's marks at 1440 by 900 and the walks of its
-   * frames at rest by the mouse and by a finger in two browsers, on `--explain`. Absent where the phone pass is.
-   */
-  readonly explain?: ExplainIndex;
 };
 
 /** One frame of the index, and the file that holds it at each size. */
@@ -867,8 +847,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   let namesRead = 0;
   /** The phone pass, on a shell game's whole pass (`--no-phone` skips it). */
   let phone: PhonePass | null = null;
-  /** The explanation pass, on a shell game's whole pass, when it is asked for (`--explain`). */
-  let explain: ExplainPass | null = null;
   const filteredPass = a.ids.length > 0 || a.tags.length > 0 || named !== undefined;
   const build = buildId(t.dist);
   const walker = walkerOf(t.version);
@@ -926,27 +904,22 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   at = lap("photo-check", at);
                 }
                 const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
-                // The state beside the page: its legal keys, and on the first game's client its figures (loops/held.ts).
-                const state = await page.evaluate(collectHeld, { v1: t.version === 1 });
                 at = lap("read", at);
                 if (live) {
                   found.push(...mismatches(job.f.id, sizeName(s), read as PageRead, await liveReport(page)));
                   compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
                   lap("live", at);
                 }
-                // What lies over the cards in reach (`screen.hand-veiled` reads it): on a page with a pending choice, and
+                // What lies over the cards in reach: on a page with a pending choice, and
                 // on a play turn, a fight at rest with cards in hand (the HE check, 2026-12-09: a veil there was read by
                 // no check that takes no pointer).
                 const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
-                const scr = screenOf({ version: t.version, ...read } as unknown as FrameFacts);
-                const cover = png !== null && (pending !== null || (scr.fight && scr.reach.length > 0)) ? await coverOf(page, png) : null;
+                const cover = png !== null && (pending !== null || cardsAtRest(read)) ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
-                // The faint runs drawn under a layer that is not theirs: their contrast is the layer's (`screen.text-contrast`).
+                // The faint runs drawn under a layer that is not theirs: their contrast is the layer's.
                 const faint = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text.flatMap((r, i) => (r.contrast !== null && r.contrast < FAINT_READ ? [{ i, text: r.text, box: r.box }] : []));
                 const textCovered = faint.length === 0 ? [] : await page.evaluate(wordsUnder, faint);
-                // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
-                const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...state, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -959,7 +932,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     };
     await readAll(todo);
     // One frame of each kind of page drawn with Names on, at every size (page.ts NAMES_TAG; the rest of ask
-    // T7-names-card-size): `screen.text-size` reads them, and no other check does (the index keeps them apart).
+    // T7-names-card-size); the index keeps them apart.
     if (t.version === 2 && !a.plantsOnly && !filteredPass) {
       namesJobs = namesFrames(jobs, (j) => {
         const file = `${t.dir}${fileOf(j.key, GRID[2]!)}`;
@@ -978,32 +951,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
       const { server, browser } = await open();
       phone = await phonePass({ browser, url: server.url, query: PAGE_QUERY, dir: t.dir, build, jobs, force: a.force, workers: a.workers, plants: a.plants, game: t.id });
       failed.push(...phone.failed);
-    }
-    // The explanation pass (loops/explain-facts.ts; the kit's GRAMMAR.md): the marks of every frame, and the frames at
-    // rest walked by the mouse and by a finger in Chromium and in WebKit.
-    if (t.version === 2 && a.explain && !a.plantsOnly && !filteredPass && a.variant === undefined && !a.contract) {
-      const { server, browser } = await open();
-      const full = GRID[2]!;
-      explain = await explainPass({
-        browser,
-        url: server.url,
-        query: PAGE_QUERY,
-        dir: t.dir,
-        build,
-        jobs,
-        force: a.force,
-        workers: a.workers,
-        plants: a.plants,
-        game: t.id,
-        form: phone?.index.form === "phone" ? "phone" : "desk",
-        sizes,
-        desk: (j) => {
-          const file = `${t.dir}${fileOf(sha(j.hash, build, walker).slice(0, 16), full)}`;
-          if (!existsSync(file)) return null;
-          const p = (JSON.parse(readFileSync(file, "utf8")) as v2.PageRead).page;
-          return { kind: p.kind ?? null, busy: p.busy === true, over: p.over ?? null };
-        },
-      });
     }
     if (a.plants || a.plantsOnly) {
       const { server, browser } = await open();
@@ -1076,15 +1023,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     frames: jobs.map(entry),
     ...(t.version === 2 && !filteredPass ? { names: namesJobs.map(entry) } : {}),
     ...(phone === null ? {} : { phone: phone.index }),
-    ...(explain === null ? {} : { explain: explain.index }),
   };
   if (!a.plantsOnly) writeFileSync(`${t.dir}index.json`, `${JSON.stringify(index, null, 1)}\n`);
-  // A whole pass of the game's own facts files what made them (made.ts): a gate makes again facts other code made.
-  if (!a.plantsOnly && !filteredPass && a.variant === undefined && !a.contract && a.out === undefined) stampMade(YARD, t.id, "facts", build);
   const missingFiles = (a.plantsOnly ? 0 : [...index.frames, ...(index.names ?? [])].reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0)) + (index.phone?.frames ?? []).reduce((n, f) => n + PHONE_NAMES.length - Object.keys(f.files).length, 0);
   plants = [...plants, ...(phone?.plants ?? [])];
   const plantMismatches = plants.flatMap((p) => p.mismatches);
-  const report = { game: t.id, version: index.version, build, walker, frames: frames.length, names: namesJobs.length, sizes: sizes.map(sizeName), computed: todo.length + namesRead, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ...(phone === null ? {} : { phone: { form: phone.index.form, frames: phone.index.frames.length, sizes: phone.index.sizes, read: phone.read, cached: phone.cached, tips: phone.index.tips.reduce((n, t) => n + t.tries.length, 0), turns: phone.index.turns.length, ms: phone.ms } }), ...(explain === null ? {} : { explain: { frames: explain.index.frames.length, walked: explain.index.ways.map((w) => `${w.way} ${w.frames.length} frames ${w.spots.length} spots${w.blind === null ? "" : ` (${w.blind})`}`), cached: explain.cached, notLaid: explain.notLaid, ms: explain.ms, phases: explain.phases } }), ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
+  const report = { game: t.id, version: index.version, build, walker, frames: frames.length, names: namesJobs.length, sizes: sizes.map(sizeName), computed: todo.length + namesRead, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ...(phone === null ? {} : { phone: { form: phone.index.form, frames: phone.index.frames.length, sizes: phone.index.sizes, read: phone.read, cached: phone.cached, tips: phone.index.tips.reduce((n, t) => n + t.tries.length, 0), turns: phone.index.turns.length, ms: phone.ms } }), ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
   writeFileSync(`${t.dir}report.json`, `${JSON.stringify(report, null, 1)}\n`);
 
   for (const m of [...found, ...plantMismatches].slice(0, 20)) {
@@ -1093,10 +1037,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     for (const p of m.onlyLive.slice(0, 3)) console.log(`  live only:  ${p.slice(0, 200)}`);
   }
   for (const f of failed.slice(0, 10)) console.log(`FAIL ${f}`);
-  // The explanation pass advises: what fails in it is said here and counts in no verdict of this step.
-  for (const f of explain?.failed ?? []) console.log(`advice: explain: ${f}`);
-  for (const n of explain?.notLaid ?? []) console.log(`advice: explain: plant not laid: ${n}`);
-  for (const p of explain?.plants ?? []) console.log(`advice: explain: plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}): ${p.saw.join("; ")}`);
   for (const p of plants) console.log(`plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}${p.carried === undefined ? "" : ` on the fixture ${p.on}`}): ${p.saw.join("; ")}`);
   // Per game, which plants its own frames proved and which the fixture carried, and why (a plant is never skipped).
   const carried = [...new Set(plants.filter((p) => p.carried !== undefined).map((p) => `${p.plant} (${p.carried})`))];
@@ -1106,7 +1046,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   for (const n of noFrames) console.log(`FAIL ${n}`);
   const ok = noFrames.length === 0 && found.length === 0 && plantMismatches.length === 0 && failed.length === 0 && missingFiles === 0 && plants.every((p) => p.shown);
   console.log(
-    `facts: ${t.id} (walker version ${index.version}): ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${index.names === undefined ? "" : `${index.names.length} frames with Names on (${namesRead} read); `}${phone === null ? "" : phone.index.form !== "phone" ? `${phone.index.form === null ? "no form drawn on a phone (the ask for a larger window alone)" : `drawn in the ${phone.index.form} form on a phone`}, so no phone page read; ` : `phone: ${phone.index.frames.length} frames at ${phone.index.sizes.length} sizes, ${phone.read} pages read, ${phone.index.tips.reduce((n, t) => n + t.tries.length, 0)} anchors opened by a finger, ${phone.index.turns.length} turns (${(phone.ms / 1000).toFixed(1)} s); `}${explain === null ? "" : `explain: ${explain.index.frames.length} frames read for marks${(explain.index.words ?? []).length === 0 ? "" : `, their words again at ${explain.index.words!.map((w) => `${w.size}${w.form === "phone" ? " (phone)" : ""}`).join(", ")}`}, ${explain.index.ways.map((w) => `${w.way} ${w.spots.length} spots on ${w.frames.length} frames${w.blind === null ? "" : ` (blind: ${w.blind})`}`).join(", ")} (${(explain.ms / 1000).toFixed(1)} s${explain.cached ? ", cached" : `: ${Object.entries(explain.phases).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(", ")}`}); `}${live ? `${checks} pages held to the live checks, ${found.length} mismatches` : "no live checks (the walker's verdicts are the judge)"}; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${t.dir}`,
+    `facts: ${t.id} (walker version ${index.version}): ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${index.names === undefined ? "" : `${index.names.length} frames with Names on (${namesRead} read); `}${phone === null ? "" : phone.index.form !== "phone" ? `${phone.index.form === null ? "no form drawn on a phone (the ask for a larger window alone)" : `drawn in the ${phone.index.form} form on a phone`}, so no phone page read; ` : `phone: ${phone.index.frames.length} frames at ${phone.index.sizes.length} sizes, ${phone.read} pages read, ${phone.index.tips.reduce((n, t) => n + t.tries.length, 0)} anchors opened by a finger, ${phone.index.turns.length} turns (${(phone.ms / 1000).toFixed(1)} s); `}${live ? `${checks} pages held to the live checks, ${found.length} mismatches` : "no live checks (the walker's verdicts are the judge)"}; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${t.dir}`,
   );
   return ok;
 }

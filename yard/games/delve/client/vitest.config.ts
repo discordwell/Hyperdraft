@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
+    globalSetup: [...tmpTest.globalSetup, join(import.meta.dirname, "test/once.ts")],
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,

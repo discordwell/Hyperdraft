@@ -15,7 +15,7 @@ export const flee: OpModule<"flee"> = {
   execute(op, ctx, es) {
     // Those lying beaten who would get up again (engine/down.ts) go with the rest of their kind.
     const { target } = op;
-    const gone = target.sel === "self" ? [] : lying(es).flatMap(({ enemy: e }) => (target.sel === "allEnemies" || (target.cast === undefined ? e.enemy === target.enemy : e.cast === target.cast) ? [e.uid] : []));
+    const gone = target.sel === "self" || target.sel === "chosen" ? [] : lying(es).flatMap(({ enemy: e }) => (target.sel === "allEnemies" || (target.cast === undefined ? e.enemy === target.enemy : e.cast === target.cast) ? [e.uid] : []));
     for (const uid of gone) takeAway(es, uid, "fled");
     if (gone.length > 0) settle(es);
     for (const uid of selectEnemies(es, op.target, ctx)) {
@@ -33,6 +33,8 @@ export const flee: OpModule<"flee"> = {
         return `${namedPhrase(tc, op.target, "every")} flees`;
       case "allEnemies":
         return "every enemy flees";
+      case "chosen":
+        return "make it flee";
     }
   },
 };

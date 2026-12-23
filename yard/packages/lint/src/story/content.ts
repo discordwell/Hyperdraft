@@ -31,7 +31,7 @@ export type ContentExtras = {
    * by whoever brought the lead (a card whose title says it has none).
    */
   readonly telling?: {
-    readonly cases: Readonly<Record<string, { readonly close: Line; readonly answer?: Line }>>;
+    readonly cases: Readonly<Record<string, { readonly close: Line }>>;
     readonly cards: Readonly<Record<string, Line>>;
   };
   /**
@@ -183,7 +183,7 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       ...(opening === null ? {} : { opening }),
       ...(told === undefined ? {} : { close: told.close }),
       // A beat's line as it opens, and each of its steps' lines as the step fills (rule 175): a person says them too.
-      lines: [...fightOpens, ...k.beats.flatMap((b) => [...(b.line === undefined ? [] : [lineOf(b.line)]), ...b.steps.flatMap((x) => (x.line === undefined ? [] : [lineOf(x.line)]))]), ...(told?.answer === undefined ? [] : [told.answer])],
+      lines: [...fightOpens, ...k.beats.flatMap((b) => [...(b.line === undefined ? [] : [lineOf(b.line)]), ...b.steps.flatMap((x) => (x.line === undefined ? [] : [lineOf(x.line)]))])],
       shows,
       ...(opt === undefined ? {} : { optional: opt }),
       fight: k.enemies.length > 0 || k.waves.length > 0,
@@ -256,7 +256,7 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       { kind: "boss-close", scene: prev.boss.fallback },
       { kind: "rewards" },
       ...(has(`a${prev.act}.closing`) ? [{ kind: "closing" as const, scene: `a${prev.act}.closing` }] : []),
-      { kind: "heal", regular: c.economy.bossHealMissing.regular / 10000, hard: c.economy.bossHealMissing.hard / 10000 },
+      { kind: "heal", regular: (a.healsIn ?? c.economy.bossHealMissing).regular / 10000, hard: (a.healsIn ?? c.economy.bossHealMissing).hard / 10000 },
       { kind: "act-card", words: a.card?.line ?? a.name },
       ...(has(`a${a.act}.opening`) ? [{ kind: "opening" as const, scene: `a${a.act}.opening` }] : []),
       ...(safe === undefined ? [] : [{ kind: "safe" as const, place: safe }]),

@@ -53,7 +53,8 @@ export function serve(port: number, dir: string): Promise<{ readonly url: string
       res.writeHead(404).end("outside the subpath");
       return;
     }
-    const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)) || "index.html";
+    // A folder answers with its index, as the site does (the wiki's own address ends in a slash).
+    const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)).replace(/(^|\/)$/, "$1index.html");
     const file = normalize(join(root, rel));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();

@@ -20,6 +20,7 @@
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
+import { DEN, denW } from "../skin/den.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -241,7 +242,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const courseX = besideX + BESIDE_W + GAP;
   const room = workX - GAP - courseX;
   const span = cap > 0 ? cap : Math.max(PHONE_SPAN, len);
-  const fit = (room - (span - 1) * BLOCK_GAP) / span;
+  const fit = (room - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const want = Math.floor(Math.min(fit, lerp(BLOCK.short, BLOCK.tall, fy)));
   // A course too long for blocks a finger can press keeps them at a finger's size and scrolls in its window.
@@ -254,6 +255,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const blockTop = handTop - GAP - block;
   const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap, marks: MARKS_H, cell: block };
   const courseView: Rect = { x: courseX, y: course.y, w: room, h: MARKS_H + block };
+  const end = courseX + n * (block + gap);
+  const denIn = scrolls || end + denW(block) <= workX - GAP;
+  const den: Rect = { x: end, y: blockTop, w: denIn ? denW(block) : 0, h: block };
   const work: Rect = { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
@@ -338,6 +342,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     rim,
     course,
     beside,
+    den,
     work,
     hand,
     card: readFace(sheet),

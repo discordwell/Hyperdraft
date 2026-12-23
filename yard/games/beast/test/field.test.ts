@@ -16,6 +16,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
 import { fieldNow } from "../mechanics/cage/field.ts";
 import { FIELD_NAME, fieldSays } from "../mechanics/cage/field-words.ts";
+import { FIELD_BLOCK } from "../mechanics/cage/room-words.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -50,7 +51,8 @@ describe("the antimemetic field", () => {
     expect(fieldNow(sim(boss()))).toBe(2);
     const part = foeId("scp_3125");
     expect(thingDataOf(game, part)?.field).toBe(1);
-    expect(game.content.enemies[part]!.traits).toContainEqual(expect.objectContaining({ name: FIELD_NAME, says: fieldSays(1, "it") }));
+    expect(game.content.enemies[part]!.traits).toContainEqual(expect.objectContaining({ name: FIELD_NAME, says: fieldSays(1, "it", FIELD_BLOCK) }));
+    expect([thingDataOf(game, grey as EnemyId)?.fieldBlock, thingDataOf(game, part)?.fieldBlock]).toEqual([undefined, FIELD_BLOCK]);
   });
 
   it("takes a card from the hand at the second and fourth card of a turn, and counts from one each turn", () => {

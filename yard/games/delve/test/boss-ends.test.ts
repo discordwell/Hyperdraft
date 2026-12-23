@@ -32,8 +32,8 @@ const pass = (g: Game, s: GameState): GameState => act(g, s, `endTurn:${payloads
 
 /**
  * Boss fight `caseId` on `g`, Wren laying nothing until a foe other than the boss stands (his call, his rank or what the
- * noise woke; the noise's tell is given on the first turn, as an act's count carried in gives it), then the boss at 1
- * health and every other foe at 1000, and a Sledge laid: the fight's result, and how many foes stood beside him.
+ * noise woke; one is owed on the first turn, as the old noise's count carried in gave it), then the boss at 1
+ * health, with no Guard, and every other foe at 1000, and a Sledge laid: the fight's result, and how many foes stood beside him.
  */
 function fellTheBossAlone(g: Game, caseId: CaseId): { readonly result: string | undefined; readonly beside: number } {
   let s = encounterState(g, { caseId, difficulty: "regular", soured: false, deck: SLEDGES, relics: [], flags: [], hp: 5000 }, 7);
@@ -42,7 +42,7 @@ function fellTheBossAlone(g: Game, caseId: CaseId): { readonly result: string | 
   if (noise !== undefined) noise.owed = 1;
   for (let t = 0; t < 8 && enc(s).enemies.every((e) => isBoss(e.enemy)); t++) s = pass(g, s);
   const beside = enc(s).enemies.filter((e) => !isBoss(e.enemy)).length;
-  for (const e of enc(s).enemies) e.hp = isBoss(e.enemy) ? 1 : 1000;
+  for (const e of enc(s).enemies) [e.hp, e.block] = isBoss(e.enemy) ? [1, 0] : [1000, e.block];
   const sledge = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("sledge"))!;
   const after = act(g, s, `endTurn:${sledge.uid}@0`);
   return { result: after.screen.screen === "encounter" ? undefined : after.run.lastEncounter?.result, beside };

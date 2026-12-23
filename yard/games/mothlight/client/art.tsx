@@ -1,10 +1,12 @@
+import type { CardDef } from "../../../packages/core/src/index.ts";
 import { poses, sheet } from "./sprites.ts";
+import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { Crossing } from "./sea.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
-import { cardArt } from "./card-art.ts";
+import { cardArt } from "./card-art/index.ts";
 import { coins, heart } from "./relic-art/found.ts";
 import { relicArt } from "./relic-art/index.ts";
 
@@ -25,15 +27,15 @@ export function figure(key: string, pose: string) {
 
 /** Where the beacons of the acts behind stand, far off across the water. */
 const FAR = [[132, 372, 0.62], [472, 378, 0.42]] as const;
-const tower = (x: number, y: number, k: number, lit: boolean) => `<g transform="translate(${x} ${y}) scale(${k})"><path fill="${ink}" d="M-13 0L-9 -74H9L13 0Z M-14 -76H14L0 -92Z"/>
-  ${lit ? `<path fill="url(#beam)" d="M0 -82L620 -150V-16Z M0 -82L-620 -150V-16Z"/><circle cy="-82" r="60" fill="url(#lamp)"/><circle cy="-82" r="8" fill="${paper}"/>` : ""}</g>`;
+const tower = (x: number, y: number, k: number) => `<g transform="translate(${x} ${y}) scale(${k})"><path fill="${ink}" d="M-13 0L-9 -74H9L13 0Z M-14 -76H14L0 -92Z"/>
+  <path fill="url(#beam)" d="M0 -82L620 -150V-16Z M0 -82L-620 -150V-16Z"/><circle cy="-82" r="60" fill="url(#lamp)"/><circle cy="-82" r="8" fill="${paper}"/></g>`;
 
 /**
  * The sea where there is no 3D to draw it (night.ts is the one the game means): moonlit, its beacon dark, the beacons of
  * the acts behind you alight far off, and the moon covered in Act 3.
  */
 function coast(key: string) {
-  const act = Number(/moth_(\d)_/.exec(key)?.[1] ?? 1), seed = hashId(key), unlit = key === "title";
+  const act = Number(/moth_(\d)_/.exec(key)?.[1] ?? 1), seed = hashId(key);
   const [deep, haze, sheen] = act === 3 ? [ink, boss, line] : act === 2 ? [ink, hero, line] : [ink, wall, paper];
   const stars = repeat(86, index => `<circle cx="${pick(seed, index, 0, 1200)}" cy="${pick(seed, index + 90, 0, 330)}" r="${(1 + index % 3) / 1.6}"/>`);
   const waves = repeat(110, index => `<path d="M${pick(seed, index, 0, 1200)} ${pick(seed, index + 120, 400, 680)}h${8 + index % 62}"/>`);
@@ -46,7 +48,7 @@ function coast(key: string) {
     <path fill="${ink}" d="M0 0H1200V675H0Z"/><path fill="url(#sky)" d="M0 0H1200V400H0Z"/><g fill="${paper}" opacity=".6">${stars}</g>
     <circle cx="430" cy="190" r="230" fill="url(#glow)"/><circle cx="430" cy="190" r="84" fill="${paper}" opacity=".9"/>${eclipse}
     <path fill="${ink}" opacity=".62" d="M0 330L180 350L330 335L490 366L880 352L1090 318L1200 335V460H0Z"/>
-    ${FAR.map(([x, y, k], index) => (unlit || index < act - 1 ? tower(x, y, k, !unlit) : "")).join("")}
+    ${FAR.map(([x, y, k], index) => (index < act - 1 ? tower(x, y, k) : "")).join("")}
     <path fill="${ink}" d="M0 388H1200V675H0Z"/><path fill="${ground}" opacity=".6" d="M0 388H1200V675H0Z"/><g stroke="${line}" stroke-width="2" opacity=".28">${waves}</g>
     <g stroke="${sheen}" stroke-width="3" stroke-linecap="round" opacity="${act === 3 ? 0.14 : 0.42}">${glints}</g>
     <path fill="${ink}" d="M440 417L535 384L571 366L586 214H630L645 366L700 388L820 402L760 424Z M574 212H642L608 178Z"/>
@@ -54,16 +56,13 @@ function coast(key: string) {
     <path fill="${ink}" opacity=".8" d="M0 596L142 580L220 592L326 588L410 600L590 592L790 606L990 588L1200 598V675H0Z"/>`);
 }
 
-const cards = new Map(Object.values(game.content.cards).map(card => {
-  const drawing = cardArt(card);
-  return [`card/${card.id}`, { drawing, url: svgUrl(drawing) }];
-}));
-
+const cards: Readonly<Record<string, CardDef | undefined>> = game.content.cards;
 const names: Readonly<Record<string, { readonly name: string } | undefined>> = game.content.relics;
 
-/** A picture drawn from its key alone: a relic (relic-art/), what a fight pays, a place. */
+/** A picture drawn from its key alone: a card (card-art/), a relic (relic-art/), what a fight pays, a place. */
 function drawing(key: string): string {
-  const [kind, id = ""] = key.split("/");
+  const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
+  if (card !== undefined) return cardArt(card);
   if (kind === "relic") return relicArt(id, names[id]?.name);
   if (key === "found/coins") return coins();
   if (key === "found/heart") return heart();
@@ -75,21 +74,24 @@ const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pic
 
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = key === "title" ? titleSky : (cards.get(key)?.url ?? STILLS[key] ?? drawnOnce.get(key));
+  const known = STILLS[key] ?? drawnOnce.get(key);
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);
   return url;
 }
 
-export const titleSky = svgUrl(coast("title"));
+/** The stage's name for the water between fights. */
+export const BETWEEN = "between";
 export const art: ArtTable = {
   picture: pictureOf,
   figure,
-  standIn: key => () => cards.get(key)?.drawing ?? drawing(key),
+  standIn: key => () => drawing(key),
 };
 export const stage: StageTable = {
   renderer: Crossing,
+  pages: PAGE_KINDS,
   poses, looks: () => ({ hit: "flash", defeat: "fade" }), pool: "glow",
-  backdrop: key => ({ drawn: size => coast(key).replace("<svg ", `<svg width="${size.w}" height="${size.h}" `) }),
+  // Between fights the page has its own picture until the sea is here (pages/title.tsx, shore.tsx).
+  backdrop: key => ({ drawn: size => (key === BETWEEN ? svg("0 0 16 9", `<path fill="${ink}" d="M0 0H16V9H0Z"/>`) : coast(key)).replace("<svg ", `<svg width="${size.w}" height="${size.h}" `) }),
 };

@@ -8,9 +8,14 @@ import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { guidePlace } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { GLYPH_WINDOW, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { bareMarks, packMarks } from "../fight.tsx";
+import { DECK_LEAST, deckFit } from "../views.tsx";
 import type { FightLayout } from "../table.tsx";
-import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
+import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, SLOT, cardNumbers, layoutFrom, loudBesideTitle, slotOf } from "../table.tsx";
 
 const boxAt = (w: number, h: number): DesignBox => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
@@ -85,5 +90,32 @@ describe("the first fight's words in a wide window", () => {
       const at = { ...guidePlace(card, { w: 260, h: 62 }, { x: 182, y: 16, w: 66, h: 28 }, box.size, cards, fight), w: 260, h: 62 };
       for (const r of [...fight, ...cards]) expect(at.x < r.x + r.w && r.x < at.x + at.w && at.y < r.y + r.h && r.y < at.y + at.h, `from card ${i + 1}, over ${JSON.stringify(r)}`).toBe(false);
     }
+  });
+});
+
+describe("the deck's list", () => {
+  // Regression (the player of whole runs, 2026-12-22): "4" and "5" lay over the pictures of the deck list: over a third of
+  // the cards of a deck of sixteen kinds, and half of one of twenty-four.
+  it("lays no card's chips over its name or its picture, whichever card and however small its face", () => {
+    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk");
+    expect(kinds.length).toBeGreaterThan(100);
+    for (const [w, h] of [[104, 162], [96, 150], [72, 112]] as const)
+      for (const lines of [1, 2, 3])
+        for (const c of kinds)
+          for (const tier of [0, 1]) {
+            const nameFoot = 5 + 16 * lines;
+            const pic = { top: nameFoot + 2, foot: nameFoot + 2 + windowWhole(w, h) };
+            const marks = [...cardNumbers(null, { card: c.id, tier }), { loud: 2 }, { copies: 2 }];
+            const m = bareMarks(marks, w, h, nameFoot, pic);
+            if (m === null) continue;
+            const top = h - 8 - packMarks(m.rows.flat(), w, m.small).tall;
+            const what = `${c.id}, tier ${tier}, its name of ${lines} lines, ${w} by ${h}`;
+            expect(top, what).toBeGreaterThanOrEqual(Math.max(nameFoot, m.window === 0 ? 0 : pic.top + m.window));
+            expect(m.window === 0 || m.window >= GLYPH_WINDOW, what).toBe(true);
+          }
+  });
+
+  it("keeps a face wide enough to read however many kinds the deck holds, and scrolls past the drawer's foot", () => {
+    for (const [, h] of SIZE_GRID) for (const n of [1, 10, 16, 24, 30]) expect(deckFit(n, h).w, `${n} kinds at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
   });
 });

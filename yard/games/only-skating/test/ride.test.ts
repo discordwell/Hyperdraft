@@ -53,7 +53,6 @@ function gameOf(base: Game): Game {
   return { ...base, content: { ...base.content, enemies: { ...base.content.enemies, ...indexById(FOES) }, cases: { ...base.content.cases, ...indexById(cases) } } };
 }
 const G = gameOf(fixture);
-const CODEX = gameOf(withTuning({ bargain: "codex" }, fixture, { bargain: "codex" }));
 
 type Plant = { readonly points?: number; readonly bar?: Partial<Bar>; readonly grip?: number; readonly block?: number; readonly line?: (l: LineState) => void };
 
@@ -225,7 +224,7 @@ function afterRide(game: Game, fight: string, bar: Partial<Bar>): Bar {
 describe("decay", () => {
   it("promise 10: after a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save; points never decay", () => {
     expect(afterRide(G, FX.wall, { spin: 2, grind: 1, hands: 1 })).toEqual({ ...emptyBar(), spin: 1 });
-    // A flip spent saves a symbol (session: spin first).
+    // A flip spent saves a symbol (spin first).
     expect(afterRide(G, FX.wall, { spin: 2, grind: 1, flip: 1 })).toEqual({ ...emptyBar(), spin: 2 });
     const s = endTurn(G, plant(G, fightOf(G, FX.wall, STARTER), { points: 9, bar: { spin: 1 }, grip: 9 }), "ride").state;
     expect(lineIn(G, s).trickPoints).toBe(9);
@@ -247,10 +246,10 @@ describe("decay", () => {
   });
 });
 
-// ---- each arm's rules of the ride: promises 48 and 53 ---------------------------------------------------------------------
+// ---- the rules of the ride: promise 48 -------------------------------------------------------------------------------------
 
 describe("each arm's ride", () => {
-  it("promise 48: in the session arm a flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight", () => {
+  it("promise 48: a flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight", () => {
     expect(afterRide(G, FX.wall, { flip: 2 }), "flips go no other way").toEqual({ ...emptyBar(), flip: 2 });
     expect(afterRide(G, FX.wall, { spin: 1, flip: 2 }), "one flip spent for the spin").toEqual({ ...emptyBar(), spin: 1, flip: 1 });
     const s0 = plant(G, fightOf(G, FX.wall, STARTER), { points: 6, grip: 3, block: 10 });
@@ -262,25 +261,4 @@ describe("each arm's ride", () => {
     expect(lineIn(G, landed).grip, "Grip lasts through a landing").toBe(3);
   });
 
-  it("promise 53: in the codex arm the closing-in hit passes Block; Grip lasts until she lands; every kind decays, flips too, and each flip held saves one kind and stays; played tricks stay out of the deck until she lands", () => {
-    const s0 = plant(CODEX, fightOf(CODEX, FX.wall, STARTER), { points: 6, grip: 3, block: 10 });
-    const s1 = endTurn(CODEX, s0, "ride").state;
-    expect(hpOf(s0) - hpOf(s1), "the closing-in hit passed her Block").toBe(lineTuning(CODEX).closing.first);
-    expect(afterRide(CODEX, FX.wall, { spin: 1, flip: 2 }), "two flips save both kinds and stay").toEqual({ ...emptyBar(), spin: 1, flip: 2 });
-    const [foe] = foesOn(CODEX, s1) as [number];
-    const landed = endTurn(CODEX, plant(CODEX, s1, { points: 6 }), `land:${foe}`).state;
-    expect(lineIn(CODEX, landed).grip, "Grip goes at a landing").toBe(0);
-    // A played trick stays out of the deck until she lands: a ride keeps it out, a landing gives it back.
-    let s = plantHand(CODEX, fightOf(CODEX, FX.wall, ["kickflip", ...STARTER]), ["kickflip"]);
-    const kick = handUid(CODEX, s, "kickflip");
-    s = play(CODEX, s, kick).state;
-    const out = (x: GameState): boolean => {
-      const p = read(CODEX, x).enc.piles;
-      return ![...p.discard, ...p.window, ...p.unseen, ...p.hand.map((h) => h.uid)].includes(kick as never);
-    };
-    s = endTurn(CODEX, plant(CODEX, s, { grip: 9 }), "ride").state;
-    expect([lineIn(CODEX, s).locked, out(s)], "out of the deck while the line rides").toEqual([[kick], true]);
-    s = endTurn(CODEX, s, `land:${foesOn(CODEX, s)[0]}`).state;
-    expect([lineIn(CODEX, s).locked, out(s)], "back once she lands").toEqual([[], false]);
-  });
 });

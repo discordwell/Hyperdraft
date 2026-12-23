@@ -193,9 +193,9 @@ describe("a foe's hooks", () => {
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     expect(asShown(asks(shut, [{ stands: "buttress" }, wall])).hits).toEqual([]);
     expect(asShown(asks(shut, ["getbehind", "brace"], [], true)).hits).toEqual([]);
-    // A Spalling Hammer's Cracks ride on its hit; a Wedge's need none.
-    expect(statuses(asks({}, ["spalling"]))[0]!["cracks"]).toBeGreaterThan(0);
-    expect(statuses(asks(shut, ["spalling"]))[0]!["cracks"] ?? 0).toBe(0);
+    // What an Adze puts on rides on its hit; a Wedge's Cracks need none.
+    expect(statuses(asks({}, ["adze"]))[0]!["exposed"]).toBeGreaterThan(0);
+    expect(statuses(asks(shut, ["adze"]))[0]!["exposed"] ?? 0).toBe(0);
     expect(statuses(asks(shut, ["wedge"]))[0]!["cracks"]).toBeGreaterThan(0);
     // A Shatter spends the Cracks as its hit lands: a foe that stops it keeps them.
     const cracked = (foe: Partial<Foe>) => {

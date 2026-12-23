@@ -85,15 +85,19 @@ export type FxEvent =
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
   /** A killing blow: the hit and the fall on one cue, so the fall lands on the blow's frame. */
   | { readonly e: "kill"; readonly who: FigureId; readonly amount: number }
+  /** A figure goes over and lies where it stood, still on the board: an `enter` from the floor gets it up. */
+  | { readonly e: "down"; readonly who: FigureId }
   /** The fight is won: the picture changes. */
   | { readonly e: "won" }
-  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
+  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A count that a press ends. */
   | { readonly e: "count"; readonly ms: number }
+  /** What follows goes by at `rate`; `ends`: a press ends the stretch. */
+  | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
   /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
   | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
@@ -141,6 +145,8 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
       case "count":
         return [{ beat: "hold", ms: e.ms, press: "ends" }];
+      case "pace":
+        return [{ beat: "pace", rate: e.rate, ...(e.ends === true ? { press: "ends" } : {}) } as const];
       case "hp":
         return [];
       case "fall":
@@ -150,6 +156,8 @@ export const fixtureCues: CueTable<FxShape> = {
           { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null },
           { beat: "defeat", who: e.who, how: "fall", weight: w(e.who) },
         ];
+      case "down":
+        return [{ beat: "defeat", who: e.who, how: "down", weight: w(e.who) }];
       case "won":
         return [{ beat: "cut" }];
       case "enter":

@@ -1,6 +1,0 @@
-{
-  "_": "The first LN number of each trunk's notes (harness/ledger/blocks.ts). A trunk not named here numbers from 1 up to the lowest start. A new trunk takes a start no block reaches and never changes one that has been used. A second machine on a trunk numbers under a name of its own, given as `notes` in its lanes.json.",
-  "pelagic-trunk": 2001,
-  "yard-kit": 4001,
-  "yard-trunk@boat": 6001
-}

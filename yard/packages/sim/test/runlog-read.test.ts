@@ -202,7 +202,7 @@ describe("refusals and inputs", () => {
     const one = compareRun(r.run, { makeBot: () => new RandomBot(3), fightRollouts: 1, runRollouts: 0 });
     expect(runReport(r.run, runAccount(r.run), { bot: "random", rows: one })).toContain("do not quote it");
     // Four searches a decision over a whole run: 75 s with the machine full, past the suite's 60 s (2026-12-21).
-  }, 300_000);
+  });
 
   it("pnpm sim:runlog writes the decisions, a report per run and the summary", () => {
     const dir = testDir("yard-runlog-bin-");

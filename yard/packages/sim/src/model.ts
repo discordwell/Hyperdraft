@@ -13,8 +13,10 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, drive, encSim, giveAnswer, mechAct, placeScried, playCard, progressSteps, publicSample, seed, settle, statusTableOf } from "@yard/core";
+import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { deckKey } from "./deck-change.ts";
 import { honestSample } from "./honest-sample.ts";
+import { listsMoves } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
@@ -119,19 +121,17 @@ export function simIn(game: Game, state: GameState): EncSim {
   return encSim({ game, state, log: quiet });
 }
 
-/** Applies a play, a scry answer or a hand choice in place. */
+/** Makes a move of the turn (moves.ts), a scry answer or a hand choice in place. */
 export function applyInPlace(es: EncSim, a: Action): void {
   switch (a.t) {
     case "play":
-      playCard(es, a.card, a.target);
+      playCard(es, a.card, a.target, a.how);
+      return;
+    case "mech":
+      actInTurn(es, a.id, a.payload);
       return;
     case "answer":
       giveAnswer(es, a.enemy, a.card);
-      return;
-    case "mech":
-      mechAct(es, a.id, a.payload);
-      settle(es);
-      drive(es);
       return;
     case "scryPlace":
       placeScried(es, a.window);
@@ -143,7 +143,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       doneChoosing(es);
       return;
     default:
-      throw new Error(`applyInPlace: ${a.t} is not a play or a choice`);
+      throw new Error(`applyInPlace: ${a.t} is not a move or a choice`);
   }
 }
 
@@ -171,7 +171,7 @@ export function nodeKey(es: EncSim): string {
   const p = enc.player;
   const ts = enc.turnState;
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""},`;
+  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""}${h.free === true ? "f" : ""},`;
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
     k += `${e.uid}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""};`;
@@ -182,6 +182,7 @@ export function nodeKey(es: EncSim): string {
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
   if (enc.rack !== undefined) k += `r${enc.rack.map((f) => f.card).join(",")}`;
+  if (enc.taken !== undefined) k += `t${enc.taken.map((t) => `${t.card}:${t.by}`).join(",")}`;
   k += `|${ts.spendDelta - (ts.answered ?? 0)},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
   k += `|${ts.drinksPlayed}`;
@@ -209,7 +210,7 @@ const statusIds = new WeakMap<Game, readonly string[]>();
  * they always did, and a game's own ids and a fifth status count too (wave 4b: keyed by the classic four alone, two
  * states that differed only in a game's own status shared a key, and the search took one for the other).
  */
-function statusKey(game: Game, s: Statuses): string {
+export function statusKey(game: Game, s: Statuses): string {
   let ids = statusIds.get(game);
   if (ids === undefined) {
     ids = statusTableOf(game).map((d) => d.id);
@@ -233,7 +234,7 @@ function statusKey(game: Game, s: Statuses): string {
  */
 export function outcomeKey(es: EncSim): string {
   const enc = es.enc;
-  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}`;
+  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}` + deckKey(es, true);
   if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
   const p = enc.player;
   const ts = enc.turnState;
@@ -243,13 +244,17 @@ export function outcomeKey(es: EncSim): string {
   };
   const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
+  const hand = enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "") + (h.free === true ? "f" : ""));
+  // Playing one copy of a card or the other leaves the same hand in another order. A game whose modules list its moves
+  // reads its hand as a set; the others' keys keep the order they always had.
+  k += (listsMoves(es.game) ? hand.sort() : hand).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
     .sort()
     .join(";");
   if (enc.rack !== undefined) k += `;owed ${enc.rack.map((f) => f.favor).join(",")}`;
+  if (enc.taken !== undefined) k += `;taken ${bag(enc.taken.map((t) => t.card))}`;
   for (const d of enc.down ?? []) k += `;down ${d.enemy.enemy}:${d.enemy.maxHp}:${d.up}`;
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;
   const o = enc.progress.optional;

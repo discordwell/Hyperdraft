@@ -1,9 +1,11 @@
 // What the fight log books of its player's choices (players.ts), against the steps of the run it was written from.
 
 import { describe, expect, it } from "vitest";
-import { parseSpendPayload } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import type { GameEvent, LogEntry } from "@yard/core";
+import { noir } from "./fixtures/first-game.ts";
 import { BOT_DEFAULTS, FightLog, SearchBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
+
+const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((e) => ("block" in e ? flat(e.children) : [e]));
 
 describe("what the fight log books of a player's choices", () => {
   it("books each card reward with the offer the screen showed and the pick taken, and each fight's plays and spends", () => {
@@ -26,7 +28,8 @@ describe("what the fight log books of a player's choices", () => {
           seen.push({ options, pick: s.action.t === "skipCard" ? null : options.indexOf(s.action.card) });
         }
         if (s.action.t === "play") plays++;
-        if (s.action.t === "endTurn") spent += parseSpendPayload(s.action.payload)!.spend.length;
+        // What a turn's end spent: the cards named, and each played that turn that counts as Both.
+        if (s.action.t === "endTurn") spent += flat(s.events).reduce((n, e) => n + (e.e === "spent" ? e.cards.length : 0), 0);
       },
     });
     const r = log.finish(row);

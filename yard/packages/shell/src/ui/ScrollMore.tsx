@@ -27,9 +27,21 @@ const STRIP = 44;
  */
 export const PHONE_STRIP = PHONE.tap + 4;
 
-/** Whether `el` overflows the room it has without the strip (`strip`: the strip, `h` tall, is under it now). */
-function overflows(el: HTMLElement, strip: boolean, h: number): boolean {
-  return el.scrollHeight - el.clientHeight - (strip ? h : 0) > 4;
+/** By how much a list overflows with no strip under it; or how much more it did as the strip came, with `given` px of room over it then. */
+export type StripTook = { readonly bare: number } | { readonly took: number; readonly given: number };
+
+/**
+ * Whether a list overflows the room it has without the strip, which is what draws the strip (`strip`: it is drawn now,
+ * `given` px of room over it), and what the strip was found to take of the list, for the next read (`was`: the last one's).
+ * Regression (a game's sale list, 2026-12-23): the strip was counted at its own height, though a list no taller than what it
+ * holds, with a price hung out of its last row, gives none of that up; one that overflowed by 5 to 44 px drew the strip
+ * and took it away on every render until React stopped the page (error 185, a blank page).
+ */
+export function stripStands(el: Pick<HTMLElement, "scrollHeight" | "clientHeight">, strip: boolean, given: number, was: StripTook): readonly [boolean, StripTook] {
+  const over = el.scrollHeight - el.clientHeight;
+  if (!strip) return [over > 4, { bare: over }];
+  const tells = "took" in was ? was : { took: over - was.bare, given };
+  return [over - tells.took - (tells.took > 0 ? given - tells.given : 0) > 4, tells];
 }
 
 /** What a finger presses in a list. */
@@ -74,10 +86,11 @@ export function footGiven(el: HTMLElement, given: number, strip: boolean): numbe
  * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
- * clipping verdict (harness/checks/screen/clipping.check.ts reads a picture before it reads a scroller), as the bench's
- * fence price was at 750x340.
+ * clipping verdict (gfx/facts.ts reads a picture before it reads a scroller), as the bench's
+ * fence price was at 750x340. `bare`: the strip has no ground of its own, for a list as narrow as what it holds, where it
+ * was a dark box round the button (the deck a card is taken out of, on a phone).
  */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean }) {
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean }) {
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
   // The room given up at the list's foot on a phone (`footRoom`), held while the list is scrolled.
@@ -86,10 +99,13 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   // On a phone the press is a tap's size: the strip's whole height.
   const phone = useForm() === "phone";
   const h = phone ? PHONE_STRIP : STRIP;
+  const took = useRef<StripTook>({ bare: 0 });
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   const read = (el: HTMLElement) => {
     setMore(moreBelow(el));
-    setStrip((s) => overflows(el, s, h + (props.foot === true ? given : 0)));
+    const [stands, now] = stripStands(el, strip, phone && props.foot === true ? given : 0, took.current);
+    took.current = now;
+    setStrip(stands);
     if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footGiven(el, g, strip));
   };
   const latest = useRef(read);
@@ -114,7 +130,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   const room = phone && props.foot === true && given > 0 ? { marginTop: given } : {};
   if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: h, ...room }} />;
   return (
-    <div data-scroll-more={props.name} style={{ flex: "none", height: h, ...room, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }}>
+    <div data-scroll-more={props.name} style={{ flex: "none", height: h, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
       <button
         type="button"
         {...tip}

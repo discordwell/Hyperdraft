@@ -143,7 +143,9 @@ describe("a card's marks on its tab", () => {
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
     expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
     expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
-    expect(marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n)).toEqual(["½×"]);
+    // On the page too: on every Duck the hand was dealt.
+    const calms = marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n);
+    expect([...new Set(calms)]).toEqual(["½×"]);
   });
 
   it("drops a mark with no number first where they do not all stand beside its Loud", () => {
@@ -240,12 +242,11 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(block.length).toBe(1);
     const b = block[0]!;
     expect(attr(b, "data-tip")).toBeTruthy();
-    // Pinned inside the picture (2026-12-22), from its right edge: it keeps to the picture at whatever share that takes.
+    // It is the picture itself (2026-12-23): it keeps to the picture at whatever share of the window that takes.
     const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf("data-scene-lines")];
     expect(at).toEqual([...at].sort((x, y) => x - y));
     expect(at[0]).toBeGreaterThan(0);
-    expect(px(b, "right")).toBeGreaterThanOrEqual(0);
-    expect(px(b, "right") + px(b, "width")).toBeLessThanOrEqual(Math.round(PHONE.w * 0.34));
+    expect(attr(b, "style")).toMatch(/position:absolute;inset:0/);
     expect(markup.slice(markup.indexOf(b) + b.length)).toMatch(/^<div style="pointer-events:none">/);
     const gate = tagsWith(markup, { "data-gate-caught": null });
     expect(gate.length).toBeGreaterThan(0);

@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, CaseDef, CaseStepDef, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { actionId, leadId, legalActions, relicId, runRunExample, step } from "../../../packages/core/src/index.ts";
+import { dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
@@ -36,15 +36,22 @@ const hpOf = (id: string): number => {
 const FLOOR = floor.wilds;
 const MUGGER = hpOf("mugger");
 const open = (lead: string, lastDay: number, soured = false): BoardLead => ({ lead: leadId(lead), lastDay, soured });
-const MIDPOINT = "a1_midpoint_the_jungle_under_the_viaduct";
+/** The act's big lead in the runs below, all of seed 1: an act has more than one for the place, and a run is dealt which. */
+const MIDPOINT = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), difficulty: "regular" }).run).midpoint;
 const SAL = "a1_9_big_sal";
-const punches = [1, 2, 3, 4, 5].map((turn) => ({ actor: "Goon", turn, action: actionId("punch") }));
 
 const JS = ["J1", "J2", "J3", "J4", "J5"];
 /** The same five cards every turn. */
 const again = (order: readonly string[], turns = 4) => Array.from({ length: turns }, () => order);
-/** Three rats in the wine cellar, and three more behind them. */
-const wine = (deck: InCase["deck"], more: Partial<InCase> = {}): Play["setup"] => inCase("wine_cellar", { day: 5, deck, shuffles: [deck.map((d) => d.label)], enemies: { R1: 1, R2: 2, R3: 3 }, ...more });
+/** Three rats and a Goon in the wine cellar, and nobody behind them. */
+const wine = (deck: InCase["deck"], more: Partial<InCase> = {}): Play["setup"] => inCase("wine_cellar", { day: 5, deck, shuffles: [deck.map((d) => d.label)], enemies: { R1: 1, R2: 2, R3: 3, Goon: 4 }, ...more });
+/** A Pickpocket on Fulton Street who falls to the first card played, and a Mugger due on turn 2 (Swing 4). */
+const dawn: Play["setup"] = inCase("fulton_street_at_dawn", { deck: [card("Haymaker", "haymaker", true), ...jabs(4)], shuffles: again(["Haymaker", "J1", "J2", "J3", "J4"]), enemies: { Pickpocket: 1, Mugger: 2 } });
+/** The Ashworth study: the butler's bell brings a second Goon on turn 1, and he feeds the fire on turns 2 and 4. */
+const study = (deck: InCase["deck"]): Play["setup"] => inCase("ashworth_study", { deck, shuffles: again(deck.map((d) => d.label), 5), enemies: { Butler: 1, Goon: 2, Second: 3 } });
+const ducks = ["D1", "D2", "D3"].map((d) => play(d));
+/** Big hits for a hard case: 20 each, and the energy to play four of them. */
+const bridges = (c: string, enemies: Readonly<Record<string, number>>): Play["setup"] => inCase(c, { relics: [relicId("brass_knuckles")], deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`B${n}`, "burned_bridges"))], shuffles: [["Bourbon", "B1", "B2", "B3", "B4"]], enemies });
 const solved = [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards")];
 /** A room with three steps, the last shut until the first two fill. */
 const room = (first: string): Play["setup"] => inCase("somebodys_been_in_her_room", { deck: [card("First", first), ...jabs(4)], shuffles: [["First", "J1", "J2", "J3", "J4"]], enemies: { Ragpicker: 1 } });
@@ -114,19 +121,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "spend-extra": {
     says: "fact",
-    shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. On the Roofs, with only the Ragman left to beat, a lens and a key are saved for the last steps.",
+    shows: "On Ninth Street nothing of two cards that don't fit is there a turn later. At the Count's, with only the doorman left to get past, a boot and a key are saved for the last step.",
     plays: [
       { setup: ninth([card("D1", "duck"), card("CrossRef", "cross_reference"), ...jabs(3)], { shuffles: [["D1", "CrossRef", "J1", "J2", "J3"], ["D1", "CrossRef", "J1", "J2", "J3"]] }), script: [endTurn("D1", "CrossRef"), after({ check: "case", steps: [[1, 2], [0, 5]] }), endTurn(), after({ check: "case", steps: [[1, 2], [0, 5]] })], saved: [] },
       {
-        setup: inCase("the_roofs", {
-          relics: [relicId("skeleton_key")],
-          deck: [card("J0", "jab"), card("D1", "duck"), card("D2", "duck"), card("D3", "duck"), card("BluffA", "bluff"), card("BluffB", "bluff"), card("Sweet", "sweet_talk"), ...jabs(3), card("Snoop", "snoop"), card("D4", "duck"), card("J4", "jab"), card("J5", "jab"), card("J6", "jab")],
-          shuffles: [["J0", "D1", "D2", "D3", "BluffA", "BluffB", "Sweet", "J1", "J2", "J3", "Snoop", "D4", "J4", "J5", "J6"]],
-          enemies: { DebtorA: 1, DebtorB: 2, Ragman: 3 },
-          day: 12,
-        }),
-        script: [endTurn("D1", "D2", "D3", "BluffA"), check({ check: "case", steps: ["done", [2, 5], "open", [0, 2], [0, 2]] }), endTurn("BluffB", "Sweet"), check({ check: "case", steps: ["done", "done", "open", [0, 2], [0, 2]] }), endTurn("Snoop", "D4"), after({ check: "case", steps: ["done", "done", "open", [0, 2], [0, 2]] })],
-        saved: ["lens", "key"],
+        setup: inCase("mrs_abernathy_goes_in", { deck: [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Duck", "duck"), ...jabs(2)], shuffles: again(["CrossRef", "IndexCards", "Duck", "J1", "J2"]) }),
+        script: [endTurn("CrossRef", "IndexCards"), check({ check: "case", steps: ["open", "done", [0, 3]] }), endTurn("Duck", "J1"), after({ check: "case", steps: ["open", "done", [0, 3]] })],
+        saved: ["boot", "key"],
       },
     ],
   },
@@ -162,11 +163,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "rewrite-keeps": {
     says: "no",
-    shows: "The butler's lamps rewrite the study's search with 2 already on it.",
+    shows: "The butler burns the letter with 2 already on the cabinet's lock.",
     plays: [
       {
-        setup: inCase("ashworth_study", { deck: [card("Snoop", "snoop"), card("Duck", "duck"), ...jabs(3)], shuffles: [["Snoop", "Duck", "J1", "J2", "J3"], ["Snoop", "Duck", "J1", "J2", "J3"]], picks: punches, enemies: { Butler: 1, Goon: 2 } }),
-        script: [endTurn("Snoop", "Duck"), after({ check: "case", steps: [[2, 4], [0, 2]] }), check({ check: "intent", actor: "Butler", is: 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens' }), endTurn(), after({ check: "case", steps: [[2, 4], [0, 2]] })],
+        setup: study([card("G1", "casing_the_joint"), card("G2", "casing_the_joint"), ...["D1", "D2", "D3"].map((d) => card(d, "duck"))]),
+        script: [...ducks, endTurn("G1", "G2"), ...ducks, endTurn("G1"), ...ducks, endTurn("G1"), check({ check: "case", steps: ["done", [2, 3]] }), ...ducks, endTurn(), after({ check: "case", steps: ["done", [2, 4]] })],
       },
     ],
   },
@@ -175,8 +176,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "The Ragpicker falls while his step is still shut; the case closes the moment the step before it fills.",
     plays: [
       {
-        setup: inCase("the_ragmans_cart_act1", { deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")], shuffles: [["Haymaker", "CaseFile", "Snoop", "Chaser", "CaseFileB"]], enemies: { Ragpicker: 1, Debtor: 2 } }),
-        script: [play("Haymaker", "Ragpicker"), check({ check: "case", steps: [[0, 5], "open"] }), play("Chaser"), endTurn("CaseFile", "Snoop", "CaseFileB"), check({ check: "ended", result: "victory", way: "cracked" })],
+        setup: inCase("the_ragmans_cart_act1", { deck: [card("HardWay", "the_hard_way"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")], shuffles: [["HardWay", "CaseFile", "Snoop", "Chaser", "CaseFileB"]], enemies: { Ragpicker: 1, Debtor: 2 } }),
+        script: [play("HardWay", "Ragpicker"), check({ check: "case", steps: [[0, 5], "open"] }), play("Chaser"), endTurn("CaseFile", "Snoop", "CaseFileB"), check({ check: "ended", result: "victory", way: "cracked" })],
       },
     ],
   },
@@ -185,7 +186,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "A book on the water tower goes to the case; with the notebook pressed first it goes there.",
     plays: [false, true].map((first) => ({
       setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
-      script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 4], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
+      script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
     })),
   },
   "passed-pay": {
@@ -200,17 +201,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "passed-elite": {
     says: "fact",
-    shows: "Big Sal's collector beaten twice: the last wave is in again at once each time, and the case is still open.",
+    shows: "Big Sal's boy and Big Sal beaten close his case with the ledger unread. The Professor beaten before his last steps are open closes nothing.",
     plays: [
-      {
-        setup: inCase("big_sals_back_office", {
-          relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`DC${n}`, "double_cross", true))],
-          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
-          enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4, Third: 5 },
-        }),
-        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("DC4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
-      },
+      { setup: bridges("big_sals_back_office", { Goon: 1, Sal: 2 }), script: [play("Bourbon"), play("B1", "Goon"), check({ check: "case", steps: [[0, 2], [0, 4], "open"] }), play("B2", "Sal"), check({ check: "ended", result: "victory", way: "cracked" })] },
+      { setup: bridges("the_school_on_cable_street", { Stanley: 1, Professor: 2, Boy: 3 }), script: [play("Bourbon"), play("B1", "Stanley"), play("B2", "Professor"), play("B3", "Professor"), check({ check: "enemies", are: ["Boy"] }, { check: "screen", is: "encounter" })] },
     ],
   },
   "paired-neighbour": { says: "no", shows: "Two Jabs pair; one is played and the other is still Paired.", plays: [{ setup: ninth([card("J1", "jab"), card("J2", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("Sweet", "sweet_talk")]), script: [check({ check: "paired", are: ["J1", "J2"] }), play("J1", "Mugger"), check({ check: "paired", are: ["J2"] })] }] },
@@ -228,11 +222,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "pocket-draw": { says: "no", shows: "A Sleeve Card kept, and five more drawn beside it.", plays: [{ setup: ninth([card("Sleeve", "sleeve_card"), ...jabs(9)]), script: [endTurn(), check({ check: "turn", is: 2 }, { check: "hand", is: ["Sleeve", "J5", "J6", "J7", "J8", "J9"] })] }] },
   "exhaust-back": {
     says: "yes",
-    shows: "Run for It Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
+    shows: "Everybody Freeze Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
     plays: [
       {
-        setup: inCase("wine_cellar", { day: 5, deck: [card("Run", "run_for_it"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Run", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
-        script: [play("Run"), check({ check: "pile", pile: "exhausted", is: ["Run"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Run", inDeck: true })],
+        setup: inCase("wine_cellar", { day: 5, deck: [card("Freeze", "everybody_freeze"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Freeze", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
+        script: [play("Freeze"), check({ check: "pile", pile: "exhausted", is: ["Freeze"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Freeze", inDeck: true })],
       },
     ],
   },
@@ -249,8 +243,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "energy-save": { says: "no", shows: "A turn ended with all its energy left starts the next with the same.", plays: [{ setup: ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] }), script: [check({ check: "energy", is: eco.energy }), endTurn(), check({ check: "turn", is: 2 }, { check: "energy", is: eco.energy })] }] },
   "block-fire": {
     says: "yes",
-    shows: "Tar Street's smoke is 6: two Ducks' Block takes it all, one Duck's 5 all but 1.",
-    plays: [[70, "D1", "D2"], [69, "D1"], [64]].map(([hp, ...ducks]) => ({
+    shows: "Tar Street's fire is 4: a Duck's 5 Block takes it all.",
+    plays: [[70, "D1"], [66]].map(([hp, ...ducks]) => ({
       setup: inCase("smoke_over_tar_street", { deck: [card("D1", "duck"), card("D2", "duck"), ...jabs(3)], shuffles: [["D1", "D2", "J1", "J2", "J3"]] }),
       script: [...ducks.map((d) => play(d as string)), endTurn(), after({ check: "hp", is: hp as number })],
     })),
@@ -300,36 +294,29 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "no",
     shows: "The Pickpocket shows a Jostle of 6 and is beaten first: only the Mugger's 4 lands.",
     plays: [
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 66 })] },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 60 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 60 })] },
     ],
   },
   "first-turn": {
     says: "no",
-    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the smoke waits the same turn.",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn.",
     plays: [
       { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
-      { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 64 })] },
+      { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] },
     ],
   },
   "justin-acts": {
     says: "no",
-    shows: "Three rats come in on turn 1 and none bites; they bite for 3 each as turn 2 ends.",
-    plays: [
-      {
-        setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("BrawlA", "bar_brawl"), card("Duck", "duck"), ...jabs(3)], shuffles: [["BrawlA", "Duck", "J1", "J2", "J3"], ["Duck", "J1", "J2", "J3", "BrawlA"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6, R7: 7 } }),
-        script: [play("BrawlA"), check({ check: "enemies", are: ["R4", "R5", "R6"] }), endTurn(), after({ check: "hp", is: 60 }, { check: "enemies", are: ["R4", "R5", "R6", "R7"] }), endTurn(), after({ check: "hp", is: 48 })],
-      },
-    ],
+    shows: "A Mugger comes in on turn 1 and doesn't swing; he does as turn 2 ends.",
+    plays: [{ setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] }],
   },
   "wave-early": {
     says: "fact",
-    shows: "The coal cellar's last wave is due on turn 4 or 5; the room cleared on turn 1 brings it then, and it doesn't act.",
+    shows: "Fulton Street's Mugger is due on turn 2; the room cleared on turn 1 brings him then, and he doesn't act. Left alone, nobody is in before turn 2.",
     plays: [
-      {
-        setup: inCase("rats_in_the_coal_cellar_act1", { deck: [card("BrawlA", "bar_brawl"), card("Duck", "duck"), ...jabs(3)], shuffles: [["BrawlA", "Duck", "J1", "J2", "J3"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
-        script: [play("BrawlA"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["R4", "R5", "R6"] }), endTurn(), after({ check: "hp", is: 70 })],
-      },
+      { setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 70 })] },
+      { setup: dawn, script: [check({ check: "enemies", are: ["Pickpocket"] }), endTurn(), after({ check: "enemies", are: ["Pickpocket", "Mugger"] })] },
     ],
   },
   "flee-counts": {
@@ -354,22 +341,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "rival-stop": {
     says: "yes",
-    shows: "The butler fills a box a turn; beaten on turn 2, the track stands where it was.",
+    shows: "The butler fills a box every second turn; beaten on turn 3, the track stands where it was after turn 4.",
     plays: [
       {
-        setup: inCase("ashworth_study", { deck: [card("Haymaker", "haymaker"), card("Jab", "jab"), ...["D1", "D2", "D3"].map((d) => card(d, "duck"))], shuffles: [1, 2, 3].map(() => ["Haymaker", "Jab", "D1", "D2", "D3"]), picks: punches, enemies: { Butler: 1, Goon: 2 } }),
-        script: [endTurn(), after({ check: "meter", is: 1 }), play("Haymaker", "Butler"), play("Jab", "Butler"), check({ check: "enemies", are: ["Goon"] }), endTurn(), after({ check: "meter", is: 1 })],
+        setup: study([card("Haymaker", "haymaker"), card("Jab", "jab"), ...["D1", "D2", "D3"].map((d) => card(d, "duck"))]),
+        script: [endTurn(), endTurn(), after({ check: "meter", is: 1 }), play("Haymaker", "Butler"), play("Jab", "Butler"), check({ check: "enemies", are: ["Goon", "Second"] }), endTurn(), endTurn(), after({ check: "meter", is: 1 })],
       },
     ],
   },
   "rival-full": {
     says: "no",
-    shows: "The butler left alone fills all four: the letter burns, and the case goes on into turn 5 and past it with the track full. Miss Toole's says the fight ends: it is over with no gold and no card, and the run is back at the map.",
+    shows: "The butler left alone fills both boxes: the letter burns, and the case goes on into turn 5 and past it with the track full. Miss Toole's says the fight ends: it is over with no gold and no card, and the run is back at the map.",
     plays: [
       { setup: vera, script: [endTurn(), check({ check: "screen", is: "encounter" }), endTurn(), check({ check: "screen", is: "board" }, { check: "gold", is: 99 }, { check: "deck", size: 5 })] },
       {
-        setup: inCase("ashworth_study", { deck: [card("Duck", "duck"), ...jabs(4)], shuffles: [1, 2, 3, 4, 5].map(() => ["Duck", "J1", "J2", "J3", "J4"]), picks: punches, enemies: { Butler: 1, Goon: 2 } }),
-        script: [endTurn(), endTurn(), endTurn(), endTurn(), after({ check: "meter", is: 4 }), check({ check: "screen", is: "encounter" }, { check: "turn", is: 5 })],
+        setup: study([card("Duck", "duck"), ...jabs(4)]),
+        script: [endTurn(), endTurn(), endTurn(), endTurn(), after({ check: "meter", is: 2 }), check({ check: "screen", is: "encounter" }, { check: "turn", is: 5 })],
       },
     ],
   },
@@ -449,9 +436,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "close-standing": {
     says: "fact",
-    shows: "The wine cellar solved with three rats standing, and fought through: the same gold, and no bite.",
+    shows: "The wine cellar solved with everybody standing, and fought through: the same gold, and no bite.",
     plays: [
-      { setup: wine([...solved, ...jabs(3)]), script: [check({ check: "enemies", are: ["R1", "R2", "R3"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" }, { check: "hp", is: 70 }, { check: "gold", is: 119 })] },
+      { setup: wine([...solved, ...jabs(3)]), script: [check({ check: "enemies", are: ["R1", "R2", "R3", "Goon"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" }, { check: "hp", is: 70 }, { check: "gold", is: 119 })] },
       { setup: wine(brawl), script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "gold", is: 119 })] },
     ],
   },
@@ -466,22 +453,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "need-everyone": {
     says: "no",
-    shows: "The wine cellar's steps filled on turn 1 close it with all three rats standing.",
-    plays: [{ setup: wine([...solved, ...jabs(3)]), script: [check({ check: "enemies", are: ["R1", "R2", "R3"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" })] }],
+    shows: "The wine cellar's steps filled on turn 1 close it with everybody standing.",
+    plays: [{ setup: wine([...solved, ...jabs(3)]), script: [check({ check: "enemies", are: ["R1", "R2", "R3", "Goon"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory", way: "cracked" })] }],
   },
   "dodge": {
     says: "no",
     shows: "A Duck's 5 Block takes 5 of the 10 coming; the Pickpocket beaten first lands none of his 6.",
     plays: [
       { setup: ninth([card("D1", "duck"), ...jabs(4)]), script: [play("D1"), endTurn(), after({ check: "hp", is: 65 })] },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
     ],
   },
   "stop-attack": {
     says: "fact",
     shows: "The Pickpocket's 6 never lands once he is beaten, or bluffed. Miss Toole shows her price; paid, she fills no box.",
     plays: [
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
       { setup: ninth([card("Bluff", "bluff"), ...jabs(4)]), script: [play("Bluff", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
     ],
     pack: () => {
@@ -512,7 +499,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "wave-when": {
     says: "fact",
-    shows: "Ninth Street's next two are shown on turn 3 and are in as it ends, and nothing is shown on turn 2. The wine cellar's first room cleared on turn 1 brings them then.",
+    shows: "Ninth Street's next two are shown on turn 3 and are in as it ends, and nothing is shown on turn 2. Fulton Street's Pickpocket beaten on turn 1 brings the next man then.",
     plays: [
       {
         setup: ninth(jabs(5), { shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }),
@@ -521,23 +508,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
           endTurn(), after({ check: "enemies", are: ["Mugger", "Pickpocket", "Mack", "Second"] }),
         ],
       },
-      { setup: wine(brawl, { enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }), script: [play("Shot"), play("BrawlA"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["R4", "R5", "R6"] })] },
+      { setup: dawn, script: [play("Haymaker", "Pickpocket"), check({ check: "turn", is: 1 }, { check: "enemies", are: ["Mugger"] })] },
     ],
   },
   "wave-end": {
     says: "fact",
-    shows: "The wine cellar's two waves beaten close it. Big Sal's last wave, beaten, is in again.",
+    shows: "The wine cellar's room beaten closes it. Cable Street's last boy, beaten, is in again.",
     plays: [
       { setup: wine(brawl), script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" })] },
-      {
-        setup: inCase("big_sals_back_office", {
-          relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`DC${n}`, "double_cross", true))],
-          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
-          enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4 },
-        }),
-        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Collector"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })],
-      },
+      { setup: bridges("the_school_on_cable_street", { Stanley: 1, Professor: 2, Boy: 3, Again: 4 }), script: [play("Bourbon"), play("B1", "Stanley"), play("B2", "Professor"), play("B3", "Professor"), check({ check: "enemies", are: ["Boy"] }), play("B4", "Boy"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })] },
     ],
     pack: () => {
       // "Most often": the hard cases with no wave behind the first have none to come back.
@@ -555,7 +534,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         setup: inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")], shuffles: [["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"]], coins: [{ wave: 3, later: true }], enemies: { Buzzard: 1, Kid: 2, Bull: 3 } }),
         script: [endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] }), check({ check: "gold", is: 99 })],
       },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }, { check: "gold", is: 99 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }, { check: "gold", is: 99 })] },
     ],
   },
   "rival-what": {
@@ -587,12 +566,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "boss-how": {
     says: "fact",
-    shows: "The Ledger Cage: the Ragman at 0 HP with a step empty and the case is open; the last step filled and it closes. Every boss case has a step for him and steps for symbols.",
+    shows: "The Ledger Cage: the Ragman at 0 HP with a step empty and the case is open; the last step filled and it closes. Every boss case has a step that needs him down, and asks for symbols.",
     plays: [bossRun],
     pack: () => {
       const bosses = cases.filter((c) => c.tier === "boss");
       expect(bosses.length).toBeGreaterThan(0);
-      expect(bosses.filter((c) => !asks(c, "defeat") || !asks(c, "symbols")).map((c) => c.id)).toEqual([]);
+      const goals = (c: CaseDef, goal: "symbols" | "defeat"): boolean => stepsOf(c).some((s) => s.goals.some((g) => g.goal === goal));
+      expect(bosses.filter((c) => !goals(c, "defeat") || !goals(c, "symbols")).map((c) => c.id)).toEqual([]);
     },
   },
   "boss-heal": {
@@ -633,13 +613,13 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hard-what": {
     says: "fact",
-    shows: "The same cases on both: the Ragman's HP, the turn the rats are shown, a lead's last day, what a case heals, and the Hangover in a new deck.",
+    shows: "The same cases on both: the Ragman's HP, the turn the next two are shown, a lead's last day, what a case heals, and the Hangover in a new deck.",
     plays: [
       ...(["regular", "hard"] as const).flatMap((difficulty): Play[] => {
         const hard = difficulty === "hard";
         return [
           { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 242 : 220 })] },
-          { setup: inCase("rats_in_the_coal_cellar_act1", { difficulty, deck: jabs(5), shuffles: again(JS), coins: [{ wave: 1, later: false }, { wave: 2, later: false }], enemies: { R1: 1, R2: 2, R3: 3 } }), script: [endTurn(), check({ check: "tell", is: hard ? "3 Sewer Rats come in, up to 4 Sewer Rats on the board" : null })] },
+          { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "1 Mack and 1 Mugger come in" : null })] },
           { setup: { difficulty, seed: 6, start: { at: "morning", day: 2 } }, script: [check({ check: "lead", lead: leadId("a1_8_sorkin_writes_everything_down"), lastDay: hard ? 4 : 5 }, { check: "deck", size: hard ? 11 : 10 })] },
           { setup: wine([...solved, ...jabs(3)], { difficulty, hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[difficulty] })] },
         ];

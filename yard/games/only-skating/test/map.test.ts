@@ -9,19 +9,20 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, aheadOf, dealOnEntry, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
-import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
-import boardWays from "../../../harness/checks/content/board-ways.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import mapMade, { leastChoice, mapCensus, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
+import boardWays from "../../../packages/lint/src/board-ways.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
 import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
 import { act4 } from "../content/park.ts";
-import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STASH, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
+import { game as pack } from "../content/index.ts";
 
 /** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
@@ -141,8 +142,33 @@ describe("the page as the story writes it (6.3)", () => {
     }
   });
 
-  it("puts a row of Rests before the boss, every one reached", () => {
-    for (const [n, a, map] of MAPS) expect(new Set(rowOf(map, 8).map((s) => s.kind)), `seed ${n} act ${a}`).toEqual(new Set(["rest"]));
+  // 2026-12-22: an act ended in four Rests alike, a choice of nothing.
+  it("ends on Rests and Shops: every road can rest before the boss, and a fork there is never between Rests alone", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of rowOf(map, 7).filter((x) => x.detour !== true)) {
+        const ends = s.to.map((t) => byId.get(t)!.kind);
+        expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("rest");
+        if (ends.length > 1) expect(ends, `seed ${n} act ${a} ${s.id}`).toContain("shop");
+      }
+    }
+  });
+
+  // 2026-12-22: a run with 400 coin in hand met no Shop in the whole of Act 2.
+  // The way down to the undercity is a road of its own, chosen past the fork's other ways, and is not held to it.
+  it("keeps a Shop ahead of every stop of the first four rows, whichever side of the page she is on", () => {
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of map.stops.filter((x) => x.row <= 3 && x.detour !== true)) expect([...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop"), `seed ${n} act ${a} ${s.id}`).toBe(true);
+    }
+  });
+
+  it("break: a page that asks for no Shop ahead has sides with none, which the page's own rule names", () => {
+    const { shop: _, ...counts } = MAP.counts!;
+    const { lastFork: __, ...spacing } = MAP.spacing!;
+    const bare = onPage({ ...MAP, counts, spacing: { ...spacing, beforeLast: ["rest"] } });
+    const faults = SEEDS.flatMap((n) => ACTS.flatMap((a) => mapFaults(game, mapOf(bare, n, a)))).filter((f) => f.includes("has no shop on any way on"));
+    expect(faults.length).toBeGreaterThan(0);
   });
 
   it("never puts two hard fights, Stashes, Rests or Shops in a row along a road", () => {
@@ -173,8 +199,9 @@ describe("the page as the story writes it (6.3)", () => {
     expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop", door: "Undercity", under: "Undercity", under_hard: "Undercity, hard fight" });
   });
 
-  it("offers at a Stash two parts, one taken; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
-    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", relics: 2 });
+  it("offers at a Stash three unlike things, one taken, none of them a part; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
+    expect(MAP.kinds["stash"]!.does).toEqual({ does: "prize", oneOf: STASH });
+    expect(STASH.shows).toBe(3);
     expect(MAP.kinds["rest"]!.does).toEqual({ does: "either", of: ["rest", "study"] });
     expect(MAP.kinds["shop"]!.does).toEqual({ does: "fence" });
   });
@@ -305,32 +332,27 @@ describe("the scenes by row (story 7)", () => {
       ["a3-home", 3, 1],
       ["a3-mid", 3, 5],
       ["a3-late", 3, 8],
-      ["a4-rest", 4, 0],
     ]);
     expect(MAP.scenes).toBe(SCENES);
+    // Velvet is met before she has sold anything: her scene waits for the stash, not for the map after it.
+    expect(pack.content.firstChoice?.scene).toBe("a1-home");
   });
 
-  // T2 round 2 (LN494): the midpoints' zine notes went, since their pictures show the same thing; a way in that the
-  // picture carries has no words, and the scene's first words are then its first line.
-  it("say the story's words in order, two to a picture, each by its speaker; a way in with no words says nothing", () => {
+  // A scene whose words went is its picture; one with neither is not played (content/map.ts `panelsOf`).
+  it("say the story's words in order, two to a picture, each by its speaker; a scene with no words is its picture alone", () => {
     const said = (id: string) => SCENES.find((s) => s.id === id)!.panels.flatMap((slot) => {
       const says = slot[0].says;
       return says === null ? [] : "who" in says ? [says] : [...says];
     });
-    const home = story.scenes.find((s) => s.key === "a1-home")!;
-    expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
-    const mid = story.scenes.find((s) => s.key === "a2-mid")!;
-    expect(mid.opening!.text).toBe("");
-    expect(said("a2-mid")[0]).toEqual({ who: { by: "augie" }, says: mid.lines![0]!.text });
-    expect(said("a2-mid").map((l) => l.says)).not.toContain("");
+    for (const id of ["a1-home", "a2-mid"]) expect(said(id).map((l) => l.says), id).toEqual(story.scenes.find((s) => s.key === id)!.lines!.map((l) => l.text));
+    expect(SCENES.find((s) => s.id === "a3-home")!.panels.map((slot) => slot[0].says)).toEqual([null]);
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
   });
 
   it("name every person who speaks in them, by the story's cast", () => {
     const names = PEOPLE.map((p) => p.name);
-    // The dark gods speak in none of these scenes since T2 round 2: they make their offer at the stash and at a Rest, in
-    // the bible's strings, and speak once more in the ending.
-    for (const n of ["Velvet", "Wheels", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
+    // The dark gods speak in none of these scenes: only where a debt is let off, and in the ending.
+    for (const n of ["Velvet", "Wheels", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant"]) expect(names, n).toContain(n);
   });
 });
 

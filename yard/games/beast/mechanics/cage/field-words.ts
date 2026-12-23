@@ -9,9 +9,10 @@ export const FIELD_NAME = "Antimemetic field";
 
 /**
  * What a field of strength k does, as a thing's trait says it (`he` or `it`: who is shut in to end it). Read before a
- * fight starts too (the door of SCP-3125's room says it, LN698: the cost is read before going in).
+ * fight starts too (the door of SCP-3125's room says it, LN698: the cost is read before going in). `block`: what each card
+ * it takes is worth to him (2026-12-22; types.ts `ThingData.fieldBlock`).
  */
-export function fieldSays(k: number, who: "he" | "it"): string {
+export function fieldSays(k: number, who: "he" | "it", block = 0): string {
   const which = k <= 1 ? "Each card you play" : `Every ${k === 2 ? "second" : k === 3 ? "third" : `${k}th`} card you play in a turn`;
-  return `${which} discards a random card from your hand, until ${who} is shut in.`;
+  return `${which} discards a random card from your hand${block > 0 ? ` and gives you ${block} Block for it` : ""}, until ${who} is shut in.`;
 }

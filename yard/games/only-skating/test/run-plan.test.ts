@@ -8,6 +8,9 @@ import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { planFaults } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
+import type { PartKey } from "../content/keys.ts";
+import { part } from "../content/keys.ts";
+import { PARTS } from "../content/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { own } from "../wiki/plan.ts";
@@ -21,12 +24,14 @@ describe("the plan of a run", () => {
   it("can be drawn, and leaves out only the cards no run brings", () => {
     expect(planFaults(plan)).toEqual([]);
     const cards = new Map(Object.values(game.content.cards).map((c) => [`c:${c.id}`, c.rarity as string]));
-    expect(unplanned(source, plan).filter((id) => cards.get(id) !== "special")).toEqual([]);
+    // A part a spot's trick alone gives is told at its spot, and no plan can count on it.
+    const tricks = new Set(Object.entries(PARTS).flatMap(([k, p]) => (typeof p.from === "object" && "trick" in p.from ? [`r:${part(k as PartKey)}`] : [])));
+    expect(unplanned(source, plan).filter((id) => cards.get(id) !== "special" && !tricks.has(id))).toEqual([]);
   });
 
   it("holds every blessing of the gods", () => {
     const t = debtTuning(game);
-    expect(plan.things.filter((x) => x.kind === "blessing").map((x) => x.name)).toEqual(blessingsOf(t.bargain, t).map((b) => b.name));
+    expect(plan.things.filter((x) => x.kind === "blessing").map((x) => x.name)).toEqual(blessingsOf(t).map((b) => b.name));
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

@@ -7,6 +7,8 @@ export const palettes = [
 ];
 export const pigments = {
   deep: ["#48708b", "#253354", "#100c23"], silk: [shine, "#ffe4a3", "#df8463"],
+  /** Pip's wings, as on the modelled Pip of the fights (skin/pip.ts), and their dark hem. */
+  wing: ["#ffce68", "#eb7929", "#c4512a", "#8a3927"], hem: "#241930",
   brass: [ivory, gold, "#ba4b33", "#612440"], flame: "#fffba0", ember: "#ff8b14",
 };
 /** What the relics are made of (relic-art/): each stuff in the moon's light, as it is, and in shadow; `rim` is the moon's edge on all of them. */
@@ -18,6 +20,8 @@ export const stuff = {
   rope: { light: "#f0dcae", base: "#cfae78", dark: "#7f6049" },
   paper: { light: "#fffaf0", base: "#efe2c6", dark: "#aa9596" },
   coral: { light: "#ffab90", base: "#ee6a5f", dark: "#9c2f50" },
+  /** The same with no light behind it. */
+  coralOut: { light: "#ee6a5f", base: "#9c2f50", dark: "#5a2342" },
   shell: { light: "#fff0dd", base: "#efc3ae", dark: "#a06a80" },
   pearl: { light: "#ffffff", base: "#d9e6f0", dark: "#8195b8" },
   slate: { light: "#b9ccd9", base: "#768fa8", dark: "#37496a" },

@@ -8,8 +8,9 @@ import { caseId, enemyId, stepKey } from "@yard/core";
 import { LETTER_FOUND, SAL_PAGE, SORKIN_TICKETS } from "../../act1/flags.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../../act2/flags.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, apply, attack, cycle, defeat, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
-import { PAY_BOOK } from "../flags.ts";
+import { action, always, apply, attack, cycle, defeat, exposes, fleeAll, later, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { LUND_MASKED, SAL_MASKED } from "../enemies.ts";
+import { LUND_WENT, SAL_TAKEN, PAY_BOOK } from "../flags.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("pruitt_against_the_ashworth_trust");
@@ -32,7 +33,6 @@ const objectsLouder = stoppedBy({ symbol: "book" }, action("objects_louder", "Ob
 
 const people: readonly EnemyDef[] = [
   {
-    // 311 on Hard.
     id: ASHWORTH, name: "Corwin Ashworth", named: true, acts: [3], role: "boss", hp: 282, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([cross, objects], [crossLouder, objectsLouder]),
   },
@@ -44,17 +44,17 @@ type Witness = (typeof WITNESSES)[number]["id"];
 
 /** What each says when they are sworn, and the papers of theirs you may have kept, any one of which starts them. */
 const saw: Readonly<Record<Witness, { readonly papers: NonEmpty<FlagId>; readonly says: string }>> = {
-  nell: { papers: [SURVEY_READ, PAYROLL_FIGURE], says: "Walt signed for two dollars. They kept him three years." },
+  nell: { papers: [SURVEY_READ, PAYROLL_FIGURE], says: "My Walt signed for two dollars, and they sent him down." },
   doc: { papers: [PLATES_READ], says: "I've had nine of his on my table. They'd all signed." },
-  rosa: { papers: [LETTER_FOUND], says: "He told me it wasn't for print. So I kept it." },
-  sorkin: { papers: [SORKIN_TICKETS, PAY_BOOK], says: "I write everything down. He should have asked." },
-  ida: { papers: [SAL_PAGE, COYLE_PAGES, HILL_SIGNED], says: "That's my name. That isn't my hand." },
+  rosa: { papers: [LETTER_FOUND], says: "He pays the mayor's police. His bookkeeper drinks at my place." },
+  sorkin: { papers: [SORKIN_TICKETS, PAY_BOOK], says: "He bought the silver. I wrote it down." },
+  ida: { papers: [SAL_PAGE, COYLE_PAGES, HILL_SIGNED], says: "I put my X on his paper, and he took my girl for it." },
 };
 
 const swears = (id: Witness): StepKey => stepKey(`swear_${id}`);
 const [first, ...rest] = WITNESSES.map((w, i) =>
   step(swears(w.id), `Swear ${w.name}`, [symbols(3, w.symbol)], {
-    at: 0.2 + 0.035 * i, pose: w.symbol === "lens" ? "look" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.06 },
+    at: 0.24 + 0.03 * i, pose: w.symbol === "lens" || w.symbol === "key" ? "look" : w.symbol, faces: "left", subject: { thing: "the witness stand", at: 0.13 },
     startFrom: [{ flags: saw[w.id].papers, amount: 1, cap: 1 }, { piece: w.piece, amount: 1 }],
     onFill: [summon(GUEST, 1, GALLERY)],
     line: { who: { by: "person", person: w.who }, says: saw[w.id].says },
@@ -65,18 +65,17 @@ export const courtroom: Fight = {
   kase: {
     id: CASE, name: "Pruitt Against the Ashworth Trust", act: 3, tier: "boss", street: false,
     mech: says(`Each lit window mends him ${A_WINDOW} a turn. Swear a witness, and one goes dark.`, `Each lit window mends him ${A_WINDOW}`),
-    place: { plate: "bg/case/night_court", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "The witness drinks, Your Honor." },
+    place: { plate: "bg/case/pruitt_against_the_ashworth_trust", mirror: false, ways: [] },
+    opening: null,
     people: [],
-    enemies: [slot(ASHWORTH)],
+    enemies: [slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
-    scene: { name: "The Windows", pattern: always("the_windows_mend_him", "The Lit Windows", [{ op: "mend", amount: { base: 0, per: A_WINDOW, of: { count: "litWindows" } }, target: { sel: "named", enemy: ASHWORTH } }]), at: { x: 0.76, lift: 0.52 } },
+    scene: { name: "The Windows", pattern: always("the_windows_mend_him", "The Lit Windows", [{ op: "mend", amount: { base: 0, per: A_WINDOW, of: { count: "litWindows" } }, target: { sel: "named", enemy: ASHWORTH } }]), at: { x: 0.5, lift: 0.52 } },
     windows: WITNESSES.map((w) => swears(w.id)) as unknown as NonEmpty<StepKey>,
     beats: [
       together(first!, ...rest),
       together(
-        // 5 on Hard.
-        step("what_i_signed", "Swear yourself", [symbols(4, "lips", "book")], { at: 0.34, pose: "lips" }),
+        step("what_i_signed", "Swear yourself", [symbols(4, "lips", "book")], { at: 0.34, pose: "lips", onFill: [exposes(ASHWORTH, 3), fleeAll(GUEST)] }),
         step("defeat_ashworth_in_court", "Defeat Corwin Ashworth", [defeat(ASHWORTH)], { at: 0.36, pose: "boot" }),
       ),
     ],
@@ -85,5 +84,5 @@ export const courtroom: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "flats", spot: [0.26, 0.6] },
-  story: { speaker: "augie", knows: [], cracked: [], hands: {} },
+  story: { speaker: "bust/dot", knows: [], cracked: [], hands: {} },
 };

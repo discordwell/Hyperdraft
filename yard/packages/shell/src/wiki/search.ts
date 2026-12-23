@@ -5,22 +5,25 @@
 // reads it, those that read it, or for one of how it is lost, the sentences that say what takes it; a foe's is its
 // health and its moves; any other page's is its first line; the pages it rests on come with it. A page the question does
 // not name, and only shares words with, is a guess: the answer says so.
-// A question the game's own pages answer in so many words (`questionAsked`) has that answer before any of this.
+// A question the game's own pages answer in so many words (`questionAsked`) has that answer before any of this, and one
+// in other words the answer of the question it fits best (`questionsFitting`), unless it asks only what a page is.
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms, LaterPage } from "../../../wiki/src/registry.ts";
 import { questionLine } from "../../../wiki/src/registry.ts";
 import { termPages } from "./pages.ts";
-import { questionAsked } from "./questions.ts";
+import type { Answered } from "./questions.ts";
+import { questionAsked, questionChosen, questionsFitting, saysLittle } from "./questions.ts";
 
 /**
  * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
  * only the meaning of (`meaningAsked`), and `asked` the game's own question that it asks (`questionAsked`): either heads
- * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text. `held`: the
+ * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `fits`: the game's own question it fits best, whose
+ * answer this is, and a second that fits about as well, whose answer stands beside it; each is drawn under its own words. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text. `held`: the
  * page it names, which the file holds back until a run has come to its act: the answer is that and a press that opens it.
  */
-export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly named?: boolean; readonly held?: string };
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly fits?: readonly Answered[]; readonly named?: boolean; readonly held?: string };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -65,10 +68,24 @@ function namedSpans(q: string, pages: readonly AskPage[], terms: CompiledTerms |
 }
 
 /**
- * What a question adds to a page's score by saying a term, a title whole, a player's one word for the page, or a word of
- * its title. `asked` is also the least score of a page the question names, by its own name or a player's word for it.
+ * What a question adds to a page's score by naming a card or trophy by what is plainly its name (`plainlyNamed`), by
+ * saying a term, a title whole, a player's one word for the page, or a word of its title. `asked` is also the least score
+ * of a page the question names, by its own name or a player's word for it.
  */
-const WORTH = { term: 10_000, title: 1_000, asked: 500, titleWord: 20 } as const;
+const WORTH = { thing: 20_000, term: 10_000, title: 1_000, asked: 500, titleWord: 20 } as const;
+
+/**
+ * Whether a question names a card or trophy by what can only be its name: one of two words or more, or one written with
+ * a capital inside the sentence. It asks about that thing, whatever words of the rules it says beside it.
+ * Regression (2026-12-22, a player's own question): "what does the Folded Deck do at a ride?" was answered with what a
+ * ride is.
+ */
+function plainlyNamed(q: string, p: AskPage): boolean {
+  if (p.kind !== "card" && p.kind !== "trophy") return false;
+  const name = p.title.trim().replace(/[?!.]+$/u, "");
+  if (name === "") return false;
+  return [...q.matchAll(anyCase(whole(name), "giu"))].some((m) => /\s/u.test(name) || (m.index > 0 && /^\p{Lu}/u.test(m[0]) && q !== q.toUpperCase()));
+}
 
 /**
  * What the words a player brings for a page (`AskPage.asks`) add to its score where the question says them outside every
@@ -145,8 +162,12 @@ function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerm
   const named = namedSpans(question, pages, terms);
   const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
+  // Beside a foe it names, a thing is what the foe did something with ("Lost Property ate my Pebble").
+  const things = !pages.some((p) => p.kind === "foe" && saysTitle(q, p));
+  // A name that is a term's word whole is the term, as in namedSpans.
+  const words = new Set(pages.filter((p) => p.kind === "term").map((p) => p.title.toLowerCase()));
   return pages
-    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
+    .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) + (things && !words.has(p.title.toLowerCase()) && plainlyNamed(q, p) ? WORTH.thing : 0) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.i - b.i);
 }
@@ -173,7 +194,7 @@ const namesOf = (pages: readonly AskPage[]): string =>
 
 /** The words that ask what a term is and nothing else: "what is", "what does ... do", "how does ... work", "explain". */
 const MEANING_WORDS = new Set(
-  "what whats s is are was does do did how work works working mean means meaning the a an of explain define definition describe tell me about please can could you exactly in this game term word keyword status mechanic".split(" "),
+  "what whats s is are was does do did how work works working mean means meaning the a an of explain define definition describe tell me about please can could you exactly in this game term word keyword status mechanic even really actually just".split(" "),
 );
 
 /**
@@ -182,12 +203,31 @@ const MEANING_WORDS = new Set(
  */
 export function meaningAsked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): AskPage | null {
   const best = rankPages(question, pages, terms)[0];
-  if (best === undefined || best.kind !== "term") return null;
-  const q = withoutWorks(question, namedSpans(question, pages, terms));
-  const rest = [whole(best.title), ...termFinders(best, terms), ...(best.asks ?? []).map(whole)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
-  const words = rest.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.every((w) => MEANING_WORDS.has(w)) ? best : null;
+  return best?.kind === "term" && asksOnly(question, best, pages, terms) ? best : null;
 }
+
+/** Whether a question says a phrase a player has for a page ("got out"), which names it as a term's own name does. */
+const phrased = (q: string, p: AskPage): boolean => (p.asks ?? []).some((w) => w.includes(" ") && whole(w).test(q));
+
+/** What a question says beside a page's name, its forms and a player's words for it. */
+function beside(question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): string {
+  const q = withoutWorks(question, namedSpans(question, pages, terms));
+  return [p.kind === "term" ? whole(p.title) : titleSaid(p), ...(p.kind === "term" ? termFinders(p, terms) : []), ...(p.asks ?? []).map(whole)].reduce((s, re) => s.replace(anyCase(re, "giu"), " "), q);
+}
+/** The words for winning against a foe. */
+const BEATING = /\b(?:beat|beating|kill|killing|defeat|defeating|fight|fighting)\b/giu;
+/**
+ * Whether a question says little beside a page's name. Of a foe, how it is beaten is what its page says, its health and its
+ * moves. Regression (2026-12-22, one game's ask box): "How do I beat the hangman?" was answered with whether the
+ * hook beside it must be beaten too, and "how do I beat the yard bull" with when Drag goes away.
+ */
+const littleBeside = (question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): boolean => {
+  const rest = beside(question, p, pages, terms);
+  return saysLittle(p.kind === "foe" ? rest.replace(BEATING, " ") : rest);
+};
+/** Whether a question says a page's name and else only the words that ask what a thing is or does. */
+const asksOnly = (question: string, p: AskPage, pages: readonly AskPage[], terms: CompiledTerms | null): boolean =>
+  (beside(question, p, pages, terms).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).every((w) => MEANING_WORDS.has(w));
 
 /** The most lines, and the most words with them, that a term's meaning takes from its page after the short. */
 const MOST_LINES = 2;
@@ -372,6 +412,39 @@ function losingLines(q: string, p: AskPage, readers: readonly AskPage[], terms: 
   return { own, by: by.map(({ page, said }) => ({ page, said })) };
 }
 
+/** The fewest letters a name is looked for by as it is typed, and the most pages listed then. */
+const LEAST_TYPED = 2;
+const MOST_TYPED = 8;
+
+/**
+ * The pages by what is typed so far: a title that is it, one that begins with it, one with a word that does, then those a
+ * player has such a word for. A rule named as a word of the game is gives way to the word's page.
+ */
+export function pagesTyped(typed: string, pages: readonly AskPage[]): AskPage[] {
+  const bare = (s: string): string => s.trim().toLowerCase().replace(/^the\s+/u, "");
+  const q = bare(typed);
+  if ([...q].length < LEAST_TYPED) return [];
+  const inWord = new RegExp(`(?<![\\p{L}\\p{N}])${escape(q)}`, "u");
+  const rank = (p: AskPage): number => {
+    const t = bare(p.title);
+    if (t === q) return 0;
+    if (t.startsWith(q)) return 1;
+    if (inWord.test(t)) return 2;
+    return (p.asks ?? []).some((a) => bare(a).startsWith(q)) ? 3 : 4;
+  };
+  const words = new Set(pages.filter((p) => p.kind === "term").map((p) => bare(p.title)));
+  return pages
+    .filter((p) => p.kind !== "rule" || !words.has(bare(p.title)))
+    .map((p, i) => ({ p, i, at: rank(p) }))
+    .filter((x) => x.at < 4)
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .slice(0, MOST_TYPED)
+    .map((x) => x.p);
+}
+
+/** What a page says in a line beside its name: a word's short, else its first line without the name it opens with. */
+export const lineBeside = (p: AskPage): string => firstLine(p).replace(new RegExp(`^${escape(p.title)}(?=[\\s:(])[\\s:]*`, "u"), "");
+
 /** The most pages an answer links. */
 export const MOST_LINKS = 8;
 
@@ -416,6 +489,29 @@ function foesAsked<P extends AskPage>(q: string, pages: readonly P[]): P[] {
   return said.filter((x) => x.at.some((s) => !inside(s))).map((x) => x.p);
 }
 
+/** The least letters of a word of a foe's name that stands for it by itself. */
+const LEAST_NICK = 4;
+const nicked = new WeakMap<readonly AskPage[], readonly AskPage[]>();
+/**
+ * The pages, each foe's with the words of its name that no other page's name says: "the colonel" for a Colonel Grimshaw.
+ * A word of the game's own, or one a player has for another page, stays that page's.
+ */
+function withNicks<P extends AskPage>(pages: readonly P[], terms: CompiledTerms | null): readonly P[] {
+  const had = nicked.get(pages);
+  if (had !== undefined) return had as readonly P[];
+  const wordsOf = (t: string): string[] => t.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const saidBy = new Map<string, Set<string>>();
+  for (const p of pages) for (const t of [p.title, ...(p.asks ?? [])]) for (const w of wordsOf(t)) saidBy.set(w, (saidBy.get(w) ?? new Set()).add(p.title));
+  const ofATerm = (w: string): boolean => (terms?.terms ?? []).some((t) => t.matchers.some((m) => anyCase(m, "iu").test(w)));
+  const out = pages.map((p): P => {
+    const own = p.kind !== "foe" ? [] : wordsOf(p.title);
+    const nicks = own.length < 2 ? [] : own.filter((w) => w.length >= LEAST_NICK && !STOP.has(w) && saidBy.get(w)!.size === 1 && !ofATerm(w));
+    return nicks.length === 0 ? p : { ...p, asks: [...(p.asks ?? []), ...nicks] };
+  });
+  nicked.set(pages, out);
+  return out;
+}
+
 /**
  * The one foe a question names and asks a figure of that its page opens with ("Health 18."), or null: the figure's word
  * names a term's page too, which says what health is and not how much it has. Of several pages of one name it is the first.
@@ -437,19 +533,27 @@ const MOST_GUESSED = 3;
  * miner do" what the Miner does.
  */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
-  const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
-  if (meaningAsked(q, pages, terms) === null) {
-    const own = questionAsked(q, pages, terms);
-    if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
-  }
-  const held = file?.later ?? [];
+  const given = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
+  const own = questionChosen(q, given) ?? (meaningAsked(q, given, terms) === null ? questionAsked(q, given, terms) : null);
+  if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
+  const pages = withNicks(given, terms);
+  const held = (file?.later ?? []).filter((p) => p.unsaid !== true);
   const foes = foesAsked(q, [...pages, ...held]);
   const waits = held.find((p) => foes.includes(p));
   const figure = figureAsked(q, foes);
   const near = ranked(q, pages, terms).filter(({ p }) => p.kind !== "foe" || waits === undefined || foes.includes(p));
   const best = near[0];
   const page = figure ?? (best !== undefined && best.s >= WORTH.asked ? best.p : null);
-  if (page !== null && page !== waits) return { ...answerOf(q, page, pages, terms), named: true };
+  // One of the game's own questions, where this asks more than what a page is and of no one the file holds back.
+  const fits = figure !== null || waits !== undefined || (page !== null && asksOnly(q, page, pages, terms)) ? [] : questionsFitting(q, given, terms, page === null ? "nothing" : phrased(q, page) || littleBeside(q, page, pages, terms) ? "pageAlone" : "page");
+  if (fits.length > 0) return { answer: fits[0]!.question.a, pages: [...new Set(fits.map((x) => x.page))], fits, ...(page === null ? {} : { named: true }) };
+  if (page !== null && page !== waits) {
+    const said = answerOf(q, page, pages, terms);
+    // The word of the rules it asks that thing about, in a line under the thing's own.
+    const about = near[0]?.p === page && best!.s >= WORTH.thing ? near.find((x) => x.p.kind === "term" && x.s >= WORTH.term)?.p : undefined;
+    if (about === undefined) return { ...said, named: true };
+    return { answer: `${said.answer}\n${firstLine(about).startsWith(about.title) ? "" : `${about.title}: `}${firstLine(about)}`, pages: [...new Set([page.id, about.id, ...said.pages])].slice(0, MOST_LINKS), named: true };
+  }
   if (waits !== undefined) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   // Regression (2026-12-22, 199 questions in players' words, three games): of 15 answered from a page that only shares

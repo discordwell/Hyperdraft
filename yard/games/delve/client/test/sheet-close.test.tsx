@@ -13,10 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { PhoneLaid } from "../phone/course.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
 import type { DelveState } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 /** A page's window and document, as the tooltips listen on them. */
 function page() {

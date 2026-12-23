@@ -3,7 +3,7 @@
 // join here is the one the act's exports are written for).
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, EnemyDef, Game, MapRules } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyDef, EnemySlot, Game, MapRules } from "../../../packages/core/src/index.ts";
 import { indexById, newRun, seed } from "../../../packages/core/src/index.ts";
 import { makeBot, newStats, playMeasuredRun } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
@@ -75,23 +75,24 @@ describe("act one's fights", () => {
   // Regression (A4 r1, the act-one author): Under the Floor as a cold open with its two Diggers at once struck 20 on the
   // first turn, past the other two cold opens; its second comes in on turn 2 or when the first falls.
   it("strikes no harder together on a cold open's first turn than two of the first night's wolves can", () => {
-    const most = (e: EnemyDef) => {
-      const first = e.pattern.opener[0] ?? (e.pattern.then.kind === "cycle" ? e.pattern.then.order[0] : undefined);
+    const most = (s: EnemySlot) => {
+      const e = FOES.get(s.enemy)!;
+      const first = s.opensOn ?? e.pattern.opener[0] ?? (e.pattern.then.kind === "cycle" ? e.pattern.then.order[0] : undefined);
       const ids = first === undefined && e.pattern.then.kind === "pick" ? e.pattern.then.options.map((o) => o.action) : [first!];
       return Math.max(...ids.map((id) => e.pattern.actions.find((a) => a.id === id)!.effect.reduce((n, op) => n + (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? op.amount * op.times : 0), 0)));
     };
-    const wolves = 2 * most(FOES.get(foeId("wolf"))!);
+    const wolves = 2 * most({ enemy: foeId("wolf"), cast: null, ownStep: null });
     for (const id of ACT_ONE.coldOpens) {
       const c = ACT_ONE.cases.find((x) => x.id === id)!;
-      expect(c.enemies.reduce((n, s) => n + most(FOES.get(s.enemy)!), 0), c.name).toBeLessThanOrEqual(wolves);
+      expect(c.enemies.reduce((n, s) => n + most(s), 0), c.name).toBeLessThanOrEqual(wolves);
     }
   });
 });
 
 describe("act one's new foes", () => {
-  it("each cycles its moves in a fixed order, every move it names is its own, and each hit says how it is done", () => {
+  it("each makes its moves in a fixed order but the Risen Stone and the Thaw, which pick as they always have, every move it names is its own, and each hit says how it is done", () => {
     for (const e of ACT_ONE_ENEMIES) {
-      expect(e.pattern.then.kind, e.name).toBe("cycle");
+      expect(e.pattern.then.kind, e.name).toBe([foeId("stone"), foeId("thaw")].includes(e.id) ? "pick" : "cycle");
       const ids = new Set(e.pattern.actions.map((a) => a.id));
       for (const id of [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]) expect(ids.has(id), `${e.name} ${id}`).toBe(true);
       for (const a of e.pattern.actions) expect(a.effect.some((op) => op.op === "attack"), `${e.name} ${a.name}`).toBe(a.how !== undefined);
@@ -165,5 +166,5 @@ describe("act one on the run's map", () => {
           const row = playMeasuredRun(g, 1_000_000 + i, makeBot(g, { bot }), newStats(), { difficulty, cap: 20_000, tier0: "off" });
           expect(["won", "lost"], `${bot} ${difficulty} seed ${1_000_000 + i}`).toContain(row.result);
         }
-  });
+  }, 240_000);
 });

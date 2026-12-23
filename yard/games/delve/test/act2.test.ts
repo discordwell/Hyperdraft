@@ -98,10 +98,9 @@ describe("act two's fights", () => {
     }
   });
 
-  // The brief: no rule fires on an announced turn and nothing counts down. A second wave comes in order, as the room is
-  // cleared.
-  it("bring a second wave only as the room is cleared", () => {
-    for (const k of cases) for (const w of k.waves) expect([k.name, w.turn]).toEqual([k.name, null]);
+  // A second wave comes in order, as the room is cleared; the Eel comes by turn three all the same (as asked, 2026-12-22).
+  it("bring a second wave only as the room is cleared, but for the Eel of Shell and Eel, who is there by turn three", () => {
+    for (const k of cases) for (const w of k.waves) expect([k.name, w.turn]).toEqual([k.name, k.name === "Shell and Eel" ? 3 : null]);
     expect(FIGHTS_TWO.filter((f) => f.then !== undefined).length).toBeGreaterThan(0);
   });
 

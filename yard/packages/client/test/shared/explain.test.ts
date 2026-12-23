@@ -183,6 +183,18 @@ describe("a card's held explanation", () => {
     expect(html).toContain("data-definitions");
     expect(draw(false)).not.toContain("data-upgrades");
   });
+
+  // A tester, 2026-12-22, signed Royce's paper and only then found out what had gone into his deck.
+  it("a card that leaves another in your deck shows that card, pointed at and held", async () => {
+    await assets();
+    const { store } = s1();
+    for (const on of [false, true]) {
+      pageTips.show(pageTips.id(), cardWords(printedCard("sign_it")!), el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      expect(html).toMatch(/data-leaves-card="signed_statement".*Signed Statement/);
+    }
+  });
 });
 
 describe("what a press on the thing does", () => {

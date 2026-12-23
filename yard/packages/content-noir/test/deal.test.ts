@@ -2,8 +2,8 @@
 // a seed that replays it.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Game } from "@yard/core";
-import { actDef, createLog, dealFor, newRun, openingLeads, profileAfterRun, seed } from "@yard/core";
+import type { ActNo, CaseId, Game, LeadId } from "@yard/core";
+import { actDef, casesOfLead, createLog, dealFor, endDay, followLead, lastFreeDay, legalActions, newRun, nobodyCalls, observe, openingLeads, profileAfterRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 const act1 = noir.content.acts[0];
@@ -19,6 +19,14 @@ describe("the deal", () => {
   it("deals every boss an act lists, by the seed alone where no profile is known", () => {
     const seen = new Set(Array.from({ length: 40 }, (_, i) => boss(three, { seed: seed(i), difficulty: "hard" })));
     expect(seen).toEqual(new Set([act1.boss.fallback, other, third]));
+  });
+
+  it("deals Act 3 every one of its openings to somebody, and draws none of them on another day", () => {
+    const act3 = noir.content.acts[2]!;
+    const opens = Array.from({ length: 60 }, (_, i) => actDef(noir, { ...newRun(noir, { seed: seed(i), difficulty: "hard" }).run, act: 3 }).opensOn!);
+    expect(new Set(opens.map((l) => l.length))).toEqual(new Set([2]));
+    expect(new Set(opens.flat())).toEqual(new Set(act3.opensOn));
+    expect(act3.opensOn!.filter((l) => act3.pool.includes(l))).toEqual([]);
   });
 
   it("deals the one met longest ago, whatever the seed", () => {
@@ -58,5 +66,61 @@ describe("the deal", () => {
       const pool = state.run.leads.map((l) => noir.content.leads[l.lead]!).filter((l) => l.kind === "pool").map((l) => (l.target.kind === "case" ? l.target.case : l.target.routes[0].case));
       expect(pool[0]).toBe(fresh);
     }
+  });
+
+  it("an act that opens on its board has two of its openings on it, joined: following one leaves the other", () => {
+    const act2 = noir.content.acts[1]!;
+    const all = [...act2.opensOn!, act2.pool.find((l) => !act2.opensOn!.includes(l))!] as unknown as NonNullable<typeof act2.opensOn>;
+    const game: Game = { ...noir, content: { ...noir.content, acts: noir.content.acts.map((a) => (a === act2 ? { ...a, opensOn: all } : a)) as unknown as typeof noir.content.acts } };
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const state = structuredClone(newRun(game, { seed: seed(i), difficulty: "hard" }));
+      Object.assign(state.run, { act: 2, day: 1, leads: [], offered: [] });
+      const sim = { game, state, log: createLog(false) };
+      openingLeads(sim);
+      const [a, b] = state.run.leads.filter((l) => l.joined !== undefined);
+      expect([a!.joined, b!.joined]).toEqual([b!.lead, a!.lead]);
+      expect(state.run.leads).toHaveLength(3);
+      for (const l of [a!, b!]) seen.add(l.lead);
+      state.screen = { screen: "board" };
+      const o = observe(game, state).screen;
+      expect(o.view === "board" && o.leads.find((l) => l.lead === a!.lead)?.joined).toBe(noir.content.leads[b!.lead]!.title);
+      followLead(sim, a!.lead, noir.content.leads[a!.lead]!.target.kind === "split" ? 0 : null);
+      expect(state.run.leads.map((l) => l.lead)).not.toContain(b!.lead);
+      expect(state.run.leads).toHaveLength(1);
+    }
+    expect(seen).toEqual(new Set(all));
+  });
+
+  // Regression (a player's run, 2026-12-22): The Other Mr. Sloane, beaten on day 3 by a caller's "Go over there", stood on
+  // the desk again on day 10 as the act's elite, with no FOLLOW, in the place of a lead that could be followed.
+  it("deals no lead to a case already fought, whatever place it had, and another lead comes in its stead", () => {
+    const days = (act: ActNo, i: number, closed: readonly CaseId[]) => {
+      const state = structuredClone(newRun(noir, { seed: seed(i), difficulty: "hard" }));
+      const opens = noir.content.acts[act - 1]!.opensOn === undefined ? 1 : 0;
+      Object.assign(state.run, { act, day: opens, leads: [], offered: [], closed: [...closed] });
+      state.screen = { screen: "board" };
+      const sim = { game: noir, state, log: createLog(false) };
+      nobodyCalls(noir, state.run);
+      while (state.run.day < lastFreeDay(noir, state.run)) {
+        endDay(sim);
+        const may = new Set(legalActions(noir, state).flatMap((l) => (l.action.t === "follow" ? [l.action.lead] : [])));
+        const board = observe(noir, state).screen;
+        const must = board.view === "board" ? board.mustFollow : null;
+        for (const l of state.run.leads) expect(must !== null || may.has(l.lead), `act ${act}, seed ${i}, day ${state.run.day}: ${l.lead} cannot be followed`).toBe(true);
+      }
+      return new Set(state.run.offered);
+    };
+    for (const act of [1, 2, 3] as const)
+      for (let i = 0; i < 6; i++) {
+        const def = actDef(noir, { ...newRun(noir, { seed: seed(i), difficulty: "hard" }).run, act });
+        const fixed: readonly LeadId[] = [...def.elites, def.midpoint, ...(def.opensOn ?? [])];
+        const all = days(act, i, []);
+        for (const lead of fixed) {
+          const without = days(act, i, casesOfLead(noir, lead));
+          expect(without.has(lead), `act ${act}, seed ${i}: ${lead}`).toBe(false);
+          expect(without.size).toBeGreaterThanOrEqual(all.size - 1);
+        }
+      }
   });
 });

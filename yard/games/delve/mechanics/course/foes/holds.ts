@@ -4,17 +4,28 @@
 // starts. A held card waits in the exhausted pile, as a thing that stands does.
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
-import { emitMech, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
+import { emitMech, removeFromHand, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { letGo, rowPort } from "../ops/row.ts";
 import type { FoeCtx } from "./foe.ts";
+import { stepAside } from "./steps.ts";
 
 /** The course never goes below this many blocks: he takes the card and leaves the block. */
 const LEAST = 3;
 
 /** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
+
+/** A card she laid goes into a foe's arms as the Work ends, from her hand or from where it waits to come back; false for one that was used up, which has left the fight. */
+export function intoArms(es: EncSim, uid: number): boolean {
+  const card = uid as CardUid;
+  if (zoneOf(es.enc, card) === "exhausted") return false;
+  if (es.enc.piles.hand.some((h) => h.uid === card)) removeFromHand(es, card);
+  else letGo(es, uid);
+  toExhausted(es, card);
+  return true;
+}
 
 /** Takes a card of hers out of the fight, from wherever it is, one called back to next turn's hand too. */
 export function holdCard({ es, sign }: FoeCtx, uid: number): void {
@@ -54,6 +65,7 @@ function closeUp(c: CourseState, at: number): void {
   for (const b of c.built) if (b.at > at) b.at -= 1;
   if (c.sand !== undefined) c.sand = shut(c.sand);
   if (c.stones !== undefined) c.stones = shut(c.stones);
+  stepAside(c, at);
 }
 
 /** What the King or a Hall Miner has, as his hover says it; null with nothing. */

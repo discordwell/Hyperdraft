@@ -59,7 +59,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water place="title" />
-      <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
+      <Her {...body} size={box} view={phone ? within(box, 104, h - (store.recordNotice ? 74 : 58), 0.7) : within(box, 222, h - 104)} />
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>

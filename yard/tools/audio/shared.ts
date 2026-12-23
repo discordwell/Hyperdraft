@@ -3,6 +3,8 @@
 //
 //   export const audio = sharedTable(import.meta.dirname, TRACK);
 //
+// A game with sounds of its own beside the nine hands their patches in as well (`own`).
+//
 // The track is downloaded into the first game's own cache, where it already is on a machine that built that game, and
 // built into the game's `audio/built/`. Both are ignored by git (yard/.gitignore).
 
@@ -42,6 +44,8 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   handFull: "silent",
   arrived: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
+  moved: "silent",
   favor: "silent",
   answered: "silent",
   waveIn: "silent",
@@ -68,6 +72,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   hunch: "silent",
   floor: "silent",
   placed: "silent",
+  unplaced: "silent",
   symbolsLost: "silent",
   held: "silent",
   stepFilled: "silent",
@@ -78,9 +83,9 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
-const PATCHES: Readonly<Record<string, Patch>> = SHARED_PATCHES;
 const PEAK = skin.audio.effectPeak;
 
 /** The first game's track `id` as a bed the shared build makes. */
@@ -90,11 +95,12 @@ export function trackBed(id: TrackId): PinnedBed {
   return { id, file: id, title: f.title, author: f.author, licence: "CC0", evidence: f.evidence, source: f.source, sha256: t.sha256, bus: t.bus, seconds: f.seconds, page: t.source, cut: t.cut, channels: t.channels };
 }
 
-/** The table of the game whose audio folder is `dir` (`yard/games/<id>/audio`), over its one track. */
-export function sharedTable(dir: string, track: TrackId): AudioTable {
+/** The table of the game whose audio folder is `dir` (`yard/games/<id>/audio`), over its one track; `own`: the sounds it has beside the nine. */
+export function sharedTable(dir: string, track: TrackId, own: Readonly<Record<string, Patch>> = {}): AudioTable {
+  const patches: Readonly<Record<string, Patch>> = { ...SHARED_PATCHES, ...own };
   return {
     cues: CUES,
-    sounds: Object.fromEntries(Object.entries(PATCHES).map(([id, p]) => [id, { bus: "effects", variants: p.variants, level: p.level }])),
+    sounds: Object.fromEntries(Object.entries(patches).map(([id, p]) => [id, { bus: "effects", variants: p.variants, level: p.level }])),
     beds: [trackBed(track)],
     targets: {
       busPeak: { effects: PEAK, ui: skin.audio.uiPeak },
@@ -102,7 +108,7 @@ export function sharedTable(dir: string, track: TrackId): AudioTable {
       bedLufs: { music: skin.audio.musicLufs, ambience: skin.audio.ambienceLufs },
       truePeak: skin.audio.truePeak,
     },
-    render: (id, variant) => renderPatch(id, PATCHES[id]!, variant, PEAK),
+    render: (id, variant) => renderPatch(id, patches[id]!, variant, PEAK),
     bedDir: join(dir, "built"),
     sourceDir: CACHE_DIR,
     sourceFile: sourceFileOf,

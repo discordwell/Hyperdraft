@@ -37,24 +37,16 @@ export const exampleOf = (id: string, title: string, p: Play): ModuleExample => 
 
 // ---- the pack's numbers ------------------------------------------------------------------------------------------------
 
-/** The first act `d` of a kind's face at a tier (0, or 1 once it is made better), looked for inside what a spend, a burn, a listen or an uncouple then does. */
-export function actOf<D extends Act["do"]>(key: CardKey, face: "played" | "coupled", d: D, tier: 0 | 1 = 0): Extract<Act, { readonly do: D }> {
-  const find = (acts: readonly Act[]): Act | undefined => {
-    for (const a of acts) {
-      if (a.do === d) return a;
-      const then = a.do === "spend" || a.do === "uncouple" || a.do === "on" ? (a.then ?? []) : a.do === "burn" ? a.each : [];
-      const inner = find(then);
-      if (inner !== undefined) return inner;
-    }
-    return undefined;
-  };
-  const found = find(KINDS[key][face][tier]);
-  if (found === undefined) throw new Error(`test/helpers/proof.ts: ${key}'s ${face} face has no ${d}`);
-  return found as Extract<Act, { readonly do: D }>;
-}
+export { actOf } from "../../mechanics/train/cards.ts";
 
 /** A foe's health on Regular. */
 export const healthOf = (k: keyof typeof FOES): number => FOES[k].hp;
+
+/** The Company Town's health on Regular once it has paid for its first `built` models, with nothing else taken from it. */
+export function townAfter(built: number): number {
+  const { hp, step } = FOES.company_town.data.town!;
+  return healthOf("company_town") - Array.from({ length: built }, (_, i) => hp + step * i).reduce((n, x) => n + x, 0);
+}
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
@@ -82,11 +74,14 @@ export const TOWN = { Town: 1 };
 export const play = (label: string, target: string | null = null): Step => ({ act: { do: "play", card: label, target } });
 /** The end of the turn on a payload: each `{Label}@n` a lay on flatcar n, `:hb` last for a highball, "" the plain end. */
 export const end = (payload = ""): Step => ({ act: { do: "endTurn", payload } });
-const overKey = (label: string, flatcar: number) => ({ do: "hub", id: TRAIN, payload: `swing:{${label}}@${flatcar}` }) as const;
-/** A card laid over the carriage on a flatcar with Swing Coupling, inside the turn: it couples then, and the old card is back in the hand. */
-export const layOver = (label: string, flatcar: number): Step => ({ act: overKey(label, flatcar) });
+const layKey = (label: string, flatcar: number) => ({ do: "hub", id: TRAIN, payload: `lay:{${label}}@${flatcar}` }) as const;
+/**
+ * A card laid inside the turn, before a card is played after it. On an empty flatcar it stands there until the turn ends;
+ * over a carriage, with Swing Coupling, it couples then, and the old card is back in the hand.
+ */
+export const layNow = (label: string, flatcar: number): Step => ({ act: layKey(label, flatcar) });
 /** Whether the train takes that now. */
-export const canLayOver = (label: string, flatcar: number, is: boolean): MechCheck => ({ check: "can", do: overKey(label, flatcar), is });
+export const canLayNow = (label: string, flatcar: number, is: boolean): MechCheck => ({ check: "can", do: layKey(label, flatcar), is });
 /** The checks after the last action, in one step. */
 export const now = (...checks: Extract<Step, { readonly expect: unknown }>["expect"]): Step => ({ expect: checks });
 /** What the train shows at a dotted path of its view (words.ts `TrainView`). */

@@ -1,7 +1,7 @@
 // The fight page (fight.tsx), its drops (table.tsx) and its stage (scene.tsx), drawn from fights the pack deals: a
-// first turn, a turn with a card marked to lay and two cards coupled at the last whistle, and a fight with two foes and
+// first turn, a turn with a card laid and two cards coupled at the last whistle, and a fight with two foes and
 // one aboard. On each, at every size of the grid: every legal action of the gesture table has the control its gesture
-// names (gestures.tsx); each card coupled is drawn as a small face in its car's zone and each card marked in its
+// names (gestures.tsx); each card coupled is drawn as a small face in its car's zone and each card laid in its
 // flatcar's lay zone, the lift's button, and never in the hand; every control anchors a tooltip; the money, the steam
 // and END TURN under the whistle are drawn; a hand card's drop on a foe, the stage or a flatcar takes the engine's own
 // key; E ends the turn; the stage stands the train, Daisy and the foes by LN330's ids and arts. The fixtures are built
@@ -12,8 +12,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { firstFight } from "../facts.tsx";
 import type { Action, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { actionKey, createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CINDER, card } from "../../content/keys.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape, Legal } from "../../../../packages/shell/src/game.ts";
@@ -25,9 +26,12 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { aimOf } from "../../mechanics/train/aim.ts";
 import { turnAhead } from "../../mechanics/train/forecast.ts";
-import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.ts";
+import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
+import { highballCost } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
+import { NO_RIDING } from "../rail/parts.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
@@ -38,7 +42,8 @@ import { figuresOf, sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
-import { dropKey, dropsOf, endsOf, layoutOfModel, laysOf, playsOf } from "../table.tsx";
+import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
+import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
@@ -47,50 +52,65 @@ import { Director } from "../../../../packages/shell/src/stage/director.ts";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 const inner = (key: string, action: Action): Legal<Shape> => ({ key: key as ActionKey, action: { t: "inner", action } });
-const byFlatcar = (lays: readonly Lay[]): Lay[] => [...lays].sort((a, b) => a.flatcar - b.flatcar);
-const endKey = (lays: readonly Lay[], highball: boolean): string => `endTurn:${payloadOf({ lays: byFlatcar(lays), lever: highball ? "highball" : "end" })}`;
+const END = "endTurn:";
+const HIGHBALL = `${END}:hb`;
+/** The cards laid on the train, front to back. */
+const laidOn = (t: TrainState | null): Lay[] => (t?.laid ?? []).map(({ card, flatcar }) => ({ card, flatcar })).sort((a, b) => a.flatcar - b.flatcar);
+/** The key of the train's own act: a lay, a lift. */
+const actKey = (payload: string): string => actionKey({ t: "mech", id: TRAIN, payload });
+
+/** One step of the pack's by its key, which must be legal. */
+function took(g: GameState, key: string): GameState {
+  const l = legalAction(game, g, key);
+  if (l === null) throw new Error(`${key} is not legal`);
+  const r = step(game, g, l.action);
+  if (!r.ok) throw new Error(`${key} was refused`);
+  return r.state;
+}
+/** The fight with these cards laid. */
+const withLaid = (g: GameState, lays: readonly Lay[]): GameState => lays.reduce((q, l) => took(q, actKey(layPayload(l))), g);
 
 function look(s: LtState): LtObs {
   const o = observe(game, s.inner);
   const train = trainOf(s.inner);
-  if (o.screen.view !== "encounter" || train === null) return { inner: o, lays: s.lays, seam: s.seam, fight: null, legal: o.legal.map((l) => inner(l.key, l.action)) };
+  if (o.screen.view !== "encounter" || train === null) return { inner: o, lays: [], seam: s.seam, fight: null, legal: o.legal.map((l) => inner(l.key, l.action)) };
   const enc = o.screen;
   const mech = enc.mech as Record<string, unknown>;
   const es = encSim({ game, state: s.inner, log: createLog(false) });
   const ctx = ctxOf(es, train);
-  const lays = byFlatcar(s.lays);
-  const reserved = lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
+  const lays = laidOn(train);
   const turn = enc.pending === null;
   const ok = (key: string): boolean => legalAction(game, s.inner, key) !== null;
-  const marked = new Set(lays.map((l) => l.card));
   const legal: Legal<Shape>[] = [];
   if (turn) {
-    for (const l of o.legal) if (l.action.t === "play" && !marked.has(l.action.card as unknown as number)) legal.push(inner(l.key, l.action));
-    const end = legalAction(game, s.inner, endKey(lays, false));
-    if (end !== null) legal.push(inner(end.key, end.action));
-    const hb = legalAction(game, s.inner, endKey(lays, true));
-    if (hb !== null) legal.push(inner(hb.key, hb.action));
+    for (const l of o.legal) if (l.action.t === "play") legal.push(inner(l.key, l.action));
+    for (const key of [END, HIGHBALL]) {
+      const l = legalAction(game, s.inner, key);
+      if (l !== null) legal.push(inner(l.key, l.action));
+    }
     for (const h of enc.hand) {
       const card = h.uid as unknown as number;
-      if (marked.has(card)) continue;
-      for (let f = 1; f <= train.flatcars; f++) if (!lays.some((l) => l.flatcar === f) && ok(endKey([...lays, { card, flatcar: f }], false))) legal.push({ key: layKey({ card, flatcar: f }), action: { t: "lay", card, flatcar: f } });
+      for (let f = 1; f <= train.flatcars; f++) if (ok(actKey(layPayload({ card, flatcar: f })))) legal.push({ key: layKey({ card, flatcar: f }), action: { t: "lay", card, flatcar: f } });
     }
-    for (const l of lays) legal.push({ key: liftKey(l.card), action: { t: "lift", card: l.card } });
+    for (const l of lays) if (ok(actKey(liftPayload(l.card)))) legal.push({ key: liftKey(l.card), action: { t: "lift", card: l.card } });
   } else for (const l of o.legal) legal.push(inner(l.key, l.action));
   const ahead = (key: string) => (turn && ok(key) ? turnAhead(game, s.inner, key.slice("endTurn:".length)) : null);
   return {
     inner: o,
-    lays: s.lays,
+    lays,
     seam: s.seam,
     legal,
     fight: {
       train: mech["train"] as TrainView,
       ash: (mech["ash"] ?? null) as AshView | null,
-      energy: enc.energy - reserved,
-      reserved,
+      energy: enc.energy,
       highballCost: highballCost(ctx),
-      end: ahead(endKey(lays, false)),
-      highball: ahead(endKey(lays, true)),
+      end: ahead(END),
+      highball: ahead(HIGHBALL),
+      wide: null,
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      unreached: {},
+      fewerCinders: 0,
       aim: aimOf(ctx),
       aimed: [],
     },
@@ -99,7 +119,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: s.lays };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t) };
 }
 
 /** The stub client the store renders the page with: the test's engine, the game's own art, glyphs and skin. */
@@ -173,27 +193,20 @@ const first = (() => {
 if (first.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
 const hand0 = (g: GameState): number[] => (g.screen.screen === "encounter" ? g.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : []);
 
-/** The first turn, with a card marked on flatcar 1. */
-const firstTurn: LtState = { inner: first, lays: [], seam: [] };
+/** The first turn, with a card laid on flatcar 1. */
+const firstTurn: LtState = { inner: first, seam: [] };
 const [a, b] = hand0(first);
-const markedOne: LtState = { inner: first, lays: [{ card: a!, flatcar: 1 }], seam: [] };
+const laidOne: LtState = { inner: withLaid(first, [{ card: a!, flatcar: 1 }]), seam: [] };
 
-/** The next turn after a whistle that coupled two cards, with a third marked on flatcar 3. */
-const whistled = (() => {
-  const key = endKey([{ card: a!, flatcar: 1 }, { card: b!, flatcar: 2 }], false);
-  const l = legalAction(game, first, key);
-  if (l === null) throw new Error(`${key} is not legal`);
-  const r = step(game, first, l.action);
-  if (!r.ok) throw new Error("the whistle was refused");
-  return r.state;
-})();
+/** The next turn after a whistle that coupled two cards, with a third laid on flatcar 3. */
+const whistled = took(withLaid(first, [{ card: a!, flatcar: 1 }, { card: b!, flatcar: 2 }]), END);
 const third = (() => {
-  const s: LtState = { inner: whistled, lays: [], seam: [] };
+  const s: LtState = { inner: whistled, seam: [] };
   const lay = look(s).legal.find((l): l is Legal<Shape> & { action: Extract<LtAction, { t: "lay" }> } => l.action.t === "lay" && l.action.flatcar === 3);
   if (lay === undefined) throw new Error("no card can be laid on carriage 3");
   return lay.action.card;
 })();
-const coupledAndMarked: LtState = { inner: whistled, lays: [{ card: third, flatcar: 3 }], seam: [] };
+const coupledAndLaid: LtState = { inner: withLaid(whistled, [{ card: third, flatcar: 3 }]), seam: [] };
 
 /** Two foes, the Rustler boarded on flatcar 2 (a fight's state the pack seldom deals at its start). */
 const boarded = (() => {
@@ -203,9 +216,9 @@ const boarded = (() => {
   (t.boarders as Record<string, number>)["2"] = 1;
   return g;
 })();
-const twoFoes: LtState = { inner: boarded, lays: [], seam: [] };
+const twoFoes: LtState = { inner: boarded, seam: [] };
 
-const FIGHTS = { "the first turn": firstTurn, "a card marked": markedOne, "two coupled and one marked": coupledAndMarked, "two foes, one aboard": twoFoes } as const;
+const FIGHTS = { "the first turn": firstTurn, "a card laid": laidOne, "two coupled and one laid": coupledAndLaid, "two foes, one aboard": twoFoes } as const;
 
 const boxes = SIZE_GRID.map(([w, h]) => {
   const r = boxFor({ w, h }, "desk", true);
@@ -280,16 +293,15 @@ describe("the fight page", () => {
         }
         const bare = els.filter((e) => isControl(e) && !anchorsTip(e)).map((e) => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.tag);
         expect(bare).toEqual([]);
-        // The money, the steam, and END TURN on the whistle's disc with its plain words.
+        // The money, the steam, and End turn on the lever with its plain words.
         expect(select(els, `[data-value-of="${VALUE.gold}"]`).length).toBe(1);
         const end = select(els, `[data-control="${CONTROL.endTurn}"]`);
         expect(end.length).toBe(1);
-        expect(end[0]!.text).toContain("END TURN");
-        expect(select(els, `[data-glyph="whistle"]`).length).toBeGreaterThan(0);
+        expect(end[0]!.text.replace(/\s/g, "")).toContain("ENDTURN");
       });
 
   it("draws each coupled card on its carriage and each marked card on its carriage as the lift's button, never in the hand", () => {
-    const store = storeOf(coupledAndMarked);
+    const store = storeOf(coupledAndLaid);
     const m = store.getSnapshot().model as Model;
     const els = elements(drawn(store, boxes[0]!.box));
     const cars = Object.entries(m.view!.cars);
@@ -306,26 +318,31 @@ describe("the fight page", () => {
     expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
+    // Regression (played, 2026-12-22): the carriage itself, on the rail, said nothing; only the small card over it did.
+    for (const n of [1, 2]) {
+      const said = select(els, `[data-carriage-said="${n}"]`)[0]!;
+      const over = select(els, `[data-card-zone="${ZONE.car(n)}"]`)[0]!.parent!;
+      expect([said.attrs["data-tip"], said.attrs["data-tip-line"]], `carriage ${n}`).toEqual([over.attrs["data-tip"], over.attrs["data-tip-line"]]);
+    }
+    expect(select(els, `[data-carriage-said="3"]`)).toEqual([]);
   });
 
-  it("shows the steam left after the marked lays' cost, and HIGHBALL with its cost while the engine offers it", () => {
-    const store = storeOf(markedOne);
+  it("shows the energy left with the laid cards paid, and HIGHBALL with its price, pressed only while the engine offers it", () => {
+    const store = storeOf(laidOne);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[2]!.box));
     expect(select(els, `[data-value-of="${VALUE.energy}"]`)[0]!.text).toBe(String(o.fight!.energy));
-    expect(o.fight!.reserved).toBeGreaterThan(0);
+    expect(o.fight!.energy).toBeLessThan(look(firstTurn).fight!.energy);
     const hb = endsOf(o.legal).highball;
     const button = select(els, `[data-control="${CONTROL.highball}"]`);
-    if (hb === null) expect(button).toEqual([]);
-    else {
-      expect(button.length).toBe(1);
-      expect(button[0]!.attrs["data-action-key"]).toBe(hb);
-      expect(button[0]!.text).toContain(String(o.fight!.highballCost));
-    }
+    expect(button.length).toBe(1);
+    expect(button[0]!.text).toContain(String(o.fight!.highballCost));
+    expect(button[0]!.attrs["data-action-key"]).toBe(hb ?? undefined);
+    expect("disabled" in button[0]!.attrs).toBe(hb === null);
   });
 
   it("rings the carriage the forecast activates first", () => {
-    const store = storeOf(coupledAndMarked);
+    const store = storeOf(coupledAndLaid);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[1]!.box));
     const first = o.fight!.end?.cars[0];
@@ -345,38 +362,21 @@ describe("the fight page", () => {
 });
 
 describe("a hand card's drop", () => {
-  it("takes the engine's own key: a foe plays at it, the stage plays a card with no foe, a carriage lays it", () => {
-    for (const s of [firstTurn, markedOne, twoFoes]) {
-      const o = look(s);
-      for (const l of o.legal) {
-        if (l.action.t === "lay") expect(dropKey(o.legal, l.action.card, DROP.flatcar(l.action.flatcar))).toBe(l.key);
-        if (l.action.t === "inner" && l.action.action.t === "play") {
-          const p = l.action.action;
-          const card = p.card as unknown as number;
-          const target = p.target === null ? DROP.stage : DROP.foe(p.target as unknown as number);
-          expect(dropKey(o.legal, card, target)).toBe(l.key);
-          expect(playsOf(o.legal, card).length).toBeGreaterThan(0);
-        }
-      }
-      // A flatcar the card cannot be laid on, or no target, takes nothing.
-      const h = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : [])[0]!;
-      expect(dropKey(o.legal, h.uid as unknown as number, DROP.flatcar(99))).toBeNull();
-      expect(dropKey(o.legal, h.uid as unknown as number, null)).toBeNull();
-    }
-  });
-
   // Regression (a player's run, 2026-12-22): the Brand Inspector stood on a carriage in bright corners, and three
   // Headbutts dropped on that carriage went back to the hand with nothing said.
-  it("plays at the foe a carriage carries where the carriage takes no card", () => {
-    const o = look(twoFoes);
-    const play = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, card: l.action.action.card as unknown as number, target: l.action.action.target as unknown as number }] : []))[0]!;
-    const full = o.legal.filter((l) => l.action.t !== "lay");
-    expect(dropKey(full, play.card, DROP.flatcar(1))).toBeNull();
-    expect(dropKey(full, play.card, DROP.flatcar(1), new Map([[1, play.target]]))).toBe(play.key);
-    // Where it takes the card (an empty carriage, or a Swing Coupling), the card is laid.
-    const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === play.card)!;
-    if (lay.action.t !== "lay") throw new Error("no lay");
-    expect(dropKey(o.legal, play.card, DROP.flatcar(lay.action.flatcar), new Map([[lay.action.flatcar, play.target]]))).toBe(lay.key);
+  it("plays at the foe a carriage carries where the carriage takes no card, lays the card where it does, and goes back from a full one", () => {
+    const l = trainLayout(boxes[0]!.box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "brand_inspector", place: { at: "aboard", flatcar: 1 } }, { uid: 2, kind: "coyote", place: { at: "alongside" } }] }, aspectOf);
+    const play = { key: "play" as ActionKey, at: DROP.foe(1) };
+    const letGo = (lay: number | null, flatcar: number) => {
+      const card = { ways: [play, ...(lay === null ? [] : [{ key: "lay" as ActionKey, at: DROP.flatcar(lay) }])] };
+      const held = { name: "Headbutt", lays: lay === null ? [] : [{ key: "lay" as ActionKey, flatcar: lay }] };
+      const spots = spotsOf(card, [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, held, new Map([[1, "Brace"], [2, "Brace"]]), () => "")]);
+      const on = l.cars[flatcar - 1]!.drop;
+      return dropCard(card, spots, spotUnder(spots, l.hand, stageDrop(l), on.x + on.w / 2, on.y + on.h / 2), { up: false, marked: [] });
+    };
+    expect(letGo(null, 1)).toEqual({ t: "play", key: "play" });
+    expect(letGo(1, 1)).toEqual({ t: "play", key: "lay" });
+    expect(letGo(3, 2)).toEqual({ t: "back", why: "FULL" });
   });
 
   // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held
@@ -390,8 +390,6 @@ describe("a hand card's drop", () => {
       for (const l of plays) {
         const p = (l.action as { action: { card: number; target: number | null } }).action;
         expect(gestures(l, o)).toEqual({ kind: "drag", from: `[data-zone="hand"] [data-card-uid="${p.card}"]`, to: p.target === null ? SEL.stageAim : `[data-drop="e${p.target}"]` });
-        // A card with no target is played wherever on the stage it lands, a foe's place included.
-        if (p.target === null) for (const f of o.legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "play" && x.action.action.target !== null ? [x.action.action.target as unknown as number] : []))) expect(dropKey(o.legal, p.card, DROP.foe(f))).toBe(l.key);
       }
     }
   });
@@ -406,14 +404,14 @@ describe("a hand card's drop", () => {
 });
 
 describe("E", () => {
-  it("ends the turn with the marked lays, and does nothing on a page with no END TURN", () => {
-    const store = storeOf(markedOne);
+  it("ends the turn, and does nothing on a page with no END TURN", () => {
+    const store = storeOf(laidOne);
     const m = store.getSnapshot().model as Model;
     const sent: unknown[] = [];
     const e = (key: string) => ({ key, ctrlKey: false, metaKey: false, altKey: false }) as KeyboardEvent;
     expect(fightKeys(e("e"), m, (i) => sent.push(i))).toBe(true);
-    expect(sent).toEqual([{ kind: "act", key: endKey(markedOne.lays, false) }]);
-    expect(readKey(endKey(markedOne.lays, false))).toBeNull();
+    expect(sent).toEqual([{ kind: "act", key: END }]);
+    expect(readKey(END)).toBeNull();
     expect(fightKeys(e("x"), m, (i) => sent.push(i))).toBe(false);
     expect(fightKeys(e("e"), { ...m, legal: m.legal.filter((l) => !(l.action.t === "inner" && l.action.action.t === "endTurn")) }, (i) => sent.push(i))).toBe(false);
     expect(sent.length).toBe(1);
@@ -423,7 +421,7 @@ describe("E", () => {
 describe("the stage", () => {
   it("stands the engine, each carriage's carriage, the caboose, Daisy and the foes by LN330's ids and arts", () => {
     for (const { box } of boxes) {
-      const m = storeOf(coupledAndMarked).getSnapshot().model as Model;
+      const m = storeOf(coupledAndLaid).getSnapshot().model as Model;
       const sc = sceneOf(m, box, aspectOf)!;
       const n = m.obs!.fight!.train.flatcars.length;
       const kindOf = (uid: number) => String(m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.card);
@@ -507,7 +505,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     trainOf(g)!.drag = 2;
     return g;
   })();
-  const dragTwo: LtState = { inner: dragged, lays: [], seam: [] };
+  const dragTwo: LtState = { inner: dragged, seam: [] };
 
   it("is drawn with the engine's count on the caboose, at every size", () => {
     for (const { name, box } of boxes) {
@@ -521,16 +519,10 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
   });
 
   it("says what the engine's step does: it stays turn after turn until a highball clears it", () => {
-    const end = (hb: boolean) => {
-      const l = legalAction(game, dragged, endKey([], hb));
-      if (l === null) throw new Error(`no end turn${hb ? " with a highball" : ""}`);
-      const r = step(game, dragged, l.action);
-      if (!r.ok) throw new Error("the end of the turn was refused");
-      return trainOf(r.state);
-    };
     // A whistle with no highball keeps it for the next turn's pass; a highball clears it. The foes act after either, and
     // lay the same Drag after both.
-    expect((end(false)?.drag ?? 0) - (end(true)?.drag ?? 0)).toBe(2);
+    const left = (key: string): number => trainOf(took(dragged, key))?.drag ?? 0;
+    expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
     expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a highball/);
@@ -541,8 +533,8 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
 describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   /** A Hard run's first fight with the Ear Tag dealt into the hand, in the first card's place. */
   const hard = (() => {
-    const g = structuredClone(newRun(game, { seed: seed(7), difficulty: "hard" }));
-    if (g.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight on Hard");
+    const g = structuredClone(firstFight(game, newRun(game, { seed: seed(7), difficulty: "hard" })));
+    if (g.screen.screen !== "encounter") throw new Error("no fight on Hard");
     const tag = Number(Object.entries(g.run.deck).find(([, c]) => (c.card as string) === (game.content.hardJunk as string))?.[0] ?? -1);
     if (tag < 0) throw new Error("Hard dealt no Ear Tag");
     const piles = g.screen.enc.piles;
@@ -558,12 +550,12 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   })();
 
   // Waits on the pack's Ear Tag words (ask T7-ear-tag-words, words.ts `hardJunkWords`); runs once they land (shape.tsx rule 2).
-  it("says on its face what laying it costs, the energy the engine holds back when it is marked to lay (ask T7-ear-tag-words)", () => {
-    const s: LtState = { inner: hard.g, lays: [], seam: [] };
+  it("says on its face what laying it costs, the energy laying it takes (ask T7-ear-tag-words)", () => {
+    const s: LtState = { inner: hard.g, seam: [] };
     const o = look(s);
     const lay = laysOf(o.legal, hard.tag)[0];
     expect(lay, "the Ear Tag can be laid").toBeDefined();
-    const cost = look({ ...s, lays: [{ card: hard.tag, flatcar: lay!.flatcar }] }).fight!.reserved;
+    const cost = o.fight!.energy - look({ ...s, inner: withLaid(hard.g, [{ card: hard.tag, flatcar: lay!.flatcar }]) }).fight!.energy;
     expect(cost).toBeGreaterThan(0);
     const face = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : []).find((h) => (h.uid as unknown as number) === hard.tag)!;
     expect(face.text).toContain(`lay it for ${cost}`);
@@ -599,17 +591,17 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
   it("says what the engine's whistle does, in its order: the lays couple on and activate, the foes act, the whole train runs next turn", () => {
     // Two cars coupled at the last whistle, a third laid on flatcar 3: the whistle fires flatcar 3 alone before the foes
     // act; the train's run, from flatcar 1 back (less what the Drag holds), comes when the next turn starts.
-    const l = legalAction(game, whistled, endKey([{ card: third, flatcar: 3 }], false));
+    const l = legalAction(game, coupledAndLaid.inner, END);
     if (l === null) throw new Error("no end turn with the third card laid");
-    const r = step(game, whistled, l.action);
+    const r = step(game, coupledAndLaid.inner, l.action);
     if (!r.ok) throw new Error("the whistle was refused");
     const { before, after } = firesAround(r.events);
     expect(before).toEqual([3]);
     expect(after[0]).toBe(1);
-    const end = select(elements(drawn(storeOf(coupledAndMarked), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
+    const end = select(elements(drawn(storeOf(coupledAndLaid), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
     expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train runs as your next turn starts/);
+    expect(line).toMatch(/whole train activates as your next turn starts/);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });
@@ -623,31 +615,30 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     uids.forEach((uid, i) => ((g.run.deck as Record<number, { card: unknown }>)[uid]!.card = card(kinds[i]!)));
     return { g, uids };
   }
-  /** The marked chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, and the cars after it. */
-  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly swaps: readonly (readonly [number, number])[]; readonly uids: readonly number[]; readonly cars: Readonly<Record<string, number>> } {
+  /** The laid chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, the swaps told, and the cars after it. */
+  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly laid: string; readonly coupled: string; readonly swaps: readonly (readonly [number, number])[]; readonly uids: readonly number[]; readonly cars: Readonly<Record<string, number>> } {
     const { g, uids } = dealt(kinds);
-    const lays = uids.map((card, i) => ({ card, flatcar: at[i]! }));
-    const els = elements(drawn(storeOf({ inner: g, lays, seam: [] }), boxes[2]!.box));
-    const marked = select(els, `[data-action-key="${liftKey(uids[at.indexOf(flatcar)]!)}"]`)[0]?.attrs["data-tip-line"] ?? "";
-    const l = legalAction(game, g, endKey(lays, false));
-    if (l === null) throw new Error("the lays are not legal");
-    const r = step(game, g, l.action);
-    if (!r.ok) throw new Error("the whistle was refused");
+    const on = withLaid(g, uids.map((card, i) => ({ card, flatcar: at[i]! })));
+    const els = elements(drawn(storeOf({ inner: on, seam: [] }), boxes[2]!.box));
+    const line = select(els, `[data-action-key="${liftKey(uids[at.indexOf(flatcar)]!)}"]`)[0]?.attrs["data-tip-line"] ?? "";
+    const whistle = step(game, on, legalAction(game, on, END)!.action);
+    if (!whistle.ok) throw new Error("the turn does not end");
+    const next = whistle.state;
     // The Yard Bull's Drag sits the rear cars out and their chips say so; with it cleared each says what it does.
-    const clear = structuredClone(r.state);
+    const clear = structuredClone(next);
     (trainOf(clear) as { drag: number }).drag = 0;
-    const after = elements(drawn(storeOf({ inner: clear, lays: [], seam: [] }), boxes[2]!.box));
+    const after = elements(drawn(storeOf({ inner: clear, seam: [] }), boxes[2]!.box));
     const coupled = select(after, `[data-card-zone="${ZONE.car(flatcar)}"]`)[0]?.parent?.attrs["data-tip-line"] ?? "";
     const told = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? told(x.children) : [x]));
-    const swaps = told(r.events).flatMap((e) => (e.e === "mech" && e.ev === "swap" ? [[e.about!.block! + 1, e.n] as const] : []));
-    return { marked, coupled, swaps, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
+    const swaps = told(whistle.events).flatMap((e) => (e.e === "mech" && e.ev === "swap" ? [[e.about!.block! + 1, e.n] as const] : []));
+    return { laid: line, coupled, swaps, cars: { ...trainOf(next)!.cars } as Record<string, number>, uids };
   }
 
-  // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its marked card and its car.
+  // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its laid card and its car.
   it("Coupling Rod on the front car with one other car says it swaps nothing and activates that car, and the whistle does that (ask T7-car-words)", () => {
     const r = laid(["coupling_rod", "brace"], [1, 2], 1);
     const does = "Only one other carriage, so nothing swaps. Activate carriage 2.";
-    expect(r.marked).toContain(`Once coupled: ${does}`);
+    expect(r.laid).toContain(`Once coupled: ${does}`);
     expect(r.coupled).toContain(does);
     expect(r.coupled).not.toContain("Swap two carriages");
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1] });
@@ -655,7 +646,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
 
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
-    expect(r.marked).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
+    expect(r.laid).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
     // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
     expect(r.swaps).toEqual([[1, 3], [1, 3]]);
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });
@@ -669,7 +660,7 @@ describe("the deck's count in a fight (verifier r3 finding 7)", () => {
     const g = structuredClone(first);
     const before = Object.keys(g.run.deck).length;
     for (let i = 0; i < 3; i++) createCard(g.run, CINDER, 0, "encounter", "start");
-    const store = storeOf({ inner: g, lays: [], seam: [] });
+    const store = storeOf({ inner: g, seam: [] });
     const o = store.getSnapshot().model.obs!;
     expect(o.inner.run.deck.length).toBe(before + 3);
     const n = select(elements(drawn(store, boxes[2]!.box)), `[data-value-of="${VALUE.deck}"]`);
@@ -711,48 +702,47 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("rings the carriage or the foe a drop would take it to, and nothing a drop would not take it to", () => {
+  it("rings every place it can go, and lights the one a drop would take it to", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
-    const ring = (over: string) => {
-      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
+    const rings = () => elements(drawn(store, boxes[0]!.box)).filter((e) => "data-play-ring" in e.attrs);
+    const over = (place: string) => {
+      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: place });
       try {
-        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs).map((e) => e.attrs["data-drop-ring"]);
+        const all = rings().map((e) => ({ at: e.attrs["data-play-ring"], lit: e.attrs["style"]!.includes("border-style:solid") }));
+        expect(all.map((r) => r.at).sort()).toEqual([...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort());
+        return all.filter((r) => r.lit).map((r) => r.at);
       } finally {
         drags.set(null);
       }
     };
     const lay = laysOf(m.legal, uid)[0]!.flatcar;
-    expect(ring(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
+    expect(over(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
     const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
-    expect(ring(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
-    expect(ring(DROP.stage)).toEqual([]);
-    expect(elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs)).toEqual([]);
+    expect(over(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
+    expect(over(DROP.stage)).toEqual([]);
+    expect(rings()).toEqual([]);
   });
 });
 
 describe("a carriage that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () => {
   /** The next turn after a whistle that coupled one card on flatcar 1, with Drag 2 on the train. */
   const oneCar = (() => {
-    const l = legalAction(game, first, endKey([{ card: a!, flatcar: 1 }], false));
-    if (l === null) throw new Error("no whistle with one lay");
-    const r = step(game, first, l.action);
-    if (!r.ok) throw new Error("the whistle was refused");
-    const g = structuredClone(r.state);
+    const g = structuredClone(took(laidOne.inner, END));
     trainOf(g)!.drag = 2;
     return g;
   })();
 
   it("stops the one carriage on carriage 1 under Drag 2, as the Drag's words say: coupled carriages, counted from the back", () => {
-    const o = look({ inner: oneCar, lays: [], seam: [] });
+    const o = look({ inner: oneCar, seam: [] });
     expect(o.fight!.train.flatcars.find((f) => f.flatcar === 1)!.sits).not.toBeNull();
     expect(DRAG_LINE).toMatch(/coupled carriages, counted from the back/);
     expect(DRAG_LINE).not.toMatch(/rearmost/);
   });
 
   it("is drawn in the dark on the train, not only on its chip, by the stage's own figure, so the shade rides with it", () => {
-    const store = storeOf({ inner: oneCar, lays: [], seam: [] });
+    const store = storeOf({ inner: oneCar, seam: [] });
     const marked = elements(drawn(store, boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
     expect(marked.map((e) => e.attrs["data-sits-out"])).toEqual(["1"]);
     expect(elements(drawn(storeOf(firstTurn), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs)).toEqual([]);
@@ -824,7 +814,7 @@ describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
     trainOf(g)!.cars["1"] = cinder as never;
     const [x] = hand0(first);
     (trainOf(g)!.cars as Record<string, number>)["2"] = x!;
-    const els = elements(drawn(storeOf({ inner: g, lays: [], seam: [] }), boxes[0]!.box));
+    const els = elements(drawn(storeOf({ inner: g, seam: [] }), boxes[0]!.box));
     const loads = els.filter((e) => "data-car-load" in e.attrs).map((e) => e.attrs["data-car-load"]);
     expect(hasOwnCar("cinder")).toBe(false);
     expect(loads).toEqual(["1"]);
@@ -834,7 +824,7 @@ describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
 // T7 r2 looker-screen 4: with Names on, "DISCARD PILE" ran under the first hand card at 1024 by 768.
 describe("the piles' names with Names on", () => {
   it("names each pile in one word, its tooltip keeping the whole name", () => {
-    const store = storeOf(coupledAndMarked);
+    const store = storeOf(coupledAndLaid);
     store.setSettings({ labels: true });
     store.settleNow();
     const html = drawn(store, boxes.find((b) => b.name === "1024x768")!.box);
@@ -852,7 +842,7 @@ describe("a hand card that can be neither played nor laid", () => {
     if (broke.screen.screen !== "encounter") throw new Error("no fight");
     broke.screen.enc.player.energy = 0;
     const box = boxes.find((b) => b.name === "1440x900")!.box;
-    const none = drawn(storeOf({ inner: broke, lays: [], seam: [] }), box);
+    const none = drawn(storeOf({ inner: broke, seam: [] }), box);
     const cant = (none.match(/data-cant="true"/g) ?? []).length;
     expect(cant).toBeGreaterThan(0);
     expect((none.match(/data-cant-play=""/g) ?? []).length).toBe(cant);
@@ -864,7 +854,7 @@ describe("a hand card that can be neither played nor laid", () => {
 // T7 r2 first-timer 14: a coupled car's flatcar number sat in the round disc a card's cost wears, and read as the cost.
 describe("a carriage's carriage number", () => {
   it("stands on a square plate, never in a round disc", () => {
-    const html = drawn(storeOf(coupledAndMarked), boxes.find((b) => b.name === "1440x900")!.box);
+    const html = drawn(storeOf(coupledAndLaid), boxes.find((b) => b.name === "1440x900")!.box);
     const numbers = [...html.matchAll(/<span[^>]*data-flatcar-number="(\d+)"[^>]*>/g)];
     expect(numbers.length).toBeGreaterThan(0);
     for (const n of numbers) expect(n[0]).not.toContain("border-radius:50%");

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { Amount, CardDef, CardFace, Condition, Count, Effect, Game, HabitCardDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yard/core";
 import * as contentNoir from "../src/index.ts";
-import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
+import { literals, sourceStrings } from "../../lint/src/source-strings.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
 const { noir } = contentNoir;
@@ -62,7 +62,7 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ["Twist the Knife (V3, V8)", card([shaken(2), iff(atLeast({ count: "statusStacks", status: "shaken", target: chosen }, 4), [fill(1)])]), "Apply 2 Shaken. If the target has 4 or more Shaken, Fill 1."],
     ["Cold Feet (V14)", card([{ op: "meter", n: 2 }, shaken(2, allEnemies)]), "Take 2 boxes off the rival's meter. Apply 2 Shaken to all enemies."],
     ["Beat Him to It (V14)", card([{ op: "meter", n: 2 }, draw(2)]), "Take 2 boxes off the rival's meter. Draw 2 cards."],
-    ["Everybody Freeze (V17)", card([{ op: "changeIntent", target: allEnemies, to: "hesitate" }], { keywords: ["exhaust"] }), "Change every enemy's intent to Hesitate. Exhaust."],
+    ["Everybody Freeze (V17)", card([{ op: "changeIntent", target: allEnemies, to: "hesitate" }], { keywords: ["exhaust"] }), "Make every enemy Hesitate. Exhaust."],
     ["Jimmy (V5)", card([block(per({ count: "pairedInHand" }, 2, 4))]), "Gain 4 Block, plus 2 for each Paired card in your hand."],
     ["Inside Job (V16)", card([{ op: "giveBoth" }, draw(1)]), "The next card you play this turn has Both. Draw 1 card."],
     [
@@ -93,18 +93,18 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ],
     ["Theory (V6, renamed count)", card([dmg(per({ count: "differentSymbols", in: "otherCards" }, 3))]), "Deal 3 damage for each different symbol among the other cards in your hand."],
     ["Fire Escape (V11)", card([block(5), delay(block(5))]), "Gain 5 Block. Next turn, gain 5 Block."],
-    ["Burned Bridges (V7)", card([dmg(per({ count: "exhausted" }, 3, 4))]), "Deal 4 damage, plus 3 for each card Exhausted this encounter."],
+    ["Burned Bridges (V7)", card([dmg(per({ count: "exhausted" }, 3, 4))]), "Deal 4 damage, plus 3 for each card Exhausted this case."],
     [
       "Clear Your Head (V13, V7)",
       card([{ op: "exhaustFromHand", n: 2 }, energy(per({ count: "exhausted" }))], { keywords: ["exhaust"] }),
-      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
+      "Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust.",
     ],
     ["Night Owl (V18, V11)", card([draw(1)], { spent: [delay(energy(1), draw(1))] }), "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
-    ["Crowd Control (V4)", card([block(per({ count: "enemies" }, 3))]), "Gain 3 Block for each enemy on the board."],
+    ["Crowd Control (V4)", card([block(per({ count: "enemies" }, 3))]), "Gain 3 Block for each enemy."],
     ["Tip-Off", card([draw(per({ count: "aboutToAttack" }, 1))]), "Draw 1 card for each enemy about to attack."],
     ["Telegraphed", card([{ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then: [block(12)], else: [] }]), "If the target is about to attack, gain 12 Block."],
     ["Tail Him", card([{ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then: [draw(2)], else: [] }]), "If the target is not about to attack, draw 2 cards."],
-    ["Snap Judgment (V2)", card([energy(per({ count: "playedThisTurn" }))], { keywords: ["exhaust"] }), "Gain energy equal to the number of cards you played this turn. Exhaust."],
+    ["Snap Judgment (V2)", card([energy(per({ count: "playedThisTurn" }))], { keywords: ["exhaust"] }), "Gain 1 energy for each card you played this turn. Exhaust."],
     // The doubled pool's forms (its plan, section 5), on the plan's cards.
     ["Stiff-Arm (F3)", card([dmg(per({ count: "block" }))]), "Deal damage equal to your Block."],
     ["Dig In (F3)", card([block(per({ count: "block" }))]), "Gain Block equal to your Block."],
@@ -138,12 +138,12 @@ describe("bible part 4: cards that use section 10's additions", () => {
     [
       "Hothead (F4, V28)",
       { triggers: [on("statusApplied", [dmg(6, 1, allEnemies)], { to: "player", status: "grit" })], statics: [] },
-      "Whenever you gain Grit, deal 6 damage to all enemies.",
+      "Each time you gain any Grit, deal 6 damage to all enemies.",
     ],
     [
       "Mean Streak (F4, V28)",
       { triggers: [on("statusApplied", [{ op: "applyStatus", status: "bleeding", stacks: 2, target: allEnemies }], { to: "player", status: "grit" })], statics: [] },
-      "Whenever you gain Grit, apply 2 Bleeding to all enemies.",
+      "Each time you gain any Grit, apply 2 Bleeding to all enemies.",
     ],
     ["Working Stiff (F2, V19)", { triggers: [cond("cardSpent", { cond: "subjectHas", has: "boot" }, [{ op: "gainGrit", n: 2 }])], statics: [] }, "Whenever you spend a boot card, gain 2 Grit."],
   ])("Habit %s", (_name, passives, text) => {
@@ -160,7 +160,7 @@ describe("a Habit's own text, before its passives (F5: it is in play as that tex
       "Hothead (F4, F5)",
       [{ op: "gainGrit", n: 2 }],
       { triggers: [on("statusApplied", [dmg(6, 1, allEnemies)], { to: "player", status: "grit" })], statics: [] },
-      "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies.",
+      "Gain 2 Grit. Each time you gain any Grit, deal 6 damage to all enemies.",
     ],
     ["Keep an Eye Out upgraded (F5, V24)", [{ op: "scry", n: 2 }], { triggers: [on("scried", [block(3)])], statics: [] }, "Scry 2. Whenever you scry, gain 3 Block."],
     ["Closing Argument upgraded (F5, V26)", [fill(1)], { triggers: [on("playerStepFilled", [dmg(14, 1, allEnemies)], { optional: false })], statics: [] }, "Fill 1. Whenever a step fills, deal 14 damage to all enemies."],
@@ -182,16 +182,16 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([], [{ mod: "endOfTurnKeep", which: "rightmost", to: "drawTop" }]),
       "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.",
     ],
-    ["Switchblade (V28)", relic([on("statusApplied", [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }], { to: "enemy", status: "bleeding" })]), "Whenever you apply Bleeding to an enemy, deal 2 damage to it."],
-    ["Forged Warrant (V17)", relic([cond("turnStart", { cond: "turnIs", turn: 1 }, [{ op: "changeIntent", target: allEnemies, to: "hesitate" }])]), "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."],
+    ["Switchblade (V28)", relic([on("statusApplied", [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }], { to: "enemy", status: "bleeding" })]), "Each time you apply any Bleeding to an enemy, deal 2 damage to it."],
+    ["Forged Warrant (V17)", relic([cond("turnStart", { cond: "turnIs", turn: 1 }, [{ op: "changeIntent", target: allEnemies, to: "hesitate" }])]), "At the start of each case, make every enemy Hesitate."],
     ["Marked Deck (V19, V11)", relic([cond("cardSpent", { cond: "paired" }, [delay(draw(1))])]), "Whenever you spend a Paired card, next turn, draw 1 card."],
     ["Sleeve Holdout (V31)", relic([], [{ mod: "endOfTurnKeep", which: "leftmost", to: "hand" }]), "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand."],
     ["Reading Glasses (V21)", relic([on("hunch", [block(4)])]), "Whenever you get a Hunch, gain 4 Block."],
-    ["Fountain Pen (V22, V11)", relic([on("floor", [delay(draw(1))])]), "Whenever the Floor gives you a wild, next turn, draw 1 card."],
+    ["Fountain Pen (V22, V11)", relic([on("floor", [delay(draw(1))])]), "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card."],
     [
       "Index Box (V6, V8, V16)",
       relic([cond("turnStart", atLeast({ count: "differentSymbols", in: "hand" }, 5), [{ op: "giveBoth" }])]),
-      "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both.",
+      "Each turn, after you draw your hand, if it shows all 5 symbols, the first card you play has Both.",
     ],
     ["Swizzle Stick (V23)", relic([on("drinkPlayed", [{ op: "applyStatus", status: "exposed", stacks: 1, target: allEnemies }])]), "Whenever you play a Drink card, apply 1 Exposed to all enemies."],
     ["Bar Tab (V23)", relic([on("drinkPlayed", [draw(1)])]), "Whenever you play a Drink card, draw 1 card."],
@@ -214,21 +214,21 @@ describe("bible part 4: relics that use section 10's additions", () => {
     ],
     ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain 10 gold."],
     ["Shoeshine Kit (V27)", relic([on("caseClosed", [{ op: "heal", amount: 3 }])]), "When you close a case, heal 3."],
-    ["Rabbit's Foot (V22)", relic([on("floor", [block(5)])]), "Whenever the Floor gives you a wild, gain 5 Block."],
-    ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."],
+    ["Rabbit's Foot (V22)", relic([on("floor", [block(5)])]), "Whenever you spend 2 or more cards and none fits, gain 5 Block."],
+    ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy."],
     ["Telephone Slug (V26, V11)", relic([on("playerStepFilled", [delay(energy(1))], { optional: false })]), "Whenever a step fills, next turn, gain 1 energy."],
-    ["Ward Boss's Card (V14)", relic([cond("turnStart", { cond: "turnIs", turn: 3 }, [{ op: "meter", n: 2 }])]), "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter."],
+    ["Ward Boss's Card (V14)", relic([cond("turnStart", { cond: "turnIs", turn: 3 }, [{ op: "meter", n: 2 }])]), "At the start of turn 3, take 2 boxes off the rival's meter."],
     ["Dime Novel (V26)", relic([on("playerStepFilled", [{ op: "heal", amount: 6 }], { optional: true })]), "Whenever the optional step fills, heal 6."],
-    ["Rubber Stamp (V30)", relic([], [{ mod: "floorRule", wilds: 2 }]), "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."],
+    ["Rubber Stamp (V30)", relic([], [{ mod: "floorRule", wilds: 2 }]), "When you spend 2 or more cards and none fits, you get 2 wilds, not 1."],
     ["Getaway Car (V26)", relic([on("playerStepFilled", [shaken(1, allEnemies)], { optional: false })]), "Whenever a step fills, apply 1 Shaken to all enemies."],
-    ["Union Card (V4, V8)", relic([cond("turnStart", atLeast({ count: "enemies" }, 3), [draw(1)])]), "At the start of your turn, if 3 or more enemies are on the board, draw 1 card."],
+    ["Union Card (V4, V8)", relic([cond("turnStart", atLeast({ count: "enemies" }, 3), [draw(1)])]), "At the start of your turn, if there are 3 or more enemies, draw 1 card."],
     ["Thermos (V34e)", relic([], [{ mod: "energyCarry", cap: 3 }]), "Unused energy carries over to your next turn, up to 3."],
     [
       "Typewriter (V33, V8, V2)",
       relic([], [{ mod: "spendLimitAlways", delta: 1, when: { cond: "compare", of: { count: "playedThisTurn" }, atMost: 1 } }]),
       "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
     ],
-    ["Loaded Dice (V30)", relic([], [{ mod: "floorRule", minSpent: 1 }]), "The Floor needs only 1 spent card."],
+    ["Loaded Dice (V30)", relic([], [{ mod: "floorRule", minSpent: 1 }]), "Spend just 1 card that doesn't fit, and you get 1 wild anyway."],
     ["Pawnbroker's Loupe (V32)", relic([], [{ mod: "economy", field: "offerSize", delta: 1 }]), "Card rewards offer 1 more card."],
     ["Forged Library Card (V32)", relic([], [{ mod: "economy", field: "studyUpgrades", delta: 1 }]), "Study upgrades 3 cards, not 2."],
     ["Wanted Poster (V32)", relic([], [{ mod: "economy", field: "leadLifespan", delta: 1 }]), "Leads stay open 1 day longer."],
@@ -253,14 +253,14 @@ describe("bible part 4: relics that use section 10's additions", () => {
     [
       "Head Start (V32)",
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
-      "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+      "You heal no HP when you close a case. At the start of each case, Fill 2.",
     ],
     // The doubled pool's forms (its plan, section 5), on the plan's relics.
     ["Shot Glass (F1, V8)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]), "If your Drunk is 2 or more, whenever you scry, scry 2 more."],
     [
       "Range Finder (F4, V28, V6)",
       relic([on("statusApplied", [dmg(per({ count: "windowSize" }, 2), 1, allEnemies)], { to: "player", status: "grit" })]),
-      "Whenever you gain Grit, deal 2 damage to all enemies for each card in your window.",
+      "Each time you gain any Grit, deal 2 damage to all enemies for each card in your window.",
     ],
     ["F4 leaves another status as it was", relic([on("statusApplied", [block(3)], { to: "player", status: "exposed" })]), "Whenever Exposed is applied to you, gain 3 Block."],
     ["Sap Gloves (F3, V20, V8)", relic([cond("turnEnd", atLeast({ count: "block" }, 10), [dmg(5, 1, allEnemies)])]), "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies."],
@@ -282,13 +282,13 @@ describe("text in combat (rule 47)", () => {
     let s = start(game, { case: "v_post", deck: ["v_combo", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot"] });
     s = play(game, play(game, play(game, s, 2), 3), 4);
     const v = observe(game, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 4 damage 3 times.");
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toMatch(/^Deal 4 damage 3 times \(once for each .+\)\.$/);
   });
 });
 
 // Regression (the owner, BRIEF 5.14 and 5.17, 2026-12-08: the old hook "just doesn't fit", and it was "baked into
 // everything"): no string a player reads names it, in any case or spelling. The strings are found as the story checks
-// find them (harness/checks/story): every string in the content package's exports, and the literals and JSX text of the
+// find them (packages/lint/src/story): every string in the content package's exports, and the literals and JSX text of the
 // client's, the wiki's and the text game's sources, tests left out.
 describe("the old hook, in no string a player reads", () => {
   const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|\$\s*4\b|another[\s_.-]*dollars?/i;
@@ -418,9 +418,30 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
   // it would be a stale name.
   const KEPT = /\b(Marked Bill|Marked Deck)\b|Ida Pruitt, her mark/g;
   const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
-  // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
-  // an expression that holds a string keeps it); a style sheet is no words at all.
-  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(text) ? "" : text.replace(/<[^>]*>/g, " ").replace(/\$\{[^"'`{}]*\}/g, " "));
+  /** A template's text without its code: of each `${...}` only the strings in it are kept, those of a template inside it too. */
+  const spoken = (text: string): string => {
+    const open: ("text" | "code" | '"' | "'")[] = ["text"];
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const at = open.at(-1)!;
+      const c = text[i]!;
+      if (at === "code") {
+        if (c === "}") open.pop();
+        else if (c === "{") open.push("code");
+        else if (c === "`") open.push("text");
+        else if (c === '"' || c === "'") open.push(c);
+        else continue;
+        out += " ";
+      } else if (at === "text" && c === "$" && text[i + 1] === "{") {
+        open.push("code");
+        i++;
+      } else if (open.length > 1 && c === (at === "text" ? "`" : at)) open.pop();
+      else out += c;
+    }
+    return out;
+  };
+  // A literal's words without its markup (a tag's attributes, an SVG's paths) or its code; a style sheet is no words at all.
+  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(spoken(text)) ? "" : spoken(text).replace(/<[^>]*>/g, " "));
   // The development checks and fixtures speak to a builder, not a player.
   const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
 
@@ -438,6 +459,12 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
     expect(["Harrow, 1931", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
     expect(["her mark", "Tuesday's mark on the door"].filter(said)).toHaveLength(2);
     expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
+  });
+
+  it("reads what a template says, not its code: a string in it, and a template in it, are words", () => {
+    expect(words('<b>${mark("other")}As a run starts</b>').trim().replace(/\s+/g, " ")).toBe("other As a run starts");
+    expect(said(words('${xs.map((x) => `<i>${esc(x)} the marks</i>`).join("")}'))).toBe(true);
+    expect(said(words("<svg>${Object.entries(MARKS).map(([k, d]) => `<path d=\"${d}\"/>`)}</svg>"))).toBe(false);
   });
 
   it("is not in the wiki's rules, glossary or how-it-differs", () => {

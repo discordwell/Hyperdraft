@@ -38,7 +38,7 @@ def shown(match: Match) -> list[list[str]]:
         return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:12]
     steps = [[f"{who}:{s.n}", str(s.by), s.kind, s.label, short([s.board, s.beats, s.source, s.targets])]
              for who, seen in match.seen.items() for s in seen]
-    now = [(a.id, a.label, a.disabled_reason) for a in match._legal()]
+    now = [(a.id, a.label, a.disabled_reason) for a in match.now.moves]
     return [*steps, ["now", "", "", "", short(now)]]
 
 

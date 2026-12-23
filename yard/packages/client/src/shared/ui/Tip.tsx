@@ -69,11 +69,12 @@ export type TipExtra = { readonly key: string; readonly node: ReactNode };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
- * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests.
+ * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests;
+ * each part by itself, for a step called "Where he threw the key" that asks for "3 of lens or lips" names no key.
  */
 function checkWords(w: TipWords): void {
   if (!import.meta.env.DEV) return;
-  const text = `${w.title} ${w.line} ${w.math ?? ""}`;
+  const text = [w.title, w.line, w.math ?? ""].join(" / ");
   if (/\brules? \d/i.test(text)) throw new Error(`a tooltip names a rule: "${text}"`);
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }
@@ -881,10 +882,12 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
       if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
       const to = pageOf(wordsRef.current);
-      if (to === null) return;
+      // A picture that opens (the card in the office's door) has no page: a click holds it open, as a tap does.
+      if (to === null && wordsRef.current.extra === undefined) return;
       e.stopPropagation();
       e.preventDefault();
-      tips.wiki(to);
+      if (to === null) tips.hold(held(e.currentTarget), "mouse");
+      else tips.wiki(to);
     },
   };
 }

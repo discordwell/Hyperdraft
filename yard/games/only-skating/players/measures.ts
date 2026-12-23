@@ -146,13 +146,11 @@ export type Readings = {
   readonly letGo: { readonly runs: Share; readonly firstAct: Readonly<Record<Acts | "never", number>>; readonly perRun: number | null; readonly seven20sPerRun: number | null };
   /** 2: runs that took a blessing, and the wins of those against runs that never did. */
   readonly power: { readonly took: Share; readonly wonTook: Share; readonly wonNever: Share };
-  /** 3: what a debt costs when it lands (Bailiffs at a boss and outside one, the health their hits took, most health cut and tolls a run) against what the power gave (health a plain fight with a blessing working, and with none). */
+  /** 3: what a debt costs when it lands (Bailiffs at a boss and outside one, the health their hits took) against what the power gave (health a plain fight with a blessing held, and with none). */
   readonly debtCost: {
     readonly bailiffs: { readonly atBoss: number; readonly outside: number };
     readonly hpPerBailiff: number | null;
-    readonly cutPerRun: number | null;
-    readonly tollPerRun: number | null;
-    readonly plainHealth: { readonly working: number | null; readonly none: number | null };
+    readonly plainHealth: { readonly held: number | null; readonly none: number | null };
   };
   /** 4: the cruise (LN296): runs whose first let-go is in Act 1, their wins and their plain fights' health by act, against the rest. */
   readonly cruise: {
@@ -187,9 +185,7 @@ export function readings(runs: readonly RunRecord[]): Readings {
     debtCost: {
       bailiffs: { atBoss: sum(fights.filter(isBoss).map((f) => f.bailiffs)), outside: sum(fights.filter((f) => !isBoss(f)).map((f) => f.bailiffs)) },
       hpPerBailiff: bailiffs === 0 ? null : r2(sum(fights.map((f) => f.bailiffHp)) / bailiffs),
-      cutPerRun: mean(runs.map((r) => sum(r.debts.map((d) => d.cut)))),
-      tollPerRun: mean(runs.map((r) => sum(r.debts.map((d) => d.toll)))),
-      plainHealth: { working: mean(plain.filter((f) => f.working > 0).map(healthLost)), none: mean(plain.filter((f) => f.working === 0).map(healthLost)) },
+      plainHealth: { held: mean(plain.filter((f) => f.blessings > 0).map(healthLost)), none: mean(plain.filter((f) => f.blessings === 0).map(healthLost)) },
     },
     cruise: { act1: { won: wins(act1), plain: plainByAct(act1) }, rest: { won: wins(rest), plain: plainByAct(rest) } },
     parties: parties(fights),
@@ -244,8 +240,8 @@ export type Rows = {
   };
   /** LN573: each blessing taken, by id. */
   readonly byBlessing: Readonly<Record<string, number>>;
-  /** Q2: each god's debts: opened, let go by a feat, handed back, owed at the run's end, most health cut and tolls. */
-  readonly debtsByGod: Readonly<Record<Kind, { readonly opened: number; readonly letGo: number; readonly handedBack: number; readonly owed: number; readonly cut: number; readonly toll: number }>>;
+  /** Q2: each god's debts: opened, let go by a feat, owed at the run's end. */
+  readonly debtsByGod: Readonly<Record<Kind, { readonly opened: number; readonly letGo: number; readonly owed: number }>>;
   /** LN647. */
   readonly featDamage: ReturnType<typeof featDamage>;
   /** LN350, LN655: how turn ends fall; rides each god trick covered, wipe-outs, Grip spent and held hits never paid, a run. */
@@ -292,7 +288,7 @@ export function rows(runs: readonly RunRecord[], c: MeasureCtx): Rows {
     byBlessing: Object.fromEntries(Object.entries(byBlessing).sort(([a], [b]) => a.localeCompare(b))),
     debtsByGod: byKind((k) => {
       const of = debts.filter((d) => d.god === k);
-      return { opened: of.length, letGo: of.filter((d) => d.end === "letGo").length, handedBack: of.filter((d) => d.end === "handedBack").length, owed: of.filter((d) => d.end === "owed").length, cut: sum(of.map((d) => d.cut)), toll: sum(of.map((d) => d.toll)) };
+      return { opened: of.length, letGo: of.filter((d) => d.end === "letGo").length, owed: of.filter((d) => d.end === "owed").length };
     }),
     featDamage: featDamage(runs, c.featOn),
     turns: {
@@ -335,11 +331,11 @@ export function placed(fights: readonly FightRecord[]) {
 }
 
 /**
- * Fork bargain: the six questions (synthesis 3), each arm on its own; T5 shows the two side by side.
+ * Fork bargain: the six questions of the gods' deal (synthesis 3).
  * 1. A debt bites before the boss: Bailiffs and the health their hits took outside a boss, a run; the staller's runs
  *    against the reference's, paired by seed.
- * 2. Each god's debts let go by a feat against the arm's price (most health cut, tolls).
- * 3. The power with no debt (each blessing woken and its debt dropped as it is taken) and with it, each against never.
+ * 2. Each god's debts, opened and let go by a feat.
+ * 3. The power with no debt (each blessing's debt dropped as it is taken) and with it, each against never.
  * 4. Runs won by the weighing, by taking every offer and by never, and by the lookahead's rollouts in the weighing's
  *    place (LN345, LN642); the eight-blessing road; each blessing forced alone against never (LN573, LN642).
  * 5. The secret ending: runs that skated, and the placed player at the Last Park by kit (LN626, LN643).

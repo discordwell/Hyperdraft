@@ -39,8 +39,8 @@ function asks(e: PageEvent, before: Observation | null): readonly Ask[] {
       return Array.from({ length: n }, (_, i): Ask => ({ sound: "rack", gain: -2 - i, rate: 1 + 0.05 * (i % 3), after: lands("box", i, n) }));
     }
     case "part": return e.what === "home" ? [{ sound: "home", dip: 6 }] : [{ sound: "grow", dip: 3, after: lands("part") }];
-    case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5 }] : [];
-    case "arm": return [{ sound: "grow", dip: 3 }, { sound: "groan", after: 1400 }];
+    case "person": return e.what === "aboard" ? [{ sound: "aboard", dip: 5, after: lands("part") }] : [];
+    case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // A signal is somebody on the radio.
     case "stop": return e.kind === "signal" ? [{ sound: "radio", after: there + 300 }] : [];
     // They come alongside, and one hears who it is; the last ship is met by its one tone.

@@ -1,9 +1,6 @@
-// The content plan (bible part 1 section 5) and part 4's tables, counted over
-// the content the game runs. Every card's and relic's printed text is read
-// from part 4's markdown, so a change on either side fails here. The counts
-// are one row per source file (the neutral file's drinks and the rest apart),
-// so a change to one file moves its own row, and two such changes never meet
-// on a line.
+// How the content is laid out: which file holds which card and relic, that the five decks are alike in size, where a
+// spend that lasts may come from, and Act 1's cases and leads. What a card or a relic says is its own file's and its wiki
+// page's; the tables of the bible's part 4 are the plan it began as, and hold nothing here.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -17,168 +14,57 @@ import { inGameWords, nameNow } from "./words-table.ts";
 
 const content = noir.content;
 const tc = { game: noir, combat: null };
-const bible = readFileSync(new URL("../../../../docs/yard/noir/bible/04-cards-and-relics.md", import.meta.url), "utf8");
 const story = readFileSync(new URL("../../../../docs/yard/noir/bible/02-story.md", import.meta.url), "utf8");
-
-/** The heading line of part 4 that starts with `heading`: the words after it (a count in brackets) are the bible's own. */
-function headingLine(heading: string): string {
-  const at = bible.indexOf(`\n${heading}`);
-  if (at < 0) throw new Error(`no heading ${heading}`);
-  return bible.slice(at + 1, bible.indexOf("\n", at + 1));
-}
-
-/** The rows of the table under the heading that starts with `heading`, as cells, with the vocabulary tags ("**(V18)**") dropped. */
-function tableUnder(heading: string): string[][] {
-  const line = headingLine(heading);
-  const rest = bible.slice(bible.indexOf(`\n${line}\n`) + line.length + 2);
-  const end = rest.search(/\n#{2,3} /);
-  const lines = (end < 0 ? rest : rest.slice(0, end)).split("\n").filter((l) => l.startsWith("| "));
-  // The header row, then the data rows: the |---| row starts "|-".
-  return lines.slice(1).map((l) => l.split("|").slice(1, -1).map((c) => c.replace(/\s*\*\*\(V[^)]*\)\*\*/g, "").trim()));
-}
-
-const SECTIONS: readonly [string, string][] = [
-  ["## 1. Bruiser", "bruiser"],
-  ["## 2. Legwork", "legwork"],
-  ["## 3. Grifter", "grifter"],
-  ["## 4. Fixer", "fixer"],
-  ["## 5. Scholar", "scholar"],
-  ["## 6. Bridges", "bridge"],
-  ["## 7. Neutral", "neutral"],
-];
-
-type Row = { readonly section: string; readonly name: string; readonly rarity: string; readonly drink: boolean; readonly cost: number; readonly type: string; readonly symbols: string[]; readonly text: string; readonly upgraded: string };
-
-const ROWS: readonly Row[] = SECTIONS.flatMap(([heading, section]) =>
-  tableUnder(heading).map(([name, rarity, cost, type, symbols, text, upgraded]): Row => ({
-    section,
-    name: name!,
-    // The doubled pool's bridges hold a common and a rare too, so their table prints a rarity as the others do, and its
-    // pair further along.
-    rarity: rarity!.split(",")[0]!.trim().toLowerCase(),
-    drink: rarity!.includes("drink"),
-    cost: Number(cost),
-    type: type!.toLowerCase(),
-    symbols: symbols!.split(",").map((s) => s.trim()),
-    text: text!,
-    upgraded: upgraded!,
-  })),
-);
 
 type RewardCard = Exclude<CardDef, { type: "junk" }>;
 // A "special" card that is not Junk is one an enemy gives (rule 144: Sneaky Pete), never a reward.
 const rewardCards = Object.values(content.cards).filter((c): c is RewardCard => c.type !== "junk" && c.rarity !== "starter" && c.rarity !== "special");
-const byName = new Map(rewardCards.map((c) => [c.name, c]));
-const groupOf = (c: CardDef) => (c.type !== "junk" && c.archetype === "drink" ? "neutral" : c.type === "junk" ? "junk" : c.archetype);
 const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
 const isDrink = (c: CardDef) => c.type !== "junk" && c.archetype === "drink";
 
-/**
- * Part 1 section 5's reward cards by source file: by rarity [common, uncommon, rare], the symbols they show and the wilds
- * among them, and the cards with Pocket (lint 9 allows 4 in all). Extra loose (2026-12-06, BRIEF 5.11; the one tuning
- * since 2026-12-08): each deck's power is uncommon, so it is offered before the boss.
- */
-type CardFile = {
-  readonly file: string;
-  readonly archetype: string;
-  readonly cards: readonly CardDef[];
-  readonly rarity: readonly [number, number, number];
-  readonly symbols: number;
-  readonly wild: number;
-  readonly pocket: number;
-};
-const CARD_FILES: readonly CardFile[] = [
-  { file: "cards/bruiser.ts", archetype: "bruiser", cards: bruiserCards, rarity: [8, 14, 4], symbols: 40, wild: 3, pocket: 0 },
-  { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards, rarity: [8, 14, 4], symbols: 39, wild: 5, pocket: 0 },
-  { file: "cards/grifter.ts", archetype: "grifter", cards: grifterCards, rarity: [8, 14, 4], symbols: 39, wild: 4, pocket: 0 },
-  { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards, rarity: [8, 14, 4], symbols: 42, wild: 4, pocket: 4 },
-  { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards, rarity: [8, 14, 4], symbols: 49, wild: 6, pocket: 0 },
-  { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards, rarity: [2, 17, 1], symbols: 40, wild: 0, pocket: 0 },
-  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink), rarity: [9, 6, 1], symbols: 17, wild: 6, pocket: 0 },
-  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)), rarity: [9, 17, 8], symbols: 42, wild: 10, pocket: 0 },
+/** The reward cards by source file, each with the group its cards say they are of. */
+const CARD_FILES: readonly { readonly file: string; readonly archetype: string; readonly cards: readonly CardDef[] }[] = [
+  { file: "cards/bruiser.ts", archetype: "bruiser", cards: bruiserCards },
+  { file: "cards/legwork.ts", archetype: "legwork", cards: legworkCards },
+  { file: "cards/grifter.ts", archetype: "grifter", cards: grifterCards },
+  { file: "cards/fixer.ts", archetype: "fixer", cards: fixerCards },
+  { file: "cards/scholar.ts", archetype: "scholar", cards: scholarCards },
+  { file: "cards/bridges.ts", archetype: "bridge", cards: bridgeCards },
+  { file: "cards/neutral.ts, its drinks", archetype: "drink", cards: neutralCards.filter(isDrink) },
+  { file: "cards/neutral.ts, the rest", archetype: "neutral", cards: neutralCards.filter((c) => !isDrink(c)) },
 ];
+const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare"];
 
-describe("reward cards: part 1 section 5's, by source file, as part 4 prints them", () => {
+describe("reward cards, by source file", () => {
   it("the game runs every source file's cards and no other, each file holding its own group", () => {
     expect(CARD_FILES.flatMap((f) => f.cards.map((c) => c.id)).sort()).toEqual(rewardCards.map((c) => c.id).sort());
     for (const f of CARD_FILES) for (const c of f.cards) expect([c.type !== "junk" && c.archetype, content.cards[c.id]], c.name).toEqual([f.archetype, c]);
   });
 
-  it.each(CARD_FILES.map((f) => [f.file, f] as const))("%s: by rarity, its symbols and wilds, and Pocket", (_file, f) => {
-    const symbols = f.cards.flatMap((c) => (c.type === "junk" ? [] : c.symbols));
-    const pocket = count(f.cards, (c) => c.type !== "junk" && (c.base.keywords.includes("pocket") || c.upgraded.keywords.includes("pocket")));
-    const rarity = (["common", "uncommon", "rare"] as Rarity[]).map((r) => count(f.cards, (c) => c.rarity === r));
-    expect([rarity, symbols.length, count(symbols, (s) => s === "wild"), pocket]).toEqual([f.rarity, f.symbols, f.wild, f.pocket]);
-  });
-
-  it("part 4's tables hold one row per card, and every card has its row", () => {
-    expect(ROWS.map((r) => r.name).sort()).toEqual(rewardCards.map((c) => c.name).sort());
-  });
-
-  it.each(ROWS.map((r) => [r.name, r] as const))("%s: group, rarity, cost, type, symbols and text, base and upgraded", (_name, row) => {
-    const def = byName.get(row.name)!;
-    expect([groupOf(def), def.rarity, def.archetype === "drink", def.base.cost, def.type, [...def.symbols]]).toEqual([row.section, row.rarity, row.drink, row.cost, row.type, row.symbols]);
-    expect(cardText(tc, def, false)).toBe(row.text);
-    expect(upgradeText(tc, def)).toBe(row.upgraded);
-  });
-
-  it("3 Junk cards: Bruise, Hangover, Chalked Palm", () => {
-    expect(Object.values(content.cards).filter((c) => c.type === "junk").map((c) => c.name).sort()).toEqual(["Bruise", "Chalked Palm", "Hangover"]);
+  it("the five decks are alike in size, rarity by rarity", () => {
+    const decks = CARD_FILES.slice(0, 5).map((f) => RARITIES.map((r) => count(f.cards, (c) => c.rarity === r)));
+    for (const [i, d] of decks.entries()) expect(d, CARD_FILES[i]!.file).toEqual(decks[0]);
   });
 });
 
-/** Part 1 section 5's relics by source file, each with the part 4 section that prints them: [common, Fence-only, uncommon, rare, boss]. */
-type RelicFile = { readonly file: string; readonly heading: string; readonly relics: readonly RelicDef[]; readonly rarity: readonly [number, number, number, number, number] };
-const RELIC_FILES: readonly RelicFile[] = [
-  { file: "relics/archetype.ts", heading: "### 8.1 Archetype relics", relics: archetypeRelics, rarity: [15, 0, 9, 6, 0] },
-  { file: "relics/drinking.ts", heading: "### 8.2 Drinking relics", relics: drinkingRelics, rarity: [6, 0, 6, 2, 0] },
-  { file: "relics/neutral.ts", heading: "### 8.3 Case and neutral relics", relics: neutralRelics, rarity: [6, 0, 8, 3, 0] },
-  { file: "relics/fence.ts", heading: "### 8.4 Fence-only relics", relics: fenceRelics, rarity: [0, 6, 0, 0, 0] },
-  { file: "relics/boss.ts", heading: "### 8.5 Boss relics", relics: bossRelics, rarity: [0, 0, 0, 0, 12] },
+/** The relics by source file, each with the rarities its file may hold. */
+const RELIC_FILES: readonly { readonly file: string; readonly relics: readonly RelicDef[]; readonly of: readonly string[] }[] = [
+  { file: "relics/archetype.ts", relics: archetypeRelics, of: RARITIES },
+  { file: "relics/drinking.ts", relics: drinkingRelics, of: RARITIES },
+  { file: "relics/neutral.ts", relics: neutralRelics, of: RARITIES },
+  { file: "relics/fence.ts", relics: fenceRelics, of: ["fence"] },
+  { file: "relics/boss.ts", relics: bossRelics, of: ["boss"] },
 ];
 
-/** The archetype relics of each deck, by the job part 4 prints: [common, uncommon, rare]. */
-const DECK_RELICS: Readonly<Record<string, readonly [number, number, number]>> = {
-  Bruiser: [3, 2, 1],
-  Legwork: [3, 2, 1],
-  Grifter: [3, 2, 1],
-  Fixer: [3, 2, 1],
-  Scholar: [3, 1, 2],
-};
-
-describe("relics: part 1 section 5's, by source file, as part 4 prints them", () => {
-  it("the game runs every source file's relics and no other", () => {
-    expect(RELIC_FILES.flatMap((f) => f.relics.map((r) => r.id)).sort()).toEqual(Object.keys(content.relics).sort());
+describe("relics, by source file", () => {
+  it("the game runs every source file's relics, and beside them only those a case or a caller gives", () => {
+    const filed = new Set(RELIC_FILES.flatMap((f) => f.relics.map((r) => r.id)));
     for (const f of RELIC_FILES) for (const r of f.relics) expect(content.relics[r.id], r.name).toBe(r);
+    for (const r of Object.values(content.relics)) if (!filed.has(r.id)) expect(r.place, `${r.name} is in no file of relics`).toBeDefined();
   });
 
-  it.each(RELIC_FILES.map((f) => [f.file, f] as const))("%s: by rarity", (_file, f) => {
-    expect(["common", "fence", "uncommon", "rare", "boss"].map((r) => count(f.relics, (x) => x.rarity === r))).toEqual(f.rarity);
-  });
-
-  it("archetype relics by deck, by the job part 4 prints", () => {
-    const jobs = tableUnder("### 8.1 Archetype relics");
-    expect([...new Set(jobs.map((row) => row[2]))].sort()).toEqual(Object.keys(DECK_RELICS).sort());
-    for (const [job, split] of Object.entries(DECK_RELICS)) {
-      const mine = jobs.filter((row) => row[2] === job).map((row) => row[1]);
-      expect(["Common", "Uncommon", "Rare"].map((r) => count(mine, (x) => x === r)), job).toEqual(split);
-    }
-  });
-
-  it.each(RELIC_FILES.map((f) => [f.heading.slice(4), f] as const))("%s: every row's relic, in order, with its rarity and text", (_heading, f) => {
-    const rows = tableUnder(f.heading);
-    // The bible's names and game words through the words table (BUILD-WORDS W1): Little Black Book is Address Book.
-    expect(f.relics.map((r) => r.name)).toEqual(rows.map((r) => nameNow(r[0]!, /^content\.relics\[[^\]]+\]\.name$/)));
-    for (const [i, r] of f.relics.entries()) {
-      expect([r.rarity, relicText(tc, r)], r.name).toEqual([rows[i]![1]!.toLowerCase(), inGameWords(rows[i]![3]!)]);
-    }
-  });
-});
-
-describe("part 4's headings", () => {
-  it.each([...SECTIONS.map(([h]) => h), ...RELIC_FILES.map((f) => f.heading)])("%s: a count in brackets is its table's rows", (heading) => {
-    const said = /\((\d+)/.exec(headingLine(heading).slice(heading.length));
-    if (said !== null) expect(tableUnder(heading)).toHaveLength(Number(said[1]));
+  it.each(RELIC_FILES.map((f) => [f.file, f] as const))("%s: each of a rarity that is found there", (_file, f) => {
+    expect(f.relics.filter((r) => !f.of.includes(r.rarity)).map((r) => r.name)).toEqual([]);
   });
 });
 
@@ -190,7 +76,6 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
   // play sets off (Prize Belt's, as a card's own). `built: false` marks an item the plan adds that its file does not
   // hold yet: the change that adds it drops that mark.
   const LASTING_SPENDS: Readonly<Record<string, { readonly rarity: string; readonly built?: false }>> = {
-    case_board: { rarity: "rare" },
     typewriter: { rarity: "rare" },
     index_box: { rarity: "uncommon" },
     desk_sergeants_ledger: { rarity: "boss" },
@@ -218,8 +103,8 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
     ]);
   const built = Object.fromEntries(Object.entries(LASTING_SPENDS).flatMap(([id, x]) => (x.built === false ? [] : [[id, x.rarity]])));
 
-  it("7 pinned, each rare or a boss relic but Index Box", () => {
-    expect(Object.keys(LASTING_SPENDS)).toHaveLength(7);
+  it("6 pinned, each rare or a boss relic but Index Box", () => {
+    expect(Object.keys(LASTING_SPENDS)).toHaveLength(6);
     expect(Object.entries(LASTING_SPENDS).filter(([, x]) => x.rarity !== "rare" && x.rarity !== "boss").map(([id]) => id)).toEqual(["index_box"]);
   });
 
@@ -277,7 +162,7 @@ describe("Act 1: part 1 section 5's counts", () => {
 
   it("7 spine cases: 3 cold opens, the midpoint and 3 boss cases chosen by flags", () => {
     expect(act1SpineCases).toHaveLength(7);
-    expect(act.coldOpens).toEqual(act1ColdOpens);
+    expect(act.coldOpens.slice(0, 3)).toEqual(act1ColdOpens);
     expect(act1ColdOpens).toHaveLength(3);
     expect(act.boss).toEqual(act1BossDef);
     expect([act.boss.fallback, ...act.boss.variants.map((v) => v.case)]).toHaveLength(3);

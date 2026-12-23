@@ -10,6 +10,8 @@ export type Hooks = {
   observation(): Observation;
   setSpeed(s: "normal" | "fast" | "instant"): void;
   settle(): Promise<void>;
+  /** Whether nothing is moving and what stands on the page takes a press. */
+  idle(): boolean;
   /** Resolves once the fonts, the page's images and the stage's art have landed (test-hooks.ts `settled`). */
   settled(): Promise<void>;
   driveTo(view: string, max?: number): Promise<boolean>;

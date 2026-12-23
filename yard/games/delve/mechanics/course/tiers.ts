@@ -26,6 +26,18 @@ export function digAt(t: CourseTuning, tier: Tier): number {
  */
 export const standingTier = (b: { readonly tier: Tier; readonly lift?: number }): Tier => b.tier + (b.lift ?? 0);
 
+/**
+ * The ops that add to every dig while their thing stands: their numbers go by the tier it stands at, tables too, and it
+ * keeps the highest it has fired at (`liftAfter`). Regression (2026-12-22, a fresh player): Shim before Mother Lode
+ * showed it fire at roots-metal, and it counted by its own metal, so the Shim was thrown away.
+ */
+const RIDES_DIGS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["oreAgain", "oreExtra", "digMore"]);
+export const ridesDigs = (d: { readonly ops: readonly CourseOp[] }): boolean => d.ops.some((op) => RIDES_DIGS.has(op.op));
+
+/** The tiers above its metal a thing stands at once it has fired at `tier`: that fire's, or the highest yet for one that adds to every dig. */
+export const liftAfter = (d: { readonly ops: readonly CourseOp[] }, b: { readonly tier: Tier; readonly lift?: number }, tier: Tier): number =>
+  Math.max(tier - b.tier, ridesDigs(d) ? (b.lift ?? 0) : -Infinity);
+
 /** Whether a card at `tier` digs a seam of `metal` (2.9): its tier is no more than `digReach` below the metal. */
 export function reachesSeam(t: CourseTuning, tier: Tier, metal: Tier): boolean {
   return tier >= metal - t.digReach;
@@ -46,8 +58,11 @@ export type Settled<Op> = { readonly [K in keyof Op]: Steps extends Op[K] ? Excl
 
 export const isTable = (v: unknown): v is Steps => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number");
 
-/** `op` as a card of the metal `own` does it: its steps read (the page's lines, client/ops/). */
-export const settled = <Op extends CourseOp>(op: Op, own: Tier): Settled<Op> => Object.fromEntries(Object.entries(op).map(([k, v]) => [k, isTable(v) ? stepsAt(v, own) : v])) as unknown as Settled<Op>;
+/** `op` as a card of the metal `own` does it, fired at `tier`: its steps read (the page's lines, client/ops/). */
+export const settled = <Op extends CourseOp>(op: Op, own: Tier, tier: Tier = own): Settled<Op> => {
+  const by = RIDES_DIGS.has(op.op) ? tier : own;
+  return Object.fromEntries(Object.entries(op).map(([k, v]) => [k, isTable(v) ? stepsAt(v, by) : v])) as unknown as Settled<Op>;
+};
 
 /**
  * Whether an op does nothing at the card's own metal: the count it gives is a step of 0. The Work passes it over, the
@@ -67,9 +82,9 @@ export function idleAt(op: CourseOp, own: Tier): boolean {
 export const LIFT: Steps = [0, 0, 1, 2, 3];
 export const LIFT_NEXT = { op: "tier", at: "next", n: LIFT } as const;
 
-/** A Size at the tier the card fires at: `m` times M and `d` times D, plus `plus` (Mattock 2M+2; Drill the Line; Dig In). */
+/** A Size at the tier the card fires at: `m` times M, to the nearest whole, and `d` times D, plus `plus` (Mattock 2M+2; Burst the Vein 2 at stone; Drill the Line; Dig In). */
 export function sizeAt(t: CourseTuning, size: Size, tier: Tier): number {
-  return size.m * magnitudeAt(t, tier) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
+  return Math.round(size.m * magnitudeAt(t, tier)) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
 }
 
 /** Either kind of number on a card whose own metal is `own`, firing at `tier`: a Size grows with the row's lift, a count does not. */

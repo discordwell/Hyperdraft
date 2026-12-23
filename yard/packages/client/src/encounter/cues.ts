@@ -4,7 +4,7 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardSymbol, CardUid, StepKey } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey } from "@yard/core";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -14,6 +14,8 @@ export type FxRequest =
   | { readonly fx: "leave"; readonly uid: CardUid; readonly to: "discard" | "habits" | "exhausted" | "window" | "unseen" }
   /** A drawn card slides into the hand from the draw pile (face down) or the window. */
   | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
+  /** Somebody takes a card out of the hand, or it comes back from him (core engine/taken.ts). */
+  | { readonly fx: "taken" | "back"; readonly uid: CardUid; readonly by: EnemyUid }
   /** The staged cards lift from the clip and their symbols fly to the lit step. */
   | { readonly fx: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
@@ -31,12 +33,18 @@ export type FxRequest =
    */
   | { readonly fx: "held"; readonly added: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
-  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" };
+  /** `hold`: it stays up this long, ms, where it is words to read. */
+  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  /** A card came into the deck: a dead one is said, by its name. */
+  | { readonly fx: "junk"; readonly card: CardId }
+  /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
+  | { readonly fx: "light"; readonly on: readonly string[] };
 
 const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
 
 export const encounterCues: EventCueTable<FxRequest | null> = {
   cardMoved: (e, d) => {
+    if (e.by !== undefined && (e.to === "taken" || e.to === "hand")) return { fx: e.to === "taken" ? "taken" : "back", uid: e.card, by: e.by };
     if (e.from === "hand" && e.to === "resolving") return { fx: "play", uid: e.card };
     if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
@@ -48,7 +56,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   marked: null,
   mech: null,
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
-  cardGained: null,
+  cardGained: (e) => ({ fx: "junk", card: e.def }),
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
@@ -65,13 +73,21 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   stepWorked: null,
   defeated: null,
   stoodUp: null,
-  triggered: null,
+  keptOut: (e) => (e.card === null ? null : { fx: "pop", target: "[data-region=player-plate]", text: `NO ${e.card.toUpperCase()}`, dir: "up", hold: 1200 }),
+  moved: null,
+  triggered: (e) =>
+    e.by.src === "habit"
+      ? { fx: "light", on: [`[data-region=in-play] [data-card-uid="${e.by.card}"]`, "[data-region=in-play] button"] }
+      : e.by.src === "relic"
+        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"] }
+        : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `BAD HAND +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),
   // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
@@ -95,6 +111,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   relic: null,
   piece: null,
   pieceRefused: null,
+  relicWorn: null,
   day: null,
   leadArrived: null,
   leadGone: null,

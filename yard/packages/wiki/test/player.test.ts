@@ -81,6 +81,12 @@ describe("the player's rules", () => {
     expect(checkPlayerRules(dropped, book).details).toEqual(["rule 74: the bible states 50%, the player's text does not"]);
   });
 
+  // Regression (Harrow's rule 172, 2026-12-23): the player's text said its example shorter, and the check asked for the "Drunk 4" the design's own example ends on.
+  it("may tell another example than the design does", () => {
+    const quoted = { ...book, rules: book.rules.map((r) => (r.n === 74 ? { ...r, text: `${r.text} The page says "Exposed 3: 75% more".` } : r)) };
+    expect(checkPlayerRules(model, quoted).details).toEqual([]);
+  });
+
   it("read figures, not cited rule numbers", () => {
     expect(figures("Exposed (rule 76) takes 50% more, rules 13 and 165 aside, on turn 2.")).toEqual(["50%", "2"]);
   });

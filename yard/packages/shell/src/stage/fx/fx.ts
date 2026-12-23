@@ -113,6 +113,8 @@ export type EffectsOptions = {
   readonly capture?: Capture;
   /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
   readonly level?: () => MotionLevel;
+  /** Where the pointer let a card go, for the one a drop is playing: its flight sets out from there. */
+  readonly letGo?: (uid: number) => Rect | null;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -122,6 +124,7 @@ export class Effects {
   private readonly locate: Locate;
   private readonly capture: Capture;
   private readonly level: () => MotionLevel;
+  private readonly letGo: (uid: number) => Rect | null;
   private items: Item[] = [];
   private replayId = -1;
   private seq = 0;
@@ -136,6 +139,7 @@ export class Effects {
     this.locate = opts.locate ?? domLocate;
     this.capture = opts.capture ?? domCapture;
     this.level = opts.level ?? (() => "light");
+    this.letGo = opts.letGo ?? (() => null);
     this.off = replay.subscribe((d) => this.onCue(d));
   }
 
@@ -240,8 +244,11 @@ export class Effects {
       case "card": {
         if (this.level() === "off") return;
         const at = cardIn(b.uid, b.from);
-        const from = this.locate(at);
-        if (from !== null) {
+        const drawn = this.locate(at);
+        if (drawn !== null) {
+          // One let go over the page flies from under the pointer, at the size it is drawn at, not from the place it left.
+          const held = this.letGo(b.uid);
+          const from = held === null ? drawn : { ...drawn, x: held.x + (held.w - drawn.w) / 2, y: held.y + (held.h - drawn.h) / 2 };
           // Drawn where it starts (played or discarded from the hand): into its place where it goes, else its zone.
           const zone = this.locate(zoneOf(b.to));
           const to = this.locate(cardIn(b.uid, b.to)) ?? (zone === null ? null : landIn(from, zone));
@@ -260,14 +267,15 @@ export class Effects {
       case "heal": {
         // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
         // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
+        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
-        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from: t0, until: t0 + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
+        const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * (this.replay.progress()?.factor ?? 1));
+        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {

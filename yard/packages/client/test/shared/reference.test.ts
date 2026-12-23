@@ -38,11 +38,10 @@ describe("the reference states", () => {
     expect(e.hand.filter((h) => h.refused).map((h) => [h.name, h.playable])).toEqual([["Shot of Rye", false]]);
   });
 
-  it("v2-first-turn: the cold open's first turn, the landlady in the doorway saying the opening line, the picker's tell at the window", () => {
+  it("v2-first-turn: the cold open's first turn, the landlady in the doorway, the picker's tell at the window", () => {
     const e = enc("v2-first-turn");
     expect(e.turn).toBe(1);
     expect(e.stage.people.map((p) => p.who)).toEqual(["landlady"]);
-    expect(e.stage.line?.who).toEqual({ by: "person", person: "landlady" });
     expect(e.scene.tell?.arrivals.map((a) => a.enemy)).toEqual(["ragpicker"]);
     expect(e.beats[0]!.state).toBe("open");
     expect(e.beats[0]!.steps.length).toBe(2);
@@ -74,16 +73,14 @@ describe("the reference states", () => {
     expect(hits(e).some((p) => p.part === "hit" && p.hits > 1)).toBe(true);
     expect(e.enemies.some((x) => x.intent?.parts.some((p) => p.part === "status" && p.on === "you"))).toBe(true);
     expect(hits(e).some((p) => p.part === "hit" && p.byThen.length > 0)).toBe(true);
-    expect(e.ifCleared?.then).toBe("again");
+    // A case ends with its man: the elite down, it closes whatever its last scene still asks.
+    expect(e.ifCleared?.then).toBe("cracked");
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
   });
 
-  // The words table (2026-12-09) cuts the Loft's own question; the plan's arrival line opens all three forms (BUILD-WORDS
-  // C1; built by the words build's fixer, owner-lines.md day 12).
-  it("v2-boss: the Ledger Cage's first turn, the Ragman's arrival, a Debtor in front of him", () => {
+  it("v2-boss: the Ledger Cage's first turn, the Ragman with a Debtor in front of him", () => {
     const e = enc("v2-boss");
     expect(e.turn).toBe(1);
-    expect(e.stage.line?.says).toBe("Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.");
     expect(e.enemies.map((x) => x.enemy)).toEqual(["debtor", "ragman"]);
     expect(e.fightThrough).toBeNull();
   });
@@ -101,10 +98,9 @@ describe("the reference states", () => {
     expect(brings?.unknown).toEqual([]);
   });
 
-  // Tune-summons (2026-12-06): the drain keeps up to 4 rats (was 6).
-  it("v2-cellar: four rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
+  it("v2-cellar: four rats standing beside Haller's friend, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
     const e = enc("v2-cellar");
-    expect(e.enemies.length).toBe(4);
+    expect(e.enemies.map((x) => x.enemy).sort()).toEqual(["goon", ...Array<string>(4).fill("sewer_rat")]);
     expect(e.scene.intent?.nothing).toBe("noEffect");
     expect(e.stage.people.map((p) => p.who)).toEqual(["bridget"]);
   });

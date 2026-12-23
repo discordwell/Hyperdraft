@@ -29,12 +29,15 @@ const NAMED = [
   "harness",
   "packages/lock",
   "packages/tmp",
+  "packages/run",
   "packages/lint",
   "tools/audio",
   "packages/shell",
   "harness/scaffold/client",
   "harness/scaffold/client/test",
   "harness/starter",
+  "harness/ground",
+  "harness/ground/client",
   "packages/shell/test/bench",
 ];
 
@@ -42,7 +45,7 @@ const NAMED = [
 export const typecheckProjects = (): string[] => [...NAMED, ...tsProjects("games")];
 
 /** One project's compile: what it said, printed whole when it ends, so two projects' lines never mix. */
-const compile = (project: string): Promise<{ readonly ok: boolean; readonly said: string }> =>
+export const compile = (project: string): Promise<{ readonly ok: boolean; readonly said: string }> =>
   new Promise((done, fail) => {
     const child = spawn(`${YARD}node_modules/.bin/tsc`, ["-p", project], { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
     let said = "";
