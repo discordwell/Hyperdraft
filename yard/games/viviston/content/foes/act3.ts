@@ -16,7 +16,7 @@ const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) =>
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
   act: 3, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 18, every: 2, graze: 1 },
-  text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it. Burns us for {graze} a turn, even caught.",
+  text: "Shut, it can't be hurt. It opens to strike, and stays open while there's a hand on it. Burns us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }, graze(n.graze)],
   does: GRAZES,
   on: {

@@ -21,7 +21,7 @@ export const boom = foe({
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
   act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 1 },
-  text: "Unless it's caught, everybody else shoots {times:times}. Burns us for {graze} a turn, even caught.",
+  text: "Unless it's caught, everybody else strikes {times:times}. Burns us for {graze} a turn, even caught.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [graze(n.graze)],
   does: GRAZES,
   on: {
@@ -54,7 +54,7 @@ export const cutter = foe({
 /** What gets worse if you leave it? */
 export const kettle = foe({
   act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 6, times: 2, graze: 2 },
-  text: "After every turn that ends with no hand on it, its shot is {times:times} as large. Burns us for {graze} a turn, even caught.",
+  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. Burns us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
   does: GRAZES,
   on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
@@ -106,7 +106,7 @@ function handBack(c: C, f: SeenFoe): void {
 /** What do you do about your own hand? */
 export const pressBoat = foe({
   act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 10, graze: 2 },
-  text: "Takes our strongest hand and fires with its grip as well. Caught, it gives it back. Burns us for {graze} a turn, even caught.",
+  text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back. Burns us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
     return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }, graze(n.graze)];

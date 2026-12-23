@@ -7,7 +7,7 @@ import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
   act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 13, every: 2, graze: 1 },
-  text: "Fires every other turn. Burns us for {graze} a turn, even caught.",
+  text: "Strikes every other turn. Burns us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
     const past = (turn + f.slot) % n.every;
     const wait = past > 0 ? n.every - past : turn === 1 ? n.every : 0;
@@ -32,7 +32,7 @@ export const greaser = foe({
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
   act: 1, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
-  text: "Takes the container, wreck or slug we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it fires.",
+  text: "Takes the container, wreck or missile we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With none in our hands, it strikes.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
     look: (c, f) => {
@@ -79,7 +79,7 @@ export const bumboat = foe({
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
   act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 5, hit: 6, more: 3 },
-  text: "Takes a loose wreck instead of firing. Each one makes its shot {more:hits} larger.",
+  text: "Takes a loose wreck instead of striking. Each one makes its blow {more:hits} larger.",
   plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
   on: {
     look: (c, f) => {
