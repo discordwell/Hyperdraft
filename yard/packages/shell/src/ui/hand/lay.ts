@@ -13,6 +13,8 @@ export type HandSpot = Rect & {
   readonly narrow: boolean;
   /** How much of its width, from its left edge, the next card leaves in sight. */
   readonly inSight: number;
+  /** How wide its card is, where the row's end has it stand narrower for now (row.ts `stays`). */
+  readonly full?: number;
   /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
   /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
