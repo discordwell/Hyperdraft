@@ -280,6 +280,9 @@ function actDef(uid: number, act: Block<DelveEvent>, at: At): EnemyDef | undefin
 
 // ---- the beats -----------------------------------------------------------------------------------------------------
 
+/** How long before the first card is dealt its deck is heard shuffled (ms), where something heavier was heard till then. */
+const SHUFFLES = 120;
+
 /** The block a rock faced as the Work began. */
 const facedBy = (foe: number, at: At): number => courseOf(at.before ?? at.obs)?.foes.find((f) => f.uid === foe)?.at ?? 0;
 
@@ -861,6 +864,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : wrenFalls(cue, at);
     case "triggered":
       return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
+    case "shuffled": {
+      // The deck of a fight with the Great Tor is shuffled as it stands, and the deal follows: it was heard under the hill coming up (2026-12-23).
+      const prev = before(cue)[0];
+      return prev?.e === "arrived" && HEAVES_UP.has(prev.def) && at.level !== "off" ? [{ beat: "sound", sound: "card.shuffle", after: HOLD.rises - SHUFFLES, instead: true }] : [];
+    }
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
