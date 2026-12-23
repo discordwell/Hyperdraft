@@ -376,6 +376,8 @@ export type Rig = {
   walk: Walk | null;
   /** When it leaves the stage (fallen or fled), or null while it stays. */
   leaveAt: number | null;
+  /** Falling, until when its plate stays where it stood (`StageTable.looks` `plateStays`). */
+  plateUntil: number;
   /** Until when it lies where it went over, or is getting up from there: it turns about its feet, and never idles. */
   lowUntil: number;
   /** When one that lies there began to go over, or null for one on its feet. */
@@ -536,6 +538,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     flash: null,
     walk: null,
     leaveAt: null,
+    plateUntil: Number.NEGATIVE_INFINITY,
     hits: 0,
     blows: 0,
     approach: 0,
@@ -2366,6 +2369,7 @@ export class Director {
     for (const [who, at] of this.standing) {
       const r = this.rigs.get(who);
       if (r === undefined) this.standing.delete(who);
+      else if (t < r.plateUntil) continue;
       else if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5) this.standing.set(who, r.slot.final());
       // A hair's shift (the page laid out again) is not a new place.
       else if (Math.abs(r.slot.final() - at) > HAIR_PX * this.scale()) this.standing.delete(who);
@@ -2477,6 +2481,7 @@ export class Director {
       return;
     }
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") {
+      r.plateUntil = t + (r.looks.plateStays ?? 0);
       // Left behind: off the stage's right edge in the pose it was in, as a train runs on past it. A killing blow's
       // knock lands first and holds where it took it, so the slide never stutters back.
       const k = r.took;

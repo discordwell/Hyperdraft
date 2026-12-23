@@ -63,7 +63,7 @@ function stands(o: { readonly bursts?: number; readonly own?: number }): { reado
   return { from: drawn[0]! - hit, to: drawn.at(-1)! - hit, far };
 }
 
-describe("a blow painted as it lands (`bursts`)", () => {
+describe("a picture of the blow as it lands (`bursts`)", () => {
   it("stands from the contact for as long as it says; the way there and home are gone in the rest picture", () => {
     const { from, to, far } = stands({ bursts: 120 });
     expect(from).toBeGreaterThanOrEqual(0);
