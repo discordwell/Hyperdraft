@@ -71,7 +71,7 @@ const set: SpotSet = {
     words(tank, burnt ? P.scrap : P.linen, '9', 4, 184, 107, 58, r, .16);
     rod(tank, iron, [-78, 238, 26], [-78, 252, 26], 36); if (burnt) { box(tank, iron, -110, 290, 20, 10, 74, 66, 0, .4); }
     // The gun: sleeve, barrel, and the brake at the top of it.
-    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 372;
+    const gun = k.part(tank, 14, 236, 20) as Group, B = burnt ? 46 : 34, tall = burnt ? 420 : 316;
     loft(gun, P.shadow, [[-14, 76, 70], [18, 72, 66], [44, 56, 54]], .8, 0, 0, 10);
     rod(gun, burnt ? P.shadow : steel, [0, 20, 0], [0, tall, 0], B, B*.86, 12); rod(gun, iron, [0, 40, 0], [0, 128, 0], B+10, B+9); for (const a of [44, 122, tall*.62]) rod(gun, P.rubbed, [0, a, 0], [0, a+7, 0], B+13-(a>200 ? 9 : 0));
     if (!burnt) { rod(gun, iron, [0, tall-54, 0], [0, tall, 0], 45); for (const a of [-42, -26]) box(gun, P.deep, 0, tall+a, 40, 54, 8, 12); rod(gun, P.rubbed, [0, tall-2, 0], [0, tall+3, 0], 46); }
@@ -87,7 +87,7 @@ const set: SpotSet = {
     }) : [];
 
     // ---- him ----
-    const HIGH = { x: .385, y: .15 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
+    const HIGH = { x: .385, y: .205 }, him = k.pin(HIGH.x, HIGH.y, 1.9) as Group, body = k.part(him) as Group, line = k.part(him);
     const cordTo = (dx: number, dy: number): Pt[] => [[14, -44, 0], [40+dx*.3, -90+dy*.3, 10], [-16+dx*.7, -120+dy*.7, 14], [dx, dy, 0]];
     if (!burnt) { floater(body); cord(line, P.ochre, cordTo(20, -170), 3); }
     else {
@@ -116,7 +116,7 @@ const set: SpotSet = {
 
     let near_ = 0;
     const float = (time: number): void => {
-      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.2*e });
+      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.15*e });
       body.rotation.z = (time === 0 ? .06 : .06+.05*Math.sin(time*.7)); body.position.y = time === 0 ? 0 : 9*Math.sin(time*.9); line.visible = n<.2; line.position.y = body.position.y*.6;
     };
     float(0);
