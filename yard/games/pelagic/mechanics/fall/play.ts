@@ -307,11 +307,12 @@ const TAKEN = "turn.taken.";
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
+  const bottle = keepsakeStatic(es, s, "firsttrick_free") > 0 && s.flags[CAST.trick] === undefined ? 1 : 0;
+  if (bottle > 0) s.flags[CAST.trick] = 1;
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
-  happens(es, s, uid, named, cause, 1 + again + first);
+  happens(es, s, uid, named, cause, 1 + again + first + bottle);
   // Counted once the play is over: one that happens twice is played once.
   const card = cardByUid(es, uid)!;
   if (wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("comeback")) === true) s.flags[`${PLAYED}${uid}`] = (s.flags[`${PLAYED}${uid}`] ?? 0) + 1;
