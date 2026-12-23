@@ -102,7 +102,9 @@ export type ThingDoes =
   /** The next n hits on her miss, until the foes' turn is over (Oiled Silk). */
   | "duck"
   /** Before a blow that goes on, how many hits it has; after it, n damage to whoever stands for each that found its foe fallen (Two Collars, And the One Behind Him). */
-  | "aims" | "goesOn";
+  | "aims" | "goesOn"
+  /** n damage to Loy as he falls out of the shell this card has just broken (Two Collars). */
+  | "goesAfter";
 
 /** Nothing hits her until her next turn; the health the first hit to hurt her took. */
 export type ThingCount = "shut" | "wound";
@@ -178,7 +180,7 @@ const held = (game: Game, run: Pick<RunState, "relics">, of: ThingRule): number 
 const holds = (game: Game, r: RelicId, of: ThingRule): boolean => game.content.relics[r]?.passives.statics.some((s) => s.mod === "mech" && s.id === MOULT && s.of === of) === true;
 
 /** The Might that health lost since the last moult will be worth in the next one, on top of its Shell. */
-const apronMight = (es: EncSim, s: Fought, shed: number, old?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, old) - mightOf(es, s, shed, TUNING.per, old);
+const apronMight = (es: EncSim, s: Fought, shed: number, beside?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, beside) - mightOf(es, s, shed, TUNING.per, beside);
 
 /** The Might of the hard fights won with the cord on. */
 const trophyMight = (es: EncSim): number => (has(es, "broken") ? 0 : (((es.run.mech?.[MOULT] ?? {}) as Carried).trophies ?? 0) * sum(es, "trophy"));
@@ -255,15 +257,15 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (next !== undefined) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid: next.uid }, n, ctx.source.src === "card" && ctx.source.attack);
       }
     },
+    goesAfter: (es, s, n) => void (s.broke !== undefined && dealHit(es, SELF.source, PLAYER, { unit: "enemy", uid: s.broke.foe }, n, false)),
     apron: (_es, s, n) => void (s.things.lost += n),
     apronPays(es, s, _n, ctx) {
-      // The moult has counted itself by now, so a first moult that gives no Might gives none for this either.
-      const might = apronMight(es, { ...s, moults: s.moults - 1 }, s.shedLast, s.oldShed);
+      const might = apronMight(es, s, s.shedLast, s.oldShed);
       s.things.lost = 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     trophies(es, s, _n, ctx) {
-      const might = s.moults === 1 ? trophyMight(es) : 0;
+      const might = s.moults === 1 && s.oldShed > 0 ? trophyMight(es) : 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     broom(es, s, n, ctx) {
@@ -454,7 +456,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
         const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight, if any of the Shell is still on from last turn` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
@@ -551,6 +553,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (of(s).price === 0) n += sum(es, "gaff");
       return n;
     },
+    foeFell(es, s, foe) {
+      inner.foeFell?.(es, s, foe);
+      // A shell broken round Loy is a kill: what is left of the blow finds him as he falls out of it.
+      const { broke } = of(s);
+      if (broke !== undefined && has(es, "couple")) broke.on = true;
+    },
     foeHit(es, s, hit) {
       of(s).things.wall = es.enc.enemies.find((e) => e.uid === hit.foe)?.block ?? 0;
       return inner.foeHit?.(es, s, hit) ?? hit.amount;
@@ -563,6 +571,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (over > 0 && hit.source.src === "card" && has(es, "couple") && es.enc.enemies.find((e) => e.uid === hit.foe)?.hp === 0) {
         const other = es.enc.enemies.find((e) => e.uid !== hit.foe && e.hp > 0);
         if (other !== undefined) pushEffect(es, [{ op: "damage", amount: over, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: other.uid } }, null);
+        else pushEffect(es, [thingDoes("goesAfter", over)], SELF, null);
       }
       const per = sum(es, "rasp");
       if (per === 0 || hit.lost <= 0 || hit.source.src !== "card" || defOf(es.game, es.run, hit.source.card).type !== "attack") return;
@@ -647,6 +656,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const wore = has(es, "cover") ? (carried(es.run.mech?.[MOULT] ?? null).wore ?? 0) : 0;
         const more = Math.max(has(es, "full") ? at.holds - block : 0, wore);
         if (more > 0) addBlock(es, PLAYER, more, SELF.source);
+        if (has(es, "full")) at.idle = Math.max(0, es.enc.player.block - block - wore);
         if (!has(es, "left")) return;
         DOES.hush(es, at, 1, SELF);
         does(es, at, "react", 1);
@@ -676,7 +686,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const at = of(s);
       const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
       const shell = es.enc.player.block;
-      const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 ? trophyMight(es) : 0);
+      const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 && view.old > 0 ? trophyMight(es) : 0);
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
