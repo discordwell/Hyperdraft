@@ -111,3 +111,11 @@ harness: Hand.tsx:607 the question stands 40 px over the row and hides what stan
 harness: Hand.tsx:512 the words of a card stay at 14 px and take the room of its picture (`textLeast={14}`): at 1728 by 934 Beaked Whale and Black Swallower have no picture at all, at 1440 by 800 half the cards have none. Wanted: the game's own least, or a picture that keeps a share of the card. Round it: `draw` in fight.tsx draws the desk's cards without it, as the page did before.
 harness: Hand.tsx:408 with a look of the game's own (`look` a function) a card of no use, tapped to be read, stays read until it is tapped again: a press anywhere else no longer ends it, and the game is not told that it is only read. Wanted: the same press ends it as with the shared look. Round it: `PhoneLook` in client/hand.tsx listens for that press.
 harness: Hand.tsx:526 the row is as long as its cards, not as its `spots`: an empty place kept at its end (the card a fish held over the hand would be) cannot be scrolled to, and the last card lies under it. Wanted: the length of the last spot. Round it: `room` in HandLook, client/hand.tsx.
+
+## Round 3 (2026-12-23)
+- Merged pelagic/screen bbcef63bbe, then c1ae88d0dc. HEAD af205cf567, pushed. Out: `data-refuses` rule, `room`, `[data-hand-key]`, `heldCss`, TAP_WHOLE and the press wrapper round `<Hand>`, PhoneLook's listener, the ring rules, the `[data-cant]` shades (now `HandCard.over`).
+- In: `ringOf`, `heldOver`, `digits={false}`, `picked`.
+- Mended on the way: a press by the edge of a foe's ring opened that foe's page; on a phone a kin's number lay over BACK.
+- harness: DragLayer draw at Hand.tsx:707, a NarrowFace of 60 by 78 with two lines of name pushes its numbers out of its foot (we hide the marks).
+- The dark box with a "♦" by the last card on a phone is `Backs`: the card the held play would draw. Not a fault.
+- Checks at the final commit: /tmp/ck/q3 (local), workers w1/w2 cards whole at d9bfa75c50, w3 suites.

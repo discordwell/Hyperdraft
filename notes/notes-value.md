@@ -347,3 +347,8 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - The lead has the result about the foresight. Branch pelagic/value-foresight (69872464a0) keeps it; on pelagic/value the three commits are reverted and pelagic/screen bec5a90cdd is merged (ce2f004a8b, same tree as screen, not pushed).
 - /tmp/a1/one.sh on w2 (tree value-one = bec5a90cdd, log /tmp/num/one.out, ends "one done"): rows /tmp/one-2h, one-3h, one-2b, one-3b .jsonl; read with value-tools/ksread.py. 12 pairs a keepsake in each. slot.ts now takes keep:a&b for pairs.
 - Next: pairs (keep:a&b) at the same hunts and seeds as one-2h, one-3h; list of what nobody would take, list of locks.
+
+## 06:50 action economy (table 34)
+- tools: value-tools/acts.ts (per card, keepsake and cloud: draws, mana, bodies, strikes, meals, returns, kin Dazzled/gone, off the events), acts.sh, mkways.ts (random decks of the 8 ways, every card in 8+ decks), actsread.py; marks by hand from the texts in /tmp/a1/marks.txt, kmarks.txt.
+- /tmp/a1/then.sh runs on w2, log /tmp/num/one.out: after one-3h: acts-ways (160 decks x2), acts-real3, acts-real2, then one-2b, one-3b.
+- first look (101 fights at 800 steps): a round = 2.1 cards drawn, 1 cast, 0.4 lays, 1.0 inked; 2 mana left, 4 cards left in hand. So mana left over, cards are the scarce act; the ink pays cards, not mana.

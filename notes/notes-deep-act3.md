@@ -31,3 +31,15 @@ Before (by hand): Unfed hand-3.4 seed 11: turn 4, 0 lost (T2 8, T3 72, T4 rest).
 - By hand 04:43: Carrier hand-3.2 s91 won T5 13 lost; Four Ribbons hand-3.4 s61 won T6 11 lost; Frozen Squid hand-3.1 s90 won T6 18 lost; Eleven Arms hand-3.1 s82 won T8 with 5 health left (75 lost): the swarm deck's worst hunt, though the bot wins it with 31 left. If one of these is to be set back first, it is this one.
 - 04:43 The searching bot, seven ordinary hunts, 16 decks by 2 fights each: none of 224 lost. Health lost: Shells 26, Rattails 15, Hagfish 15, Frozen Squid 12, Carrier 11, Wavers 9, Lizardfish 2 (its guards that bite are the bot's strong side; by hand 0 and 27). Shell and Legs is dearer than an ordinary hunt should be (26 by the bot, 17 by the planner, 16 and 23 by hand): if one ordinary hunt goes a step back it is this one (health 84 to about 76). Left as it is, since the lead asked for no change before the next thirty.
 - DONE. Last commit 57dbb94283.
+
+## The mending after the two hand players (hunts-3, 2026-12-23, from 06:24)
+
+- Worktree ~/wt/hunts-3, branch pelagic/hunts-3. No health and no strike changed (the lead's, board 06:09).
+- Rules: `carries` holds the Sponge out before her biggest striker whoever it is, also past Sea Glass (own.ts holdsOut, block.ts "held"); `tall` rises by one a turn (at 2, each 1: 3 on T2, 4 on T3 ...) and reads the strike, not the bare power; `feeds` gives at full health too; `wards` takes nothing off Sting; `buried` hides only outside the hunt's own turn.
+- By hand (planner at the elbow, 80 health): Carrier hand-3.4/701 T5, 11; hand-3.1/702 T4, 9. Long Legs hand-3.1/711 T4, 25; hand-3.2/712 T5, 13. Unfed hand-3.3/721 T7, about 25; hand-3.4/722 T5, 22.
+- Planner, hand-3.1 to 3.4, seeds 500-502, health / turns: Hagfish 19.8/4.9, Isopod 18.5/5.7, Frozen 14.3/4.4, Rattails 9.8/4.2, Lizardfish 3.4/5.2, Wavers 10.2/4.8, Carrier 8.4/3.8, Unfed 29.4/5.1, Long Legs 23.6/4.9, Brisinga 12.9/4.8, Goosebeak 25.8/6.3, Phantom 19.2/5.7. Nobody died.
+- Tried for the lead: Lizardfish strikes +3/+4/+4/+5 (T2 to T5) 17.9; Goosebeak +2/+4/+4/+5 from T3: 47.1 and one death, so it stays as it is: the two hand players had luck with it.
+- Tools: ~/play/hand/d3b/probe.sh (PATCH takes own fields, `hp`, `add` per turn), p and pp for the fights; pictures ~/play/hunts/act3m.
+- Tried too: Lizardfish +2/+2/+2/+3 12.8/5.8 (proposed to the lead); Carrier with 112 health 9.2/4.0, with 105 health and strikes +2/+3/+3/+3 16.1/4.3 (about +1/+2 proposed).
+- Landed e2ad0b0421. My first push was refused and the board said landed for a minute: read the push's answer first.
+- Left: a follower that eats cannot also guard (one order each); guards stand in the order they joined (the orders lane has it now); a young Sperm Whale that sinks for 1 food, not looked into; a few planner lines that end without "won", not looked into. Weakest moment: Long Legs' own strike.
