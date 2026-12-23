@@ -4,7 +4,7 @@ import type { Pic } from "./pictures.ts";
 
 /** The bestiary's figures, by the names the painted ones have (pictures.ts). */
 export const LEAVES: Readonly<Record<string, Pic>> = {
-  "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 897, h: 741, foot: [0.621, 0.999], tall: 0.79 },
+  "cast/fallen": { url: new URL("../pictures/book/cast/fallen.webp", import.meta.url).href, w: 1019, h: 658, foot: [0.5, 0.985], tall: 0.74 },
   "cast/front": { url: new URL("../pictures/book/cast/front.webp", import.meta.url).href, w: 782, h: 792, foot: [0.5, 0.999], tall: 0.921 },
   "cast/stand": { url: new URL("../pictures/book/cast/stand.webp", import.meta.url).href, w: 712, h: 866, foot: [0.42, 0.985], tall: 0.921 },
   "foe/annis/rest": { url: new URL("../pictures/book/foe/annis/rest.webp", import.meta.url).href, w: 576, h: 989, foot: [0.494, 0.999], tall: 1 },
@@ -25,7 +25,9 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/wallfish/rest": { url: new URL("../pictures/book/foe/wallfish/rest.webp", import.meta.url).href, w: 1607, h: 828, foot: [0.58, 0.999], tall: 1 },
   "foe/watchman/rest": { url: new URL("../pictures/book/foe/watchman/rest.webp", import.meta.url).href, w: 1235, h: 817, foot: [0.515, 0.999], tall: 1 },
   "hero/crush": { url: new URL("../pictures/book/hero/crush.webp", import.meta.url).href, w: 1015, h: 683, foot: [0.5, 0.975], tall: 0.826, order: new URL("../pictures/book/hero/crush.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/crush.pen.webp", import.meta.url).href },
+  "hero/guard": { url: new URL("../pictures/book/hero/guard.webp", import.meta.url).href, w: 734, h: 861, foot: [0.5, 0.985], tall: 0.972, order: new URL("../pictures/book/hero/guard.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/guard.pen.webp", import.meta.url).href },
+  "hero/hurt": { url: new URL("../pictures/book/hero/hurt.webp", import.meta.url).href, w: 820, h: 884, foot: [0.5, 0.985], tall: 1.028, order: new URL("../pictures/book/hero/hurt.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/hurt.pen.webp", import.meta.url).href },
   "hero/idle": { url: new URL("../pictures/book/hero/idle.webp", import.meta.url).href, w: 782, h: 860, foot: [0.5, 0.985], tall: 1, order: new URL("../pictures/book/hero/idle.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/idle.pen.webp", import.meta.url).href, arm: [{ url: new URL("../pictures/book/hero/idle.arm.webp", import.meta.url).href, pin: [0.271, 0.209], tip: [0.477, 0.693], share: 1 }, { url: new URL("../pictures/book/hero/idle.cap.webp", import.meta.url).href, pin: [0.298, 0.205], share: 0.18 }] },
   "hero/jab": { url: new URL("../pictures/book/hero/jab.webp", import.meta.url).href, w: 794, h: 878, foot: [0.41, 0.985], tall: 1.021, order: new URL("../pictures/book/hero/jab.order.webp", import.meta.url).href, pen: new URL("../pictures/book/hero/jab.pen.webp", import.meta.url).href },
-  "hero/soft": { url: new URL("../pictures/book/hero/soft.webp", import.meta.url).href, w: 572, h: 842, foot: [0.53, 0.985], tall: 0.88, pen: new URL("../pictures/book/hero/soft.pen.webp", import.meta.url).href },
+  "hero/soft": { url: new URL("../pictures/book/hero/soft.webp", import.meta.url).href, w: 610, h: 881, foot: [0.53, 0.985], tall: 0.88, pen: new URL("../pictures/book/hero/soft.pen.webp", import.meta.url).href },
 };

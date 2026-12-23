@@ -25,8 +25,8 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
-import { beastOf } from "./beasts.ts";
 import { reachOf, tallOf } from "./outline.ts";
+import { risesOf } from "./reach.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { CAST_AT } from "./told.ts";
 
@@ -110,8 +110,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
   const most = Math.min(210, p.feet - PHONE.bar - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
   const sized = row.map((e) => {
-    const hangs = beastOf(e.enemy).hangs;
-    const height = Math.min(hangs === undefined ? most : most / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = Math.min(most / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // Each has its slot, no narrower than its plate reads at; what it reaches past that is behind its neighbour, never pressed as it.
@@ -127,7 +126,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     placed.set(e.uid, {
       id: `e${e.uid}`, feet: { x: Math.round(feet), y: p.feet }, height: Math.round(height), before, behind,
       plate: { x: Math.round(left), y: p.feet + 3, w: Math.round(plate), h: PLATE_H },
-      intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(PHONE.bar + INTENT_H + 2, p.feet - height - 6)) },
+      intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(PHONE.bar + INTENT_H + 2, p.feet - height * risesOf(e.enemy) - 6)) },
     });
     x += slot + gap;
   });

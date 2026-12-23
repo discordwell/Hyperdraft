@@ -640,7 +640,7 @@ export class Company {
     const from = this.sample(a, t);
     const v = to === null ? undefined : this.actors.get(to);
     let far = 0;
-    const claw = this.tipOf(a, blow), shape = this.meets(a, blow);
+    const claw = this.tipOf(a, blow), shape = this.bent(a, blow.poses[1], blow.hit);
     if (v !== undefined && blow.step > 0) {
       const mine = (claw === null ? this.front(a, this.picture(a, blow.poses[1])) : claw.far * this.size(a)) + (shape.reach ?? 0) * a.tall * 0.8 + (shape.lean ?? 0) * a.tall * blow.at * 0.8;
       const it = this.target(v, t);
@@ -673,10 +673,10 @@ export class Company {
       if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
     }
   }
-  /** What her body does as a blow lands: a pose the book has painted leans and reaches already. */
-  private meets(a: Actor, b: Blow): Bent {
-    if (!BOOK || a.kind !== "hero" || PICTURES[`hero/${this.soft ? "soft-" : ""}${b.poses[1]}`] === undefined || b.poses[1] === "idle") return b.hit;
-    return Object.fromEntries(Object.entries(b.hit).map(([k, v]) => [k, k === "sx" || k === "sy" ? 1 + (v - 1) * PAINTED : k === "y" || k === "x" ? v : v * PAINTED]));
+  /** What her body does in a pose: one the book has painted leans and reaches already. */
+  private bent(a: Actor, pose: string, to: Bent): Bent {
+    if (!BOOK || a.kind !== "hero" || pose === "idle" || PICTURES[`hero/${this.soft ? "soft-" : ""}${pose}`] === undefined) return to;
+    return Object.fromEntries(Object.entries(to).map(([k, v]) => [k, k === "sx" || k === "sy" ? 1 + (v - 1) * PAINTED : k === "y" || k === "x" ? v : v * PAINTED]));
   }
   /** What a blow at somebody meets, and how far it stands out before its feet: her cast, while it stands before her. */
   private target(v: Actor, t: number): { readonly x: number; readonly front: number } {
@@ -916,7 +916,7 @@ export class Company {
   /** What a blow does to a body: struck stiff while both stand locked, then thrown back and swinging home. */
   private knocked(a: Actor, k: Knock, t: number, s: Shape): void {
     if (t < k.t || this.still) return;
-    const hurt: Bent = a.kind === "hero" ? (this.soft ? { x: -0.2, rot: -0.12, bend: 0.12, sy: 0.93 } : { x: -0.13, rot: -0.09, bend: -0.06, sy: 0.96 }) : a.beast!.hurt;
+    const hurt: Bent = a.kind === "hero" ? this.bent(a, a.put?.pose ?? "idle", this.soft ? { x: -0.2, rot: -0.12, bend: 0.12, sy: 0.93 } : { x: -0.13, rot: -0.09, bend: -0.06, sy: 0.96 }) : a.beast!.hurt;
     const heavy = a.kind === "hero" ? (this.soft ? 1.2 : 0.85) : a.beast!.heavy;
     const power = Math.min(1.35, k.force * (0.5 + heavy)) * (k.held ? 0.5 : 1);
     const fresh = t - k.t;
@@ -1012,7 +1012,7 @@ export class Company {
 
   /** A blow, from the drawing back to home. */
   private striking(a: Actor, d: Extract<Doing, { is: "blow" }>, t: number, rest: Shape): Sample {
-    const b = d.blow, u = t - d.t, land = lead(b);
+    const b = d.blow, u = t - d.t, land = lead(b), drawn = this.bent(a, b.poses[0], b.draw);
     const last = d.hits.length === 0 ? 0 : d.hits[d.hits.length - 1]! - d.t;
     const end = Math.max(land, last) + (last > land ? Math.min(b.stop, 60) : b.stop) + b.stay;
     if (this.still) return { pose: u < end ? b.poses[1] : a.pose, s: rest, gx: 0, gy: 0, smear: 0 };
@@ -1020,14 +1020,14 @@ export class Company {
     const top = b.wind + b.wait;
     if (u < top || (d.quiet && u < land)) {
       const k = part(u, 0, b.wind), held = part(u, b.wind, top);
-      const draw = mix(d.from.s, { ...REST, ...b.draw, y: (b.draw.y ?? 0) + rest.y, breath: rest.breath }, b.wind > 200 ? ease.over(k) : ease.out(k));
-      add(draw, b.draw, 0.08 * held);
+      const draw = mix(d.from.s, { ...REST, ...drawn, y: (b.draw.y ?? 0) + rest.y, breath: rest.breath }, b.wind > 200 ? ease.over(k) : ease.out(k));
+      add(draw, drawn, 0.08 * held);
       if (b.wait > 100) draw.shake += 0.003 + 0.004 * held;
       const go = ease.both(part(u, b.wind * 0.12, b.wind * 0.95));
       return { pose: k > 0.3 || b.wind < 60 ? b.poses[0] : d.from.pose, s: draw, gx: d.from.gx * (1 - k) + to * stride * go, gy: a.tall * 0.02 * Math.abs(Math.sin(go * Math.PI * 2)) * (stride > 0 ? 1 : 0), smear: 0 };
     }
-    const from = { ...REST, ...b.draw, y: (b.draw.y ?? 0) + rest.y };
-    const hit = { ...REST, ...this.meets(a, b), y: (b.hit.y ?? 0) + rest.y };
+    const from = { ...REST, ...drawn, y: (b.draw.y ?? 0) + rest.y };
+    const hit = { ...REST, ...this.bent(a, b.poses[1], b.hit), y: (b.hit.y ?? 0) + rest.y };
     hit.rot += 0.9 * d.dip;
     hit.sy *= 1 - 0.35 * d.dip;
     if (u < land && b.taps !== undefined) {

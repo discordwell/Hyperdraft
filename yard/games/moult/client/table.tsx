@@ -16,11 +16,9 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
-import { beastOf } from "./stage/beasts.ts";
-import { standIn, tallOf } from "./stage/outline.ts";
-import { PICTURES } from "./stage/pictures.ts";
+import { tallOf } from "./stage/outline.ts";
 import { CAST_AT, grown } from "./stage/told.ts";
-import { reachOf } from "./stage/reach.ts";
+import { reachOf, risesOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
@@ -104,9 +102,6 @@ export function standing(enc: EncounterView, v: View["encounter"] | null): reado
 }
 
 type Foe = { readonly uid: number; readonly enemy: string };
-/** How far a foe's picture goes up over its feet, for its height: a claw held up goes higher than its head. */
-const risesOf = (foe: string): number => ((p) => Math.max(1, p.tall * p.foot[1]))(((pic) => PICTURES[pic] ?? standIn(pic))(`foe/${foe.replaceAll("_", "-")}/rest`));
-/** The foes a fight began with, by its case: each keeps its place when another falls. */
 /** Who was there as the fight began, in their order. */
 export const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
 /**
@@ -145,8 +140,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const row = least(all) <= room ? all : alive;
   const top = ground - win.y - UNDER.top;
   const sized = row.map((e) => {
-    const hangs = beastOf(e.enemy).hangs;
-    const height = Math.min(hangs === undefined ? top / risesOf(e.enemy) : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = Math.min(top / risesOf(e.enemy), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
@@ -163,7 +157,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot], beastOf(e.enemy).hangs === undefined ? risesOf(e.enemy) : 1));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy)));
     x += slot + GAP;
   });
   return {
