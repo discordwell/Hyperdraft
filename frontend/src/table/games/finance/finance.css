@@ -313,7 +313,7 @@ button.fi-pin { cursor: pointer; }
 /* A block pointed out by a finger: the same two buttons as ever. */
 .fi-controls[data-end=hold] :is(.t-end:not([data-quiet]), .t-undo[data-back]) { padding: calc(20 * var(--u)) calc(10 * var(--u)); background: var(--gold); color: var(--ink-dark); text-shadow: none; box-shadow: 0 3px 10px rgb(8 20 20 / .5); }
 .fi-controls[data-end=hold] .t-undo[data-back] { background: var(--cream); }
-.fi-toll, .fi-force { position: absolute; z-index: 33; right: calc(75 * var(--u)); cursor: pointer; transform: translateX(50%); }
+.fi-toll, .fi-force { position: absolute; z-index: 33; right: calc(75 * var(--u)); pointer-events: none; transform: translateX(50%); }
 .fi-toll { bottom: calc(44 * var(--u)); --slip: calc(74 * var(--u)); }
 .fi-toll .fi-slip { aspect-ratio: 1.32; }
 .fi-toll .fi-slip b { font-size: calc(28 * var(--u)); }
