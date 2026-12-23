@@ -16,6 +16,8 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
+import { trophyId } from "../content/keys.ts";
+import { COMMENTARY } from "../mechanics/cage/ops/show.ts";
 import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
@@ -35,7 +37,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
+      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Chills. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
     {
@@ -93,12 +95,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How do I bring the count of my deck down?", "Can I undo the bag check?", "How do I get under the free cards?"],
     },
   ],
-  "t:jittery": [
+  "t:more-fright": [
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it, so Jittery, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
-      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does Jittery work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
+      a: "Each time counts as a card you aim at it, so what it takes more when aimed at, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
+      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
   "t:cage": [
@@ -247,8 +249,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it. A card that stays a turn joins your next five.`,
-      also: ["Which cards give Hype?", "How do I build Hype?", "What does it mean that a card stays a turn?"],
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],
   "t:cell": [
@@ -285,7 +287,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out in a burst is Cornered. It hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
+      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],
@@ -357,4 +359,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       [{ id: `${id.replace(/^beast_/, "").replaceAll("_", "-")}-comes`, q: `When can I be offered ${name}?`, a: `${name} is offered ${from}.`, also: [`Where do I get ${name}?`, `Why do I never see ${name}?`] }],
     ]),
   ),
+  // 2026-12-23: left its words for its page.
+  [`r:${trophyId("commentary")}`]: [
+    {
+      id: "commentary-loud",
+      q: `Why did a card that gives Hype draw nothing with ${COMMENTARY.name}?`,
+      a: `It was a quiet card. The Loud that ${COMMENTARY.name} adds frightens things, but it draws nothing.`,
+      also: [`Does the Loud from ${COMMENTARY.name} draw a card?`],
+    },
+  ],
 };

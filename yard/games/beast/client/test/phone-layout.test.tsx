@@ -25,7 +25,7 @@ import { sizeOf } from "../table.tsx";
 import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, ENDS_W, END_ROW, LINE, MARK_W, READ_FACE_MOST, TAB_IN, bandHolds, captionHolds, endRow, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
+import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
 import { capsW } from "../names.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
@@ -59,7 +59,7 @@ const TOP = topTier(played);
 const CARDS = Object.values(played.content.cards);
 /** Every card's name as a hand says it, made better ("+") where it can be, longest first: the hand's worst. */
 const NAMES = [...new Set(CARDS.flatMap((c) => [c.name, `${c.name}+`]))].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
-/** Every card's words at every tier, by its name made better: what a band or a sheet says. */
+/** Every card's words at every tier, by its name made better: what the card picked and its sheet say. */
 const FACES = CARDS.flatMap((c) => Array.from({ length: TOP + 1 }, (_, tier) => ({ name: `${c.name}+`, text: cardTextAt({ game: played, combat: null }, c, tier) })));
 /** The longest, for the numbers the tests print. */
 const LONGEST = FACES.reduce((a, b) => (b.text.length > a.text.length ? b : a));
@@ -352,12 +352,17 @@ describe("the fight on a phone", () => {
     for (const beat of FIGHT_LINES.values()) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
   });
 
-  it("holds every card's whole words, made better or not, in the read band at 12 px at the least, and on the sheet's cards at 13", () => {
+  // As asked (2026-12-23): the card picked says its words once, on its face over his side, at 13 px at the least at 844 by 390.
+  it("holds every card's whole words, made better or not, on the card picked, at 13 px where the phone is as tall as most, at 12 on any and at 11 in the shell's boxes shorter than that, and on the sheet's cards at 13", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
+      const taken = heldFace(l), least = s.h >= 390 ? HELD_PX : s.h >= PHONE_NARROW.h ? RULES_LEAST : RULES_LEAST - 1;
+      expect(taken.y >= BAR_H || s.h < 390, `${at(s)}: the card picked keeps off the corners`).toBe(true);
+      expect(taken.x + taken.w, `${at(s)}: the card picked keeps off the cage`).toBeLessThanOrEqual(l.phone.cageColumn.x);
       for (const f of FACES) {
-        for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
+        const [name, text] = [wrap(f.name, 13, taken.w - 16, "display"), wrap(f.text, least, taken.w - 16)];
+        expect(name.fits && text.fits && name.lines * 16 + text.lines * lineH(least) + 14 <= taken.h, `${at(s)}: the card picked, ${taken.w} by ${taken.h}, ${f.name}: ${f.text}`).toBe(true);
       }
       // On the sheet both cards say their words themselves (2026-12-23), large: their name, the mark over a picture at its lowest, and the words.
       for (const act of [false, true])
@@ -368,6 +373,12 @@ describe("the fight on a phone", () => {
           for (const f of FACES) {
             const [name, text] = [wrap(f.name, 14, face.w - 16, "display"), wrap(f.text, RULES_LEAST + 1, face.w - 16)];
             expect(name.fits && text.fits && name.lines * 17 + 30 + text.lines * lineH(RULES_LEAST + 1) + 20 <= face.h, `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).toBe(true);
+          }
+          // Beside them, in a fight, what the card does now or why it can't be played.
+          const note = sheetNote(phoneCardSheet({ x: 0, y: top, w: s.w, h: s.h - top }, act, true, true));
+          for (const said of ["It came up, so you can play no more cards this turn.", "The door is 12 bars short, so three of them walk straight out."]) {
+            const lines = wrap(said, 13, note.w);
+            expect(lines.fits && lines.lines * lineH(13) <= note.h, `${at(s)}: the sheet's note, ${Math.round(note.w)} by ${Math.round(note.h)}`).toBe(true);
           }
         }
       const sheet = phoneCardSheet(box, true);
@@ -443,8 +454,8 @@ describe("the pages between fights on a phone", () => {
       // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
       for (const cards of [1, 2, 3, 4, 5]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1 });
-        // The Doorman's rule on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
-        for (const bag of ["The Doorman, your last fight, lets 25 cards in free. Each one over makes every hit of his 1 harder. 10 → 11 of 25 free", "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
+        // The bag's longest figures (bag.tsx, 2026-12-22).
+        keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag: "28 cards, 25 free. Doorman's hits +3 → +4" }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);

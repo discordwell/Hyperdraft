@@ -9,7 +9,7 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ChartProps, Spots } from "../road/chart.tsx";
-import { Arrives, SWEEP_MS, Sailed, beaconOf, course, lightSaid, onFrom, sentence, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
+import { Ahead, Arrives, SWEEP_MS, Sailed, beaconOf, course, lightSaid, onFrom, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
 import { useSail } from "../road/sail.ts";
 import { PipMark } from "../road/mark.tsx";
 import { Mark, Painted } from "../road/place.tsx";
@@ -18,6 +18,7 @@ import { chartArt } from "../road/skin/chart.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { MARKS, markOf } from "../road/skin/marks.ts";
 import { berthOf } from "../berth.ts";
+import { Token } from "../token.tsx";
 import { paceOf } from "../pace.ts";
 import { pressOf, topOf } from "../table.tsx";
 import { useTurning } from "../turning.ts";
@@ -228,9 +229,9 @@ function Light({ road, lantern, map, ahead, act }: ChartProps & { readonly ahead
   const dark = map.stops.some((s) => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind));
   const said = lightSaid({ lit: lantern.lit, act, road, dark, all: road.row >= map.stops.at(-1)!.row - 1 });
   return (
-    <div className="ph-light">
-      {road.omens.map((o) => <span key={o}>{sentence(o)}</span>)}
-      {said !== null && <span data-region="light" data-lit={lantern.lit > 0 ? "" : undefined}>{said}</span>}
+    <div className="ph-light tokens">
+      <Ahead road={road} size={17} />
+      {said !== null && <Token said={said} size={17} lit={lantern.lit > 0} region="light" />}
     </div>
   );
 }

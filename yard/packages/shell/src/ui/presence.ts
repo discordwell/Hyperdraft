@@ -77,8 +77,8 @@ export function carryParts(away: ReadonlyMap<FigureId, Away>, page: ParentNode =
   carried.clear();
   for (const [who, how] of away)
     for (const part of page.querySelectorAll<HTMLElement>(PARTS.map((of) => attrIs(of, who)).join(","))) {
-      // One inside another goes with that.
-      if (part.parentElement?.closest(PART) != null) continue;
+      // One inside another goes with that; one in the run's bar stands there, wherever its figure goes.
+      if (part.parentElement?.closest(PART) != null || part.closest('[data-region="run-bar"]') !== null) continue;
       const way = (before === null ? was.get(part) : undefined) ?? wayOf(part, before?.get(part), how);
       carried.set(part, way);
       part.style.translate = `${way.x * how.left}px ${way.y * how.left}px`;

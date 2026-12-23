@@ -1090,7 +1090,7 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too: its feet, in the scene's px; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): { readonly x: number; readonly y: number } | null };
 
 /** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
 export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
@@ -1127,6 +1127,12 @@ export type StageProps = {
   readonly under?: boolean;
   /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
   readonly clears?: boolean;
+  /**
+   * The fight was under way when the run was taken up again: who is in it stands there as the stage begins, and nobody
+   * walks in. Regression (filmed 2026-12-23): on CONTINUE in the middle of a turn everybody came in anew, one of them
+   * straight through another. Asked once, as the stage is made.
+   */
+  readonly stands?: () => boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
@@ -1158,6 +1164,11 @@ export type CardFace = {
    * A "\n" in it sets its number on a line of its own, for a narrow face. "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
    */
   readonly first?: string;
+  /**
+   * All it says, for a game whose face draws a part of it apart from its words (the points of a trick, over its picture):
+   * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
+   */
+  readonly said?: string;
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1856,7 +1867,8 @@ type At = readonly [x: number, y: number];
  * `hand` among a game's hooks, for a page that no selector reaches (a canvas, a window of its own): what a hand does next
  * for `key`, a press or a drag, in the page's pixels, asked again after each until the run moves. Null: there is no way by hand.
  */
-export type HandHook = (key: ActionKey) => { readonly press: At } | { readonly drag: readonly [from: At, to: At] } | null;
+export type HandHook = (key: ActionKey) => HandMove | null | Promise<HandMove | null>;
+export type HandMove = { readonly press: At } | { readonly drag: readonly [from: At, to: At] };
 
 /** The game's own `window.__yard.game` hooks, made once the page's store exists. */
 export type GameHooks<G extends GameShape> = (api: { readonly send: Send<G>; model(): ModelOf<G> | null; obs(): ObsOf<G> | null }) => Readonly<Record<string, unknown>>;
@@ -2046,6 +2058,8 @@ export type SortParts<G extends GameShape = GameShape> = {
    * under them, so they wait for the next hand). Absent, the shell's (ui/sort.ts `sortLine`).
    */
   line?(choice: SortChoice, obs: ObsOf<G> | null): string;
+  /** What the pointer reads on that line, for a game whose line names the choice alone. */
+  lineTip?(choice: SortChoice, obs: ObsOf<G> | null): string;
 };
 
 /** What the guide reads to know a step's moment and whether it is done (`TutorialStep`). */

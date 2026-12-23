@@ -20,7 +20,7 @@ import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
-import { swallowReleaseClick } from "../ui/click.ts";
+import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
@@ -228,6 +228,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        stands={() => store.takenUp()}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -260,6 +261,9 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
     opener.current = document.activeElement as HTMLElement | null;
   }, []);
   useEffect(() => () => focusQuietly(opener.current), []);
+  // The second of two quick presses on what opened a drawer, or a game's own page of settings, falls on its close mark or
+  // beside it, and does not shut it again (seen by finger, 2026-12-23: the menu's button tapped twice opened nothing).
+  useOpenedByPress();
   const Own = store.game.views.settings;
   if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
@@ -590,7 +594,7 @@ export function App() {
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} drawnAt={(who) => store.stageApi?.drawnAt?.(who) ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (

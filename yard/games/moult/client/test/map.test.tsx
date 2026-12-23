@@ -35,7 +35,7 @@ it("no road is drawn over a stop it does not lead to, nor across another", () =>
 
 const chart = (map: ReturnType<typeof mapOf>, relics: readonly string[]): string => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Chart, { map, act: 1, relics: relics as never, open: {}, room: ROOM })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Chart, { map, act: 1, difficulty: "hard", relics: relics as never, open: {}, room: ROOM })));
 };
 it("at rest nothing beside the map keeps the words of a relic away from it", () => {
   const page = chart(mapOf(1), []);

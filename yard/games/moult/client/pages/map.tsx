@@ -7,7 +7,7 @@
 
 import type { CSSProperties, PointerEvent, RefObject } from "react";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
+import type { Difficulty, MapStopView, MapView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
@@ -56,6 +56,7 @@ const marked = new Map<string, readonly string[]>();
 export type ChartProps = {
   readonly map: MapView;
   readonly act: number;
+  readonly difficulty: Difficulty;
   readonly relics: Parameters<typeof promised>[1]["relics"];
   /** The legal key that goes to each stop; none on a map that is only looked at. */
   readonly open: Readonly<Record<string, ActionKey>>;
@@ -88,7 +89,7 @@ function useGrowing(sign: string, first: boolean, under: boolean): boolean {
   return growing;
 }
 
-export function Chart({ map, act, relics, open, room, to = null, live = false }: ChartProps) {
+export function Chart({ map, act, difficulty, relics, open, room, to = null, live = false }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
   const growing = useGrowing(sign, live !== false && map.at === null, live === "under");
@@ -150,7 +151,7 @@ export function Chart({ map, act, relics, open, room, to = null, live = false }:
     <div className="m-map" data-region="map" data-on={fieldIn(act)} data-form={phone ? "phone" : "desk"} data-grows={growing ? "" : undefined} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px`, ["--ground" as string]: GROUND[act]!.colour, ["--haze" as string]: GROUND[act]!.haze }} onPointerDown={(e) => { by.current = e.pointerType; if (e.pointerType !== "mouse") point(e); }} onPointerMove={mouse(point)} onPointerLeave={mouse(() => setOver(null))}>
       <Ground act={act} {...rectOf(room)} u={u} lying={phone} />
       <land.Roads roads={roads} u={phone ? 0.62 : u} w={room.w} h={room.h} lying={phone} />
-      <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
+      <Boss stop={last} at={spots.get(last.id)!} act={act} difficulty={difficulty} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
         <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} next={map.next.includes(s.id)} climb={map.next.includes(s.id) ? climbTo(game, { relics }, map, s.id) : 0} up={s.row / map.rows} quiet={lit.has(s.id) ? quiet(s.id) : 0} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), now, (ways.on.get(s.id) ?? []).map(wordOf))} beside={aside} spared={over !== null && column === null && lit.has(s.id)} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} />
       ))}
@@ -271,12 +272,12 @@ function Stop({ stop: s, relics, word, at, actionKey, next, climb, up, quiet, he
 }
 
 /** The boss in the crown of the tree, on gold; and his name. One the book has no picture of yet stands there in ink. */
-function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
+function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly difficulty: Difficulty; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
   const store = useStore();
   const { stop: s, open, act } = props;
   const name = s.name ?? "Boss";
   const foe = foeOf(Object.values(game.content.cases).find((c) => c.name === s.name && c.act === act)), first = foe?.traits?.[0];
-  const pays = act === 3 ? "The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
+  const pays = act === 3 ? "The last fight of the run." : `The last of this act. Win, and ${game.content.economy.bossHealMissing[props.difficulty] === 10000 ? "all the health you have lost" : "three quarters of the health you have lost"} comes back, and you take one of three relics.`;
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
   useEffect(() => { if (id !== undefined) fetchRoad(act, id); }, [act, id]);
@@ -319,7 +320,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
     <Page {...props} region="run">
       {map !== undefined && isIn && (
         <div style={{ display: intro ? "none" : "contents" }}>
-          <Chart key={o!.run.act} map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />
+          <Chart key={o!.run.act} map={map} act={o!.run.act} difficulty={o!.run.difficulty} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} to={to} live={under ? "under" : true} />
         </div>
       )}
     </Page>
@@ -333,5 +334,5 @@ export function MapSheet(props: Props) {
   const room = roomFor(props.box), whole = wholeOf(props.box).size.h;
   // What the sheet's own head leaves it.
   const h = whole - (onPhone(props.box) ? 54 : 76);
-  return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
+  return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} difficulty={o.run.difficulty} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
 }

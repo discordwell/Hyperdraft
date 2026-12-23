@@ -91,17 +91,22 @@ describe("the first fight's words in a wide window", () => {
 });
 
 describe("a trophy in the Shop's machine", () => {
-  // As a hatch of six holds it at 1728 by 934.
-  const [w, h] = [177, 254];
-  it("says every word of every trophy it sells at a size that is read, under a picture", () => {
-    for (const r of Object.values(game.content.relics)) {
-      if (r.rarity === "boss") continue;
-      const t = { name: r.name, text: relicText({ game, combat: null }, r) };
-      const s = trophyFace(t, w, h, READ);
-      expect(Math.min(s.name, s.text), t.name).toBeGreaterThanOrEqual(READ);
-      // The face's lines as it draws them, and its margins.
-      const tall = wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + wrap(t.text, s.text, w - 20).lines * s.text * 1.3;
-      expect(tall, `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
+  const sold = Object.values(game.content.relics).filter((r) => r.rarity !== "boss").map((r) => ({ name: r.name, text: relicText({ game, combat: null }, r) }));
+  /** The face's lines as it draws them. */
+  const tall = (t: (typeof sold)[number], w: number, s: ReturnType<typeof trophyFace>): number =>
+    wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * 1.3);
+
+  it("says every word of every trophy it sells at a size that is read, under a picture, at 1728 by 934", () => {
+    for (const t of sold) {
+      const s = trophyFace(t, 177, 254, READ);
+      expect(Math.min(s.name, s.text ?? 0), t.name).toBeGreaterThanOrEqual(READ);
     }
+  });
+
+  // Regression (seen 2026-12-23): at 1024 by 768 the words of all, and at 1366 by 768 of two in three, were taller than
+  // the face, and the name lay over them.
+  it.each([[1024, 768, 105, 151], [1366, 768, 141, 203], [1440, 900, 160, 230], [1728, 934, 177, 254]])("lays no name over its words at %i by %i", (_w, _h, w, h) => {
+    // What its margins and the gaps between its three parts leave.
+    for (const t of sold) expect(tall(t, w, trophyFace(t, w, h, READ)), `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
   });
 });

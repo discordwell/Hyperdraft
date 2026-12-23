@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { bareFrom, cardPicture } from "../pictured.tsx";
+import { CSS, bareFrom, cardPicture } from "../pictured.tsx";
 import { keyOf } from "../skin/acts.ts";
 import { faceAcross, liesIn, pictureOf } from "../skin/pictures.ts";
 import { ACROSS, BY_FOOT, BY_TOP, SHOTS, shotOf } from "../skin/shots.ts";
@@ -39,15 +39,11 @@ describe("the cards' pictures", () => {
 
   // Regression (a phone's hand, 2026-12-23): its windows are lower than the pictures, and Duck's face was under his marks.
   it("shows the end of a picture where its one thing stands, in a window that is too low for all of it", () => {
-    const at = (card: string): string => {
-      const window = document.createElement("span"), picture = document.createElement("img");
-      window.className = "card-window";
-      picture.dataset["art"] = pictureOf(card);
-      window.append(picture);
-      document.body.append(window);
-      const place = getComputedStyle(picture).getPropertyValue("object-position");
-      window.remove();
-      return place;
+    // The style as it is written, since no page stands here: the last rule that names the card's picture, else the one for all.
+    const at = (card: string): string | undefined => {
+      const rules = CSS.split("}").filter((rule) => rule.includes("object-position"));
+      const own = rules.filter((rule) => rule.includes(`img[data-art="${pictureOf(card)}"]`)).at(-1);
+      return /object-position: ([^;]+);/.exec(own ?? rules[0]!)?.[1];
     };
     const three = ["beast_duck", "beast_surprise", "beast_selfie"];
     expect(three.map(at)).toEqual(["50% 100%", "50% 0%", "50% 38%"]);

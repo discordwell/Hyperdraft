@@ -214,9 +214,19 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(cards(take(paid, (a) => a.t === "skipCard"))).toBe(cards(paid));
     },
   },
+  "commentary-loud": {
+    says: "fact",
+    shows: "Reaction Shot, quiet, frightens the moth 2 by the trophy's Loud and draws nothing. Hype Man, loud by itself, frightens it 5 more and draws one.",
+    plays: [
+      {
+        setup: { ...TENANT([card("Shot", "reaction_shot"), card("Man", "hype_man"), ...DUCKS(8)]), relics: [trophyId("commentary")] },
+        script: [play("Shot"), now(...thing(0, { fright: 2 }), { check: "hand", is: ["Man", "Duck1", "Duck2", "Duck3"] }), play("Man"), now(...thing(0, { fright: 7 }), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Duck4"] })],
+      },
+    ],
+  },
   "hits-count": {
     says: "fact",
-    shows: "Over Your Shoulder on a Jittery Thing in the Wall lands its Jittery twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
+    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
     plays: [
       {
         setup: fight(pieceCaseId({ key: "padded" }), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
@@ -269,7 +279,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "ran-in-alone": {
     says: "fact",
-    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Air Horn's 3 on every loose thing three times does, and Cold Spot's Creeped Out does on the turns after. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
+    shows: "A moth, and no card aimed at it: Go Viral's Loud 4 twice runs it in, Air Horn's 3 on every loose thing three times does, and Cold Spot's Chills do on the turns after. Short of its nerve it stays loose. Of three moths, two that nobody has frightened go in behind the one that runs.",
     plays: [
       { setup: TENANT([...some(2, "Viral", "go_viral"), ...some(3, "Duck", "duck")]), script: [play("Viral1"), now(...thing(0, { fright: 4, inCage: false })), play("Viral2"), now(...thing(0, { fright: 8, inCage: true }))] },
       { setup: TENANT([...some(3, "Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Horn1"), play("Horn2"), now(...thing(0, { fright: 6, inCage: false })), play("Horn3"), now(...thing(0, { fright: 9, inCage: true }))] },
@@ -380,7 +390,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "loud-who": {
     says: "fact",
-    shows: "Surprise! aimed at one thing lands its Loud 1 on all four, the caged one among them. Under the Bed, aimed and quiet, reaches its own thing alone (Duck comes first, so that its Creeped Out waits for the next turn).",
+    shows: "Surprise! aimed at one thing lands its Loud 1 on all four, the caged one among them. Under the Bed, aimed and quiet, reaches its own thing alone (Duck comes first, so that its Chills wait for the next turn).",
     plays: [
       {
         setup: LAB([...some(3, "Surprise", "surprise"), card("Bed", "under_bed"), card("Duck", "duck")]),

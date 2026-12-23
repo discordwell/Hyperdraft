@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { Asks, Settable } from "../src/ui/card/Card.tsx";
 import { Card, levelOf, shareFace } from "../src/ui/card/Card.tsx";
+import { wordsOf } from "../src/ui/card/faces.ts";
 import { render, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 1, title: "Beam", first: "Hit 9", text: "every foe.\nDraw a card.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
@@ -24,6 +25,13 @@ describe("a face of words", () => {
   it("marks the number that is new against what it was, and no other word", () => {
     const html = drawn({ ...face, was: { first: "Hit 6", text: "every foe.\nDraw a card.", cost: 1 } });
     expect([...html.matchAll(/<mark[^>]*>(.*?)<\/mark>/g)].map((m) => plain(m[1]!))).toEqual(["9"]);
+  });
+});
+
+describe("what a card says, held", () => {
+  it("is all of it as one text, and the game's own whole words where its face draws a part of them apart", () => {
+    expect(wordsOf(face)).toBe("Hit 9 every foe.\nDraw a card.");
+    expect(wordsOf({ text: "Gain 3 Block.", said: "+4. Gain 3 Block." })).toBe("+4. Gain 3 Block.");
   });
 });
 

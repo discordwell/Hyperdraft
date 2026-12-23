@@ -156,8 +156,8 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 /** Whether a mark says how a thing pairs off in the cage (A Cell for Two). */
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `titles`: what the chips of its cards' own marks are then titled. `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -301,9 +301,9 @@ export type BeastObs = Observation & {
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
- * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
+ * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -384,6 +384,8 @@ export type Local = {
 export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
+  /** What it paid has been counted on the page, and has rung out (views.tsx `usePurseWaits`): the act's music comes back (audio.ts `hush`; 2026-12-23). */
+  readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
 };
@@ -478,6 +480,8 @@ export type Msg =
   | { readonly t: "lit" }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
+  /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
+  | { readonly t: "counted" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -714,7 +718,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "box",
+  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "gone", "box",
   // the dress (LN17, LN24, LN25): an eye and a count, a thumbs-up, a bell, the play triangle
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
@@ -733,7 +737,7 @@ export const GLYPHS = [
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
   "mark", "aimed",
   // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
-  "hit", "cut", "call", "lost", "unread",
+  "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
@@ -754,7 +758,7 @@ export const GLYPHS = [
   "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
   // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
   // book; Act 3's last stop, the front gate, where what he walked past waits
-  "raised", "videos", "book", "gate",
+  "raised", "lowered", "videos", "book", "gate",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -771,10 +775,10 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   follows: "runs",
   shutsDoor: "shut",
   walksOut: "burst",
-  noBars: "block",
+  noBars: "noBars",
   stepsOut: "burst",
   letOut: "burst",
-  walksIn: "push",
+  walksIn: "into",
   rams: "hit",
   cuts: "hit",
   sits: "lost",
@@ -789,10 +793,10 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   pulled: "burst",
   takes: "net",
   givesBack: "draw",
-  burns: "cell",
+  burns: "burst",
   eatsInside: "quiet",
   eatsOutside: "quiet",
-  stepsIn: "block",
+  stepsIn: "aimed",
   tomorrow: "waits",
   swells: "push",
   copies: "push",
@@ -801,13 +805,13 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   caught: "scare",
   sinks: "hiding",
   ticks: "exact",
-  blots: "cut",
+  blots: "exact",
   fills: "exact",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",
-  halves: "cut",
-  leaves: "discard",
+  halves: "lowered",
+  leaves: "raised",
   winds: "winds",
   windsLong: "winds",
 };

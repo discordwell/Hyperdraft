@@ -123,6 +123,24 @@ describe("a canvas the browser took and gave back empty", () => {
     }
   });
 
+  it("hangs up the name a scene says, in an act's hall and in a room of its own, and takes it down with the scene's word", () => {
+    for (const place of ["bg/cells/deep_cells", "bg/cells/brass_lift"]) {
+      made = [];
+      const world = makeWorld(place, false), up = (): boolean => {
+        const sign = made.find((m) => m.done.some((x) => x.startsWith("fillText O-5")));
+        let seen = false;
+        if (sign !== undefined) world.root.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).map?.image === sign.canvas) seen = true; });
+        return seen;
+      };
+      world.animate(1, {}, {});
+      const before = up();
+      world.animate(2, {}, { sign: "O-5" });
+      const named = up();
+      world.animate(3, {}, {});
+      expect([before, named, up()], place).toEqual([false, true, false]);
+    }
+  });
+
   it("has a thing's lettering and its screen on it again, at the latest as the stage is next drawn, however still", () => {
     let seen = 0;
     for (const key of ["hero", ...new Set(Object.keys(game.content.enemies).map((e) => look.figureArt(e)))]) {

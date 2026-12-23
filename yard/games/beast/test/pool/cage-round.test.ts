@@ -353,10 +353,10 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
 
     it("counts the room, the cells, the push and the guests", () => {
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each past your five (15 now). Quiet.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each extra card drawn (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the cage pushes, +3 (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as Block (9 now). Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("Gain it as Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("Gain it as Block (9 now). Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });
@@ -366,7 +366,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
     it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
-      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each Special Guest (9 now).");
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each such thing (9 now).");
       expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });

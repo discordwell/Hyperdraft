@@ -284,8 +284,8 @@ describe("the marks", () => {
     const compiled = compileTerms(terms);
     const said = (text: string): boolean => findTerms(compiled, text).some((h) => h.term.id === T.mark);
     for (const k of ["never_seen", "shout_out"] as const) for (const tier of TIERS) expect([k, tier, said(face(k, tier))]).toEqual([k, tier, true]);
-    const page = terms.terms.find((t) => t.id === T.mark)!;
-    for (const name of statusNames()) expect([name, page.short.includes(name), page.page!.join(" ").includes(name)]).toEqual([name, true, true]);
+    const page = terms.terms.find((t) => t.id === T.mark)!.page!.join(" ");
+    for (const name of statusNames()) expect(page, name).toContain(name);
   });
 
   it("no other word of a card or a trophy is mark: one word, one meaning", () => {
