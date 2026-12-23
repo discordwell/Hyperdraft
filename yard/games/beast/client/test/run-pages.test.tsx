@@ -42,6 +42,7 @@ import {
   SitePlan,
   TALLY_MOST,
   blockFit,
+  LOCKED_UP,
   cellTip,
   corridorWidths,
   corridorsOf,
@@ -417,7 +418,8 @@ describe("the run on the Site's plan", () => {
     const { min, max } = goldBounds(game.content.economy.gold.elite);
     expect(min).toBeLessThan(max);
     for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money on top of what your cage pays`);
-    for (const s of ahead("fight")) expect(s.says).toBe("win a card");
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): a plain fight said "a card" alone, and its cells pay too.
+    for (const s of ahead("fight")) expect(s.says).toBe("win a card on top of what your cage pays");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
     // better"), each said once, with "or" between.
@@ -429,6 +431,7 @@ describe("the run on the Site's plan", () => {
     }
     // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
     expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
+    expect(plan.stops.find((s) => s.kind === LAST_STOP)!.says).toMatch(/^the last fight of the act; win .* prize money on top of what your cage pays$/);
     expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 
@@ -712,6 +715,35 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(roomLine({ ...o.run.map!.stops.find((x) => x.id === o.run.map!.at)!, been: "taken" }, "")).toContain("Done.");
   });
 
+  // Regression (a fresh player, 2026-12-23): the choice, and then the "+21" of his sleep, each took a row over the plan, so
+  // every room moved down and up again, and a click where one had just been fell on nothing.
+  it("keeps the plan and every room on it where they are while the choice, then what he healed, stand on it, then neither", () => {
+    const state = bare(PAGES.get("choice")!);
+    const m = modelOf(obsOf(state));
+    const slept = step(gameForRun(game, state.run), state, state.screen.screen === "board" ? m.legal.find((l) => l.key === choiceParts(m).things.find((t) => t.what === "rest")!.k)!.action : { t: "endTurn" } as never);
+    expect(slept.ok).toBe(true);
+    const next = bare((slept as { state: GameState }).state);
+    const on = next.screen.screen === "board" ? next : bare(PAGES.get("board")!);
+    const placed = (tag: string): string => [...tag.matchAll(/(?:^|[;"])(left|top|width|height):([^;"]+)/g)].map((x) => `${x[1]} ${x[2]}`).sort().join(" ");
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const) {
+      const at = (x: GameState, more: Partial<Model>): string => {
+        const html = renderView(x, viewsOf(null).run as never, { ...modelOf(obsOf(x)), ...more }, w, h);
+        const over = html.indexOf("data-over-plan"), sheet = html.indexOf('data-region="map"');
+        expect(over < 0 || over > sheet, "said on the sheet, not over it").toBe(true);
+        return [/<div data-region="map"[^>]*>/.exec(html)![0], ...[...html.matchAll(/<[^>]*data-stop="([^"]*)"[^>]*>/g)].map((t) => t[0])].map(placed).join("\n");
+      };
+      const heal = { heal: 21, by: "rest" as const };
+      const still = at(on, {});
+      expect(still.split("\n").length).toBeGreaterThan(10);
+      expect(at(on, { rest: heal }), `${w}x${h}: healed`).toBe(still);
+      if (on === next) expect(at(state, {}), `${w}x${h}: choosing`).toBe(still);
+      // A scene over the page takes the cards beside the sheet away and not their room.
+      const told = { ...on, run: { ...on.run, map: { ...on.run.map!, scenes: PAGES.get("board")!.run.map!.scenes } } } as GameState;
+      expect(at(told, {}), `${w}x${h}: told`).toBe(still);
+    }
+    expect(renderPage(state)).toMatch(/data-over-plan[\s\S]*data-region="choice"/);
+  });
+
   it("opens Ruth's page with BACK while no card is made better, and BACK goes back to the choice", () => {
     const state = PAGES.get("study")!;
     const o = obsOf(state);
@@ -941,7 +973,9 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
   it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
     expect(plain.title).toBe("Hall Moth and Office Chair");
-    expect(plain.line).toBe("Locked up 4 days. You chalk a day on its door for each row of the plan you climb.");
+    expect(plain.line).toBe("Locked up 4 days. You chalk one on its door for each row of the plan you climb: they are your record of how long it has been in.");
+    // Regression (a fresh player on Hard, 2026-12-22, shot 0050): a new cell's 0 said how days are chalked, and not what for.
+    for (const t of [plain, hundred, cellTip({ ...BLOCK[0]!, days: 0 }), LOCKED_UP]) expect(t.line).toMatch(/your record/);
     for (const t of [plain, hundred]) expect(t.line).not.toMatch(/changes? nothing|no purpose|does nothing|for the video/i);
     expect(hundred.line).toMatch(/^Locked up 103 days\. A Hundred Days chalked a hundred on its door/);
     // No word of the workshop: a day is said as a day, never as a count, a tally or a row number.

@@ -95,7 +95,7 @@ export const POOL = {
   behindstones: { name: "Stand Behind the Stones", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["guardRise"], for: ["cairn"], decided: "guardRise(cairn, M, base 1): Guard M x (1 + rise(c))." },
   counting: { name: "Counting Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["countLaid"], feeds: "cairn", for: ["cairn"], decided: "countLaid(every fourth, 2 times at stone); feeds cairn (the cards round, 2026-12-22)." },
   readstones: { name: "Read the Stones", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tier", "tierPer", "tier"], for: ["cairn"], decided: "tier(right, 1), tierPer(next, cairn, 1) (A6 r1, LN749: every card to its right a tier first). 2026-12-22: and tier(next, LIFT)." },
-  fold: { name: "Raise the Fold", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["foldMend"], wall: true, spike: "counts", seed: true, for: ["mason"], decided: "as built: foldMend(front, wall, from 2), wall(2M, M), rings; every Fold standing counts (cap 5, P-roads); its numbers stay until its decks are measured (LN140); a first-morning seed." },
+  fold: { name: "Raise the Fold", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["foldMend"], wall: true, spike: "counts", seed: true, for: ["mason"], decided: "as built: foldMend(front, wall, from 2), wall(2M, M), rings; a card laid to the left of a wall mends it, to the right has it hit (2026-12-23); every Fold standing counts (cap 5, P-roads); its numbers stay until its decks are measured (LN140); a first-morning seed." },
   turf: { name: "Turf Wall", part: "P-mason", arch: "mason", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["strikeOff"], feeds: "wall", wall: true, fields: ["fall"], for: ["mason"], decided: "wall(M, M); at no health it lies flat, keeps its block and stands again at its next fire (S16 fall \"flat\"); strikeOff: a card beside it that hits has it hit for its health and lose half; feeds wall." },
   hurdle: { name: "Gate Hurdle", part: "P-mason", arch: "mason", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["strikeOff"], feeds: "wall", wall: true, fields: ["bites"], for: ["mason"], decided: "wall(M+2, M); a foe whose hit it takes is Blinded 1 (S16 bites); strikeOff, as Turf Wall; feeds wall." },
   rampart: { name: "Rampart", part: "P-mason", arch: "mason", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["guards"], for: ["mason"], decided: "wall(3M, M); Wren gains Guard equal to each of its mends (S16 guards; LN141 reads it); feeds wall." },
@@ -398,7 +398,7 @@ export const RUN_POOL = {
   offers: {
     normal: { common: 5500, uncommon: 3700, rare: 800 },
     elite: { common: 3000, uncommon: 5000, rare: 2000 },
-    eliteRelicOffer: 1,
+    eliteRelicOffer: 2,
     bossRaresOnly: true,
     rarePity: { start: 0, perCommon: 100 },
     upgradedOfferByAct: [0, 2500, 5000],
