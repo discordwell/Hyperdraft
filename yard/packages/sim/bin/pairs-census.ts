@@ -327,7 +327,8 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
       const fast = who === "quick" ? (dear ? true : undefined) : dear ? "thin" : true;
       return { things, board, who, ...(fast === undefined ? {} : { fast }), ...(board.long > 1 ? { let: 0.25 } : {}) };
     }));
-  // Those that stood out: on the two boards and a third, by two players; then the better half on more shuffles of the three.
+  // Those that stood out: on the two boards and a third, by two players; then the better half on another shuffle of the three
+  // and, for a win at once, at every foe of the first two acts.
   const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
   const three = [...screens.map((x) => x.board), ...(third === undefined ? [] : [third])];
   const shuffled = (b: Board, k: number): Board => ({ ...b, seed: seedOf(k), turns: 12, dealt: true });
@@ -335,7 +336,8 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const at2 = three.flatMap((b, i) => (i < screens.length ? [20, 21] : [20]).map((k) => shuffled(b, k)));
   const goes: readonly Go[] = [
     { long: at2, real: at2.map(atReal) },
-    { long: three.map((b) => shuffled(b, 30)), real: three.flatMap((b) => [30, 31, 32, 33].map((k) => atReal(shuffled(b, k)))) },
+    // The three are slow deaths; what wins at once does so against the ordinary foes of two acts first.
+    { long: three.map((b) => shuffled(b, 30)), real: first.flatMap((c) => (["start", ...usualAt(c.act).slice(0, 1)] as const).map((base, k): Board => ({ case: c.id, act: c.act, base, seed: seedOf(31 + k), health: healthIn(c.act), ...real, dealt: true }))) },
   ];
   const unitOf = (pair: readonly string[], go: number): Unit => ({ pair, jobs: [...longJobs(pair, goes[go]!.long, QUICKER), ...longJobs(pair, goes[go]!.real, QUICKER)] });
   /** What the fights of the first go, or of both, showed. */
