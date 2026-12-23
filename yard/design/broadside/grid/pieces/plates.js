@@ -2,14 +2,14 @@
 // Nothing here is told what she does: it sees where her hull is and how it moves, so it is the same for a run ahead, a swing, and whatever a toy thinks of next. She does not feel any of it.
 // While she lies still they lie against her, and that costs nothing but their picture; now and then one more gives way under her weight.
 import * as T from 'three'
-import { LIT_F, LIT_V } from '../organ/look.js'
+import { LIT_F, LIT_V, U } from '../organ/look.js'
 import { clamp, lerp, rnd, smooth } from './hulls.js'
 import { slab } from './ridges.js'
 import { RING } from '../her/ring.js'
 
-const HOLDS = 52 // units from her side to where the ice bears her
-const LAND = 24, STAYS = 9, FREEZES = 14 // units from her side beyond which a plate is no longer hers; seconds it still floats there; seconds until what she has opened is ice again
-let G = 7.6, MOST = 820, shapes = [], group, light, all = [], broken = new Map(), was = null, clock = 0, last = -99, next = 6, still = false, water = null, roams = false, count = 0, press = null
+const HOLDS = 92 // units from her side to where the ice bears her
+const LAND = 30, STAYS = 9, FREEZES = 14 // units from her side beyond which a plate is no longer hers; seconds it still floats there; seconds until what she has opened is ice again
+let G = 5.2, MOST = 1400, shapes = [], group, light, all = [], broken = new Map(), was = null, clock = 0, last = -99, next = 6, still = false, water = null, roams = false, still1 = false, fog = null, count = 0, press = null
 
 const ice = () => new T.ShaderMaterial({ lights: true, toneMapped: false, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), uFloor: { value: 0 }, uSun: { value: new T.Vector3(0, 1, 0) }, uWarm: { value: 1 }, uCast: { value: 1 } },
   vertexShader: `attribute vec3 aT; varying vec3 vN, vO, vP, vL, vT; ${LIT_V} void main(){ vT = aT; vL = normal; vO = position; vN = normalize(mat3(instanceMatrix)*normal); vec4 worldPosition = instanceMatrix*vec4(position, 1.0); vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
@@ -25,9 +25,23 @@ const ice = () => new T.ShaderMaterial({ lights: true, toneMapped: false, unifor
       vec3 c = al*(vec3(1.0, 0.86, 0.74)*2.3*nl*sun + vec3(0.62, 0.80, 1.18)*(0.62 + 0.38*N.y) + vec3(1.0, 0.72, 0.42)*(vT.y*uWarm*1.5 + vT.z*3.0)*(0.55 + 0.45*N.y)); c += vec3(0.04, 0.09, 0.15)*(1.0 - was)*pow(1.0 - max(dot(N, E), 0.0), 2.0);
       c = 1.0 - exp(-c*1.55); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }` })
 
+/** The frost smoke that stands on open water in such cold: a low bank of it all round her foot, thinner outwards. It goes with the wind and she comes out of the top of it, so one sees how high she stands. d: how far from her side */
+function smoke() {
+  const N = 72, R = [-3, 9, 26, 58], P = [], I = []; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a); for (const r of R) { let k = 0; for (let m = 0, w = 128; m < 9; m++, w /= 2) if (beside((k + w) * cx, (k + w) * cz) < r) k += w; P.push(k * cx, r, k * cz) } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < R.length - 1; j++) { const a = i * R.length + j, b = (i + 1) % N * R.length + j; I.push(a, a + 1, b + 1, a, b + 1, b) }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I)
+  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { uSoft: U.uSoft, uT: { value: 0 }, uHigh: { value: 0 }, uWarm: { value: 1 } }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide, vertexShader: 'varying float vD; varying vec3 vW; uniform float uHigh; void main(){ vD = position.y; vec4 w = modelMatrix*vec4(position.x, 0.0, position.z, 1.0); w.y = uHigh; vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `varying float vD; varying vec3 vW; uniform sampler2D uSoft; uniform float uT, uWarm; void main(){ vec2 p = vW.xz + vec2(0.62, 0.30)*uT; float n = texture2D(uSoft, p/330.0).r*0.50 + texture2D(uSoft, (p + vec2(0.5, -0.2)*uT)/120.0 + 0.4).g*0.32 + texture2D(uSoft, (p*vec2(1.0, 1.7) + vec2(1.1, 0.7)*uT)/47.0).r*0.18, a = smoothstep(0.26, 0.66, n)*smoothstep(-3.0, 5.0, vD)*pow(smoothstep(58.0, 4.0, vD), 1.1)*0.72; if(a < 0.004) discard; gl_FragColor = vec4(mix(vec3(0.47, 0.56, 0.72), vec3(0.92, 0.80, 0.70), exp(-max(vD, 0.0)/9.0)*0.6*uWarm), a); }` })); m.renderOrder = 1.2; m.frustumCulled = false; return m
+}
+/** the small stuff, of which there is most: five corners, a top and an edge, and nothing under it */
+function crumb() {
+  const P = [], N = [], c = Array.from({ length: 5 }, (_, i) => { const w = (i + 0.8 * rnd(i, 7)) / 5 * Math.PI * 2, r = 0.72 + 0.4 * rnd(i, 9); return [Math.cos(w) * r, Math.sin(w) * r] }), put = (l, n) => { for (const p of l) { P.push(...p); N.push(...n) } }
+  for (let i = 0; i < 5; i++) { const [a, b] = [c[i], c[(i + 1) % 5]], q = Math.hypot(b[1] - a[1], a[0] - b[0]), n = [(b[1] - a[1]) / q, 0.1, (a[0] - b[0]) / q], A = [a[0], 0.2, a[1]], B = [b[0], 0.2, b[1]], A1 = [a[0], -0.25, a[1]], B1 = [b[0], -0.25, b[1]]; put([[0, 0.2, 0], B, A], [0, 1, 0]); put([A, B, B1, A, B1, A1], n) }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g
+}
 export function begin(scene, { phone = false, calm = false, sun } = {}) {
-  still = calm; G = phone ? 12 : 7.6; MOST = phone ? 280 : 820; light = sun; const m = ice(); group = new T.Group() /* off the board a group is not in the picture: cards.js, wall.js */
-  shapes = [5, 19, 41].map((s) => { const o = new T.InstancedMesh(slab(s), m, MOST), t = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); o.geometry.setAttribute('aT', t); o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.told = t; o.count = 0; o.frustumCulled = o.castShadow = false; o.receiveShadow = true; o.renderOrder = -5; group.add(o); return o }); scene.add(group); clear()
+  still = calm; still1 = phone; G = phone ? 9.5 : 5.2; MOST = phone ? 340 : 1400; light = sun; const m = ice(); group = new T.Group() /* off the board a group is not in the picture: cards.js, wall.js */
+  shapes = [5, 19, 41].map((s, i) => { const o = new T.InstancedMesh(i < 2 ? slab(s) : crumb(), m, MOST), t = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); o.geometry.setAttribute('aT', t); o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.told = t; o.count = 0; o.frustumCulled = o.castShadow = false; o.receiveShadow = true; o.renderOrder = -5; group.add(o); return o }); scene.add(group); fog = phone ? null : smoke(); if (fog) group.add(fog); clear()
 }
 /** a new board. travels: her lane grows behind her and stays open */
 export function clear(travels = false) { all = []; broken = new Map(); was = water = press = null; roams = travels; last = -99; draw() }
@@ -44,8 +58,8 @@ const wet = (x, z) => !!water?.cells.some(([a, b]) => Math.abs(x - a) < water.S 
 
 /** how: 'lies' was there before the fight, 'met' her hull has just come to it, 'rises' comes up where she has been, 'gives' breaks under her weight while she lies still */
 function plate(x, z, how, late = 0, big = 1) {
-  if (all.length >= MOST) return; const r = (n) => chance(x, z, n), s = G * (0.36 + 0.40 * r(1) ** 1.6) * big
-  const p = { x, z, vx: 0, vz: 0, s, k: Math.floor(r(2) * 3), tone: r(3), turn: r(4) * 6.28, spin: 0, lay: r(5), high: r(6), way: r(7) < 0.72 ? 1 : -1, load: 0, work: 0, nx: 1, nz: 0, how, t0: clock + late, under: r(8) < 0.42 ? 5 + 26 * r(9) : 1e9, dives: null, far: 0, warm: 0, lit: 0 }
+  if (all.length >= MOST) return; const r = (n) => chance(x, z, n), of = r(1), size = big > 1 || of > 0.95 ? 2 : of > (still1 ? 0.30 : 0.72) ? 1 : 0, s = (size === 2 ? 6.5 + 6.5 * r(16) : size ? 2.7 + 2.6 * r(16) : 1.1 + 1.3 * r(16)) * (still1 && !size ? 2 : 1) * Math.sqrt(big)
+  const p = { x, z, vx: 0, vz: 0, s, k: size ? Math.floor(r(2) * 2) : 2, tone: r(3), turn: r(4) * 6.28, spin: 0, lay: r(5), high: r(6), way: r(7) < 0.72 ? 1 : -1, load: 0, work: 0, nx: 1, nz: 0, how, t0: clock + late, under: r(8) < 0.42 ? 5 + 26 * r(9) : 1e9, dives: null, far: 0, warm: 0, lit: 0 }
   if (how === 'lies') p.load = r(10) ** 1.5 * 0.8; all.push(p); return p
 }
 /** every place on the ice near her, on a net that lies still */
@@ -54,14 +68,14 @@ function* near(at, reach) { const c = Math.cos(at.a), n = Math.sin(at.a), w = (1
 /** where she lies when a fight begins, or is put: what she broke on her way here lies round her */
 function fresh(at) {
   all = []; broken = new Map(); was = at
-  for (const [k, x, z, u, v] of near(at, 16)) { const d = beside(u, v); if (d < 4) broken.set(k, { t: clock, in: d < -4 }); if (d > -5 && d < 13 && chance(x, z, 13) < (d < 5 ? 0.80 : 0.34) && !wet(x, z)) { lean(plate(x, z, 'lies'), u, v, Math.cos(at.a), Math.sin(at.a)) } }
+  for (const [k, x, z, u, v] of near(at, 16)) { const d = beside(u, v); if (d < 4) broken.set(k, { t: clock, in: d < -4 }); if (d > 0 && d < 24 && chance(x, z, 13) < (d < 11 ? 0.86 : 0.40) && !wet(x, z)) { lean(plate(x, z, 'lies'), u, v, Math.cos(at.a), Math.sin(at.a)) } }
 }
 /** she has moved: what does her hull come to, and what has it left */
 function goes(at) {
   for (const [k, x, z, u, v] of near(at, 12)) {
     const b = broken.get(k), d = beside(u, v)
     if (b) { if (d < -4) { b.in = true; b.t = clock } else if (b.in && d > 6) { b.in = false; b.t = clock; if (chance(x, z, 14 + (clock | 0)) < 0.34) plate(x, z, 'rises', 2.6 * chance(x, z, 15), 1.15) } else if (roams || clock - b.t < FREEZES) continue; else broken.delete(k); continue }
-    if (d > 2 + 9 * chance(x, z, 16)) continue; broken.set(k, { t: clock, in: d < -4 }); if (!wet(x, z)) plate(x, z, 'met')
+    if (d > 6 + 9 * chance(x, z, 16)) continue; broken.set(k, { t: clock, in: d < -4 }); if (!wet(x, z)) plate(x, z, 'met')
   }
 }
 /** A whole side: she leans away from it, and the ice under her other flank takes it. side: 1 when starboard has fired, -1 port; k: how much of a whole side it is; wait: seconds until the first gun */
@@ -76,7 +90,7 @@ const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Q1 = new
 export function frame(seconds, { she, floor = 0, feel }) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; group.visible = !!she; if (!she) return
   const at = { x: she.position.x, z: she.position.z, a: -she.rotation.y }, by = was ? Math.atan2(Math.sin(at.a - was.a), Math.cos(at.a - was.a)) : 9, far = was ? Math.hypot(at.x - was.x, at.z - was.z) : 999, moved = far > 1e-3 || Math.abs(by) > 1e-5
-  const u = shapes[0].material.uniforms; u.uFloor.value = floor; if (light) u.uSun.value.copy(light.position).sub(light.target.position).normalize(); u.uWarm.value = she.house ? 0.5 * (she.house[0] + she.house[1]) : 1
+  const u = shapes[0].material.uniforms; u.uFloor.value = floor; if (light) u.uSun.value.copy(light.position).sub(light.target.position).normalize(); u.uWarm.value = she.house ? 0.5 * (she.house[0] + she.house[1]) : 1; if (fog) { const v = fog.material.uniforms; fog.position.set(at.x, 0, at.z); fog.rotation.y = -at.a; v.uT.value = still ? 40 : clock + 40; v.uHigh.value = floor + 7; v.uWarm.value = u.uWarm.value }
   if (still || far > 60 || Math.abs(by) > 0.5) { if (moved || !was) { fresh(at); settle(at, 9, 0, 0, 0); draw(floor) } was = at; return }
   if (moved) { goes(at); last = Math.max(last, clock) }
   const w = press ? clock - press.t0 : 99, more = w > 0 && w < 16 ? 74 * press.k * smooth(0, 2.6, w) * (1 - smooth(6, 16, w)) : 0; RING.uPress.value.set(HOLDS + (press?.side < 0 ? more : 0), HOLDS + (press?.side > 0 ? more : 0)); if (w >= 16) press = null; else last = Math.max(last, clock - 14)
@@ -86,7 +100,7 @@ export function frame(seconds, { she, floor = 0, feel }) {
 /** beside her a plate has carried her long enough, and takes its neighbours with it */
 function gives(at) {
   const i = clock * 10 | 0, u = -150 + 290 * rnd(i, 5), side = rnd(i, 6) < 0.8 ? 1 : -1, c = Math.cos(at.a), n = Math.sin(at.a); last = Math.max(last, clock - 14)
-  for (const [du, dd, late, big] of [[0, 0, 0, 2.1], [G * 1.3, 4, 0.8, 1.3], [-G * 1.2, 7, 1.3, 1.1]]) { const d = 8 + 9 * rnd(i, 7) + dd; let v = side * 58; for (let m = 0; m < 6; m++) v += side * (d - beside(u + du, v)); lean(plate(at.x + (u + du) * c - v * n, at.z + (u + du) * n + v * c, 'gives', late, big), u + du, v, c, n) }
+  for (const [du, dd, late, big] of [[0, 0, 0, 2.1], [11, 4, 0.8, 1.3], [-10, 7, 1.3, 1.1]]) { const d = 8 + 9 * rnd(i, 7) + dd; let v = side * 58; for (let m = 0; m < 6; m++) v += side * (d - beside(u + du, v)); lean(plate(at.x + (u + du) * c - v * n, at.z + (u + du) * n + v * c, 'gives', late, big), u + du, v, c, n) }
 }
 /** it goes down on the side where she is */
 const lean = (p, u, v, c, n) => { if (!p) return; const [, a, b] = out(u, v); p.nx = a * c - b * n; p.nz = a * n + b * c }
@@ -94,7 +108,7 @@ const lean = (p, u, v, c, n) => { if (!p) return; const [, a, b] = out(u, v); p.
 function settle(at, dt, dx, dz, by, feel) {
   const c = Math.cos(at.a), n = Math.sin(at.a), slow = Math.exp(-dt * 1.3), rest = Math.exp(-dt * 0.16)
   for (const p of all) {
-    if (clock < p.t0) continue; const X = p.x - at.x, Z = p.z - at.z, [d, a, b] = out(X * c + Z * n, -X * n + Z * c), nx = a * c - b * n, nz = a * n + b * c, on = p.load * p.lay ** 1.3, C = -5 + 0.35 * p.s + 21 * on
+    if (clock < p.t0) continue; const X = p.x - at.x, Z = p.z - at.z, [d, a, b] = out(X * c + Z * n, -X * n + Z * c), nx = a * c - b * n, nz = a * n + b * c, on = p.load * p.lay ** 1.3, C = 3 + (p.s > 6 ? 0.95 : 0.35) * p.s + 21 * on
     if (p.blown && clock > p.blown) { p.blown = 0; const f = 16 + 60 * p.tone ** 2; p.vx = nx * f; p.vz = nz * f; p.load *= 0.3; p.spin += (p.high - 0.5) * 0.5; p.how = 'blown' }
     if (p.how !== 'gives' && d < C && p.dives === null) {
       const by1 = C - d, hx = dx - Z * by, hz = dz + X * by; p.x += nx * by1 + 0.30 * hx; p.z += nz * by1 + 0.30 * hz; p.work += by1; const turn = Math.min(1, by1 * 0.10); p.nx += (nx - p.nx) * turn; p.nz += (nz - p.nz) * turn; p.load += (1 - p.load) * (1 - Math.exp(-by1 * 0.030)); if (dt > 0) { p.vx = clamp(nx * by1 / dt * 0.25, -14, 14); p.vz = clamp(nz * by1 / dt * 0.25, -14, 14) } p.spin += (p.high - 0.5) * by1 * 0.02

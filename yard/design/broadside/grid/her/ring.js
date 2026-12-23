@@ -12,7 +12,7 @@ const row = (() => { // how bright the ring is on each round of it
   const t = new T.DataTexture(d, ROW, 1); t.minFilter = T.LinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return t
 })()
 /** what the shader of an ice needs: spread it into its uniforms. uLaneAt: the middle of the lane's picture, one over its width, how far astern the newest lane has come. uLaneOf: where she is, how far the old lane has shut, and 0 where there is none to be seen. uLaneUp: 1 where the lane is a rule and must lie on the cells of the board as one sees them, although the ice is lower than the board. uPress: how far out from her side the ice is broken by her weight, to starboard and to port */
-export const RING = { uPlates: { value: null }, uBands: { value: row }, uLane: { value: null }, uLaneAt: { value: new T.Vector4(0, 0, 1 / SEEN, 1e5) }, uLaneOf: { value: new T.Vector4(0, 0, 1, 1) }, uLaneUp: { value: 0 }, uPress: { value: new T.Vector2(52, 52) } }
+export const RING = { uPlates: { value: null }, uBands: { value: row }, uLane: { value: null }, uLaneAt: { value: new T.Vector4(0, 0, 1 / SEEN, 1e5) }, uLaneOf: { value: new T.Vector4(0, 0, 1, 1) }, uLaneUp: { value: 0 }, uPress: { value: new T.Vector2(92, 92) } }
 /** ringed(w, moat): what the ice at w gives back of the light (rgb) and how far it is open there (a). moat: how far inside the water round her hull it lies, in units, below 0 for outside. sag: how far her weight presses it down there, 0 to 1: it is broken small, water stands in the cracks, and some of the pieces lie under it */
 export const RINGED = /* glsl */`
   uniform sampler2D uPlates, uBands, uLane; uniform vec4 uLaneAt, uLaneOf; uniform float uLaneUp; uniform vec2 uPress;
@@ -24,8 +24,8 @@ export const RINGED = /* glsl */`
     float heap = smoothstep(-15.0, -1.0, e)*(1.0 - open)*smoothstep(0.30, 0.75, f.a)*step(-40.0, max(now, old)); // what she has pushed up beside it
     vec3 c = mix(vec3(0.120, 0.206, 0.330), vec3(0.262, 0.318, 0.384), clamp(f.g*1.2 - 0.30 + 0.9*(b.r - 0.5), 0.0, 1.0))*mix(vec3(0.93, 0.98, 1.06), vec3(1.05, 1.0, 0.94), smoothstep(0.2, 0.9, b.g))*(0.92 + 0.85*(b.r - 0.5)); c = mix(c, vec3(0.018, 0.036, 0.074), f.r*0.86) + vec3(0.26, 0.29, 0.32)*f.b + vec3(0.22, 0.25, 0.28)*heap;
     vec2 gx = dFdx(p)/${WIDE}.0, gy = dFdy(p)/${WIDE}.0; for(int once = sag*uLaneOf.w > 0.0 ? 1 : 0; once > 0; once--){ // beside her in pieces of two hundred meters, further out in larger ones, and the last cracks run on alone
-      vec4 g = textureGrad(uPlates, p*0.47/${WIDE}.0 + 0.31, gx*0.47, gy*0.47); float k = sag + 0.30*(g.g - 0.5) + 0.16*(f.g - 0.5), fine = smoothstep(0.46, 0.60, k), some = smoothstep(0.04, 0.34, k), thin = mix(0.006, 0.050, some*some);
-      c *= 1.0 + fine*0.50*(f.a - 0.55) + some*(0.34*(g.a - 0.5) - 0.20*sag); c = mix(c, vec3(0.012, 0.026, 0.060), max(some*(1.0 - smoothstep(thin, thin*2.4, g.a)), fine*max(0.92*(1.0 - smoothstep(0.02, 0.10, f.a)), 0.66*step(f.a, 0.62*k - 0.16)))); }
+      vec4 g = textureGrad(uPlates, p*0.47/${WIDE}.0 + 0.31, gx*0.47, gy*0.47); float k = sag + 0.26*(g.g - 0.5) + 0.12*(f.g - 0.5), fine = smoothstep(0.66, 0.78, k), some = smoothstep(0.10, 0.66, k), thin = mix(0.006, 0.050, some*some);
+      c *= 1.0 + fine*0.50*(f.a - 0.55) + some*(0.34*(g.a - 0.5) - 0.20*sag); c = mix(c, vec3(0.012, 0.026, 0.060), max(some*(1.0 - smoothstep(thin, thin*2.4, g.a)), fine*max(0.92*(1.0 - smoothstep(0.02, 0.10, f.a)), 0.66*step(f.a, 1.1*k - 0.68)))); }
     float shut = smoothstep(-0.9, 0.9, ${HALF}.0 - d.z + jag)*uLaneOf.w; c = mix(c, vec3(0.052, 0.088, 0.146)*(0.8 + 0.4*f.g) + vec3(0.10, 0.12, 0.14)*smoothstep(0.80, 0.86, f.a), shut) + vec3(0.13, 0.15, 0.17)*smoothstep(-12.0, -1.0, ${HALF}.0 - d.z + jag)*(1.0 - shut)*f.a*uLaneOf.w; // one that has shut: young ice, dark and flat, with what drifted in it frozen in
     return vec4(mix(c, vec3(0.20, 0.24, 0.31)*(0.7 + 0.5*f.a), bit), open*(1.0 - bit)); }`
 
