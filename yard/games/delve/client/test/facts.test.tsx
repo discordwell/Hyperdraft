@@ -16,7 +16,7 @@ import { engine } from "../engine.tsx";
 import { KEEPSAKES_SHOWN } from "../bar.tsx";
 import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
-import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure, scaleNumber } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
 import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
@@ -483,7 +483,7 @@ describe("the facts", () => {
       const turn = engine.observe(f.save as DelveState).turn!;
       const t = facts.truth(engine.observe(f.save as DelveState));
       for (const b of turn.beside) expect(t[VALUE.besideN(b.uid)], `${f.id} ${b.name}`).toBe(b.n);
-      for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(s.count);
+      for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(scaleNumber(s));
       beside += turn.beside.length;
       scales += Object.keys(turn.scales).length;
     }

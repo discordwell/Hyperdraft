@@ -66,7 +66,7 @@ export const COURSE_TUNING: CourseTuning = {
   // What his health costs (2026-12-22): at the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19 with
   // 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he has, and the
   // others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those grew unseen, and cost
-  // next to nothing until they cost the run.
+  // next to nothing until they cost the run. 2026-12-23: a hit harder for each 20 of it (noise/tuning.ts `moreAHit`), and his page shows it grow.
   // 2026-12-23, later: played three ways by the player free to choose its cards, on the same starts: never digging on won 20 of 42 runs,
   // digging by its own reckoning 26 of 44, always digging 1 of the first 7. So it is a choice at this price.
   digOnHealth: [2, 5, 8],
@@ -76,35 +76,13 @@ export const COURSE_TUNING: CourseTuning = {
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
   foldShape: "rising",
   toppleFold: 0,
-  // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
-  // runs, the Great Tor, the Mason and the King felled on their first Work in 5.5%, 3.0% and 0% of runs, against 99.5%
-  // and 4.0%, 7.0% and 18.5% at 3 a step). A3 r1 (bold B1, LN167 R1): arm 1 is 2 and arm 2 is 1, the first lift taken
-  // away (R1: "step temperPer to 1 before any other lift is taken away").
-  // The A3 r1 fixer (2026-12-12; LN138, LN145, LN167 R1, bold.far-stronger): 1, so its steps are 1, 3 and 6 tiers. At 2
-  // Temper carried the starter raised to tier 2 by itself, +40.5 health a fight over the median card, 2.2 times the next
-  // (Cairn, +18.0) against the line's 1.6 (run/lab/strength-tiers.md), and the fitted player took it on every offer.
-  // A3 r2 (bold R1; LN295, LN296, LN297, LN300, LN301, LN302; the revise brief: a card that wins a run by itself keeps
-  // its height and is made to need arranging): with the count arranged (`temperBar` "card" below) the step is 2 again.
-  // Measured on the measuring player's whole Hard runs from the starter with Temper (run/results/A3/r2/p0/revise.md):
-  // with no card taken after it, 9 of 100 won at "card" and 2 (47 of 100 under the old bar at 1); taking cards as it
-  // goes, 55 of 100 (32 of 100 under the old bar at 1).
-  temperPer: 6,
-  // A4 r2 (2026-12-18; LN456: "Every edge counting makes the count larger, so set the steps on measurement, down from
-  // strong"): flat, so its steps are 2, 4 and 6 tiers, 2 for each edge to its right. Measured on the reference player's
-  // whole Hard runs, 200 dev seeds an arm, Temper added as the run starts (run/results/A4/r2/p0/author-act-two.md): under
-  // "every", 2, 6, 12 won 32.0% taking cards and 47.5% with none taken after it (1 run lost in Act 1 and 1 in Act 2 of
-  // 200: strong); 2, 4, 6 won 18.5% and 22.0%, beside the starter's 20.0%, Drive Home's 16.0% and the Fold's 15.0%
-  // added the same way; 1, 3, 6 won 12.0% and 20.5%; 1, 2, 3 won 2.0% (a Temper the player lays where it pays less than
-  // the block it takes). On 200 confirm seeds 2, 4, 6 won 17.5% and A3's card bar at 2, 6, 12 18.0%: paired, -0.5
-  // [-7.4, +6.4] points, so the count changed and the strength did not.
-  temperShape: "flat",
-  // 2026-12-23: a tier in its first Work, and `temperPer` for each edge once more in each after (standing.ts `temperTiers`).
-  // Its decks ended 74 in 100 of Act 1's hard rooms on turn one with 2 for each edge at every Work, and were spent by Act
-  // 3. Counted 2026-12-23 on 35 of Act 1's hard rooms and 36 fights of Act 3 from doors of Edge decks with Temper, the
-  // reference player, Hard: turn-one wins in Act 1, health lost there, health lost in Act 3 and runs ended there: before 26,
-  // 3.6, 26.1, 8; a tier and then 4 an edge 1, 7.0, 29.9, 7; a tier and then 6 1, 5.5, 26.5, 6; 2 tiers first 10 turn-one wins.
+  // 2026-12-23, as asked: Temper's size grows with its own metal, "at stone small, at roots-metal as high as today", and its number climbs "in
+  // steps one can see coming, never from 8 to 156". One step in the Work it is laid and once more in each after, however many edges are
+  // there: a stone Pick beside a stone Temper hits for 8, 12, 24, 36. Before, a tier and then 6 for each edge a Work: 8, 156, 324.
+  // NUMBERS
+  temperPer: [1, 1, 2, 4, 8],
+  temperShape: "same",
   temperGrows: true,
-  temperFirst: 1,
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
   // raises of the starter's own edges fed Temper for free, and the run was a cruise once they came (47 of 100 Hard runs

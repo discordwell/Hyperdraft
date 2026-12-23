@@ -51,14 +51,14 @@ describe("the page a run is planned from", () => {
     const at = html.indexOf('id="on-hard"');
     expect(at).toBeGreaterThan(0);
     const said = words(html.slice(at, html.indexOf("</article>", at)));
-    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
+    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 6, not 18.", "In Acts 2 and 3 more come in on turn two, and the wall behind you opens.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
     const taken = html.indexOf('class="pl-taken"');
     expect(html.slice(taken, html.indexOf("</p>", taken))).toContain('<a href="#on-hard">');
     expect(taken).toBeLessThan(html.indexOf('class="pl-view"'));
   });
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one", () => {
-    expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["In Acts 2 and 3 more come in on turn two, and the wall behind you opens."]);
+    expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["Wounds heal slower. In Acts 2 and 3 more come in on turn two, and the wall behind you opens."]);
     const fights = Object.values(delve.content.cases), some = fights.filter((c) => c.hardWaves !== undefined);
     const alone = some.filter((c) => c.hardWaves!.flatMap((w) => w.enemies).length === 1);
     expect(alone.length).toBeLessThan(some.length);

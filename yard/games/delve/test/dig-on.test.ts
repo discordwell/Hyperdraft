@@ -13,7 +13,7 @@ import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
 import { oreOf } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { digOnWorth } from "../mechanics/course/value.ts";
-import { fightHeard, weightOf } from "../mechanics/noise/index.ts";
+import { RISE, fightHeard, weightOf } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { CourseRun, NoiseRun } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -88,7 +88,8 @@ describe("dig on (rule course.dig-on)", () => {
     for (const n of [1, 2, 3]) {
       s = press(s, KEY);
       expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, more: has[n - 1]! - 16 }]);
-      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${has[n]} health, not ${has[n - 1]}`);
+      // Each 20 of what she has given him past his own 16 makes his hits 1 harder.
+      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${has[n]} health, not ${has[n - 1]}, and each hit ${n === 1 ? "1 harder" : "2 harder, not 1"}`);
     }
     expect(offer(s)).toBeUndefined();
     expect(legalAction(game, s, KEY)).toBeNull();
@@ -134,20 +135,24 @@ describe("dig on (rule course.dig-on)", () => {
   });
 
   // 2026-12-22: the players met the price only in the boss's fight, so what the page adds up is what steps in front of him.
-  it("adds up on the page to the health the one who waits has in the boss's fight", () => {
+  // Regression (a stranger, 2026-12-23): fed from 16 health to 131, the wolf hit as softly as before.
+  it("adds up on the page to the health and the harder hits the one who waits has in the boss's fight", () => {
     for (const act of [1, 2, 3]) {
       let s = after(act);
-      let shown = 0;
+      let shown = 0, rise = 0;
       while (offer(s) !== undefined) {
         const m = here(s).more;
         shown += m.who.hp - (m.was?.hp ?? 0);
+        rise = m.who.rise;
         s = press(s, KEY);
       }
       const boss = game.content.acts.find((a) => a.act === act)!.boss.fallback;
       const held = cloneState(s);
       startEncounter({ game, state: held, log: createLog(false) }, { caseId: boss, soured: false, street: null });
-      const then = work(held, "", game).state;
-      expect([act, read(then, game).enc.enemies[0]!.enemy, read(then, game).enc.enemies[0]!.maxHp]).toEqual([act, waitsIn(s.run)!.kind, shown]);
+      const he = read(work(held, "", game).state, game).enc.enemies[0]!;
+      expect([act, he.enemy, he.maxHp, he.statuses[RISE] ?? 0]).toEqual([act, waitsIn(s.run)!.kind, shown, rise]);
+      expect(rise, `act ${act}`).toBe(Math.floor(waitsIn(s.run)!.more! / noiseTuning(game).moreAHit));
+      expect(rise, `act ${act}`).toBeGreaterThan(0);
     }
   });
 
