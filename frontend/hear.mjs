@@ -1,0 +1,295 @@
+#!/usr/bin/env node
+/**
+ * hear <game> [voice…]   Nobody here can listen, so this measures. It draws every voice and room of a game's `sound.ts` in Chromium,
+ * just as the page does, prints a table and says in words what is wrong; it writes each as a wav, and one picture of them all
+ * (waveform above, spectrum below, low to high) into a folder it names. `common` for the frame's own voices.
+ *
+ *   node hear.mjs kindling            node hear.mjs kindling weld drop            node hear.mjs kindling --to /tmp/mine
+ *
+ * It needs playwright: installed here, or in the folder PLAYWRIGHT_AT names (default ~/tools).
+ */
+import { build } from 'esbuild';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const args = process.argv.slice(2);
+const at = args.indexOf('--to');
+const [given] = at < 0 ? [] : args.splice(at, 2).slice(1);
+const [game, ...only] = args;
+if (!game) {
+  console.log('hear <game|common> [voice…] [--to folder]');
+  process.exit(2);
+}
+const table = resolve(dirname(fileURLToPath(import.meta.url)), 'src/table');
+const own = join(table, 'games', game, 'sound.ts');
+if (game !== 'common' && !existsSync(own)) {
+  console.log(`${game} has no sound.ts yet: it sounds as the frame does (hear common).`);
+  process.exit(1);
+}
+const to = given ? resolve(given) : join(tmpdir(), 'hear', game);
+mkdirSync(to, { recursive: true });
+
+const { outputFiles: [{ text: script }] } = await build({
+  stdin: {
+    contents: `
+      import { common } from './audio/common';
+      import { drawVoice, drawRoom, gainOf, TOP } from './audio/player';
+      import { loudness } from './audio/loud';
+      import { FRAME } from './audio/types';
+      ${game === 'common' ? 'const own = common;' : `import own from './games/${game}/sound';`}
+      globalThis.sound = { own, common, drawVoice, drawRoom, gainOf, loudness, TOP, FRAME };`,
+    resolveDir: table, loader: 'ts',
+  },
+  bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
+  loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
+});
+
+const near = createRequire(import.meta.url), far = createRequire(join(process.env.PLAYWRIGHT_AT ?? join(homedir(), 'tools'), 'x.js'));
+const { chromium } = (() => {
+  try {
+    return near('playwright');
+  } catch {
+    return far('playwright');
+  }
+})();
+const browser = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] });
+const page = await browser.newPage();
+page.on('pageerror', (e) => console.log(`error: ${String(e).slice(0, 400)}`));
+await page.addScriptTag({ content: script });
+
+/** Draws one, and brings it back as the page would play it. */
+const draw = (kind, name, take) => page.evaluate(async ([kind, name, take]) => {
+  const { own, drawVoice, drawRoom, loudness, TOP } = globalThis.sound;
+  const it = (kind === 'voice' ? own.voices : own.rooms)[name];
+  const kept = OfflineAudioContext.prototype.startRendering;
+  let set = 0;
+  const before = performance.now();
+  OfflineAudioContext.prototype.startRendering = function () {
+    set = performance.now() - before; // until here on the page's own thread
+    return kept.call(this);
+  };
+  let drawn;
+  try {
+    drawn = await (kind === 'voice' ? drawVoice(name, it, take) : drawRoom(name, it));
+  } catch (why) {
+    return { broken: String(why) };
+  } finally {
+    OfflineAudioContext.prototype.startRendering = kept;
+  }
+  const took = performance.now() - before;
+  if (!drawn) return { silent: true };
+  const { buffer, gain } = drawn;
+  const length = kind === 'voice' ? buffer.length : Math.round(it.seconds * buffer.sampleRate);
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice(0, length).map((v) => v * gain));
+  const heard = await loudness(channels, buffer.sampleRate);
+  // What a small speaker leaves of it: everything under 200 Hz taken off, steeply.
+  const small = new OfflineAudioContext(channels.length, length, buffer.sampleRate);
+  const again = small.createBuffer(channels.length, length, buffer.sampleRate);
+  channels.forEach((data, c) => again.copyToChannel(data, c));
+  const source = new AudioBufferSourceNode(small, { buffer: again });
+  source.connect(new BiquadFilterNode(small, { type: 'highpass', frequency: 200, Q: 0.54 })).connect(new BiquadFilterNode(small, { type: 'highpass', frequency: 200, Q: 1.31 })).connect(small.destination);
+  source.start();
+  const thin = await small.startRendering();
+  const left = await loudness(channels.map((_, c) => thin.getChannelData(c)), buffer.sampleRate);
+  const base64 = (data) => {
+    const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(text);
+  };
+  return { set, took, rate: buffer.sampleRate, level: it.level, asked: TOP.loud + it.level, heard, left, data: channels.map(base64) };
+}, [kind, name, take]);
+
+const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+const ms = (samples, rate) => Math.round((samples / rate) * 1000);
+/** Loudness in steps of `step` seconds. */
+const steps = (channels, rate, step) => {
+  const n = Math.max(1, Math.round(step * rate));
+  return Array.from({ length: Math.ceil(channels[0].length / n) }, (_, i) => {
+    let sum = 0, count = 0;
+    for (const x of channels) for (let j = i * n; j < Math.min(x.length, (i + 1) * n); j++, count++) sum += x[j] * x[j];
+    return db(Math.sqrt(sum / Math.max(1, count)));
+  });
+};
+/** A jump of one sample that nothing round it is like: seconds. `round`: the end is followed by the beginning. */
+function clicks(x, rate, peak) {
+  const far = Math.round(rate * 0.002), found = [];
+  const bend = (i) => Math.abs((x[i + 1] ?? 0) - 2 * x[i] + (x[i - 1] ?? 0));
+  for (let i = far; i < x.length - far; i++) {
+    const b = bend(i);
+    if (b < peak * 0.05) continue;
+    const round = [];
+    for (let j = i - far; j <= i + far; j += 3) if (Math.abs(j - i) > 2) round.push(bend(j));
+    round.sort((p, q) => p - q);
+    if (b > 25 * round[Math.floor(round.length * 0.9)] && Math.abs(x[i - 2]) > peak * 0.01) {
+      found.push(i / rate);
+      i += far * 4;
+    }
+  }
+  return found;
+}
+function wav(channels, rate) {
+  const [n, c] = [channels[0].length, channels.length];
+  const out = Buffer.alloc(44 + n * c * 2);
+  out.write('RIFF', 0); out.writeUInt32LE(36 + n * c * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(c, 22);
+  out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate * c * 2, 28); out.writeUInt16LE(c * 2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * c * 2, 40);
+  for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, channels[k][i])) * 32767), 44 + (i * c + k) * 2);
+  return out;
+}
+
+const { voices, rooms, missing } = await page.evaluate(() => {
+  const { own, FRAME } = globalThis.sound;
+  return {
+    voices: Object.entries(own.voices).map(([name, v]) => ({ name, ms: v.ms, variants: v.variants ?? 1 })),
+    rooms: Object.entries(own.rooms).map(([name, r]) => ({ name, seconds: r.seconds })),
+    missing: FRAME.filter((name) => !(name in own.voices)),
+  };
+});
+const wanted = ({ name }) => !only.length || only.includes(name);
+await draw('voice', voices[0].name, 0); // the first one drawn pays for the browser's own setting up
+const rows = [], wrong = [], pictures = [];
+const say = (name, words) => wrong.push(`${name}: ${words}`);
+const one = (n) => (Number.isFinite(n) ? n.toFixed(1) : '-');
+let spent = 0, longest = 0;
+
+function common(label, got) {
+  spent += got.took;
+  longest = Math.max(longest, got.set);
+  if (got.set > 25) say(label, `takes ${Math.round(got.set)} ms to set up on the page's own thread; fewer or shared nodes (a page that moves stutters over 50)`);
+  const channels = got.data.map((d) => {
+    const bytes = Buffer.from(d, 'base64');
+    return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+  });
+  writeFileSync(join(to, `${label.replace(/[^\w.-]/g, '_')}.wav`), wav(channels, got.rate));
+  pictures.push({ label, rate: got.rate, data: got.data[0], level: got.level });
+  return channels;
+}
+
+for (const { name, ms: long, variants } of voices.filter(wanted)) {
+  for (let take = 0; take < variants; take++) {
+    const label = variants > 1 ? `${name}.${take + 1}` : name;
+    const got = await draw('voice', name, take);
+    if (got.broken) { say(label, `could not be drawn: ${got.broken}`); continue; }
+    if (got.silent) { say(label, 'is silent'); continue; }
+    const [x] = common(label, got);
+    const peak = 10 ** (got.heard.peak / 20);
+    const first = Math.max(0, x.findIndex((v) => Math.abs(v) > peak * 0.03));
+    let last = x.length - 1;
+    while (last > 0 && Math.abs(x[last]) < peak * 0.003) last--;
+    const env = steps([x], got.rate, 0.005);
+    const top = env.indexOf(Math.max(...env)) * 5;
+    const lost = got.heard.most - got.left.most;
+    const popped = clicks(x, got.rate, peak);
+    rows.push([label, long, ms(first, got.rate), top, one(got.heard.peak), one(got.heard.most), got.level, one(Math.max(0, lost)), popped.length || '', `${one(got.set)}/${Math.round(got.took)}`]);
+    if (ms(first, got.rate) > 12) say(label, `starts ${ms(first, got.rate)} ms late`);
+    if (lost > 9) say(label, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
+    if (popped.length) say(label, `clicks at ${popped.slice(0, 4).map((s) => `${Math.round(s * 1000)} ms`).join(', ')}`);
+    const tail = Math.max(...env.slice(-5, -1));
+    if (tail > Math.max(...env) - 27) say(label, `is cut off: ${one(Math.max(...env) - tail)} dB under its loudest when its ${long} ms are over; a longer \`ms\`, or a shorter ring`);
+    if (long - ms(last, got.rate) > Math.max(120, long * 0.4)) say(label, `is over after ${ms(last, got.rate)} of its ${long} ms: a shorter \`ms\` is cheaper`);
+    if (got.asked - got.heard.most > 12) say(label, `is ${one(got.asked - got.heard.most)} dB softer than its level asks: one sharp point holds it down. A little more body, or a softer front`);
+  }
+}
+for (const { name, seconds } of rooms.filter(wanted)) {
+  const got = await draw('room', name, 0);
+  if (got.broken) { say(name, `could not be drawn: ${got.broken}`); continue; }
+  if (got.silent) { say(name, 'is silent'); continue; }
+  const channels = common(name, got);
+  const peak = 10 ** (got.heard.peak / 20);
+  const lost = got.heard.whole - got.left.whole;
+  const env = steps(channels, got.rate, 0.4);
+  const sorted = [...env].sort((a, b) => a - b);
+  const [low, high] = [sorted[Math.floor(sorted.length * 0.05)], sorted[Math.floor(sorted.length * 0.95)]];
+  const popped = channels.flatMap((x) => clicks(x, got.rate, peak));
+  // The seam: the round's end followed by its beginning, looked at as any other place in it.
+  const half = Math.round(got.rate * 0.25);
+  const turned = channels.map((x) => Float32Array.from({ length: half * 2 }, (_, i) => x[(x.length - half + i) % x.length]));
+  const seamClick = turned.some((x) => clicks(x, got.rate, peak).some((s) => Math.abs(s - 0.25) < 0.004));
+  const moves = env.map((v, i) => Math.abs(v - env[(i + 1) % env.length]));
+  const seam = moves[moves.length - 1], usual = [...moves].sort((a, b) => a - b)[Math.floor(moves.length * 0.9)];
+  rows.push([name, seconds * 1000, '', '', one(got.heard.peak), one(got.heard.whole), got.level, one(Math.max(0, lost)), popped.length || '', `${one(got.set)}/${Math.round(got.took)}`, `seam ${one(seam)} dB, sways ${one(high - low)} dB`]);
+  if (seamClick) say(name, 'clicks where the round begins again');
+  if (seam > Math.max(3, usual * 1.6)) say(name, `one hears where the round begins again: ${one(seam)} dB from one side of the seam to the other, ${one(usual)} elsewhere`);
+  if (popped.length) say(name, `clicks at ${popped.slice(0, 4).map((s) => `${one(s)} s`).join(', ')}`);
+  if (lost > 9) say(name, `a laptop does not play this: ${one(lost)} dB of it are under 200 Hz`);
+  if (high - low > 12) say(name, `its loud moments are ${one(high - low)} dB over its quiet ones: it asks for attention`);
+  if (got.heard.most - got.heard.whole > 9) say(name, `one moment in it is ${one(got.heard.most - got.heard.whole)} dB louder than the whole`);
+  if (got.level > -12) say(name, `at level ${got.level} it is no longer a place but a sound; -14 to -20`);
+  if (got.level < -23) say(name, `at level ${got.level} nobody hears it; -14 to -20`);
+  if (seconds < 16) say(name, `comes round every ${seconds} s: one learns it by heart`);
+}
+
+const head = ['', 'ms', 'late', 'top at', 'peak', 'loud', 'level', 'laptop', 'clicks', 'set/drawn'];
+const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => String(r[i]).length)));
+const line = (r) => r.map((cell, i) => (i ? String(cell).padStart(wide[i] ?? 0) : String(cell).padEnd(wide[0]))).join('  ');
+console.log([head, ...rows].map(line).join('\n'));
+console.log(`\nlate, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.\nset/drawn: ms on the page's own thread / altogether; all of it ${Math.round(spent)} ms, the longest at one go ${Math.round(longest)}.`);
+console.log(wrong.length ? `\nWrong:\n${wrong.map((w) => `  ${w}`).join('\n')}` : '\nNothing wrong that can be measured.');
+if (game !== 'common' && !only.length && missing.length) console.log(`\nNot its own, heard as the frame's: ${missing.join(', ')}.`);
+
+const picture = await page.evaluate(({ pictures, game }) => {
+  const W = 300, H = 170, across = 5, gap = 8;
+  const canvas = document.createElement('canvas');
+  canvas.width = across * (W + gap) + gap;
+  canvas.height = Math.ceil(pictures.length / across) * (H + gap) + gap;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#14141a';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  const N = 1024, window = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const cos = Float32Array.from({ length: N }, (_, i) => Math.cos((2 * Math.PI * i) / N)), sin = Float32Array.from({ length: N }, (_, i) => -Math.sin((2 * Math.PI * i) / N));
+  const fft = (re, im) => {
+    for (let i = 1, j = 0; i < N; i++) {
+      let bit = N >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+    }
+    for (let size = 2; size <= N; size *= 2) for (let i = 0; i < N; i += size) for (let k = 0; k < size / 2; k++) {
+      const [c, s, a, b] = [cos[(k * N) / size], sin[(k * N) / size], i + k, i + k + size / 2];
+      const [x, y] = [re[b] * c - im[b] * s, re[b] * s + im[b] * c];
+      re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+    }
+  };
+  pictures.forEach(({ label, rate, data, level }, n) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const x = new Float32Array(bytes.buffer);
+    const [left, up] = [gap + (n % across) * (W + gap), gap + Math.floor(n / across) * (H + gap)];
+    let most = 0;
+    for (const v of x) most = Math.max(most, Math.abs(v));
+    g.fillStyle = '#20202a';
+    g.fillRect(left, up, W, H);
+    g.fillStyle = '#e8c27a';
+    for (let c = 0; c < W; c++) {
+      let high = 0;
+      for (let i = Math.floor((c * x.length) / W); i < ((c + 1) * x.length) / W; i++) high = Math.max(high, Math.abs(x[i]));
+      const h = Math.max(1, (high / most) * 44);
+      g.fillRect(left + c, up + 40 - h / 2 + 4, 1, h);
+    }
+    const tall = 96, floor = up + H - 4, image = g.createImageData(W, tall);
+    for (let c = 0; c < W; c++) {
+      const re = new Float32Array(N), im = new Float32Array(N), from = Math.floor((c * x.length) / W) - N / 2;
+      for (let i = 0; i < N; i++) re[i] = (x[from + i] ?? 0) * window[i];
+      fft(re, im);
+      for (let y = 0; y < tall; y++) {
+        const freq = 40 * (16000 / 40) ** (1 - y / tall), bin = Math.min(N / 2 - 1, Math.max(1, Math.round((freq * N) / rate)));
+        const lit = Math.max(0, 1 + (20 * Math.log10(Math.hypot(re[bin], im[bin]) / most / N + 1e-9) + 20) / 70);
+        image.data.set([Math.min(255, 380 * lit), 255 * lit ** 1.6, 60 + 120 * lit * (1 - lit), 255], (y * W + c) * 4);
+      }
+    }
+    g.putImageData(image, left, floor - tall);
+    g.fillStyle = '#ffffff55';
+    for (const f of [200, 1000, 5000]) g.fillRect(left, floor - Math.round((tall * Math.log(f / 40)) / Math.log(400)), 6, 1);
+    g.fillStyle = '#fff';
+    g.font = '13px sans-serif';
+    g.fillText(`${label}   ${x.length / rate >= 5 ? `${Math.round(x.length / rate)} s` : `${Math.round((1000 * x.length) / rate)} ms`}   ${level} dB`, left + 5, up + 15);
+  });
+  g.fillStyle = '#fff8';
+  g.fillText(game, 10, canvas.height - 2);
+  return canvas.toDataURL('image/png').split(',')[1];
+}, { pictures, game });
+writeFileSync(join(to, 'all.png'), Buffer.from(picture, 'base64'));
+console.log(`\nwavs, and all.png with every waveform and spectrum: ${to}`);
+await browser.close();
