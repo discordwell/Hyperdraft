@@ -481,7 +481,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["poker_chip", [T.bars], "a dare is taken"],
       ["pleaser", [T.hype], "a dare is taken"],
       ["double", [T.hype], "Hype is gained with 10 or more held"],
-      ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
+      ["name_tags", [T.guest], "a thing runs in after another in the same turn"],
       ["must_go", [T.used], "a card is used up"],
       ["gift_bag", [T.block], "a card is used up"],
       ["gaffer", [T.bars], "a card is used up"],
