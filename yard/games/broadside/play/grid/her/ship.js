@@ -1,4 +1,4 @@
-// ship.js: the two great ships, hers and his, as the table asks for them: begin, make, pose, play, bays, struck, drop, frame, pace. build.js, slabs.js and his.js are their shapes, steel.js what they are made of, field.js the ring they go through, voice.js what one hears.
+// ship.js: the two great ships, hers and his, as the table asks for them: begin, make, pose, play, bays, struck, drop, frame, pace. build.js, slabs.js and his.js are their shapes, steel.js what they are made of, sky.js where they are, voice.js what one hears.
 // WHAT ONE SEES OF A SHIP IS WHAT IT CAN DO. A bay stands open and lit: something can be laid there. A ship lies in it, bow out: it leaves; bow in: it has come home. A torpedo, a mine: it leaves. Guns are rolled into it and run out: it fires. Its lid is over it: nothing goes in or out this turn.
 import * as T from 'three'
 import { Light } from '../pieces/light.js'
@@ -11,13 +11,12 @@ import { BAYS } from './line.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
 import { steel } from './steel.js'
-import { makeField } from './field.js'
-import { lane } from './ring.js'
+import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
 export { hear } from './voice.js'
 
-/** the great ships by what the table calls them: how each is built, and what it is called in a lane (ring.js) */
-const GREATS = { her: { build: slabs, who: 'me', there: ['uHers', 'x'] }, his: { build: his, who: 'him', there: ['uHis', 'y'] } }
+/** the great ships by what the table calls them: how each is built, and where the shaders have it (look.js) */
+const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his, there: ['uHis', 'y'] } }
 export const has = (kind) => kind in GREATS
 /** the great ships that are there, hers first */
 export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.kind === 'her' ? 1 : 0))
@@ -26,12 +25,12 @@ export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.
 export const SEA = ICE + 0.5
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = 50, WARM = '#ffb45e', HOT = '#ffc98a', UP = V(0, 1, 0)
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
-let field, space, light, clock = 0; const ships = new Set()
+let space, light, clock = 0; const ships = new Set()
 
-/** one low sun, and the ring under the cells: field.js */
+/** one sun, and what is behind everything: sky.js */
 export function begin(s) {
-  space = s; s.covered = true /* field.js brings the stars */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); field = makeField(); s.scene.add(field.all, light); globalThis.setTimeout(tune, 900)
+  space = s; s.covered = true /* sky.js brings the stars */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(makeSky(), light); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the roll and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -78,7 +77,7 @@ export function make(kind, { side: whose = 'you', square = S } = {}) {
   p.scale.setScalar(p.u); ships.add(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
-export function drop(p) { ships.delete(p); lane.leaves(GREATS[p.kind].who); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
+export function drop(p) { ships.delete(p); p.removeFromParent(); for (const m of Object.values(p.moves)) { m.geometry.dispose(); m.dispose() } }
 function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, calm ? 0 : o.kick ?? 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.hush = o.hush ?? 0; return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }
 const own = (p, [X, Z]) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), x = X - p.at0.x, z = Z - p.at0.z; return [(x * c + z * n) / p.u, (-x * n + z * c) / p.u] }
@@ -109,28 +108,24 @@ export function play(p, motion, o = {}) {
   return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } }))
 }
 
-/** Another board: nobody has been there yet. ring.js */
-export const travels = () => lane.begins()
-/** which cells are open, for a toy in which that is a rule: [[x, z]] in the world, and how wide a cell is */
-export const opens = (cells, S, under) => lane.tells(cells, S, under)
-/** On the ring there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
-export function cast(on) { U.uCast.value = on ? 1 : 0 }
+/** What ../board/scene.js still asks for from the days when there was a field under her. There is nothing there now that could change */
+export const travels = () => {}, opens = () => {}, cast = () => {}
 
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds
   U.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uEye.value.set(sun.target.position.x, sun.target.position.z, Math.atan2(m[2], m[0]), sun.shadow.camera.right); [[0.42, 0.45, 0.79], [0.42, 0.50, 0.76]].forEach((v, i) => U.uRim.value[i].set(...v).applyAxisAngle(UP, -U.uEye.value.z).normalize()); light.begin()
   for (const q of scene.children) {
-    if (!q.kind || ships.has(q) || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) } if (q.visible && !q.boat && !q.rides?.turn) light.disc(V(q.position.x + 5, 0, q.position.z + 7), S * 0.30, '#000008', 0.8)
+    if (!q.kind || ships.has(q) || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) }
   }
   let hush = 0; U.uThere.value.set(0, 0); for (const p of ships) { live(p, dt); const [m, on] = GREATS[p.kind].there; U[m].value.copy(p.matrixWorld).invert(); U.uThere.value[on] = 1; hush = Math.max(hush, p.hush) }
-  U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); if (ships.size) shadows(); field.frame(camera); light.end(seconds)
+  U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); if (ships.size) shadows(); light.end(seconds)
 }
 /** shadows are painted again when a great ship, the light, a lid or a gun has moved */
 function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40])])], clock, 5) }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
-  step(p); sway(p, late(p, dt), dt); lane.step(GREATS[p.kind].who, p.position.x, p.position.z, -p.rotation.y)
+  step(p); sway(p, late(p, dt), dt)
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i)), i) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit)
   doors(p, dt); shine(p); burns(p, dt)

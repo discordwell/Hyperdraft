@@ -4,6 +4,7 @@ import * as T from 'three'
 import { Quads } from './light.js'
 import { shape } from './shape.js'
 import { fleet, PAINT, shapes } from './fleet.js'
+import { FLAT, INK, vec } from './palette.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
@@ -11,7 +12,7 @@ export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 4
 /** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js, boom.js. `ice`: what a light gives to what lies round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
 /** the light of the small ships: what burns in their engines, and what they shoot */
-const OURS = { lamp: '#f4faff', drive: '#9fd0ff', ice: '#b4cfe4' }, THEIRS = { lamp: '#ffd2c8', drive: '#ff5f4c', ice: '#a5564b' }
+const OURS = { lamp: INK.fire, drive: INK.star, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foe, ice: INK.foeToo }
 // how much it shines by itself: g
 const hue = (g, c, shine = 0) => { g.K = { c: new T.Color(c), r: 0, m: 0, g: shine, d: 0, t: 0 }; return g }
 const SHAPES = shapes(hue), HIS = shapes(hue, PAINT.theirs) // he has the same small ships as she has, in the paint of his side
@@ -32,14 +33,13 @@ const V = (rim) => `varying vec3 vN, vP, vC; varying float vS; void main(){ vec3
     vC *= instanceColor;
   #endif
   vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(p, 1.0); }`
-const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone; uniform vec2 uFrom;
+const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone; uniform vec2 uFrom; ${FLAT}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
-    vec3 edge = vec3(0.0);
-    if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; edge = vec3(1.0, 0.80, 0.48)*3.0*smoothstep(0.22, 0.0, g - k); }
-    ${rim ? 'vec3 c = uEdge*(1.0 - 0.7*uDark) + edge;' : `vec3 N = normalize(vN); float l = max(dot(N, uSun), 0.0);
-    vec3 c = vC*(vec3(1.0, 0.96, 0.92)*1.15*l + vec3(0.22, 0.24, 0.28)*(0.7 + 0.3*N.y)) + vC*vS*(1.0 - uDark)*0.62; c += (vC*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, uTo), 0.0)) + edge;`}
-    c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }`
+    vec3 c; float broken = 0.0;
+    if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; broken = step(g - k, 0.12); }
+    ${rim ? 'c = back(uEdge)*(1.0 - 0.7*uDark);' : 'vec3 N = normalize(vN); c = tone(back(vC), N, uSun, 1.0); c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo)));'}
+    gl_FragColor = vec4(mix(c, ${vec(INK.fire)}, broken), 1.0); }`
 const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
 const edgeOf = (it) => (it.ours ? PAINT.ours : PAINT.theirs).edge
 const geo = (name, thin, his) => shape(`boat ${name}${his ? ' his' : ''}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } (his ? HIS : SHAPES)[name](g) }, 5)
