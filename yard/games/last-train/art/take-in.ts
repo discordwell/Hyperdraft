@@ -285,8 +285,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const sheet = resolve(values.sheet ?? join(tmpdir(), "last-train-take-in", `${folder}-${new Date().toISOString().slice(5, 16).replaceAll(/\D/g, "")}.png`));
       mkdirSync(dirname(sheet), { recursive: true });
       writeFileSync(join(work, "sheet.json"), JSON.stringify({ finals: FINAL_DIR, stands: STANDS_FILE, sizes: AT, middles, names }));
-      python(["sheet", join(work, "sheet.json"), sheet]);
-      notes.push(`look at them all: ${sheet}`);
+      notes.push(`look at them all: ${python(["sheet", join(work, "sheet.json"), sheet]).trim().split("\n").join(" ")}`);
     }
   } finally {
     removeDir(work);
@@ -300,12 +299,13 @@ async function main(argv: readonly string[]): Promise<number> {
   for (const line of renamed(asks, plan.make.map((a) => a.id))) console.log(`  ITS NAMES CHANGE WITH IT, in the same commit: ${line}`);
   for (const w of plan.waits) console.log(`waits: ${w.names.join(", ")} (${w.why})`);
   list("asked for by no row", plan.strays);
-  const by = (start: string): readonly string[] => plan.missing.filter((n) => n.startsWith(start)).map((n) => n.slice(start.length));
-  list("not painted yet, cards", by("card."));
-  list("not painted yet, carriages", by("char.car_"));
-  list("not painted yet, foes and riders", by("char.").filter((n) => !n.startsWith("car_")));
-  list("not painted yet, fittings", by("relic."));
-  list("not painted yet, scenes", by("panel."));
+  // A figure of which nothing is painted by its name alone.
+  const by = (start: RegExp): readonly string[] => [...new Set(plan.missing.flatMap((n) => (start.test(n) ? [n.replace(start, "").split(".")[0]!] : [])))];
+  list("not painted yet, cards", by(/^card\./));
+  list("not painted yet, carriages", by(/^char\.car_/));
+  list("not painted yet, foes and riders", by(/^char\.(?!car_)/));
+  list("not painted yet, fittings", by(/^relic\./));
+  list("not painted yet, scenes", by(/^panel\./));
   if (plan.later.length > 0) console.log(`${plan.later.length} are in the game from a later folder, and stay`);
   console.log(`${Object.keys(next.taken[folder] ?? {}).length} of the ${asked.flatMap((a) => a.names).length} pictures asked for in ${folder} are in the game`);
   return 0;

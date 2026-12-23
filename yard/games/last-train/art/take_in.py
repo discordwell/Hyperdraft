@@ -12,8 +12,8 @@
                             wheels (or takes the ones that row sets by hand), and the boots of every one it has on a
                             trolley, into OUT.json: for all, or for these and any that FOES.json now says otherwise
   take_in.py sheet JOB.json OUT.png
-                            {"finals", "stands", "sizes", "names"}: these finals as large as the game
-                            draws them, on one sheet to look at
+                            {"finals", "stands", "sizes", "middles", "names"}: these finals as large as the
+                            game draws them, on as few pages as they fit to look at, whose files it prints
 """
 import json
 import math
@@ -338,22 +338,21 @@ def stands(finals, foes, out, only):
 
 
 def sheet(job, out):
-    """The cards as the game's frames cut them, and whole; the carriages and the foes behind the engine on
-    one rail, and larger with a ring on every wheel that turns and a bar under the boots a trolley carries; the fittings and
-    the scenes."""
+    """The cards as the game's frames cut them, and whole; the carriages and the foes behind the engine on one rail, and
+    larger with a ring on every wheel that turns and a bar under the boots a trolley carries; the fittings and the scenes.
+    Each page is of a size to be looked at whole; their files come back."""
     from PIL import Image, ImageDraw, ImageOps
 
     finals, at = Path(job["finals"]), job["sizes"]
     stood = json.loads(Path(job["stands"]).read_text())
-    ink, sky = (255, 255, 255), (96, 84, 150)
+    ink, sky, page = (255, 255, 255), (96, 84, 150), (1700, 1900)
 
     def final(name):
         with Image.open(finals / f"{name}.webp") as im:
             return im.convert("RGBA")
 
-    def tile(name, im, on=None):
-        w = max(im.width, 6 * len(name)) + 12
-        t = Image.new("RGB", (w, im.height + 22), on or sky)
+    def tile(name, im):
+        t = Image.new("RGB", (max(im.width, 6 * len(name)) + 12, im.height + 22), sky)
         t.paste(im, (6, 18), im)
         ImageDraw.Draw(t).text((6, 4), name, fill=ink)
         return t
@@ -373,7 +372,7 @@ def sheet(job, out):
         return strip
 
     def ringed(name):
-        """A figure at twice its size, with what take_in.py found it stands on."""
+        """A figure with what take_in.py found it stands on."""
         _, id, pose = name.split(".")
         im = final(name)
         d = ImageDraw.Draw(im)
@@ -388,51 +387,59 @@ def sheet(job, out):
 
     engine = tall((e := final("char.engine.idle")).crop(e.getchannel("A").getbbox()), at["engine"])
     figures = {}
-    rows = []
-    small = []
+    tiles = []
     for name in job["names"]:
         kind, id, *_ = name.split(".")
         if kind == "char":
             figures.setdefault(id, []).append(name)
         elif kind == "relic":
             im = final(name)
-            small += [tile(name, tall(im, at["fitting"])), tile("", tall(im, 160))]
+            tiles += [tile(name, tall(im, at["fitting"])), tile("", tall(im, 160))]
         elif kind == "card":
             im = final(name)
             middle = tuple(job["middles"].get(name, (0.5, 0.5)))
             cuts = [ImageOps.fit(im.convert("RGB"), tuple(size), Image.LANCZOS, centering=middle).convert("RGBA") for size in at["cards"]]
-            small += [tile(name, cuts[0]), *(tile("", c) for c in cuts[1:]), tile("", tall(im, 160))]
+            tiles += [tile(name, cuts[0]), *(tile("", c) for c in cuts[1:]), tile("", tall(im, 160))]
         else:
-            small.append(tile(name, tall(final(name), 260)))
+            tiles.append(tile(name, tall(final(name), 400)))
     for id, names in figures.items():
         idle = final(f"char.{id}.idle")
         box = idle.getchannel("A").getbbox()
         # As the stage: a carriage by its length, a foe by its height, and every pose by its rest's scale.
         k = engine.width * at["car"] / (box[2] - box[0]) if id.startswith("car_") else at["foe"] / (box[3] - box[1])
-        shown = []
-        for n in names:
-            im = (f := final(n)).crop(f.getchannel("A").getbbox())
-            shown.append(im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS))
-        marks = [ringed(n) for n in names]
-        rows.append([tile(f"{id}: " + ", ".join(n.split(".")[2] for n in names), line([engine, *shown])), tile("where it stands", line([tall(im, im.height * 1.6 * k) for im in marks]))])
-    # The little ones side by side, as many as fit.
-    wide = max([1700, *(sum(t.width for t in r) for r in rows)])
-    row = []
-    for t in small:
-        if row and sum(x.width for x in row) + t.width > wide:
-            rows.append(row)
-            row = []
-        row.append(t)
-    rows += [row] if row else []
-    page = Image.new("RGB", (wide, sum(max(t.height for t in r) + 6 for r in rows)), (40, 36, 60))
-    y = 0
+        shown = [(f := final(n)).crop(f.getchannel("A").getbbox()) for n in names]
+        fight, marks = line([engine, *(tall(im, im.height * k) for im in shown)]), line([ringed(n) for n in names])
+        marks = tall(marks, marks.height * min(1.3 * k, (page[0] - 12) / marks.width))
+        both = Image.new("RGBA", (max(fight.width, marks.width), fight.height + 8 + marks.height), sky)
+        both.paste(fight, (0, 0))
+        both.paste(marks, (0, fight.height + 8))
+        tiles.append(tile(f"{id}: " + ", ".join(n.split(".")[2] for n in names), both))
+
+    # Side by side, as many as fit, in rows down the pages.
+    rows = [[]]
+    for t in tiles:
+        if rows[-1] and sum(x.width for x in rows[-1]) + t.width > page[0]:
+            rows.append([])
+        rows[-1].append(t)
+    pages = [[]]
     for r in rows:
-        x = 0
-        for t in r:
-            page.paste(t, (x, y))
-            x += t.width
-        y += max(t.height for t in r) + 6
-    page.save(out)
+        if pages[-1] and sum(max(t.height for t in x) + 6 for x in [*pages[-1], r]) > page[1]:
+            pages.append([])
+        pages[-1].append(r)
+    files = []
+    for i, rows in enumerate(pages):
+        im = Image.new("RGB", (max(page[0], *(sum(t.width for t in r) for r in rows)), sum(max(t.height for t in r) + 6 for r in rows)), (40, 36, 60))
+        y = 0
+        for r in rows:
+            x = 0
+            for t in r:
+                im.paste(t, (x, y))
+                x += t.width
+            y += max(t.height for t in r) + 6
+        to = Path(out)
+        files.append(str(to if i == 0 else to.with_name(f"{to.stem}-{i + 1}{to.suffix}")))
+        im.save(files[-1])
+    return files
 
 
 def each(fn, jobs, workers):
@@ -457,6 +464,6 @@ if __name__ == "__main__":
     elif cmd == "stands":
         stands(*map(Path, sys.argv[2:5]), sys.argv[6:] if sys.argv[5:6] == ["--only"] else None)
     elif cmd == "sheet":
-        sheet(json.loads(Path(sys.argv[2]).read_text()), sys.argv[3])
+        print("\n".join(sheet(json.loads(Path(sys.argv[2]).read_text()), sys.argv[3])))
     else:
         raise SystemExit(__doc__)
