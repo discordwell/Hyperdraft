@@ -13,6 +13,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { makeCalm } from "../phone/calm.ts";
 import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
@@ -296,7 +297,15 @@ export function Crossing(props: StageProps) {
     let driver = castOff(), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
     const fray = makeFray(), told = makeTold(), quake = makeQuake(), sway = makeSway(), silk = makeSilk(), rises = makeRises(), numbers = makeNumbers(host, () => clock.now()), signs = makeSigns();
-    let shaken = false;
+    let shake: Animation | null = null;
+    /** The whole picture at once, from a heavy blow at `at` on: the sky, the tower and the water are one glass. The browser moves it by itself: a style written into the page at every frame has the styles of all the page worked out again. */
+    function shakes(at: number) {
+      const ms = quake.joltMs(), n = Math.ceil(ms / 12), h = latest.current.scene.rect.h;
+      shake?.cancel();
+      shake = surface!.animate(Array.from({ length: n + 1 }, (_, i): Keyframe => { const j = quake.jolt(at + (ms * i) / n); return { transform: j === null ? "none" : `translate(${j.x * h}px, ${j.y * h}px) scale(${1 + 2 * j.grown})` }; }), { duration: ms, delay: at - driver.time.now() });
+    }
+    /** What blows have set going, all of it at once. */
+    const stills = () => { quake.still(); shake?.cancel(); sway.still(); numbers.clear(); signs.clear(); };
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); };
     /** The night it was made for. */
@@ -374,10 +383,7 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
-      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp), held = silk.at(stamp);
-      // The whole picture at once: the sky, the tower and the water are one glass.
-      if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
-      shaken = jolt !== null;
+      const lights = weather.lights(stamp, time), held = silk.at(stamp);
       show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: passage.at(stamp), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
@@ -425,9 +431,7 @@ export function Crossing(props: StageProps) {
         passage = makePassage();
         out.clear();
         fray.clear();
-        quake.still();
-        sway.still();
-        numbers.clear(); signs.clear();
+        stills();
         told.keep(new Set());
         opened = false;
       }
@@ -451,7 +455,7 @@ export function Crossing(props: StageProps) {
       opened = true;
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       met = false;
-      if (held) { director.snap(); fray.clear(); quake.still(); sway.still(); numbers.clear(); signs.clear(); rises.done(); }
+      if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
       else draw();
     };
@@ -466,10 +470,17 @@ export function Crossing(props: StageProps) {
     replay.setReach((who, target) => director.reachMs(who, target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
+    /** The end of a figure's health on its plate. */
+    const barOf = (who: string) => {
+      const plate = document.querySelector(`[data-plate-of="${who}"]`), { x, y } = latest.current.scene.rect;
+      if (plate === null) return null;
+      const r = designRect(plate);
+      return { x: r.x - x + r.w / 2, y: r.y - y, w: r.w / 2, h: r.h };
+    };
     /** The numbers a cue brings, over whom they happen to. */
     const says = (kind: Kind, who: string, n: number, after = 0) => {
       const now = latest.current, box = facts?.figures.find((f) => f.id === who)?.box;
-      if (box != null) numbers.say(kind, n, who === HERO, box, now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
+      if (box != null) numbers.say(kind, n, who === HERO, box, barOf(who), now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
     };
     /** Signs on their way, by whose and which, and when each lands. */
     const underWay = new Map<string, number>();
@@ -498,7 +509,7 @@ export function Crossing(props: StageProps) {
     }
     const unsubscribe = replay.subscribe((cue: StageCue) => {
       const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
-      if (cue.snap) { quake.still(); sway.still(); numbers.clear(); signs.clear(); rises.done(); }
+      if (cue.snap) { stills(); rises.done(); }
       if (!still) for (const b of cue.beats) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
@@ -512,7 +523,7 @@ export function Crossing(props: StageProps) {
           if (b.who === HERO) silk.struck(t, struck.held, struck.through);
           const hold = holdOf(struck.heft);
           if (b.who === HERO) quake.swings(t + after, struck.share);
-          quake.strikes(t + after, struck.heft, hold, b.who === HERO);
+          if (quake.strikes(t + after, struck.heft, hold, b.who === HERO)) shakes(t + after);
           const weight = director.rigs.get(b.who)?.weight ?? "medium", falls = cue.beats.some((x) => x.beat === "own" && x.who === b.who && x.move === say.fells);
           if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
@@ -581,7 +592,7 @@ export function Crossing(props: StageProps) {
     return () => {
       active = false;
       graphics.stop();
-      numbers.clear(); signs.clear();
+      stills();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);
