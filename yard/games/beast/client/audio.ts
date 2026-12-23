@@ -71,6 +71,8 @@ function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: Beast
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }
+/** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */
+const POINTED = { rate: 1.3, gain: -5 } as const;
 const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
 
 /** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own (the title's sheet has the press's). */
@@ -117,7 +119,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [HEART]: HEART_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
-    touch: (what, on) => asked(touchSound(what, on.kind)),
+    touch: (what, on) => {
+      const a = asked(touchSound(what, on.kind));
+      return a !== null && what === "over" ? { ...a, ...POINTED } : a;
+    },
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);

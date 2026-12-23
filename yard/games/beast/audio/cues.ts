@@ -385,11 +385,12 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
 }
 
 /**
- * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card up off the table and
- * back in its place, a control pressed, and one that takes no press now. What a press then does has its own cues.
+ * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card under the pointer
+ * ("a soft tick", as asked: client/audio.ts `POINTED`), one up off the table and back in its place, a control pressed, and
+ * one that takes no press now. What a press then does has its own cues.
  */
 export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
-  if (what === "over") return null;
+  if (what === "over") return kind === "card" ? "card.over" : null;
   if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
