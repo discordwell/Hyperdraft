@@ -157,7 +157,7 @@ describe("the bodies out of files", () => {
   });
 
   it("knows the bodies of everybody the lesson stands before her, though no first fight has them", () => {
-    const foes = steps().flatMap((step) => fightIn(lesson.run(step.state)).enemies.map((e) => e.enemy as string));
+    const foes = ["player", ...steps().flatMap((step) => fightIn(lesson.run(step.state)).enemies.map((e) => e.enemy as string))];
     expect(bodiesOf(foes)).toContain("attendant");
     expect([...new Set([...bodiesIn("a1_first_boots"), ...bodiesOf(LESSON_FOES)])].sort()).toEqual([...bodiesOf(foes)].sort());
   });
