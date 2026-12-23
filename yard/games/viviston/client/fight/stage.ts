@@ -2256,7 +2256,7 @@ export class Stage {
         for (let i = 0; i < e.n; i++) {
           const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 437.585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 125.431) % 1, way = to + (u - 0.5) * 3.4, far = (30 + 210 * w * w) * (0.25 * (1 - (1 - q) ** 5) + 0.75 * q) * z, s = e.size * (0.35 + 0.65 * ((u * 7.7) % 1)) * z, turns = Math.cos(u * 9 + q * (4 + 9 * w));
           t.save(); t.globalAlpha = faint * Math.min(1, (1 - q) * 2.4); t.translate(e.x + Math.cos(way) * far, e.y + Math.sin(way) * far); t.rotate(w * 6.3 + q * (u - 0.5) * 9); t.scale(1, 0.25 + 0.75 * Math.abs(turns));
-          if (e.color === PLATE && !this.phone && this.o.her.shard?.(t, Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), 7.5 * s) === true) { t.restore(); continue; }
+          if (e.color === PLATE && !this.phone && this.o.her.shard?.(t, Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), (e.size > 11 && e.n <= 12 ? /* in her grip it only sheds slivers */ 3.4 : 7.5) * s) === true) { t.restore(); continue; }
           t.beginPath(); t.moveTo(-s, -s * 0.5); t.lineTo(s * 0.5, -s * (0.3 + 0.5 * w)); t.lineTo(s, s * 0.35); t.lineTo(-s * 0.4 * u, s * 0.6); t.closePath(); t.fill(); t.stroke(); t.restore();
         }
       } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
