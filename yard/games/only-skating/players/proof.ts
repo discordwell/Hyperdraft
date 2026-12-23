@@ -28,7 +28,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Action, ActionKey, CardId, EncSim, EnemyUid, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, ActionKey, CardId, EncSim, EnemyUid, Game, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { actionKey, caseDef, compareRiskWrites, createLog, encSim, enemyDef, enemyMaxHp, forecastTurn, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { mix, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -44,6 +44,7 @@ import { getsUpWith, secondPart } from "../mechanics/line/habits.ts";
 import { receiverOf, velvetOf } from "../mechanics/line/park.ts";
 import { bailiffsStanding, lineOf as lineIn } from "../mechanics/state.ts";
 import type { Bar, BlessingId, CardLanding } from "../mechanics/types.ts";
+import * as saved from "../mechanics/saved.ts";
 import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, unpackBar } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 import { playerBy } from "./last-park.ts";
@@ -121,7 +122,13 @@ const fail = (why: string): never => {
   throw new Error(why);
 };
 const linesOf = <T>(f: string): T[] => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as T) : fail(`no file ${f}`));
-export const decksOf = (file: string): Deck[] => linesOf<Partial<Deck> & Told & { readonly by?: string; readonly seed?: number; readonly from?: string }>(file).map((d) => ({ name: d.name ?? `${d.by}-${d.seed}-${d.from}`, run: d.run ?? toldRun(d) }));
+export const decksOf = (file: string): Deck[] => linesOf<Partial<Deck> & Told & { readonly by?: string; readonly seed?: number; readonly from?: string }>(file).map((d) => ({ name: d.name ?? `${d.by}-${d.seed}-${d.from}`, run: asKept(d.run ?? toldRun(d)) }));
+
+/** A run kept by an earlier build as this one keeps it, where the build has a way to (`wholeSave`, once the worms count meals). */
+const asKept = (run: RunNow): RunNow => {
+  const { wholeSave } = saved as { readonly wholeSave?: (g: Game, s: GameState) => GameState };
+  return wholeSave === undefined ? run : wholeSave(game, { run, screen: { screen: "board" } } as unknown as GameState).run;
+};
 
 /** The fights a list names, in the page's order. */
 export function fightsOf(list: string): string[] {
