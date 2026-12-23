@@ -287,7 +287,7 @@ describe("the map's key, direction, plot and a game's own marks (asks G2-map-key
     const drawn = { at: (id: string) => spots[id]!, size: 50, glyph: 0.5, look: (_s: unknown, how: { readonly open: boolean }) => ({ borderRadius: 0, opacity: how.open ? 1 : 0.5 }) };
     const html = render(store, createElement(RunMap, { map: MAP, open: { a: keys[0]! }, w: 800, h: 600, who, drawn }));
     for (const s of MAP.stops) {
-      const [tag] = tagsWith(html, { "data-stop": s.id }), size = s.id === "a" ? 56 : 50, p = spots[s.id]!;
+      const [tag] = tagsWith(html, { "data-stop": s.id }), size = s.id === "a" ? 50 * 1.12 : 50, p = spots[s.id]!;
       for (const has of [`left:${p.x - size / 2}px`, `top:${p.y - size / 2}px`, `width:${size}px`, "border-radius:0", `opacity:${s.id === "a" ? 1 : 0.5}`]) expect(tag, s.id).toContain(has);
     }
     // Every road is still in the page for what reads it, and unseen; who waits is named, and stands in the game's own picture.
