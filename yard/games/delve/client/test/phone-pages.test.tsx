@@ -44,7 +44,7 @@ import { BAR_H, PHONE_SIZES, TAP, lineH, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
-import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
+import { PHONE_TILE, choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
@@ -286,7 +286,7 @@ describe("the run's pages on a phone", () => {
       for (const { under, prices } of tiles.filter((t) => t.prices.length > 1)) {
         expect(under, at(s)).toContain("flex-direction:column");
         // A price is its ore's 14 px, 2 px and its number; 4 px lie between two.
-        expect(prices.reduce((w, n) => w + 16 + textW(n.length, 14), 4 * (prices.length - 1)), at(s)).toBeLessThanOrEqual(TILE.w - 44 - 18);
+        expect(prices.reduce((w, n) => w + 16 + textW(n.length, 14), 4 * (prices.length - 1)), at(s)).toBeLessThanOrEqual(PHONE_TILE.w - PHONE_TILE.pic.w - 18);
       }
     }
   });
