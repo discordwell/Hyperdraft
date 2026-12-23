@@ -15,7 +15,7 @@ const CASE = caseId("four_pieces_of_a_letter");
 const moves = action("move_along", "Move Along", [attack(9)], "fist");
 const page = { ...face(0, [], ["unplayable"]), held: [] };
 const cards: readonly CardDef[] = [
-  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], base: page, upgraded: page },
+  { id: TORN_PAGE, name: "Torn Page", rarity: "special", archetype: "neutral", type: "skill", symbols: ["book", "book"], oneForm: true, base: page, upgraded: page },
 ];
 
 export const fourPieces: Fight = {
