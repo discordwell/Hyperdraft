@@ -39,6 +39,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
+import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, noted, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, stageDropLook, stoppedBy, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops } from "../pops.tsx";
@@ -416,6 +417,7 @@ export function PhoneFight(props: Props) {
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
       <style>{WOULD_FRAMES}</style>
       <PhoneBar {...props} fight {...(choice === null ? {} : { middle: <ChoicePrompt choice={choice} /> })} />
+      {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none", boxSizing: "border-box", ...stageDropLook(stageLit, false) }} />
       <Plate plate={{ ...heroPlate(o, enc, v, mech, o.gods, true), ...blockThen(enc.block, would?.then.block) }} name={game.words?.hero ?? "You"} rect={l.hero.plate} u={PHONE.u} clear style={{ ...OWN_LAYER, ...onFoot(l.hero.plate, box) }} />
       {foes.map((e) => {

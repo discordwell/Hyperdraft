@@ -98,11 +98,11 @@ describe("Lord Alabaster", () => {
     expect([marks(s), marks(one_), marks(plain), marks(play(game, plain, kick[1]!).state)]).toEqual([0, 1, 1, 2]);
   });
   it("has each mark cost them both as her turn ends, less what the cloths rub out, and her Block stops none of it; the button says so first", () => {
-    const s = marked(having(start("a3-boss"), 500), 10);
+    const s = marked(having(start("a3-boss"), 500), 6);
     const says = viewOf(s).ride.trick!;
-    expect([says.n, says.says]).toEqual([6, "6 marks on his floor: you lose 6 health, and he loses 480."]);
+    expect([says.n, says.says]).toEqual([4, "4 marks on his floor: you lose 4 health, and he loses 320."]);
     const after = ride(s);
-    expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([6, FLOOR[0] - 480, 6]);
+    expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([4, FLOOR[0] - 320, 4]);
   });
   it("counts every mark once those with the cloths are down, and says it of the landing that fells them", () => {
     const s = marked(having(start("a3-boss"), 500, 900), 10);
@@ -145,5 +145,12 @@ describe("Lord Alabaster", () => {
     const s = marked(having(alone(start("a3-boss")), 500), 50);
     const after = ride(edit(game, s, (es) => void (es.run.hp = 90)));
     expect([lord(after).hp, marks(after), 90 - after.run.hp]).toEqual([FLOOR[1], 0, 50]);
+  });
+  it("goes down for good to the marks on his last floor, and they cost her nothing: the ride says which it will be", () => {
+    const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor, 0]));
+    expect([0, 2].map((floor) => viewOf(on(floor)).ride.trick!.says)).toEqual(["50 marks on his floor: you lose 50 health, and he goes down. Then he has them filled in.", "50 marks on his floor, and he goes down for good."]);
+    const s = on(2);
+    const after = ride(s);
+    expect([after.run.lastEncounter?.result, after.run.hp]).toEqual(["victory", s.run.hp]);
   });
 });
