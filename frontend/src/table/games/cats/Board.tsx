@@ -17,7 +17,7 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
-import { endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, isLong, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type House, type PlaceName, type Trick, type Who } from './types';
@@ -110,7 +110,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
   useTurns(table, board, fx);
-  const [awake, wakes] = useState(0); // how much of the house that won has woken up at the end
+  const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0), leading = board.phase === 'lead' && hold !== null;
   const px = dense();

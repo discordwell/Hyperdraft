@@ -10,7 +10,7 @@ it('does not hold up a card you put down yourself', () => {
   } as unknown as Table<DuelBoard>);
   expect([holds('you', 'summon'), holds('you', 'set')]).toEqual([true, true]);
   expect([holds('you', 'play'), holds('foe', 'summon'), holds('you', 'summon', { watch: true })]).toEqual([false, false, false]); // a match you only watch shows both sides alike
-  expect([holds('foe', 'set', { hidden: true }), holds('foe', 'set', { hidden: true, fresh: true })]).toEqual([true, false]);
+  expect([holds('foe', 'set', { hidden: true }), holds('foe', 'set', { hidden: true, fresh: true })]).toEqual([true, true]); // 2026-12-23: a back was held up for two seconds
 });
 
 /** 2026-12-23: on a phone a spell you let go covered the whole screen for a quarter of a second: where it was to lie was not seen yet, and had no width. */
