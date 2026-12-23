@@ -5,8 +5,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
-import { addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, Observation, RunState, Sim } from "@yard/core";
+import { actionKey, addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
@@ -363,6 +363,25 @@ describe("a run read into a row", () => {
     return { ...stubMap, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: gift } } } as Game;
   };
   const PURSE = { payload: "purse", name: "A Purse", price: "1 health" };
+
+  it("says of each visit to a shop which relics it had, which could be paid, and which were bought", () => {
+    const start = newRun(stubMap, { seed: seed(3), difficulty: "regular" });
+    const rec = new RunRecord(stubMap, start);
+    const buy = (relic: string): Action => ({ t: "buyRelic", relic }) as Action;
+    const leave = { t: "leaveFence" } as Action;
+    const at = (sold: readonly string[], can: readonly string[]): Observation => {
+      const relics = ["bell", "coin", "crown"].map((relic) => ({ relic, name: relic, text: "", price: 150, sold: sold.includes(relic) }));
+      return { ...observe(stubMap, start), screen: { view: "fence", cards: [], relics }, legal: [...can.map(buy), leave].map((action) => ({ key: actionKey(action), action })) } as unknown as Observation;
+    };
+    rec.step(start, at([], ["bell", "coin"]), buy("coin"), start, []);
+    rec.step(start, at(["coin"], ["bell"]), leave, start, []);
+    rec.step(start, observe(stubMap, start), leave, start, []);
+    rec.step(start, at(["coin"], []), leave, start, []);
+    expect(rec.finish(start).shelf).toEqual([
+      { act: 1, offered: ["bell", "coin", "crown"], could: ["bell", "coin"], took: ["coin"] },
+      { act: 1, offered: ["bell", "crown"], could: [], took: [] },
+    ]);
+  });
 
   it("says a gift once with what was taken of it, though it stands on two screens running", () => {
     const game = giving([PURSE]);

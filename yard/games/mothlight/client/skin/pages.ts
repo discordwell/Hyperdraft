@@ -115,6 +115,9 @@ ${cornerStyle}
 .stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
 .stand-words :is(b, span) { text-wrap: balance; }
+/* At Pip's feet the words stand on the lantern's own light in the water: the night behind them keeps them read. */
+[data-region="lantern-after"] .stand-words { position: relative; }
+[data-region="lantern-after"] .stand-words::before { content: ""; position: absolute; z-index: -1; inset: -10px -34px 14px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); }
 .stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
@@ -186,6 +189,12 @@ ${cornerStyle}
 .setting-out[data-deals] .pip { display: none; }
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
+/* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */
+.setting-deals { align-self: stretch; flex: none; }
+.setting-deals [data-deal] { transition: filter 320ms ease-out, opacity 320ms ease-out !important; }
+.setting-deals [data-deal]:nth-child(2) { transition-delay: 70ms !important; }
+.setting-deals [data-deal]:nth-child(3) { transition-delay: 140ms !important; }
+[data-deals="dark"] .setting-deals [data-deal] { filter: brightness(0.3) saturate(0.6) !important; opacity: 0.6 !important; }
 .setting-out[data-deals] .ways > * { flex: 1 1 0; }
 /* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
 .shore.shore-new-run[data-sea]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
@@ -208,6 +217,9 @@ ${cornerStyle}
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
 .story-shade { position: absolute; inset: 52% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.96) 12%, rgba(${NIGHT}, 0.84) 54%, transparent); }
+/* On a phone the story's rules, which take four lines, stand on the night: the picture goes up a little and its foot into the dark. */
+[data-form="phone"] .story[data-long] .story-picture { translate: 0 -9%; }
+[data-form="phone"] .story[data-long] .story-shade { top: 28%; background: linear-gradient(0deg, rgb(${NIGHT}) 24%, rgba(${NIGHT}, 0.92) 62%, transparent); }
 .story-foot { position: absolute; left: 0; right: 0; bottom: ${u(44, 10)}; display: flex; flex-direction: column; align-items: center; gap: ${u(34, 8)}; }
 .story-words { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 2)}; max-width: min(94%, ${u(1240, 640)}); text-align: center; animation: story-says 520ms ease-out 160ms both; }
 .story-words p { margin: 0; font-size: ${u(27, 16)}; line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 10px rgb(${NIGHT}); }
@@ -266,7 +278,7 @@ ${PANEL_CSS}
   [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
 }
 /* A card on its way to its pile is lit as by Pip's lantern. */
-.played > .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
+.played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
@@ -288,9 +300,9 @@ ${PANEL_CSS}
 [data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
-[data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-[data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
+[data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+[data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
