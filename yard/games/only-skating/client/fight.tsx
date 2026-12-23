@@ -868,7 +868,8 @@ export function Fight(props: Props) {
           {held.hand.length > 0 && <div aria-hidden="true" style={{ position: "absolute", left: lies.row.spots[0]!.x, width: lies.row.spots.at(-1)!.x + lies.row.spots.at(-1)!.w - lies.row.spots[0]!.x, top: l.bandTop - l.hand.y, bottom: 0 }} />}
           {held.hand.map((h, i) => {
             const p = lies.row.spots[i]!, large = i === lies.at;
-            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            // A card stands where its own top says (hand-face.tsx `cardTop`): a button by itself puts a low one in its middle, under the line the others stand on.
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "flex-start" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
