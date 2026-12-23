@@ -7,10 +7,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
-import { Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
+import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, Uses, drawn, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
@@ -285,7 +285,7 @@ function Shields({ who, l }: { who: Who; l: Layout }) {
   return (
     <>
       {kinds.map((k, i) => {
-        const c = card(k.id), marks = c?.level ?? Object.values(c?.counters ?? {}).reduce((sum, n) => sum + n, 0), at = l.phone ? { x: 108 + i * (who === 'you' ? shieldStep(n) : size + 6), y: y + (who === 'you' ? 20 : 46) } : { x: x + 44 + (i % across) * (size + 10), y: y + 168 * s + Math.floor(i / across) * (size + 12) };
+        const c = card(k.id), marks = c?.level ?? Object.values(c?.counters ?? {}).reduce((sum, n) => sum + n, 0), at = l.phone ? { x: 108 + i * (who === 'you' ? shieldStep(n) : size + 6), y: y + (who === 'you' ? 20 : 46) } : { x: x + 44 + (i % across) * (size + 10), y: y + 182 * s + Math.floor(i / across) * (size + 12) /* under `ty-if` */ };
         // Those of a kind lie under the first, each to be touched there: a move of one the board does not show is asked for in words.
         return [...k.ids].reverse().map((id) => (
           <Thing key={id} id={id} ghost={k.ghost} className="ty-shield" data-tapped={c?.tapped ? '' : undefined} style={{ width: u(size), height: u(size), transform: `translate(${u(at.x)}, ${u(at.y)})` }}>
@@ -384,20 +384,31 @@ function Buttons({ phone }: { phone: boolean }) {
 function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move[] {
   if (!table.yours || !board.ask || !['choice', 'target'].includes(board.ask.kind)) return [];
   const near = new Set([...board.you.hand, ...SIDES.flatMap((who) => [board[who].id, ...board[who].lands, ...board[who].creatures, ...board[who].others]), ...board.stack.map((i) => i.id)]);
-  return table.moves.filter((m) => ['choose', 'mark'].includes(m.kind) && m.targets.length === 1 && !near.has(m.targets[0]) && !!board.cards[m.targets[0]]);
+  return table.moves.filter((m) => ['choose', 'mark'].includes(m.kind) && m.targets.length === 1 && !m.placement && !near.has(m.targets[0]) && !!board.cards[m.targets[0]]);
 }
 
-/** A question. Cards you cannot touch where they lie are laid out before you. */
-function Ask() {
+/** A question. Cards you cannot touch where they lie are laid out before you, all of them in view, theirs over yours; beside a
+ *  fight or a spell they lie where nobody stands (from `free` on). */
+function Ask({ l, aside, free }: { l: Layout; aside: boolean; free: number }) {
   const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
   if (!laid.length) return <Asked />;
-  const lie = (who: Who) => new Set([...board[who].graveyard, ...board[who].exile]), yours = lie('you'), theirs = lie('foe');
-  const whose = (id: string) => (yours.has(id) ? <b className="ty-whose">Yours</b> : theirs.has(id) ? <b className="ty-whose" data-foe="">Theirs</b> : null);
-  const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m));
+  const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
+  const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
+  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, 50] : [1240, l.H * 0.6, 172, 90];
+  const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
+  const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (
-    <div className="ty-offer" style={{ '--n': Math.min(laid.length, 7) } as CSSProperties}>
-      <Choice moves={laid} title={board.ask!.prompt}>{({ targets: [id] }) => <span data-look={id}><Face id={id} card={card(id)} size="hand" />{whose(id)}<Chosen id={id} /></span>}</Choice>
-      {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.targets.length ? m.label : /^None|nothing$/i.test(m.label) ? 'None' : m.label}</MoveButton>)}</div>}
+    <div className="ty-offer" role="dialog" aria-label={prompt} style={{ '--one': u(one), '--row': u(across * (one + gap)), '--gap': u(gap) } as CSSProperties}>
+      <p className="ty-asks">{prompt}</p>
+      <div className="ty-rows">
+        {groups.map(({ who, moves }) => (
+          <div key={who ?? ''} className="ty-laid">
+            {who && <b className="ty-whose" data-who={who}>{who === 'you' ? 'Yours' : 'Theirs'}</b>}
+            {moves.map((m) => <MoveButton key={m.id} move={m} twice={laid.length > 1 ? 'card' : true} autoFocus={m === laid[0]} className="t-choice-one"><span data-look={m.targets[0]}><Face id={m.targets[0]} card={card(m.targets[0])} size="hand" /><Chosen id={m.targets[0]} /></span></MoveButton>)}
+          </div>
+        ))}
+      </div>
+      {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.label}</MoveButton>)}</div>}
     </div>
   );
 }
@@ -439,12 +450,14 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
     return at ? [{ could, at: at.spot }] : [];
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
+  // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
+  const asks = askedAt(board, !!fight), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...(flown ? banners(l, flown.lanes.map((lane) => lane.blockers.length)).map((b) => b.x + b.w / 2) : []))));
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
     <Grain.Provider value={l.phone ? 1.4 : 2}>
-      <div ref={own} className="ty" data-phone={l.phone ? '' : undefined} data-mode={mode} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={askedAt(board, !!fight)}>
+      <div ref={own} className="ty" data-phone={l.phone ? '' : undefined} data-mode={mode} data-active={board.active} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} style={{ '--free': u(free) } as CSSProperties}>
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
@@ -487,7 +500,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Needle />
         <Buried />
         <Buttons phone={l.phone} />
-        <Ask />
+        <Ask l={l} aside={asks !== 'middle'} free={free} />
         <Uses />
       </div>
     </Grain.Provider>

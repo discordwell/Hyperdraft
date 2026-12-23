@@ -224,11 +224,17 @@
 .mx-uses[data-open] { visibility: visible; }
 .mx-use { display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 12px; background: var(--mx-paper); box-shadow: 0 6px 22px rgb(0 0 0 / .4); font-size: 16px; white-space: nowrap; }
 .mx-use[data-off] { display: none; }
-.mx-again { left: 18px; bottom: 14px; z-index: 9; display: flex; gap: 6px; }
-.mx-again-card { width: 84px; } .mx-again-card:not([data-free])::before { content: '✝'; position: absolute; right: -4px; top: -10px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #3b3341; color: #fff; font: 700 14px/24px var(--t-font); text-align: center; }
-.mx-buried { left: 50%; bottom: 31cqh; z-index: 20; display: flex; gap: 10px; padding: 14px; border-radius: 16px; background: rgb(48 38 58 / .94); opacity: 0; pointer-events: none; transform: translateX(-50%); }
-.mx-buried[data-open] { opacity: 1; pointer-events: auto; }
-.mx-buried-card { width: 132px; } .mx-buried-card[data-off] { display: none; }
+.mx-again { --w: 84px; --room: 330px; left: 18px; bottom: 14px; z-index: 9; display: flex; }
+.mx-again-kind { position: relative; flex: none; width: var(--w); margin-right: calc(min(var(--w) + 6px, (var(--room) - var(--w)) / max(1, var(--n) - 1)) - var(--w)); } .mx-again-kind:is(:hover, :has([data-held])) { z-index: 1; }
+.mx-again-card { width: 100%; } .mx-again-card:not(:first-child) { position: absolute; inset: 0; } .mx-again-count { position: absolute; left: 4px; top: 40%; z-index: 3; padding: 1px 6px; border-radius: 9px; background: #3b3341; color: #fff; font: 700 15px/1.3 var(--t-font); pointer-events: none; }
+.mx-again-card:not([data-free])::before { content: '✝'; position: absolute; right: -4px; top: -10px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #3b3341; color: #fff; font: 700 14px/24px var(--t-font); text-align: center; }
+/* The room those that are aimed at may take, at the side; what they need of it is laid from its outer edge. */
+.mx-buried { right: 14px; top: 12px; z-index: 20; width: min(500px, 30cqw); height: 72cqh; display: flex; justify-content: flex-end; align-items: flex-start; opacity: 0; pointer-events: none; }
+.mx-buried[data-open] { opacity: 1; }
+.mx-laid { display: grid; gap: 8px; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 8px; border-radius: 14px; background: rgb(48 38 58 / .94); }
+.mx-buried[data-open] .mx-laid { pointer-events: auto; }
+.mx-laid section { display: flex; flex-wrap: wrap; gap: 8px; width: calc(var(--across) * (var(--card) + 8px) - 8px); } .mx-laid section > b { flex: 0 0 100%; margin-bottom: -4px; color: #f3e8cc; font-size: 17px; line-height: 23px; }
+.mx-buried-card { width: var(--card); touch-action: pan-y; } .mx-laid [data-off] { display: none; }
 
 @media (max-width: 700px) {
   .mx-mat { left: 4px; right: 4px; border-radius: 14px; }
@@ -254,8 +260,8 @@
   .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
   .mx-asked { width: max-content; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
-  .mx-buried { bottom: 26cqh; max-width: 98cqw; overflow-x: auto; justify-content: flex-start; } .mx-buried-card { flex: none; width: 92px; }
-  .mx-again { bottom: 60px; } .mx-again-card { width: 50px; }
+  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { font-size: 14px; line-height: 17px; }
+  .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
   .mx-ends:has(.mx-seen) { right: 50%; transform: translateX(50%); padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }

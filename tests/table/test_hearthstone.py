@@ -410,6 +410,78 @@ def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
     assert GAME.board(game, "p1")["foe"]["threat"] == 3
     g.minion(wall)[1].sick = True
     assert GAME.board(game, "p1")["foe"]["threat"] == 0
+
+
+def test_the_board_says_what_one_card_open_in_their_fire_adds():
+    """A player with a small lead was killed from a fire they could read (an evening's match, 2026-12-23)."""
+    game, me, foe = table("Mage", "Hunter")
+    g = game.core
+
+    def adds():
+        you = GAME.board(game, "p1")["you"]
+        by = you["threat_from_their_hearth_by"]
+        return you["threat"], you["threat_from_their_hearth"], by and int(by)
+
+    assert adds() == (0, 0, None)
+    stand(game, foe, "trapper")
+    lay(game, foe, "old_river", "horned_king")
+    assert adds() == (3, 0, None), "more than they can pay"
+    [shot] = lay(game, foe, "aimed_shot")  # 3, or 5 with a Beast
+    assert g.mana_next(foe) - 1 >= 3
+    assert adds() == (3, 3, shot)
+    stand(game, foe, "hound")
+    assert adds() == (3 + 1, 5, shot)
+    assert "threat_from_their_hearth" not in GAME.board(game, "p1")["foe"], "what you hold is yours to know"
+    g.sides[foe].hearth[-1] = g.sides[foe].hearth[-1]._replace(down=True)
+    assert adds() == (3 + 1, 0, None), "nobody has seen it"
+    g.sides[foe].hearth[-1] = g.sides[foe].hearth[-1]._replace(down=False)
+    make(game, "end")
+    assert adds() == (3 + 1, 5, shot), "in their own turn, until they have burned or taken back"
+    g.sides[foe].tended = "burn"
+    assert adds() == (3 + 1, 0, None)
+
+
+def test_what_a_die_decides_is_no_part_of_the_warning():
+    game, me, foe = table("Mage", "Druid")
+    stand(game, me, "trapper")
+    [star] = lay(game, foe, "green_star")
+    lay(game, foe, *["old_river"] * 8)
+    stones = game.core.sides[foe].hearth
+    stones[0] = stones[0]._replace(card=stones[0].card._replace(less=6))
+    assert GAME.board(game, "p1")["cards"][str(star)]["cost"] <= game.core.mana_next(foe) - 1
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
+
+
+@pytest.mark.parametrize("last", ["burn", "take"])
+def test_a_burn_more_is_spent_before_the_turns_own(last):
+    """After the Rogue's power a burn took the turn's one act and left the burn more, so that nothing could come back
+    (a player's match, 2026-12-23)."""
+    game, me, foe = table("Rogue", "Mage")
+    s = game.core.sides[me]
+    s.mana = 9
+    first, *cards = hold(game, me, "old_river", "ember_mountain", "anvil_brute")
+    back, *stones = lay(game, me, "sleight", "red_cut", "roof_runner")
+    make(game, f"power:{s.power_id}:{back}")
+    make(game, f"burn:{first}")
+    side = GAME.board(game, "p1")["you"]
+    assert (side["burns_left"], side["tended"]) == (1, False)
+    make(game, f"{last}:{(cards if last == 'burn' else stones).pop(0)}")
+    side = GAME.board(game, "p1")["you"]
+    assert (side["burns_left"], side["tended"]) == (0, True)
+    assert refused(game, f"take:{stones[-1]}"), "no third"
+    assert refused(game, f"burn:{cards[0]}")
+
+
+@pytest.mark.parametrize("acts", ["take burn", "burn take", "burn burn"])
+def test_with_a_hearth_keeper_there_are_two_in_any_order(acts):
+    game, me, foe = table("Warlock", "Mage")
+    stand(game, me, "hearth_keeper")
+    cards, stones = hold(game, me, *["old_river"] * 3), lay(game, me, *["ember_mountain"] * 3)
+    for act in acts.split():
+        make(game, f"{act}:{(cards if act == 'burn' else stones).pop()}")
+    assert refused(game, f"burn:{cards[0]}") and refused(game, f"take:{stones[0]}")
+
+
 def test_a_hearth_keeper_gives_the_second_burn_however_it_comes_into_play():
     """Called out of the hearth it gave none in that turn; played from the hand it did (a player's match, 2026-12-22)."""
     game, me, foe = table("Warlock", "Mage")
