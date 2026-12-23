@@ -45,20 +45,29 @@ export const RUSHES = 0.55;
 const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.comes", ms: 280 } } as const satisfies Record<string, { readonly sound: One; readonly ms: number }>;
 /** What is heard of one of hers of `n` that is there in `ms`, as its cue ends: hurried, only the end of it. */
 export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, lands: RUSH, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
+/** How loud each of hers is as it lands, as it was drawn (audio/patches.ts): LUFS over 125 ms, before the page's limiter. */
+export const LANDS_AT = { light: -10.5, mid: -8.5, heavy: -4 } as const;
 /** What is heard of each of a row of hers as it lands on the hunter, `ns` what each takes: a tone up each time, no more than an octave in all, and the last the loudest. */
 export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
-  // As they were drawn (audio/patches.ts), dB.
-  const LEVEL = { light: -7, mid: -3, heavy: 5 } as const;
   const tone = Math.min(2, 12 / Math.max(1, ns.length - 1));
   let loudest = -Infinity;
   return ns.map((n, i) => {
     if (n <= 0) return { sound: "guard.holds" satisfies One };
     const by = n <= 3 ? "light" : n <= 9 ? "mid" : "heavy";
-    const up = ns.length === 1 ? 0 : -3 + 5 * (i / (ns.length - 1));
-    const gain = ns.length > 1 && i === ns.length - 1 ? Math.min(9, Math.max(up, loudest + 1.5 - LEVEL[by])) : up;
-    loudest = Math.max(loudest, LEVEL[by] + gain);
+    const up = ns.length === 1 ? 0 : -2.5 + 3 * (i / (ns.length - 1));
+    const gain = ns.length > 1 && i === ns.length - 1 ? Math.min(9, Math.max(up, loudest + 1.5 - LANDS_AT[by])) : up;
+    loudest = Math.max(loudest, LANDS_AT[by] + gain);
     return { sound: `strike.${by}` satisfies One, rate: Math.round(2 ** ((i * tone) / 12) * 1000) / 1000, gain: Math.round(gain * 10) / 10 };
   });
+}
+/** How a blow differs from the one before it, by how many have landed on her this turn: its pitch, and dB. */
+const NOT_AGAIN = [[1, 0], [0.94, -0.8], [1.05, -0.3], [0.97, 0.5], [1.03, -0.6]] as const;
+/** What is heard of `n` of theirs landing on Maren after `i` others: the harder, the lower and the louder, and no two after one another the same. */
+export function heardOnHer(n: number, i: number): SoundAsk & { readonly sound: One } {
+  const heavy = n >= HEAVY;
+  const u = Math.min(1, Math.max(0, heavy ? (n - HEAVY) / (14 - HEAVY) : (n - 1) / (HEAVY - 2)));
+  const [pitch, db] = NOT_AGAIN[i % NOT_AGAIN.length]!;
+  return { sound: heavy ? "maren.heavy" : "maren.light", rate: Math.round((heavy ? 1.05 - 0.13 * u : 1.1 - 0.16 * u) * pitch * 1000) / 1000, gain: Math.round((-2 + 3 * u + db) * 10) / 10 };
 }
 /** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands, which its cue ends with: hurried, only the end of it. */
 export function heardComing(n: number, nth: Turn, ms: number): SoundAsk {
