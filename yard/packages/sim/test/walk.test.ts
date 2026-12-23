@@ -8,7 +8,7 @@ import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../
 import type { WalkRun } from "../bin/walk-run.ts";
 import { InvariantError, greedyPolicy, playRun, rand } from "../src/index.ts";
 import { cappedKind, problemOf } from "../bin/census-problem.ts";
-import { bothBlock } from "../../../harness/plants/fights/both-block.plant.ts";
+import { bothBlock } from "./plants/both-block.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const stub = scaffold as unknown as Game;

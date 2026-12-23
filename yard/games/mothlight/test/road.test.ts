@@ -317,6 +317,15 @@ it("the lantern's line names the Flame the next fight really starts with", () =>
   expect(flameOf(2, game)).toBe(screen.statuses["grit"]);
 });
 
+it("no cove rests or beds who carries the Anchor Chain, and its other choice is there", () => {
+  const { state, stop } = first(1, s => s.kind === "cove");
+  state.run.day = stop.row + 1;
+  const keys = () => observe(game, state).legal.map(l => l.action).flatMap(a => (a.t === "offDuty" ? [a.what] : a.t === "mech" ? [a.payload] : []));
+  expect(keys()).toEqual(expect.arrayContaining(["rest", "study", "bed"]));
+  state.run.relics.push(relicId("moth_chain"));
+  expect(keys()).toEqual(["study"]);
+});
+
 it("sells one night in a warm bed at a cove, as good as a rest, and the cove's choice is still there", () => {
   const { state, stop } = first(1, s => s.kind === "cove");
   state.run.day = stop.row + 1;

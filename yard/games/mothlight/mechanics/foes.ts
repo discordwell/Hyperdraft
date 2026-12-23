@@ -3,9 +3,9 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, settle, staticsOf, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
-import type { CountOf } from "./kinds.ts";
+import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
 import { THEIRS, lightIsTaken } from "./deals.ts";
 import type { Waiting } from "./road.ts";
@@ -37,7 +37,9 @@ export type Trait =
   | { readonly is: "shoal"; readonly n: number }
   | { readonly is: "cornered"; readonly twice: Readonly<Record<ActionId, ActionId>> }
   | { readonly is: "asleep"; readonly action: ActionId }
-  | { readonly is: "mends" }
+  | { readonly is: "mends"; readonly n: number }
+  | { readonly is: "last" }
+  | { readonly is: "rings"; readonly n: number }
   | { readonly is: "eats"; readonly n: number }
   | { readonly is: "dims" }
   | { readonly is: "mourns"; readonly n: number }
@@ -54,26 +56,33 @@ export type Trait =
  * dark, and who comes once those before them have fallen (`then`). A foe that stood alone fell to one long turn before it
  * had moved, whatever its health (three first players of three, 2026-12-22); the bosses that come back did not.
  */
-export type Room = { readonly dark: number; readonly then?: readonly Rise[] };
+export type Room = { readonly dark: number; readonly then?: readonly Rise[]; readonly bare?: Bare };
+/** What you hold back as the last one falls, for who comes next in an ordinary fight to come without Block: exactly 1 energy where a room names nothing else. */
+export type Bare = { readonly hold: "cards" | "block"; readonly n: number };
+/** "you have 1 energy left then". */
+export const bareWords = (bare: Bare | undefined): string =>
+  bare === undefined ? "you have 1 energy left then" : bare.hold === "cards" ? `you hold ${bare.n} or more cards then` : `you have ${bare.n} or more Block then`;
 
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
 
 /**
- * A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked or woken, what each half has as it breaks.
+ * A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked, woken or gone down, what each half has as it breaks.
  * `knows`: the names one that learns was hit by this turn, each with the card that taught it until that card's play is over.
  */
 type Own = { n: number; hits: number; from: number; knows?: Record<CardId, CardUid | null> };
 type Fight = {
   plays: number;
+  /** The cards of this turn that cost nothing, as far as they have been answered. */
+  free: number;
   last: "attack" | "other" | null;
   aimed: boolean;
-  /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand and the last of them. */
+  /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand, and what a thief would take of them. */
   light: number;
   left: number;
   /** Whether that energy counted as 1; none again once your next turn has begun. */
   spark?: boolean;
-  over: CardUid | null;
+  over: readonly CardUid[];
   foes: Record<string, Own>;
   took: Record<string, CardUid[]>;
   down: { enemy: EnemyId; hp: number }[];
@@ -111,7 +120,9 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
   asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes once nobody else is awake." },
-  mends: { title: "Mends", says: () => "Mends what its hits take from you." },
+  mends: { title: "Mends", says: (t) => `Mends ${t.n} each time you play a card that costs nothing.` },
+  last: { title: "Last stand", says: () => "If a hit fells it, it still makes its move as your turn ends, and only then falls. Bleeding ends it at once." },
+  rings: { title: "Rings", says: (t) => `As each turn of yours after the first starts, every foe gains ${t.n} Flame.` },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
   dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
   mourns: { title: "Mourns", says: (t) => `Gains ${t.n} Flame each time another enemy falls.` },
@@ -121,7 +132,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
-  returns: { title: "Comes back", says: (t) => `${t.says} Only Bleeding hurts what comes until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts it until your next hand.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -150,12 +161,30 @@ function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
   return true;
 }
 
+const isDown = (es: EncSim, s: Fight, e: EnemyState): boolean => traitOf(es, e, "last") !== undefined && read(es, s, e).n > 0;
+/** One that a hit had felled goes, once its move is made. */
+function fall(es: EncSim, s: Fight, e: EnemyState): void {
+  if (!isDown(es, s, e)) return;
+  e.hp = 0;
+  settle(es);
+}
+
+/** What a relic or a Power lays down for the whole fight, by the wick's own name for it. */
+const relicRules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((x) => (x.id === WICK && x.of === of ? [x.n] : []));
 const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
-const left = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.piles.hand.length : s.left);
+/** The cards left in your hand: under the Ember Grate those the turn's end throws away have burned by then. */
+const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.piles.hand.length - (relicRules(es, "grate").length === 0 ? 0 : handAtEndOfTurn(es).thrown.length));
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
-const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid ?? null;
+/**
+ * The hand from the card a thief takes first: the one that costs most, and of two the later. It took the last one, which
+ * was a Soot or a Cocoon nobody missed (three guests, 2026-12-23).
+ */
+const dearestFirst = (es: EncSim): CardUid[] => {
+  const cost = (uid: CardUid): number => { const face = faceOf(es.game, es.run, uid); return face === null || face.keywords.includes("unplayable") ? -1 : face.cost; };
+  return es.enc.piles.hand.map((h) => h.uid).reverse().sort((a, b) => cost(b) - cost(a));
+};
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
 /** The names it has learned this turn, in order, for its plate and the text game; null for one that learns none. */
@@ -219,7 +248,7 @@ function show(es: EncSim, s: Fight): void {
 }
 
 function comeIn(es: EncSim, enemy: EnemyId, hp?: number): EnemyState | null {
-  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? {} : { hp }) });
+  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? { left: healthOf(es, enemy) } : { hp }) });
   return enemyByUid(es, uid);
 }
 
@@ -243,8 +272,11 @@ function join(es: EncSim): void {
   }
 }
 
-/** The health a foe comes into this fight with. */
-const healthOf = (es: EncSim, id: EnemyId): number => enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id), es.game.content.cases[es.enc.caseId]);
+/** The health a foe comes into this fight with: a part of it is gone before the Wrecker's Lamp. */
+const healthOf = (es: EncSim, id: EnemyId): number => {
+  const whole = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id), es.game.content.cases[es.enc.caseId]);
+  return relicRules(es, "wreck").reduce((hp, n) => hp - Math.floor(hp / n), whole);
+};
 
 /** Who has still to come in, and with what health where not its own: a boss's next shapes, a twin that gets up, what a foe falls into. */
 function toCome(es: EncSim, s: Fight): (readonly [EnemyId, number?])[] {
@@ -275,7 +307,7 @@ function rise(es: EncSim, s: Fight): void {
     const e = comeIn(es, id);
     if (e === null) continue;
     darken(es, e);
-    const brace = byTheWick(es, s) ? 0 : braceOf(es, id);
+    const brace = heldBack(es, s) ? 0 : braceOf(es, id);
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
@@ -290,13 +322,17 @@ const atOnce = (es: EncSim): boolean => es.game.content.cases[es.enc.caseId]?.ti
 
 /**
  * The Block who comes next in an ordinary fight comes behind, which stands until it moves: it waits a turn, and six people
- * felled nearly every one in that turn (22 December). Bleeding goes under it. It comes without where the last before it
- * fell by the light of the wick, on 1 energy: that light was asked for only as a fight ended, and from Act 2 on it cost a
- * strong deck nothing but filler cards; and these foes were no more than a longer health bar (three guests, 2026-12-23).
+ * felled nearly every one in that turn (22 December). Bleeding goes under it. It comes without where you held something
+ * back as the last before it fell: these foes were no more than a longer health bar (three guests, 2026-12-23). With 1
+ * energy asked for in every room, each was the same sum as the fight's end (three guests, 2026-12-23), so who comes says what.
  */
 const braceOf = (es: EncSim, id: EnemyId): number => (atOnce(es) ? 0 : Math.floor(healthOf(es, id) * 0.75));
-/** Whether the energy you hold counts as 1, or as your turn ended where that turn is over. */
-const byTheWick = (es: EncSim, s: Fight): boolean => s.spark ?? countOf(es, "spark") > 0;
+/** Whether you hold back what the room asks for: energy and cards as your turn ended, where that turn is over. */
+function heldBack(es: EncSim, s: Fight): boolean {
+  const bare = roomOf(es)?.bare, over = s.spark !== undefined;
+  if (bare === undefined) return s.spark ?? countOf(es, "spark") > 0;
+  return (bare.hold === "block" ? es.enc.player.block : over ? s.left : es.enc.piles.hand.length) >= bare.n;
+}
 
 const roomOf = (es: EncSim): Room | undefined => es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined;
 /** Whether nothing hurts it for the rest of this turn. */
@@ -326,7 +362,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const many = ids.length > 1;
   if (!atOnce(es)) {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
-    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if you have 1 energy left then. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
+    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
   return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand.${opening(es, s, next!)}`;
 }
@@ -392,6 +428,8 @@ function byEnergy(es: EncSim, e: EnemyState, ...ends: readonly [string, number][
   return ` ${said.join(" ")}`;
 }
 
+/** One a hit has felled, with its move still to make. */
+const downWords = "It is down. It makes this move as your turn ends, then falls. Bleeding on it ends it first.";
 const risingWords = "Only Bleeding hurts it until you draw your next hand. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
@@ -428,7 +466,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         const names = known(es, mine);
         return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
       }
-      case "spines": case "twin": case "eats": case "mourns":
+      case "spines": case "twin": case "eats": case "mourns": case "mends": case "rings":
         return mark(t, t.n);
       case "dims":
         return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
@@ -454,8 +492,10 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!));
       case "fears":
         return mark(t, null, says(t) + byEnergy(es, e, ["none", 0], ["any", 1]));
-      case "cornered": case "mends": case "leads": case "nails":
+      case "cornered": case "leads": case "nails":
         return mark(t, null);
+      case "last":
+        return mine.n === 0 ? mark(t, null) : [{ id: "down", title: "Down", n: null, says: downWords }];
       case "answers": {
         const base = chosen(pattern, e.cursor.taken - 1);
         return mark(t, null, `If your last card is an attack: ${move(t.attack[base] ?? base)}. If not: ${move(base)}.`);
@@ -515,7 +555,11 @@ const unlocked = (_es: EncSim, s: Fight, card: CardUid): void => { s.locked = s.
 
 const mechanic: Mechanic<Fight & Json> = {
   id: "foes", role: "risk", secondWay: false, writes: ["enemies", "statuses", "hand"], tuning: {}, rules: [], check: () => [],
-  init: (es) => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 }) as Fight & Json,
+  init(es) {
+    // Whoever stands here as the fight opens; the rest have it as they come in (`comeIn`).
+    for (const e of es.enc.enemies) e.hp = Math.min(e.hp, healthOf(es, e.enemy));
+    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 } as Fight & Json;
+  },
 
   canPlay: (es, s, card) => {
     const more = s.opens - s.plays;
@@ -535,14 +579,14 @@ const mechanic: Mechanic<Fight & Json> = {
     traits: (es, s, uid) => {
       const then = nextWords(es, s);
       const e = enemyByUid(es, uid), back = e === null ? undefined : traitOf(es, e, "returns"), names = e === null ? null : known(es, read(es, s, e));
-      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(names === null ? [] : [{ id: "known", name: "So far", says: `${names}.` }]), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
+      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(names === null ? [] : [{ id: "known", name: "So far", says: `${names}.` }]), ...(e !== null && isDown(es, s, e) ? [{ id: "down", name: "Down", says: downWords }] : []), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
     },
     /** Three test players read "Asleep" on a foe that had woken, since a kind's own traits stood there to its end (2026-12-23). */
     traitsOver(es, s, uid) {
       const e = enemyByUid(es, uid);
       if (e === null) return [];
       const { n } = read(es, s, e);
-      const over = (t: Trait): boolean => (t.is === "asleep" || t.is === "hide" ? n > 0 : t.is === "crust" ? n === 0 : t.is === "rights" && s.righted.includes(e.enemy));
+      const over = (t: Trait): boolean => (t.is === "asleep" || t.is === "hide" || t.is === "last" ? n > 0 : t.is === "crust" ? n === 0 : t.is === "rights" && s.righted.includes(e.enemy));
       return traitsOf(es, e.enemy).filter(over).map((t) => t.is);
     },
     /**
@@ -558,7 +602,7 @@ const mechanic: Mechanic<Fight & Json> = {
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
         if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
-        if (t.is === "heavy" && mine.n === 0) n = 0;
+        if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
       return n;
@@ -574,6 +618,8 @@ const mechanic: Mechanic<Fight & Json> = {
       settle(es);
       return true;
     },
+    /** One that was down has made its move, and falls. */
+    acted: (es, s, uid) => fall(es, s, enemyByUid(es, uid)!),
     /** As many hits as it has arms up; and with the weight of its planks, where the blow is made with them. */
     attack(es, s, uid, as) {
       const e = enemyByUid(es, uid);
@@ -590,6 +636,12 @@ const mechanic: Mechanic<Fight & Json> = {
     const e = enemyByUid(es, hit.foe)!;
     const t = traitOf(es, e, "hide");
     if (t?.cracks !== undefined && hit.amount >= t.cracks) own(es, s, e).n = 1;
+    // A hand of 300 and more settled the late fights before a foe had moved, whatever its health (three guests, 2026-12-23).
+    // One just in has no move this turn to make, and falls as any other.
+    if (traitOf(es, e, "last") !== undefined && !e.justIn && hit.amount - e.block >= e.hp) {
+      own(es, s, e).n = 1;
+      return e.block + e.hp - 1;
+    }
     return hit.amount;
   },
 
@@ -678,7 +730,6 @@ const mechanic: Mechanic<Fight & Json> = {
     if (lost <= 0 || hit.source.src !== "enemy" || !hit.attack) return;
     const e = enemyByUid(es, hit.source.enemy);
     if (e === null) return;
-    if (traitOf(es, e, "mends") !== undefined) healEnemy(es, e.uid, lost);
     const eats = traitOf(es, e, "eats");
     const flame = eats === undefined ? 0 : Math.min(eats.n, es.enc.player.statuses.grit);
     if (flame === 0) return;
@@ -690,19 +741,19 @@ const mechanic: Mechanic<Fight & Json> = {
     apply(es, s, ev, _n, by) {
       // Told, so that the move it shows is one it makes: with nothing told it read "does nothing now: it would change nothing".
       if (ev === "sleep" && by !== null) emitMech(es, "foes", "sleeps", 1, () => `${nameOf(es, enemyByUid(es, by)!.enemy)} sleeps on.`, { foe: by });
-      const card = s.over;
-      if (ev !== "steal" || by === null || card === null) return;
+      const [card, ...rest] = s.over;
+      if (ev !== "steal" || by === null || card === undefined) return;
       const { piles } = es.enc;
       const from = piles.hand.some((h) => h.uid === card) ? "hand" as const : "discard" as const;
       if (from === "hand") piles.hand = piles.hand.filter((h) => h.uid !== card);
       else if (piles.discard.includes(card)) piles.discard = piles.discard.filter((c) => c !== card);
       else return;
-      s.over = null;
+      s.over = rest;
       (s.took[by] ??= []).push(card);
       es.log.emit({ e: "cardMoved", card, from, to: "gone", index: 0 });
       emitMech(es, "foes", "steals", 1, () => `${nameOf(es, enemyByUid(es, by)!.enemy)} takes ${cardName(es, card)}.`, { foe: by, card });
     },
-    text: (ev) => (ev === "steal" ? "takes the last card left in your hand" : "sleeps"),
+    text: (ev) => (ev === "steal" ? "takes the costliest card left in your hand" : "sleeps"),
   },
 
   hooks: {
@@ -710,7 +761,9 @@ const mechanic: Mechanic<Fight & Json> = {
       if (es.enc.turn === 1) for (const e of es.enc.enemies) darken(es, e);
       const gone = es.enc.turn > 1 && es.enc.enemies.some((e) => traitOf(es, e, "dims") !== undefined) ? Math.floor(es.enc.player.statuses.grit / 2) : 0;
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
-      Object.assign(s, { plays: 0, last: null, aimed: false, over: null, locked: [], opens: 0 });
+      if (es.enc.turn > 1) for (const n of es.enc.enemies.flatMap((e) => traitOf(es, e, "rings")?.n ?? []))
+        for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", n, { source: { src: "case" }, target: null, subject: null, paired: false });
+      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: [], locked: [], opens: 0 });
       // Two that slept on side by side gave every turn after for nothing.
       const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
@@ -746,6 +799,15 @@ const mechanic: Mechanic<Fight & Json> = {
       if (s.locked.length > 0 && s.plays >= s.opens) open(es, s);
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;
+      // By a hit it broke as the hit landed; by Bleeding a card brought on it stood whole until the next hit (a guest, 2026-12-23).
+      if (es.enc.enemies.filter((e) => breaks(es, s, e)).length > 0) settle(es);
+      // The cards that cost nothing are counted by the lantern, a step before this one.
+      const free = countOf(es, "free");
+      if (free > s.free) for (const e of es.enc.enemies) {
+        const t = traitOf(es, e, "mends");
+        if (t !== undefined && !s.rising.includes(e.uid)) healEnemy(es, e.uid, t.n);
+      }
+      s.free = free;
       for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");
@@ -763,9 +825,11 @@ const mechanic: Mechanic<Fight & Json> = {
       s.light = es.enc.player.energy;
       s.left = es.enc.piles.hand.length;
       s.spark = countOf(es, "spark") > 0;
-      s.over = lastInHand(es);
+      s.over = dearestFirst(es);
       for (const mine of Object.values(s.foes)) if (mine.knows !== undefined) mine.knows = {};
       for (const twin of s.down.splice(0)) comeIn(es, twin.enemy, twin.hp);
+      // One that is down and has lost its move has nothing left to stand for.
+      for (const e of [...es.enc.enemies]) if (e.intent?.hesitate === true) fall(es, s, e);
       join(es);
       drive(es);
     },

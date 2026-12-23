@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardFaceView, GameState } from "../../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";

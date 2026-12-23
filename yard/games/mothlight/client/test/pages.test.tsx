@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from "vitest";
-import { atLine, sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";

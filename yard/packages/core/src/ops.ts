@@ -583,7 +583,7 @@ export type Trigger =
    * play (EncounterState.symbolsSeen); a wild is no symbol. After the card's own `cardSpent` triggers.
    */
   | { readonly on: "symbolSpent"; readonly when: Condition | null; readonly effect: Effect }
-  /** V20, rule 21 step 2: after your spends are chosen, before Hunch is checked. */
+  /** V20: as your turn ends, once, with your energy and your hand still there (rule 21 step 2: after your spends are chosen, before Hunch is checked). */
   | { readonly on: "turnEnd"; readonly when: Condition | null; readonly effect: Effect }
   /** V21, rule 21 step 3: after Hunch gives its wilds, before symbols are placed. */
   | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }
