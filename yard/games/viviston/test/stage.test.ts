@@ -30,6 +30,8 @@ type Written = { readonly s: string; readonly x: number; readonly y: number; rea
 let written: Written[] = [];
 /** The filled discs on it, each with how much had been written before it: a picture that may lie on a number. */
 let discs: { readonly x: number; readonly y: number; readonly r: number; readonly after: number }[] = [];
+/** The colours of the plates on it. */
+let plates: string[] = [];
 /** The circles drawn on it. */
 let rings: { readonly x: number; readonly y: number; readonly r: number; readonly color: string }[] = [];
 /** A canvas that keeps only what is written on it, and where. */
@@ -39,7 +41,8 @@ function paper(canvas: { readonly className: string }): unknown {
   const does: Record<string, unknown> = {
     save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
     setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
-    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; } }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    clearRect: () => { if (canvas.className === "hff-top") { written = []; discs = []; rings = []; plates = []; } }, beginPath: () => { disc = null; }, arc: (x: number, y: number, r: number) => { disc = { x: at.x + x * at.k, y: at.y + y * at.k, r: r * at.k }; }, stroke: () => { if (disc !== null && canvas.className === "hff-top") rings.push({ ...disc, color: String(own["strokeStyle"]) }); }, fill: () => { if (disc !== null && disc.r > 11 && canvas.className === "hff-top") discs.push({ ...disc, after: written.length }); }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    roundRect: () => { if (canvas.className === "hff-top" && own["fillStyle"] === "rgba(13,23,25,.92)" && [C.good, "#ff9384"].includes(String(own["strokeStyle"]))) plates.push(String(own["strokeStyle"])); },
     fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
   };
   return new Proxy({}, { get: (_, k) => does[k as string] ?? own[k as string] ?? nothing, set: (_, k, to) => { own[k as string] = to; return true; } });
@@ -125,7 +128,7 @@ test("nothing that is read lies on anything else that is read, however many shot
     const stage = up(w, h, phone), seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot };
     const foes = [["monitor", "duellist", "cutter"], ["hospital", "oyster", "bailiff"], ["ram", "lighter", "monitor"], ["blockship", "duellist", "monitor"]][seed % 4]!;
     const shots = (i: number): Act[] => [0, 1].map((n) => ({ t: "shot", n: 4 + 4 * i + n, rib: (seed + i * (1 + (seed % 3)) + n * (seed % 4)) % 5 }) as Act);
-    let s = board({ hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: shots(i), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + (seed % 2 === 0 ? 1 : 2)) % 5]: 4 }, blood: 70, seed, places: seed % 2 === 0 ? ["davit", "plain", "shyOne", "plain", "crane"] : ["plain", "plain", "plain", "nightWatch", "plain"] });
+    let s = board({ people: seed % 2 === 0 ? ["sunny"] : [], hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: shots(i), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + (seed % 2 === 0 ? 1 : 2)) % 5]: 4 }, blood: 70, seed, places: seed % 2 === 0 ? ["davit", "plain", "shyOne", "plain", "crane"] : ["plain", "plain", "plain", "nightWatch", "plain"] });
     let dice = seed * 7919, clock = 0;
     const roll = (n: number): number => { dice = (Math.imul(dice, 1103515245) + 12345) >>> 0; return (dice >>> 8) % n; };
     for (let act = 0; act < 12 && s.over === null; act++) {
@@ -222,6 +225,19 @@ test("an act taken back leaves the board at the fight before it, also when the a
 });
 
 // Player two, 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
+// Asked for so by the lead, 2026-12-23.
+test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny pays if we win by turn 3/], [3, /Sunny pays if we win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
+    const stage = up(w, h, phone), all = (): string => rules.bet(s as unknown as Fight)?.says ?? "", s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], turn, people: ["sunny"] });
+    await lies(stage, s);
+    expect(all()).toMatch(says);
+    for (const word of all().split(" ")) expect(written.map((q) => q.s).join(" ").replaceAll("\u00a0", " ")).toContain(word);
+    expect(clashes()).toEqual([]);
+    expect(rules.bet({ ...s, people: [] } as unknown as Fight)).toBeNull();
+    stage.dispose();
+  }
+});
+
 test("a turn that never begins to play holds the board for a moment and not for good", async () => {
   const stage = up(), at = (s: object): Fight => s as unknown as Fight, first = board({ hand: ["palm", "palm"], foes: ["picket"] }), turn = step(K, first, "end");
   stage.show({ see: at(first), next: at(first), played: null, clock: () => null, legal: new Set(keys(K, first)) });
@@ -1132,7 +1148,7 @@ test("whatever number of the end of the turn stands there once an act is done st
     board({ hand: ["palm:6", "bootScraper", "palm:4", "palm"], foes: ["cutter", "picket"], things: [{ kind: "crate", n: 7, in: "a0" }, { kind: "wreck", n: 5 }], crates: 3, wounds: { 3: 5 }, on: { a2: "w3" }, turn: 2 }),
   ];
   const told = (): string[] => written.map((q) => q.s).filter((q) => /^(→\d+|✕|[+−]\d+|shut|\d+( to \d+)? next turn|−\d+( to \d+)? next turn)$/.test(q)), missing: string[] = [];
-  let all = 0, plates = 0;
+  let all = 0, changed = 0, most = 0;
   for (const s of boards) for (const key of keys(K, s)) {
     const m = moveOf(key), stage = up(), seen = stage as unknown as { p(id: string): Spot; spot(q: Move): Spot | null; outlook: { readonly key: string | null } | null };
     if (m === null) continue;
@@ -1141,15 +1157,17 @@ test("whatever number of the end of the turn stands there once an act is done st
     if (to === null) { stage.dispose(); continue; }
     stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); frame?.(100); stage.move({ ...(seen.spot(m) ?? to) }); frame?.(116); frame?.(132);
     const held = seen.outlook?.key === key ? told() : null;
+    // Not more than somebody sees who looks for a second.
+    most = Math.max(most, plates.length);
     stage.dispose();
     if (held === null) continue;
-    all++; if (held.join() !== rest.join()) plates++;
+    all++; if (held.join() !== rest.join()) changed++;
     const after = up(); await lies(after, step(K, s, key).state);
     for (const q of told()) { const i = held.indexOf(q); if (i < 0) missing.push(`${key}: ${q}`); else held.splice(i, 1); }
     after.dispose();
   }
   expect(missing).toEqual([]);
-  expect([all > 40, plates > 20]).toEqual([true, true]);
+  expect([all > 40, changed > 20, most]).toEqual([true, true, 3]);
 });
 
 test("what is taken up while she still comes into the picture leaves the blows at their ribs", async () => {
