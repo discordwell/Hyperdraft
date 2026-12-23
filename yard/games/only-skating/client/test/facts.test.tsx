@@ -304,7 +304,8 @@ describe("the facts", () => {
   it("say what each mark frame shows: the mark on her, a debt as its crack, a trick seized", () => {
     const hero = (id: string) => client.facts.figures!(obsOf(byId(id))).find((x) => x.figure === "hero")!.statuses;
     expect(hero("whistled")["whistled"]).toBe(1);
-    expect(hero("roped")["roped"]).toBe(1);
+    // The rope has a kind since 2026-12-23 (mechanics/line/foes.ts `rope`), and her plate shows that kind crossed out.
+    expect(hero("roped")["no-grind"]).toBe(1);
     expect(hero("grabbed")["grabbed"]).toBe(1);
     expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
     expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
