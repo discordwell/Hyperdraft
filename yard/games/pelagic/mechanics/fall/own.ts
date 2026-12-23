@@ -422,10 +422,9 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   barrels: {
-    // At once, and once a turn: one that was to guard a later strike of the same turn guards nothing. With so many of them out it takes nobody.
-    reached: ({ es, s, e, own }) => {
-      const f = s.flags[REACHED] === 1 || standing(es, own.kin) >= own.most ? null : smallest(es, s);
-      s.flags[REACHED] = 1;
+    // As the turn after comes, of those that lived through the hunt's, so whom it takes hangs on who guarded. Nobody in turn 1, and nobody while so many of them stand.
+    over: ({ es, s, e, own }) => {
+      const f = es.enc.turn <= 2 || standing(es, own.kin) >= own.most ? null : smallest(es, s);
       if (f === null) return;
       const was = lastOf(es, s, f);
       sink(es, s, f, foeCause(es, e.uid));
@@ -603,8 +602,6 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
 }
 /** The least strike that reaches one that stands taller each turn. */
 export const reachOf = (own: { readonly at: number; readonly each: number }, turn: number): number => own.at + own.each * (turn - 1);
-/** The flag of a turn in which a strike of the hunter's took health off her. */
-const REACHED = "turn.reached";
 /** How many of its kin shine: one that is Dazzled does not. */
 const shining = (es: EncSim, s: FallState): number => es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0 && foeRead(s, k.uid).dazzled <= 0).length;
 /** The flags that keep how many clouds she has inked this turn, and how many the turn before: the lamps lit for the next turn, and those that strike in this one. */

@@ -241,13 +241,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(4)], [heavy(10, "gape"), light(4)], [light(6), light(4), light(2)], [heavy(10, "gape"), light(5), light(2)]],
     frenzy: [[light(7), light(3), heavy(10, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
-  "a2-first-cold": { name: "Cold Squid", health: 64, how: "reach",
-    own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(10), light(6)], [light(8), light(5)], [heavy(11), light(6)]],
-    frenzy: [[light(7), light(4), heavy(8)]] },
+  "a2-first-cold": { name: "Cold Squid", health: 58, how: "reach",
+    own: { word: "cannibal", each: 1, most: 8, says: "It eats its own dead, and strikes once more for each." },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(9), light(5)], [light(7), light(4)], [heavy(10), light(5)]],
+    frenzy: [[light(6), light(4), heavy(8)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 60,
-    own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 12, says: "Asleep, it puts on 12 health a turn until something wakes it." },
+    own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 18, says: "Asleep, it puts on 18 health a turn until something wakes it." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
     awake: [[heavy(16), light(9), light(5)], [light(10), light(8), light(6)], [heavy(17), light(10), light(5)], [light(11), light(9), light(6)]],
     frenzy: [[light(11), heavy(15), light(6)]] },
@@ -288,7 +288,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[swallow, light(8), heavy(9)]] },
   // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
   "a2-phronima": { name: "Pram Bug", health: 74,
-    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Once a turn, when it reaches you, your smallest becomes its Pram." },
+    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "Each turn it makes your smallest its Pram, until it has two." },
     turns: [[grow(1)], [light(5), light(4)], [light(8), light(4)], [light(6), light(5), light(2)], [light(9), light(5)], [light(7), light(6), light(2)]],
     frenzy: [[light(8), heavy(8)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is

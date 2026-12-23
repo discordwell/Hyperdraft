@@ -898,8 +898,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (own?.word === "feeds") hunter += own.each;
     }
     fallen.length = 0;
-    // Her smallest is its Pram where a strike of its own reached her.
-    if (own?.word === "barrels" && barrel !== null && reached > 0 && mine.length > 0 && kin.length < own.most) {
+    // Her smallest is its next Pram.
+    if (own?.word === "barrels" && barrel !== null && turn > 1 && mine.length > 0 && kin.length < own.most) {
       sinks(mine.reduce((x, y) => (y.power + y.toughness < x.power + x.toughness ? y : x)));
       kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
