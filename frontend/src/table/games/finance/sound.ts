@@ -191,7 +191,7 @@ export default {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
       if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }, { voice: 'line', after: 0.28, gain: -4 }]); // it hangs on its string
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
-      if (step.kind === 'block') return theirs ? [{ voice: 'swish', gain: -4 }, { voice: 'block', after: 0.21, gain: 3 }] : [{ voice: 'block' }]; // it swings in, and is there
+      if (step.kind === 'block') return theirs ? [{ voice: 'swish', gain: -4 }, { voice: 'block', after: 0.25, gain: 3 }] : [{ voice: 'block' }]; // it swings in, and is there
       if (step.kind === 'send') return [{ voice: 'drum' }];
       if (step.kind === 'back') return [{ voice: 'back' }];
       if (step.kind === 'borrow' || step.kind === 'repay') return step.by !== 'you' || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; theirs is heard as the air goes in

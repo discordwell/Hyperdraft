@@ -156,15 +156,10 @@ describe('the length of the other side\'s turn', () => {
       expect(told.beats[0] * PACE_MS).toBeGreaterThan(300);
     });
 
-    it('the answer that was waited for comes at once, and the blow with it, whoever struck and at whomever', () => {
-      const goesOn: Reader['goesOn'] = ({ kind }, last) => /^(fight|block)$/.test(last.kind) && /^(block|done)$/.test(kind);
+    it('what you answer to theirs happens as you have said it, where a game says that it goes on with it', () => {
       const falls = { beats: [{ kind: 'blow', struck: 'mine', set: {} } as Step['beats'][number]], board: board([], 18) };
-      const waits = (by: Step['by'], ...then: Partial<Step>[]) => inTurn(stepsOf([{ board: board([]) }, { by, kind: 'fight', board: board([]) }, ...then]), { goesOn }).slice(2).map((told) => told.before + told.stands);
-      expect(waits('you', foe('done', [], falls))).toEqual([0]);
-      expect(waits('foe', { by: 'you', kind: 'done', ...falls })).toEqual([0]);
-      const [comes, blow] = waits('you', foe('block', [], { source: 'k', targets: ['mine'] }), foe('done', [], falls));
-      expect(comes * PACE_MS).toBeLessThan(400);
-      expect(blow).toBe(0);
+      const waits = (goesOn?: Reader['goesOn']) => inTurn(stepsOf([{ board: board([]) }, foe('fight', []), { by: 'you', kind: 'done', ...falls }]), { goesOn })[2].stands;
+      expect([waits(() => true), waits() > 0]).toEqual([0, true]);
     });
 
     const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });

@@ -59,7 +59,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
 /** All others are painted looking to the right. */
 const LOOKS_LEFT = /^(hedgehog|bear-cub)$/;
 /** A Trader that blocks is there after this long (`data-fights` in finance.css). */
-export const SWINGS_MS = 300;
+export const SWINGS_MS = 360;
 const LANDS = 300, COMES = 140; // ms: it stands on its weight by then, one laid down by a hand and one that nobody carries
 /** One that comes: limp and small until its weight stands on the street (the frame says when, `t-lands`), and then the air goes in until
  *  the rope is taut. A dear one is larger, takes longer and shakes the street. `stood`: who was there before; one that burst
