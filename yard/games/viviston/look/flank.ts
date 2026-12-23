@@ -36,10 +36,8 @@ const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body
 }; };
 /** The outline of a sperm whale without fins: a broad level strip from tail to head, dark, with the pieces of all that joined her on it, five ribs over it with an arm on top of each, open above, and her wounds at the feet of her ribs. Her plan stands in for the painting that is being made on the same dots (asked for so, 2026-12-23). */
 export const WHALE = opened(BODY);
-/** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
-const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = phone ? BARE : WHALE;
+export const FLANK: Flank = WHALE;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** How far under the middle of the room a page gives her the line of her back is, at the middle of her, for her length. */

@@ -27,7 +27,7 @@ export function restsAt(i: number, { many, mid, long, high = 1, cranes }: Row): 
   if (ROOTED) {
     const over = her()?.place(`arm:${i}/${many}`) ?? null; if (over === null) return null;
     // All of them hang, or none: under her tail there is room on every page, and one hung there alone.
-    const below = cranes !== true ? Array.from({ length: many }, (_, n) => her()?.place(`under:${n}/${many}`) ?? null) : [], low = below.length > 0 && below.every((at) => at !== null && innerHeight - at.y > ROOM * long), root = low ? below[i]! : over, at = restOf(low ? 'under' : 'back', many); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
+    const below = cranes !== true ? Array.from({ length: many }, (_, n) => her()?.place(`under:${n}/${many}`) ?? null) : [], low = below.length > 0 && below.every((at) => at !== null && innerHeight - at.y > ROOM * long), root = low ? below[i]! : over, at = restOf(low ? 'under' : 'back', many, innerHeight < 500); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
   }
   const step = Math.min(APART, (LAST - FIRST) / Math.max(1, many - 1)), first = Math.max(FIRST, ASIDE - ((many - 1) / 2) * step), x = mid + (first + i * step) * long;
   const on = her()?.under(x), root = her()?.under(x - BACK * long); if (on == null || root == null) return null;

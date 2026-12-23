@@ -5,7 +5,7 @@ import type { Colour, Tones } from './hide.ts';
 /** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
 export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
 /** On that page: so far to each side her line goes over into it, and so far along it; how round its one bend is, along its middle; and how far one that hangs straight down goes from dark into rose. */
-const FLARE = { more: 20, over: 36 } as const, BEND = 12, DARK = 44;
+const FLARE = { more: 20, over: 36 } as const, BEND = 12; export const DARK = 44;
 
 /** So many places of the line are told, no farther from one another than `STEP` for its size. */
 const MOST = 120, STEP = 2.2;
@@ -15,10 +15,14 @@ const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The line of an arm, told at even steps, and at which of them its bend is. Like the jib of a crane it has two nearly straight lengths and one small round bend: the first length leaves her along `out` and soon goes straight to the bend, the second, `last` long, goes straight along `into` to the hand (asked for so, 2026-12-23). `unit`: a dot of that page. */
 export function boom(foot: Spot, out: Spot, end: Spot, into: Spot, last: number, unit: number): { readonly line: readonly Spot[]; readonly bend: number } {
-  const top = { x: end.x - into.x * last, y: end.y - into.y * last }, first = away(foot, top) || 1, a = { x: foot.x + out.x * 0.36 * first, y: foot.y + out.y * 0.36 * first }, b = { x: mix(a.x, top.x, 0.4), y: mix(a.y, top.y, 0.4) };
+  const knee = { x: end.x - into.x * last, y: end.y - into.y * last };
+  // Where it would have to turn right back on itself it goes round in a bow, on the side away from her: bent flat it had no elbow, and was a cut end (asked for so, 2026-12-23).
+  const goes = away(foot, knee) || 1, flat = smooth((-((knee.x - foot.x) * into.x + (knee.y - foot.y) * into.y) / goes - 0.75) / 0.2), across = { x: -into.y, y: into.x }, off = across.x * out.x + across.y * out.y, side = (Math.abs(off) > 0.35 ? off : across.x * (foot.x - knee.x) + across.y * (foot.y - knee.y)) < 0 ? -1 : 1, bow = 1.25 * BEND * unit * flat;
+  const top = { x: knee.x + side * across.x * 2 * bow, y: knee.y + side * across.y * 2 * bow }, first = away(foot, top) || 1, a = { x: foot.x + out.x * 0.36 * first, y: foot.y + out.y * 0.36 * first }, b = { x: mix(a.x, top.x, 0.4), y: mix(a.y, top.y, 0.4) };
   const way = away(a, top) || 1, comes = { x: (top.x - a.x) / way, y: (top.y - a.y) / way }, half = (Math.PI - Math.acos(Math.max(-1, Math.min(1, comes.x * into.x + comes.y * into.y)))) / 2, round = Math.min(Math.max(8 * unit, (BEND * unit * Math.cos(half)) / Math.max(0.02, Math.sin(half) ** 2)), 0.45 * first, 0.92 * last);
   const fine: Spot[] = []; for (let i = 0; i <= 60; i++) { const t = i / 60, u = 1 - t, p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t, at = { x: p * foot.x + q * a.x + r * b.x + s * top.x, y: p * foot.y + q * a.y + r * b.y + s * top.y }; if (away(at, top) > round || i === 0) fine.push(at); }
-  const from = fine.at(-1)!, to = { x: top.x + into.x * round, y: top.y + into.y * round }, turn = fine.length + 8; for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; fine.push({ x: u * u * from.x + 2 * u * t * top.x + t * t * to.x, y: u * u * from.y + 2 * u * t * top.y + t * t * to.y }); } fine.push(end);
+  const from = fine.at(-1)!, to = { x: knee.x + into.x * round, y: knee.y + into.y * round }, turn = fine.length + 8, c = { x: mix(from.x, top.x, 2 / 3) - into.x * 1.33 * bow, y: mix(from.y, top.y, 2 / 3) - into.y * 1.33 * bow }, e = { x: mix(to.x, knee.x, 2 / 3) - into.x * 1.33 * bow, y: mix(to.y, knee.y, 2 / 3) - into.y * 1.33 * bow };
+  for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t, p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t; fine.push({ x: p * from.x + q * c.x + r * e.x + s * to.x, y: p * from.y + q * c.y + r * e.y + s * to.y }); } fine.push(end);
   const far = [0]; for (let i = 1; i < fine.length; i++) far.push(far[i - 1]! + away(fine[i]!, fine[i - 1]!)); const long = far.at(-1)!, n = Math.max(12, Math.min(MOST, Math.ceil(long / Math.max(1, STEP * unit)))); let i = 0;
   return { bend: (n * far[turn]!) / long, line: Array.from({ length: n + 1 }, (_, k) => { const at = (long * k) / n; while (i < fine.length - 2 && far[i + 1]! < at) i++; const u = (at - far[i]!) / Math.max(1e-6, far[i + 1]! - far[i]!); return { x: mix(fine[i]!.x, fine[i + 1]!.x, u), y: mix(fine[i]!.y, fine[i + 1]!.y, u) }; }) };
 }
