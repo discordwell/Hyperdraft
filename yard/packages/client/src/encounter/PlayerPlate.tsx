@@ -37,12 +37,11 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
   const reads = next === null ? "" : next.drunk === drunk ? "" : ` ${next.drunk > drunk ? "An enemy will pour you another drink first" : "Something at the end of your turn lowers it"}, so next turn it will be ${next.drunk}.`;
   const line =
     next === null || chances === null
-      ? `At ${drinking.free} or under it does nothing. It drops by 1 as each of your turns starts.`
+      ? `From ${drinking.free + 1}, the Attacks you draw as your turn starts may miss. It drops by 1 a turn.`
       : `As your next turn starts, ${[...(chances.miss > 0 ? [`each Attack you draw misses on ${pct(chances.miss)}`] : []), ...(chances.dead > 0 ? [`each card loses its symbols on ${pct(chances.dead)}`] : [])].join(" and ")}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
-  // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
-  // the observation, which end with it.
-  const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} you can't play a Drink card.`;
-  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
+  // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so".
+  const math = drinking.refuses ? words("refused").line : chances === null ? undefined : `Cards you draw later in the turn come clean. At ${drinking.cap} you can't play a Drink card.`;
+  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, ...(math === undefined ? {} : { math }) } };
 }
 
 function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {

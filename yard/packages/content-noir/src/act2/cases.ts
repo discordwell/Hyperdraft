@@ -111,7 +111,7 @@ const A_DRINK = 2;
  */
 export const rosaHearsThings: CaseDef = {
   id: ROSA_HEARS, name: "Rosa Hears Things", act: 2, tier: "normal", street: false,
-  mech: says(`Drinks are on you: ${A_DRINK} gold a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
+  mech: says(`Drinks are on you: $${A_DRINK} a man, every turn. Each drink puts 1 on the case.`, "Drinks are on you", { rule: { id: "rounds", price: A_DRINK } }),
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],

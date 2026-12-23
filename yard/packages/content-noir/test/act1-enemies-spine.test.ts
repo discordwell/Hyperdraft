@@ -349,7 +349,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
       return o.screen.beats[0]!.steps[0]!.onFill;
     };
     let s = begin(THE_LEDGER_CAGE, { hp: 200 });
-    expect(onFill(s)).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     // Turn 4 shows Call in a Debt, his last hiding action: the swap still changes it.
     expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman's Call Another Debtor becomes Two Hooks.");

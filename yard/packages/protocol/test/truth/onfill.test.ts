@@ -16,11 +16,11 @@ describe("on-fill effects on the case track (rule 138)", () => {
     ["shell_game_act1", "Watch the shells", "When it fills, the shell man flees."],
     // Encounter v2 6.6 (batch B3, 2026-12-04): talked out, the boy walks, and the other dips stay.
     ["the_school_on_cable_street", "Talk Stanley out", "When it fills, Stanley Kowalczyk flees and the Professor's Class Is in Session becomes Hesitate."],
-    ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
+    ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
     // Batch B3 (2026-12-04): in Sorkin's Vault he is in the loft until the tickets bring him down, and the read's swaps
     // of his pattern are told all the same, since they hold from the moment it fills.
-    ["sorkins_vault", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
-    ["the_roofs", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
+    ["sorkins_vault", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
+    ["the_roofs", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
   ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
     const s = encounterOf(noir, starter(noir, caseId(id)), 5);
     const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === stepName);
