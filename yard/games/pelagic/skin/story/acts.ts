@@ -1,4 +1,4 @@
-import { actor, cos, define, glow, gradient, ledge, lit, octopus, oval, p, path, PI, round, sequence, sin, stroke, use, water, type Picture } from '../unknowns/kit.ts'
+import { actor, again, cos, define, glow, gradient, ledge, lit, octopus, oval, p, path, PI, round, sequence, sin, stroke, use, water, type Picture } from '../unknowns/kit.ts'
 import { carmine } from './carmine.ts'
 import { SWORD } from '../hunters.ts'
 import { snow } from './end.ts'
@@ -37,11 +37,11 @@ const swordless = () => actor('broadbill','sparks',1352,176,300,{ angle: -10, n:
   path('M1990 -20H1690C1704 20 1676 56 1694 92C1712 128 1700 160 1744 196C1800 240 1860 330 1990 350Z','url(#crag)',edge,6) + stroke('M1696 98l34 -20 26 14M1698 104l40 16 14 30M1700 100l52 6',edge,5,.8)
 
 /**
- * Act 2 begins: behind them Broadbill has lost his sword to the rock; below, the dark they took for empty is full of little
+ * Act 2 begins: behind them is what they left of Act 1's boss (Broadbill has lost his sword to the rock); below, the dark they took for empty is full of little
  * lights, the pack's red and white going down through it, the whale ahead of them all, and at the very bottom one big
  * yellow light that keeps still. Whose it is, nobody knows yet, and nothing here may show.
  */
-export const act_2: Picture = () => {
+const opens2 = (behind: () => string, over = ''): Picture => () => {
   const r = sequence(214), X = 1176
   let many = '', pack = ''
   for (let i=0; i<230; i++) {
@@ -54,10 +54,20 @@ export const act_2: Picture = () => {
     pack += use(i%3 ? 'dart' : 'flash',x,y,.5-.3*t,40+(r()-.5)*30)
   }
   return lit(water('sparks',{ pool: [900,0,900,300], foot: 1, top: .35, shine: .5 }) + glow(1400,330,420,260,'#a99be0',.5) + canyon() +
-    glow(X,716,300,190,'#ffb52e',.5) + glow(X,716,96,90,'#ffd75a',.95) + oval(X,716,13,13,'#fff3bd') + lit3 + many + dart + pack + whale(1420,356,.3,-24) +
-    swordless() +
+    glow(X,716,300,190,'#ffb52e',.5) + glow(X,716,96,90,'#ffd75a',.95) + oval(X,716,13,13,'#fff3bd') + lit3 + over + many + dart + pack + whale(1420,356,.3,-24) +
+    behind() +
     last() + actor('bosun','sparks',196,300,280) + octopus('sparks',456,268,350,{ arms: { 4: { to: [[552,280],[650,300],[740,350],[800,430]] } } }) + actor('whisk','sparks',800,206,190,{ angle: 30 }))
 }
+export const act_2 = opens2(swordless)
+/** What the fight left of Gloves: he hangs in his own blood up there with his white gloves drawn in, and his own pack goes round him. */
+const bled = () => {
+  const silky = (x: number, y: number, w: number, angle: number, flip: boolean, name: string) => again(actor('silky','sparks',x,y,w,{ angle, flip }),name)
+  return silky(1130,190,150,-6,false,'s1') + silky(1606,96,136,8,true,'s2') + actor('gloves','sparks',1366,164,330,{ angle: -4, n: 1 }) + silky(1712,226,120,-12,true,'s3')
+}
+const wisp = (d: string, c: string, w: number) => stroke(d,c,w,.5)
+const gore = glow(1366,140,580,290,'#a3123c',.95) + glow(1366,160,390,200,'#c21c46',.9) + glow(1330,170,220,130,'#7a0b2c',.8) +
+  wisp('M1040 70C1120 40 1170 100 1250 66M1480 290C1550 270 1600 316 1690 286','#d2365a',16) + wisp('M1060 280C1120 252 1170 302 1240 274M1490 30C1560 10 1640 56 1720 30','#5e0a26',14)
+export const act_2_gloves = opens2(bled,gore)
 
 /**
  * Act 3 begins: the pale plain and the whale come to rest on it, and Carmine there first, his pack going round her in a

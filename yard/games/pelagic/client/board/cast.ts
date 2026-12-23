@@ -48,13 +48,15 @@ function release(root: T.Object3D): void {
 /** The view is five units high, as every stage of the skin's is: the ink round an animal is measured in it (skin/sculpt.ts `outlineHull`). */
 const HIGH = 5;
 
+const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
+
 export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
   renderer.setClearColor(0x000000, 0);
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
-  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
+  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
   const made = new Map<string, Made>();
   const marks = new Map<string, Pt>();
   const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
@@ -101,7 +103,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
           // It rolls on its own length first, then turns in the water.
           group.rotation.order = "ZYX";
           group.add(model.root);
-          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), parts };
+          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts };
           made.set(x.id, a);
         }
         if (x.part !== undefined) {
@@ -130,6 +132,10 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         if (a.maw !== null) {
           a.group.updateMatrixWorld(true);
           marks.set("maw", onStage(a.maw.getWorldPosition(at)));
+        }
+        if (a.named.length > 0) {
+          a.group.updateMatrixWorld(true);
+          for (const node of a.named) marks.set(node.name, onStage(node.getWorldPosition(at)));
         }
         if (x.aims !== undefined && a.arms.length > 0) {
           a.group.updateMatrixWorld(true);

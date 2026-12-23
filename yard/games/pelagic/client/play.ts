@@ -2,7 +2,7 @@
 // for. Pure: it reads what the engine says of the card (mechanics/fall/observe.ts `HandView`: what it asks, what may be
 // named) and answers what a drop or a press does, in the engine's own words for a play (mechanics/how.ts `howText`).
 // Whether a play is legal is always the engine's own run of it (turn.tsx `ahead`), never the list of legal keys: the list
-// leaves out sets, and a follower let go with nothing named.
+// leaves out sets.
 //
 // - On a thing it can name: one asked for, and it is played there; any number, and the thing is marked (again: unmarked)
 //   and the card stays up.
