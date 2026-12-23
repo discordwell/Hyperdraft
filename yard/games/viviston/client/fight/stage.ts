@@ -18,7 +18,7 @@ import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends } from "./bends.ts";
-import { BOX, box, boxSeen, picture, plate, ship, wreck } from "./foes.ts";
+import { BOX, box, boxSeen, crushed, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
@@ -272,7 +272,7 @@ export class Stage {
     entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), this.host.querySelector<HTMLCanvasElement>(".hff-arms")]);
     if (entry.over(this.now)) this.entry = null;
   }
-  private outside(id: string, p: Spot): Spot { return id[0] === "a" ? { x: p.x, y: this.rib(2).y + 80 * this.k } : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
+  private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.o.her.rests === true && !this.phone ? /* on trial her hands lie on her back, and there they come and go */ { x: p.x - 34 * this.k, y: p.y + 16 * this.k } : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
   dispose(): void { this.gone = true; cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
     this.w = w; this.h = h; this.bar = bar; this.phone = phone;
@@ -1673,6 +1673,8 @@ export class Stage {
   /** What stood in its way gives, and the same blow goes on into her. */
   goesOn(id: string, to: Spot, lead: number): void { this.strikes.goesOn(id, to, this.now, lead); }
   /** How a container of hers is painted, and what tells this look from another. */
+  /** On trial a container that held a blow is a picture of its own. */
+  private crushed(id: string): ((g: CanvasRenderingContext2D) => void) | null { return this.o.her.rests === true ? crushed(this.paint(id), this.crate()) : null; }
   private boxed(id: string): { readonly key: string; readonly paint: (g: CanvasRenderingContext2D) => void } { const paint = this.paint(id); return { key: `${paint} ${boxSeen(paint)}`, paint: (g) => box(g, paint, this.crate()) }; }
   /** What she holds before a rib has stopped a blow of `n`, and `left` of it is there: it is driven back towards her with every hand on it, comes up again, and shows for good where it was struck (asked for so, 2026-12-23). */
   checks(id: string, by: string, rib: number, n: number, left: number): void {
@@ -1757,7 +1759,7 @@ export class Stage {
     if (hers && spot === null) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && (this.berths.has(q.id) || this.unmoored())) { /* she carries it herself, or will in a moment */ }
     else if (q.kind === "crate" && stowed) box(g, this.paint(q.id), 50 * this.k);
-    else if (q.kind === "crate") { const { key, paint } = this.boxed(q.id); this.bends.draw(g, q.id, key, this.crate(), this.crate() * BOX, paint, this.now, this.o.calm); }
+    else if (q.kind === "crate") { const { key, paint } = this.boxed(q.id); this.bends.draw(g, q.id, key, this.crate(), this.crate() * BOX, paint, this.now, this.o.calm, this.crushed(q.id)); }
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
@@ -1775,7 +1777,7 @@ export class Stage {
     }
     // Its edge shows through the hands that lie on it.
     if (quick && q.kind !== "crate") { t.strokeStyle = C.lamp; t.lineWidth = 2.4 * z; t.beginPath(); t.arc(p.x + j.x, p.y + j.y, 42 * z, 0, 7); t.stroke(); }
-    if (held && !flies && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; this.bends.edge(t, q.id, p.x + j.x, p.y + j.y, this.crate(), this.crate() * BOX); t.stroke(); }
+    if (held && !flies && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; this.bends.edge(t, q.id, p.x + j.x, p.y + j.y, this.crate(), this.crate() * BOX, this.crushed(q.id) !== null); t.stroke(); }
     const aside = q.kind === "crate" ? -(this.hung(v, q.id)?.way ?? 0) * 42 * z - (this.hung(v, q.id) === null || left === q.n ? 0 : 8 * z) : 0; write(t, q.n - this.givers.owed(q.id), p.x + j.x + aside, p.y, 34 * z);
     const was = this.rest === null || end === null || typeof q.land === "number" ? left : (thingOf(this.rest.state, q.id)?.n ?? 0);
     if (left !== q.n || was !== left) this.then(t, left > 0 ? `→${left}` : "✕", was, left, true, p.x + aside + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");

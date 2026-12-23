@@ -100,6 +100,8 @@ function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanv
 export const boxSeen = (paint: string | null): boolean => picture(`box/${paintNumber(paint ?? PAINT)}`) !== null;
 /** How high a container is for its width, as she has them on her: on trial as they are painted there (asked for so, 2026-12-23). */
 export const BOX = 0.44;
+/** The same one, pressed in in the middle by a blow it held; null until its picture is here. How high it is for its width. */
+export function crushed(paint: string | null, w: number): ((g: CanvasRenderingContext2D) => void) | null { const im = picture(`box/crushed-${paintNumber(paint ?? PAINT)}`), h = w * (142 / 420); return im === null ? null : (g) => g.drawImage(im, -w / 2, -h / 2, w, h); }
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
 export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
   const im = picture(`box/${paintNumber(paint ?? PAINT)}`), h = w * BOX, x = -w / 2, y = -h / 2;
