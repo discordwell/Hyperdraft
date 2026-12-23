@@ -39,6 +39,21 @@ export function boxOf(el: Element, deep = 3): Box | null {
 export const within = (b: Box, x: number, y: number, edge = EDGE.mouse): boolean => x >= b.left - edge && x <= b.left + b.width + edge && y >= b.top - edge && y <= b.top + b.height + edge;
 const shows = (el: Element): boolean => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
 
+/** Its words and nothing between them: " their capital 22 ". */
+const bare = (s: string): string => ` ${(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')} `;
+/** The sign that one stands on: a number on its plate, a picture beside its number. */
+const holderOf = (el: Element, says: (el: Element) => boolean): HTMLElement | null => {
+  for (let up = el.parentElement; up && !up.matches('.t-board, .t-table, [data-thing], [data-hand]'); up = up.parentElement) if (says(up) && !vast(up)) return up;
+  return null;
+};
+/** It is the plate of this one sign, and not of a row of them. */
+const holds = (plate: Element, el: Element): boolean => [...plate.querySelectorAll('[data-say], [title], [aria-label]')].every((e) => e.contains(el) || el.contains(e));
+/** What is told of a sign: a number that has only its name, with what the plate under it says of it; and nothing twice. */
+export function tellOf(el: Element): { name: string; text: string } {
+  const name = nameOf(el), plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), text = plate ? saidOf(plate) : '';
+  return !text || !(bare(name).includes(bare(text)) || bare(text).startsWith(bare(name))) ? { name, text } : { name: '', text };
+}
+
 /** The sign at a point: of several, the smallest. `isCard`: a thing of this id is told of itself, and with it all the signs it wears, but for one
  * that takes its own touch and says something. */
 export function signAt(root: Element, x: number, y: number, touch: boolean, isCard: (id: string) => boolean): HTMLElement | null {
@@ -62,14 +77,19 @@ export function signAt(root: Element, x: number, y: number, touch: boolean, isCa
     const area = box.width * box.height * (said ? 1 : 1.5); // of a number and the plate it stands on, the one that says what it means
     if (!best || area < best.area) best = { el, area };
   }
-  return best?.el ?? null;
+  let at: HTMLElement | null = best?.el ?? null;
+  // Of "wood" on "wood: 3", the one that says more.
+  for (let up = at; at && up;) {
+    up = holderOf(up, (e) => named(e) || !!saidOf(e));
+    if (up && bare(`${nameOf(up)} ${saidOf(up)}`).includes(bare(saidOf(at) || nameOf(at)))) at = up;
+  }
+  return at;
 }
 
-const letters = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** What the signs a card wears say that `told` of it does not say yet: a sentence each, and mere names (its Tool, its Energy) together in one line. */
 export function wornBy(card: Element, told: readonly (string | null | undefined)[]): string[] {
-  const all = letters(told.join('')), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch]')).map(saidOf);
-  const more = [...new Set(own)].filter((s) => s && !all.includes(letters(s))), names = more.filter((s) => s.split(/\s+/).length < 4);
+  const all = bare(told.join(' ')), own = [...card.querySelectorAll('[data-say], [title], [data-titled]')].filter((e) => shows(e) && !e.closest('[data-own-touch]')).map(saidOf);
+  const more = [...new Set(own)].filter((s) => s && !all.includes(bare(s))), names = more.filter((s) => s.split(/\s+/).length < 4);
   return [...more.filter((s) => !names.includes(s)), names.join(', ')].filter(Boolean);
 }
 
