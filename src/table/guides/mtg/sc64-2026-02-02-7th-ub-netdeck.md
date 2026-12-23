@@ -29,6 +29,6 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 
 They answer one big thing a turn. The Revenant first, then the demon with mana to spare.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Live to turn 20 and it is yours: matches that long went to Dimir 27 times in 34, matches over by turn 10 never. With Doomsday Excruciator cast it won 34 of 39, without 9 of 38. More than half of its wins came from the other side's empty library, so when the libraries are down to six cards, count: whoever must draw first on an empty one loses. Cast the Excruciator when you would not be the first, and leave Stock Up and Quantum Riddler in hand from then on. Harvester of Misery and Deadly Cover-Up are what carry you there. Fear Golgari and Mono-Red.
+Live to turn 20 and it is yours: matches that long went to Dimir 35 times in 47, matches over by turn 10 never in 15. With Doomsday Excruciator cast it won 43 of 58, without 18 of 59. More than half of its wins came from the other side's empty library, so when the libraries are down to six cards, count: whoever must draw first on an empty one loses. Cast the Excruciator when you would not be the first, and leave Stock Up and Quantum Riddler in hand from then on. Harvester of Misery and Qarsi Revenant are what carry you there. Fear Landfall most, then Mono-Red.

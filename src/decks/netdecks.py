@@ -498,8 +498,11 @@ _RECUT: dict[str, dict[str, int]] = {
         "Quantum Riddler": 4, "Nova Hellkite": 4, "Mountain": 5, "Island": 5},
     # The demons lay in the hand while quick decks won; Duress took nothing from them.
     "sc64_2026_02_02_7th_ub_netdeck": {"Duress": 0, "Winternight Stories": 0, "Doomsday Excruciator": 3, "Qarsi Revenant": 4},
-    # Four of the other decks have next to nothing against Earthbender Ascension, and with four copies it always came.
-    "sc32_2026_02_03_1st_mono_green_landfall_netdeck": {"Earthbender Ascension": 2, "Bristly Bill, Spine Sower": 4},
+    # Four of the other decks have next to nothing against Earthbender Ascension: drawn, it won 45 of 53 against them.
+    "sc32_2026_02_03_1st_mono_green_landfall_netdeck": {
+        "Earthbender Ascension": 0, "Bristly Bill, Spine Sower": 4, "Mightform Harmonizer": 4, "Vivien Reid": 2},
+    # Ouroboroid is Simic's card. Here it beat the creature decks by itself (36 of 43) and did nothing against the others.
+    "golgari_midrange_netdeck": {"Ouroboroid": 0, "Deep-Cavern Bat": 4, "Maelstrom Pulse": 2},
 }
 
 

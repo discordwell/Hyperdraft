@@ -153,8 +153,10 @@ class DraftPort:
             kind = "first" if a.window == "order" else "choose"
             if isinstance(option, str):
                 targets = (option,)
-            elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
+            elif isinstance(option, tuple) and option[0] in ("top", "bottom", "grave"):
                 targets, extra["placement"] = (option[1],), option[0]
+            elif isinstance(option, tuple) and option[0] == "scry":
+                targets, extra["placement"] = option[1], "top" if option[1] else "bottom"
         return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x, **extra)
 
     def apply(self, game: DraftGame, a: Action) -> Result:

@@ -82,7 +82,7 @@ class Words:
         mine = (obj.owner if obj.zone in (ZoneType.HAND, ZoneType.GRAVEYARD) else obj.controller) == self.reader
         place = {ZoneType.GRAVEYARD: " in the graveyard", ZoneType.EXILE: " in exile", ZoneType.HAND: " in hand",
                  ZoneType.LIBRARY: " in the library"}.get(obj.zone, "")
-        return f"{'your' if mine else 'their'} {self.card(ident)}{place}"
+        return f"{'your' if mine else 'their'} {self.card(ident).removeprefix('The ')}{place}"
 
     def option(self, option: Any) -> str:
         """One option of an open choice, which its chooser may see."""

@@ -31,6 +31,6 @@ They burn every mana creature. Play the lands, Spider Manifestation and Riddler 
 
 Both of you play Ouroboroid. The first to untap with it wins, so make them spend a kill spell on something else first.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Ouroboroid is the deck: 40 of 63 won when it was cast, 5 of 28 when it was not. Keep the hand that has it or finds it over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (18 of 47). Golgari and Mono-Red are the hard opponents: both kill the mana creatures and race.
+It wins early: of 20 matches that were over by turn 10, counting both sides' turns, it won 15, of 17 that went to turn 20 only 5. Badgermole Cub (44 of 79 when cast, 14 of 35 without) and Ouroboroid (38 of 67, 20 of 47) are the deck. Keep the hand that has one or finds one over the one that only makes mana. Nature's Rhythm late, for the second or third creature, seldom turned a match (33 of 63). Mono-Red is the hard opponent: it kills the mana creatures and races.

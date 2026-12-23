@@ -29,4 +29,4 @@ Their creatures outgrow fire by turn four. Kill each at once, the small ones fir
 
 ## What the matches showed
 
-This is the hardest of the eight decks to win with: against every other it won less than half. Its matches are long (won on turn 19 in the middle, lost on turn 17, counting both sides' turns), and a Stormchaser's Talent or a Gran-Gran on turn one did not decide them. A creature that has outgrown the fire did. Against Dimir six of its losses were an empty library: once twelve cards are left, look at what your own cards draw.
+It won about four matches in ten. Mono-Red, Simic and Dimir are close to even; Landfall and Golgari are the hard opponents, whose creatures outgrow the fire. Do not let it get long: of 28 matches that went to turn 20, counting both sides' turns, it won 6. Nova Hellkite decides most (36 of 79 when cast, 11 of 36 without), then Combustion Technique with Lessons in the graveyard (31 of 65, 16 of 50). Burnout Bashtronaut alone wins nothing (26 of 74): it holds the first turns.

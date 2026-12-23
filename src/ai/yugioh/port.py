@@ -122,6 +122,10 @@ class _Words:
             return f"Guess {self.name(cid)}: it answers {GUESS_WORDS[picks[0]]}"
         if verb == "pick":
             what = d.ask.about[1]
+            if what.startswith("pay "):
+                return f"{what.capitalize()} for {d.name[cid]}" if picks else f"Let {d.name[cid]} go"
+            if what == "take back":
+                return f"Take {d.name[cid]} back to hand" if picks else f"Leave {d.name[cid]} in the graveyard"
             if not picks:
                 return NONE_WORDS.get(what) or f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
@@ -158,7 +162,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF)
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF, "yes")
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
