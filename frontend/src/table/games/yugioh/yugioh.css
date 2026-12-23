@@ -18,7 +18,13 @@
 .yg-court:is([data-picks], [data-lands], [data-asked]) .yg-pits { opacity: 1; }
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
+.yg-lit { fill: none; stroke: rgb(255 252 240 / .6); stroke-width: 1.6; stroke-linejoin: round; }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
+.yg-pits g[data-side=foe] .yg-lit { stroke: rgb(214 246 226 / .42); }
+/* the storm gets under what lies there */
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back .yg-body { animation: yg-rattle .14s linear infinite alternate; }
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back:nth-child(odd) .yg-body { animation-delay: -.09s; }
+@keyframes yg-rattle { from { translate: -1px calc(-5 * var(--s)); rotate: -1.6deg; } to { translate: 2px calc(-13 * var(--s)); rotate: 1.9deg; } }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
 .yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
@@ -447,7 +453,7 @@
 @keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }

@@ -103,6 +103,7 @@ export function useBreaks(id: string): 'sure' | 'open' | null {
   const { preview, aimed, sent, board } = usePlay<DuelBoard>();
   const moment = board.moment;
   if (preview) {
+    if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
     const kind = preview.fate(id)?.kind;
     return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
   }
