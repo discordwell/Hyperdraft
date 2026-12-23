@@ -9,7 +9,7 @@ import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
 import { faceOf, linesOf } from '../client/face.ts';
 import { rowsOf } from '../client/fit.ts';
-import { cardPart, personPart } from '../client/her.ts';
+import { cardPart } from '../client/her.ts';
 import { calm, her, placeOf } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import type { PageOf, Props } from '../client/parts.tsx';
@@ -26,9 +26,10 @@ import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
 import { SKINS, firstOf } from './skins.tsx';
 import type { Stand } from '../client/her-layer.tsx';
+import type { Shot } from './people.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
-import { beside, roomFor } from './somebody.tsx';
+import { beside, broad, hangs, over, roomFor } from './somebody.tsx';
 import { useDrawn } from './there.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
@@ -93,7 +94,7 @@ const keysOf = (page: Port): readonly string[] => [...page.deals.map((d) => d.ke
 function placeFor(key: string, was: Before, obs: Observation): string {
   const goods = was.page.deals.find((d) => d.key === key)?.goods, had = new Map(was.obs.deck.map((c) => [c.uid, c]));
   const card = goods?.kind === 'part' ? obs.deck.find((c) => !had.has(c.uid)) : obs.deck.find((c) => had.has(c.uid) && (had.get(c.uid)!.level !== c.level || had.get(c.uid)!.way !== c.way));
-  return goods?.kind === 'person' ? personPart(goods.id) : goods?.kind !== 'blood' && card !== undefined ? cardPart(card.uid) : 'rib:3';
+  return goods?.kind === 'person' ? /* in by the middle of her ribs, as whoever comes aboard anywhere (asked for so, 2026-12-23) */ 'rib:2' : goods?.kind !== 'blood' && card !== undefined ? cardPart(card.uid) : 'rib:3';
 }
 const image = (src: string, round = false): HTMLImageElement => { const im = Object.assign(new Image(), { src, draggable: false }); if (round) im.dataset['round'] = 'true'; return im; };
 /** The rib that a part of hers is nearest to: that stays in its place when the part is gone. */
@@ -180,8 +181,8 @@ const NAMED = 1.1;
 const ROOM = { desk: { most: 0.27, words: 200, box: 62 }, phone: { most: 140, words: 0, box: 0 } } as const;
 /** Whoever comes in over a side of the page stands at that edge of it, and nobody hangs down into the second row of a phone. */
 function inOrder(all: readonly Offer[], across: number): readonly Offer[] {
-  const shot = (o: Offer): string => { const by = o.person === undefined ? null : shotOf(o.person); return by === null || by.over === 'below left right' ? '' : by.over; };
-  const first = all.filter((o) => shot(o).includes('left')), last = all.filter((o) => shot(o).includes('right')), rest = all.filter((o) => !first.includes(o) && !last.includes(o)), low = rest.findIndex((o, i) => shot(o).includes('above') && i + first.length >= across);
+  const which = (is: (shot: Shot) => boolean) => (o: Offer): boolean => { const by = o.person === undefined ? null : shotOf(o.person); return by !== null && is(by); };
+  const first = all.filter(which((s) => !broad(s) && over(s, 'left'))), last = all.filter(which((s) => !broad(s) && over(s, 'right'))), rest = all.filter((o) => !first.includes(o) && !last.includes(o)), low = rest.findIndex((o, i) => which(hangs)(o) && i + first.length >= across);
   if (low >= 0) rest.unshift(...rest.splice(low, 1));
   return [...first, ...rest.slice(0, across - first.length - last.length), ...last, ...rest.slice(across - first.length - last.length)];
 }
@@ -189,7 +190,7 @@ function inOrder(all: readonly Offer[], across: number): readonly Offer[] {
 function placed(row: readonly Offer[], high: number, box: DesignBox): readonly Place[] {
   const phone = isPhone(box), { w } = box.size, { gap, side } = phone ? PHONE : DESK, { most, words, box: bw } = ROOM[phone ? 'phone' : 'desk'], above = barOf(box) + (phone ? 1 : 6);
   const own = row.map((o): Place['own'] => {
-    if (o.person === undefined) return null; const stands = roomFor(o.person, { high, above, most: phone ? most : most * w });
+    if (o.person === undefined) return null; const stands = roomFor(o.person, { high, above, bar: barOf(box), most: phone ? most : most * w });
     if (phone) return { stands, x: 0, cost: 0, wide: Math.max(PHONE.hand, stands.wide) };
     const by = beside(stands, bw), wide = Math.max(words, by.wide), at = (wide - by.wide) * (stands.end === 'first' ? 0 : stands.end === 'last' ? 1 : 0.5); return { stands, x: at + by.from, cost: at + by.x, wide };
   }), wide = Math.min(phone ? 300 : 260, (w - 2 * side - gap * (row.length - 1)) / row.length);
