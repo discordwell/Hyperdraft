@@ -265,7 +265,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(8), heavy(9), light(3)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
-    own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
+    own: { word: "tires", says: "Each turn it tires, and on turn 5 it runs again." },
     turns: [[rest("Circle")], [light(14), light(7)], [light(11), light(6), light(3)], [light(6), light(4)], [light(17), light(9), light(4)], [light(13), light(7), light(3)], [light(7), light(5)]],
     frenzy: [[light(17), light(9), light(4)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
@@ -285,7 +285,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(11), light(6), light(5), light(4)]] },
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 76,
-    own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
+    own: { word: "holds", at: 15, says: "It swallows your biggest, and once it holds 15 toughness, you win." },
     turns: [[grow(1)], [light(8), light(6), light(3)], [swallow, heavy(14), light(6), light(2)], [light(9), light(7), light(4)], [swallow, heavy(14), light(7), light(3)], [light(11), heavy(12), light(3)]],
     frenzy: [[swallow, light(11), heavy(12), light(3)]] },
   // Who is her smallest as the turn ends: whoever that is stands opposite, and a third comes only when one of two is gone.

@@ -34,7 +34,7 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   if (end) return null;
   if (f.dies === "hunt") return "If you end the turn now, it dies before your next turn.";
   if (f.loses === 0) return null;
-  return hunter ? `If you end the turn now, it loses ${f.loses}, to ${f.hp}.` : `If you end the turn now, it loses ${f.loses}. A kin's wounds wear off as your next turn starts.`;
+  return hunter ? `If you end the turn now, it loses ${f.loses}, to ${f.hp}.` : `If you end the turn now, it loses ${f.loses}. Its wounds wear off as your next turn starts.`;
 }
 
 /** Maren's numbers in words, for her plate's tooltip. */

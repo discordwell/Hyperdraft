@@ -27,7 +27,7 @@ import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
 import { restPins } from "../board/pins.ts";
-import { slotsBox } from "../board/ink/skin-arms.ts";
+import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
 import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, kinSize, restOf, tires } from "../board/stand.ts";
@@ -408,7 +408,8 @@ describe("where everyone stands", () => {
         const z = rest.figures.get(k.fig)!;
         const gap = z.x - a.x - ((fishSize(f).w * fishScale(f) + kinSize(k).w) * rest.packed.get(f.id)!.s) / 2;
         expect(gap, `${k.name} beside ${f.name}`).toBeGreaterThan(8);
-        expect(gap, `${k.name} beside ${f.name}`).toBeLessThan(60);
+        // Further only by what a small one's numbers are wider than it is, with what is added to its strike.
+        expect(gap, `${k.name} beside ${f.name}`).toBeLessThan(75);
         expect(Math.abs(z.y - a.y)).toBeLessThan(12);
         pairs++;
       }
@@ -493,6 +494,16 @@ describe("where everyone stands", () => {
     expect([...new Set(faults)]).toEqual([]);
   });
 
+  it("leaves most of each of an ink's places to be seen beside a card, up to three of them", () => {
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [2, 3]) {
+        const all = slotsAt(n, u);
+        for (const [i, q] of all.slice(1).entries()) expect(q.x - all[i]!.x, `${n} at ${w}x${h}`).toBeGreaterThan(q.w * 0.66);
+      }
+    }
+  });
+
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
   // on the places her ink's cards go to, or its numbers did.
   it("leaves the ink's places free of up to three that strike, and Maren's face of every guard's numbers", () => {
@@ -555,7 +566,8 @@ describe("where everyone stands", () => {
       scene.settle();
       const rested = homes(b, u);
       for (const k of b.kin) {
-        if (!tires(k)) continue;
+        // One that sinks by the plan is pale, tired or not.
+        if (!tires(k) || k.dies !== null) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
         expect(a.tired, k.name).toBe(1);
@@ -666,6 +678,8 @@ describe("where everyone stands", () => {
     expect(f!.blows[0]! - f!.blows[1]!).toBe(f!.parts.find((p) => p.by === "first")!.n);
     expect(both.b.hunter!.hp - both.b.hunter!.after!).toBe(f!.blows[0]! + f!.blows[1]!);
     expect(both.tag).toBe(`${f!.blows[0]} first + ${f!.blows[1]}`);
+    // What it has beyond its power is on it with MATH off too: a 1/1 hit for 5 and said 1/1.
+    expect(f!.adds).toBe(f!.blows[0]! - f!.blows[1]!);
     const even = said([]);
     expect(even.tag).toBe(`${even.b.fish[0]!.blows[0]} ×2`);
   });
@@ -702,15 +716,16 @@ describe("where everyone stands", () => {
     home("once it is given");
   });
 
-  it("counts the turns under the hunter's life: a bead for each up to its frenzy, and from there what it has grown", () => {
+  it("counts the turns under the hunter's life: a bead for each up to its frenzy, and what its strikes have grown by beside them", () => {
     // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
     const w = new Water({ hunt: "a1-shark" });
     for (const turn of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(w.es.enc.turn).toBe(turn);
       const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-      const row = /<span[^>]*data-region="turns".*?data-frenzy="".*?<\/svg>(?:<\/span>)?(?:<span>\+\d+<\/span>)?/s.exec(htmlOf(store.getSnapshot().model, store))![0];
+      const html = htmlOf(store.getSnapshot().model, store);
+      const row = /<span[^>]*data-region="turns".*?data-frenzy=""/s.exec(html)![0];
       const last = Number(/data-last="(\d+)"/.exec(row)![1]);
-      expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)" data-now/.exec(row)?.[1] ?? null, /\+(\d+)/.exec(row)?.[1] ?? null], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, turn > last ? String(turn - last) : null]);
+      expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)"(?: data-does="\w+")? data-now/.exec(row)?.[1] ?? null, /data-region="grown".*?\+(\d+)/s.exec(html)![1]], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, String((w.es.enc.enemies[0]!.statuses as Record<string, number>)["grown"])]);
       w.end();
     }
   });
