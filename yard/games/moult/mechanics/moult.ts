@@ -207,13 +207,13 @@ function castTaken(s: Fight): number {
 /** The Shell she gains straight after a moult of `shed`. */
 const eyesOf = (s: Fight, shed: number): number => s.eyes + s.eyesHalf.reduce((n, least) => n + Math.max(least, Math.floor(shed / 2)), 0);
 
-/** `more`: what counts as shed beside the Shell she wears. `skin`: it is this much that is shed, and her Shell stays on. */
-function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, skin = null }: { readonly more?: number; readonly skin?: number | null } = {}): void {
+/** `more`: what counts as shed beside the Shell she wears. `keep`: it counts, and stays on. */
+function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep = false }: { readonly more?: number; readonly keep?: boolean } = {}): void {
   const worn = es.enc.player.block;
-  const shed = skin ?? worn + more;
+  const shed = worn + more;
   const might = mightOf(es, s, shed, per);
   const back = s.lost;
-  if (skin === null) loseBlock(es, PLAYER, worn - Math.min(worn, sum(es, "keeps")));
+  if (!keep) loseBlock(es, PLAYER, worn - Math.min(worn, sum(es, "keeps")));
   s.shedLast = shed;
   s.shedNow += shed;
   s.shedFight += shed;
@@ -489,9 +489,9 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   },
   drop(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.doubled.push(foe); },
   skin(es, s, n, ctx) {
-    if (whyStuck(es, s, n) !== null) return;
-    loseHp(es, PLAYER, 10, ctx.source);
-    if (es.enc.outcome === null) moult(es, s, TUNING.per, { skin: n });
+    if (whyStuck(es, s) !== null) return;
+    if (n > 0) loseHp(es, PLAYER, n, ctx.source);
+    if (es.enc.outcome === null) moult(es, s, TUNING.per, { keep: true });
   },
   tryOn: (es, s, n) => layCast(es, s, s.fell * n),
   boundless: (_es, s) => void (s.boundless = true),
@@ -549,8 +549,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   dropped: (_es, s) => s.dropped,
   droppedFives: (_es, s) => Math.floor(s.dropped / 5),
   droppedHalfAgain: (_es, s) => Math.floor(1.5 * s.dropped),
-  stretch: (_es, s) => Math.floor(s.shedNow / 6),
-  stretchFar: (_es, s) => Math.floor((s.shedNow + s.knocked) / 6),
+  stretch: (_es, s) => Math.floor(s.shedNow / 4),
+  stretchFar: (_es, s) => Math.floor((s.shedNow + s.knocked) / 4),
   knocked: (_es, s) => s.knocked,
   knockedAll: (_es, s) => s.knocked + s.hurt,
   halfWorn: (es) => Math.floor(es.enc.player.block / 2),
@@ -763,7 +763,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";
     }
-    const stuck = moults === undefined ? null : moults === "skin" ? whyStuck(es, s, 1) : whyStuck(es, s);
+    const stuck = moults === undefined ? null : whyStuck(es, s);
     return stuck ?? (needs === undefined || met(es, needs, card) ? null : needs.why);
   },
   cardText: cardWords,

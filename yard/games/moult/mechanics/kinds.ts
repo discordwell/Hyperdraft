@@ -83,7 +83,7 @@ export type Does =
   | "spill"
   /** Twice what the foe is about to hit for. */
   | "drop"
-  /** She moults and keeps her Shell: 10 health is shed, and counts as n Shell. */
+  /** She moults and keeps her Shell, for n health. */
   | "skin"
   /** The shell of the foe that has just fallen is her cast, n Shell for each health it started with. */
   | "tryOn"
@@ -109,7 +109,7 @@ export type CountOf =
   | "might" | "holds" | "room"
   /** Shell shed: this turn; in the last moult; in the biggest of the fight; in the whole fight. Shell lost to the card being played, for every 5 of it, and half as much again. */
   | "shedNow" | "shedLast" | "shedMost" | "shedFight" | "dropped" | "droppedFives" | "droppedHalfAgain"
-  /** Cards for a stretch: 1 for every 6 Shell shed this turn; the same with what was knocked off her. */
+  /** Cards for a stretch: 1 for every 4 Shell shed this turn; the same with what was knocked off her. */
   | "stretch" | "stretchFar"
   /** The Shell knocked off her since her last turn; the Shell and the health. */
   | "knocked" | "knockedAll"
@@ -204,9 +204,9 @@ export type Need = { readonly is: Condition | readonly Condition[]; readonly why
 export type Side = {
   readonly less?: Less;
   readonly needs?: Need;
-  /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her (out of her skin, where she needs no Shell for it). */
+  /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her. */
   readonly limb?: true;
-  readonly moults?: true | "skin";
+  readonly moults?: true;
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;
   /** It can be aimed only at a foe about to hit her. */

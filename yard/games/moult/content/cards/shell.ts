@@ -1,7 +1,7 @@
 // The cards that put Shell on, take it off, or do something with what she wears or has had knocked off her.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { atLeast, card, cracked, does, draw, each, hit, just, lasts, might, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, turnStart, worn } from "./kit.ts";
+import { atLeast, card, cracked, does, draw, each, hit, just, lasts, might, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, turnEnd, worn } from "./kit.ts";
 
 /** As it is printed first it only puts Shell on; one better it does more. */
 const roomy = { needs: (up: number) => (up ? null : { is: atLeast(own("room"), 1), why: "Your shell is full." }) };
@@ -25,10 +25,10 @@ export const shellCards: CardDef[] = [
   card("front", "Hold Him in Front", "uncommon", 1, (up) => [does(up ? "inFrontBoth" : "inFront", 1, true)], ["Choose a foe. This turn the others hit it and not you.", "Choose a foe. This turn the others hit it, it hits them, and nobody hits you."], some({ count: "enemies" }, "There is no other foe.", 2)),
   card("room", "Room to Swing", "uncommon", (up) => (up ? 2 : 3), () => [hit(just(own("space")))], "Deal damage equal to the room left in your shell%0.", some(own("space"), "There is no room left in your shell.")),
   lasts("scab", "It'll Scab Over", "uncommon", 2, () => [], (up) => [on("bled", [...(up ? [does("holds", just(own("came")))] : []), shell(just(own("came")))])], ["When you lose health, gain that much Shell.", "When you lose health, your shell holds that much more, and you gain that much Shell."]),
-  lasts("pay", "Pay in Plate", "uncommon", 1, () => [], (up) => [rule("pays", 6), ...(up ? [rule("paysShed")] : [])], ["When you are out of energy, cards cost 6 Shell for each energy.", "When you are out of energy, cards cost 6 Shell for each energy. It counts as Shell shed, for Might."]),
+  lasts("pay", "Pay in Plate", "uncommon", 1, () => [], (up) => [rule("pays", 4), ...(up ? [rule("paysShed")] : [])], ["When you are out of energy, cards cost 4 Shell for each energy.", "When you are out of energy, cards cost 4 Shell for each energy. It counts as Shell shed, for Might."]),
   lasts("letthem", "Let Them Do It", "uncommon", 1, () => [], (up) => [rule("broken", up ? 3 : 5)], ["Shell they break gives you the Might, 1 for every 5. Moulting gives you none.", "Shell they break gives you the Might, 1 for every 3. Moulting gives you none."]),
   lasts("isthat", "Is That It?", "uncommon", 2, () => [], (up) => [on("shrugged", up ? [does("hitBack", 4), does("hitBack", 4)] : [does("hitBack", 4)])], ["When a foe's hit costs you no health, hit back for #t0.0.", "When a foe's hit costs you no health, hit back twice for #t0.0."]),
   lasts("barely", "Barely Felt It", "rare", 3, () => [], (up) => [rule("barely", up ? 2 : 1)], ["Every hit on you is smaller by your Might.", "Every hit on you is smaller by your Might. The foe takes the difference."]),
   lasts("bigger", "Made for a Bigger Woman", "rare", 2, () => [does("boundless")], (up) => (up ? [] : [rule("dear", 2)]), ["Your shell holds any amount. Moulting costs 2 energy.", "Your shell holds any amount."]),
-  lasts("rivet", "Rivet It Shut", "rare", 1, () => [], (up) => [rule("riveted"), turnStart([might(just(own(up ? "wornThrees" : "wornFives")))])], ["You cannot moult any more. As each turn starts, gain 1 Might for every 5 Shell you are wearing.", "You cannot moult any more. As each turn starts, gain 1 Might for every 3 Shell you are wearing."]),
+  lasts("rivet", "Rivet It Shut", "rare", 1, () => [], (up) => [rule("riveted"), turnEnd([might(just(own(up ? "wornThrees" : "wornFives")))])], ["You cannot moult any more. As your turn ends, gain 1 Might for every 5 Shell you are wearing.", "You cannot moult any more. As your turn ends, gain 1 Might for every 3 Shell you are wearing."]),
 ];

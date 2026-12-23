@@ -69,7 +69,7 @@ type More = {
   readonly needs?: (up: number) => Need | null;
   /** It takes a limb; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
   readonly limb?: true;
-  readonly moults?: true | "skin";
+  readonly moults?: true;
   readonly returns?: true;
   /** Aimed only at a foe about to hit her; while it is in her hand she can moult again and again. */
   readonly atBlow?: true;
