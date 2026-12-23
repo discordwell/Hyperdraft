@@ -15,7 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { LoudOver } from "./fight.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
-import { Card } from "./pictured.tsx";
+import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -240,13 +240,14 @@ export function miniName(name: string, w: number): { readonly words: string; rea
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
   const face = t.on === "card" ? faceOf(t.card, t.uid, props.o) : null;
+  const picture = useCardPicture(t.on === "card" ? (t.card.card as string) : null);
   const name = miniName(face?.title ?? thingName(t), w);
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
       {pic >= 16 && (
         <span style={{ height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
-          {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : face?.art ? <span style={{ width: w - 8, height: pic }}><Art artKey={face.art} w={w - 8} h={pic} fit="cover" /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: "50% 38%" }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
         </span>
       )}
       <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: 12, lineHeight: `${MINI_LINE}px`, textAlign: "center", hyphens: "manual" }}>
