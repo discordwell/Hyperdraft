@@ -66,6 +66,7 @@ function about(card: Card, id: string, board: DuelBoard) {
   else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
+    glance: card.hidden, // a back never needs to be read
     text: said.filter(Boolean).join('\n'),
     line: [lineOf(card), card.hidden || card.kind !== 'monster' ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: [card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
@@ -120,6 +121,7 @@ export default defineGame<DuelBoard>({
   wiki: true,
   tell,
   beat,
+  reads: (step) => !step.source || !step.board.cards[step.source]?.hidden,
   modeName,
   pickWord,
   ends: (steps) => {
