@@ -1,5 +1,88 @@
 [
  {
+  "out": "../book/event/squires.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Three squires for hire sit side by side on a bench, thin men in clean linen shirts and dark breeches, their hands on their knees, a folded letter on each man's lap. The one at the end, the youngest, sits straightest. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/crown.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: The front of a small inn, one door wide, with a gilt wooden crown over the door. In the doorway stands the landlord, a stout man in an apron, his arms folded. On the sill of the one window above him, put out to air, stands a pair of very large leg plates, ultramarine plate with ochre edges like that of the woman among the references. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/butter.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A waiter of sixty, thin, in a white shirt and a long white apron, lifts the domed cover from a long oval dish with one hand and holds a sauce-boat of melted butter in the other. The dish is empty and ready. A lobster pick lies beside it on a small table with a white cloth. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/four.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: On a low plinth stands the empty shell of a young lobster as big as a cow, a true lobster, chalk white and clear blue, whole and round, its back prised open. Behind it stands the next one, so much bigger that it goes out of the top of the picture. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/vinegar.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A ladder leans against an immense curved wall of old chalk-white and blue shell with a dark seam running down it. At the top of the ladder a small tired man in a leather apron pours a wooden bucket into the seam, and the edges of the shell there are pale and frayed. At its foot another man holds up the next bucket. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/locks.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Two brothers with the very same broad face stand side by side. One wears a leather apron and holds up a heavy iron lock as big as his head; the other, in shirt sleeves, holds a bent piece of wire between two fingers and looks at the lock. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/rooms.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: An oak desk with all its drawers open, every drawer full of tied bundles of letters; on the top one sheet with half a page of writing that cannot be read, a pen lying across it. Behind the desk stands one enormous empty suit of armour on a rack, ultramarine plate with ochre edges like that of the woman among the references. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/notice.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Two very old lords, thin and exhausted, in fine faded shells, hold each other upright, asleep on their feet. Beside them stands a comfortable gilt chair, empty, and over the chair hangs a sheet of paper with a big seal. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/event/clerk.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A tall narrow writing desk like a pulpit. Behind it a round-shouldered man of sixty in a rubbed black gown, with a kind worried face, holds a very long list by its top, so that it hangs over the front of the desk down to the floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
   "out": "../book/event/heap.png",
   "size": "1024x1536",
   "transparent": true,
@@ -40,16 +123,6 @@
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Ivo Lugg, who sets plate and takes off limbs, as on his own picture among the references stands at a trestle by the road with a small bone saw in his hand. On the trestle a pot of glue and a mallet, on the ground a bucket with a lid, and from a line over it hang three odd armoured arms and claws of different colours. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
  },
  {
-  "out": "../book/event/crown.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png",
-   "../book/hero/idle.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: The front of a small inn, one door wide, with a gilt wooden crown over the door. In the doorway stands the landlord, a stout man in an apron, his arms folded. On the sill of the one window above him, put out to air, stands a pair of very large leg plates, ultramarine plate with ochre edges like that of the woman among the references. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
   "out": "../book/event/foot.png",
   "size": "1024x1536",
   "transparent": true,
@@ -66,15 +139,6 @@
    "../book/manner-bestiary.png"
   ],
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A steep bank of white chalk worn into a row of smooth hollows by tongues, one above the other. A Roman snail as big as a sheep, a true snail, is stretched up against the bank with its mouth in one of the hollows. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/squires.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Three squires for hire sit side by side on a bench, thin men in clean linen shirts and dark breeches, their hands on their knees, a folded letter on each man's lap. The one at the end, the youngest, sits straightest. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
  },
  {
   "out": "../book/event/weight.png",
@@ -103,24 +167,6 @@
    "../book/manner-bestiary.png"
   ],
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: An iron bed, tilted towards us as painters of that time show beds, with a clean white cover; pressed deep into it the shape of one very broad person who lay there on her side, one arm of the shape far bigger than the other. A rope between two brass posts keeps people off. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/butter.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A waiter of sixty, thin, in a white shirt and a long white apron, lifts the domed cover from a long oval dish with one hand and holds a sauce-boat of melted butter in the other. The dish is empty and ready. A lobster pick lies beside it on a small table with a white cloth. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/locks.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Two brothers with the very same broad face stand side by side. One wears a leather apron and holds up a heavy iron lock as big as his head; the other, in shirt sleeves, holds a bent piece of wire between two fingers and looks at the lock. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
  },
  {
   "out": "../book/event/cupboard.png",
@@ -164,34 +210,6 @@
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: At the top of five stone steps stands Perkin Loy, a small narrow man with a mild attentive clean-shaven face, long upper lip and thin sandy hair combed flat, his face as on his model sheet, wearing HER old shell as one wears a suit of armour that was made for somebody bigger: the ultramarine fluted plate with ochre edges, the huge blunt crusher claw on the right arm, the left arm whole; out of the collar, which is far too wide, comes his own small sandy head on a thin neck, a champion's gold collar over it, his left hand raised high to show how a guard is held. At the foot of the steps, small, the backs of three people in hats who listen. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
  },
  {
-  "out": "../book/event/clerk.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A tall narrow writing desk like a pulpit. Behind it a round-shouldered man of sixty in a rubbed black gown, with a kind worried face, holds a very long list by its top, so that it hangs over the front of the desk down to the floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/rooms.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png",
-   "../book/hero/idle.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: An oak desk with all its drawers open, every drawer full of tied bundles of letters; on the top one sheet with half a page of writing that cannot be read, a pen lying across it. Behind the desk stands one enormous empty suit of armour on a rack, ultramarine plate with ochre edges like that of the woman among the references. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/vinegar.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: A ladder leans against an immense curved wall of old chalk-white and blue shell with a dark seam running down it. At the top of the ladder a small tired man in a leather apron pours a wooden bucket into the seam, and the edges of the shell there are pale and frayed. At its foot another man holds up the next bucket. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
   "out": "../book/event/neck.png",
   "size": "1024x1536",
   "transparent": true,
@@ -210,23 +228,5 @@
    "../book/person/lugg.png"
   ],
   "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Ivo Lugg, who sets plate and takes off limbs, as on his own picture among the references stands with a small bone saw in his hand and looks up at a colossal arm of old chalk-white and blue shell, with a real lobster's claw as big as a cart, that comes down beside him from the top of the picture to the floor. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/notice.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: Two very old lords, thin and exhausted, in fine faded shells, hold each other upright, asleep on their feet. Beside them stands a comfortable gilt chair, empty, and over the chair hangs a sheet of paper with a big seal. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
- },
- {
-  "out": "../book/event/four.png",
-  "size": "1024x1536",
-  "transparent": true,
-  "refs": [
-   "../book/manner-bestiary.png"
-  ],
-  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It stands beside a few words of a game, in a frame 470 px wide and 810 high; cut out, on full transparency; gold, deep blue or near black is laid behind it. An UPRIGHT picture, 2 to 3, composed for that narrow height: one person or one thing fills it, whole and large, seen straight from the side or the front, standing on the lower edge, with one or two things beside it and no more. Nothing that matters lies in the outer tenth at either side nor in the upper sixth. What it shows: On a low plinth stands the empty shell of a young lobster as big as a cow, a true lobster, chalk white and clear blue, whole and round, its back prised open. Behind it stands the next one, so much bigger that it goes out of the top of the picture. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
  }
 ]
