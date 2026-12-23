@@ -46,13 +46,15 @@ export const SOUNDS = [
   "night.bed", "night.lamp", "night.burn",
   // The night, far off, which nobody asks for (2026-12-23, as asked: "Every 8 to 15 s one far sound: owl, drip, stone")
   "far.owl", "far.drip", "far.stone", "far.knock",
+  // What knocks behind the title's shut gate (2026-12-23)
+  "gate.knock",
   // The interface
   "ui.full", "ui.press", "ui.over", "ui.over.big",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); and Wren near death, as she is seen to breathe (client/skin/hurt.ts). */
-export const TIMED = ["hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
+/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts). */
+export const TIMED = ["gate.knock", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");

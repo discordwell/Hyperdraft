@@ -728,6 +728,21 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
   // One of the King's miners strikes the rock below, as under a fight (miners.ts), and the galleries give it back.
   "far.knock": fx(1100, -14, (s) => strike(s, 0, { rock: s.vary(675, 0.1), side: 0, loud: 0.5, cut: 1700, echo: 0.5 })),
   // The hand is full: a dull refusal.
+  // Something knocks behind the title's shut gate: a fist on thick oak, its bars jumping in their holes, and the vault behind it
+  // giving the blow back.
+  "gate.knock": fx(560, 1, (s) => {
+    const f = s.vary(126, 0.03);
+    s.modal(0, [
+      { f, decay: 0.2, amp: 0.8 },
+      { f: f * 2.71, decay: 0.12, amp: 0.55 },
+      { f: f * 4.6, decay: 0.07, amp: 0.3 },
+      { f: f * 7.3, decay: 0.03, amp: 0.15 },
+    ]);
+    thump(s, 0.002, 96, 0.2, 0.7);
+    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 880, q: 0.8, attack: 0.0008, peak: 0.6 });
+    s.grains({ at: 0.025, span: 0.15, count: 8, dur: [0.003, 0.008], freq: [1300, 3400], q: 5, db: [-24, -14] });
+    s.burst({ at: 0.03, dur: 0.48, type: "lowpass", freq: 460, q: 0.7, attack: 0.03, peak: 0.16 });
+  }),
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });
