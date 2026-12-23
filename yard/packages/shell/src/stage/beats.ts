@@ -18,7 +18,7 @@ export class Strikes {
   /** An attack starts: its hits are owed to its victims, replacing any its attacker still owed. */
   attack(b: AttackBeat): void {
     this.open = this.open.filter((o) => o.who !== b.who);
-    if (b.hits > 0) this.open.push({ who: b.who, at: b.at, weight: b.weight, stays: b.stays === true, left: b.hits });
+    if (b.hits > 0) this.open.push({ who: b.who, at: b.at, weight: b.weight, stays: b.stays === true || b.past === true, left: b.hits });
   }
 
   /**

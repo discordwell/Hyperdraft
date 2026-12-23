@@ -93,7 +93,8 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The open floor** is what the glass was built over: the ledges, the queue and the pool are on it.
 - **The long hall** (the ditch, the hand and the sword): whatever is too big for a plinth stands in its arches, half of it still wrapped.
 - **Under the floor** (Lost, The Play, Again, the Stairs of Old): the pool goes down through the cellar and can be seen from below, with its
-  drain. He keeps there what he has no room for, or has gone off.
+  drain. He keeps there what he has no room for, or has gone off. What has no label yet hangs in slings, because the floor is wet
+  every winter.
 
 - **Lord Alabaster** lifts every good place to skate out of the world so that nobody can spoil it. The Deep End was one of them.
 - **The Attendants** polish out what she leaves behind her, and would like her to stop leaving it.

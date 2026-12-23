@@ -88,6 +88,12 @@ const set: SpotSet = {
       plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
       for (const s of [-1, 1]) { box(bag, HIDE, s*27, 38, 17, 9, 58, 3); box(bag, plain(0xe0b458), s*27, 19, 20, 15, 12, 3); box(bag, HIDE, s*27, 19, 22, 7, 5, 2); }
       cord(bag, HIDE, [[-57, 50, 6], [-76, 14, 8], [-74, -30, 10], [-54, -44, 12], [-38, -14, 12]], 3.8, false);
+      // What nobody has a label for hangs over the rest in slings, out of the damp.
+      for (const [u, v, what, turn] of [[.292, .235, 1, .34], [.53, .27, 0, -.3], [.655, .235, 3, .5], [.785, .262, 5, -.36], [.93, .24, 4, .2]] as const) {
+        const g = k.pin(u, v, -.3); g.scale.multiplyScalar(1.45); g.rotation.set(.05, turn, (what%2 ? 1 : -1)*.05); RELICS[what]!(g);
+        for (const s of [-1, 1]) cord(g, P.linen, [[s*34, -5, 14], [s*46, 40, 16], [s*26, 128, 4], [0, 178, 0]], 2.6, false);
+        box(g, P.linen, 0, -6, 14, 74, 4, 9); rod(g, P.iron, [0, 176, 0], [0, 420, 0], 2.4); box(g, P.iron, 0, 180, 0, 13, 18, 9);
+      }
     }
 
     // ---- morning, down through the glass of the dome ----
