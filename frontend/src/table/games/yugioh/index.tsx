@@ -123,7 +123,6 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
-  reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
   wiki: true,

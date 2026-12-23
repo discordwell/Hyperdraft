@@ -18,6 +18,9 @@ export const SLAM_MS = 190;
 /** The curtain: it comes up from where it hangs, holds, tears. `bars`: the shutters fall on what is locked up; `ashes`: the cards catch fire; `lunges`: 47% of `scp-looms`. */
 export const CURTAIN = { comes: 190, tears: 330, bars: 900, words: 560, ashes: 860, lunges: 1400 } as const;
 
+/** Theirs on their way in, as the guards see it: through the water to the ladder, rung after rung up it, and in under the curtain (`--way` on the page). */
+export const wayUp = (pace: number): number => pace * 0.6;
+
 const CORRIDOR = '.scp-hall, .scp-world, .scp-scene > .scp-stage';
 export const HOUSE = '.scp-dive';
 /** Everything there shakes under a blow, `after` ms: down and back, less each time. */

@@ -9,7 +9,7 @@ export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; pl
 
 /** What has a picture of its own (the corridor, the great curtain) does not come out of the window. */
 const ELSEWHERE = /^(lock|run|close|leave|end_turn|undo)$/;
-export type From = 'office' | 'water';
+export type From = 'office' | 'water' | 'cell';
 const homeOf = (board: Scp): From => (board.foe.side === 'guards' ? 'office' : 'water');
 /** Where a step of theirs comes from, if it is seen in the house. What a turn of theirs begins with is told with the end of yours. */
 export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'board'>): From | null =>
@@ -19,8 +19,9 @@ export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'boar
 export const wayMs = (has: number): number => Math.min(380, has * 0.72);
 export const lands = (of: Beat | Step<Scp>, has: number): number | null => ('board' in of ? (outOf(of as Step<Scp>) ? wayMs(has) : null) : of.sent ? wayMs(has) : null);
 
-/** So much longer lasts the beat of a great curtain with something after it: it has gone before that is seen. */
-const GOES = 0.5;
+/** So much longer lasts the beat of a great curtain with something after it: it has gone before that is seen, and they are on their way down; for the
+ *  guards they are home, and the desk with their money and their hand stands there again. */
+const GOES = { thieves: 0.5, guards: 0.9 } as const;
 const BRINGS = /^(heat|money|draw)$/;
 /** The cells once a curtain was opened: what hung there and is gone, is gone with it. */
 export const emptied = (place: string, was: Scp, is: Scp): Scp['cells'] => {
@@ -31,14 +32,27 @@ export const emptied = (place: string, was: Scp, is: Scp): Scp['cells'] => {
 const kept = (is: Scp): Record<string, unknown> => Object.fromEntries((['you', 'foe'] as const).flatMap((who) => [
   [`${who}.score`, is[who].score], [`${who}.won`, is[who].won], ...(is[who].won ?? []).map((id) => [`cards.${id}`, is.cards[id]]),
 ]));
+type Raw = Record<string, unknown> & { what: string; place?: string };
+/** Heat on the other cells after a curtain: the cell it comes `out` of, and which of them is told `now`, the `nth` of them: the nearest first. */
+function outOfCell(all: Raw[], at: number): { out: number; now: Raw; nth: number } | null {
+  const last = all.slice(0, at).map((b) => /^(open|lock)$/.test(b.what)).lastIndexOf(true);
+  if (all[at]?.what !== 'heat' || last < 0) return null;
+  const next = all.findIndex((b, i) => i > last && /^(open|lock)$/.test(b.what)), out = placeNumber(all[last].place!), far = (b: Raw) => Math.abs(placeNumber(b.place!) - out);
+  const heats = all.slice(last, next < 0 ? undefined : next).filter((b) => b.what === 'heat'), nth = heats.indexOf(all[at]);
+  return { out, now: [...heats].sort((a, b) => far(a) - far(b))[nth], nth };
+}
 /** What a card of theirs brings them goes the same way: such a beat is marked. Once a curtain has been opened the break-in is over: whoever it was
- *  comes down again, and what either side has from it is seen in the house. */
+ *  comes down again, and what either side has from it is seen in the house. The heat a monster leaves behind runs out of its empty cell. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
-  const own = told(raw, board, step), all = step.beats as unknown as { what: string; place?: string }[], at = all.indexOf(raw as never);
-  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what))) return { ...own, lasts: own.lasts! + GOES, holds: own.lasts! / (own.lasts! + GOES) };
+  const all = step.beats as unknown as Raw[], at = all.indexOf(raw as Raw), heats = outOfCell(all, at), own = told(heats?.now ?? raw, board, step);
+  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what))) {
+    const lasts = own.lasts! + GOES[raw.what === 'open' ? board.you.side : 'thieves']; // behind the shutters there was nobody
+    return { ...own, lasts, holds: own.lasts! / lasts };
+  }
   if (!own || !BRINGS.test(own.kind)) return own;
   const open = step.board.run === null ? all.slice(0, at).filter((b) => /^(open|lock)$/.test(b.what)).pop() : undefined, home = open !== undefined, from = step.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
-  const sent = own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
+  if (heats && own.kind === 'heat') Object.assign(own, { out: heats.out, nth: heats.nth, cell: board.cells[placeNumber(heats.now.place!) - 1].card, lasts: 0.65 });
+  const sent = own.kind === 'heat' ? from === 'office' || !!heats : from !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
   return { ...own, ...(home && { set: { ...kept(step.board), cells: emptied(String(open.place), board, step.board), ...own.set, run: null } }), ...(sent && { sent }) };
 };
 
