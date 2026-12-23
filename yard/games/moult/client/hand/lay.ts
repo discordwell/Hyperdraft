@@ -72,7 +72,7 @@ export function shareOut(room: number, needs: readonly number[], least: number):
   return needs.map((w) => Math.max(w, alike));
 }
 
-type Says = { readonly title: string; readonly text: string; /** What it comes to, where it has no room for its words. */ readonly sum?: CardMark | undefined; };
+type Says = { readonly title: string; readonly text: string; /** What it comes to, where it has no room for its words. */ readonly sum?: CardMark | undefined; /** Why it cannot be played, where that is a sentence of its own. */ readonly why?: string | undefined; };
 
 /** How one entry is written. `long`: its miniature, on `mini` lines, over its words; `close`: its words, if it has them, right under its name, and what is left is the picture's. */
 export type Form =
@@ -92,7 +92,7 @@ export type HandLaid = { readonly whole: boolean; readonly tight: number; readon
 export type HandRoom = { readonly w: number; readonly h: number; readonly high: number };
 
 /** What is left between two entries that go aside for a third: the penwork of the second stands there. In a hand too full for all its words it is no more than the points of that, or ten cards in a window 1440 px wide would stand in two rows. */
-export const TIGHT = 11, CROWDED = 5;
+export const TIGHT = 11, CROWDED = 4;
 export const GAP = { long: 22, close: 10, rows: 12 } as const, WIDEST = { long: 236, close: 190, rows: 200 } as const;
 /** From a close entry's left edge: its words, clear of the penwork, and a name beside its initial, which is so large. */
 export const CLOSE_X = 9, BESIDE_X = 43, CLOSE_INITIAL = 36, UNDER_INITIAL = 38;
@@ -136,15 +136,20 @@ const sumNeeds = (card: Says, measure: Measure): number => (card.sum === undefin
 
 /** What a card or a jar that is picked up says on itself: the words the lead asked for, 2026-12-23. */
 export const AGAIN = "Press again to use it", AT_A_FOE = "Press a foe";
-/** The longest that stands at the foot of a slip: why it cannot be played (packages/shell/src/ui/hand/words.ts `tooDear`). */
-const LONGEST = "It costs 2 energy, and you have none left.";
+/** Why a card is too dear. What it costs is on it already, and a sentence that said so too took a slip a quarter wider. */
+export const tooDear = (cost: number | null, energy: number): string | undefined => (cost !== null && energy < cost ? `You have ${energy <= 0 ? "no" : energy} energy left.` : undefined);
+/** All that stands at the foot of a slip, but for a card or two with a sentence of their own (`Says.why`). */
+const FEET = [AGAIN, AT_A_FOE, tooDear(1, 0)!, tooDear(2, 1)!];
 /** How large the letters of a slip are, the largest first. */
 const SLIP_PX = [20, 18.5, 17.5, 16.6, 15.6] as const;
 /** How much larger than its entry a slip is at the least. */
 const GROWS = { long: 38, close: 18 } as const;
-/** The narrowest a slip so high holds all a card says, whatever stands at its foot; `drawn`: with its picture over what a press does, and a little larger. */
+/** The narrowest a slip so high holds all a card says in, whatever stands at its foot; `drawn`: with its picture over what a press does, and a little larger. */
 const slipNeeds = (card: Says, high: number, drawn: boolean, measure: Measure): number =>
-  narrowest(["slip", high, drawn, card.title, card.text].join("|"), 100, measure, (w) => ((l) => (drawn ? l.mini > 0 : l.h <= high))(slipOf(card, w, SLIP_PX[drawn ? 2 : 4], high, drawn ? AGAIN : LONGEST, measure, true)));
+  narrowest(["slip", high, drawn, card.title, card.text, card.why].join("|"), 100, measure, (w) => {
+    const at = (px: number, foot: string): SlipLaid => slipOf(card, w, px, high, foot, measure, true);
+    return drawn ? at(SLIP_PX[2], AGAIN).mini > 0 : [...FEET, ...(card.why === undefined ? [] : [card.why])].every((foot) => at(SLIP_PX[4], foot).h <= high);
+  });
 
 const sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
 type Written = { readonly as: Form; readonly lifted: { readonly w: number; readonly h: number } };
@@ -167,14 +172,14 @@ export function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoo
   const bare = cards.map((c) => slipNeeds(c, high, false, measure)), drawn = cards.map((c, i) => Math.max(bare[i]!, slipNeeds(c, high, true, measure)));
   /** What has to be free beside entries so wide, for any one of them to be raised to so much. */
   const over = (slips: readonly number[], wide: readonly number[]): number => Math.max(GROWS.close, ...slips.map((s, i) => s - wide[i]!));
-  const roomAt = (tight: number): number => room - Math.min(tight, GAP.close) * (n - 1);
+  const roomAt = (tight: number): number => room - tight * (n - 1);
   const fits = (wide: readonly number[], tight: number): boolean => sum(wide) <= free && sum(wide) + over(bare, wide) <= roomAt(tight);
   const close = (px: number, head: Head, need: readonly number[], whole: readonly boolean[], tight: number): HandLaid => {
     const kept = Math.min(roomAt(tight) - sum(need), over(drawn, need));
     return { whole: whole.every((w) => w), tight, at: inRow(shareOut(Math.min(free, roomAt(tight) - kept, WIDEST.close * n), need, LEAST_W), GAP.close, room, h, 0, (i, w) => ({ as: { form: "close", px, head, whole: whole[i]! }, lifted: { w: Math.max(w + GROWS.close, Math.min(drawn[i]!, w + kept)), h: high } })) };
   };
   const needOf = (px: number | null, head: Head): readonly number[] => cards.map((c) => Math.max(needs(c, px, head, on, measure), px === null ? sumNeeds(c, measure) : 0));
-  for (const tight of [TIGHT, CROWDED]) for (const head of HEADS) for (const px of WORDS_PX) if (fits(needOf(px, head), tight)) return close(px, head, needOf(px, head), cards.map(() => true), tight);
+  for (const tight of [GAP.close, CROWDED]) for (const head of HEADS) for (const px of WORDS_PX) if (fits(needOf(px, head), tight)) return close(px, head, needOf(px, head), cards.map(() => true), tight);
   // As many with their words as have room, those first that take the least of it.
   const some = (heads: readonly Head[]): HandLaid | undefined => heads.flatMap((head) => {
     const bare = needOf(null, head), full = needOf(least, head), whole = cards.map(() => false), wide = [...bare];

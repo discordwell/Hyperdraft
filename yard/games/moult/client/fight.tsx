@@ -19,7 +19,6 @@ import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -51,7 +50,7 @@ import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { EntrySpot, Measure } from "./hand/lay.ts";
-import { AGAIN, AT_A_FOE, TIGHT, layEntries, namedTo, slipIn } from "./hand/lay.ts";
+import { AGAIN, AT_A_FOE, TIGHT, layEntries, namedTo, slipIn, tooDear } from "./hand/lay.ts";
 import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -435,7 +434,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const laidOut = withComing(held.hand, (encounterOf(m.obs)?.hand ?? []) as unknown as typeof held.hand), faces = laidOut.map((h) => faceOf(h));
   const needs: Needs = (h) => faces.map((f) => phoneNeeds(f, h, letters));
-  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f) => ({ title: nameOf(f), text: f.text, sum: sumOf(f) })), { ...l.hand, high: raisedTo(l) }, letters);
+  const written = phone ? { whole: false, tight: TIGHT, at: phoneSpots(faces.length, l.hand, needs).map((spot): EntrySpot => ({ ...spot, as: { form: "phone" } })) } : layEntries(faces.map((f, i) => ({ title: nameOf(f), text: f.text, sum: sumOf(f), why: (laidOut[i] as { readonly why?: string | null }).why ?? undefined })), { ...l.hand, high: raisedTo(l) }, letters);
   // Whole entries can be read as they stand, and while cards are marked to be given a slip over them would hide which are.
   const inPlace = choice !== null && written.whole;
   const spots = held.hand.map((h) => written.at[laidOut.findIndex((x) => x.uid === h.uid)]!).map((s) => (inPlace ? { ...s, lifted: { w: s.w, h: s.h } } : s));

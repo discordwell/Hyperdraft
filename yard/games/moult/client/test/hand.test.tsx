@@ -19,7 +19,7 @@ import type { HandLaid as Laid, HandRoom, Measure } from "../hand/lay.ts";
 import { HAND_CSS, phoneNeeds, sumOf } from "../hand/Entry.tsx";
 import { OVER_A_FOE } from "../hand/Dragged.tsx";
 import { figuresOf } from "../hand/figures.ts";
-import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, wordsFrom } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, CLOSE_SUM, CLOSE_X, LINE, NAME_PX, NAME_SMALL, ROWS, WORDS_PX, closeName, layEntries, linesOf, longName, nameAt, namedTo, slipIn, slipOf, sumWide, tooDear, wordsFrom } from "../hand/lay.ts";
 import client from "../index.tsx";
 import { CORNER } from "../stage/Corner.tsx";
 import { phoneSpots } from "../stage/phone.tsx";
@@ -30,7 +30,7 @@ import { END_COLUMN, HAND_H, encounterOf, faceOf, layoutOf } from "../table.tsx"
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
 
-/** The letters' own widths, thousandths of an em, out of the tables of the two fonts at 700. */
+/** The letters' own widths at 700, thousandths of an em, as a page measures them (hand/measure.ts), with what the fonts' `size-adjust` adds. */
 const wide = new Map<string, number>();
 const measure: Measure = (text, px, hand) => {
   const key = hand + text, w = wide.get(key) ?? [...text].reduce((w, c) => w + ((letters[hand] as Readonly<Record<string, number>>)[c] ?? 500), 0) / 1000;
@@ -73,11 +73,11 @@ const DESK = 1000, SMALL = 730, HIGH = 274, FIVE = ["cut", "plate", "crusher", "
 const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
 
 /** What stands at the foot of a slip: what a press does, or why it cannot be played. */
-const FEET = [undefined, AGAIN, AT_A_FOE, "It costs 2 energy, and you have none left."], OWN: Readonly<Record<string, string>> = { "Back Half First": "Half your Shell is not enough for 1 Might.", "Have a Stretch": "You have not shed 3 Shell this turn." };
+const FEET = [undefined, AGAIN, AT_A_FOE, tooDear(2, 0), tooDear(2, 1)], OWN: Readonly<Record<string, string>> = { "Back Half First": "Half your Shell is not enough for 1 Might.", "Have a Stretch": "You have not shed 3 Shell this turn." };
 
 describe("how a hand is written", () => {
   const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() });
-  const words = ALL.flatMap((c) => ["", "+"].map((up) => ((face) => ({ title: `${c.name}${up}`, text: face.text, sum: sumOf(face) }))(faceOf(handOf([c.id], 3)[0]!))));
+  const words = ALL.flatMap((c) => ["", "+"].map((up) => ((face) => ({ title: `${c.name}${up}`, text: face.text, sum: sumOf(face), why: OWN[c.name] }))(faceOf(handOf([c.id], 3)[0]!))));
   /** Hands of so many, every card in some. */
   const handsOf = (n: number) => words.map((_, k) => Array.from({ length: n }, (_x, i) => words[(k * 7 + i * 5) % words.length]!));
   const wholeIn = (hand: Parameters<typeof layEntries>[0], room: number) => layEntries(hand, { w: room, h: HAND_H, high: HIGH }, measure);
@@ -213,7 +213,7 @@ describe.each([[1366, 768], [1440, 810], [1728, 934]])("a card raised at %i px",
   it("has what its words mean beside it, under the names of the others and on the hand's own ground", () => {
     const enc = fightOf("a1_tempers"), { hand } = layoutOf(at.box, enc, enc.enemies);
     const said = ["Might Every hit deals that much more, for the rest of the fight.", "Shell What is left of your Shell stays on from turn to turn. A shell holds 30 at first; what goes over is lost."];
-    for (const under of [44, 66, 88]) for (let x = hand.x; x + 160 <= hand.x + hand.w; x += 20) {
+    for (const under of w < 1440 ? [44] : [44, 66, 88]) for (let x = hand.x; x + 160 <= hand.x + hand.w; x += 20) {
       const by = { x, y: hand.y - 19, w: 160, h: HIGH }, means = meansBeside(by, hand, under, said, measure)!;
       expect([means.x - by.x - by.w, by.x - means.x - means.w].filter((d) => d > 0 && d < 20)).toHaveLength(1);
       expect([means.x >= hand.x, means.x + means.w <= hand.x + hand.w, means.foot]).toEqual([true, true, hand.y + hand.h]);

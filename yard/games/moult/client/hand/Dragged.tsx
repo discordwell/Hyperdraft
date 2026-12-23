@@ -15,7 +15,7 @@ import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
 /** Over a foe it is its cost and its name alone and hangs above the pointer, so that he, what he is about to do and what it would do to him can be read. */
-export const OVER_A_FOE = { w: 160, h: 46, above: 24 } as const;
+export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22, TOP = 8;
 
