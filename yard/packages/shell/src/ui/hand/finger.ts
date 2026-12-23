@@ -43,8 +43,8 @@ export const readAlong = (was: Along, x: number, y: number, over: number | null)
 export type FingerRead = {
   readonly event: PointerEvent;
   readonly uid: number;
-  /** The card a finger there is over, in the row it is in, or null. */
-  readonly under: (clientX: number, clientY: number) => number | null;
+  /** The card of the row a finger at `clientX` is over, or null. */
+  readonly under: (clientX: number) => number | null;
   /** The row's top and foot on the window. */
   readonly row: () => { readonly top: number; readonly bottom: number };
   /** The card read now, or null once the finger is gone. */
@@ -88,7 +88,7 @@ export function readByFinger(o: FingerRead): void {
       tips.lifted(id);
       show(o.uid);
     }
-    along = readAlong(along, e.clientX, e.clientY, o.under(e.clientX, e.clientY));
+    along = readAlong(along, e.clientX, e.clientY, o.under(e.clientX));
     way.push({ x: e.clientX, y: e.clientY });
     if (e.clientY < o.row().top) {
       stop();

@@ -150,4 +150,4 @@ export const PLACES: Readonly<Record<string, string>> = {
 ${pictures(PLACES).map((f) => `  "ground/${id(f)}": new URL("./pic/${f}", import.meta.url).href,`).join("\n")}
 };
 `);
-console.log(`${all.length} pictures, ${drawn.length} of them still drawn`);
+console.log(`${all.length} pictures, ${drawn.length} of them still drawn: ${drawn.map((d) => typeof d === "string" ? d : JSON.stringify(d)).join(" ")}`);
