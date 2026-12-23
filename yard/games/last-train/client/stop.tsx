@@ -107,8 +107,8 @@ export function whoStands(stop: StopNow, act: number): { readonly art: string; r
   const figure = by === undefined ? undefined : LOOKS[by];
   return figure === undefined ? null : { art: figure, tall: TALL[figure] ?? 0.8 };
 }
-/** How tall those who speak stand, of the ground they have: an imp is no taller than his counter's shelf, Death as tall as there is room for. */
-const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, bright: 0.86, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
+/** How tall those who speak stand, of the ground they have: an imp is no taller than his counter's shelf, Bright as big as Buck with his horns higher, Death as tall as there is room for. */
+const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, bright: 0.9, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
 
 // ---- the place ---------------------------------------------------------------------------------------------------------
 
