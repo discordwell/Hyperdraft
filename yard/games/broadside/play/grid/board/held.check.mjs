@@ -135,6 +135,18 @@ const CASES = {
       await page.mouse.click(x, y); await page.waitForTimeout(300); if (!(await page.evaluate((id) => window.table.seen.ships.find((q) => q.id === id).twice, id))) return `a press at ${part * 100}% of it does nothing`
     } return true
   },
+  // Two taps on End turn, and the finger lay on it for longer than half a second at the second, which showed the end of the turn: the turn after went by unseen (filmed with a finger at 844x390, 2026-12-23)
+  'a tap that shows the end of a turn orders nothing, however long the finger lies there': async () => {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 }); await page.evaluate((s) => window.table.begin(s), struck); await page.waitForFunction(() => !window.table.busy && !document.querySelector('.tb.enters'))
+    const turn = () => page.evaluate(() => window.table.state.turn), was = await turn(), { x, y, width, height } = await page.locator('.tb-end').boundingBox(), cdp = await page.context().newCDPSession(page), touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + width / 2, y: y + height / 2 }] }), tap = async (ms = 0) => { await touch('touchStart'); if (ms) { await page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 }); await page.waitForTimeout(ms) } await touch('touchEnd') }
+    await tap(); await page.waitForFunction(() => window.table.busy); await tap(600); await page.waitForTimeout(300); await page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 })
+    const now = await turn(); if (now !== was + 1) return `${now - was} turns went by`; await tap(); await page.waitForTimeout(300); const next = await turn(); await page.close(); return next === was + 2 || 'the tap after it does nothing'
+  },
+  'a run that opens in a fight has the pictures of its hand at once': async (page) => { // (the lead, 2026-12-23: Frigate, Boarding Pod and Fighters had none on two stills; the last of five stood 12 seconds after the hand)
+    await page.evaluate(() => { window.table.road.state = window.table.road.rules.step(window.quay(), 'sail').state }); await page.waitForTimeout(300)
+    await page.addInitScript(() => { const look = () => { const all = [...document.querySelectorAll('.tb-hand .card [data-pic], .tb-hand .card[data-pic]')]; if (all.length) window.bare = all.filter((e) => getComputedStyle(e).getPropertyValue('--there').trim() !== '1').map((e) => e.dataset.pic); else requestAnimationFrame(look) }; requestAnimationFrame(look) })
+    await page.reload(); await page.waitForFunction(() => window.bare, null, { timeout: 40000 }); const bare = await page.evaluate(() => window.bare); return !bare.length || `without a picture: ${bare.join(', ')}`
+  },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
   },

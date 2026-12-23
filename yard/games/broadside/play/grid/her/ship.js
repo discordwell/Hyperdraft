@@ -165,6 +165,8 @@ const LAST = { of: ['his.carrier', 'his.salvo', 'his.other'], by: 1.15, high: 1.
 export const shapes = (kind) => void GREATS[kind].build.shapes()
 /** How far he reaches from where he stands, on the board: to the end of the fire behind him, to his bow, and to either side. */
 export function reach(kind) { const { hull } = GREATS[kind].build.shapes(), k = LAST.of.includes(kind) ? LAST.by : 1; if (!hull.boundingBox) hull.computeBoundingBox(); const { min, max } = hull.boundingBox; return [min.x - 72, max.x, max.z].map((v) => v * k) }
+/** the hull of a ship as it stands in the picture: whoever draws its outline reads it off this (../board/frame.js) */
+export const solid = (kind) => GREATS[kind].build.shapes().hull
 export function make(kind, { side: whose = 'you', square = S } = {}) {
   const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
@@ -268,7 +270,7 @@ function doors(p, dt) {
 function sway(p, rate, dt) {
   p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.14, -0.12, 0.12)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.backV += (-0.72 * p.back - 0.92 * p.backV) * h; p.back += p.backV * h; p.slideV += (-6 * p.slide - 4 * p.slideV) * h; p.slide += p.slideV * h }
-  if (!calm) { p.sway.rotation.x += p.heel + p.back; p.sway.position.z += p.slide }
+  if (!calm) { p.sway.rotation.x += p.heel + p.back; p.sway.position.z += p.slide; if (p.strain) p.sway.position.x += p.strain; if (p.heave) { const t = clock - p.heave.t0; p.sway.position.x += p.heave.k * Math.sin(Math.min(9, t) * 7) * Math.exp(-t * 3.4); if (t > 2) p.heave = null } /* a cable that comes tight (../pieces/claw.js) */ }
 }
 /** What is brighter than a surface can be: the mouths of the guns, one hard flash each and gone, and the shells that leave them: a body with a point at both ends, and the line it leaves behind it */
 function shine(p) {
