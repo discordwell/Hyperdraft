@@ -1,14 +1,14 @@
 {
- "commit": "f928586ab425d39407e93f6b49b1d4af4879506c",
+ "commit": "30a82b6ff82cd197d760dd9d0ed95359bd3aec88",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T06:27:17Z",
+ "moved": "2026-12-23T07:28:55Z",
  "news": {
-  "said": "The guard left the lockers open",
-  "at": "2026-12-23T06:27:17Z"
+  "said": "polish: no page blinks any more",
+  "at": "2026-12-23T07:28:55Z"
  }
 }

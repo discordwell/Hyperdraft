@@ -29,7 +29,10 @@ export const Door = () => {
   );
 };
 
-export const DeckBalloon = ({ deck }: { deck: Deck }) => <span className="fi-deck"><Fitted name={deck.art ?? 'balloon'} debt={1} /></span>;
+export const DeckBalloon = ({ deck }: { deck: Deck }) => {
+  const [there, setThere] = useState(false);
+  return <span className="fi-deck" data-there={there ? '' : undefined}><Fitted name={deck.art ?? 'balloon'} debt={1} onLoad={() => setThere(true)} /></span>;
+};
 
 export const BorrowScreen = () => (
   <div className="fi-screen" style={{ backgroundImage: `url(${picture('street-desk0')})` }}>
