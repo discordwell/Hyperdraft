@@ -1,0 +1,8 @@
+.ty-life[data-who=you] | You: 20 life At 0 you lose.
+.ty-life[data-who=foe] | Mono-Red Aggro: 20 life At 0 they lose.
+.ty-called >> nth=0 | Hired Claw Creature — Lizard Mercenary Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent. 1 : Put a +1/+1 counter on
+.ty-called >> nth=1 | Llanowar Elves Creature — Druid Elf ↷: Add .
+.ty-snail not there
+.ty-piles[data-who=you] .ty-grave | Your graveyard: 0 Your spells lie here once they are used, and your creatures once they die.
+main land:Play Forest | send:Attack them with Llanowar Elves | send:Attack them with Sentinel of the Nameless City | send_all:Attack with everything | combat:Go to combat without attacking yet | end:End turn | mana:Tap Llanowar Elves for G | mana:Tap Forest (1 of 4) for G | mana:Tap Forest (2 of 4) for G | mana:Tap Forest (3 of 4) for G | mana:Tap Forest (4 of 4) for G | hold:Keep priority after your spells | stop:Stop at your upkeep | stop:Stop at your beginning of combat | stop:Stop at your attack | stop:Do not stop at your blocks | stop:Stop at your combat damage | stop:Stop at your end step | stop:Stop at their upkeep | stop:Stop at their draw step | stop:Stop at their main phase | stop:Stop at their beginning of combat | stop:Do not stop at their attack | stop:Do not stop at their blocks | stop:Stop at their combat damage | stop:Stop at their second main phase | stop:Do not stop at their
+[]

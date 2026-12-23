@@ -1,5 +1,5 @@
 // node drive.mjs <port> <base> <desk|phone>: keeps one page; POST js, evaluated with everything below
-import http from 'node:http'; import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs'
+import http from 'node:http'; import { chromium } from 'playwright'; import { mkdirSync, writeFileSync } from 'node:fs'
 const D = '~/lab/critic7b/shots', [, , PORT, B, SIZE = 'desk'] = process.argv, touch = SIZE === 'phone'
 const browser = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] })
 const [W, H] = touch ? [390, 844] : [1728, 934]
@@ -70,12 +70,15 @@ const diff = (a, b) => { const key = (l) => { const m = /^(-?\d+),(-?\d+) (.*)$/
 const does = async (id, name, { peek = true } = {}) => { await ready(); const s0 = await state(), m = s0.moves.find((x) => x.id === id) ?? s0.moves.find((x) => x.label.startsWith(id)); if (!m) return 'no such move ' + id
   await page.mouse.move(3, 60); await wait(200); const a = await lines(); let out = `## ${m.label}\n`, b
   const goals = [...(m.placement && m.kind !== 'mana' ? [m.placement] : []), ...m.targets]
-  const src = m.source && await spot(m.source)
-  if (src) { await page.mouse.move(...src); await page.mouse.down(); await page.mouse.move(src[0], src[1] - 40, { steps: 4 }); await wait(350); let g = goals.length ? await spot(goals[0]) : [W / 2, H * 0.47]; if (!g) { out += `(no place on the page for ${goals[0]})\n`; g = [W / 2, H * 0.47] }
+  const own = page.locator(`[data-own-touch][aria-label="${m.label.replace(/["\\\\]/g, '\\\\$&')}"]`).filter({ visible: true })
+  if (await own.count()) { const r = await own.first().boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 }); await wait(800); b = await lines(); await shot(name + '-a'); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await wait(350); for (const t of goals) { if ((await state()).last !== s0.last) break; const h = await spot(t); if (!h) continue; await page.mouse.move(h[0], h[1], { steps: 6 }); await wait(700); b = await lines(); await shot(name + '-b'); await page.mouse.click(...h); await wait(300) }
+    if ((await state()).last === s0.last) { await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await wait(300) } }
+  const src = !(await own.count()) && (await state()).last === s0.last && m.source && await spot(m.source)
+  if (b) {} else if (src) { await page.mouse.move(...src); await page.mouse.down(); await page.mouse.move(src[0], src[1] - 40, { steps: 4 }); await wait(350); let g = goals.length ? await spot(goals[0]) : [W / 2, H * 0.47]; if (!g) { out += `(no place on the page for ${goals[0]})\n`; g = [W / 2, H * 0.47] }
     await page.mouse.move(g[0], g[1], { steps: 10 }); await wait(750); b = await lines(); await shot(name + '-a'); await page.mouse.up(); await wait(350)
     for (const t of goals.slice(1)) { if ((await state()).last !== s0.last) break; const h = await spot(t); if (!h) { out += `(no place for ${t})\n`; continue } await page.mouse.move(h[0], h[1], { steps: 6 }); await wait(700); b = await lines(); await shot(name + '-b'); await page.mouse.click(...h); await wait(300) }
   } else if (!m.source && goals.length) { for (const t of goals) { const h = await spot(t); if (!h) continue; await page.mouse.move(...h, { steps: 6 }); await wait(700); b = await lines(); await shot(name + '-a'); await page.mouse.click(...h); await wait(300) } }
-  else { let e = page.locator(`[data-move="${m.id}"]`).filter({ visible: true }); if (!(await e.count())) e = /end|pass|done/.test(m.kind) ? page.locator('.t-controls .t-end') : page.locator('.t-board button, .t-choice-one').filter({ hasText: m.label.split(' →')[0] }); if (await e.count()) { await e.first().hover({ timeout: 2000 }).catch(() => {}); await wait(750); b = await lines(); await shot(name + '-a'); await e.first().click({ timeout: 3000 }).catch((x) => { out += '(click refused)\n' }) } else out += '(no button)\n' }
+  else { let e = page.locator(`[data-move=${JSON.stringify(m.id)}]`).filter({ visible: true }); if (!(await e.count())) e = /end|pass|done/.test(m.kind) ? page.locator('.t-controls .t-end') : page.locator('.t-board button, .t-choice-one').filter({ hasText: m.label.split(' →')[0] }); if (await e.count()) { await e.first().hover({ timeout: 2000 }).catch(() => {}); await wait(750); b = await lines(); await shot(name + '-a'); await e.first().click({ timeout: 3000 }).catch((x) => { out += '(click refused)\n' }) } else out += '(no button)\n' }
   if (b) out += 'PROMISE ' + diff(a, b) + '\n'
   await wait(600); if ((await state()).last === s0.last) { const n = page.locator('.t-choice-one').filter({ visible: true }); if (await n.count()) out += `(asks first: ${(await n.allInnerTexts()).join(' | ').replace(/\s+/g, ' ')})\n`; await shot(name + '-stuck'); out += '(not made by hand; sent over the server)\n'; await page.keyboard.press('Escape'); await send(m.id); await go(ID, G) }
   await ready(); await wait(700); await page.mouse.move(3, 60); await wait(300); const c = await lines(), s1 = await api(`/api/table/${ID}?since=${s0.last}`); await shot(name + '-z')
@@ -91,4 +94,4 @@ const run = async (n, tag, { avoid = /$^/, first = /$^/ } = {}) => { const out =
 const problems = () => wrong.splice(0)
 const A = Object.getPrototypeOf(async () => {}).constructor
 http.createServer(async (q, s) => { let b = ''; for await (const c of q) b += c;  if (b.trim() === 'QUIT') { s.end('bye\n'); await browser.close(); process.exit(0) } const env = { page, B, W, H, shot, wait, tap, fdown, fmove, fup, api, start, go, state, moves, send, ready, texts, read, cands, tour, hold, things, spot, aim, drop, back, auto, run, does, lines, diff, problems, get G() { return G }, get ID() { return ID } }
-  try { const r = await new A(...Object.keys(env), b)(...Object.values(env)); s.end((typeof r === 'string' ? r : JSON.stringify(r ?? 'ok')) + '\n') } catch (e) { s.end('ERR ' + e.message.slice(0, 500) + '\n') } }).listen(+PORT)
+  try { const r = await new A(...Object.keys(env), b)(...Object.values(env)); const txt = (typeof r === 'string' ? r : JSON.stringify(r ?? 'ok')) + '\n'; writeFileSync(`/tmp/c7b-last-${SIZE}.txt`, txt); s.end(txt) } catch (e) { s.end('ERR ' + e.message.slice(0, 500) + '\n') } }).listen(+PORT)

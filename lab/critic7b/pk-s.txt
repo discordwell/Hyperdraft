@@ -1,0 +1,38 @@
+7e6cb4025b1649cf
+[s00] ## Start with Grookey
+PROMISE was: pk-asked: They go first. Choose your Active Pokémon.@500,375
+ is: pk-strike-name: Smash Kick@519,457 ; pk-force: 10@701,440 ; pk-strike-name: Branch Poke@546,546 ; pk-force: 30@701,529 ; pk-hp: 70@468,109 ; t-button: Put back@1574,862
+AFTER was: pk-asked: They go first. Choose your Active Pokémon.@500,375
+ is: pk-strike-name: Smash Kick@519,466 ; pk-force: 10@700,451 ; pk-strike-name: Branch Poke@546,556 ; pk-force: 30@700,540 ; pk-hp: 70@468,109 ; t-button: Ready@1587,862 ; pk-asked: No more Basic Pokémon.@139,357
+LOG Start with Grookey
+[s01] ## Ready
+PROMISE was: 
+ is: pk-mon: ?@1304,469
+AFTER was: t-strip-turn: Setting up@98,10 ; pk-their-hand: 5@1099,67 ; t-pile-count: 53@1678,553 ; t-pile-count: 0@1687,677 ; t-pile-count: 53@90,553 ; t-button: Ready@1587,862 ; pk-asked: No more Basic Pokémon.@139,357
+ is: t-strip-turn: Turn 2@98,10 ; pk-prizes: 6@392,64 ; pk-prizes: 6@1304,64 ; pk-their-hand: 4@1099,67 ; pk-hp: 60@1312,440 ; pk-hp: 70@1470,440 ; pk-hp: 70@1318,240 ; pk-strike-name: Blazing Destruction@1000,466 ; pk-strike-name: Steady Firebreathing@1027,551 ; pk-force: 60@1181,538 ; pk-force: ×2@1219,530 ; pk-hp: 70@979,109 ; t-pile-count: 44@1678,553 ; t-pile-count: 1@1687,677 ; t-pile-count: 46@90,553 ; pk-heap: ×@726,705 ; pk-heap: 2@737,705 ; t-button: End turn@1574,862
+LOG Ready ; Attach Fire Energy to Charmander (Active) ; Play Buddy-Buddy Poffin ; Put Charmander on the Bench ; End your turn
+[s02] ## Attach Grass Energy to Grookey (Active)
+PROMISE was: t-button: End turn@1574,862
+ is: t-button: Put back@1574,862
+AFTER was: pk-heap: ×@726,705 ; pk-heap: 2@737,705
+ is: pk-heap: ×@806,705 ; pk-heap: 2@817,705
+LOG Attach Grass Energy to Grookey (Active)
+[s03] ## Smash Kick: 10 damage to Charmander (70 → 60)
+PROMISE was: 
+ is: pk-hp: 60@1068,115
+AFTER was: t-strip-turn: Turn 2@98,10 ; pk-their-hand: 4@1099,67 ; pk-hp: 60@1312,440 ; pk-hp: 70@979,109 ; t-pile-count: 44@1678,553 ; t-pile-count: 1@1687,677 ; t-pile-count: 46@90,553 ; pk-heap: ×@806,705 ; pk-heap: 2@817,705
+ is: t-strip-turn: Turn 4@98,10 ; pk-their-hand: 5@1099,67 ; pk-hp: 90@1312,440 ; pk-hp: 70@1452,240 ; pk-hp: 60@1586,240 ; pk-hp: 60@979,109 ; t-pile-count: 34@1678,553 ; t-pile-count: 7@1687,677 ; t-pile-count: 45@90,553 ; pk-heap: ×@726,705 ; pk-heap: 2@737,705
+LOG Smash Kick: 10 damage to Charmander (70 → 60) ; Play Professor's Research ; Evolve Duskull (Bench 1) into Dusclops ; Play Buddy-Buddy Poffin ; Put Pidgey on the Bench ; Play Night Stretcher ; End your turn
+[s04] ## Smash Kick: 10 damage to Charmander (60 → 50)
+PROMISE was: 
+ is: pk-hp: 50@1068,115
+AFTER was: t-strip-turn: Turn 4@98,10 ; pk-hp: 70@1470,440 ; pk-hp: 60@979,109 ; t-pile-count: 34@1678,553 ; t-pile-count: 7@1687,677
+ is: t-strip-turn: Turn 6@98,10 ; pk-hp: 100@1470,440 ; pk-hp: 50@979,109 ; t-pile-count: 32@1678,553 ; t-pile-count: 8@1687,677
+LOG Smash Kick: 10 damage to Charmander (60 → 50) ; Play Iono ; Evolve Charmander (Bench 2) into Charmeleon ; End your turn
+[s05] ## Smash Kick: 10 damage to Charmander (50 → 40)
+PROMISE was: 
+ is: pk-hp: 40@1068,115
+AFTER was: t-strip-turn: Turn 6@98,10 ; t-strip-said: Your turn@686,10 ; pk-their-hand: 5@1099,67 ; pk-strike-name: Blazing Destruction@1000,466 ; pk-strike-name: Steady Firebreathing@1027,551 ; pk-force: 60@1181,538 ; pk-force: ×2@1219,530 ; pk-hp: 50@979,109 ; pk-force: 10@700,451 ; pk-force: 30@700,540 ; t-pile-count: 32@1678,553 ; t-pile-count: 8@1687,677 ; t-button: End turn@1574,862
+ is: t-strip-turn: Turn 7@98,10 ; t-who: Charizard@462,10 ; t-strip-said: attacks with Burning Darkness: 180 damage, and Knocks Out Grookey@532,10 ; pk-their-hand: 4@1099,67 ; pk-power: Infernal Reign@944,503 ; pk-strike-name: Burning Darkness@1014,567 ; pk-force: 180@1158,560 ; pk-ko: KO@915,532 ; pk-force: 20@700,451 ; pk-force: ×2@736,445 ; pk-force: 60@700,540 ; pk-force: ×2@736,533 ; t-pile-count: 30@1678,553 ; t-pile-count: 9@1687,677 ; t-button: Next@1596,862
+LOG Smash Kick: 10 damage to Charmander (50 → 40) ; Play Rare Candy: on Charmander (Active) ; Fire Energy to Charizard ex (Active) ; No more ; Burning Darkness: 180 damage to Grookey (70 → 0) ; no_pokemon OVER {"won":false,"cause":"no_pokemon","turns":7,"broke":false}
+OVER {"won":false,"cause":"no_pokemon","turns":7,"broke":false}

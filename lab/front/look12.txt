@@ -1,3 +1,0 @@
-every game has a picture
-pokemon: turn3 (11), turn3-played (11), turn4 (12), turn4-played (12)
-(16), turn7-played (16)

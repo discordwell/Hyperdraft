@@ -1,0 +1,6 @@
+type check: exit 0
+ Test Files  16 passed (16)
+      Tests  278 passed (278)
+   Duration  30.22s (transform 15.04s, setup 3.02s, collect 14.35s, tests 58.18s, environment 7.39s, prepare 2.31s)
+tests: exit 0
+whole output: /tmp/client-tests-ib4EH4

@@ -1,2 +1,0 @@
-every game has a picture
-pokemon: Error: the match ended before a turn worth a picture
