@@ -299,7 +299,7 @@ export default {
     return Math.min(you.workshop, foe.workshop) <= 9 || overtime.turns_until <= 1 ? ['hall', 'press'] : ['hall'];
   },
   hears(m) {
-    if (m.is === 'move') return m.step.kind in MOVES ? MOVES[m.step.kind] : undefined;
+    if (m.is === 'move') return m.step.kind in MOVES ? MOVES[m.step.kind] : m.theirs && m.step.kind === 'end' ? null : undefined; // your turn rings at once
     if (m.beat ? SEEN.test(m.beat.kind) : /^(weld|yard|climb|build|down|send|send_all|back|fight|block)$/.test(m.step.kind)) return m.usual.filter((cue) => cue.voice === 'draw');
     return undefined;
   },

@@ -147,12 +147,12 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
       const top = l.load ? at.y - l.high / 2 - (phone ? 16 : 40) : at.y, drop = Math.max(30, top - hall.girder - (phone ? 6 : 12));
       at.cart = Math.max(at.x - drop * LEANS, Math.min(at.x + drop * LEANS, at.cart));
       const lean = (-Math.atan2(at.x - at.cart, drop) * 180) / Math.PI, sways = calm || (held && l.goal) ? 0 : Math.sin(t / 900) * (l.load ? 0.8 : 1.6);
-      at.ran += Math.abs(at.cart - was);
-      if (at.ran > TOOTH) {
-        if (t - at.said > QUICK) {
-          say('tick', { pan: ((at.cart / hall.w) * 2 - 1) * 0.7, gain: l.load ? 0 : -5, theirs: !!l.load?.theirs });
-          at.said = t;
-        }
+      // One hears it run while it carries something, not when it creeps to its place or goes home empty.
+      const ran = Math.abs(at.cart - was);
+      at.ran = l.load && ran > 90 * dt ? at.ran + ran : 0;
+      if (at.ran > TOOTH && t - at.said > QUICK) {
+        say('tick', { pan: ((at.cart / hall.w) * 2 - 1) * 0.7, theirs: l.load?.theirs });
+        at.said = t;
         at.ran %= TOOTH;
       }
       if (trolley.current) trolley.current.style.transform = `translateX(${at.cart * s}px)`;
