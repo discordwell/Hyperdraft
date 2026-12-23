@@ -26,6 +26,8 @@ export type Plan = {
   readonly nth: number;
   /** It stood on the course before this Work: it is tended, not built again. */
   readonly stood: boolean;
+  /** Things of hers that stood are thrown down by it. Absent: none stood, and none are seen to fall (2026-12-23: stones went through three wolves, and hit nobody). */
+  readonly falls?: true;
   /** The card that acts next in this Work, or null after the last. */
   readonly then: { readonly card: string; readonly spot: Spot; readonly digs: boolean; readonly sets?: boolean; readonly on: FigureId | null } | null;
 };
