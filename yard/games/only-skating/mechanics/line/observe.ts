@@ -33,7 +33,7 @@ import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } 
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
-import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
+import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
 import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -195,7 +195,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
   const then = c === null || !heard || landing.trick !== undefined ? null : spotHears(es, s, c.heard, landing);
   if (then !== null) words.push(then.says);
-  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
@@ -258,8 +258,8 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
 /** Those of a wave still to come who do come (a place can keep some away, spot-verbs.ts `onlyCome`). */
 const slotsOf = (es: EncSim, i: number) => (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
 function lotOf(es: EncSim, i: number): Lot {
-  const names = slotsOf(es, i).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
-  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
+  const come = slotsOf(es, i).map((x) => ({ name: es.game.content.enemies[x.enemy]?.name ?? String(x.enemy), foe: String(x.enemy) }));
+  return come.filter((x, k) => come.findIndex((y) => y.name === x.name) === k).map((x) => ({ ...x, n: come.filter((y) => y.name === x.name).length }));
 }
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what the first of them hit for, all told. */
@@ -472,6 +472,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     chipper: chipperView(es, s),
     lands: open && landRefusal(es, s) === null ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     thing: open && landRefusal(es, s) === null ? thingPrice(es, s) : null,
+    unreached: open ? unreached(es, s) : [],
     notYet: open && s.cards.length > 0 ? landRefusal(es, s) : null,
     ride,
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.

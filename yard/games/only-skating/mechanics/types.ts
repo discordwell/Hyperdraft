@@ -304,8 +304,8 @@ export type SpotDid = { readonly n: number; readonly says: string; readonly name
  */
 export type SpotNow = { readonly key: string; state: "open" | "done" | "gone"; n: number; on: number[]; won: number };
 
-/** Those who step in together, by name with how many. */
-export type Lot = readonly { readonly name: string; readonly n: number }[];
+/** Those who step in together, by name with how many, and whose picture stands for them (`foe`, a foe's own id). */
+export type Lot = readonly { readonly name: string; readonly n: number; readonly foe: string }[];
 
 /** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
 export type SpotTrickView = {
@@ -331,8 +331,8 @@ export type SpotTrickView = {
   readonly chalked: readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
   readonly asks: readonly { readonly kind: Kind; readonly has: boolean }[];
-  /** The foe the thing on the stage is at now, by uid. */
-  readonly who: number | null;
+  /** Those the thing on the stage is at now, by uid: one of it for each of them. */
+  readonly who: readonly number[];
 };
 
 /** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
@@ -798,8 +798,11 @@ export type EndPrice = {
   readonly signs?: readonly SpotSign[];
 };
 
+/** Cards of hers that a landing has hit her: how many it landed, and how many were in her hand. */
+export type HitCards = { readonly landed: number; readonly hand: number };
+
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the place asks for it, a sentence of `words`. */ readonly costs?: string; /** The Block she would have left that the Receiver takes after it, and its next move's hits then. */ readonly collected?: number; readonly nextBlow?: Blow; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the place asks for it, a sentence of `words`. */ readonly costs?: string; /** The cards that hit her after it, where it is they that do. */ readonly cards?: HitCards; /** The Block she would have left that the Receiver takes after it, and its next move's hits then. */ readonly collected?: number; readonly nextBlow?: Blow; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
 /** A landing on the thing in the row that is no foe: what it does, and what of it each of them gets. */
 export type ThingPrice = Omit<LandPrice, "foe" | "brings"> & { readonly name: string; readonly each: number };
 
@@ -898,6 +901,8 @@ export type LineView = {
   /** The Wood Chipper; null for a run without one. */
   readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
+  /** Those who stand and whom no landing can be made on this turn, with or without a line to land (`payload.ts` `unreached`): why, in a name and a sentence; the kind of trick that would reach him (`kind`), or how many more would (`n`). */
+  readonly unreached: readonly { readonly foe: number; readonly name: string; readonly says: string; readonly kind?: Kind; readonly n?: number }[];
   /** Why a line with cards in it lands on nobody yet (`payload.ts` `landRefusal`), or null. */
   readonly notYet: string | null;
   /** The thing in the row that is no foe, while the line can land on it. */
