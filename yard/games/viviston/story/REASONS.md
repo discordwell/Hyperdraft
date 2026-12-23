@@ -188,7 +188,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Who | What they were | Why they do that, and why it costs that |
 |---|---|---|
 | Tam Ferrier | charged dock engines with her arms | Her arms are electric organ and take three turns to charge; the discharge goes through our hands too, and they open. |
-| Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go, and never kept. |
+| Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go. |
 | Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she leaves one of them on the ship as a line, and it holds until that ship is gone. |
 | Keep Dry | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and when they break he has hold of one of them still, and puts it back. |
 | The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
@@ -206,7 +206,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Luis Marte | wrestler, got up after every fall | He knows how to let go before something tears, so a hand that slips is not hurt, and learns. His mask is his trade's. |
 | Agnieszka Dudek | night nurse, held every wound herself | Her eyes see in the dark inside us. Where a hand presses on a wound she finds the vessel and ties it off; where none does, she cannot get at it. |
 | The Abernathys | family of six, salvaged drifting cargo | Six people with one mind, on lines, fetch in what drifts; they are small, and what they bring from a wreck fills one container. |
-| Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she nets two loads into one; the net crushes the smaller wreck. |
+| Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she goes round our hands and nets what floats by onto the load each of them holds, so it gets larger. What she adds is scrap, and nobody pays for it. |
 | Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
 | Great-Aunt Ifeoma | retired admiral, ships still wait for her | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; what is still does not bleed, either. Twice they wait; then they have seen that no order comes. She sleeps through the first act: it is not bad enough yet. Her skin is fashion. |
 | Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |

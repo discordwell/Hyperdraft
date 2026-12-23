@@ -93,11 +93,11 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
  * for each container more that is left at the end, 1 for each wreck more. (A container buys and a wreck feeds more than
  * that, but not every one finds a rack or a hungry mouth: whole runs from act 2 on gain less by goods than by blood.)
  * Measured on 23 December 2026 with players/bench.ts: the player TWO, all three acts and every rank, 570 to 830 fights each,
- * 400 for Petty and Sunny, 313 for Ifeoma, 703 for Keep Dry; chance has 0.3 to 0.6 in each of them. Who does nothing in a fight is not here: Esperanza, Szabo,
+ * 400 for Petty and Sunny, 313 for Ifeoma, 703 for Keep Dry, 524 for Ngaire; chance has 0.3 to 0.6 in each of them. Who does nothing in a fight is not here: Esperanza, Szabo,
  * Doctor Weight.
  */
 export const HELPS: Readonly<Record<string, number>> = {
-  lunt: 3.3, bernadette: 3.1, fatoumata: 3.0, maud: 2.8, agnieszka: 2.6, sixtieth: 2.5, ifeoma: 2.3, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, sunny: 1.2, warden: 1.2, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, norm: 0.4, ulla: 0.4, pim: 0.3, usher: 0.3, ngaire: -0.1,
+  lunt: 3.3, bernadette: 3.1, fatoumata: 3.0, maud: 2.8, agnieszka: 2.6, sixtieth: 2.5, ifeoma: 2.3, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, ngaire: 1.4, sunny: 1.2, warden: 1.2, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, norm: 0.4, ulla: 0.4, pim: 0.3, usher: 0.3,
 };
 const AVERAGE = 0.3;
 

@@ -88,7 +88,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
 };
 
 export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
-  pim: ["The turn she grabs it is the first of the two. Ships, wounds and hands can be held for as long as the grip lasts."],
+  pim: ["The hand can also keep it, for as long as its grip lasts."],
   ulla: ["If the ship breaks with no hand on it, its wreck drifts."],
   keepDry: ["Only off her back. A container that drifts, or that comes from another hand, comes alone. Of two stacks as near, the one further left."],
   tam: ["The hand that gets such a wreck does not let go."],
@@ -99,7 +99,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   luis: ["A hand that held several at once has slipped once."],
   agnieszka: ["A wound under a Clot does not bleed anyway."],
   abernathys: ["They go before the hands tire. What slips in this turn waits for the next."],
-  ngaire: ["A container tied to a wreck is part of that wreck, and pays nothing of its own."],
+  ngaire: ["It also grows as the turn ends in which a hand has grabbed it."],
   lucian: ["On a Cradle every ship strikes it twice."],
   fatoumata: ["If she holds nothing but one container, that one does not pay."],
   sixtieth: ["A ship that would do nothing that turn anyway, because of something of ours, keeps its once.", "On a Cradle each ship does so twice."],
