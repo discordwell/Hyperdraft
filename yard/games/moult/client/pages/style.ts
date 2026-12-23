@@ -15,7 +15,7 @@ import { ENTRY_CSS } from "./entry.tsx";
 import { CHOICE_CSS } from "./choice.tsx";
 import { REST_CSS } from "./rest.tsx";
 import { REWRITE_CSS } from "./rewrite.tsx";
-import { STUDY_CSS } from "./study.tsx";
+import { PLACE_CSS } from "./place.tsx";
 import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
@@ -172,6 +172,7 @@ const MAP = `
 .m-map[data-grows] .m-rises { animation: m-rises ${GROWS_MS * 0.8}ms cubic-bezier(.3, .2, .6, 1) backwards; }
 @keyframes m-heaves { from { translate: 0 100%; } }
 .m-ground { overflow: hidden; }
+.m-aside { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .m-aside span { position: absolute; }
 .m-map[data-grows] .m-heaves { animation: m-heaves ${GROWS_MS * 0.5}ms cubic-bezier(.2, .6, .3, 1) backwards; }
 .m-map[data-grows] .m-tree path[pathLength] { animation: m-road ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms) linear backwards; }
 .m-map[data-grows] .m-tree g[style] { animation: m-comes ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms + ${GROWS_MS * 0.08}ms) backwards; }
@@ -187,6 +188,8 @@ const MAP = `
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
 .m-stop i, .m-ahead li i { display: grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); box-sizing: border-box; border-radius: 50%; background: var(--on); color: var(--ink); border: calc(2 * var(--u)) solid ${INK.iron}; transition: scale .12s, translate .12s, opacity .14s, background .14s; }
 .m-stop i svg, .m-ahead li i svg { width: 76%; height: 76%; }
+/* The farther up it is, the more of what the map is painted on lies over it, as a hill far off is blue; and the smaller it is. */
+.m-stop i { position: relative; } .m-stop i::after { content: ""; position: absolute; inset: calc(-2.4 * var(--u)); border-radius: 50%; background: var(--ground); opacity: calc(.72 * var(--haze) * var(--quiet)); transition: opacity .14s; } .m-stop:is(:hover, :focus-visible) i::after { opacity: 0; }
 .m-map [data-stop-kind="hard"] i, .m-map [data-kind="hard"] i { --ink: ${INK.flake}; --on: ${INK.umber}; }
 .m-stop[data-stop-kind="hard"] i { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
 .m-stop[data-off] i { opacity: .42; }
@@ -220,19 +223,21 @@ const MAP = `
 
 .m-ahead { position: absolute; left: calc(30 * var(--u)); top: calc(24 * var(--u)); width: calc(272 * var(--u)); pointer-events: none; }
 .m-ahead h1 { font-size: calc(60 * var(--u)); line-height: 1.08; }
-.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(22 * var(--u)); }
+.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.2; height: 1.2em; white-space: nowrap; }
 .m-ahead ul { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; border-top: calc(2 * var(--u)) solid ${INK.iron}; }
 .m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: calc(24 * var(--u)); }
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
+.m-ahead li em { font-style: normal; font-size: calc(21 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
 
-.m-map[data-form="phone"] { --s: 30px; }
+.m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 124px; height: 84px; }
-.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; }
+.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; /* The flight up to him goes under the first letter. */ text-shadow: ${Array.from({ length: 5 }, () => `0 0 3px ${INK.vellum}`).join(", ")}; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
-.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
+.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; text-align: right; }
+.m-map[data-form="phone"] .m-ahead p { margin-top: 12px; height: auto; font-size: 16px; line-height: 1.15; text-align: right; } .m-map[data-form="phone"] .m-ahead p b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 `;
 
 const OFFERS = `
@@ -369,4 +374,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
