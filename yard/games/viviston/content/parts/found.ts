@@ -14,7 +14,7 @@ export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver"
 export type FoundId = Common | Uncommon | Rare | Placed;
 
 /**
- * Parts that rest: no wreck, port, graveyard or signal offers them at present, because hardly anybody took them when they were offered.
+ * Parts that rest: no wreck, port, graveyard or signal offers them at present, because the test players left them lying (players/captain.ts).
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
  * (Asked for so, 2026-12-23.)
  */

@@ -307,7 +307,7 @@ describe("what a fight pays", () => {
   });
 });
 
-// 2026-12-23: most of what a wreck showed was wanted by nobody.
+// 2026-12-23: most of what a wreck showed was left lying.
 describe("what a wreck offers", () => {
   /** What each part does for her, in one word; some do two things. */
   const DOES: Readonly<Record<string, readonly string[]>> = {
