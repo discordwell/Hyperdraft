@@ -45,6 +45,8 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const fight = now?.fight != null && now.inHand !== null && now.fight.run.deck[now.inHand]?.tier === tier ? asPaid(now.fight, now.inHand) : null;
   const parts = fight === null || face.effect.length === 0 ? null : partsNow(fight, now!.inHand!);
   const ctx: EffectCtx | null = parts === null ? null : { source: { src: "card", card: now!.inHand!, attack: card.type === "attack" }, target: null, subject: null, paired: false };
+  // What stays in play says the number that holds now.
+  const inPlay = now?.fight != null && now.card !== undefined && now.fight.enc.piles.habits.includes(now.card) ? fightOf(now.fight) : null;
   const at = (k: number): Now | null => (parts === null ? null : { es: parts(Math.min(k, face.effect.length - 1)), ctx: ctx! });
   // What lasts and a jar's own turn deal from no card: her Might is in them, and nothing that asks for an attack played.
   const lasting: Now | null = fight === null ? null : { es: fight, ctx: { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false } };
@@ -59,6 +61,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     if (how === "@") return times(Number(path) * often.happens * often.hits);
     const steps = path.split(/(?=[.!])/), k = Number(steps[0]);
     const op = opAt(of === "t" ? "triggers" : face.effect, steps, card, side);
+    if (inPlay?.most != null && op.op === "mech" && op.ev === "most") return String(inPlay.most.n);
     const here = of === "t" ? lasting : at(k), before = of === "" ? Array.from({ length: often.happens }, () => face.effect.slice(0, k)).flat() : [];
     if (how === "=" && here !== null && counted(op, here)) whole.add(path);
     if (how === "%" && whole.has(path)) return "";

@@ -21,6 +21,7 @@ import { Wares } from "./wares.tsx";
 import type { Ware } from "./stall.tsx";
 import { Halved, Stall } from "./stall.tsx";
 import { Out } from "./out.tsx";
+import { changed } from "./whole.tsx";
 import { moreOf, takesOut } from "./more.ts";
 import { pearls } from "../../mechanics/kinds.ts";
 import type { Props } from "./page.tsx";
@@ -36,11 +37,10 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
 
-/** Why a card stays in the deck while others can come out, or null for the shell's own word (core run/fence.ts `removableAt`). */
-export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
-  const type = (id: CardId) => game.content.cards[id]?.type;
-  if (type(card) === "junk") return "Nothing takes it out of your deck.";
-  return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
+/** Why a card stays in the deck while others can come out (core run/fence.ts `removableAt`), or null: what nothing takes out says so in its own words. */
+function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[]): string | null {
+  const attack = (id: CardId): boolean => game.content.cards[id]?.type === "attack";
+  return attack(card) && deck.filter((c) => attack(c.card)).length === 1 ? "It's your last attack." : null;
 }
 
 const jarName = (id: string): string => game.content.favors?.[id as never]?.name ?? id;
@@ -60,7 +60,7 @@ export function Shop(props: Props) {
   const ends = can && removalEnds(shop, gold);
   const open = takesOut(model), short = (price: number): number => Math.max(0, price - gold);
   const { shown, obs } = model, cut = shown === null || obs === null || shown === obs ? null : ((shown.run.deck.find((c) => !obs.run.deck.some((d) => d.uid === c.uid))?.uid ?? null) as number | null);
-  const leave = legal.find((l) => l.action.t === "leaveFence");
+  const relics = o.run.relics.map((r) => r.relic), leave = legal.find((l) => l.action.t === "leaveFence");
   const wares: readonly Ware[] = [
     ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), short: short(c.price), price: <Price n={c.price} full={c.full} sold={c.sold} short={short(c.price)} /> })),
     ...shop.relics.map((r): Ware => ({ id: `relic:${r.relic}`, art: `relic/${r.relic}`, name: r.name, says: r.text, gone: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic), short: short(r.price), price: <Price n={r.price} sold={r.sold} short={short(r.price)} /> })),
@@ -76,18 +76,16 @@ export function Shop(props: Props) {
         <Page {...props} region="fence" className="m-shop">
           <Heading>Shop</Heading>
           {phone ? (
-            <>
-              <Wares box={box} act={o.run.act} wares={wares} sold={sold} />
-              <div className="m-counter">{out}{on}</div>
-            </>
+            <Wares box={box} act={o.run.act} wares={wares} sold={sold}>{out}{on}</Wares>
           ) : <Stall box={box} act={o.run.act} wares={wares} sold={sold} last={out}>{on !== null && <div className="m-foot">{on}</div>}</Stall>}
         </Page>
       </div>
       {open && (
         <Out
           box={box}
-          cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: faceOf(c), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), why: staysWhy(c.card, o.run.deck) }))}
-          gone={ends ? "Nothing else here is in your reach, so you leave." : ""}
+          cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: changed(faceOf(c), relics), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), note: staysWhy(c.card, o.run.deck) }))}
+          relics={relics}
+          line={!ends ? "It costs more each time." : phone ? "After this you have to leave." : "Nothing else here is in your reach, so you leave."}
           price={<Price n={shop.removalPrice} sold={false} short={0} />}
           cut={cut}
           onBack={() => taking(false)}

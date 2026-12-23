@@ -6,7 +6,7 @@
 // stage: a hand card's window is 62 px high.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import type { Plan } from "../plan.ts";
 import { INK as I, RUN, tone } from "../skin.tsx";
 import { moveOf, type Move, type Stand } from "./acts.ts";
@@ -170,12 +170,12 @@ function setIn(w: number, h: number): { readonly tall: number; readonly up: numb
   return { tall, up: Math.round((h-tall)*UNDER) };
 }
 
-/** The picture of `card`, `w` by `h` cells, a part at each step, so that whoever draws it can stop between them (stills.ts). */
-export function* still(card: string, w: number, h: number): Generator<void, HTMLCanvasElement> {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+/** What a picture is painted on: a canvas of the page's, or a worker's own (still-worker.ts). */
+export type Paper = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Paints the picture of `card` over the whole of `ctx`, a part at each step, so that whoever draws it can stop between them (stills.ts). */
+export function* still(ctx: Paper, card: string): Generator<void, void> {
+  const { width: w, height: h } = ctx.canvas;
   ctx.imageSmoothingEnabled = false;
   const stamp: Stamp = (img, x, y, a, b, alpha = 1) => {
     ctx.globalAlpha = alpha;
@@ -184,7 +184,7 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
   const foe = BODY.exec(card)?.[1];
   if (foe !== undefined) {
     yield* lying(foe, w, h, stamp);
-    return canvas;
+    return;
   }
   const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
   // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
@@ -225,7 +225,6 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
     const hit = headOf(s.body, move.length), px = hit.x*k, py = floor-(hit.y-hit.x*.25)*k, c = Math.max(1, Math.round(k*1.1));
     for (const [a, b] of [[-5,-5],[5,-5],[-5,5],[5,5],[0,-7],[7,0]] as const) on(solid(a === 0 || b === 0 ? I.lamp : I.gold), Math.round(px+a*k-c/2), Math.round(py+b*k-c/2), c, c);
   }
-  return canvas;
 }
 
 /** The card of a foe she felled (content/bodies.ts), at any noise level. No act of hers tells it: it lies where it fell. */

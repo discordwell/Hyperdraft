@@ -52,6 +52,9 @@ const BOARDS: Readonly<Record<LessonStep, Board>> = {
   two: { foes: [[20, "Strike"], [20, "Strike"]], hand: ["pick", "hail", "swing"], blocks: 4, ore: 4 },
 };
 
+/** Every card the boards deal, in the order he meets them. */
+export const LESSON_CARDS: readonly string[] = [...new Set(LESSON_STEPS.flatMap((step) => BOARDS[step].hand.map((k) => kindId(k) as string)))];
+
 /** The board of a step, as Wren's turn has started. */
 export function lessonBoard(step: LessonStep, of = 1): GameState {
   const b = BOARDS[step];
