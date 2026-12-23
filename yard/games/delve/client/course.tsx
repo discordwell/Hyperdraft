@@ -41,11 +41,11 @@ import { Den } from "./den.tsx";
 import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
-import { GivesTag, Ledges, RAISED, RaisedNumber, liftingOf } from "./lifts.tsx";
+import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK, SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
-import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutWidth, encounterOf, signSize } from "./table.tsx";
+import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutWidth, encounterOf, signSize } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -487,6 +487,13 @@ export function laidBox(cell: Pick<Rect, "w" | "h">): { readonly w: number; read
   return { w: Math.round(cell.w / k), h: Math.round(cell.h / k), k: Math.round(k * 1000) / 1000 };
 }
 
+/** How much of a marked card grows with the tier it fires at. */
+function growsBy(o: DelveObs, mark: FireMark): Grows {
+  const played = playedGame(o.inner), card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === mark.uid);
+  const data = card === undefined ? null : cardData(played, card.card);
+  return card === undefined || data === null ? "all" : growsTo(data, card.tier, mark.tier, courseTuning(played));
+}
+
 /**
  * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
  * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
@@ -498,9 +505,12 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
   // Its sign counts the blows of every fire (2026-12-23: a Hammer that Forge Bellows fire twice shows 5 ×4 beside "for 5, twice").
-  const fires = fireMarks(o.turn?.fires ?? []).get(uid)?.times ?? 0;
-  const again = fires > 1 ? ` This Work fires it ${fires} times.` : "";
-  return { title: said.title, line: `${said.line}${again}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
+  const fires = fireMarks(o.turn?.fires ?? []).get(uid);
+  const again = fires !== undefined && fires.times > 1 ? ` This Work fires it ${fires.times} times.` : "";
+  // A lifted card whose numbers do not all rise says so: its number on the row stands where it was (walls-marks.test.tsx).
+  const grows = fires !== undefined && o.turn?.lifts.some((x) => x.to === uid) === true ? growsBy(o, fires) : "all";
+  const stays = grows === "all" ? "" : ` ${GROWS[grows]}`;
+  return { title: said.title, line: `${said.line}${stays}${again}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
 }
 
 /**
@@ -596,7 +606,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   const stopped = stoppedOn(o, laid.uid) ?? undefined;
-  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} stopped={stopped} style={step} />;
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} stopped={stopped} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
@@ -623,9 +633,6 @@ function BuiltNow(props: { readonly laid: Laid; readonly done: DoneTo; readonly 
   );
 }
 
-/** Whether a mark says how often its card fires: not where the number beside it does ("5×2"). */
-const showsTimes = (m: FireMark): boolean => m.times > 1 && m.as?.includes("×") !== true;
-
 /**
  * The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. On a
  * phone the ×N stands with no glyph before it: a block there is a finger wide. Regression (2026-12-22): in the last
@@ -637,15 +644,15 @@ function FireMarkView(props: { readonly phone: boolean; readonly at: number; rea
   const tip = useTip(words);
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-fire-mark={props.at} className="row display" style={{ alignItems: "center", gap: 4, fontSize: "var(--fs-lg)", lineHeight: 1, flexWrap: "nowrap", flexShrink: 0 }}>
-      {m.as === undefined ? (
+      {m.laid !== true && (
         <>
           <span style={{ position: "relative", width: 18, height: 18, display: "inline-block" }}>
             <Drawing drawn={look.block({ place: props.pl, face: tierMaterial(m.tier), frozen: false })} r={{ x: 0, y: 0, w: 18, h: 18 }} />
           </span>
           <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
         </>
-      ) : m.as !== "" && <RaisedNumber said={m.as} />}
-      {showsTimes(m) && (
+      )}
+      {m.times > 1 && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           {!props.phone && <Glyph name="twice" size={18} />}
           <span data-value-of={VALUE.fireTimes(props.at)}>{`×${m.times}`}</span>
@@ -805,8 +812,8 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, f
   const least = phone ? 0 : READ;
   const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length, least));
   if (mark !== undefined) {
-    const tier = mark.as === undefined ? 18 + 4 + String(mark.tier).length * digit(20) : mark.as === "" ? 0 : 27 + mark.as.replace(/^\{.*\}/, "").length * digit(20);
-    const times = showsTimes(mark) ? (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0;
+    const tier = mark.laid === true ? 0 : 18 + 4 + String(mark.tier).length * digit(20);
+    const times = mark.times > 1 ? (phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20) : 0;
     items.push(tier + times + (tier > 0 && times > 0 ? 4 : 0));
   }
   if (idle !== null) items.push(chipWidth(0.7, 0, least) + (idle === "" ? 0 : nameWidth(idle, phone ? IDLE_SAID_PX : READ)));
@@ -1133,13 +1140,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   cards.sort((a, b) => (order.get(a.laid.uid) ?? cards.length) - (order.get(b.laid.uid) ?? cards.length));
   const own = (uid: number): number | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier;
   // Each thing's fires are its own mark, keyed by its uid; over a block, the mark of what fires there (ask T5-beside-marks).
-  // A laid card says no tier beside it: its own face has the number it comes to, and on a phone that number stands here (lifts.tsx).
+  // A laid card says no tier beside it: the number it comes to is on it (lifts.tsx).
   const lifting = liftingOf(shownTurn), laidNow = new Set(row.laid.map((x) => x.uid));
-  const marks: ReadonlyMap<number, FireMark> = new Map([...(shownTurn === null ? NO_MARKS : marksByBlock(marksShown(fireMarks(shownTurn.fires), own)))].flatMap(([at, x]) => {
-    if (!laidNow.has(x.uid)) return [[at, x] as const];
-    const as = isPhone(l) ? (raisedTo(o, x.uid) ?? "") : "";
-    return as === "" && x.times === 1 ? [] : [[at, { ...x, as }] as const];
-  }));
+  const marks: ReadonlyMap<number, FireMark> = new Map([...(shownTurn === null ? NO_MARKS : marksByBlock(marksShown(fireMarks(shownTurn.fires), own)))].flatMap(([at, x]) =>
+    !laidNow.has(x.uid) ? [[at, x] as const] : x.times === 1 || (isPhone(l) && raisedTo(o, x.uid)?.includes("×") === true) ? [] : [[at, { ...x, laid: true as const }] as const],
+  ));
   const noise = noiseOf(o);
   const dig = fired === 0 ? digFires(o) : null;
   const idle = fired === 0 ? (shownTurn?.idle ?? []) : [];
@@ -1166,11 +1171,6 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const dataOf = (uid: number): CourseCardData | null => {
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
     return card === undefined ? null : cardData(played, card);
-  };
-  /** How much of a marked card grows with the tier it fires at. */
-  const growsBy = (mark: FireMark): Grows => {
-    const data = dataOf(mark.uid), metal = own(mark.uid);
-    return data === null || metal === undefined ? "all" : growsTo(data, metal, mark.tier, courseTuning(played));
   };
   // The ore a card firing on its block shakes loose (Struck Lode), over that block while it fires: the moment beats.tsx
   // holds for it (ask T5-loosed-beat; T7 r9 integrator, 2026-12-11: the hold lit the block and nothing said why the run
@@ -1230,7 +1230,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const sc = scaled.get(at) ?? null;
     const count = sc === null ? null : scaleSaid(o, sc.uid, sc.scale, sc.tier);
     return [
-      ...(mark === undefined ? [] : [{ glyph: "tier", n: mark.tier, ...fireWords(mark, growsBy(mark)) }]),
+      ...(mark === undefined ? [] : [{ glyph: "tier", n: mark.tier, ...fireWords(mark, growsBy(o, mark)) }]),
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
       ...(notes.get(at) ?? NO_NOTES).filter((x) => x.signed !== true),
@@ -1311,7 +1311,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         return (
           <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} beside={heads.has(at)} scale={printed ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(printed || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
             {wornAt.has(at) && <SignTag sign={wornAt.get(at)!.sign} n={wornAt.get(at)!.n} phone />}
-            {mark !== undefined && <FireMarkView phone={phone} at={at} mark={mark} grows={growsBy(mark)} pl={course.place} />}
+            {mark !== undefined && <FireMarkView phone={phone} at={at} mark={mark} grows={growsBy(o, mark)} pl={course.place} />}
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (
               <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true" {...(x.signed === true ? { style: { order: -1 } } : {})}>{x.lead}</span> })} />

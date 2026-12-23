@@ -2318,7 +2318,7 @@ const honedWords = (n: number): string => `Honed: it gains ${n === 1 ? "a tier" 
  * The forecast's mark for one thing that fires: the block it fires in (a laid card's first block, a built thing's
  * block; -1 beside the course), the tier its last fire is at, and how many times it fires.
  */
-export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number; /** A laid card's, whose tier is not said: the number of its face the row raises, "" for none. */ readonly as?: string };
+export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number; readonly at?: number; /** A laid card's, whose tier is not said: its number is on it (lifts.tsx). */ readonly laid?: true };
 
 /**
  * Each thing's fires in the Work as laid, by its uid, so two things that fire in one place are two marks: three things
@@ -2363,7 +2363,7 @@ export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly ti
 }
 
 /** What a fire mark says of the tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
-const GROWS: Readonly<Record<Grows, string>> = {
+export const GROWS: Readonly<Record<Grows, string>> = {
   all: "The higher the tier, the bigger its numbers.",
   some: "Some of its numbers grow with the tier, and the rest stay as they are.",
   none: "The tier changes none of its numbers.",

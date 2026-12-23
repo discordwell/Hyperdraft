@@ -3,7 +3,7 @@
 // what it gives now, and what it lifts on the row is seen raised by it, in the same colour, with the number it comes to.
 // No signs in a row to add up, no box, no sentence"). The colour is `INK.moss`, hers wherever a sign is to her gain: the
 // lifter wears its "+2" where the ledge begins, what it lifts stands up on that ledge, and the number a raised card comes
-// to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, over its block.
+// to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, on its picture.
 
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
@@ -33,12 +33,13 @@ export const GivesTag = (props: { readonly uid: number; readonly n: number; read
   </span>
 );
 
-/** A raised card's number as it comes to, over its block on a phone: the first of its face that is not what it was. */
-export function RaisedNumber(props: { readonly said: string }) {
+/** A raised card's number as it comes to, on its tile `w` wide on a phone; its sign too where both have the room. */
+export function RaisedNumber(props: { readonly said: string; readonly w: number }) {
   const [, glyph, n] = /^(?:\{glyph:([\w-]+)\})?(.*)$/.exec(props.said)!;
+  const signed = glyph !== undefined && 16 + 9 + n!.length * 0.62 * 16 <= props.w;
   return (
-    <span data-raised-to="" style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 20, padding: "0 3px", borderRadius: 4, border: EDGE, background: INK.moss, color: INK.key }}>
-      {glyph !== undefined && <Glyph name={glyph as GlyphName} size={16} />}
+    <span data-raised-to="" className="display" style={{ position: "absolute", left: 0, top: 0, display: "inline-flex", alignItems: "center", gap: 2, height: 18, padding: "0 3px", borderRadius: "0 0 5px 0", border: EDGE, borderWidth: "0 1.5px 1.5px 0", background: INK.moss, color: INK.key, fontSize: 16, lineHeight: 1 }}>
+      {signed && <Glyph name={glyph as GlyphName} size={16} />}
       {n}
     </span>
   );

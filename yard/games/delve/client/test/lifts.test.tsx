@@ -32,7 +32,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 
 /** The row laid in a Hard fight, its uids by their place in `row`. */
 function laid(row: Row): { readonly s: DelveState; readonly uids: readonly number[] } {
-  const f = foeFight([{ key: "pebble" }], row, { hard: true, lit: true });
+  const f = foeFight([{ key: "pebble", hp: 400 }], row, { hard: true, lit: true });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
     const [uid, at] = pair.split("@").map(Number) as [number, number];
