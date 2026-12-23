@@ -105,3 +105,5 @@
 @media (max-width: 699px) { .t-table[data-game=draft] .t-banner { padding-top: calc(44px + (100vh - 44px) * .3075); } .t-table[data-game=draft] .t-banner span { font-size: 24px; } }
 /* What was read and goes back to its place goes as it was read: its painting and its name. */
 .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px; } .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
+/* The line to what it is aimed at comes out from under the card and does not cross its words. */
+.t-table[data-game=draft]:has(.t-announce-card) .t-line:not([data-quiet]) { z-index: 47; }
