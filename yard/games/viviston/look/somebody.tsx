@@ -1,5 +1,5 @@
 // Somebody, large, as their painting wants to be shown (people.ts): they rise out of what is under them, hang down from the upper edge of the page, lean in from its side, float free,
-// or are in their own place, and that goes on in the dark of the page. The room for them is as wide as that takes (asked for so, 2026-12-23).
+// or are in a picture of their own, and that ends where it ends. The room for them is as wide as that takes (asked for so, 2026-12-23).
 import type { CSSProperties, ReactNode } from 'react';
 import { painted } from '../client/art.ts';
 import { HEADS } from '../client/heads.ts';
@@ -20,20 +20,14 @@ export const over = (shot: Shot, edge: 'above' | 'below' | 'left' | 'right'): bo
 export const broad = (shot: Shot): boolean => over(shot, 'left') && over(shot, 'right');
 /** They come down from the upper edge of the page. */
 export const hangs = (shot: Shot): boolean => over(shot, 'above') && !over(shot, 'below');
-/** It goes on in the dark of the page: so its edges lie behind what stands beside it (asked for so, 2026-12-23). */
-export const dark = (shot: Shot): boolean => shot.is === 'place' && shot.ends === 'dark';
-/** It is light to its edges, and stands there as a picture with edges of its own: nothing of it goes out into the dark (asked for so, 2026-12-23). */
-export const light = (shot: Shot): boolean => shot.is === 'place' && shot.ends === 'light';
-/** So much higher than all there is up to the edge of the page somebody may be who is in their own place: the middle of it is seen then. And so much of it lies behind the one before, and behind what stands after it. */
-const HIGHER = 1.45, BEHIND = { before: 0.12, after: 0.05 } as const;
-
 export function standsAt(shot: Shot, { high, above, bar, most }: Room): Stands {
   const [w, h] = shot.size, tall = h / w, first = !broad(shot) && over(shot, 'left'), last = !broad(shot) && over(shot, 'right'), down = hangs(shot), all = high + above, end = first ? 'first' : last ? 'last' : null;
   if (shot.is === 'place') {
-    const roof = light(shot) ? all - bar : all, [, cy, , ch] = light(shot) ? (shot.body ?? shot.clear) : shot.clear, k = light(shot) ? Math.min(most, (0.98 * roof) / ch) : Math.min(most, (HIGHER * all) / tall, (0.92 * high) / ch), pic = { w: k, h: k * tall }, near = dark(shot) && end === null ? BEHIND : { before: 0, after: 0 };
+    // Under the bar, and as large as what has to be seen of it has room; an object whole, with a little black round it.
+    const roof = all - bar, [, cy, , ch] = shot.whole === true ? [0, 0, 1, tall] : (shot.body ?? shot.clear), k = Math.min(most, ((shot.whole === true ? 0.92 : 0.98) * roof) / ch), pic = { w: k, h: k * tall };
     // What must be seen of them stands in the middle; there is no gap over them and none under them.
-    const up = down ? roof - pic.h : Math.min(0, Math.max(roof - pic.h, 0.5 * high - (tall - cy - ch / 2) * k));
-    return { wide: (1 - near.before - near.after) * k, pic: { x: -near.before * k, up, ...pic }, cut: light(shot) ? Math.max(0, up + pic.h - roof) : 0, end };
+    const up = shot.whole === true ? (roof - pic.h) / 2 : down ? roof - pic.h : Math.min(0, Math.max(roof - pic.h, 0.5 * high - (tall - cy - ch / 2) * k));
+    return { wide: k, pic: { x: 0, up, ...pic }, cut: Math.max(0, up + pic.h - roof), end };
   }
   // From the upper edge of the page they come down nearly to the ground; whoever floats touches nothing.
   const body: Piece = shot.body ?? [0, 0, 1, tall], sits = over(shot, 'below'), k = Math.min((down ? all - 0.1 * high : sits ? high : 0.94 * high) / body[3], most / body[2]), pic = { w: k, h: k * tall };
@@ -43,12 +37,10 @@ export function standsAt(shot: Shot, { high, above, bar, most }: Room): Stands {
 export function beside({ wide, end }: Stands, w: number): { readonly x: number; readonly from: number; readonly wide: number } { const all = wide + 6 + w; return end === 'last' ? { x: 0, from: w + 6, wide: all } : { x: wide + 6, from: 0, wide: all }; }
 
 /** The painting itself. */
-export const Painting = ({ id, shot }: { readonly id: string; readonly shot: Shot }): ReactNode => <img src={url(shot.file)} alt="" draggable={false} data-who={id} {...(shot.is === 'place' ? { 'data-place': shot.ends } : {})} {...(broad(shot) && !light(shot) ? { 'data-broad': '' } : {})} {...(shot.is === 'free' && shot.over === 'none' ? { 'data-floats': '' } : {})} />;
-/** The edges where the figure ends: away from that edge of the page it goes out into the dark there. `alone`: it is out of its place, before whatever comes, and of a dark painting only the middle is seen then. */
-export function faded(shot: Shot, alone = false): string | undefined {
-  if (light(shot)) return undefined;
-  if (alone && dark(shot)) return 'radial-gradient(closest-side, #000 74%, transparent)';
-  const to = { above: 'to bottom', below: 'to top', left: 'to right', right: 'to left' } as const, all = (['above', 'below', 'left', 'right'] as const).filter((e) => over(shot, e)).map((e) => `linear-gradient(${to[e]}, transparent, #000 16%)`);
+export const Painting = ({ id, shot, style }: { readonly id: string; readonly shot: Shot; readonly style?: CSSProperties }): ReactNode => <img src={url(shot.file)} alt="" draggable={false} decoding="sync" data-who={id} style={style} {...(shot.is === 'place' ? { 'data-place': '' } : { ...(broad(shot) ? { 'data-broad': '' } : {}), ...(shot.over === 'none' ? { 'data-floats': '' } : {}) })} />;
+/** Somebody cut free of their ground goes out into the dark where the figure ends, away from that edge of the page. */
+export function faded(shot: Shot): string | undefined {
+  const to = { above: 'to bottom', below: 'to top', left: 'to right', right: 'to left' } as const, all = shot.is === 'place' ? [] : (['above', 'below', 'left', 'right'] as const).filter((e) => over(shot, e)).map((e) => `linear-gradient(${to[e]}, transparent, #000 16%)`);
   return all.length === 0 ? undefined : all.join(', ');
 }
 /** Whoever is not painted for this look is shown as a bust out of their old picture. */
