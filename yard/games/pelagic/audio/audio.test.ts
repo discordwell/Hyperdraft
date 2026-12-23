@@ -65,7 +65,7 @@ describe("the cues", () => {
   });
 
   test("every sound but a chain's own is some event's, or is heard as a thing gets home", () => {
-    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf), ...BEATS.map(cueOfBeat), ...[heardComing(3, 0, 400), heardComing(3, 1, 400), heardGoing(3, 330), ...heardLanding([2, 6, 15]), ...WORKS.flatMap((how) => [heardOf(how, 3, false), heardOf(how, 3, true)])].map((x) => x?.sound as Cue)]);
+    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf), ...BEATS.map(cueOfBeat), ...[heardComing(3, "first", 400), heardComing(3, "next", 400), heardGoing(3, 330), ...heardLanding([2, 6, 15]), ...WORKS.flatMap((how) => [heardOf(how, 3, false), heardOf(how, 3, true)])].map((x) => x?.sound as Cue)]);
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 

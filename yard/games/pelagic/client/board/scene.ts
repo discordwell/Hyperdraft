@@ -18,6 +18,7 @@ import { HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
 import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
+import { windMs } from "../blow.ts";
 import { burned, dashes, frontOf, glances, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
@@ -818,8 +819,14 @@ export class Scene {
           this.bottom.told.set(ofFish(b.who)!, false);
           this.after(this.calm ? 0 : 0.12, () => this.fizz(a.x, a.y + a.h * 0.3, 7));
         }
-        a.play = { strike: 0.7 };
-        this.after(Math.min(0.2, secs), () => (a.play = null));
+        a.play = { strike: b.who === this.board.hunter?.fig ? 1 : 0.7 };
+        this.after(Math.min(0.2, secs), () => {
+          a.play = null;
+          // Its jaws shut on it, and it goes down.
+          if (this.calm || b.who !== this.board.hunter?.fig) return;
+          Object.assign(a, { strike: 0, swell: 0.12 });
+          a.v["x"] = -150;
+        });
         return;
       }
       case "lunge": {
@@ -1060,6 +1067,9 @@ export class Scene {
         if (curled(this.board.hunter)) this.counted = 0;
         return;
       case "wind": {
+        // What it does first is told with it, and it draws back as that is done (beats.tsx `winds`).
+        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(n, this.blows.row === a.id ? "next" : "first") / Math.max(1, b.ms));
+        if (waits > 0.05) return this.after(waits, () => this.play({ ...b, ms: 0 }, secs - waits));
         // It goes home first if it has been away defending, draws back, then the blow runs down its lane.
         const uid = ofFoe(b.who)!;
         const ref = refOf(b.to);
@@ -1078,7 +1088,7 @@ export class Scene {
       }
       case "on":
         // The strike of `who` that lands next goes on past whoever it meets, to `to`.
-        this.blows.on = b.to as FigureId;
+        this.blows.on = { id: b.to as FigureId, after: n };
         return;
       case "struck": {
         // `who` takes `n` of the strike `to` throws: a guard before her, or Maren herself.
@@ -1201,7 +1211,7 @@ export class Scene {
           this.counted = null;
           this.after(this.calm ? 0 : 0.2, () => this.muddy(a.goal.x, a.goal.y + a.h * 0.2, 1.5));
         }
-        this.blows.row = null;
+        Object.assign(this.blows, { row: null, past: null });
         if (!a.gone) this.glide(a, { x: a.goal.x, y: a.goal.y, rot: a.goal.rot }, Math.max(0.34, secs), late);
         return;
       }
@@ -1272,6 +1282,26 @@ export class Scene {
           at.play = null;
           at.swell = 0.2;
           this.fizz(at.x, at.y, 14);
+        });
+        return;
+      }
+      case "gulps": {
+        // It is drawn through the water into her fish's jaws, which open for it, and is a lump in that belly.
+        if (at === undefined || this.past.dead.has(a.id)) return;
+        this.past.dead.add(a.id);
+        a.tween = null;
+        a.play = { dead: 0, tense: 0, doze: 0, hit: 0.4 };
+        at.play = { coil: 0.8 };
+        const jaws = { x: at.x + at.f * at.w * 0.4, y: at.y };
+        this.glide(a, { ...jaws, rot: 0.3 }, secs * 0.62, (t) => t ** 1.7);
+        this.after(this.calm ? 0 : secs * 0.42, () => (a.play = { dead: 0, tense: 0, s: 0.3 }));
+        this.after(this.calm ? 0 : secs * 0.62, () => {
+          a.gone = true;
+          a.fade = 0;
+          at.play = null;
+          at.swell = 0.3;
+          this.ring(at.x, at.y, at.w * 0.5);
+          this.fizz(jaws.x, jaws.y, 12);
         });
         return;
       }

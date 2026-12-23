@@ -1,4 +1,4 @@
-import { actor, again, define, faint, food, glow, gradient, ledge, lit, octopus, oval, p, path, sequence, stroke, swim, trail, use, water, type Picture } from '../unknowns/kit.ts'
+import { actor, again, define, faint, food, glow, gradient, ledge, lit, octopus, oval, p, path, sequence, stroke, swim, trail, use, water } from '../unknowns/kit.ts'
 import { bare, gate, hoops, under } from './bones.ts'
 import { coral, mound, pipes, star } from './growth.ts'
 import { flat } from '../alive.ts'
@@ -33,4 +33,4 @@ export const end = {
   lost: () => lit(water('bottom',{ pool: [900,420,980,420], far: ['fight',.35], foot: .35, top: 1, shine: .55, light: '#a9b8dc' }) + faint(flat(hollis(1430,290,.52,3)),.42) + snow(110,12) + ledge('bottom',[[-20,730],[420,716],[980,712],[1500,730],[1990,760]]) +
     faint(coral(1010,740,.9,'#a5668f','#e1bacc',5),.8) + bare() + mound(840,790,.8,'#8c6f9c','#d9c2dc') + coral(300,800,1,'#c2607f','#f5b9c4',3) + coral(1250,800,.8,'#7f86b8','#c5cdf0',9) + pipes(960,800,.7,'#b98a5a','#ead6b0','#5a3d4a') + pipes(1640,800,.55,'#8f7fb5','#dccdee','#3f3360') + mound(130,812,.8,'#6f8f8a','#c5dccb') +
     actor('sea_lily','bottom',600,400,190) + actor('feather_star','bottom',1010,372,120) + actor('tube_worms','bottom',1430,730,150) + star(470,540,20,'#d9785a',-20) + star(1330,560,16,'#d9785a',30) + bank()),
-} satisfies Readonly<Record<string,Picture>>
+} satisfies Readonly<Record<string,() => string>>
