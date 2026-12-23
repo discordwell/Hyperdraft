@@ -1,4 +1,4 @@
-# SLOW AHEAD (the battleship): the build of 23 December 2026 with Act 1's last captain mended (cb08a70ab), read by 13:40 UTC
+# SLOW AHEAD (the battleship): the build of 23 December 2026 with Act 1's last captain mended (cb08a70ab), read by 13:36 UTC
 
 - **A strong human should win about seven runs in ten on Hard.** Our strongest test player won 29 of 40, so 57 to 84 in 100. Two builds before it was 30 of the same 40.
 - **The Carrier, last captain of Act 1, is a real fight now:** 2.5 of the 12 hull she starts with, and one run of 37 ended. For a player who does not look ahead he is a wall: 7.0 hull, 10 runs of 28 ended.

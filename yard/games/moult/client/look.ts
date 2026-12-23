@@ -33,13 +33,6 @@ ${ART} > .card-text { flex: 1 1 auto !important; }
 ${ART} > .card-window > [data-art] { position: absolute; max-width: none; object-position: 50% 6%; }
 ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; }
 .card .card-text { padding: 0 5px !important; line-height: 1.12; text-wrap: balance; }
-/* A hand of nine or ten: the words of a card this narrow give before its picture does. */
-@container (max-width: 135.9px) {
-  ${ART} > .card-text { font-size: 14px !important; }
-  .card .card-text { padding: 0 1px !important; }
-}
-/* Ten: the longest of all the texts still fits. */
-@container (max-width: 124.9px) { ${ART} > .card-text { font-size: 13px !important; } }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
 .kw { border-bottom: none; }
 `;
@@ -60,9 +53,9 @@ button[data-selected="true"] { background: var(--game-lobster); color: var(--gam
 /** The whole of it, for a page's own `<style>` or the document's. */
 export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}\n${PAGES_CSS}\n${bookCss(MANNER.book)}\n${SIGN_CSS}`;
 
-/** Puts it in the document once, after the skin's sheet. */
+/** Puts it in the document once, after the skin's sheet. The built page comes with a copy for its title, whose pictures are emptied (packages/shell/node/early.ts): that one is not it, and goes as the script takes the page over. */
 export function installLook(doc: Document | undefined = globalThis.document): void {
-  if (doc === undefined || doc.getElementById("moult-look") !== null) return;
+  if (doc === undefined || doc.querySelector("style#moult-look:not([data-early-sheet])") !== null) return;
   const el = doc.createElement("style");
   el.id = "moult-look";
   el.textContent = LOOK;

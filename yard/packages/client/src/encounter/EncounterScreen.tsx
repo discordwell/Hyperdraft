@@ -7,10 +7,11 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { CaseView } from "@yard/mechanics";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
-import { RunBar } from "../shared/ui/RunBar.tsx";
+import { HisInFight } from "../shared/ui/His.tsx";
 import { tips } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
@@ -18,6 +19,7 @@ import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
+import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
@@ -67,6 +69,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
   const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
   const ending = useSyncExternalStore(fx.subscribe, fx.getEnding, fx.getEnding);
+  const boss = useSyncExternalStore(fx.subscribe, fx.getBoss, fx.getBoss);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // A card springing back (DragLayer) hides its hand slot until it lands.
   useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
@@ -118,14 +121,13 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
   return (
-    <div data-region="encounter" data-ends={ending ?? undefined} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      {/* On a phone the bar stands over the strip's chips and their tap pads, which reach up into it (verify r1: a
-          waiting foe's chip took the taps meant for Deck and Log, the case band's took Relics'). */}
-      <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
+      {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
+      <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
@@ -168,7 +170,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
       <LabelLayer phone={m.layout.phone === true} />
-      {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
+      {boss !== null && <BossComes m={m} uid={fx.bossUid()!} phase={boss} />}
+      {/* A boss gives his own. */}
+      {snap.caseName !== null && !m.enc.enemies.some((e) => store.game.content.enemies[e.enemy]?.role === "boss") && <CaseName named={snap.caseName} rect={m.layout.stage} />}
     </div>
   );
 }

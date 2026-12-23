@@ -13,7 +13,7 @@ import { ReadCard } from "./face.tsx";
 /** Round the arrow a tap does nothing: just past it lies the sea, where a tap plays the card. */
 const MOAT = 16;
 
-export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonly rect: Rect; readonly tap: number }) {
+export function HeldCard({ card, live, rect, tap }: { readonly card: HandCard; readonly live: boolean; readonly rect: Rect; readonly tap: number }) {
   const [up, setUp] = useState(false);
   const face = faceOf(card, -1);
   const better = upgradesOf(face)?.[0] ?? null;
@@ -21,7 +21,7 @@ export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonl
   return (
     <div data-held-card={card.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" as never }}>
       <div className="ph-held" style={at(rect)}>
-        <ReadCard face={up && better !== null ? better : face} w={rect.w} h={rect.h} zone="peek" playable={card.playable} over="foes" />
+        <ReadCard face={up && better !== null ? better : face} w={rect.w} h={rect.h} zone="peek" playable={live} over="foes" />
       </div>
       {better !== null && <div className="ph-moat" style={{ left: rect.x + rect.w, top: rect.y - MOAT, width: tap + 6 + MOAT, height: tap + 2 * MOAT }} />}
       {better !== null && (

@@ -101,7 +101,7 @@ export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): {
 export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined; readonly sold?: boolean };
 
 /** Cards laid out to choose from, each its own button. */
-export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; /** Each is the front of a lantern on the water (float.tsx). */ readonly floats?: boolean }) {
+export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; /** Each is the front of a lantern on the water (float.tsx). */ readonly floats?: boolean; /** What they are, for who does not see them, on a page with no line over them. */ readonly label?: string }) {
   const { face, size, gap, cols, scrolls } = props.fit;
   const w = face.w * size, floats = props.floats === true, low = face === FACE.phone;
   /** The one pointed at, and the side of it with room for the card as it is. */
@@ -109,7 +109,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   // A copy's edge is a mouse's to press: under a finger the pile is one press, and its copies are the same card.
   const reads = useReading() !== null;
   return (
-    <div className="deal" data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1), ...(floats ? floatVars(w, low) : {}) }}>
+    <div className="deal" {...(props.label === undefined ? {} : { role: "group", "aria-label": props.label })} data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1), ...(floats ? floatVars(w, low) : {}) }}>
       {props.cards.map((c, n) => (
         <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} data-over={over?.uid === c.face.uid ? "" : undefined} style={{ "--n": n } as CSSProperties} {...(c.now === undefined || reads ? {} : { onPointerEnter: (e: PointerEvent<HTMLElement>) => setOver({ uid: c.face.uid, side: roomLeft(e.currentTarget) > w * WAS ? "left" : "right" }), onPointerLeave: () => setOver(null) })}>
           {over?.uid === c.face.uid && c.now !== undefined && <WasCard now={c.now} becomes={c.face} side={over.side} at={face} size={size * WAS} />}
@@ -193,7 +193,8 @@ export function Reward(props: PageProps) {
       region="reward"
       open
       strip={strip}
-      {...(cards.length > 0 ? { head: picks > 1 ? `Add ${picks} cards to your deck` : "Add a card to your deck" } : {})}
+      // The line "Add a card to your deck" went on 2026-12-23: the lanterns that come up say it. How many, where it is more than one, they do not.
+      {...(cards.length > 0 && (picks > 1 || floats === null) ? { head: picks > 1 ? `Add ${picks} cards to your deck` : "Add a card to your deck" } : {})}
       left={o === null ? null : <LanternStand o={o} told inHand={sea} />}
       right={<Paid model={props.model} />}
       foot={skip.map((l) => (
@@ -202,7 +203,7 @@ export function Reward(props: PageProps) {
         </OnButton>
       ))}
     >
-      <Deal zone="reward" floats={floats !== null} fit={floats ?? fitCards(n, room, u, phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
+      <Deal zone="reward" label="Add a card to your deck" floats={floats !== null} fit={floats ?? fitCards(n, room, u, phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
     </Shore>
   );
 }

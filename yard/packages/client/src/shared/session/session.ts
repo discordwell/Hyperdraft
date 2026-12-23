@@ -436,6 +436,15 @@ export class Session {
     this.save();
   }
 
+  /** The pictures of a scene between two acts have been shown; and with none, he asks for the story again and all of them are new. */
+  markScenes(pictures: readonly string[] | null): void {
+    const seen = this.profile.scenesSeen ?? [];
+    const now = pictures === null ? [] : [...new Set([...seen, ...pictures])];
+    if (now.length === seen.length) return;
+    this.profile = { ...this.profile, scenesSeen: now };
+    this.save();
+  }
+
   /** These witnesses have been called, `first` with a word from Strand: their names are not hidden any more, whoever's turn it was. */
   markCalled(ids: readonly DealId[], first: DealId | null): void {
     const book = this.profile.deals ?? NO_DEALS;
