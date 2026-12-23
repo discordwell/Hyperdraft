@@ -1,7 +1,7 @@
 // "Take them aboard?" in the new look (asked for so, 2026-12-23): each of them is seen in their own picture, large, and nobody holds it. What they were, do and cost stands beside it on the black.
-// The red button takes them aboard; or their picture is pulled to her ribs, and they go in there, and their face goes up into the bar. She gives way to them.
+// The red button takes them aboard, and so does a press on their picture, a finger's second one where there are several; or it is pulled to her ribs, and they go in there, and their face goes up into the bar. She gives way to them.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent as Clicked, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -95,16 +95,18 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   const goesOf = (id: string): Goes => (id === taken ? { into: onHer()?.berth ?? { x: innerWidth / 2, y: innerHeight * 0.7 } } : id === now ? (goal === "gone" ? "dark" : "up") : looked !== null && looked !== id ? "quiet" : "stands");
   /** Lifted they are so small, and smaller where they go in. */
   const small = ({ thing: t }: (typeof laid)[number]): number => Math.min(1, (0.26 * w) / t.w, (0.34 * h) / t.h) * (goal === "side" ? 0.74 : 1);
+  /** A press on somebody is one on their button. Of several a finger picks one first, and on the words of one it only reads (asked for so, 2026-12-23). */
+  const presses = (id: string) => (e: Clicked<HTMLElement>): void => { e.stopPropagation(); if (model.shell.busy) return; if (near === id || e.detail === 0 || (who.length === 1 && e.target instanceof Element && e.target.closest(".hf-hold-find") !== null)) comes(id); else nears(id); };
   /** What takes them aboard is said on a button, as red as the one that ends a turn; their picture is pressed as well (asked for so, 2026-12-23). */
-  const answer = (id: string): ReactNode => <span onPointerEnter={(e) => { if (e.pointerType !== "touch") nears(id); }} onPointerLeave={() => nears(null)}><Choice k={`yes:${id}`} className="hf-go" control={`comes-${id}`}>{ABOARD.yes(calledOf(id))}</Choice></span>;
+  const answer = (id: string): ReactNode => <span onPointerEnter={(e) => { if (e.pointerType !== "touch") nears(id); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") nears(null); }} {...(looked !== null && looked !== id ? { "data-dim": "" } : {})}><Choice k={`yes:${id}`} className="hf-go" control={`comes-${id}`}>{ABOARD.yes(calledOf(id))}</Choice></span>;
   return (
     <Page {...props} at="aboard" stand={stand} rest={h * 0.42} without="touch">
       {who.map((id, i) => { const { shot } = ones[i]!, src = srcOf(id, i); return src !== null && !there([src]) ? null : <Scene key={id} thing={laid[i]!.thing} box={box} goes={goesOf(id)} at={at} small={small(laid[i]!)} stays={() => took.current === id}>{shot === null ? <Figure id={id} w="100%" h="100%" /> : <Painting id={id} shot={shot} style={cutAt(laid[i]!.middle)} />}</Scene>; })}
-      <div ref={root} className="hf-hold hf-asks" data-n={who.length} {...(edge === null ? {} : { "data-edge": edge })} {...(narrow ? { "data-narrow": "" } : {})} {...(now === null ? {} : { "data-lifted": "" })} {...(taken === null ? {} : { "data-taken": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (e.isPropagationStopped() || key === undefined) return; if (key === "nobody") took.current = key; else { e.preventDefault(); e.stopPropagation(); comes(key.slice("yes:".length)); } }}>
+      <div ref={root} className="hf-hold hf-asks" data-n={who.length} {...(edge === null ? {} : { "data-edge": edge })} {...(narrow ? { "data-narrow": "" } : {})} {...(now === null ? {} : { "data-lifted": "" })} {...(taken === null ? {} : { "data-taken": "" })} {...(now !== null && carried?.by === "pull" ? { "data-pulled": "" } : {})} {...pressed} onClick={() => { pressed.onClick(); nears(null); }} {...(looked === null ? {} : { "data-picks": "" })} onClickCapture={(e) => { pressed.onClickCapture(e); const key = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action-key]")?.dataset["actionKey"] : undefined; if (e.isPropagationStopped() || key === undefined) return; if (key === "nobody") took.current = key; else { e.preventDefault(); e.stopPropagation(); comes(key.slice("yes:".length)); } }}>
         {who.map((id, i) => {
           const { thing: t, words } = laid[i]!, [does, costs] = ones[i]!.says, held = now === id;
           return (
-            <button key={id} type="button" className="hf-one" data-control={`lift-${id}`} data-solid="" {...(held ? { "data-up": "" } : now !== null ? { "data-off": "" } : {})} {...lifts(id)} onPointerEnter={(e) => { if (e.pointerType !== "touch") nears(id); }} onPointerLeave={() => nears(null)} onFocus={(e) => { if (e.target.matches(":focus-visible")) nears(id); }} onBlur={() => nears(null)} onDragStart={(e) => e.preventDefault()}>
+            <button key={id} type="button" className="hf-one" data-control={`lift-${id}`} data-solid="" {...(held ? { "data-up": "" } : looked !== null && looked !== id ? { "data-off": "" } : {})} {...lifts(id)} onClick={presses(id)} onPointerEnter={(e) => { if (e.pointerType !== "touch") nears(id); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") nears(null); }} onFocus={(e) => { if (e.target.matches(":focus-visible")) nears(id); }} onBlur={(e) => { if (e.relatedTarget !== null) nears(null); }} onDragStart={(e) => e.preventDefault()}>
               <span className="hf-hold-find" data-find={id} data-card={`q${id}`} style={{ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h }} />
               <span className="hf-one-says" style={words}>
                 <b>{nameOf(id)}</b>

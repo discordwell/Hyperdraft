@@ -1,4 +1,4 @@
-// Which arm does she grow: two or three of them have come up out of her back as she carries all of hers, like cranes, each at what it does, with its name and its words over it. The one that is pointed at rises; one is pulled up, or pressed twice, and stays, and the others sink back into her (asked for so, 2026-12-23).
+// Which arm does she grow: two or three of them have come up out of her back as she carries all of hers, like cranes, each at what it does, with its name and its words over it. The one that is pointed at rises; one is pulled up, or pressed, and stays, and the others sink back into her (asked for so, 2026-12-23).
 // What can be had is the old page's (`client/pages.tsx`). Her body and her arms are those of a fight, from where every page has them.
 import type { CSSProperties } from 'react';
 import { useEffect, useRef } from 'react';
@@ -12,7 +12,8 @@ import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, barOf } from '../client/parts.tsx';
 import { body } from '../client/ship.ts';
 import { Said } from '../client/steps/said.tsx';
-import { ARM } from '../client/words.ts';
+import { Named } from '../client/picked.tsx';
+import { ARM, PICKS } from '../client/words.ts';
 import { clamp, url } from './art.ts';
 import { FLANK } from './flank.ts';
 import { fitted } from './calls/call.ts';
@@ -80,7 +81,7 @@ export function NewArmPage(props: Props) {
         {/* She is not told of an arm that is pointed at: it stands here itself, and on her it would only light a ring at its root. */}
         {kinds.map((kind, i) => (
           <div key={kind} data-deed={kind} data-solid="" {...(near === kind ? { 'data-near': '' } : {})} {...(taken !== null && taken !== kind ? { 'data-gone': '' } : {})} style={{ left: middle(i, kinds.length) - apart(kinds.length) / 2, top: WORDS.y, width: apart(kinds.length), height: 640 - WORDS.y }} onPointerDown={pulled.grips(kind)} onDragStart={(e) => e.preventDefault()}>
-            <Choice k={`arm:${kind}`} className="hf-part" control="arm" quiet will={{}} style={{ height: '100%' }}><span className="lk-new-says" style={{ width: Math.min(WORDS.w, apart(kinds.length) - 28) }}><b>{nameOf(kind)}</b><span><Said text={lineOf(kind)} /></span></span></Choice>
+            <Choice k={`arm:${kind}`} className="hf-part" control="arm" quiet will={{}} style={{ height: '100%' }}><span className="lk-new-says" style={{ width: Math.min(WORDS.w, apart(kinds.length) - 28) }}><b><Named {...PICKS.grow(nameOf(kind))}>{nameOf(kind)}</Named></b><span><Said text={lineOf(kind)} /></span></span></Choice>
           </div>
         ))}
       </div>

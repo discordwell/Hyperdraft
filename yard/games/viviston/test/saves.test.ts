@@ -150,8 +150,8 @@ test("a run saved in the second act before ships struck harder there goes on: th
   const before = book.numbers.foeHits.hard;
   withRows();
 
-  // The blows shown as it was saved come as they were shown; those after are what the ships strike with now, by the old measure and one more for the siege.
-  const blows = fightOf(saves["2 fight"]!).foes.flatMap((f: any) => { const { n } = KINDS[f.kind]!; return Array.from({ length: n["bays"] ?? 1 }, () => Math.round(Number(n["hit"]) * before) + 1); });
+  // The blows shown as it was saved come as they were shown; those after are what the ships strike with now, by the old measure and one more for the siege on the first of each ship.
+  const blows = fightOf(saves["2 fight"]!).foes.flatMap((f: any) => { const { n } = KINDS[f.kind]!; return Array.from({ length: n["bays"] ?? 1 }, (_, i) => Math.round(Number(n["hit"]) * before) + (i === 0 ? 1 : 0)); });
   let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
   for (; turns < 4 && fightOf(s) !== null; turns++) {
     expect(fightOf(s).hits).toBe(before);

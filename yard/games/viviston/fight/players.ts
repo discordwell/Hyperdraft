@@ -230,7 +230,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   for (const a of free) if (throwsAtOnce(f, a)) for (const x of s.foes) {
     if (f.caught(x)) continue;
     const { gang, need } = lay(x, a);
-    if (need <= 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
+    if (need <= 0 && gang.length > 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
   }
   // Somebody aboard has any ship thrown, caught or not: the weakest hand will do.
   const least = crewHas(k, s, "flies", "again") ? free.reduce<Arm | undefined>((p, q) => (p !== undefined && f.power(p) <= f.power(q) ? p : q), undefined) : undefined;
