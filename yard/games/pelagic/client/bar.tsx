@@ -12,6 +12,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Point } from "../../../packages/shell/src/page.ts";
 import { BarItem, PROGRESS_H, RunBar as ShellBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
@@ -22,6 +23,7 @@ import { GANG_DRAWER } from "./gang.tsx";
 import { useHoming } from "./homing.tsx";
 import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
+import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
@@ -78,7 +80,7 @@ export function barHeight(box: DesignBox, o: Observation | null, dress: Dress | 
  * unit's table may take them over. A word the screen already shows is not said again at rest (L60).
  */
 export const SAY = {
-  health: (hp: number, max: number) => ({ label: `Health ${hp} of ${max}`, tip: { title: `Health ${hp} of ${max}`, line: "At 0 the run is over." } }),
+  health: healthSaid,
   // A bar item's page is the term its tip's title names (the shell's BarItem takes no page; Tip.tsx `pageOfOpen`), so
   // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
   // a way to the wiki).
@@ -171,6 +173,11 @@ export function lostNow(m: Model): number {
   return o === null ? 0 : Math.round(10 * lostOf(healthOf(m, o), o.run.maxHp)) / 10;
 }
 
+/** What she holds and her health, as the frame of a page says them. Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes. */
+export function held({ obs, view }: Pick<Model, "obs" | "view">, o: Observation): { readonly now: Observation; readonly hp: number } {
+  return obs !== null && o.screen.view !== "encounter" && obs.screen.view !== "encounter" ? { now: obs, hp: obs.run.hp } : { now: o, hp: healthOf({ view }, o) };
+}
+
 export function Health(props: { readonly hp: number; readonly max: number }) {
   const say = SAY.health(props.hp, props.max);
   // A life total is an arm's curl and one number (2026-12-23): only a creature is written 2/3. The most is in its words.
@@ -240,22 +247,20 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: Point | null | undefined }) {
   useHoming();
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;
-  // Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes.
-  const { obs } = props.m;
-  const now = obs !== null && o.screen.view !== "encounter" && obs.screen.view !== "encounter" ? obs : o;
+  const { now, hp } = held(props.m, o);
   if (props.box.form !== "phone")
     return (
       <>
         <WentNote m={props.m} box={props.box} />
         <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
+        {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} />}
       </>
     );
-  const hp = now === obs ? now.run.hp : healthOf(props.m, o);
   const fit = keepsakesFit(props.box, now);
   const all = now.run.relics.length <= fit;
   const kit = kitLine(o);

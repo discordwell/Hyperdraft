@@ -19,7 +19,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { game } from "../content/index.ts";
-import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, lostNow } from "./bar.tsx";
+import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, held, lostNow } from "./bar.tsx";
+import { HerPlate } from "./plate.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
@@ -107,12 +108,13 @@ function Run(props: Dressed) {
   useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
+  const { now, hp } = held(props.model, o);
   const page = { x: 0, y: 0, w: body.w, h: body.h };
   return (
     <>
-      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
+      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} {...(layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} />}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
       </div>
       <Slept m={props.model} o={o} box={props.box} />
     </>

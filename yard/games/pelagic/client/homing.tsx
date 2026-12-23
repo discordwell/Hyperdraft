@@ -284,10 +284,10 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 // ---- what is paid ----------------------------------------------------------------------------------------------------------
 
 /** The bar's number for a value, and the mark beside it. */
-const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`[data-region="run-bar"] [data-value-of="${value}"]`);
+const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`:is([data-region="run-bar"],[data-her-plate]) [data-value-of="${value}"]`);
 
-/** The mark of a value: what goes to it and comes from it is a copy of this. On the line the catch's is in the net, before its number (line.tsx). */
-const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(`[data-region="run-bar"] [data-tied] [data-glyph="${value === VALUE.gold ? "catch" : "health"}"]`) ?? valueOf(app, value)?.previousElementSibling ?? null;
+/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), an arm's curl on her plate (plate.tsx), and on a phone both are in the bar. */
+const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(value === VALUE.gold ? '[data-tied] [data-glyph="catch"]' : '[data-her-plate] [data-glyph="health"]') ?? valueOf(app, value)?.previousElementSibling ?? null;
 /** What gives as something comes to a mark, or leaves it: the net it is in, or the mark itself. */
 const touched = (mark: Element): Element => mark.closest("[data-tied]")?.querySelector("[data-net]") ?? mark;
 
@@ -307,6 +307,10 @@ function count(): void {
     // What is home stays home, whatever the shell's own count under it says yet (`uncounted`).
     if (Math.round(left) !== 0 || (el.hasAttribute("data-counts") && el.textContent !== now)) el.setAttribute("data-counts", now);
     else el.removeAttribute("data-counts");
+    // Her plate is as full as its number says.
+    const plate = el.closest<HTMLElement>("[data-her-plate]");
+    if (el.hasAttribute("data-counts")) plate?.style.setProperty("--shown", now);
+    else plate?.style.removeProperty("--shown");
   }
 }
 /** The longest the shell takes to count a number, at the slowest speed, in ms. */
@@ -314,7 +318,7 @@ const COUNTED = 700;
 const uncounted = (app: HTMLElement): void => {
   const ours = app.querySelectorAll<HTMLElement>("[data-counts]");
   ours.forEach((el) => el.setAttribute("data-counts", String(stands[el.dataset["valueOf"]!] ?? el.textContent)));
-  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts")), COUNTED);
+  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => (el.removeAttribute("data-counts"), el.closest<HTMLElement>("[data-her-plate]")?.style.removeProperty("--shown"))), COUNTED);
 };
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
@@ -408,8 +412,19 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
 /** The health she gets back comes out of her where she lies, as arms' curls like the one beside her number, one behind another, and goes into that, which has so much more of it with each. */
 function healed(g: Going, at: number, n: number, her: Box): void {
   const glyph = markOf(g.app, VALUE.hp);
-  const heart = glyph === null ? null : boxOf(g.app, glyph);
+  let heart = glyph === null ? null : boxOf(g.app, glyph);
   if (glyph === null || heart === null) return;
+  // Her plate goes with her to the next page while they are on their way, and they turn after it there.
+  let last = 0;
+  const follow = (): Box => {
+    if (g.t !== last) {
+      const mark = markOf(g.app, VALUE.hp), to = mark === null ? null : boxOf(g.app, mark);
+      const near = 1 - 0.9 ** Math.min(6, Math.max(1, (g.t - last) / 16));
+      if (to !== null) heart = { ...heart!, x: lerp(heart!.x, to.x, near), y: lerp(heart!.y, to.y, near) };
+      last = g.t;
+    }
+    return heart!;
+  };
   const hearts = Math.max(3, Math.min(6, Math.round(n / 5)));
   const [every, rises] = [85, 640];
   const large = Math.min(3.4, (0.07 * g.app.offsetHeight) / heart.h);
@@ -417,7 +432,9 @@ function healed(g: Going, at: number, n: number, her: Box): void {
     let h: Carried | null = null;
     const side = i % 2 ? 1 : -1;
     const from = { x: her.x + side * her.w * (0.1 + 0.09 * i), y: her.y - her.h * 0.1 * (i % 3) };
-    const over = { x: from.x + side * 0.1 * her.w, y: Math.max(heart.y + 0.12 * g.app.offsetHeight, from.y - 0.75 * her.h) };
+    // Up out of her, and no higher than under a bar at the top (a phone's).
+    const up = from.y - 0.75 * her.h;
+    const over = { x: from.x + side * 0.1 * her.w, y: heart.y > from.y ? up : Math.max(heart.y + 0.12 * g.app.offsetHeight, up) };
     const share = Math.round((n * (i + 1)) / hearts) - Math.round((n * i) / hearts);
     g.parts.push({
       at: at + i * every,
@@ -426,19 +443,20 @@ function healed(g: Going, at: number, n: number, her: Box): void {
         if (h === null) {
           const c = glyph.cloneNode(true) as HTMLElement;
           Object.assign(c.style, { width: "100%", height: "100%" });
-          h = hung(g, c, heart, large);
+          h = hung(g, c, heart!, large);
           Object.assign(h.el.style, { color: "var(--game-lit)", filter: "drop-shadow(0 0 5px var(--game-glow))" });
         }
         // It swells out of her and hangs, and is drawn away to the bar.
-        const p = bend(from, over, heart, both(k));
+        const p = bend(from, over, follow(), both(k));
         h.to(p.x + 7 * Math.sin(k * 9 + i) * (1 - k), p.y, k < 0.35 ? lerp(0.3, large, slowed(k / 0.35)) : lerp(large, 1, (k - 0.35) / 0.65), 8 * Math.sin(k * 8 + i) * (1 - k), Math.min(1, k * 6));
       },
       end: () => {
         h?.el.remove();
         g.owed[VALUE.hp] = (g.owed[VALUE.hp] ?? 0) + share;
         if (i === 0) say("heal");
-        lands(g, touched(glyph));
-        rings(g, g.t, heart, 22);
+        const mark = markOf(g.app, VALUE.hp), on = mark === null ? null : boxOf(g.app, mark);
+        if (mark !== null) lands(g, touched(mark));
+        rings(g, g.t, on ?? heart!, 22);
       },
     });
   }
