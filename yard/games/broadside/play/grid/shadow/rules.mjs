@@ -85,7 +85,7 @@ export function refuses(s, id) {
 export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
-  if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
+  if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Swing to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Swing to starboard', to: { wheel: 1 } })
   if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', hot: 'E', to: { wheel: 1 } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })

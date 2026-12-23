@@ -1,8 +1,8 @@
 // Her Shadow on the table: what the shared table does not know, drawn over it. The rules say everything; nothing is worked out here.
 import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
-import { pictures, refresher } from '../board/refresher.js'
-import { lessons, where } from './lessons.mjs'
+import { refresher } from '../board/refresher.js'
+import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
 import { HERS, plan } from '../board/plan.js'
@@ -175,7 +175,7 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
+const options = { marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 if (!seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)
