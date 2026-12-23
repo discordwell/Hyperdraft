@@ -34,7 +34,7 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
   return {
     sheets: [arm, front],
     step(now, all) {
-      if (all.length === 0) { if (!empty) { empty = true; show(false); } return []; }
+      if (all.length === 0) { if (!empty) { empty = true; show(false); /* its foot lies on a sheet of its own behind her: a stump of it stood on her back all through the fight (asked for so, 2026-12-23) */ arms.draw([], now, false); } return []; }
       const d = Math.min(2, Math.max(1, devicePixelRatio)), as = `${innerWidth} ${innerHeight} ${d}`; if (as !== size) { size = as; arms.size(innerWidth, innerHeight, d); front.width = Math.round(innerWidth * d); front.height = Math.round(innerHeight * d); }
       if (empty) { empty = false; show(true); } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, front.width, front.height); g.imageSmoothingQuality = 'high';
       const posed = all.map((q) => { const t = Math.max(0, (now - q.began) * q.quick), { all: whole } = lasts(q.way); const is = lift(q.way, t), high = 'ends' in q.look ? q.look.ends[0].high + (q.look.ends[1].high - q.look.ends[0].high) * is.on : 0; return { q, is, high, hand: { x: is.hand.x, y: is.hand.y + GRIP * high * is.near }, /* it comes out of the others, and goes back among them */ seen: clamp(Math.min(now - q.born, whole - t) / 0.12) }; });
