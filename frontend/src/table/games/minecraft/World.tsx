@@ -624,25 +624,18 @@ function useNumbers(stage: Stage | null, view: View, places: Places) {
   const { el, table } = usePlay<McBoard>();
   const stood = useRef<{ places: Places; at: Map<string, { x: number; y: number }> } | null>(null);
   const { beat } = table;
-  const id = table.shows?.id;
   /** Where the card they play is held up: its figure comes down out of it. */
   const card = useRef<{ id: string; x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    const stands = setTimeout(() => {
-      const face = document.querySelector(`.t-announce-card[data-card="${CSS.escape(id)}"] .t-announce-face`)?.getBoundingClientRect();
-      const home = document.querySelector('.mc')?.getBoundingClientRect();
-      card.current = face?.width && home ? { id, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top } : null;
-    }, 200);
-    return () => clearTimeout(stands);
-  }, [id]);
+  // Read while the next picture is made, before the frame takes the card away: from here the figure goes on, wherever the card was on its way.
+  const up = document.querySelector<HTMLElement>('.t-announce-card'), face = up?.querySelector('.t-announce-face')?.getBoundingClientRect(), home = face?.width ? document.querySelector('.mc')?.getBoundingClientRect() : undefined;
+  if (face && home) card.current = { id: up!.dataset.card!, x: face.left + face.width / 2 - home.left, y: face.top + face.height / 2 - home.top };
   useEffect(() => { // the skull over a figure goes with it
     if (stage) stage.onAway = (id, x, y) => el(`thing:${id}`)?.querySelector<HTMLElement>('.t-fate')?.style.setProperty('translate', `${x.toFixed(1)}px ${y.toFixed(1)}px`);
   }, [stage, el]);
   useLayoutEffect(() => {
     if (stage) stage.pace = table.pace;
     if (beat?.kind === 'home') stage?.leaves(beat.targets![0], 'up');
-    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined);
+    const goes = stage?.show(view, card.current, beat?.kind === 'come' ? table.beatMs : undefined, /^(come|light)$/.test(beat?.kind ?? '') ? beat!.source ?? undefined : undefined);
     const was = stood.current?.places === places ? stood.current.at : null;
     const at = new Map<string, { x: number; y: number }>();
     stood.current = { places, at };

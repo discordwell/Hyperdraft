@@ -9,8 +9,9 @@ import type { Shown } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import { bake, FIRST } from './bake';
+import { friendFrom, landsMs, type CatBeat } from './beats';
 import { arrives, nears, stalks, type Bout } from './fight';
-import { HOP_UP, LOOKS, couchScene, downScene, hopMs, outOfBasket, overHedge, unveilScene, waitScene, waveOf } from './scene';
+import { HOP_UP, LOOKS, couchScene, downScene, friendComes, hopMs, outOfBasket, overHedge, unveilScene, waitScene, waveOf } from './scene';
 import { Cat, Drawing, bodyOf, catJob, tagAt } from './Drawn';
 import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
@@ -61,8 +62,8 @@ export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over
   return Math.max(...all) === least ? least : `${least}+`;
 }
 
-/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. */
-function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number): Spot[] {
+/** Where the cats of a house's place lie, those a preview would bring among them. `awake`: so many waves of them have sat up. `sits`: who has sat up for a moment, on the part of the page where it lies: nothing goes anywhere. */
+function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], find: (id: string) => CatCard | undefined, who: Who, awake: number, sits: ReadonlySet<string>): Spot[] {
   const house = at[who], out: Spot[] = [];
   for (const place of PLACES) {
     const all = zone(`${who}.${place}`), standing = all.filter((c) => !c.ghost), ghosts = all.filter((c) => c.ghost);
@@ -70,12 +71,12 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
     const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
     const [top, end] = who === 'you' ? [at.floor - at.you.couch.w * 0.3, at.lap.y] : [at.opp.floor - 40 * at.s, at.opp.y + at.opp.h];
     cats.forEach((c, i) => {
-      const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake;
+      const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake, counted = !c.ghost && sits.has(c.id);
       let s: Seat = up ? { ...seat[i], pose: 'sit' } : seat[i];
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
       if (who === 'you') s = { ...s, x: s.x + Math.max(0, 4 - s.x - bx) - Math.max(0, s.x + bx + w + 4 - at.W) }; // nobody lies half out of the window
       out.push({
-        ...s, id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up ? 'sick' : 'up',
+        ...s, ...(counted ? { pose: 'sit' as const } : {}), id: c.id, ghost: c.ghost, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
         box: { x: s.x + bx, y: s.y + by, w, h },
       });
@@ -85,9 +86,9 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 }
 
 /** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than on the board before, and when it does. */
-export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0): Spot[] {
+export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0, sits: ReadonlySet<string> = new Set()): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer', stage = stageOf(board, play.table); // before that nobody is seen to have won
-  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0));
+  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0, sits));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
   const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
@@ -170,7 +171,7 @@ const homeOf = (spot: Spot) => `${spot.who}.${spot.place ?? spot.where}`;
  * In the air from one place to another: which way, or null. The frame sets a cat flying that stands somewhere else now; it
  * is in the air for as long as that takes, and then it comes down. `waits`: still in the basket, at the deal; `stands`: the
  * room stood before it came, so it comes out of the basket too, or over the hedge, and not by the frame (`ownWay`); `veiled`:
- * it sat there all the time, under a blanket, and comes from nowhere. `up`: it looks over the hedge, and has not jumped yet.
+ * it sat there all the time, under a blanket, and comes from nowhere. A friend who is brought (`visits`) runs in. `up`: it looks over the hedge, and has not jumped yet.
  * `near`: the other one waits for it, and it comes down in the middle at once.
  */
 function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled: boolean, near: Near): { air: Way | null; leaps: boolean; ownWay: boolean } {
@@ -178,7 +179,8 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled
   const now = useRef({ spot, at });
   now.current = { spot, at };
   const meets = near.stage === 'meets' && spot.where === 'sill';
-  const goes = !waits && stands && !spot.ghost && !table.lookingBack, sat = veiled && !was.current, hops = goes && !sat && homeOf(spot) === 'foe.sill' && was.current?.home !== home, ownWay = hops || sat || (goes && !was.current && spot.where === 'hand');
+  const goes = !waits && stands && !spot.ghost && !table.lookingBack, sat = veiled && !was.current, hops = goes && !sat && homeOf(spot) === 'foe.sill' && was.current?.home !== home, beat = table.beat as CatBeat | null;
+  const visits = goes && beat?.kind === 'visits' && beat.cat === spot.id && !was.current, ownWay = hops || sat || visits || (goes && !was.current && spot.where === 'hand');
   useLayoutEffect(() => {
     const from = was.current;
     was.current = { home, x: spot.x };
@@ -192,7 +194,7 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled
       const thing = live ? el(`thing:${spot.id}`) : null;
       if (!thing) return;
       const jumps = () => live && flushSync(() => fly(meets ? 'right' : 'left'));
-      const flight = hops ? overHedge(thing, at, Math.min(660, (table.beatMs || 1000) * (meets ? 0.97 : 0.75)), jumps) : ownWay || from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
+      const flight = hops ? overHedge(thing, at, Math.min(660, (table.beatMs || 1000) * (meets ? 0.97 : 0.75)), jumps) : visits ? friendComes(thing, spot, at, landsMs(beat, null, at)) : ownWay || from?.home === 'basket' ? outOfBasket(thing, at) : (thing.getAnimations?.() ?? []).find((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes().length ?? 0) > 2);
       if (!flight) {
         fly(null);
         settles((n) => n + 1); // it is there, and what waits for that goes on
@@ -200,7 +202,7 @@ function useLeap(spot: Spot, at: Layout, waits: boolean, stands: boolean, veiled
         return;
       }
       if (meets) near.run.current = moves(near.act.current, arrives(near.to, near.grow, hops ? LOOKS : 0), Number(flight.effect?.getComputedTiming().duration) || 600, { fill: 'forwards' });
-      const begin = from && from.home !== 'basket' ? from.x : at.basket.x;
+      const begin = from && from.home !== 'basket' ? from.x : visits ? friendFrom(spot.who, at).x : at.basket.x;
       flushSync(() => fly(hops ? 'up' : spot.x < begin ? 'left' : 'right'));
       flight.finished.then(() => {
         if (!live) return;

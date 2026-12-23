@@ -155,3 +155,16 @@ it('whoever strikes is as large while it strikes as one that stands in front, an
     }
   }
 });
+
+// Three pairs were six robots shoulder to shoulder, and on a phone the one in the way was smaller than those beside it (the critic, 2026-12-23).
+it('of two that fight nobody stands between them, round every pair there is floor, and who stops one is no smaller than those who stand by', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800], [360, 596]]) for (const by of ['you', 'foe'] as const) for (const sent of [1, 2, 3, 4, 5, 9]) for (let pairs = 1; pairs <= Math.min(sent, 4); pairs++) {
+    const at = hallFor(w, h), n = Math.max(3, pairs), board = by === 'foe' ? hall(sent, n, by, sent, pairs) : hall(n, sent, by, sent, pairs), places = placesOf(at, board, (who) => board[who].robots), what = `${w}: ${by} sends ${sent}, ${pairs} stopped`;
+    const box = (id: string) => { const s = places.get(id)!, z = sizeOf(board.cards[id], s); return { l: s.x - z.w / 2, r: s.x + z.w / 2, t: s.y - z.h, b: s.y + s.r, large: Math.sqrt(z.w * z.h) }; };
+    const apart = (a: string, b: string) => { const [p, q] = [box(a), box(b)]; return Math.max(p.l - q.r, q.l - p.r, p.t - q.b, q.t - p.b); };
+    const met = board.attack!.lanes.filter((lane) => lane.blocker).map((lane) => [lane.attacker, lane.blocker!]), fights = met.flat();
+    for (const [a, b] of met) expect(Math.abs(Math.max(box(a).l, box(b).l) - Math.min(box(a).r, box(b).r)), what).toBeLessThan(at.phone ? 32 : 40);
+    met.forEach((pair, i) => met.slice(i + 1).forEach((next) => pair.forEach((a) => next.forEach((b) => expect(apart(a, b), `${what}: ${a} and ${b}`).toBeGreaterThan(at.phone ? 2 : 24)))));
+    for (const id of board[by === 'you' ? 'foe' : 'you'].robots) if (!fights.includes(id)) for (const [, b] of met) expect(box(b).large, `${what}: ${b} beside ${id}`).toBeGreaterThan(box(id).large * 0.85);
+  }
+});

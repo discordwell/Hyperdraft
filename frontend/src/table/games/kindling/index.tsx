@@ -27,6 +27,7 @@ export default defineGame<KinBoard>({
     '--t-display': "'Young Serif', Georgia, serif", '--t-font': "'Alegreya', Georgia, serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
+  drifts: 'blown', // a slip of paper over a fire
   Board: KinTable,
   Face: Slip,
   Picture: DoorPicture,
@@ -44,7 +45,7 @@ export default defineGame<KinBoard>({
   // A phone's strip has room for whose turn it is; the rest stands in the question.
   yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
   whose: (board) => board.turn_of ?? (board.whose === 'over' ? null : board.whose),
-  banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
+  banner: (board) => (board.turn_of === 'foe' || board.deciding === 'open' || board.no_attack_yet ? null : 'Your turn'), // whoever begins is asked who stands in front, and needs no third word for it
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   plain: ['feed', 'grow'], // what the first page is about
   about,
