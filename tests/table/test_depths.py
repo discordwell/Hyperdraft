@@ -634,6 +634,20 @@ def test_damage_is_seen_to_come_from_somewhere():
     assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
 
 
+def test_an_order_to_dive_is_told_as_one():
+    """On 2026-12-23 Dive Order took two and a half seconds: each boat waited for all that came of the one before it."""
+    s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))
+    s.sides[0].standing = [Held("d", CARDS["Crush-Depth Doctrine"])]
+    game = DepthsGame(s)
+    before, action = game.copied(), next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == "play:Dive Order")
+    assert PORT.apply(game, action).ok
+    told = GAME.beats(before, game, action, "p1")
+    kinds = [e["kind"] for e in told]
+    first = kinds.index("moves")
+    assert kinds.count("moves") == 4 and set(kinds[first:first + 4]) == {"moves"}
+    assert [e["sources"] for e in told if e["kind"] == "strike" and e["card"] == "Black Demon"] == [["Black Demon"]]
+
+
 def test_the_board_is_plain_data():
     for game, d in _walk(3, 50):
         assert json.loads(json.dumps(board(game, d.seat))) == board(game, d.seat)
