@@ -67,7 +67,7 @@ export const SIGNALS = {
   berth: { name: 'An empty dock, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }], on: ['Sail on', {}, {}] } },
 }
 
-const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
+export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `the next fight begins with ${NEXT[how]}` }
 const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its deck', refit: () => 'one card refitted', strike: () => 'one card is gone from the deck' }
 const said = (verbs, what, trades) => Object.entries(what).map(([v, x]) => verbs[v](x, trades)).join(', ') || 'nothing'

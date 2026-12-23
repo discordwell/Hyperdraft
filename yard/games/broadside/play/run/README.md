@@ -15,7 +15,7 @@ Three acts. Each is a chart of stops and an end, and each kind of stop gives in 
 | Yard | bought | for steel: parts, a ship lost for good built again, a card struck off |
 | End of an act | chosen | one of three old cards, one of each kind; or none. She is whole again, and the next chart lies open |
 
-`road(toy)` gives `start(seed, 'hard' | 'regular')`, `legal(s)`, `step(s, key) -> { state, events }`, `see(s)`, `over(s)`: null, 'won' or 'lost'. `migrate(s)`: a state of an older build, the same back where every id in it is still known and something can be done, else null. `stands(s, fight, done)` is for a page that plays the fight itself.
+`road(toy)` gives `start(seed, 'hard' | 'regular')`, `legal(s)`, `step(s, key) -> { state, events }`, `see(s)`, `over(s)`: null, 'won' or 'lost'. `migrate(s)`: a state of an older build, the same back where every id in it is still known and something can be done, else null. `replay(match)`: a fight again, key for key, from `log[].match`: what it began with and every key that was played. `stands(s, fight, done)` is for a page that plays the fight itself.
 
 ## What a toy brings: `ROAD` in its `rules.mjs`
 
