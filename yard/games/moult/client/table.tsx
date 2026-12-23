@@ -353,7 +353,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "block":
       return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Shell` : `gives ${p.amount} Shell to the foe on its left`) };
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(p.on === "self" ? `Gains ${p.stacks} ${statusName(p.status)}` : `${p.stacks} ${statusName(p.status)} on ${p.on === "you" ? "you" : "every foe"}`) };
     case "arrives":
     case "call":
       return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
