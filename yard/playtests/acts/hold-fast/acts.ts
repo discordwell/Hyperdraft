@@ -1,9 +1,9 @@
 // The whole reading of one build, with one command: the four answers for Hold Fast, as tables.
 //
-//   node acts.ts COMMIT|YARD [--minutes 14] [--workers 2] [--before COMMIT|YARD] [--out DIR]
+//   node acts.ts COMMIT|YARD [--minutes 10] [--workers 2] [--before COMMIT|YARD] [--out DIR]
 //
 // A commit is laid by build.ts; where there is no git, name the folder of a laid build. Every step has its share of the minutes
-// and stops when they are over: the tables say how much was counted. The rows stay in DIR (runs.ts, turned.ts, ... read them),
+// and stops when they are over (the proof, the positions made by hand and the tables come on top, about three more): the tables say how much was counted. The rows stay in DIR (runs.ts, turned.ts, ... read them),
 // and the command goes on from them when it is given the same DIR again. It ends with 1 only when the counting itself is not
 // true on this build (proof.ts); what the tables say is advice.
 
@@ -15,10 +15,10 @@ import { flag, lay } from "./build.ts";
 
 const what = process.argv[2];
 if (what === undefined || what.startsWith("--")) {
-  console.error("node acts.ts COMMIT|YARD [--minutes 14] [--workers 2] [--before COMMIT|YARD] [--out DIR]");
+  console.error("node acts.ts COMMIT|YARD [--minutes 10] [--workers 2] [--before COMMIT|YARD] [--out DIR]");
   process.exit(2);
 }
-const began = Date.now(), yard = lay(what), name = basename(dirname(yard)) || basename(yard), workers = Number(flag("workers", "2")), all = Number(flag("minutes", "14")) * 60;
+const began = Date.now(), yard = lay(what), name = basename(dirname(yard)) || basename(yard), workers = Number(flag("workers", "2")), all = Number(flag("minutes", "10")) * 60;
 const dir = flag("out", join(tmpdir(), `acts-hold-fast-${name}`)), rows = join(dir, "rows"), file = join(dir, "tables.txt"), before = flag("before", "");
 mkdirSync(rows, { recursive: true });
 writeFileSync(file, "");
