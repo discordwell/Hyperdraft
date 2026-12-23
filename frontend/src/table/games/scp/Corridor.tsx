@@ -115,7 +115,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
     if (!table.lookingBack) say('steps', { pan: -0.35 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
-  const pressed = useWaits(scene, s.u, last);
+  const pressed = useWaits(scene, s.u, last, shut);
   const walksOn = beat?.kind === 'take', shot = door?.door === 'shot';
   useEffect(() => {
     if (!walksOn) return;
