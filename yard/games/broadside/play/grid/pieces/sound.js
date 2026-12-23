@@ -7,6 +7,8 @@ const gun = (t, g = 1) => { air(t, 900, 90, 0.9, 0.7 * g, 0.7, 'lowpass', 0.004)
 const S = {
   dart: (t) => { air(t, 1800, 5200, 0.35, 0.10, 3); tone(t, 900, 1700, 0.16, 0.03) }, tick: (t) => { tone(t, 2400, 1500, 0.05, 0.05, 'triangle'); air(t, 4000, 2500, 0.09, 0.05, 2) },
   snap: (t) => { for (let i = 0; i < 6; i++) { tone(t + i * 0.075, 2600, 700, 0.07, 0.05, 'square'); air(t + i * 0.075, 5000, 1500, 0.06, 0.08, 1) } }, crack: (t) => { air(t, 3500, 300, 0.4, 0.3, 0.8, 'lowpass'); tone(t, 700, 120, 0.2, 0.12, 'triangle') }, tap: (t) => { air(t, 2600, 700, 0.12, 0.12, 1.5); tone(t, 1300, 900, 0.09, 0.04, 'triangle') },
+  /** a card on its way into the hand: a leaf that is laid on steel; and those that go down, once for all of them (polish 4) */
+  card: (t) => { air(t, 5200, 1700, 0.07, 0.10, 1.2, 'bandpass', 0.004); tone(t + 0.035, 540, 300, 0.07, 0.05, 'triangle') }, sink: (t) => { air(t, 2200, 380, 0.42, 0.07, 0.9, 'bandpass', 0.06) },
   break: (t) => { air(t, 2600, 160, 1.1, 0.35, 0.7, 'lowpass'); tone(t, 320, 60, 0.7, 0.18, 'triangle'); for (let i = 0; i < 5; i++) tone(t + 0.12 + i * 0.09, 1900 - i * 230, 800, 0.12, 0.025, 'triangle') }, clank: (t) => { for (const f of [410, 633, 1127]) tone(t, f, f * 0.98, 0.35, 0.05, 'triangle'); air(t, 1500, 600, 0.1, 0.1, 1) },
   /** a charge goes up with a hollow thump, is not heard on its way, and goes off */
   lob: (t) => { tone(t, 165, 46, 0.34, 0.42); air(t, 620, 110, 0.30, 0.26, 0.8, 'lowpass', 0.004); const b = t + 0.55; gun(b, 0.55); air(b + 0.04, 3200, 260, 0.9, 0.22, 0.7, 'lowpass'); for (let i = 0; i < 5; i++) tone(b + 0.16 + i * 0.08, 1500 - i * 190, 620, 0.10, 0.02, 'triangle') },

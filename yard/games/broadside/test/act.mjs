@@ -49,6 +49,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
       if (is) await until((is) => JSON.stringify(window.table.road.state.want) === is, is, `${at}, after ${key}`)
     }
     await page.waitForTimeout(150); if (await T(() => document.querySelector('.road').matches('.sailing'))) await (phone ? page.touchscreen.tap(400, 190) : page.mouse.click(800, 400)) // a press shows the end of the way
+    for (let i = 0; i < 40 && JSON.stringify(await saved()) !== JSON.stringify(now); i++) await page.waitForTimeout(200) // on a machine with much to do the press comes late
     await until(() => !document.querySelector('.road').matches('.sailing'), null, `${at}, she sails`); must(JSON.stringify(await saved()) === JSON.stringify(now), `${at}: she has not come where the button said`); fine(at)
   }
   /** One order is given, the page is read again, and Undo takes it back all the same. */
@@ -121,8 +122,8 @@ async function learns(p) {
 /** The wiki from where she is and back: a page is read, and the run stands as it stood and takes the next press. */
 async function reads(p, at) {
   const { page, phone, saved, agree, shot } = p, { press } = hand(p), go = (sel) => { const l = page.locator(sel).first(); return phone ? l.tap() : l.click() }, was = JSON.stringify(await saved())
-  await press('[data-do=menu]', at); await page.locator('[data-region^=drawer]').waitFor(); await page.waitForTimeout(300); await go('[data-region^=drawer] [data-control=rules]'); await page.locator('[data-region=wiki] [data-wiki-link^="c:"], [data-region=wiki] [data-wiki-link^="u:"]').first().waitFor(); await page.waitForTimeout(400); await shot(`wiki ${at}`)
-  await go('[data-region=wiki] [data-wiki-link^="u:"]'); await page.waitForTimeout(500); const text = await page.locator('[data-region=wiki]').innerText(); must(text.length > 60 && !/undefined|\[object/.test(text), `${at}: the wiki's page says ${text}`); await shot(`wiki page ${at}`)
+  await press('[data-do=menu]', at); await page.locator('[data-region^=drawer]').waitFor(); await page.waitForTimeout(300); await go('[data-region^=drawer] [data-control=rules]'); await page.locator('[data-region=wiki] [data-wiki-link^="t:"]').first().waitFor(); await page.waitForTimeout(400); await shot(`wiki ${at}`)
+  await go('[data-region=wiki] [data-wiki-link^="t:"]'); await page.waitForTimeout(500); const text = await page.locator('[data-region=wiki]').innerText(); must(text.length > 60 && !/undefined|\[object/.test(text), `${at}: the wiki's page says ${text}`); await shot(`wiki page ${at}`)
   await go('[data-wiki-close]'); await page.locator('[data-region=wiki]').waitFor({ state: 'detached' }); if (await page.locator('[data-control=drawer-close]').count()) await go('[data-control=drawer-close]'); await page.waitForTimeout(500); must(JSON.stringify(await saved()) === was, `${at}: the run is another one after the wiki`); await agree('after the wiki'); say(`${at}: the wiki was opened, a page read, and she stands where she stood`)
 }
 export async function whole(p) {

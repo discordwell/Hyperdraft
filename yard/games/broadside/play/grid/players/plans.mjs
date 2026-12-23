@@ -1,5 +1,5 @@
 // What a deck can become, one plan a line: which cards and parts it wants, in hull points of a whole run. Guesses of a good player, and none of them is a rule.
-// That is what the plan adds to what the card is worth by itself (VALUES below); a card that no plan names is worth OTHER more, which is less. `sailor.mjs` chooses at the stops by it.
+// That is what the plan adds to what the card is worth by itself (VALUES below); a card that no plan names is worth OTHER more. (At -1.5 they turned nearly every card down and never built anything: 13 cards at the end, and 13 of 80 runs won.) `sailor.mjs` chooses at the stops by it.
 export const PLANS = {
   swarm: { cards: { fighters: 1.2, bombers: 1.6, drones: 1.4, lead: 2, guard: 1.2, scramble: 1, aboard: 1, again: 1.6, tender: 1 }, parts: { deck2: 5, bunkers: 4, catapult: 4 } },
   escorts: { cards: { corvette: 1.2, frigate: 2.2, destroyer: 2.4, tender: 1.8, again: 1.8, grapple: 0.8, decoy: 1, boat: 0.8, tug: 0.6 }, parts: { deck2: 5, crew: 3 } },
@@ -7,7 +7,7 @@ export const PLANS = {
   ram: { cards: { tug: 1.4, grapple: 1.8, ahead: 1.8, over: 1.8, frigate: 1.2, layer: 0.8, mine: 0.6 }, parts: { ram: 5, bowTugs: 5, telegraph: 5 } },
   side: { cards: { gun: 1.2, long: 1.8, close: 1.2, grapple: 1, tug: 1, corvette: 0.5 }, parts: { telegraph: 4, bowTugs: 3 } },
 }
-export const OTHER = -1.5
+export const OTHER = 0
 const of = (plan, id) => PLANS[plan].cards[id]
 /** The plan this deck is furthest on the way to. */
 export const suits = (deck) => Object.keys(PLANS).map((p) => ({ p, v: deck.reduce((n, id) => n + (of(p, id) ?? 0), 0) })).sort((a, b) => b.v - a.v)[0].p

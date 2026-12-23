@@ -80,6 +80,9 @@ check: try {
     await press(game().locator('[data-do=end]')); await rest(); await ordered(2); await page.waitForTimeout(1500); await shot('match-turn'); const second = await saved()
     // the same turn, read again while he still thinks: he comes to the same orders
     const before = R.step(first, 'end').state; await again(before); await ordered(2); must(JSON.stringify(await saved()) === JSON.stringify(second), 'he ordered something else when the page was read again'); await shot('match-again')
+    // she breaks while nobody touches anything: where every picture is slow the clock all but stood then (pulse.js), and the page after the match came minutes late (2026-12-23)
+    await T(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 300) }); await page.waitForTimeout(5000); const breaks = await T(() => { const t0 = performance.now(), s = () => Math.round((performance.now() - t0) / 100) / 10; return Promise.race([window.table.scene.dies('me').then(s), new Promise((go) => setTimeout(() => go(null), 25000))]) })
+    must(breaks !== null, 'she breaks, and 25 s later whoever waits for it still waits'); console.log(`she breaks in ${breaks} s while nobody touches anything`)
     await over(); console.log(`holds: a match ${phone ? 'by touch' : 'on the desk'}, he ordered twice, the page was read again before and after his orders, and it is the same match, no error`); break check
   }
   /** The lessons, wherever they were opened: the board has the eye there, also when whatever the map had begun is long over, and she lies large in it. Then they are left, and what stood there stands there again. */

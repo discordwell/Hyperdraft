@@ -17,7 +17,7 @@ Three acts. Each is a map of stops and an end, and each kind of stop gives in it
 
 Nobody waits twice on one way or abreast, and nobody comes again whom she has met (`apart` in `chart.mjs`).
 
-What the state holds besides: `here.one` `{ cards, part, crew }` is what a captain leaves and `want.one` the key that was pointed at: `card:0` to `card:2`, `part`, `crew` or `none`. `left`: every card and part that lay there for nothing and was not taken, in order. `log[].away`: that match has no winner. `VERSION` goes up when the state changes, and `migrate` opens the older one.
+What the state holds besides: `here.one` `{ cards, part, crew }` is what a captain leaves and `want.one` the key that was pointed at: `card:0` to `card:2`, `part`, `crew` or `none`. `sits`: the part at each of her six bays or null, and `parts` the same without the gaps. `want.places`: the bay he has named for each part that comes, in the order of `see(s).seats.come`; the key is `place:0` to `place:5`, `asks` is `'place'` as long as one has none, and what sat there goes into `left`. `left`: every card and part that lay there for nothing and was not taken, in order. `log[].away`: that match has no winner. `VERSION` goes up when the state changes, and `migrate` opens the older one.
 
 `road(toy)` gives `start(seed, 'hard' | 'regular')`, `legal(s)`, `step(s, key) -> { state, events }`, `see(s)`, `over(s)`: null, 'won' or 'lost'. `migrate(s)`: a state of an older build, the same back where every id in it is still known and something can be done, else null. `replay(match)`: a fight again, key for key, from `log[].match`: what it began with and every key that was played. `stands(s, fight, done)` is for a page that plays the fight itself.
 
@@ -26,12 +26,12 @@ What the state holds besides: `here.one` `{ cards, part, crew }` is what a capta
 1. `trades`: the names of the three kinds of card, by their place 0 to 2.
 2. `cards: { id: [kind, 'plain' | 'seldom' | 'old'] }`: every card an offer can hold. Where a rarity has none, the nearest one stands in.
 3. `refitted: { id: its refitted id }` (or `drilled`, the older name): a card of its own in the rules and in `WORDS.cards`, with the same `name`. The page marks by itself which words of the text are new.
-4. `parts: { id: 'small' | 'great' }`: the size is the price in a yard. `dearer: [id]`: with one of these everything in a yard costs more.
+4. `parts: { id: 'small' | 'great' }`: the size is the price in a yard. `bays`: the names of the six places they sit at. `dearer: [id]`: with one of these everything in a yard costs more.
 5. `lineups: [{ id, name, about, captain }]`: the fights and the matches. `captain: { hull, deck, parts, great, stays, ... }` for a match: `great` is his ship in `../grid/her/captains.js`, with `stays` he never gets away.
 6. `acts: [{ first, kinds, captains, end }]`, one for each act. `first: [id]`, only for act 1: who stands at the first stop, by kind. `kinds: [[id], [id], [id]]`: the short fights by what the foe carries. `captains: [id]`: who can wait at a captain's stop; where they are too few for a map, unmet ones of the act before come as well. `end: [id]`: one of these ends the act. An act that is missing is fought with the last one there is.
 7. `opens: { id: what }`, if it likes: what a fight begins with. The chart puts no two that begin alike at stops that follow each other, as long as there is another.
 8. `next: ['tailed']`: the harder starts of `NEXT` in the table that `start` can make. A choice of a signal that asks for another one is not there.
-9. `start(seed, fight, 'hard' | 'regular', { deck, parts, lights, of, act, at, taken, next })`: `lights` of `of` is what is left of her hull, `act` 0 to 2 and `at` the stop, so that a fight can grow on the way; `taken` lies in the first hand. And a card `jammed`, which does nothing but lie in a hand.
+9. `start(seed, fight, 'hard' | 'regular', { deck, parts, sits, lights, of, act, at, taken, next, left })`: `lights` of `of` is what is left of her hull, `act` 0 to 2 and `at` the stop, so that a fight can grow on the way; `taken` lies in the first hand. And a card `jammed`, which does nothing but lie in a hand.
 10. `see(state).lost`: the cards that are lost for good. When the fight is over they are out of her deck, and a yard can build them again.
 
 `node --test run/test.mjs run/road.test.mjs` sails the charts and a hundred runs by random keys and says what is missing or named wrongly. `node grid/shadow/count.mjs sail` counts whole runs.
