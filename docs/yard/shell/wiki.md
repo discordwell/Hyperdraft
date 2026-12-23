@@ -68,6 +68,8 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
 | `plan.ts`, `own.stops`, `apart: true` | A stop of its own for a gift no other of its kind gives: `first: { apart: true, name: "First fight", offers }` for what the first fight alone pays. Without it the offers stand at every fight |
 | `plan.ts`, `own.signs` | The marks your map draws its stops by, on the page a run is planned from: `{ fight: "<path …/>", last: …, unknown: … }` by the map's own kinds, each the inside of an SVG 24 units square in `currentColor`. State all of them or none: the page never draws some of yours and some of its own |
+| `plan.ts`, `better` of a plan of its own | The game's word for a card made better, as it comes so: "refitted". A game on core has it from its own words |
+| `plan.ts`, `look` | The page's colours, faces and corners where the skin's do not do: `round` ("0px", "999px") for its presses, which a skin does not say |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
