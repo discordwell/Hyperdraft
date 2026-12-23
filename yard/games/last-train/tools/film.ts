@@ -191,7 +191,10 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
     const shoot = async (name: string, onto: (shot: Buffer) => void, untouched: ((frame: number) => Promise<boolean>) | null): Promise<{ readonly file: string; readonly take: Take }> => {
       const file = join(tmp, name);
       const r = reel(file);
-      const t = await take(browser, m, set, { add: (shot) => (onto(shot), r.add(shot)) }, untouched);
+      const t = await take(browser, m, set, { add: (shot) => (onto(shot), r.add(shot)) }, untouched).catch(async (e: unknown) => {
+        await r.end().catch(() => undefined);
+        throw e;
+      });
       await r.end();
       return { file, take: t };
     };
