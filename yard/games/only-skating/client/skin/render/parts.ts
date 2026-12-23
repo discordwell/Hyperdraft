@@ -1,4 +1,4 @@
-// Draws the board parts' pictures, each a sticker of the thing (../partkit.ts) by its row in ../partshots.ts, and the dark
+// Draws the board parts' pictures, each the thing itself (../partkit.ts) by its row in ../partshots.ts, and the dark
 // gods' gifts, each held out in their hands, by its row in ../giftshots.ts (`gift_<blessing>`), and what a part stands on
 // the stage or in a Stash, cut out (../chippershots.ts, ../hideshots.ts: `thing.<name>`).
 //
