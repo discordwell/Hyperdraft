@@ -66,6 +66,13 @@ type At = Parameters<CueTable<Shape>["beats"]>[1];
 /** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurseWaits`), in ms: they were all heard at once (2026-12-23). */
 export const PAYS = { till: 260, coins: 520 } as const;
 
+/**
+ * How a forfeit gets from the lost dare to him, in ms at Normal: the dare's sign breaks, the loss goes from there to him,
+ * lands, and stands on him while his health falls (cage.tsx `ForfeitFlies`). Regression (his last fight, filmed whole,
+ * 2026-12-23): it landed as a blow does, with a blow's sound, and looked like one of SCP-3125, which had just been shut in.
+ */
+export const FORFEIT = { breaks: 240, flies: 300, lands: 220, stands: 420 } as const;
+
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Mech = Of<"mech">;
@@ -1110,16 +1117,24 @@ const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
 const BREAKS = 120;
 const heldOf = (e: Extract<BeastEvent, { e: "hit" }>): number => ((e.taken ?? 0) > 0 && e.amount - (e.taken ?? 0) - e.absorbed > 0 ? (e.taken ?? 0) : 0);
 
+const isForfeit = (e: BeastEvent): boolean => e.e === "mech" && e.by === DARE && e.ev === "forfeit";
+
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
     case "mech":
       if (e.by === CAGE) return cageBeats(e, cue, at);
-      return e.by === DARE && e.n !== 0 ? [hold(HOLD.dare, at, e.n)] : [];
+      return e.by === DARE && e.n !== 0 ? [hold(at.level !== "off" && isForfeit(e) && placeOf(cue).list[placeOf(cue).i + 1]?.e === "hit" ? FORFEIT.breaks + FORFEIT.flies : HOLD.dare, at, e.n)] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
       const his = e.target.unit === "player";
+      // A forfeit is nobody's blow: it has come from the dare's sign, and has the dare's sound.
+      const { list, i } = placeOf(cue), before = list[i - 1];
+      if (his && through > 0 && before !== undefined && isForfeit(before)) {
+        const sound: Beat = { beat: "sound", sound: "dare.forfeit", rate: 0.75, instead: true };
+        return at.level === "off" ? [{ beat: "hit", who: HERO, amount: through, blocked: false, by: null }, sound] : [sound, hold(FORFEIT.lands, at), ...fallsBeats(cue, at)];
+      }
       const force = through > 0 && his ? blowForce(through) : 0;
       // Block that gives way is a blow of its own, held and heard first; then what came through it lands (2026-12-23).
       const held = his && !lastBlow(cue) ? heldOf(e) : 0, after = held > 0 ? BREAKS : 0;
